@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -22,24 +23,35 @@ public enum DrawerEdge : byte
 /// </summary>
 public sealed class Drawer : StatelessComponent
 {
-    public Drawer(VisualNode content, bool open, Action? onDismiss = null)
+    public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
+        DrawerEdge edge = DrawerEdge.Start, float width = 320)
     {
+        Edge = edge;
+        Width = width;
         Content = content;
         Open = open;
         OnDismiss = onDismiss;
+        Style = style;
     }
 
     public VisualNode Content { get; init; }
     public bool Open { get; init; }
     public Action? OnDismiss { get; init; }
-    public DrawerEdge Edge { get; init; } = DrawerEdge.Start;
+    public DrawerEdge Edge { get; }
 
     /// <summary>Panel width in dp (spec: 320 fits a nav list with 48dp rows).</summary>
-    public float Width { get; init; } = 320;
+    public float Width { get; }
+
+    /// <summary>
+    /// This drawer's own style, member by member ahead of the theme's <see cref="IAppTheme.Modal"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ModalTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
+        var slot = ModalTheme.Merge(theme.Modal, Style);
         // IN THE FLOW there is no open or closed: the panel is placed, therefore it is there.
         // `Open` governs whether the LAYER exists, and in the flow there is no layer.
         if (!Open && !context.InFlow) return new Box();
@@ -59,8 +71,10 @@ public sealed class Drawer : StatelessComponent
             // hugs its content — a panel stretching a documentation section is not the panel.
             Height = context.InFlow ? default : SizeValue.Fill,
             Background = theme.Surface,
-            Elevation = 3,
-            Padding = EdgeInsets.All(Space.S4),
+            // The drawer's own style over the surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+            // names, or today's.
+            Elevation = slot?.DrawerElevation ?? 3,
+            Padding = slot?.DrawerPadding ?? EdgeInsets.All(Space.S4),
         }, Content);
 
         if (context.InFlow) return panel;

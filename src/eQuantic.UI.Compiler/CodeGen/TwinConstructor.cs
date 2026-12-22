@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -58,9 +59,10 @@ internal sealed class TwinConstructor
 
     /// <summary>One member the constructor starts: the slot it is held in on the instance, what it starts
     /// as, whether evaluating that can do anything but read a value, which is what a derived type
-    /// evaluates before its base's constructor runs, and the C# that declares it, which the statements
-    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293).</summary>
-    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin = null);
+    /// evaluates before its base's constructor runs, the C# that declares it, which the statements
+    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293), and what
+    /// TypeScript reads the member as, which the local a derived type evaluates it into is declared as.</summary>
+    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType);
 
     /// <summary>
     /// What a member starts as, as C# starts it: a primary constructor's parameter the parameter
@@ -89,7 +91,7 @@ internal sealed class TwinConstructor
             _ => ("null", false),
         };
         if (value is "null" or "undefined" && _annotations && !Nullable(tsType)) value += "!";
-        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration);
+        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration, tsType);
     }
 
     /// <summary>
@@ -128,19 +130,26 @@ internal sealed class TwinConstructor
         if (single is not null)
         {
             // A count an alternate takes below what the root requires reaches the twin with fewer
-            // arguments than its parameters: each is then optional to TypeScript, as JavaScript reads it.
+            // arguments than its parameters: each may then arrive missing, as JavaScript reads it. The
+            // alternate's branch binds every one of them before the body reads it, so the body holds
+            // the declared type: in TypeScript the parameter is defaulted to an `undefined` the checker
+            // reads as that type (`x: number = undefined!`), where `x?: number` made every read of it
+            // `number | undefined` and every store of it into a member refused (#1305).
             var optional = constructors.Alternates.Any(alternate => alternate.Arity.Low < single.Arity.Low);
             parameters = string.Join(", ", single.Parameters.Select(parameter =>
             {
                 var defaulted = parameter.Default is { } given
                     ? _converter.ConvertExpression(given.Value, parameter.Type?.ValueText())
                     : single.Primary && parameter.Type is { } typed ? DefaultOf(typed)
-                    : optional ? "undefined" : null;
-                // Its declared type where the emitter names one: one that may arrive missing is optional
-                // to TypeScript (`x?: number`).
+                    : optional ? (_annotations ? "undefined!" : "undefined") : null;
+                // Its declared type where the emitter names one.
                 var type = _parameterType?.Invoke(parameter.Type) ?? "any";
+                // A primary constructor's parameter defaults to its type's zero, which for a reference
+                // TypeScript reads as never null is C#'s null all the same: said to be one, as a member
+                // that starts at it is (StartOf), where `name: string = null` was refused (#1347).
+                if (defaulted is "null" && _annotations && !Nullable(type)) defaulted += "!";
                 return _lowering.ParamWithDefault(ParameterName(parameter, single.Primary), type, defaulted,
-                    parameter.Modifiers.Any(SyntaxKind.ParamsKeyword));
+                    IsRest(parameter));
             }));
             foreach (var alternate in constructors.Alternates)
                 if (Mapped(alternate, arrived, selected: null) is { } mapped)
@@ -167,7 +176,11 @@ internal sealed class TwinConstructor
             // C# name holds no `$`, and the constructor's are `$` and a letter (`$a`, `$k`, `$c0`). A
             // member `A` or `K` was `const $a` beside the rest parameter `$a`, and the module did not load.
             foreach (var start in state)
-                if (start.RunsCode) statements.Add(JsStatement.Const(Evaluated(start.Slot), start.Value) with { Origin = start.Origin });
+                // Declared as the member is: inferred from the value alone, an empty list was an
+                // `any[]` the checker refused (#1307).
+                if (start.RunsCode)
+                    statements.Add(JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "")
+                        with { Origin = start.Origin });
             var implicitException = ImplicitExceptionBase(type);
             if (single is not null)
                 statements.AddRange(SuperCall(single, clause, implicitException));
@@ -232,12 +245,12 @@ internal sealed class TwinConstructor
 
         var roots = new List<Root>();
         if (type.ParameterList is { } primary)
-            roots.Add(new Root(primary.Parameters.ToList(), true, null, Arity.Of(primary.Parameters.ToList())));
+            roots.Add(new Root(primary.Parameters.ToList(), true, null, Arity.Of(primary.Parameters.ToList(), IsRest)));
         else
         {
             foreach (var constructor in declared.Where(constructor => !Chains(constructor)))
             {
-                var arity = Arity.Of(constructor.ParameterList.Parameters.ToList());
+                var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest);
                 if (Clash(roots.Select(root => (Signature(type, root), root.Arity)), arity) is { } clash)
                 {
                     Refuse(type, constructor, arity, clash);
@@ -261,7 +274,7 @@ internal sealed class TwinConstructor
                     + "others by how many arguments arrive, so each must chain to one that does its own work.");
                 continue;
             }
-            var arity = Arity.Of(constructor.ParameterList.Parameters.ToList());
+            var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest);
             var taken = roots.Select(root => (Signature(type, root), root.Arity))
                 .Concat(alternates.Select(alternate => ($"'{type.Identifier.ValueText}{alternate.Constructor.ParameterList}'", alternate.Arity)));
             if (Clash(taken, arity) is { } clash)
@@ -376,19 +389,28 @@ internal sealed class TwinConstructor
             var count = chain.ArgumentList.Arguments.Count;
             return roots.FirstOrDefault(root => root.Arity.Low <= count && count <= root.Arity.High) ?? roots[0];
         }
-        var declared = target.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+        var declared = target.ReadDeclarations().FirstOrDefault()?.GetSyntax();
         return roots.FirstOrDefault(root => root.Explicit is { } own ? declared == own
             : root.Primary ? declared is TypeDeclarationSyntax
             : target.IsImplicitlyDeclared);
     }
 
+    /// <summary>
+    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one of the SDK's own,
+    /// which a hand-written twin may spell, or one no model can say whose it is. Any other is the array it is,
+    /// which a call packs the elements it lists into and hands an array whole as it is, so it meets no
+    /// argument cap and the constructor holds the caller's array, as a method's does (#1159, #1192).
+    /// </summary>
+    private bool IsRest(ParameterSyntax parameter) => BoundArguments.IsRest(parameter, _modelFor(parameter)?.Compilation);
+
     /// <summary>The argument counts a constructor accepts: from its required parameters to all of
-    /// them, with no upper end for a <c>params</c> one.</summary>
+    /// them, with no upper end for a <c>params</c> one that is a rest parameter. One that is the array it
+    /// is takes one argument, always passed, which a call packs its elements into (#1192).</summary>
     private readonly record struct Arity(int Low, int High)
     {
-        public static Arity Of(IReadOnlyList<ParameterSyntax> parameters) => new(
-            parameters.Count(parameter => parameter.Default is null && !parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)),
-            parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)) ? int.MaxValue : parameters.Count);
+        public static Arity Of(IReadOnlyList<ParameterSyntax> parameters, Func<ParameterSyntax, bool> isRest) => new(
+            parameters.Count(parameter => parameter.Default is null && !isRest(parameter)),
+            parameters.Any(isRest) ? int.MaxValue : parameters.Count);
 
         public bool Overlaps(Arity other) => Low <= other.High && other.Low <= High;
 
@@ -451,7 +473,9 @@ internal sealed class TwinConstructor
             ? _converter.ConvertExpression(given.Value, parameters[i].Type?.ValueText())
             : DefaultOf(parameters[i].Type!));
         string Name(int i) => ParameterName(parameters[i], root.Primary);
-        bool IsRest(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
+        // A params parameter takes the array C# passes, the elements a chain lists gathered into one, whether the
+        // twin holds it as a rest parameter or as the array it is (IsRest decides only how a call arrives).
+        bool IsParams(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
         JsExpr Temporary(int index) => JsExpr.Identifier($"$c{index}");
 
         if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), argument => JsExpr.Opaque(_converter.ConvertExpression(argument)))
@@ -459,9 +483,9 @@ internal sealed class TwinConstructor
         {
             var landed = parameters.Select((_, i) => (Parameter: Name(i), Value: bound.ByParameter[i] switch
             {
-                null => IsRest(i) ? JsExpr.Array([]) : Default(i),
+                null => IsParams(i) ? JsExpr.Array([]) : Default(i),
                 [{ Spread: true } whole] => Temporary(whole.Written),
-                var slots when IsRest(i) => JsExpr.Array(slots.Select(slot => Temporary(slot.Written)).ToList()),
+                var slots when IsParams(i) => JsExpr.Array(slots.Select(slot => Temporary(slot.Written)).ToList()),
                 [var one, ..] => Temporary(one.Written),
                 _ => Default(i),
             })).ToList();
@@ -471,7 +495,7 @@ internal sealed class TwinConstructor
         // No model: the arguments in the order they are written, each in the parameter it names or the
         // one in its position.
         var values = new JsExpr?[parameters.Count];
-        var rest = parameters.Count > 0 && IsRest(parameters.Count - 1) ? parameters.Count - 1 : -1;
+        var rest = parameters.Count > 0 && IsParams(parameters.Count - 1) ? parameters.Count - 1 : -1;
         var arguments = chain.ArgumentList.Arguments;
         var gathered = new List<JsExpr>();
         for (var i = 0; i < arguments.Count; i++)
@@ -527,7 +551,7 @@ internal sealed class TwinConstructor
         {
             var name = ParameterName(parameter, primary: false);
             var argument = JsExpr.Index(JsExpr.Identifier(arrived), JsExpr.Literal(i.ToString()));
-            if (parameter.Modifiers.Any(SyntaxKind.ParamsKeyword))
+            if (IsRest(parameter))
                 return (name, JsExpr.Call(JsExpr.Member(JsExpr.Member(JsExpr.Member(JsExpr.Identifier("Array"), "prototype"), "slice"), "call"),
                     JsExpr.Identifier(arrived), JsExpr.Literal(i.ToString())));
             return parameter.Default is { } given
@@ -728,7 +752,7 @@ internal sealed class TwinConstructor
     /// <summary>The declarations of the variables <paramref name="expression"/> declares (`out var n`),
     /// or null for none.</summary>
     private JsStatement? Declarations(ExpressionSyntax expression) =>
-        ExpressionVariableScanner.Declarations(expression, _annotations).Trim() is { Length: > 0 } declared
+        _converter.ExpressionVariables(expression, _annotations).Trim() is { Length: > 0 } declared
             ? JsStatement.Raw(declared)
             : null;
 
@@ -749,6 +773,30 @@ internal sealed class TwinConstructor
 
     /// <summary>The local a member's initializer is evaluated into before its base's constructor runs.</summary>
     private static string Evaluated(string slot) => "$$" + slot;
+
+    /// <summary>
+    /// The member's annotation, written a second time on the local that holds its start before the base's
+    /// constructor runs, and recorded as a write of each type of the source it names, as the member's own
+    /// declaration records it (#830). Unrecorded, the runtime's `NodeElement`, whose `_children` starts as
+    /// a list of `Element`, wrote one more `Element` than its writers recorded, and its import of
+    /// `./Element` was decided by the names its symbols name, the walk the record replaces.
+    /// </summary>
+    private string Annotated(Start start)
+    {
+        var annotation = $": {start.TsType}";
+        if (DeclaredType(start.Origin) is { } declared && _modelFor(declared) is { } model)
+            _converter.WrittenTwins.Wrote(model.GetSymbolInfo(declared).Symbol as ITypeSymbol ?? model.GetTypeInfo(declared).Type, annotation);
+        return annotation;
+    }
+
+    /// <summary>The type a member's declaration spells: a primary constructor's parameter, a property, a field.</summary>
+    private static TypeSyntax? DeclaredType(SyntaxNode? declaration) => declaration switch
+    {
+        ParameterSyntax parameter => parameter.Type,
+        PropertyDeclarationSyntax property => property.Type,
+        VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declared } => declared.Type,
+        _ => null,
+    };
 
     /// <summary>Where a root stands among the roots.</summary>
     private static int Index(Constructors constructors, Root root) =>
@@ -806,7 +854,7 @@ internal sealed class TwinConstructor
     /// <summary>An initializer, converted in the constructor's parameter scope: a positional parameter
     /// it reads (`Tag = "#" + Id`) is the parameter itself, since no member is set yet.</summary>
     private string Initialized(ExpressionSyntax initializer, TypeSyntax type) =>
-        ExpressionVariableScanner.Scoped(initializer, _converter.WithConstructorParametersInScope(
+        _converter.ConvertInitializer(initializer, () => _converter.WithConstructorParametersInScope(
             () => _converter.ConvertExpression(initializer, type.ValueText())), _annotations);
 
     /// <summary>

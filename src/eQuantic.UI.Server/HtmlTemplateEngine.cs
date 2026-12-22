@@ -3,15 +3,15 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace eQuantic.UI.Server;
 
 /// <summary>
 /// Simple and fast HTML template engine using {{variable}} placeholders.
-/// Supports conditionals ({{#if}}...{{/if}}) and optional sections ({{?variable}}...{{/variable}}).
-/// Optimized for performance with StringBuilder and minimal allocations.
+/// Supports conditionals ({{#if}}...{{/if}}), optional sections ({{?variable}}...{{/variable}}) and
+/// comments ({{!-- ... --}}), which are the template's and never reach what it renders (#2283).
+/// Each placeholder of the template is filled once, and what fills it is never read as template.
 /// </summary>
 public class HtmlTemplateEngine
 {
@@ -32,10 +32,17 @@ public class HtmlTemplateEngine
         RegexOptions.Compiled | RegexOptions.Singleline);
     private static readonly Regex _optionalRegex = new(@"\{\{\?(\w+)\}\}(.*?)\{\{/\1\}\}",
         RegexOptions.Compiled | RegexOptions.Singleline);
+    private static readonly Regex _variableRegex = new(@"\{\{(\w+)\}\}", RegexOptions.Compiled);
+    // A comment, with the indentation before it and the line break after it when it stands on lines of its own.
+    private static readonly Regex _commentRegex = new(@"[ \t]*\{\{!--.*?--\}\}(?:[ \t]*\r?\n)?",
+        RegexOptions.Compiled | RegexOptions.Singleline);
 
     public HtmlTemplateEngine(string template)
     {
-        _template = template ?? throw new ArgumentNullException(nameof(template));
+        ArgumentNullException.ThrowIfNull(template);
+        // A comment explains the template to whoever edits it, and a document that carried it sent it to every
+        // visitor on every page (#2283).
+        _template = _commentRegex.Replace(template, string.Empty);
     }
 
     /// <summary>
@@ -106,15 +113,12 @@ public class HtmlTemplateEngine
             return hasValue ? content : string.Empty;
         });
 
-        // 3. Process simple variable substitutions: {{Variable}}
-        var builder = new StringBuilder(result);
-        foreach (var kvp in variables)
-        {
-            var placeholder = $"{{{{{kvp.Key}}}}}";
-            builder.Replace(placeholder, kvp.Value ?? string.Empty);
-        }
-
-        return builder.ToString();
+        // 3. Every {{Variable}} of the TEMPLATE, in one pass: a value is written once and never read
+        // again. Filling variable after variable over the whole buffer read every value already
+        // inserted, so a placeholder inside one was filled by a later variable (#1319). A placeholder
+        // with no variable stays as it is, as it always did.
+        return _variableRegex.Replace(result, match =>
+            variables.TryGetValue(match.Groups[1].Value, out var value) ? value ?? string.Empty : match.Value);
     }
 
     /// <summary>

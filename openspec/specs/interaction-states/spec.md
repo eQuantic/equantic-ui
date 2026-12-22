@@ -78,14 +78,16 @@ the one class the two spellings of a vendor-prefixed property share.
 
 While a `Pressable` is pressed, every box inside it that declares a `Pressed` diff SHALL apply it, on
 the web and on Photon, with every member applying as a hover's do and the lists it shares with the
-base composed as a hover's are. A disabled control SHALL show no press.
+base composed as a hover's are, up to a control nested in it: the boxes of a nested control SHALL
+apply their `Pressed` diff only while that control is the one pressed, and a pressed nested control
+SHALL leave the control around it unpressed. A disabled control SHALL show no press.
 
 #### Scenario: A button that presses in
 
 - **WHEN** a `Pressable` over a box with `Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) }`
   is pressed with the pointer
-- **THEN** the web writes `transform: scale(0.985)` under `.eq-pressable.eq-pressable:active` for the
-  box's class, and Photon draws the box scaled to 0.985 about its centre
+- **THEN** the web writes `transform: scale(0.985)` under the pressed family's selector for the box's
+  class, and Photon draws the box scaled to 0.985 about its centre
 
 #### Scenario: A simulated press
 
@@ -98,17 +100,43 @@ base composed as a hover's are. A disabled control SHALL show no press.
   `Simulated(SimulatedState.Pressed, …)`, or inside an enabled `Pressable` that is pressed
 - **THEN** neither target draws the box pressed, and the web writes it no press rule
 
+#### Scenario: A row pressed around a control
+
+- **WHEN** a pressable row holds a pressable control, each of their boxes declaring a `Pressed` fill,
+  and the row is pressed outside the control
+- **THEN** both targets draw the row's box pressed and the control's box unpressed, the web through a
+  pressed family that leaves out a box under a control that is not active
+
+#### Scenario: A control pressed inside a row
+
+- **WHEN** the control in that row is pressed
+- **THEN** both targets draw the control's box pressed and the row's box unpressed, the web through a
+  pressed family that selects the active control holding no active control
+
+#### Scenario: A picture of a row around a control
+
+- **WHEN** that row is drawn inside `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
+- **THEN** both targets picture the row pressed and focused, ring included, and the control in it
+  neither pressed nor focused, keeping its real press and focus rules on the web
+
 ### Requirement: A control's focus shows on every box inside it
 
 While a `Pressable` has keyboard focus, every box inside it that declares a `Focus` diff SHALL apply
-it, on the web and on Photon.
+it, on the web and on Photon, up to a control nested in it, whose boxes SHALL apply their `Focus` diff
+only while that control is the one focused.
 
 #### Scenario: A focused control
 
 - **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { BorderColor = theme.FocusRing, BorderWidth = 2 }`
   takes keyboard focus
-- **THEN** the web writes the border under `.eq-pressable:focus-visible` for the box's class, and
+- **THEN** the web writes the border under the focus family's selector for the box's class, and
   Photon draws the box with that border
+
+#### Scenario: A row focused around a control
+
+- **WHEN** a pressable row holding a pressable control takes keyboard focus
+- **THEN** both targets draw the row's box focused and the control's box unfocused, the web through a
+  focus family that leaves out a box under a control inside the focused one
 
 ### Requirement: Pressed beats focus, and focus beats hover
 
@@ -177,3 +205,240 @@ in the base's colour, on the web as on Photon.
 - **WHEN** a box with `BorderSides = Bottom` declares `Hover = new StyleDiff { BorderWidth = 2 }`
 - **THEN** the web's hover rule writes `border-width: 0 0 2px 0` in the base's colour, never a
   shorthand that draws four edges
+
+### Requirement: A pressed fill is its surface's Pressed diff
+
+A control SHALL draw a pressed fill only through the `Pressed` diff of the box it fills, on the web and
+on Photon, with no other mechanism writing a background under the pressed family. The fill SHALL beat
+the box's own fill, its hover's and its control's focus's, and a control whose boxes declare no
+pressed background SHALL keep their own fill while pressed.
+
+#### Scenario: A filled button pressed
+
+- **WHEN** a primary `Button` is pressed with the pointer
+- **THEN** the web writes the variant's `Pressed` colour as `background-color` under the pressed
+  family's selector for the surface's class, with no `!important` and no custom property on the
+  control, and Photon draws the surface in that colour
+
+#### Scenario: A hovered button pressed
+
+- **WHEN** a primary `Button` is hovered and then pressed with the pointer
+- **THEN** both targets draw the surface in the variant's `Pressed` colour, not its `Hover` colour
+
+#### Scenario: A control with no pressed fill
+
+- **WHEN** a `Pressable` over a filled box that declares no `Pressed` diff is pressed
+- **THEN** both targets draw the box in its own fill, never transparent
+
+#### Scenario: A simulated press
+
+- **WHEN** a primary `Button` is drawn inside `Simulated(SimulatedState.Pressed, …)`
+- **THEN** both targets draw the surface in the variant's `Pressed` colour with nothing held, and the
+  web writes no `eq-pressed` marker on the control
+
+### Requirement: A hover inside a control is the control's
+
+A box inside an enabled `Pressable` SHALL apply its `Hover` diff while that control is hovered, on the
+web and on Photon, wherever the pointer is over the control, and a box of a control nested in it SHALL
+react to its own control. A box outside every control SHALL apply its `Hover` diff while it is itself
+hovered.
+
+#### Scenario: An arrow that nudges when its button is hovered
+
+- **WHEN** a `Pressable` holds a label and an arrow whose box declares
+  `Hover = new StyleDiff { Transform = Transform2D.Translate(2, 0) }`, and the pointer is over the
+  label
+- **THEN** both targets draw the arrow translated two units right
+
+#### Scenario: A control nested in a hovered control
+
+- **WHEN** a hovered row holds a nested control whose box declares a `Hover` diff, and the pointer is
+  over the row outside the nested control
+- **THEN** neither target applies the nested control's `Hover` diff
+
+### Requirement: A foreground descends to the text and icons that name none
+
+A box MAY state a `Foreground`, and its `Hover`, `Focus` and `Pressed` diffs MAY state one too. A
+`Text`, an `Icon`, a `Vector` and a `Spinner` that name no colour of their own SHALL be drawn in the foreground
+of the nearest box above them that states one, resolved for that box's state, and in the theme's
+`TextPrimary` when no box above them states one, on the web and on Photon.
+
+#### Scenario: A label and an arrow that brighten under the pointer
+
+- **WHEN** a `Pressable`'s surface states `Foreground = theme.TextSecondary` and
+  `Hover = new StyleDiff { Foreground = theme.TextPrimary }`, and holds a `Text` and an `Icon` with no
+  colour, and the control is hovered
+- **THEN** both targets draw the text and the icon in `TextPrimary`, and in `TextSecondary` at rest
+
+#### Scenario: A text that names its colour keeps it
+
+- **WHEN** a `Text` with `Color = theme.Colors(Variant.Primary).Base` sits inside a box that states a
+  foreground
+- **THEN** both targets draw the text in its own colour
+
+### Requirement: A translation can be a fraction of the box's own size
+
+`Transform2D` SHALL carry a translation in fractions of the box's own laid-out width and height,
+beside the translation in units, and both targets SHALL draw their sum.
+
+#### Scenario: A band that starts outside its box
+
+- **WHEN** a 200-unit-wide box declares `Transform = Transform2D.FractionalTranslate(-1.3f, 0)`
+- **THEN** the web writes `translate(-130%, 0)` and Photon draws the box 260 units to the left
+
+### Requirement: A navigation destination previews its selection when pressed
+
+The pill of every destination of `BottomNavigation` and `NavigationRail` but the selected one SHALL
+be pressed into the selection's own pill, `Primary.Subtle` at 40% opacity, on the web and on Photon,
+never into `SurfaceSubtle`, the colour the handoff gives the hover. The selected destination's pill
+SHALL keep its colour pressed.
+
+#### Scenario: An unselected destination pressed
+
+- **WHEN** a destination that is not the selected one is pressed
+- **THEN** both targets draw its pill in `Primary.Subtle` at 40% opacity, never in the hover's colour
+
+#### Scenario: The selected destination pressed
+
+- **WHEN** the selected destination is pressed
+- **THEN** its pill keeps `Primary.Subtle`
+
+### Requirement: A chip rests, hovers and presses as B8 draws it
+
+An unselected filter `Chip` SHALL rest outlined, with no fill, a 1dp `BorderStrong` edge and
+`TextPrimary` text, and SHALL hover and press on `SurfaceSubtle`, on the web and on Photon. An Input chip SHALL draw its
+label in `TextPrimary` and its close glyph in `TextMuted`.
+
+#### Scenario: An unselected filter chip at rest
+
+- **WHEN** an unselected filter chip is drawn
+- **THEN** both targets draw it with no fill, a 1dp `BorderStrong` edge and a `TextPrimary` label
+
+#### Scenario: An unselected filter chip hovered or pressed
+
+- **WHEN** the pointer rests on an unselected filter chip, or the chip is pressed
+- **THEN** both targets fill the chip whole with `SurfaceSubtle`
+
+#### Scenario: An Input chip
+
+- **WHEN** a removable Input chip is drawn
+- **THEN** its label is `TextPrimary` and its close glyph `TextMuted`
+
+### Requirement: A box follows the scrolled state of the header it is in
+
+A box's `Scrolled` diff SHALL apply, every member of it, while the nearest `Pinned` around the box is
+scrolled, which is while that header's surface has scrolled past `Pinned.ScrolledThreshold`, on the web
+and on Photon, under the box's own `Transition`. A box inside no header SHALL never show it, and a header
+SHALL be tracked whether or not it declares a `ScrolledStyle` of its own.
+
+#### Scenario: The badge gives way to the mark
+
+- **WHEN** a header holds a box with `Scrolled = new StyleDiff { Opacity = 0, Transform = Transform2D.Scale(0.6f) }`
+  and the page scrolls past 8px
+- **THEN** the web writes the opacity and the transform under a rule that selects on the header's
+  `data-eq-scrolled`, and Photon draws the box faded and scaled while the scroll view is past 8dp
+
+#### Scenario: A box in no header
+
+- **WHEN** a box with a `Scrolled` diff is in no `Pinned`, on a page that has scrolled
+- **THEN** the box keeps its resting style on both targets
+
+#### Scenario: A header nested in another
+
+- **WHEN** a box is in a header pinned inside a ScrollView that is itself inside a pinned header, and only
+  the outer header is scrolled
+- **THEN** the box keeps its resting style; when only the inner header is scrolled, it shows its diff
+
+### Requirement: A control's states are laid over the scrolled diff
+
+When a box is in a scrolled header and its own or its control's state applies too, the state SHALL win
+over the `Scrolled` diff, member by member, and the `Scrolled` diff SHALL win over the box's resting
+style, on both targets, whatever order the rules reach the stylesheet in.
+
+#### Scenario: A link in a scrolled header is hovered
+
+- **WHEN** a box declares a `Background`, a `Scrolled` diff and a `Hover` diff that each set the fill,
+  its header is scrolled and the pointer is over it
+- **THEN** the box shows the hover's fill on both targets, and with the pointer away, the scrolled fill
+
+### Requirement: A control's reset of the user agent's button is one class
+
+Every pressable SHALL carry the class `eq-press`, enabled or not, on both web producers, in the same place of its class
+attribute, and the theme's stylesheet SHALL state its rule once: no padding, background or border, the inherited face
+and colour, start alignment and `pointer-events: auto`. An enabled pressable SHALL take `cursor: pointer` from
+`eq-pressable`. A pressable SHALL NOT name an atomic class for any of these.
+
+#### Scenario: A button and a disabled one
+
+- **WHEN** a page draws an enabled `Pressable` and a disabled one
+- **THEN** the first's class attribute starts `eq-pressable eq-press` and the second's `eq-press`, neither names an
+  atomic class for padding, background, border, font, colour, alignment, pointer-events or cursor, and the page
+  hydrates with no difference
+
+### Requirement: What every layout box declares is one class
+
+Every `Box`, `Row` and `Column` SHALL carry the class `eq-box` first in its class attribute, on both web producers, and
+the theme's stylesheet SHALL state its rule once, before every other class rule: `box-sizing: border-box` and
+`pointer-events: auto`. A layout box SHALL NOT name an atomic class for either, except a box that paints nothing, which
+SHALL keep its atomic `pointer-events: none`, outranking the rule.
+
+#### Scenario: A box that paints and a row that does not
+
+- **WHEN** a page draws a `Box` with a background inside a `Row` with none
+- **THEN** both class attributes start `eq-box`, the box names no atomic class for `box-sizing` or `pointer-events`, the
+  row names the atomic `pointer-events: none`, a press on the row's empty part reaches what is behind it, and the page
+  hydrates with no difference
+
+### Requirement: A box blends into its collapsed look as its header collapses
+
+A box's `Collapsed` diff SHALL apply in proportion to the fraction of the nearest COLLAPSING header around it, a
+`Pinned` whose `CollapseExtent` is above zero: `clamp((Offset - top) / CollapseExtent, 0, 1)`, `top` being where that
+header is drawn. Each member the diff names SHALL be drawn at its resting value plus the fraction of the way to the
+diff's value, on the web and on Photon, continuously as the view scrolls, with no component built again. Colours SHALL
+blend premultiplied in sRGB, transforms component by component, elevations and shadows as their shadow lists. A
+header that collapses nothing SHALL pass the fraction of the one around it through. A box in no collapsing header SHALL
+keep its resting look.
+
+#### Scenario: Half collapsed
+
+- **WHEN** a box with `Opacity = 1` and `Collapsed = new StyleDiff { Opacity = 0, Background = white }` over a resting
+  black fill is in a header with `CollapseExtent = 144` scrolled by 72 points
+- **THEN** the box is drawn at opacity 0.5 with a fill of sRGB (0.5, 0.5, 0.5), on the web and on Photon
+
+#### Scenario: Nothing is built
+
+- **WHEN** that header's scroll view is scrolled from 10 to 40 points, its sliver ranges unmoved
+- **THEN** the box's opacity follows from 0.93 to 0.72 on both targets and no component is built again
+
+#### Scenario: A toolbar nested in the bar
+
+- **WHEN** a box with a `Collapsed` diff is inside a pinned header that collapses nothing, inside a header that
+  collapses, scrolled half way
+- **THEN** the box is drawn at half its diff, the outer header's fraction, on both targets
+
+#### Scenario: A re-render keeps the look
+
+- **WHEN** the page renders again while the header is half collapsed
+- **THEN** the box is still drawn at half its diff on the web, before and after the next scroll
+
+### Requirement: A collapsed look sits between the scrolled look and a control's states
+
+The `Collapsed` blend SHALL be laid over the box's `Scrolled` diff and under its hover, its control's focus and its
+control's press, member by member, on both targets, whatever order the rules reach the stylesheet in. A member the
+`Collapsed` diff names SHALL follow the scroll without the box's `Transition`.
+
+#### Scenario: A hovered action in a collapsing bar
+
+- **WHEN** a box declares a fill, a `Collapsed` diff that changes its opacity and a `Hover` diff that changes its fill,
+  its header is half collapsed and the pointer is over it
+- **THEN** it shows the hover's fill and half its collapsed opacity, on both targets
+
+### Requirement: A collapsed look interpolates or is refused
+
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Gradient` or `BorderWidth`, naming the
+member: a gradient does not interpolate, and a border width moves layout.
+
+#### Scenario: A gradient in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Gradient = … }`
+- **THEN** the construction throws an `ArgumentException` naming `Gradient`

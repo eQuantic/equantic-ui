@@ -230,6 +230,37 @@ public class UiFactoryConformanceTests
     }
 
     /// <summary>
+    /// A mirrored parameter allows what its constructor's allows (#1776): the build reads a constant
+    /// against the <c>[AllowedValues]</c> of the parameter the CALL binds (EQ3106), and a screen calls the
+    /// factory, so a mark on the constructor alone let <c>Icon(glyph, 22)</c> through while
+    /// <c>new Icon(glyph, 22)</c> failed. Its words travel too, since they are what the error says.
+    /// </summary>
+    [Fact]
+    public void EveryMirroredParameter_AllowsWhatItsConstructorAllows()
+    {
+        static (string Values, string? Why)? Allowed(ParameterInfo parameter) =>
+            parameter.GetCustomAttribute<System.ComponentModel.DataAnnotations.AllowedValuesAttribute>() is { } allowed
+                ? (string.Join(", ", allowed.Values), allowed.ErrorMessage)
+                : null;
+
+        var marked = 0;
+        foreach (var factory in Factories)
+        {
+            if (MirroredConstructor(factory) is not { } constructor) continue;
+            var parameters = constructor.GetParameters();
+            foreach (var (parameter, index) in parameters.Select((parameter, index) => (parameter, index)))
+            {
+                var mine = Allowed(factory.GetParameters()[index]);
+                Allowed(parameter).Should().Be(mine,
+                    $"{factory.Name}'s '{parameter.Name}' must allow what new {constructor.DeclaringType!.Name}(…)'s allows");
+                if (mine is not null) marked++;
+            }
+        }
+
+        marked.Should().BeGreaterThan(0, "Icon's size is marked, so a rule that found no mark reads nothing");
+    }
+
+    /// <summary>
     /// The VALUE question the shape rule above cannot ask (#259): a tail parameter's default is
     /// written in the FACTORY's signature, and the body applies it through an object initializer —
     /// so an omitted argument OVERWRITES whatever the property initializes itself to. Where the two
@@ -411,9 +442,8 @@ public class UiFactoryConformanceTests
     };
 
     /// <summary>
-    /// The vocabulary nodes a consumer can still only reach with <c>new</c> — EMPTY, and kept as
-    /// an empty list rather than deleted so a new node with no factory still has somewhere it
-    /// would have to be written down.
+    /// The vocabulary nodes a consumer can still only reach with <c>new</c>, each with its reason: a
+    /// new node with no factory has to be written down here.
     ///
     /// <para>
     /// "Trees are written with FACTORIES, never <c>new</c>" is the authoring rule, and until this
@@ -431,8 +461,16 @@ public class UiFactoryConformanceTests
     /// over that shape would have put the precedence in the SDK's public signature, so the
     /// exclusion became <see cref="WebContent"/> instead.
     /// </para>
+    ///
+    /// <para>
+    /// <c>Theme</c> is the one entry, and its reason is a name: the SDK puts <c>using static UI</c> in
+    /// every file of an app, so a factory called <c>Theme</c> shadows any type an app already calls
+    /// <c>Theme</c>, and <c>Theme.Serif</c> stops compiling (CS0119), as a real app's did
+    /// (<c>ReferencedProjectRefusalTests</c>). Nothing in the SDK places one yet; the slice that does
+    /// (#1387) names its factory, and the entry leaves with it.
+    /// </para>
     /// </summary>
-    private static readonly string[] ReachableOnlyByNew = [];
+    private static readonly string[] ReachableOnlyByNew = ["Theme"];
 
     /// <summary>
     /// Every node in the vocabulary is reachable through the declarative surface, or is named above.
@@ -481,5 +519,126 @@ public class UiFactoryConformanceTests
         Grid([GridTrack.Flex(), GridTrack.Flex()], Space.S2, children: [Text("x")])
             .Children.Should().HaveCount(1);
         Stack(Alignment.Center, children: [Text("y")]).Children.Should().HaveCount(1);
+    }
+
+    /// <summary>
+    /// The other half of the tail rule (#2074): every knob a node takes at construction, an init-only property its type
+    /// declares (its own bases included), is reached by its factory, as a constructor parameter the factory mirrors or
+    /// as a tail of its own. The tail rule ALLOWED such a parameter and never REQUIRED one, so
+    /// <c>Shortcut.FocusScoped</c> could only be set as <c>new Shortcut(…) { FocusScoped = true }</c>, against the
+    /// rule that trees are written with factories. The knobs <see cref="VisualNode"/> and <see cref="SingleChildNode"/>
+    /// carry for every node (<c>Key</c>, <c>Bookmark</c>, <c>AlignSelf</c>, <c>Child</c>…) are the whole vocabulary's
+    /// and are not counted here; <c>Key</c> is every factory's last tail, which
+    /// <see cref="EveryFactoryOfANode_TakesAKey_AsItsLastTail"/> holds.
+    /// <para>
+    /// The knobs no factory reached when the rule arrived are a LIST rather than a waiver,
+    /// <c>Coverage/factory-knobs.baseline.txt</c>, which may ONLY SHRINK, each line with its reason. A knob that is not
+    /// on it fails here: reach it from its factory. The regenerator (<c>EQ_UPDATE_FACTORY_KNOBS_BASELINE=1</c>) is for
+    /// a removal: it keeps every reason and every line still measured, and writes no line for a new knob.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void EveryInitOnlyKnob_IsReachedByItsFactory()
+    {
+        var measured = UnreachedKnobs();
+        var committed = CommittedKnobs();
+
+        if (Environment.GetEnvironmentVariable(KnobsUpdateVariable) == "1")
+        {
+            File.WriteAllText(KnobsBaselinePath(),
+                string.Join("\n", File.ReadAllLines(KnobsBaselinePath()).TakeWhile(line => line.StartsWith('#')))
+                + "\n" + string.Join("\n", committed.Where(entry => measured.Contains(entry.Key))
+                    .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+                    .Select(entry => $"{entry.Key}  {entry.Value}")) + "\n");
+            return;
+        }
+
+        var unlisted = measured.Where(knob => !committed.ContainsKey(knob)).Order(StringComparer.Ordinal).ToList();
+        Assert.True(unlisted.Count == 0,
+            "A factory reaches every knob its type takes at construction: a constructor parameter it mirrors, or an "
+            + "optional tail named like the knob. The baseline is for the knobs measured when the rule arrived, never a "
+            + "new one. Not reached:\n  " + string.Join("\n  ", unlisted));
+
+        var stale = committed.Keys.Where(knob => !measured.Contains(knob)).Order(StringComparer.Ordinal).ToList();
+        Assert.True(stale.Count == 0,
+            $"These knobs are reached now, or gone: regenerate the baseline ({KnobsUpdateVariable}=1) so the removal "
+            + "is on record:\n  " + string.Join("\n  ", stale));
+
+        var unexplained = committed.Where(entry => entry.Value.Length == 0).Select(entry => entry.Key)
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.True(unexplained.Count == 0,
+            "A baseline line says why its knob is there:\n  " + string.Join("\n  ", unexplained));
+    }
+
+    /// <summary>
+    /// Every factory that builds a node takes the node's key, as its last tail and before a container's
+    /// <c>children</c> (#2500): the identity both targets match a list's children by, which an app could set only
+    /// with <c>new</c> before. The mirrored factories are held to applying it by the tail tests above, as any tail;
+    /// the named ones, which those leave out, are invoked here.
+    /// </summary>
+    [Fact]
+    public void EveryFactoryOfANode_TakesAKey_AsItsLastTail()
+    {
+        var without = new List<string>();
+        foreach (var factory in Surfaces.SelectMany(AllFactoriesOf).Where(factory => typeof(VisualNode).IsAssignableFrom(factory.ReturnType)))
+        {
+            var parameters = factory.GetParameters();
+            var at = parameters.Length > 0 && parameters[^1].Name == "children" ? parameters.Length - 2 : parameters.Length - 1;
+            if (at < 0 || parameters[at] is not { Name: "key", HasDefaultValue: true, DefaultValue: null } key
+                || key.ParameterType != typeof(string))
+                without.Add(Named(factory));
+        }
+
+        without.Should().BeEmpty("a node's key is every factory's last tail, so a tree keys a node without `new`");
+        Gap(8, key: "gap").Key.Should().Be("gap");
+        DotBadge(key: "dot").Key.Should().Be("dot");
+    }
+
+    private const string KnobsUpdateVariable = "EQ_UPDATE_FACTORY_KNOBS_BASELINE";
+
+    /// <summary>The init-only knobs each factory's type declares, its own bases included and the node bases left
+    /// out, that no parameter of the factory carries by name, as <c>Factory.Knob</c>.</summary>
+    private static HashSet<string> UnreachedKnobs()
+    {
+        var everyNodes = new HashSet<Type> { typeof(VisualNode), typeof(SingleChildNode) };
+        var unreached = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var factory in Factories)
+        {
+            var parameters = factory.GetParameters().Select(parameter => parameter.Name!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var property in factory.ReturnType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (property.DeclaringType is null || everyNodes.Contains(property.DeclaringType)) continue;
+                if (property.SetMethod is not { IsPublic: true } setter
+                    || !setter.ReturnParameter.GetRequiredCustomModifiers()
+                        .Any(modifier => modifier.FullName == "System.Runtime.CompilerServices.IsExternalInit"))
+                    continue;
+                if (!parameters.Contains(property.Name)) unreached.Add($"{factory.Name}.{property.Name}");
+            }
+        }
+
+        return unreached;
+    }
+
+    private static Dictionary<string, string> CommittedKnobs()
+    {
+        var committed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in File.ReadAllLines(KnobsBaselinePath()))
+        {
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            var fields = line.Split("  ", 2, StringSplitOptions.TrimEntries);
+            committed[fields[0]] = fields.Length > 1 ? fields[1] : "";
+        }
+
+        return committed;
+    }
+
+    private static string KnobsBaselinePath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "eQuantic.UI.sln")))
+            directory = directory.Parent;
+        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("repository root not found"),
+            "tests", "eQuantic.UI.Web.Tests", "Coverage", "factory-knobs.baseline.txt");
     }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
@@ -8,8 +7,9 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// What the status bar sums (#984): the cells in use the ranges cover, counted once, and the plain numbers
-/// among them read in the page's culture until values are typed, with their sum and their average.
+/// What the status bar sums (#984): the cells in use the ranges cover, counted once, and the numbers and dates
+/// among them, their values read in the page's culture when they were written (#987), with their sum and their
+/// average.
 /// </summary>
 public class SheetSummaryTests
 {
@@ -37,30 +37,51 @@ public class SheetSummaryTests
     public void Portuguese_ReadsItsDecimalComma()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "14,02");
-        sheet.Document.SetCell(Cell("B4"), "texto");
-        sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
-
-        var summary = InCulture("pt-BR", () => sheet.Summary);
+        var summary = InCulture("pt-BR", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "14,02");
+            sheet.Document.SetCell(Cell("B4"), "texto");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+            return sheet.Summary;
+        });
 
         summary.Should().Be(new SheetSummary(3, 2, 21.03m, 10.515m));
     }
 
     [Fact]
-    public void English_ReadsAPlainNumber_AndNoThousandsSeparator()
+    public void English_ReadsItsGroups_AndNotACommaThatGroupsNothing()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "2.5");
-        sheet.Document.SetCell(Cell("B4"), "-1e2");
-        sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+        var summary = InCulture("en-US", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "2.5");
+            sheet.Document.SetCell(Cell("B4"), "-1e2");
+            sheet.Document.SetCell(Cell("B5"), "1,000");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B5"));
+            return sheet.Summary;
+        });
 
-        var summary = InCulture("en-US", () => sheet.Summary);
+        summary.Count.Should().Be(4);
+        summary.Numbers.Should().Be(3, "`7,01` is text where the comma groups thousands, and `1,000` is a thousand");
+        summary.Sum.Should().Be(902.5m);
+    }
 
-        summary.Count.Should().Be(3);
-        summary.Numbers.Should().Be(2, "`7,01` is text where the comma is a thousands separator");
-        summary.Sum.Should().Be(-97.5m);
+    [Fact]
+    public void ADate_CountsAsANumber_AndABooleanDoesNot()
+    {
+        var sheet = new SheetController(100, 10);
+        var summary = InCulture("en-US", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "1/1/2026");
+            sheet.Document.SetCell(Cell("B3"), "TRUE");
+            sheet.Document.SetCell(Cell("B4"), "1");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+            return sheet.Summary;
+        });
+
+        summary.Should().Be(new SheetSummary(3, 2, 46024, 23012), "the first of January 2026 is Excel's serial 46023");
     }
 
     [Fact]
@@ -110,33 +131,38 @@ public class SheetSummaryTests
     /// <summary>
     /// The bench (#984): Excel's 1 048 576 rows by 100 columns, a hundred thousand cells in use (the first of
     /// the first rows), and the whole sheet selected. The summary reads the stored cells, never the sheet's
-    /// hundred million, and a key that moves nothing reads it from the cache. The ceilings are an order of
-    /// magnitude above what was measured, as the other sheet benches keep theirs, because CI machines are
-    /// shared: what they catch is a summary that walks the sheet, or reads again on every key.
+    /// hundred million, and a key that moves nothing reads it from the cache. Counted in
+    /// <see cref="SheetController.SummaryReads"/>, never timed (#2508): a ceiling of 5 ms on the cached read failed on a
+    /// shared Linux runner that took 7.7 ms to answer from the cache, and a test decides on what happened, never on the
+    /// clock (#2085). A summary walking the sheet reads its hundred million cells, and one reading again on every key
+    /// reads the hundred thousand once more.
     /// </summary>
     [Fact]
     public void AWholeSheetSelected_CostsWhatItHolds_AndAKeyThatMovesNothingReadsNothing()
     {
         var sheet = new SheetController(1_048_576, 100);
-        for (var row = 0; row < 100_000; row++)
-            sheet.Document.SetCell(new CellRef(row, 0), "1,5");
+        // Written in Portuguese, where 1,5 is a number: a value is read when it is written (#987), so the culture the
+        // test host runs in, invariant on CI, must not decide it.
+        InCulture("pt-BR", () =>
+        {
+            for (var row = 0; row < 100_000; row++)
+                sheet.Document.SetCell(new CellRef(row, 0), "1,5");
+            return 0;
+        });
         sheet.SelectAll();
 
-        var clock = Stopwatch.StartNew();
+        var before = sheet.SummaryReads;
         var summary = InCulture("pt-BR", () => sheet.Summary);
-        clock.Stop();
         summary.Should().Be(new SheetSummary(100_000, 100_000, 150_000m, 1.5m));
-        // Measured at 13 ms on an M-series Mac, and 83 ms for the twin (spreadsheet-perf.spec.ts); a summary
-        // walking the selection took 2.6 s, and 10.8 s in the twin. A million cells in use took the twin 262 ms
-        // there and 4.2 s on a shared CI runner, whose heap the cells filled.
-        clock.Elapsed.TotalMilliseconds.Should().BeLessThan(1000);
+        (sheet.SummaryReads - before).Should().Be(100_000,
+            "a whole sheet selected costs the cells it holds, never the sheet's hundred million");
 
+        // Counted from before the key, so a key that read the summary itself would count too.
+        var read = sheet.SummaryReads;
         ((ISheetSurfaceModel)sheet).HandleKey("Backspace", KeyModifiers.Command, KeyboardConvention.Standard, null);
-        var again = Stopwatch.StartNew();
         var cached = InCulture("pt-BR", () => sheet.Summary);
-        again.Stop();
         cached.Should().Be(summary);
-        again.Elapsed.TotalMilliseconds.Should().BeLessThan(5, "nothing moved, so nothing is read again");
+        sheet.SummaryReads.Should().Be(read, "nothing moved, so nothing is read again");
     }
 
     [Fact]
@@ -162,28 +188,34 @@ public class SheetSummaryTests
         sheet.Selection = new SheetRange(Cell("B2"), Cell("D10"));
         _ = sheet.Summary;
 
-        var clock = Stopwatch.StartNew();
+        var before = sheet.SummaryReads;
+        var covered = 0;
         for (var row = 10; row < 60; row++)
         {
             sheet.Selection = new SheetRange(Cell("B2"), new CellRef(row, 3));
             _ = sheet.Summary;
+            covered += row * 3;
         }
-        clock.Stop();
 
         sheet.Summary.Should().Be(new SheetSummary(59 * 3, 59 * 3, 59 * 3 * 2, 2));
-        // Fifty moves of a drag; reading the sheet's million cells each time took 1.4 s.
-        clock.Elapsed.TotalMilliseconds.Should().BeLessThan(500);
+        // Fifty moves of a drag, counted rather than timed (#2508): each reads the cells its range covers, from B2 to
+        // the row it reached, and never the sheet's million cells in use, which reading took 1.4 s.
+        (sheet.SummaryReads - before).Should().Be(covered, "a move reads the cells its range covers, never the sheet's");
     }
 
     [Fact]
-    public void AChangeOfCulture_ReadsTheNumbersAgain()
+    public void AChangeOfCulture_KeepsTheValuesRead()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "14,02");
+        InCulture("pt-BR", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "14,02");
+            return 0;
+        });
         sheet.Selection = new SheetRange(Cell("B2"), Cell("B3"));
 
-        InCulture("pt-BR", () => sheet.Summary).Numbers.Should().Be(2);
-        InCulture("en-US", () => sheet.Summary).Numbers.Should().Be(0, "a comma is no decimal point in en-US");
+        InCulture("en-US", () => sheet.Summary).Should().Be(new SheetSummary(2, 2, 21.03m, 10.515m),
+            "a value is read when it is written, as Excel keeps it");
     }
 }

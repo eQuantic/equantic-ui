@@ -51,12 +51,10 @@ public class ForStatementStrategy : IStatementStrategy
                 .SelectMany(ExpressionVariableScanner.Names)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
-            var variables = declaration.Variables.Select(v =>
-                $"{v.Identifier.ValueText.ToJsIdentifier()} = "
-                + (v.Initializer != null ? context.Converter.ConvertExpression(v.Initializer.Value) : "undefined"));
+            var variables = declaration.Variables.Select(v => Declarator(declaration, v, context));
             var hoisted = once.Count == 0
                 ? variables
-                : variables.Prepend(ExpressionVariableScanner.List(once, context.TypeAnnotations));
+                : variables.Prepend(ExpressionVariableScanner.List(once, Head(forStmt), context));
             statements.Add(JsStatement.Raw($"let {string.Join(", ", hoisted)};"));
         }
         else
@@ -66,12 +64,12 @@ public class ForStatementStrategy : IStatementStrategy
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
             if (once.Count > 0)
-                statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(once, context.TypeAnnotations)};"));
+                statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(once, Head(forStmt), context)};"));
             statements.AddRange(forStmt.Initializers.Select(initializer =>
                 JsStatement.Raw($"{context.Converter.ConvertExpression(initializer)};")));
         }
         var eachTime = Declared(forStmt).Except(once, StringComparer.Ordinal).ToList();
-        var head = eachTime.Count == 0 ? "" : $"let {ExpressionVariableScanner.List(eachTime, context.TypeAnnotations)}";
+        var head = eachTime.Count == 0 ? "" : $"let {ExpressionVariableScanner.List(eachTime, Head(forStmt), context)}";
         var condition = forStmt.Condition != null ? context.Converter.ConvertExpression(forStmt.Condition) : "";
         var incrementors = string.Join(", ", forStmt.Incrementors.Select(i => context.Converter.ConvertExpression(i)));
         var body = context.Converter.ConvertStatementIr(forStmt.Statement);
@@ -118,34 +116,44 @@ public class ForStatementStrategy : IStatementStrategy
     /// its own iteration's value (.NET 12; one slot in front of the loop answered 22).
     /// </summary>
     private static IReadOnlyList<string> Declared(ForStatementSyntax forStmt) =>
-        (forStmt.Declaration?.Variables.Select(v => v.Initializer?.Value) ?? [])
-            .Concat(forStmt.Initializers)
-            .Append(forStmt.Condition)
-            .Concat(forStmt.Incrementors)
+        Head(forStmt)
             .SelectMany(ExpressionVariableScanner.Names)
             .Distinct(StringComparer.Ordinal)
             .ToList();
+
+    /// <summary>Every expression of the head, whose <c>out var</c>s the head's declarations are typed from (#1865).</summary>
+    private static IEnumerable<ExpressionSyntax?> Head(ForStatementSyntax forStmt) =>
+        (forStmt.Declaration?.Variables.Select(v => v.Initializer?.Value) ?? [])
+            .Concat(forStmt.Initializers)
+            .Append(forStmt.Condition)
+            .Concat(forStmt.Incrementors);
+
+    /// <summary>
+    /// A declarator of the head as a local declaration writes one: the name every reference reads
+    /// (<c>ToJsIdentifier</c>, <c>@class</c> renamed), the type C# declared where TypeScript would infer
+    /// another, and the initializer. <c>for (Element? at = this; …; at = at.Parent)</c> was written
+    /// <c>let at = this</c>, which TypeScript types as the class's polymorphic <c>this</c> and then
+    /// refuses <c>at = at.parent</c>, where a local declared the same way keeps <c>Element | null</c>
+    /// (#1483). A declarator with no initializer is written <c>undefined</c> and annotated with nothing.
+    /// </summary>
+    private static string Declarator(VariableDeclarationSyntax declaration, VariableDeclaratorSyntax v,
+        ConversionContext context) =>
+        v.Initializer is null
+            ? $"{v.Identifier.ValueText.ToJsIdentifier()} = undefined"
+            : $"{v.Identifier.ValueText.ToJsIdentifier()}{LocalDeclarationStrategy.Annotation(declaration, v, context)} = "
+              + context.Converter.ConvertExpression(v.Initializer.Value);
 
     private static string ConvertDeclaration(ForStatementSyntax forStmt, IReadOnlyList<string> declared,
         ConversionContext context)
     {
         // Declared FIRST, so a declarator or an initializer that assigns one of them finds it bound
         // rather than in its temporal dead zone.
-        var names = declared.Count == 0 ? "" : ExpressionVariableScanner.List(declared, context.TypeAnnotations);
+        var names = declared.Count == 0 ? "" : ExpressionVariableScanner.List(declared, Head(forStmt), context);
 
         // for (int i = 0; ...)
         if (forStmt.Declaration != null)
         {
-            var variables = forStmt.Declaration.Variables
-                .Select(v =>
-                {
-                    // The name every reference reads (ToJsIdentifier), `@class` renamed.
-                    var name = v.Identifier.ValueText.ToJsIdentifier();
-                    var initializer = v.Initializer != null
-                        ? context.Converter.ConvertExpression(v.Initializer.Value)
-                        : "undefined";
-                    return $"{name} = {initializer}";
-                });
+            var variables = forStmt.Declaration.Variables.Select(v => Declarator(forStmt.Declaration, v, context));
             return $"let {string.Join(", ", declared.Count == 0 ? variables : variables.Prepend(names))}";
         }
 
@@ -174,7 +182,7 @@ public class ForStatementStrategy : IStatementStrategy
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
             var expressions = converted.Select((text, i) => deconstructions[i] is null ? text : $"({text[LetPrefix.Length..]})");
-            return $"let {ExpressionVariableScanner.List(assigned, context.TypeAnnotations)}, $init = void ({string.Join(", ", expressions)})";
+            return $"let {ExpressionVariableScanner.List(assigned, Head(forStmt), context)}, $init = void ({string.Join(", ", expressions)})";
         }
 
         return declared.Count == 0 ? "" : $"let {names}";

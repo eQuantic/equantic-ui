@@ -9,8 +9,10 @@ namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>
 /// Every type declared in source that one declaration names, as the SYMBOLS say: each twin's name
-/// with the files that declare it. It is what tells a module's <c>./Status</c> apart: the app's own
-/// <c>Status</c>, or the one a referenced project declares.
+/// with the files that declare it. It answers whether a name can be a sibling module, and what a
+/// module's <c>./Status</c> means where a writer wrote <c>Status</c> and recorded no type: the app's own
+/// <c>Status</c>, the one a referenced project declares, or both. Where every use of the name is a write
+/// on record, the writes say which, and this is not asked (<see cref="CodeGen.WrittenTwins"/>, #830).
 /// <para>
 /// It reads the whole of what the code can name, never a list of the ways to name it: every symbol a
 /// name binds to with the type that declares it (a static member's owner, a constructor's type, the
@@ -35,12 +37,27 @@ namespace eQuantic.UI.Compiler.Services;
 internal sealed class NamedSourceTypes
 {
     private readonly Dictionary<string, HashSet<ReferencedType>> _declarations = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, INamedTypeSymbol> _written = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, INamedTypeSymbol> _runtime = new(StringComparer.Ordinal);
+    private ServiceRegistrations _services = ServiceRegistrations.None;
+    private readonly HashSet<INamedTypeSymbol> _built = new(SymbolEqualityComparer.Default);
 
     /// <summary>The declarations of the types whose twin is <paramref name="name"/>, as the
     /// declaration's symbols name them: each type with a file that declares it. None when no symbol
     /// of it names such a type.</summary>
     public IReadOnlyCollection<ReferencedType> Declarations(string name) =>
         _declarations.TryGetValue(name, out var declarations) ? declarations : [];
+
+    /// <summary>
+    /// Each name under which the declarations name a type of the source whose twin eqc writes AND a type
+    /// the runtime carries: the app's own <c>Text</c> beside the vocabulary's. A module imports a name
+    /// once, so one of the two is the other in the browser (#1777). Two types of the source under one
+    /// name are the bundle's to refuse, since their twins are one file (<see cref="EmittedTwins"/>).
+    /// </summary>
+    public IEnumerable<(string Name, INamedTypeSymbol Source, INamedTypeSymbol Runtime)> SharedWithTheRuntime() =>
+        _written.Where(entry => _runtime.ContainsKey(entry.Key))
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => (entry.Key, entry.Value, _runtime[entry.Key]));
 
     /// <summary>The files that declare a type whose twin is <paramref name="name"/>.</summary>
     public IEnumerable<string> DeclaredIn(string name) =>
@@ -57,10 +74,16 @@ internal sealed class NamedSourceTypes
     /// <c>Order</c> had the Domain's reached: compiled for the browser, where its server code is
     /// refused, and in collision with the app's (found in review of #827).
     /// </param>
+    /// <param name="services">
+    /// What the app registered in its container. A module that resolves an app's service in the browser
+    /// constructs the class its registration names (<see cref="CodeGen.BrowserServices"/>), which no
+    /// syntax of the module names: the interface brings that class with it, as a reduced extension call
+    /// brings the static class that declares it.
+    /// </param>
     public static NamedSourceTypes Of(IEnumerable<SyntaxNode> declarations, Func<SyntaxNode, SemanticModel?> modelFor,
-        bool asComponent)
+        bool asComponent, ServiceRegistrations? services = null)
     {
-        var named = new NamedSourceTypes();
+        var named = new NamedSourceTypes { _services = services ?? ServiceRegistrations.None };
         foreach (var declaration in declarations)
             if (modelFor(declaration) is { } model)
                 named.Read(declaration, model, asComponent);
@@ -141,6 +164,7 @@ internal sealed class NamedSourceTypes
                 // A reduced extension call is written on its receiver, and its twin is called on the
                 // static class that declares it.
                 Type((method.ReducedFrom ?? method).ContainingType);
+                Function(method.ReducedFrom ?? method);
                 Type(method.ReturnType);
                 foreach (var parameter in method.Parameters) Type(parameter.Type);
                 foreach (var argument in method.TypeArguments) Type(argument);
@@ -151,6 +175,7 @@ internal sealed class NamedSourceTypes
                 return;
             case IFieldSymbol field:
                 Type(field.ContainingType);
+                Function(field);
                 Type(field.Type);
                 return;
             case IEventSymbol @event:
@@ -175,11 +200,13 @@ internal sealed class NamedSourceTypes
                 return;
             case INamedTypeSymbol named:
                 foreach (var argument in named.TypeArguments) Type(argument);
+                Built(named);
                 // A nested type is named with its owners, and each of them is a type the code names.
                 Type(named.ContainingType);
                 var definition = named.OriginalDefinition;
                 if (definition.Name.Length == 0) return;
-                foreach (var reference in definition.DeclaringSyntaxReferences)
+                Twin(definition);
+                foreach (var reference in definition.ReadDeclarations())
                 {
                     if (string.IsNullOrEmpty(reference.SyntaxTree.FilePath)) continue;
                     var twin = definition.TwinReference();
@@ -191,9 +218,62 @@ internal sealed class NamedSourceTypes
         }
     }
 
+    /// <summary>
+    /// A method or a constant of a static class that crosses as functions (<see cref="StaticFunctions"/>): the module
+    /// that code imports is the function's, <c>./Prices$net</c>, and the type it means is the class that declares it,
+    /// found where that class is declared, as every name a module imports is.
+    /// </summary>
+    private void Function(ISymbol member)
+    {
+        if (!member.HasFunction()) return;
+        var home = member.ContainingType.OriginalDefinition;
+        var name = member.FunctionName();
+        foreach (var reference in home.ReadDeclarations())
+        {
+            if (string.IsNullOrEmpty(reference.SyntaxTree.FilePath)) continue;
+            if (!_declarations.TryGetValue(name, out var declarations))
+                _declarations[name] = declarations = [];
+            declarations.Add(new ReferencedType(name, ClrName(home), reference.SyntaxTree.FilePath));
+        }
+    }
+
+    /// <summary>Where the module takes <paramref name="definition"/> from, when it is a class or a struct
+    /// that crosses as a class: a twin eqc writes from the source, or one the runtime carries.</summary>
+    private void Twin(INamedTypeSymbol definition)
+    {
+        if (definition.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !definition.HasTwin()) return;
+        var inSource = definition.Locations.Any(location => location.IsInSource);
+        if (inSource && ObjectCreationStrategy.TwinIsWritten(definition))
+            _written.TryAdd(definition.TwinReference(), definition);
+        else if (!inSource && definition.IsRuntimeProvided())
+        {
+            // Under every name the module may import it by: the context a component builds with is
+            // `ComponentContext` as a value and `BuildContext` as an annotation (ExportedName).
+            _runtime.TryAdd(RuntimeProvidedTypeScanner.ExportedName(definition, asValue: true), definition);
+            _runtime.TryAdd(RuntimeProvidedTypeScanner.ExportedName(definition, asValue: false), definition);
+        }
+    }
+
+    /// <summary>
+    /// The class an app's service is built as in the browser, and what its constructor takes in turn,
+    /// as <see cref="CodeGen.BrowserServices"/> writes the construction: an interface of the app that
+    /// a registration names brings its implementation, and a class registered under itself
+    /// (<c>AddSingleton&lt;LedgerOptions&gt;()</c>) brings what its own constructor takes.
+    /// </summary>
+    private void Built(INamedTypeSymbol type)
+    {
+        if (type.TypeKind is not (TypeKind.Interface or TypeKind.Class)
+            || _services.Find(type.Name) is not { Implementation: { } implementation }
+            || !_built.Add(implementation))
+            return;
+        Type(implementation);
+        foreach (var parameter in ServiceRegistrations.ConstructorOf(implementation)?.Parameters ?? [])
+            Type(parameter.Type);
+    }
+
     /// <summary>The type's CLR name, as <see cref="Parser.ComponentParser.ClrIdentity"/> reads it
     /// off the declaration: the two are compared to find the declaration a symbol is.</summary>
-    private static string ClrName(INamedTypeSymbol definition)
+    internal static string ClrName(INamedTypeSymbol definition)
     {
         var name = definition.MetadataName;
         for (var owner = definition.ContainingType; owner is not null; owner = owner.ContainingType)

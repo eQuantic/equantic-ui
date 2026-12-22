@@ -43,7 +43,7 @@ public class DraggableTests
     private static (PhotonHost Host, Surface Page, RealizeResult Frame) Settled(Surface? page = null)
     {
         page ??= new Surface();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page, host.RenderFrame(new DisplayListBuilder(), 1000));
     }
@@ -168,7 +168,7 @@ public class DraggableTests
     {
         // The component cannot know a fluid track's pixel width; the host can, so it converts.
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];
@@ -184,7 +184,7 @@ public class DraggableTests
     public void AGestureTheCallerPaints_DoesNotAlsoTranslate()
     {
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];
@@ -244,7 +244,7 @@ public class DraggableTests
     [Fact]
     public void SwipeableRow_PutsItsActionBehindTheSurface()
     {
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning);
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning));
         var stack = ((Box)row.Build(Ctx)).Child.Should().BeOfType<Stack>().Subject;
 
         stack.Children[0].Should().BeOfType<Positioned>("the action is revealed, not pushed");
@@ -252,7 +252,7 @@ public class DraggableTests
 
         var draggable = (Draggable)stack.Children[1];
         draggable.Axis.Should().Be(DragAxis.Horizontal);
-        draggable.Min.Should().Be(-SwipeableRow.ActionWidth);
+        draggable.Min.Should().Be(-PhotonTheme.Instance.List!.SwipeActionWidth!.Value);
         draggable.Max.Should().Be(0, "a row never swipes the other way");
     }
 
@@ -260,7 +260,7 @@ public class DraggableTests
     public void SwipeableRow_OpensPastHalfTheAction_AndSpringsBackShortOfIt()
     {
         bool? opened = null;
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning)
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning))
         {
             OnOpenChanged = value => opened = value,
         };
@@ -276,10 +276,10 @@ public class DraggableTests
     [Fact]
     public void SwipeableRow_WhenOpen_RestsAtTheActionsWidth()
     {
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning) { Open = true };
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning)) { Open = true };
         var draggable = (Draggable)((Stack)((Box)row.Build(Ctx)).Child!).Children[1];
 
-        draggable.RestOffset.Should().Be(-SwipeableRow.ActionWidth);
+        draggable.RestOffset.Should().Be(-PhotonTheme.Instance.List!.SwipeActionWidth!.Value);
     }
 
     [Fact]

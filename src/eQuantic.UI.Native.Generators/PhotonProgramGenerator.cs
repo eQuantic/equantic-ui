@@ -413,7 +413,9 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             // app's state with it, instead of building a new one: a rotation, a window resized into
             // split screen or onto a foldable's other display (screen size and smallest screen
             // size), a hardware keyboard attached (and the d-pad or trackball one can bring), the
-            // system's dark mode, a new density.
+            // system's dark mode, a new density, and a new font size, which reaches the host as its
+            // type scale (#499). Measured on an Android 16 emulator: a launcher without the font
+            // scale was relaunched by a new font size, and the app came back on its first tab.
             activity.AppendLine("    ConfigurationChanges =");
             activity.AppendLine("        global::Android.Content.PM.ConfigChanges.Orientation");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.ScreenSize");
@@ -423,7 +425,8 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.KeyboardHidden");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Navigation");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.UiMode");
-            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Density)]");
+            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Density");
+            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.FontScale)]");
             if (schemes.Count > 0
                 && compilation.GetTypeByMetadataName("Android.App.IntentFilterAttribute") is not null)
             {
@@ -483,6 +486,11 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         entry.AppendLine("/// <summary>The entry point: the other half of the app's Program.</summary>");
         entry.AppendLine(isPartialProgram ? "public partial class Program" : "internal static class PhotonEntryPoint");
         entry.AppendLine("{");
+        // A single-threaded apartment, as every Windows UI thread is (WinForms' and WPF's Main say the
+        // same): .NET joins a Main that says nothing to the multithreaded one before its first line,
+        // where the shell can no longer change it, and UI Automation answers a reader only on a
+        // window's single-threaded apartment (#310). Every other platform ignores the attribute.
+        entry.AppendLine("    [global::System.STAThread]");
         entry.AppendLine("    private static void Main(string[] args) =>");
         entry.AppendLine($"        {program}.CreateApp(args).Run();");
         entry.AppendLine("}");

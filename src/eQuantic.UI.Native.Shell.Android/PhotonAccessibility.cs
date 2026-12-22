@@ -69,11 +69,60 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         var tree = _semantics();
         if (!Same(_tree, tree))
         {
+            var before = _tree;
             _tree = tree;
             _view.SendAccessibilityEvent(EventTypes.WindowContentChanged);
+            TellFields(before, tree);
         }
         for (var i = 0; i < said.Count; i++) Announce(said[i]);
     }
+
+    /// <summary>
+    /// What each field's text and caret did since the last frame (#2180), told as Android's own edit field tells it,
+    /// which is what TalkBack speaks from: the characters typed or deleted (<see cref="EventTypes.ViewTextChanged"/>,
+    /// with where the change starts and how much went and came), and where the caret or the selection moved
+    /// (<see cref="EventTypes.ViewTextSelectionChanged"/>, with its two ends and the text's length), from which it reads
+    /// the character, word or line the caret moved over. A field is followed by its node's id; a screen that holds
+    /// other fields than the last one did tells nothing.
+    /// </summary>
+    private void TellFields(IReadOnlyList<SemanticNode> before, IReadOnlyList<SemanticNode> now)
+    {
+        if (before.Count == 0) return;
+        var was = new Dictionary<int, SemanticNode>(before.Count);
+        foreach (var node in before) was[node.Id] = node;
+        for (var index = 0; index < now.Count; index++)
+        {
+            var node = now[index];
+            if (!TypedInto(node) || node.Value is not { } value || !was.TryGetValue(node.Id, out var old)) continue;
+            // A code field's value is a window of lines that slides as the caret moves between them: only an edit at
+            // the caret is told as one.
+            if (old.Value is { } oldValue
+                && FieldEdits.Edited(oldValue, value, node.Selection?.Focus, node.Role == SemanticRole.CodeField)
+                    is (var from, var removed, var added))
+                SendVirtual(index, EventTypes.ViewTextChanged, told =>
+                {
+                    told.BeforeText = oldValue;
+                    told.FromIndex = from;
+                    told.RemovedCount = removed;
+                    told.AddedCount = added;
+                    told.Text?.Add(new Java.Lang.String(value));
+                    told.Password = node.Obscured;
+                });
+            if (node.Selection is { } selection && selection != old.Selection)
+                SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
+                {
+                    told.FromIndex = selection.Anchor;
+                    told.ToIndex = selection.Focus;
+                    told.ItemCount = value.Length;
+                    told.Text?.Add(new Java.Lang.String(value));
+                    told.Password = node.Obscured;
+                });
+        }
+    }
+
+    /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
+    private static bool TypedInto(SemanticNode node) =>
+        node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
 
     /// <summary>
     /// What a live region just said, the way Android keeps after deprecating announcement events (#1081),
@@ -88,10 +137,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         for (var i = 0; i < _tree.Count; i++)
             if (_tree[i].Id == announcement.Id) index = i;
         if (index < 0 || _view.Parent is not { } parent) return;
-        var changed = OperatingSystem.IsAndroidVersionAtLeast(30)
-            ? new AccessibilityEvent { EventType = EventTypes.WindowContentChanged }
-            : AccessibilityEvent.Obtain(EventTypes.WindowContentChanged);
-        if (changed is null) return;
+        if (Event(EventTypes.WindowContentChanged) is not { } changed) return;
         changed.ContentChangeTypes = ContentChangeTypes.Text;
         changed.PackageName = _view.Context?.PackageName;
         changed.SetSource(_view, index);
@@ -102,7 +148,9 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     {
         if (virtualViewId == Host)
         {
-            var host = AccessibilityNodeInfo.Obtain(_view);
+            var host = OperatingSystem.IsAndroidVersionAtLeast(30)
+                ? new AccessibilityNodeInfo(_view)
+                : AccessibilityNodeInfo.Obtain(_view);
             if (host is null) return null;
             _view.OnInitializeAccessibilityNodeInfo(host);
             // The children are declared even before a frame filled the snapshot: an empty screen
@@ -114,7 +162,10 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         var tree = Tree();
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return null;
         var node = tree[virtualViewId];
-        var info = AccessibilityNodeInfo.Obtain(_view, virtualViewId);
+        // The constructors arrived in API 30, and 33 obsoleted the Obtain factories older systems still need.
+        var info = OperatingSystem.IsAndroidVersionAtLeast(30)
+            ? new AccessibilityNodeInfo(_view, virtualViewId)
+            : AccessibilityNodeInfo.Obtain(_view, virtualViewId);
         if (info is null) return null;
 
         var native = NativeRole.Of(node.Role);
@@ -129,15 +180,32 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // A field's TEXT is what it holds and its HINT is what it is for; everything else says what
         // it is through the description. Setting both on one node would silence the text — the
         // description wins, and a screen reader would read the label instead of the answer.
+        //
+        // What DESCRIBES it (#1920), a field's helper or error or how to sort the item it stands in (#1596), is read
+        // after the name: a text field's rides its hint, after the label it already carries, since Android gives a hint
+        // to a node text is typed into, and any other node's rides its tooltip, which TalkBack reads after the node and
+        // which Android has from API 28. Below 28 only a text field carries what describes it.
+        var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
+        var typedInto = TypedInto(node);
+        // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
+        var named = !typedInto || described is null ? node.Label
+            : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
         if (node.Value is { } value)
         {
             info.Text = value;
-            info.HintText = node.Label;
+            info.HintText = named;
         }
+        // A password's field (#2256): TalkBack names it so, and speaks what is typed only where the user's settings say.
+        if (node.Obscured) info.Password = true;
+        // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
+        // and moves it by character, word and line only in a field that says it is editable.
+        if (typedInto && !node.Disabled) info.Editable = true;
+        if (node.Selection is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         else
         {
-            info.ContentDescription = node.Label;
+            info.ContentDescription = named;
         }
+        if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its
         // urgency, and carrying the words it holds NOW, which is what TalkBack reads when the change is
@@ -170,24 +238,38 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             // `SetRangeInfo` is a METHOD, not a property: `RangeInfo` names the nested TYPE, so
             // `info.RangeInfo = …` is a type reference through an expression (CS0572/CS0118). And
             // the type comes from the `RangeType` enum rather than the obsolete
-            // `RangeInfo.RangeTypeFloat` constant. Both read off the binding rather than guessed:
-            //   AccessibilityNodeInfo.RangeInfo.Obtain(RangeType, Single, Single, Single) -> RangeInfo
-            //   AccessibilityNodeInfo.SetRangeInfo(RangeInfo) -> Void
-            info.SetRangeInfo(AccessibilityNodeInfo.RangeInfo.Obtain(
-                RangeType.Float, range.Min, range.Max, range.Now));
+            // `RangeInfo.RangeTypeFloat` constant.
+            info.SetRangeInfo(OperatingSystem.IsAndroidVersionAtLeast(30)
+                ? new AccessibilityNodeInfo.RangeInfo((int)RangeType.Float, range.Min, range.Max, range.Now)
+                : AccessibilityNodeInfo.RangeInfo.Obtain(RangeType.Float, range.Min, range.Max, range.Now));
         }
 
         // The check's state, in the platform's own words — announced in the USER's language, which
-        // is the whole reason this framework ships neither "checked" nor "on". Android has no third
-        // state: a mixed check is announced without one rather than claiming to be off.
+        // is the whole reason this framework ships neither "checked" nor "on". A mixed check is
+        // announced without a state rather than claiming to be off: Android 16 named a third state,
+        // and the node carries it there, but TalkBack 16 reads a CHECKABLE partial node as "not
+        // checked" (measured on its 16.0), so the node stays uncheckable while the check is mixed.
         info.Checkable = node.Checked is SemanticCheck.On or SemanticCheck.Off;
-        info.Checked = node.Checked == SemanticCheck.On;
+        if (OperatingSystem.IsAndroidVersionAtLeast(36))
+            info.CheckedState = node.Checked switch
+            {
+                SemanticCheck.On => CheckedState.True,
+                SemanticCheck.Mixed => CheckedState.Partial,
+                _ => CheckedState.False,
+            };
+        else
+            info.Checked = node.Checked == SemanticCheck.On;
 
         // The destination the user is ON, or the one of a set that is PICKED (a tab, an option, a
         // calendar day). TalkBack reads both as "selected" after the name — the platform has one
         // word where the web has two, and a bar whose active stop is only a tint colour is a bar a
         // screen-reader user walks blind.
         info.Selected = node.Current || node.Selected == true;
+
+        // A field whose value fails its validation (#1967), the platform's content-invalid flag, as the web's
+        // aria-invalid. The error's words are the component's own, announced by its live region; the node
+        // carries no description yet, so setError has nothing to say.
+        info.ContentInvalid = node.Invalid;
 
         // What TalkBack's heading swipe walks. Like UIKit, the platform records THAT an element is
         // a heading and not how deep — the level is the document's shape, and the gesture only
@@ -334,20 +416,26 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         return Host;
     }
 
-    private void SendVirtual(int virtualViewId, EventTypes type)
+    private void SendVirtual(int virtualViewId, EventTypes type, Action<AccessibilityEvent>? fill = null)
     {
         if (_manager?.IsEnabled != true || _view.Parent is not { } parent) return;
         var tree = Tree();
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return;
         var node = tree[virtualViewId];
 
-        var accessibilityEvent = AccessibilityEvent.Obtain(type);
-        if (accessibilityEvent is null) return;
+        if (Event(type) is not { } accessibilityEvent) return;
         accessibilityEvent.PackageName = _view.Context?.PackageName;
         accessibilityEvent.ClassName = NativeRole.Of(node.Role).Android;
         accessibilityEvent.SetSource(_view, virtualViewId);
+        fill?.Invoke(accessibilityEvent);
         parent.RequestSendAccessibilityEvent(_view, accessibilityEvent);
     }
+
+    /// <summary>An event of the given type: the constructor arrived in API 30, and 33 obsoleted the
+    /// factory older systems still need.</summary>
+    private static AccessibilityEvent? Event(EventTypes type) => OperatingSystem.IsAndroidVersionAtLeast(30)
+        ? new AccessibilityEvent { EventType = type }
+        : AccessibilityEvent.Obtain(type);
 
     /// <summary>The snapshot the queries answer from, filled on first use when no frame has yet.</summary>
     private IReadOnlyList<SemanticNode> Tree() => _tree.Count > 0 ? _tree : _tree = _semantics();

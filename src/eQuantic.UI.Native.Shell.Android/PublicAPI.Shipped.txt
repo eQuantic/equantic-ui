@@ -27,6 +27,7 @@
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnCreate(Android.OS.Bundle? savedInstanceState) -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnDestroy() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnNewIntent(Android.Content.Intent? intent) -> void
+[EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnPause() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnRequestPermissionsResult(int requestCode, string![]! permissions, Android.Content.PM.Permission[]! grantResults) -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnResume() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnStart() -> void

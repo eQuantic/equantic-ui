@@ -54,7 +54,7 @@ public class LocalFunctionNameTests
         var ts = TestHelper.ConvertClass(
             "private int _v; public int V { get => _v; set { int Value() => value * 2; _v = Value(); } }", "Cell");
 
-        ts.Should().Contain("const value$ = ").And.Contain("return value * 2").And.Contain("this._v = value$()");
+        ts.Should().Contain("const value$ = ").And.Contain("return Math.imul(value, 2)").And.Contain("this._v = value$()");
     }
 
     [Fact]
@@ -70,9 +70,9 @@ public class LocalFunctionNameTests
     [Fact]
     public void WithNoModel_AComponentLocalIsThatLocal()
     {
-        // `Component` maps to the component's `_component`, unless the name is bound in scope. With
-        // no model the lookup knew local functions only, so a local called `Component` read the
-        // inherited value (Copilot's review of #399).
+        // With no model, a capital reads as a member, unless the name is bound in scope: the lookup
+        // knew local functions only, so a local called `Component` read a member instead (Copilot's
+        // review of #399).
         var method = CSharpSyntaxTree.ParseText(
                 "class C { int M() { int Component = 4; return Component; } }", ParseDefaults.Options)
             .GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
@@ -95,7 +95,7 @@ public class LocalFunctionNameTests
 
         var js = new CSharpToJsConverter().Convert(method.Body!);
 
-        js.Should().Contain("(Component) => Component + 1").And.Contain("return this._component");
+        js.Should().Contain("(Component) => Component + 1").And.Contain("return this.component");
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class LocalFunctionNameTests
     public void TheScan_FindsTheGlobalsItIsKnownToEmit()
     {
         // The instrument first: a scan that read nothing would leave the theory below with no case.
-        EmittedGlobals().Should().Contain(["console", "parseInt", "crypto", "undefined"]);
+        EmittedGlobals().Should().Contain(["console", "setTimeout", "crypto", "undefined"]);
     }
 
     [Theory]

@@ -123,13 +123,18 @@ eQuantic build embedded in an assembly the app's deployment carries, or a file t
 serves, wherever the family comes from: built by hand, from the app's catalog or from a library's, which
 the app may name only as text. A page the server renders SHALL declare, in its head, the faces of every
 such family its text names that the theme's stylesheet does not. A page the browser builds SHALL declare
-such a family the first time the runtime sets or measures text in it, after asking for every file of it
-and only when every one is there, as `@font-face` rules with the family's name as a CSS string, unless the
+such a family the first time the runtime sets or measures text in it, after asking for every file of it,
+reading every answer to its end so that the browser completes each request rather than cancelling it, and
+only when every one is there, as `@font-face` rules with the family's name as a CSS string, unless the
 document already has a face of it, asking for each file at `/_equantic/fonts/<assembly>/<resource>`, which
-the server SHALL answer with a redirect to the file's content-addressed URL for a face an eQuantic build
-embedded in an assembly the app's deployment carries or a file the theme's stylesheet serves, and with 404
-for anything else. Every instance of the app SHALL serve the same files, whatever requests it has
-answered. A family SHALL be declared once on a page and once in a document. A family one of whose files
+the server SHALL answer with a redirect to the URL a page it renders names the file by, and with 404 for
+anything else. A page the server renders SHALL name a file the theme's stylesheet serves by its
+content-addressed URL, and any other face by its identity with the hash of its bytes as its version,
+`/_equantic/fonts/<assembly>/<resource>?v=<hash>`, which every instance of the app SHALL answer with the
+file's bytes, immutable, by loading the assembly the identity names as Photon loads it, whatever
+assemblies the host lists for the app's deployment. An identity SHALL name its assembly by its exact simple
+name, and SHALL NOT load one of the platform's own assemblies. Every instance of the app SHALL serve the
+same files, whatever requests it has answered. A family SHALL be declared once on a page and once in a document. A family one of whose files
 cannot be read, is not there or fails to load SHALL fall back whole, whoever declared it, as on Photon. A
 page that measured text in a family SHALL measure again when the runtime declares it and when it is taken
 back, whether the page named it, with files or without, or reached it through the theme's face, which
@@ -140,8 +145,8 @@ name, SHALL NOT be served on the web, and the server SHALL say so.
 
 - **WHEN** a page's `Text` names `new FontFamily("Probe Sans", file)`, over a font the app's build embedded,
   which the theme does not name
-- **THEN** the page's head declares the face with its content-addressed URL, and that URL answers the
-  file's bytes
+- **THEN** the page's head declares the face with its identity and the hash of its bytes, and that URL
+  answers the file's bytes, immutable
 
 #### Scenario: The same family named twice
 
@@ -164,13 +169,22 @@ name, SHALL NOT be served on the web, and the server SHALL say so.
 - **WHEN** a browser asks for `/_equantic/fonts/<assembly>/<resource>` for a face an eQuantic build
   embedded in an assembly the app's deployment carries, or for a file the theme's stylesheet serves
   wherever it is embedded
-- **THEN** the answer redirects to the file's content-addressed URL, and an assembly the deployment does
-  not carry, or a resource neither embedded as a face nor served by the theme, answers 404
+- **THEN** the answer redirects to the URL a page the server renders names the file by: the
+  content-addressed URL for a file the theme's stylesheet serves, and the identity with the hash of its
+  bytes for any other face. An assembly the deployment does not carry, a name that is not an assembly's
+  exact simple name, a platform assembly, or a resource neither embedded as a face nor served by the
+  theme, answers 404
+
+#### Scenario: A version a new build replaced
+
+- **WHEN** a browser asks for a face's identity with a version that is not the hash of the file's bytes
+- **THEN** the answer redirects to its identity with the hash of the bytes it has now, and is not kept
 
 #### Scenario: A library the app names only as text
 
 - **WHEN** a family names its assembly only as text, a library the app's deployment carries that no
-  assembly references in its metadata
+  assembly references in its metadata, in an app published as a single file, whose host lists none of the
+  assemblies its bundle carries
 - **THEN** its faces are served as any other's: the page declares them, and every instance answers their
   URLs and their identities
 
@@ -200,6 +214,13 @@ name, SHALL NOT be served on the web, and the server SHALL say so.
   and a page that measured text in it measures again: one that named it with files or without, and one
   whose text the theme's face set, all of it or what a named family the machine lacks left to it
 
+#### Scenario: Asking for a family's files leaves no request cancelled
+
+- **WHEN** a page the browser builds, reached by a link from another page, sets text in a family the
+  document has no face of, and stays
+- **THEN** every request it made for the family's files completes, none is reported aborted or failed, and
+  the family is declared
+
 ### Requirement: A face from a provider is fetched by the build and served by the app
 
 A family an app declares from Google Fonts with `[assembly: GoogleFont(family, weights…)]`, the italic cut
@@ -215,7 +236,9 @@ are taken out of the lock, after which the next build SHALL pin the provider's c
 take a pin out of the lock, since the families a build reads depend on its symbols, and each build SHALL embed
 the files of the families it declares and no others. A family,
 weight or italic the provider does not have SHALL fail the build, naming it, and so SHALL a declaration
-whose family or weights are not literals. No page SHALL ask the provider for anything.
+whose family or weights are not literals. No page SHALL ask the provider for anything. A project whose sources
+name no family and that has no lock SHALL build without starting the fetch, a project with no source file among them,
+and a project with no source file and a lock SHALL still bring the lock in step (#2519).
 
 #### Scenario: A family declared in C#
 
@@ -256,3 +279,38 @@ whose family or weights are not literals. No page SHALL ask the provider for any
 - **WHEN** a Photon app declares a family from Google Fonts
 - **THEN** its own assembly holds the family's files, and the shell registers them as it registers a face
   under `Assets`
+
+#### Scenario: A project with no source file
+
+- **WHEN** a project of either SDK has no `Compile` item and no `fonts.lock.json`
+- **THEN** it builds, the build reads no file for a declaration, and the fetch does not start
+
+#### Scenario: A project with no source file and a lock
+
+- **WHEN** a project of either SDK has no `Compile` item and a `fonts.lock.json` beside it
+- **THEN** it builds, the build reads no file for a declaration, and the fetch starts with no source to bring the lock
+  in step
+
+### Requirement: Windows sets a variable face on its weight axis
+
+On Windows, text in a shipped family whose chosen file covers a range of weights SHALL be set with the file's `wght`
+axis at the weight asked, clamped to that range, as the Apple shell and the web set it.
+
+#### Scenario: Six weights along the axis
+
+- **WHEN** "Handgloves" is measured by DirectWrite at 17 dp in a variable test face whose glyphs are 0.5 of an em wide
+  at 100, 1 at 400 and 1.5 at 900, at Thin, Light, Regular, Medium, Bold and Black
+- **THEN** it measures 10 × 17 × 0.5, 0.83, 1, 1.1, 1.3 and 1.5 dp, the widths CoreText measures
+
+### Requirement: Android sets a variable face on its weight axis
+
+On Android, text in a shipped family whose chosen file covers a range of weights SHALL be set with the
+file's `wght` axis at the weight asked, clamped to that range, as Apple, Windows and the web set it. The typeface
+SHALL be asked for at the weight it reads in the file, and below Android 9 without the bold style, so no fake bold
+is laid over the instance the axis sets.
+
+#### Scenario: Six weights along the axis
+
+- **WHEN** "Handgloves" is measured by the Android shell at 170 dp in a variable test face whose glyphs are 0.5 of an
+  em wide at 100, 1 at 400 and 1.5 at 900, at Thin, Light, Regular, Medium, Bold and Black
+- **THEN** it measures 10 × 170 × 0.5, 0.83, 1, 1.1, 1.3 and 1.5 dp, to the whole dp each glyph's advance is rounded to

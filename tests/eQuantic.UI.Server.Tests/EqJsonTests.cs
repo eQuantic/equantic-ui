@@ -184,4 +184,25 @@ public class EqJsonTests
         asFlagsKey.Should().Throw<JsonException>().WithMessage("*'Nope'*");
         JsonSerializer.Deserialize<Shelf>("\"DataAccess\"", EqJson.Options).Should().Be(Shelf.DataAccess);
     }
+
+    /// <summary>
+    /// A closed vocabulary hierarchy carries the KIND it is as data (#1938), since the wire carries no type: the
+    /// page's state is written by the value's runtime type, as <c>SerializeState</c> writes it, and the browser reads
+    /// <c>gradientKind</c> and <c>patternKind</c> to rebuild the kind that was sent (the twin's <c>$kindOf</c>). The
+    /// literal is the one <c>opacity-gradient-hydration.spec.ts</c> hydrates.
+    /// </summary>
+    [Fact]
+    public void AMaskAndAPattern_CarryTheirKind_AsTheStateWritesThem()
+    {
+        object linear = new eQuantic.UI.Primitives.LinearOpacityGradient(90, [new(0, 1), new(0.5f, 0)]);
+        object radial = new eQuantic.UI.Primitives.RadialOpacityGradient(new(0.5f, 0.5f),
+            eQuantic.UI.Primitives.RadialExtent.ClosestSide, [new(0, 1), new(1, 0)]);
+        object grid = new eQuantic.UI.Primitives.GridPattern(12, new eQuantic.UI.Primitives.ColorToken(
+            eQuantic.UI.Primitives.Color.FromRgb(0x3E, 0x27, 0x23)));
+
+        JsonSerializer.Serialize(linear, EqJson.Options).Should().Contain("\"gradientKind\":\"linear\"");
+        JsonSerializer.Serialize(radial, EqJson.Options).Should().Contain("\"gradientKind\":\"radial\"")
+            .And.Contain("\"extent\":{\"kind\":\"closestSide\"");
+        JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"patternKind\":\"grid\"");
+    }
 }

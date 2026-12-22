@@ -4,7 +4,9 @@ import { HtmlElement, type HtmlNode } from './types';
 import type { VisualNodeValue } from '../shared/nodes';
 import { Column, Text } from '../shared/vocabulary';
 import { VisualNodeComponent } from '../shared/visual-node-component';
-import { ComponentInstanceStore } from '../shared/instance-store';
+import { ElementRoots, enterPass, exitPass } from '../shared/element-roots';
+import { lowerVisualNode } from '../shared/lowering';
+import { ambientLoweringContext } from '../shared/photon-context';
 
 interface Payload {
   __INITIAL_STATE__?: Record<string, Record<string, unknown>>;
@@ -107,19 +109,78 @@ describe('the SSR-to-client seam', () => {
     expect(root.querySelector('#go')).toBeNull();
   });
 
-  it('is ONE walk: the page takes its reserved key, and sibling bridges continue a single count', () => {
-    // What the server ships for this page: the root under the key it reserved for it, then every
-    // component in depth-first order across the WHOLE page render, both bridges included.
+  it('names the next page\'s components from ITS payload when a navigation lands, a stateless one nested among them', () => {
+    // A component without state is a `component` node too, so a page's nested stateless component
+    // has a position and is named by it (#1477). Hydration defects show on NAVIGATION rather than on
+    // the first load: the second page has to read the payload the router handed it, as a walk of its own.
+    class Section extends StatelessComponent {
+      static $typeId = 'App.Components.Section';
+      static $hydration = { heading: 'declared' } as const;
+      heading = 'no heading';
+      constructor(readonly inner: Probe) {
+        super();
+      }
+      build(): VisualNodeValue {
+        const column = new Column();
+        column.children.push(new Text(this.heading) as never, this.inner as never);
+        return column;
+      }
+    }
+    class FirstPage extends StatelessComponent {
+      static $typeId = 'App.Pages.First';
+      build(): VisualNodeValue {
+        const column = new Column();
+        column.children.push(new Section(new Probe()) as never);
+        return column;
+      }
+    }
+    class SecondPage extends StatelessComponent {
+      static $typeId = 'App.Pages.Second';
+      build(): VisualNodeValue {
+        const column = new Column();
+        column.children.push(new Section(new Probe()) as never, new Probe() as never);
+        return column;
+      }
+    }
+    win.__INITIAL_STATE__ = {
+      'r0/App.Components.Section@0': { heading: 'first heading' },
+      'r0/App.Components.Probe@0.0.1': { label: 'first page' },
+    };
+    const root = host();
+    const first = new FirstPage();
+    first.mount(root);
+    expect(root.textContent).toContain('first heading');
+    expect(root.textContent).toContain('first page');
+
+    // The router replaces the hydration state with the next page's, then mounts it over the first.
+    win.__INITIAL_STATE__ = {
+      'r0/App.Components.Section@0': { heading: 'second heading' },
+      'r0/App.Components.Probe@0.0.1': { label: 'in the section' },
+      'r0/App.Components.Probe@1': { label: 'beside it' },
+    };
+    const second = new SecondPage();
+    second.mountReconcile(root, first.getCurrentTree());
+    first.disposeQuietly();
+
+    expect(root.textContent).toContain('second heading');
+    expect(root.textContent).toContain('in the section');
+    expect(root.textContent).toContain('beside it');
+    expect(root.textContent).not.toContain('first');
+  });
+
+  it('is ONE walk: the page takes its own key, and each bridge is the next tree of that walk', () => {
+    // What the server ships for this page: the root under its own key, then each component by where it
+    // stands, in the tree its bridge draws, the bridges counted across the WHOLE page render.
     win.__INITIAL_STATE__ = {
       'App.Pages.Host#0': { title_: 'loaded' },
-      'App.Components.Probe#0': { label: 'first' },
-      'App.Components.Probe#1': { label: 'second' },
+      'r0/App.Components.Probe@': { label: 'first' },
+      'r1/App.Components.Probe@': { label: 'second' },
     };
     const root = host();
     new EscapeHatchPage(new Host()).mount(root);
 
     expect(root.querySelector('#go')?.textContent).toBe('loaded');
-    // If each bridge restarted the count, both would be Probe#0 and read 'first'.
+    // If each bridge restarted the count, both would be the first tree and read 'first'.
     expect(root.textContent).toContain('first');
     expect(root.textContent).toContain('second');
   });
@@ -142,7 +203,7 @@ describe('the SSR-to-client seam', () => {
 
     // The server expanded A.Row; a drifted client builds B.Row in that position. B.Row must keep its
     // defaults rather than take the other type's state, and A.Row still gets its own.
-    win.__INITIAL_STATE__ = { 'A.Row#0': { label: 'A-state' } };
+    win.__INITIAL_STATE__ = { 'r0/A.Row@0': { label: 'A-state' } };
     const page = (Row: new () => StatefulComponent) =>
       new (class extends StatelessComponent {
         build(): VisualNodeValue {
@@ -162,25 +223,33 @@ describe('the SSR-to-client seam', () => {
     expect(agreeing.textContent).toContain('A-state');
   });
 
-  it('retains an instance by the same identity, so a B.Row at a path never becomes the A.Row there', () => {
-    // The OTHER place the runtime asks "is this the same component": the store that keeps a nested
-    // stateful instance, and its state, across a page's re-renders. It keyed by the class name, so
-    // after the walk had learned the full identity the store could still hand an A.Row's instance
-    // to a B.Row built at the same path.
+  it('keeps an instance by the same identity, so a B.Row at a position never becomes the A.Row there', () => {
+    // The OTHER place the runtime asks "is this the same component": the element tree that keeps a
+    // nested stateful instance, and its state, across a page's re-renders. The store it replaced
+    // keyed by the class name once, so after the walk had learned the full identity it could still
+    // hand an A.Row's instance to a B.Row built at the same path. A position keeps its instance only
+    // for a node of the same runtime type.
     const ARow = rowIn('A');
     const BRow = rowIn('B');
-    const store = new ComponentInstanceStore();
+    const roots = new ElementRoots(null);
+    const render = (row: StatefulComponent) => {
+      const column = new Column(0);
+      column.add(row);
+      enterPass(roots, null, true);
+      try {
+        lowerVisualNode(column as never, ambientLoweringContext());
+      } finally {
+        exitPass();
+      }
+    };
 
-    store.beginPass();
-    const first = store.reconcile('r0/0', new ARow(), null);
-    store.endPass();
-
-    store.beginPass();
+    const first = new ARow();
+    render(first);
     const fresh = new BRow();
-    const resolved = store.reconcile('r0/0', fresh, null);
-    store.endPass();
+    render(fresh);
 
-    expect(first).toBeInstanceOf(ARow);
-    expect(resolved).toBe(fresh);
+    expect(first.mountedAt).toBeNull();
+    expect(fresh.mountedAt).not.toBeNull();
+    roots.unmountAll();
   });
 });

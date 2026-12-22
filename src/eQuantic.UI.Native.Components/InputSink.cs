@@ -21,7 +21,7 @@ namespace eQuantic.UI.Native.Components;
 /// </para>
 /// </summary>
 internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool suppressFocusStops = false,
-    Matrix2D? transform = null)
+    Matrix2D? transform = null, int focus = 0)
 {
     /// <summary>The visible rectangle, or null at the top level where nothing is clipped.</summary>
     public Rect? Clip { get; } = clip;
@@ -30,21 +30,57 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// or null where none is.</summary>
     public Matrix2D? Transform { get; } = transform;
 
+    /// <summary>Where, in the frame's table of chains, the <see cref="Focus"/> and <see cref="FocusScope"/> nodes the
+    /// subtree stands under are, outermost first (#1897): what every stop registered through this sink records. One
+    /// list shared by every stop under the same nodes, kept once in <see cref="FrameRegions"/>; zero where none is, as
+    /// at the top level. An index and not the list, so a stop and a queued layer carry no more than they did: the
+    /// frame's allocation is pinned byte by byte (<c>PerfHarnessTests</c>).</summary>
+    public int FocusChain { get; } = focus;
+
     /// <summary>How many hit regions the frame holds so far: where the next one will stand.</summary>
     public int HitCount => regions.Hits.Count;
+
+    /// <summary>How many regions of each kind the frame holds so far: where the next of each will stand.</summary>
+    public RegionMark Mark => new(regions.Cursors.Count, regions.Texts.Count, regions.Links.Count, regions.Codes.Count,
+        regions.Sheets.Count, regions.Hovers.Count, regions.Scrolls.Count, regions.Drags.Count, regions.Canvases.Count,
+        regions.Tables.Count, regions.ContextsOrEmpty.Count, regions.DropsOrEmpty.Count, regions.PointerOrEmpty.Count,
+        regions.SortsOrEmpty.Count);
 
     /// <summary>How many code regions the frame holds so far: where the next one will stand.</summary>
     public int CodeCount => regions.Codes.Count;
 
+    /// <summary>
+    /// Where the regions that follow the DOCUMENT rather than the paint stand so far: the focus stops, which Tab walks
+    /// in order, the shortcuts, of which the last declared answers a chord, and the live regions, said in their order
+    /// when they change together. Painting a subtree later than its place (a pinned header, over the rows after it)
+    /// must not move it in any of them.
+    /// </summary>
+    public DocumentPlace PlaceInDocument =>
+        new(regions.Stops.Count, regions.Shortcuts.Count, regions.LivesOrEmpty.Count);
+
+    /// <summary>Moves the focus stops, shortcuts and live regions registered since <paramref name="since"/> back to
+    /// <paramref name="place"/>, where the subtree that registered them stands in the document, and answers how many
+    /// of each moved.</summary>
+    public DocumentPlace ReturnToDocument(DocumentPlace place, DocumentPlace since) =>
+        new(FrameRegions.MoveTail(regions.Stops, since.Stops, place.Stops),
+            FrameRegions.MoveTail(regions.Shortcuts, since.Shortcuts, place.Shortcuts),
+            regions.LivesOrEmpty.Count > since.Lives ? FrameRegions.MoveTail(regions.Lives, since.Lives, place.Lives) : 0);
+
+    /// <summary>A place among the focus stops, the shortcuts and the live regions, or a count of each.</summary>
+    public readonly record struct DocumentPlace(int Stops, int Shortcuts, int Lives);
+
     /// <summary>Records the notes a code surface drew over its code (<see cref="CodeNoteLayer"/>).</summary>
     public void Add(CodeNoteLayer layer) => regions.Notes.Add(layer);
+
+    /// <summary>Records an anchored panel shown in the frame (<see cref="AnchoredPanelLayer"/>).</summary>
+    public void Add(AnchoredPanelLayer panel) => regions.Panels.Add(panel);
 
     /// <summary>The same sink, narrowed to a nested clip. Clips INTERSECT: a scroll view inside a
     /// scroll view shows only what both agree on, and so does its input.</summary>
     public InputSink Under(Rect rect)
     {
         var placed = Place(rect);
-        return new(regions, Clip is { } outer ? Intersect(outer, placed) : placed, suppressFocusStops, Transform);
+        return new(regions, Clip is { } outer ? Intersect(outer, placed) : placed, suppressFocusStops, Transform, FocusChain);
     }
 
     /// <summary>
@@ -54,13 +90,59 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// the presses and the hover over the strip it had left and none over itself (#513).
     /// </summary>
     public InputSink Under(Matrix2D matrix) =>
-        new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix);
+        new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix, FocusChain);
+
+    /// <summary>The same sink at the window, with no clip and no transform: fixed chrome takes its presses where it
+    /// is drawn, past the edges of the scrollers it is written in, whose containing block is the window (#2161).</summary>
+    public InputSink AtTheWindow() => new(regions, null, suppressFocusStops);
 
     /// <summary>
     /// The same sink, with Tab stops suppressed — a control that is ONE stop for what it holds
     /// descends with this, so the controls inside it stay pointer-only.
     /// </summary>
-    public InputSink WithoutFocusStops() => new(regions, Clip, suppressFocusStops: true, Transform);
+    public InputSink WithoutFocusStops() => new(regions, Clip, suppressFocusStops: true, Transform, FocusChain);
+
+    /// <summary>
+    /// The same sink, for a subtree that stands under <paramref name="attachment"/>'s node as well (#1897): a
+    /// <see cref="Focus"/> or a <see cref="FocusScope"/>. The chain it makes is one list, shared by every stop the
+    /// subtree registers, which is why a steady frame allocates one per node and none per stop.
+    /// </summary>
+    public InputSink UnderFocus(FocusAttachment attachment)
+    {
+        var outer = regions.ChainAt(FocusChain);
+        var chain = new List<FocusAttachment>((outer?.Count ?? 0) + 1);
+        if (outer is not null) chain.AddRange(outer);
+        chain.Add(attachment);
+        return new(regions, Clip, suppressFocusStops, Transform, regions.Keep(chain));
+    }
+
+    /// <summary>The nodes <see cref="FocusChain"/> names, outermost first, or null for none.</summary>
+    public IReadOnlyList<FocusAttachment>? FocusNodes => regions.ChainAt(FocusChain);
+
+    /// <summary>The same sink, for a subtree that stands under exactly the nodes of <paramref name="chain"/>, which is a
+    /// list of its own: a layer's, which its position keeps (<see cref="FocusNodeState.LayerWithin"/>).</summary>
+    public InputSink WithFocusNodes(IReadOnlyList<FocusAttachment> chain) =>
+        new(regions, Clip, suppressFocusStops, Transform, regions.Keep(chain));
+
+    /// <summary>The same sink, for a layer queued where <paramref name="chain"/> stood: a layer lays out against the
+    /// viewport and paints above the page, and stands in the focus tree where its node did (#1897).</summary>
+    public InputSink WithFocus(int chain) => new(regions, Clip, suppressFocusStops, Transform, chain);
+
+    /// <summary>The frame's pointer targets, once its first listener started them (#1562), or null.</summary>
+    public PointerTargets? Targets => regions.Pointer;
+
+    /// <summary>Starts the frame's pointer targets, at its first listener.</summary>
+    public PointerTargets StartTargets() => regions.StartPointer();
+
+    /// <summary>Where <paramref name="rect"/>, laid out in this subtree, is drawn on screen, whole, and the part
+    /// of it the clips leave (empty when they leave nothing).</summary>
+    public (Rect Bounds, Rect Visible) Locate(Rect rect)
+    {
+        var placed = Place(rect);
+        var visible = !Visible(placed) ? placed with { Width = 0, Height = 0 }
+            : Clip is { } clip ? Intersect(clip, placed) : placed;
+        return (placed, visible);
+    }
 
     /// <summary>The box <paramref name="rect"/>, laid out in this subtree, is drawn in on screen: the
     /// box around its four corners under the transform, which is the rect itself where none is. A
@@ -110,11 +192,12 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         if (suppressFocusStops) return;
         Note(regions.Stops, regions.Stops.Count, stop.Bounds, stop.Bounds);
-        regions.Stops.Add(stop with { Bounds = Place(stop.Bounds) });
+        regions.Stops.Add(stop with { Bounds = Place(stop.Bounds), FocusChain = FocusChain });
     }
 
     public void Add(HitRegion region)
     {
+        regions.Pointer?.Answers();
         // A control with nothing to DO is not somewhere Tab should ever land — disabled, or a
         // handler-less pressable that only exists as another control's visual — and neither is one
         // that may not take the keyboard (Pressable.CanRequestFocus). Scrolled out of sight is NOT
@@ -146,6 +229,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(CanvasRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!Visible(placed.Bounds)) return;
         Note(regions.Canvases, regions.Canvases.Count, region.Bounds, region.Bounds);
@@ -154,14 +238,61 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(ScrollRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!Visible(placed.Bounds)) return;
         Note(regions.Scrolls, regions.Scrolls.Count, region.Bounds, region.Bounds);
         regions.Scrolls.Add(placed);
     }
 
+    /// <summary>
+    /// What a person may ask the menu of, registered WHEREVER it is: the keyboard finds it by the focus inside it,
+    /// and only the part on screen takes a pointer's request.
+    /// </summary>
+    public void Add(ContextRegion region)
+    {
+        var placed = Place(region.Bounds);
+        Note(regions.Contexts, regions.Contexts.Count, region.Bounds, region.Bounds);
+        regions.Contexts.Add(region with
+        {
+            Bounds = placed,
+            Visible = !Visible(placed) ? placed with { Width = 0, Height = 0 }
+                : Clip is { } clip ? Intersect(clip, placed) : placed,
+        });
+    }
+
+    /// <summary>Where files may be dropped (#1216), registered wherever it is: only the part on screen takes a drop.</summary>
+    public void Add(DropRegion region)
+    {
+        var placed = Place(region.Bounds);
+        Note(regions.Drops, regions.Drops.Count, region.Bounds, region.Bounds);
+        regions.Drops.Add(region with
+        {
+            Bounds = placed,
+            Visible = !Visible(placed) ? placed with { Width = 0, Height = 0 }
+                : Clip is { } clip ? Intersect(clip, placed) : placed,
+        });
+    }
+
+    /// <summary>
+    /// A sortable list or item, registered WHEREVER it is (see <see cref="SortRegion"/>): placing an item
+    /// counts the ones scrolled out of sight, and only the part on screen takes a press.
+    /// </summary>
+    public void Add(SortRegion region)
+    {
+        var placed = Place(region.Bounds);
+        Note(regions.Sorts, regions.Sorts.Count, region.Bounds, region.Bounds);
+        regions.Sorts.Add(region with
+        {
+            Bounds = placed,
+            Visible = !Visible(placed) ? placed with { Width = 0, Height = 0 }
+                : Clip is { } clip ? Intersect(clip, placed) : placed,
+        });
+    }
+
     public void Add(DragRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!Visible(placed.Bounds)) return;
         Note(regions.Drags, regions.Drags.Count, region.Bounds, region.Bounds);
@@ -187,12 +318,14 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// </summary>
     public void Add(LinkRegion region)
     {
+        regions.Pointer?.Answers();
         Note(regions.Links, regions.Links.Count, region.Bounds, region.Bounds);
         regions.Links.Add(Clipped(region with { Bounds = Place(region.Bounds) }));
     }
 
     public void Add(TextRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!suppressFocusStops && !region.Entry.Disabled)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, region.Entry, placed.Bounds), region.Bounds);
@@ -203,6 +336,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(CodeRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with
         {
             Bounds = Place(region.Bounds),
@@ -259,7 +393,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     private void AddStop(FocusStop stop, Rect local)
     {
         Note(regions.Stops, regions.Stops.Count, local, local);
-        regions.Stops.Add(stop);
+        regions.Stops.Add(stop with { FocusChain = FocusChain });
     }
 
     /// <summary>A chord is not a place — being on screen is the whole subscription (spec S8), and a
@@ -276,15 +410,21 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     public void Add(SheetRegion region)
     {
+        regions.Pointer?.Answers();
         // The stop carries the SURFACE, like a text entry and a code surface carry theirs. It used
         // to carry nothing but a path, and every reader then had to work out what it was by
         // ELIMINATION — which is how a Navigable stop, added later and also carrying neither, fell
         // through a branch meant for editing surfaces and put a calendar into text mode.
-        var placed = region with { Bounds = Place(region.Bounds) };
+        var placed = region with
+        {
+            Bounds = Place(region.Bounds),
+            Offered = region.Offered is { } offered ? Place(offered) : null,
+            Notes = region.Notes is { } notes ? Placed(notes) : null,
+        };
         if (!suppressFocusStops)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Sheet: region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
-        Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds);
+        Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds, region.Offered, region.Notes);
         regions.Sheets.Add(Clipped(placed));
     }
 
@@ -293,6 +433,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// cannot reach scrolls for nobody who only has a keyboard), and the keys it takes go to its scroll.</summary>
     public void Add(TableRegion region)
     {
+        regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
         if (!suppressFocusStops && region.Viewport.CanRequestFocus)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Table: region.Viewport),
@@ -326,18 +467,22 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     private CodeRegion Clipped(CodeRegion region)
     {
         if (Clip is not { } clip) return region;
-        List<Rect>? notes = null;
-        if (region.Notes is { } drawn)
-        {
-            notes = new List<Rect>(drawn.Count);
-            foreach (var note in drawn) notes.Add(Intersect(clip, note));
-        }
         return region with
         {
             Visible = Intersect(clip, region.Bounds),
             Offered = region.Offered is { } offered ? Intersect(clip, offered) : null,
-            Notes = notes,
+            Notes = ClippedNotes(clip, region.Notes),
         };
+    }
+
+    /// <summary>The notes a surface draws over what it draws, each cut to the part <paramref name="clip"/>
+    /// leaves.</summary>
+    private static List<Rect>? ClippedNotes(Rect clip, IReadOnlyList<Rect>? drawn)
+    {
+        if (drawn is null) return null;
+        var notes = new List<Rect>(drawn.Count);
+        foreach (var note in drawn) notes.Add(Intersect(clip, note));
+        return notes;
     }
 
     /// <summary>
@@ -349,8 +494,16 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         Clip is { } clip ? region with { Visible = Intersect(clip, region.Bounds) } : region;
 
     /// <inheritdoc cref="Clipped(TextRegion)"/>
+    /// <remarks>What it offers and explains over its grid (#989) is clipped as a code surface's is.</remarks>
     private SheetRegion Clipped(SheetRegion region) =>
-        Clip is { } clip ? region with { Visible = Intersect(clip, region.Bounds) } : region;
+        Clip is { } clip
+            ? region with
+            {
+                Visible = Intersect(clip, region.Bounds),
+                Offered = region.Offered is { } offered ? Intersect(clip, offered) : null,
+                Notes = ClippedNotes(clip, region.Notes),
+            }
+            : region;
 
     /// <inheritdoc cref="Clipped(HitRegion)"/>
     private LinkRegion Clipped(LinkRegion region) =>

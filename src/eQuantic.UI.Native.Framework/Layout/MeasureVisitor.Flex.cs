@@ -33,7 +33,7 @@ internal sealed partial class MeasureVisitor
         // additionally "lose to content" when space is tight (leftover floors at 0). A Flexible of
         // weight ZERO declares no such intent: it takes no share, so it is a rigid item (#680).
         // What the line lays out: an AdaptiveNode's place is its arm's (see LaidOutChildren).
-        var children = new LaidOutChildren(flex.Children, ctx);
+        var children = new LaidOutChildren(flex.Children, ctx, at);
         var hasFlexibles = false;
         for (var i = 0; i < children.Count; i++)
             if (children[i] is Flexible { Flex: > 0 } or Spacer { Flex: > 0 }) { hasFlexibles = true; break; }
@@ -111,7 +111,12 @@ internal sealed partial class MeasureVisitor
         var laid = new LayoutNode?[children.Count];
         var mains = new float[children.Count];
         var flexWeights = new float[children.Count];
-        var gapTotal = flex.Gap * MathF.Max(0, children.Count - 1);
+        // A floating Pinned is out of the flow (#2161): measured, so it is laid out against the window, but given no
+        // room and no gap, as the web's `position: fixed` is no flex item.
+        var inFlow = 0;
+        for (var i = 0; i < children.Count; i++)
+            if (!children.IsOutOfFlow(i)) inFlow++;
+        var gapTotal = flex.Gap * MathF.Max(0, inFlow - 1);
 
         // The SLOT a Flexible occupies: its child laid out in a main extent this row granted — a
         // weight's share of the leftover, a zero weight's basis, or what an overflowing line left
@@ -122,7 +127,7 @@ internal sealed partial class MeasureVisitor
             // stretches THROUGH it. Without this the wrapper grew to the cell and the content
             // inside it stayed at its own width, which is exactly what the tab labels did.
             var (fsW, fsH) = CrossStretch(flexible);
-            var slotAt = children.At(at, i)?.ChildAt(0);
+            var slotAt = children.At(i)?.ChildAt(0);
             // The extent IS the slot's main size (the item is pinned to it below), so the child is
             // stretched on the main axis too, on top of whatever the cross axis granted: an
             // auto-sized cell takes the extent and lays out inside it — a flex item's autos fill
@@ -151,7 +156,7 @@ internal sealed partial class MeasureVisitor
                 return Slot(flexible, i, main, truncating);
             var (sW, sH) = CrossStretch(children[i]);
             return MeasureChild(children[i], horizontal ? main : crossAvail,
-                horizontal ? crossAvail : main, children.At(at, i),
+                horizontal ? crossAvail : main, children.At(i),
                 stretchW: sW, stretchH: sH, truncating: truncating);
         }
 
@@ -176,7 +181,7 @@ internal sealed partial class MeasureVisitor
                     // writes the declared basis at once and transitions only `flex-grow`: a weight
                     // gliding to zero at a basis of 540 lands on 540 continuously, where it used to
                     // glide toward nothing and snap to 540 on its last frame.
-                    flexWeights[i] = ctx.Transitions?.Resolve(children.At(at, i), GlideChannel.Flex,
+                    flexWeights[i] = ctx.Transitions?.Resolve(children.At(i), GlideChannel.Flex,
                         f.Flex, ctx.TimeMs, f.AnimateChanges, ctx.ReducedMotion) ?? f.Flex;
                     if (f.Flex > 0)
                     {
@@ -205,7 +210,7 @@ internal sealed partial class MeasureVisitor
                     {
                         var (zsW, zsH) = CrossStretch(f);
                         inflexible = MeasureChild(f, horizontal ? mainAvail : crossAvail,
-                            horizontal ? crossAvail : mainAvail, children.At(at, i),
+                            horizontal ? crossAvail : mainAvail, children.At(i),
                             stretchW: zsW, stretchH: zsH, contentMain: true);
                     }
                     laid[i] = inflexible;
@@ -213,7 +218,7 @@ internal sealed partial class MeasureVisitor
                     rigidSum += mains[i];
                     continue;
                 case Spacer { Flex: > 0 } s:
-                    flexWeights[i] = ctx.Transitions?.Resolve(children.At(at, i), GlideChannel.Flex,
+                    flexWeights[i] = ctx.Transitions?.Resolve(children.At(i), GlideChannel.Flex,
                         s.Flex, ctx.TimeMs, s.AnimateChanges, ctx.ReducedMotion) ?? s.Flex;
                     continue;
                 case Spacer fixedSpacer:
@@ -225,8 +230,10 @@ internal sealed partial class MeasureVisitor
             var childMaxW = horizontal ? mainAvail : crossAvail;
             var childMaxH = horizontal ? crossAvail : mainAvail;
             var (csW, csH) = CrossStretch(children[i]);
-            var child = MeasureChild(children[i], childMaxW, childMaxH, children.At(at, i),
-                stretchW: csW, stretchH: csH);
+            // A scroller's declared width is a ceiling on a line too: the web's `max-width: 100%` is
+            // of the line, on either axis, wherever the scroller stands in it.
+            var child = MeasureChild(children[i], childMaxW, childMaxH, children.At(i),
+                stretchW: csW, stretchH: csH, ceiling: true);
             laid[i] = child;
             mains[i] = horizontal ? child.Bounds.Width : child.Bounds.Height;
             rigidSum += mains[i];
@@ -300,14 +307,14 @@ internal sealed partial class MeasureVisitor
                 var yielding = 0f;
                 for (var i = 0; i < children.Count; i++)
                 {
-                    if (!Shrinkable(children[i])) continue;
+                    if (!Shrinkable(children[i], horizontal)) continue;
                     if (children[i] is Flexible flexible)
                     {
                         weights[i] = flexible.Shrink * mains[i];
                     }
                     else if (horizontal)
                     {
-                        floors[i] = MathF.Min(mains[i], MinContentWidth(children[i], children.At(at, i), ctx));
+                        floors[i] = MathF.Min(mains[i], MinContentWidth(children[i], children.At(i), ctx));
                         weights[i] = mains[i] - floors[i];
                     }
                     else if (ColumnFloor(laid[i]!) is { } column)
@@ -386,6 +393,15 @@ internal sealed partial class MeasureVisitor
         // the whole leftover until its last frame, and dropped it there at once.
         var shared = flexTotal is > 0 and < 1 ? leftover * flexTotal : leftover;
 
+        // What the line has left for its flexibles once its rigid items and gaps are laid, on an axis
+        // with no leftover to share: the room a max-content probe is offered. Offered the line's whole
+        // room, a flexible whose content takes what it is offered (a text entry) took it all and pushed
+        // the items beside it out of the line: the Studio's search field, a Flexible entry between an icon
+        // and its clear button in a hugging column, ran 88dp into the next grid column, where the web,
+        // whose Flexible is `min-width: 0`, shrinks it into the line (#1256).
+        var room = float.IsPositiveInfinity(mainAvail) ? float.PositiveInfinity : MathF.Max(0, mainAvail - rigidSum - gapTotal);
+        List<int>? probed = null;
+
         for (var i = 0; i < children.Count; i++)
         {
             if (!Deferred(i) && flexWeights[i] == 0) continue;
@@ -398,14 +414,15 @@ internal sealed partial class MeasureVisitor
             if (!mainBounded && Deferred(i) && children[i] is Flexible unbounded)
             {
                 var (usW, usH) = CrossStretch(unbounded);
-                var intrinsic = MeasureChild(unbounded.Child, horizontal ? mainAvail : crossAvail,
-                    horizontal ? crossAvail : mainAvail, children.At(at, i)?.ChildAt(0),
+                var intrinsic = MeasureChild(unbounded.Child, horizontal ? room : crossAvail,
+                    horizontal ? crossAvail : room, children.At(i)?.ChildAt(0),
                     stretchW: usW, stretchH: usH);
                 mains[i] = horizontal ? intrinsic.Bounds.Width : intrinsic.Bounds.Height;
                 rigidSum += mains[i];
                 var grown = ctx.Node(unbounded, intrinsic.Bounds);
                 grown.Adopt(intrinsic);
                 laid[i] = grown;
+                (probed ??= []).Add(i);
                 continue;
             }
 
@@ -425,6 +442,48 @@ internal sealed partial class MeasureVisitor
             {
                 mains[i] = share;
                 laid[i] = ctx.Node(children[i]); // flexible Spacer: pure space
+            }
+        }
+
+        // Flexibles that overrun the room together give back what they overrun, each by its shrink
+        // weight times its size, as a browser shrinks flex items from their content size (Flexbox §9.7).
+        // An item gives no more than it has: one that reaches nothing is frozen there and the rest of the overrun is
+        // shared again among the others, so a heavier weight never takes an item below nothing (found by the review).
+        // One alone gives back too: its content may be wider than the room it was offered, a fixed child or a nested row
+        // of rigid items, and a browser shrinks a lone flex item to its line as it shrinks two (found by the review).
+        if (probed is { Count: > 0 } && !float.IsPositiveInfinity(room))
+        {
+            var taken = 0f;
+            foreach (var i in probed) taken += mains[i];
+            var overrun = taken - room;
+            var given = new float[probed.Count];
+            while (overrun > 0.01f)
+            {
+                var weightSum = 0f;
+                for (var k = 0; k < probed.Count; k++)
+                    if (mains[probed[k]] - given[k] > 0.01f)
+                        weightSum += ((Flexible)children[probed[k]]).Shrink * mains[probed[k]];
+                if (weightSum <= 0) break;
+                var gave = 0f;
+                for (var k = 0; k < probed.Count; k++)
+                {
+                    var i = probed[k];
+                    var left = mains[i] - given[k];
+                    if (left <= 0.01f) continue;
+                    var share = MathF.Min(left, overrun * (((Flexible)children[i]).Shrink * mains[i] / weightSum));
+                    given[k] += share;
+                    gave += share;
+                }
+                if (gave <= 0.001f) break;
+                overrun -= gave;
+            }
+            for (var k = 0; k < probed.Count; k++)
+            {
+                if (given[k] <= 0) continue;
+                var i = probed[k];
+                rigidSum -= given[k];
+                mains[i] -= given[k];
+                laid[i] = Slot((Flexible)children[i], i, mains[i]);
             }
         }
 
@@ -471,12 +530,18 @@ internal sealed partial class MeasureVisitor
             MainAlign.End => free,
             _ => 0,
         };
-        var betweenExtra = flex.Main == MainAlign.SpaceBetween && children.Count > 1 ? free / (children.Count - 1) : 0;
+        var betweenExtra = flex.Main == MainAlign.SpaceBetween && inFlow > 1 ? free / (inFlow - 1) : 0;
 
         var crossExtent = cross - padCross;
         for (var i = 0; i < children.Count; i++)
         {
             var child = laid[i];
+            if (children.IsOutOfFlow(i))
+            {
+                // Empty in the flow; the layout engine places it against the window once every ancestor is placed.
+                if (child is not null) result.Adopt(child);
+                continue;
+            }
             if (child is null)
             {
                 // Pure space (Spacer): no layout node, but its extent still advances the cursor.
@@ -560,7 +625,7 @@ internal sealed partial class MeasureVisitor
         // size instead, the content it contributes to a max-content container, as the single-line
         // pass gives it. Any other child asks for the size it measures.
         // What the lines lay out: an AdaptiveNode's place is its arm's (see LaidOutChildren).
-        var children = new LaidOutChildren(flex.Children, ctx);
+        var children = new LaidOutChildren(flex.Children, ctx, at);
         var measured = new List<LayoutNode>(children.Count);
         var sources = new List<VisualNode>(children.Count);
         var hypothetical = new List<float>(children.Count);
@@ -573,9 +638,17 @@ internal sealed partial class MeasureVisitor
         // nor the node can say it again: the count skips a Spacer, and the node an AdaptiveNode
         // measures to is its ARM's, whose element sits one level under the node's own.
         var positions = new List<Element?>(children.Count);
+        // A floating Pinned is out of the flow (#2161): laid out against the window, in no line, and adopted in its
+        // place among the items, before the item it precedes, so the document keeps its order.
+        List<(int Before, LayoutNode Node)>? aside = null;
         for (var i = 0; i < children.Count; i++)
         {
             var source = children[i];
+            if (children.IsOutOfFlow(i))
+            {
+                (aside ??= []).Add((measured.Count, Measure(source, constraints, ctx, children.At(i))));
+                continue;
+            }
             var flexible = source as Flexible;
             var child = flexible?.Child ?? source;
             if (child is Spacer) continue;
@@ -591,7 +664,7 @@ internal sealed partial class MeasureVisitor
                 forChild = horizontal
                     ? forChild with { Width = forChild.Width.DecidedByContent(true) }
                     : forChild with { Height = forChild.Height.DecidedByContent(true) };
-            var itemAt = children.At(at, i);
+            var itemAt = children.At(i);
             var node = Measure(child, forChild, ctx, ItemChild(itemAt, source));
 
             measured.Add(node);
@@ -746,6 +819,7 @@ internal sealed partial class MeasureVisitor
         };
 
         // Arrange line by line.
+        var nextAside = 0;
         var crossCursor = horizontal ? flex.Padding.Top : flex.Padding.Start;
         foreach (var line in lines)
         {
@@ -760,6 +834,7 @@ internal sealed partial class MeasureVisitor
 
             for (var i = line.Start; i < line.Start + line.Count; i++)
             {
+                AdoptAside(i);
                 var child = measured[i];
                 var childMain = horizontal ? child.Bounds.Width : child.Bounds.Height;
                 var childCross = horizontal ? child.Bounds.Height : child.Bounds.Width;
@@ -796,8 +871,15 @@ internal sealed partial class MeasureVisitor
 
             crossCursor += line.Cross + runGap;
         }
+        AdoptAside(measured.Count);
 
         result.Bounds = horizontal ? new Rect(0, 0, main, cross) : new Rect(0, 0, cross, main);
         return result;
+
+        void AdoptAside(int before)
+        {
+            while (aside is not null && nextAside < aside.Count && aside[nextAside].Before <= before)
+                result.Adopt(aside[nextAside++].Node);
+        }
     }
 }

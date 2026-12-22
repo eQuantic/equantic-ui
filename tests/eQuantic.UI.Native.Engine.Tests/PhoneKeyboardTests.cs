@@ -31,12 +31,10 @@ public class PhoneKeyboardTests
             {
                 Changes.Add(v);
                 Value = Rewrite(v);
-            }))
-            {
-                Placeholder = "Name",
-                OnSubmit = () => Submitted++,
-            });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Other" });
+            }),
+                placeholder: "Name",
+                onSubmit: () => Submitted++));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
             return column;
         }
     }
@@ -44,7 +42,7 @@ public class PhoneKeyboardTests
     private static (PhotonHost Host, Form Form) Open(string initial = "", bool readOnly = false)
     {
         var form = new Form { Value = initial, ReadOnly = readOnly };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -178,8 +176,7 @@ public class PhoneKeyboardTests
         var (host, bounds, _) = OpenMeasured("say ");
         host.UpdateEditingValue(new TextEditingValue("say hel", 7, 7, 4, 7));
 
-        var underline = Drawn(host, 32).Single(command =>
-            command.Kind == DrawCommandKind.FillRRect && MathF.Abs(command.Shape.Rect.Height - 1.5f) < 0.01f);
+        var underline = Drawn(host, 32).Single(IsCompositionUnderline);
 
         underline.Shape.Rect.X.Should().Be(bounds.X + 4 * 8);
         underline.Shape.Rect.Width.Should().Be(3 * 8);
@@ -199,15 +196,14 @@ public class PhoneKeyboardTests
 
         var drawn = Drawn(host, 32);
 
-        drawn.Should().NotContain(command => command.Kind == DrawCommandKind.FillRRect
-            && MathF.Abs(command.Shape.Rect.Height - 1.5f) < 0.01f, "the field shows HEL, which nobody composed");
+        drawn.Should().NotContain(command => IsCompositionUnderline(command), "the field shows HEL, which nobody composed");
         host.EditingValue.Should().Be(TextEditingValue.Collapsed("HEL", 3));
     }
 
     private static (PhotonHost Host, Rect Bounds, Form Form) OpenMeasured(string initial)
     {
         var form = new Form { Value = initial };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -224,6 +220,17 @@ public class PhoneKeyboardTests
         return builder.Build().Commands.ToArray();
     }
 
+    /// <summary>
+    /// The composition's underline: a rule 1.5 units tall, in the text's colour, which lands on one or two whole device
+    /// pixels, as a browser rounds a box's edges (#1344). It used to be found by its height of exactly 1.5, which no
+    /// snapped fill keeps, and a search that finds nothing would let "no underline" pass whatever was drawn.
+    /// </summary>
+    private static bool IsCompositionUnderline(DrawCommand command) =>
+        command.Kind == DrawCommandKind.FillRRect
+        && command.Shape.Rect.Height is >= 1f and <= 2f
+        && command.Shape.Rect.Width > command.Shape.Rect.Height * 2
+        && command.Paint.Color == PhotonTheme.Instance.TextPrimary.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+
     private static float? CaretX(IReadOnlyList<DrawCommand> commands) => commands
         .Where(command => command.Kind == DrawCommandKind.FillRRect
             && MathF.Abs(command.Shape.Rect.Width - 2f) < 0.01f && command.Shape.Rect.Height >= 8)
@@ -234,7 +241,7 @@ public class PhoneKeyboardTests
     public void NoFieldBeingEdited_HasNoEditingValue_AndTakesNoEdit()
     {
         var form = new Form();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
 
         host.EditingValue.Should().BeNull();
@@ -248,7 +255,7 @@ public class PhoneKeyboardTests
     public void TheSession_OpensOnAField_AndClosesWhenTheEditEnds()
     {
         var form = new Form { Value = "hi" };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         session.Poll().Should().Be(TextInputChange.None);
@@ -387,7 +394,7 @@ public class PhoneKeyboardTests
     public void ACodeSurface_TakesTheKeyboardsKeys_NotADocument()
     {
         var editor = new Editor();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         var session = new TextInputSession(host);
 
@@ -410,7 +417,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            if (_shown) column.Add(new TextEntry("1234", _ => { }) { Placeholder = "PIN", Disabled = _disabled });
+            if (_shown) column.Add(new TextEntry("1234", _ => { }, placeholder: "PIN", disabled: _disabled));
             column.Add(new Text("Sending", TypeRole.BodyM));
             return column;
         }
@@ -431,7 +438,7 @@ public class PhoneKeyboardTests
     public void AFieldTheAppTakesAway_PutsTheKeyboardAway(bool removed)
     {
         var form = new Vanishing();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
@@ -453,7 +460,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-            for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }) { Placeholder = $"F{i}" });
+            for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
             list.Add(new CodeSurface(new Text("code", TypeRole.BodyM), Controller) { Autofocus = true });
             return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         }
@@ -466,7 +473,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void ACodeSurfaceTheKeyboardCovers_StillTakesTheKeys()
     {
-        var host = new PhotonHost(new LongEditor(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongEditor(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var code = frame.CodeRegions.Single();
@@ -490,7 +497,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-            for (var i = 0; i < 12; i++) list.Add(new TextEntry("", _ => { }) { Placeholder = $"F{i}" });
+            for (var i = 0; i < 12; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
             return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         }
     }
@@ -503,7 +510,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void TheKeyboardRising_LaysTheTreeOutAboveIt_AndRevealsTheField()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -528,7 +535,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AWindowThatShrinks_RevealsTheFieldBeingEdited()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -551,7 +558,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldTheKeyboardCovers_IsStillTheOneBeingEdited()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
@@ -579,7 +586,7 @@ public class PhoneKeyboardTests
         {
             var column = new Column(gap: 8) { Width = SizeValue.Fill };
             column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 360 }));
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Placeholder = "Key" });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Key"));
             return column;
         }
     }
@@ -593,7 +600,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldNothingScrolls_IsLiftedAboveTheKeyboard()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -628,7 +635,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldAShorterWindowCovers_IsLiftedToo()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var laid = host.RenderFrame(new DisplayListBuilder()).TextRegions.Single().Bounds;
         Tap(host, laid.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -651,7 +658,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AWindowThatWasAlwaysTooShort_IsNotLifted()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 300);
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab").Should().BeTrue();
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -672,7 +679,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldScrolledUnderTheKeyboard_IsNotLifted()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             SmoothScroll = false,
         };
@@ -700,7 +707,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldAScrollViewReveals_IsNotLifted()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -728,7 +735,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void TheSafeAreaBelowTheKeyboard_CountsOnce()
     {
-        var host = new PhotonHost(new Padded(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new Padded(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             SafeAreaInsets = new EdgeInsets(0, 47, 0, 34),
         };
@@ -747,5 +754,262 @@ public class PhoneKeyboardTests
         var node = frame.Root;
         while (node.Source is not Box && node.Children.Count > 0) node = node.Children[0];
         return node;
+    }
+
+    // ---- the field's kind (#1761) ------------------------------------------------------------------
+
+    private sealed class KindsForm : Primitives.StatefulComponent
+    {
+        public TextEntryKind Second = TextEntryKind.Phone;
+
+        public void Change(TextEntryKind kind) => SetState(() => Second = kind);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: Second));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Price", kind: TextEntryKind.Decimal));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Note", kind: TextEntryKind.Email, lines: 3));
+            return column;
+        }
+    }
+
+    private static (PhotonHost Host, KindsForm Form, TextInputSession Session) OpenKinds()
+    {
+        var form = new KindsForm();
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 400);
+        var frame = host.RenderFrame(new DisplayListBuilder());
+        Tap(host, frame.TextRegions[0].Bounds.Center);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        var session = new TextInputSession(host);
+        session.Poll().Should().Be(TextInputChange.Began);
+        return (host, form, session);
+    }
+
+    /// <summary>A keyboard reads what it describes when it opens, so a field of another kind starts it over,
+    /// and a multi-line field is prose whatever its kind.</summary>
+    [Fact]
+    public void TheSession_SaysTheFieldsKind_AndStartsOverForAnother()
+    {
+        var (host, _, session) = OpenKinds();
+        session.Kind.Should().Be(TextEntryKind.Text);
+
+        var seen = new List<(TextInputChange, TextEntryKind)>();
+        for (var i = 0; i < 3; i++)
+        {
+            host.KeyDown("Tab");
+            host.RenderFrame(new DisplayListBuilder(), 32 + i);
+            seen.Add((session.Poll(), session.Kind));
+        }
+
+        seen.Should().Equal(
+            (TextInputChange.Retargeted, TextEntryKind.Phone),
+            (TextInputChange.Retargeted, TextEntryKind.Decimal),
+            (TextInputChange.Retargeted, TextEntryKind.Text));
+    }
+
+    [Fact]
+    public void AFrameInTheSameField_ChangesNothing()
+    {
+        var (host, _, session) = OpenKinds();
+        host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        session.Poll().Should().Be(TextInputChange.None);
+        session.Kind.Should().Be(TextEntryKind.Phone);
+    }
+
+    /// <summary>The app changing the kind of the field being edited is another keyboard: it starts over.</summary>
+    [Fact]
+    public void AKindTheAppChanges_StartsTheKeyboardOver()
+    {
+        var (host, form, session) = OpenKinds();
+        host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        session.Poll();
+
+        form.Change(TextEntryKind.Email);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+        session.Kind.Should().Be(TextEntryKind.Email);
+    }
+
+    // ---- the autofill a field asks (#2047) ---------------------------------------------------------
+
+    private sealed class AutofillForm : Primitives.StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Email", kind: TextEntryKind.Email));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: TextEntryKind.Phone));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Site", kind: TextEntryKind.Url));
+            column.Add(new TextEntry("", _ => { }, placeholder: "PIN", kind: TextEntryKind.Number));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Price", kind: TextEntryKind.Decimal));
+            column.Add(new TextEntry("", _ => { },
+                placeholder: "Secret email",
+                kind: TextEntryKind.Email,
+                obscure: true));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Password", obscure: true));
+            return column;
+        }
+    }
+
+    /// <summary>
+    /// A field asks the system for an autofill only when its kind names one, and one that hides what is
+    /// typed asks for none, whatever its kind. The answer is a value of its own, never a missing one: iOS's
+    /// binding of <c>textContentType</c> refuses a null, and a field that asked for no autofill closed the app
+    /// that tried to say so. A field with none still tells the keyboard, so the autofill the field before it
+    /// asked is not offered here.
+    /// </summary>
+    [Fact]
+    public void TheSession_SaysTheAutofillAFieldAsks_AndNoneIsAnAnswer()
+    {
+        var host = new PhotonHost(new AutofillForm(), PhotonTheme.Instance, TestSettings.Light, 400, 800);
+        var frame = host.RenderFrame(new DisplayListBuilder());
+        Tap(host, frame.TextRegions[0].Bounds.Center);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        var session = new TextInputSession(host);
+
+        var seen = new List<(string, TextAutofill)>();
+        session.Poll().Should().Be(TextInputChange.Began);
+        seen.Add((host.TextTarget!.Placeholder!, session.Autofill));
+        for (var i = 1; i < 8; i++)
+        {
+            host.KeyDown("Tab");
+            host.RenderFrame(new DisplayListBuilder(), 32 + i);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            seen.Add((host.TextTarget!.Placeholder!, session.Autofill));
+        }
+
+        seen.Should().Equal(
+            ("Name", TextAutofill.None),
+            ("Email", TextAutofill.Email),
+            ("Phone", TextAutofill.Phone),
+            ("Site", TextAutofill.Url),
+            ("PIN", TextAutofill.None),
+            ("Price", TextAutofill.None),
+            ("Secret email", TextAutofill.None),
+            ("Password", TextAutofill.None));
+    }
+
+    /// <summary>A money field on Photon: the decimal keypad's edit reaches the app as cents, read in the
+    /// culture, and the separator the keypad shows need not be the page's (#1764).</summary>
+    [Fact]
+    public void AMoneyField_TakesTheKeypadsEdit_AsCents()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("pt-PT");
+        try
+        {
+            var handed = new List<long?>();
+            var field = new MoneyInput(null, handed.Add, null, Currency.Euro, min: 0, semanticLabel: "Price");
+            var host = new PhotonHost(field, PhotonTheme.Instance, TestSettings.Light, 400, 200);
+            var frame = host.RenderFrame(new DisplayListBuilder());
+            Tap(host, frame.TextRegions[0].Bounds.Center);
+            host.RenderFrame(new DisplayListBuilder(), 16);
+            var session = new TextInputSession(host);
+            session.Poll().Should().Be(TextInputChange.Began);
+            session.Kind.Should().Be(TextEntryKind.Decimal);
+            host.TextTarget!.Label.Should().Be("Price (€)");
+
+            session.Update(TextEditingValue.Collapsed("12.5", 4)).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 32);
+
+            handed.Should().Equal([1250L]);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    // ---- a signed number (#2077) -------------------------------------------------------------------
+
+    /// <summary>A price and a count of days that are never below zero, an adjustment and a temperature that may
+    /// be, and an outflow with no minimum and a maximum below zero: what francinebolos-web's forms hold.</summary>
+    private sealed class SignedForm : Primitives.StatefulComponent
+    {
+        public long? Adjustment;
+        public int? Offset;
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            column.Add(new MoneyInput(null, _ => { }, null, Currency.Euro, min: 0, semanticLabel: "Price"));
+            column.Add(new MoneyInput(Adjustment, value => SetState(() => Adjustment = value), null, Currency.Euro,
+                min: -100000, max: 100000, semanticLabel: "Adjustment"));
+            column.Add(new NumberInput(Offset, value => SetState(() => Offset = value), null, "°C", min: -10, max: 40,
+                semanticLabel: "Offset"));
+            column.Add(new NumberInput(null, _ => { }, null, "dias", min: 1, max: 30, semanticLabel: "Days"));
+            column.Add(new NumberInput(null, _ => { }, null, "kg", max: -1, semanticLabel: "Outflow"));
+            return column;
+        }
+    }
+
+    /// <summary>
+    /// A field that takes a negative value tells the shell a signed kind, which opens a keyboard with the minus
+    /// (iOS's numbers and punctuation, Android's digits with the sign): neither of iOS's number pads has one.
+    /// Only a minimum of zero or more keeps the pads; a minimum below zero, and none at all, take a sign
+    /// (#2077, #2115). The keyboard starts over between a signed field and an unsigned one, since each is another
+    /// keyboard, and the minus typed on it reaches the app as a negative value.
+    /// </summary>
+    [Fact]
+    public void AMinimumBelowZero_TellsTheShellASignedKind_AndTheMinusReachesTheApp()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("pt-PT");
+        try
+        {
+            var form = new SignedForm();
+            var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 600);
+            var frame = host.RenderFrame(new DisplayListBuilder());
+            Tap(host, frame.TextRegions[0].Bounds.Center);
+            host.RenderFrame(new DisplayListBuilder(), 16);
+            var session = new TextInputSession(host);
+
+            var seen = new List<(TextInputChange, string, TextEntryKind)>();
+            seen.Add((session.Poll(), host.TextTarget!.Label!, session.Kind));
+            for (var i = 1; i < 5; i++)
+            {
+                host.KeyDown("Tab");
+                host.RenderFrame(new DisplayListBuilder(), 32 + i);
+                seen.Add((session.Poll(), host.TextTarget!.Label!, session.Kind));
+            }
+
+            seen.Should().Equal(
+                (TextInputChange.Began, "Price (€)", TextEntryKind.Decimal),
+                (TextInputChange.Retargeted, "Adjustment (€)", TextEntryKind.SignedDecimal),
+                (TextInputChange.Retargeted, "Offset (°C)", TextEntryKind.SignedNumber),
+                (TextInputChange.Retargeted, "Days (dias)", TextEntryKind.Number),
+                (TextInputChange.Retargeted, "Outflow (kg)", TextEntryKind.SignedNumber));
+
+            // Back to the adjustment, and the minus typed on its keyboard: the Euribor of 2020.
+            host.KeyDown("Tab", KeyModifiers.Shift);
+            host.KeyDown("Tab", KeyModifiers.Shift);
+            host.KeyDown("Tab", KeyModifiers.Shift);
+            host.RenderFrame(new DisplayListBuilder(), 48);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            session.Kind.Should().Be(TextEntryKind.SignedDecimal);
+            session.Update(TextEditingValue.Collapsed("-0,5", 4)).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 64);
+            form.Adjustment.Should().Be(-50);
+
+            host.KeyDown("Tab");
+            host.RenderFrame(new DisplayListBuilder(), 80);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            session.Update(TextEditingValue.Collapsed("-5", 2)).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 96);
+            form.Offset.Should().Be(-5);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
     }
 }

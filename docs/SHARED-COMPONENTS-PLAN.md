@@ -131,7 +131,7 @@ rejected.)
    `light-dark()` values straight from tokens, so the DOM is MODE-FREE like the abstract tree (theme
    switch = `color-scheme`). `ThemeStylesheet` emits the NORMATIVE stylesheet (custom properties,
    type-role classes, elevation shadows, motion vars) — parity with the C# tokens is tested per value.
-   Slice 2A ✅ (2026-07-04): the TypeScript-runtime lowering (`src/shared/lowering.ts` over the
+   Slice 2A ✅ (2026-07-04): the TypeScript-runtime lowering (`src/shared/lowering/` over the
    transpiled node shapes in `nodes.ts`) mirrors the WebRealizer rule-for-rule, with a CROSS-PINNED
    byte-exact style-string literal asserted by BOTH suites (hydration parity is a tested contract,
    including the canonical CSS property order).
@@ -257,7 +257,9 @@ rejected.)
    values via `HtmlStyle.CustomProperties`, emitted at the style tail — cross-pinned C#/TS); native =
    `PhotonHost.PressDown/PressUp` (topmost capture, release-outside cancels, disabled swallows) with
    the realizer swapping the first descendant Box fill while held (pressed-button golden). Button
-   (filled=Pressed token, Outline/Ghost=SurfaceSubtle, Link=fence) and Chip Filter wire it. Interaction slice 2: FOCUS RING ✅ (2026-07-05, spec §01) — the double ring (2dp Surface gap +
+   (filled=Pressed token, Outline/Ghost=SurfaceSubtle, Link=fence) and Chip Filter wire it. (Replaced in
+   #616: a pressed fill is the `Pressed` diff of the box it fills, one mechanism on both targets, and
+   `PressedBackground`, the custom property, the swap rules and the first-box convention are gone.) Interaction slice 2: FOCUS RING ✅ (2026-07-05, spec §01) — the double ring (2dp Surface gap +
    2dp FocusRing) as an ACCESSIBILITY DEFAULT: every enabled Pressable carries `.eq-pressable`; the
    generated stylesheet adds `:focus-visible > :first-child` box-shadows from the GLOBAL token
    custom properties (keyboard-only, `outline: none`); native gains `PhotonHost.FocusNext()`
@@ -327,7 +329,7 @@ rejected.)
    to the rrect; chrome never clips — engine PushClip / CSS overflow:hidden). NATIVE: frames are a
    PURE function of the injected clock — `PhotonHost.RenderFrame(builder, timeMs)` samples the
    offset (baked command transform), `RealizeResult.HasActiveMotion` keeps `NeedsRender` hot while
-   a loop runs, and `PhotonHost.ReducedMotion` renders at rest AND stops requesting frames;
+   a loop runs, and `PhotonHost.Settings.ReducedMotion` renders at rest AND stops requesting frames;
    deterministic goldens pin t=600ms. WEB: generated `@keyframes eq-slide-x` reads per-element
    endpoints from `--eq-loop-from/to` custom properties at the style tail; duration rides the
    animation shorthand on the `.eq-loop` div; `prefers-reduced-motion` statically disables it in

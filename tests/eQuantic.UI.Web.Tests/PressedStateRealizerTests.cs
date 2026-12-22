@@ -1,59 +1,161 @@
+using System.Text.RegularExpressions;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using static eQuantic.UI.Web.Tests.CssSpecificity;
 using SharedButton = eQuantic.UI.Components.Button;
 using Variant = eQuantic.UI.Primitives.Variant;
 
 namespace eQuantic.UI.Web.Tests;
 
-/// <summary>Interaction slice 1 on web: class + custom property on the element, mechanics in the generated CSS.</summary>
+/// <summary>
+/// A pressed fill on the web is the <c>Pressed</c> diff of the box it fills (#616): an atomic rule in
+/// the pressed family, like every other member of the diff, and no mechanic of the control's. Since
+/// #508 it could also be said as <c>Pressable.PressedBackground</c>, drawn by a custom property, two
+/// <c>!important</c> rules and two markers; those are gone, and these facts are what keep them gone.
+/// </summary>
 public class PressedStateRealizerTests
 {
     private static readonly PhotonTheme Theme = PhotonTheme.Instance;
 
-    [Fact]
-    public void PressableWithPressedFill_CarriesClassAndCustomProperty()
+    private static (HtmlElement Element, string Css) Lower(VisualNode node)
     {
-        var node = WebRealizer.Lower(new SharedButton("Save", onPressed: () => { }), Theme).Render();
+        var sink = new StyleSink();
+        var element = WebRealizer.Lower(node, Theme, 1f, sink);
+        return (element, sink.Css);
+    }
 
-        node.Attributes["class"].Should().Be("eq-pressable eq-press-fill");
-        // CROSS-PIN: the custom property lands after the ordered entries (TS mirrors byte-for-byte).
-        node.Attributes["style"].Should().EndWith(
-            $"--eq-pressed-bg: {TokenCss.Value(Theme.Colors(Variant.Primary).Pressed)}");
+    [Theory]
+    [InlineData(".eq-x", 0, 1, 0)]
+    [InlineData(".eq-x:hover", 0, 2, 0)]
+    [InlineData(":where(.eq-pressable:hover) .eq-x.eq-x:not(:where(.eq-pressable:not(:hover) .eq-x))", 0, 2, 0)]
+    [InlineData(".eq-pressable:focus-visible .eq-x:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-x))", 0, 3, 0)]
+    [InlineData(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))", 0, 4, 0)]
+    [InlineData("html :where([data-eq-scrolled]) .eq-x:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-x))", 0, 1, 1)]
+    [InlineData(".a:not(.b, #c) li", 1, 1, 1)]
+    [InlineData(":where(.eq-pressable > :first-child)", 0, 0, 0)]
+    public void TheSpecificityReader_CountsAsTheBrowserDoes(string selector, int ids, int classes, int types) =>
+        Specificity(selector).Should().Be((ids, classes, types));
+
+    [Fact]
+    public void APressedButton_FillsItsSurface_AndTheControlCarriesNoFillOfItsOwn()
+    {
+        var (button, css) = Lower(new SharedButton("Save", onPressed: () => { }));
+
+        var marks = (button.ClassName ?? "").Split(' ');
+        marks.Should().Contain("eq-pressable").And.NotContain("eq-press-fill",
+            "the control is marked as one, and for nothing of the fill's");
+        (button.Render().Attributes.GetValueOrDefault("style") ?? "").Should().NotContain("--eq-pressed-bg",
+            "no custom property carries a fill to a rule of the control's");
+
+        var surface = (HtmlElement)button.Children[0];
+        // A theme colour is read through its variable, whose fallback is its Standard pair.
+        var pressed = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Pressed, ContrastLevel.Standard);
+        RuleWriting(css, surface, $@"background-color:[^{{}}]*{Regex.Escape(pressed)}[^{{}}]*")
+            .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .",
+                "the surface's own Pressed diff, in the pressed family");
     }
 
     /// <summary>
-    /// A control with no pressed fill keeps its own while pressed. The swap is a var() with no
-    /// fallback, and a var() with no value makes the declaration compute to the property's initial
-    /// value: under <c>!important</c> every such control went transparent while pressed, measured in
-    /// Chromium as <c>rgba(0, 0, 0, 0)</c> (#508). Only a control that has a fill is marked for it.
+    /// What stood in for the <c>!important</c>, measured on the box that has all four: the pressed
+    /// fill's selector outranks the box's own fill, its hover's and its control's focus's, so it wins
+    /// whatever order the rules reach the sheet in. Should a state family ever weaken, this fails
+    /// before anyone is tempted to bring an <c>!important</c> back.
     /// </summary>
     [Fact]
-    public void PressableWithoutPressedFill_IsNotMarkedForTheSwap()
+    public void APressedFill_OutranksEveryOtherFillOfItsBox_BySpecificityAlone()
     {
-        var node = WebRealizer.Lower(new Primitives.Pressable(
-            new Primitives.Box(new BoxStyle { Background = Theme.Surface }), () => { }), Theme).Render();
+        static ColorToken Solid(byte r) => new(Color.FromRgb(r, 0x20, 0x30));
+        var (element, css) = Lower(new Box(new BoxStyle
+        {
+            Width = 10, Height = 10,
+            Background = Solid(0x01),
+            Hover = new StyleDiff { Background = Solid(0x02) },
+            Focus = new StyleDiff { Background = Solid(0x03) },
+            Pressed = new StyleDiff { Background = Solid(0x04) },
+        }));
 
-        node.Attributes["class"].Should().Be("eq-pressable");
-        node.Attributes.TryGetValue("style", out var style);
-        (style ?? "").Should().NotContain("--eq-pressed-bg");
+        (string, (int, int, int)) Fill(byte r) =>
+            RuleWriting(css, element, $"background-color:{Regex.Escape(TokenCss.Value(Solid(r)))}");
+        var (_, own) = Fill(0x01);
+        var (_, hover) = Fill(0x02);
+        var (_, focus) = Fill(0x03);
+        var (pressedSelector, pressed) = Fill(0x04);
+
+        Compare(pressed, own).Should().BePositive($"`{pressedSelector}` beats the box's own fill");
+        Compare(pressed, hover).Should().BePositive($"`{pressedSelector}` beats the hover's fill");
+        Compare(pressed, focus).Should().BePositive($"`{pressedSelector}` beats the focus's fill");
+    }
+
+    /// <summary>
+    /// The same order for a box INSIDE a control, whose hover is the control's since #614: the
+    /// control's hover family stands where the box's own :hover stood, over the box's fill and under
+    /// the control's focus and press, by its selector alone.
+    /// </summary>
+    [Fact]
+    public void InsideAControl_TheStatesKeepTheirOrder_BySpecificityAlone()
+    {
+        static ColorToken Solid(byte r) => new(Color.FromRgb(r, 0x30, 0x40));
+        var (control, css) = Lower(new Pressable(new Box(new BoxStyle
+        {
+            Width = 10, Height = 10,
+            Background = Solid(0x01),
+            Hover = new StyleDiff { Background = Solid(0x02) },
+            Focus = new StyleDiff { Background = Solid(0x03) },
+            Pressed = new StyleDiff { Background = Solid(0x04) },
+        }), () => { }));
+        var element = (HtmlElement)control.Children[0];
+
+        (string, (int, int, int)) Fill(byte r) =>
+            RuleWriting(css, element, $"background-color:{Regex.Escape(TokenCss.Value(Solid(r)))}");
+        var (_, own) = Fill(0x01);
+        var (hoverSelector, hover) = Fill(0x02);
+        var (_, focus) = Fill(0x03);
+        var (_, pressed) = Fill(0x04);
+
+        hoverSelector.Should().StartWith(":where(.eq-pressable:hover) .", "the hover is the control's");
+        Compare(hover, own).Should().BePositive($"`{hoverSelector}` beats the box's own fill");
+        Compare(focus, hover).Should().BePositive($"the focus beats `{hoverSelector}`");
+        Compare(pressed, hover).Should().BePositive($"the press beats `{hoverSelector}`");
+    }
+
+    [Fact]
+    public void NoGeneratedRule_WritesAFillWithImportant()
+    {
+        var (_, atomic) = Lower(new SharedButton("Save", onPressed: () => { }));
+        var css = ThemeStylesheet.Generate(Theme) + atomic;
+
+        Regex.Matches(css, @"background(?:-color)?\s*:[^;{}]*!important").Should().BeEmpty(
+            "an !important fill outranks every state of every box under it, which is the defect two "
+            + "mechanisms for one fact produced; a pressed fill wins by its selector (#616)");
+        css.Should().NotContain("--eq-pressed-bg").And.NotContain("eq-press-fill");
+    }
+
+    /// <summary>
+    /// #508's defect, which lived only in the mechanism #616 removed: a control with no pressed fill
+    /// went transparent while pressed, because the swap was a var() with nothing to resolve. A box
+    /// that declares no pressed background now takes no pressed rule at all.
+    /// </summary>
+    [Fact]
+    public void AControlWithNoPressedFill_TakesNoPressedFillRule()
+    {
+        var (_, css) = Lower(new Pressable(new Box(new BoxStyle { Background = Theme.Surface }), () => { }));
+
+        css.Should().NotMatchRegex(@"\.eq-pressable\.eq-pressable:active[^{}]*\{background");
     }
 
     [Fact]
     public void DisabledPressable_HasNoPressedMechanics()
     {
         var node = WebRealizer.Lower(new SharedButton("Save", onPressed: () => { }) { Disabled = true }, Theme).Render();
-        node.Attributes.Should().NotContainKey("class");
+        node.Attributes["class"].Should().Be("eq-press",
+            "a disabled control keeps the button's reset (#2283), and nothing that makes it a pressable control");
     }
 
     [Fact]
-    public void GeneratedCss_CarriesThePressedMechanics()
+    public void GeneratedCss_KeepsTheSurfacesOwnTransition()
     {
         var css = ThemeStylesheet.Generate(Theme);
-        css.Should().Contain(".eq-press-fill:active > :first-child { background-color: var(--eq-pressed-bg) !important; }");
-        css.Should().Contain(".eq-pressed.eq-press-fill > :first-child { background-color: var(--eq-pressed-bg) !important; }");
-        css.Should().NotContain(".eq-pressable:active > :first-child { background-color",
-            "a control with no pressed fill must not take one");
         // At zero specificity, so a surface's own transition (a press that scales, a hover that
         // lifts) is kept: at (0,2,0) this rule replaced it, measured in Chromium (#508).
         css.Should().Contain(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");

@@ -1,8 +1,24 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, CodeBlock, CodeDecoration, CodeDiffLayout, CodeDiffSource, CodeEditorController, CodeGrid, CodeLanguages, CodeLineChange, CodePatchFile, CodePosition, CodeRange, CodeRow, CodeSurface, ColorToken, Column, CornerRadii, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, SizeVariantValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { CodeBlock } from "./CodeBlock";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDiffLayout } from "./CodeDiffLayout";
+import { CodeDiffSource } from "./CodeDiffSource";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGrid } from "./CodeGrid";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineChange } from "./CodeLineChange";
+import { CodePatchFile } from "./CodePatchFile";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeRow } from "./CodeRow";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
+import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeDiff';
-    static wordAlpha: number = 0.30000001192092896;
+    static wordAlpha: number = 0.20000000298023224;
     _original: any = null;
     _modified: any = null;
     _openedOriginal: any = null;
@@ -13,7 +29,7 @@ export class CodeDiff extends StatefulComponent {
     _comparedModified: any = null;
     _layout: any = null;
     _toldDocument: any = null;
-    _expanded: any = $eq.collections.hashSet();
+    _expanded: any = $eq.collections.hashSet<number>();
     _inlineChosen: boolean = false;
     _inlineChoice: boolean = false;
     _offset: number = 0;
@@ -30,7 +46,7 @@ export class CodeDiff extends StatefulComponent {
     declare onChanged: ((string: string) => void) | null;
     declare height: SizeValue;
     declare maxHeight: number;
-    declare size: SizeVariantValue;
+    declare size: $SizeVariantValue;
     declare inverse: boolean;
     declare originalCaption: any;
     declare modifiedCaption: any;
@@ -88,7 +104,7 @@ export class CodeDiff extends StatefulComponent {
         }
         if (opened) layout = this.layoutOf(source, inline);
         this._layout = layout;
-        let lastNumber = Math.max(source.originalLineCount > 0 ? source.originalNumber(source.originalLineCount - 1) : 1, source.modifiedLineCount > 0 ? source.modifiedNumber(source.modifiedLineCount - 1) : 1);
+        let lastNumber = Math.max(source.originalLineCount > 0 ? source.originalNumber(source.originalLineCount - 1 | 0) : 1, source.modifiedLineCount > 0 ? source.modifiedNumber(source.modifiedLineCount - 1 | 0) : 1);
         let metrics = CodeBlock.metricsFor(context, this.size, true, lastNumber);
         let origin = new Point(metrics.contentLeft, metrics.contentTop);
         let cell = new Size(metrics.columnWidth, metrics.lineHeight);
@@ -106,7 +122,7 @@ export class CodeDiff extends StatefulComponent {
         let filler = theme.border.withOpacity(Math.fround(0.35));
         let modifiedLines = layout.modified.linesIn(first, last);
         let fillerLines = inline ? layout.modified.sourceLinesIn(first, last) : [0, -1];
-        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._modifiedWidth, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
+        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._modifiedWidth, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
         let ink = CodeBlock.inkFor(this.inverse, theme);
         let modifiedSurface: VisualNode = new CodeSurface(modifiedBlock, modified, { label: this.modifiedCaption ?? SdkStrings.diffModified, caretColor: ink, onChanged: () => this.setState(() => this.notify()) });
         let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
@@ -120,7 +136,7 @@ export class CodeDiff extends StatefulComponent {
             body.add(new Flexible(modifiedScroll));
         } else {
             let originalLines = layout.original.linesIn(first, last);
-            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._originalWidth, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
+            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._originalWidth, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
             let originalSurface: VisualNode = new CodeSurface(originalBlock, original, { label: this.originalCaption ?? SdkStrings.diffOriginal, caretColor: ink, onChanged: () => this.setState(() => {}) });
             let originalScroll = new ScrollView(originalSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
                 if (Math.abs(Math.fround(width - this._originalWidth)) < 1) return;
@@ -150,12 +166,12 @@ export class CodeDiff extends StatefulComponent {
         let whole = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug });
         if (this.showToolbar) whole.add(this.toolbar(theme, source, inline));
         whole.add(bounded ? new Flexible(frame) : frame);
-        let shortcuts: VisualNode = new Shortcut(whole, new KeyChord('F7'), () => this.stepTo(true), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F7', 1), () => this.stepTo(false), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2), () => this.stepTo(true), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2 | 1), () => this.stepTo(false), { focusScoped: true });
+        let shortcuts: VisualNode = new Shortcut(whole, new KeyChord('F7'), () => this.stepTo(true), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F7', 1), () => this.stepTo(false), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2), () => this.stepTo(true), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2 | 1), () => this.stepTo(false), true);
         let capped = bounded && this.maxHeight > 0;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), shortcuts);
+        return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), shortcuts));
     }
 
     static ofPatch(file: CodePatchFile, language: any = null) {
@@ -189,9 +205,9 @@ export class CodeDiff extends StatefulComponent {
         if ((patch = this.patch) != null) {
             if (!(this._original == null) && (patch === this._openedPatch)) return;
             let source = CodeDiffSource.fromPatch(patch);
-            let $n0: any; 
+            let $n0: CodeEditorController; 
             this._original = ($n0 = new CodeEditorController(undefined, language), $n0.readOnly = true, $n0.document = source.original, $n0);
-            let $n1: any; 
+            let $n1: CodeEditorController; 
             this._modified = ($n1 = new CodeEditorController(undefined, language), $n1.readOnly = true, $n1.document = source.modified, $n1);
             this._openedPatch = patch;
             this._source = source;
@@ -203,7 +219,7 @@ export class CodeDiff extends StatefulComponent {
         }
         let opened = false;
         if (this._original == null || !(this._openedPatch == null) || this.original !== this._openedOriginal) {
-            let $n2: any; 
+            let $n2: CodeEditorController; 
             this._original = ($n2 = new CodeEditorController(this.original, language), $n2.readOnly = true, $n2);
             this._openedOriginal = this.original;
             this._expanded.clear();
@@ -235,8 +251,8 @@ export class CodeDiff extends StatefulComponent {
     startAtTheFirstChange(source: CodeDiffSource) {
         if ($eq.collections.count(source.changes) === 0) return;
         let change = $eq.collections.item(source.changes, 0);
-        (this._modified!).selection = new CodeRange(new CodePosition(Math.min(change.modifiedStart, this._modified.document.lineCount - 1), 0));
-        (this._original!).selection = new CodeRange(new CodePosition(Math.min(change.originalStart, this._original.document.lineCount - 1), 0));
+        (this._modified!).selection = new CodeRange(new CodePosition(Math.min(change.modifiedStart, this._modified.document.lineCount - 1 | 0), 0));
+        (this._original!).selection = new CodeRange(new CodePosition(Math.min(change.originalStart, this._original.document.lineCount - 1 | 0), 0));
     }
 
     layoutOf(source: CodeDiffSource, inline: boolean) {
@@ -253,19 +269,19 @@ export class CodeDiff extends StatefulComponent {
     toolbar(theme: any, source: CodeDiffSource, inline: boolean) {
         let addedLines = 0;
         let removedLines = 0;
-        for (const change of source.changes) {
-            addedLines += change.modifiedCount;
-            removedLines += change.originalCount;
+        for (const change of $eq.collections.sequenceWalk(source.changes)) {
+            addedLines = addedLines + change.modifiedCount | 0;
+            removedLines = removedLines + change.originalCount | 0;
         }
         let bar = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
         let title = this.modifiedCaption ?? this.originalCaption;
-        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, 'start', false, false, null, 0, { mono: true })));
-        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, 'start', false, false, null, 0, { tabular: true }));
-        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, 'start', false, false, null, 0, { tabular: true }));
+        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true })));
+        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
+        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
-        bar.add(new Button(inline ? SdkStrings.showSideBySide : SdkStrings.showInline, 'ghost', 'small', null, { onPressed: () => this.setState(() => {
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
+        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;
         }) }));
@@ -274,20 +290,20 @@ export class CodeDiff extends StatefulComponent {
 
     stepTo(forward: boolean) {
         const lineOf = (change: CodeLineChange) => {
-            return Math.min(change.modifiedStart, modified.document.lineCount - 1);
+            return Math.min(change.modifiedStart, modified.document.lineCount - 1 | 0);
         };
         let source: any; let modified: any; let original: any; 
         if ((($0) => !((($0 != null && $0.changes != null && $eq.collections.count($0.changes) > 0) && (source = $0, true))))(this._source) || !((modified = this._modified) != null) || !((original = this._original) != null)) return;
         let caret = modified.caret.line;
-        let target = forward ? $eq.collections.item(source.changes, 0) : $eq.collections.item(source.changes, $eq.collections.count(source.changes) - 1);
+        let target = forward ? $eq.collections.item(source.changes, 0) : $eq.collections.item(source.changes, $eq.collections.count(source.changes) - 1 | 0);
         if (forward) {
-            for (const change of source.changes) {
+            for (const change of $eq.collections.sequenceWalk(source.changes)) {
                 if (lineOf(change) <= caret) continue;
                 target = change;
                 break;
             }
         } else {
-            for (let i = $eq.collections.count(source.changes) - 1; i >= 0; i--) {
+            for (let i = $eq.collections.count(source.changes) - 1 | 0; i >= 0; i = i - 1 | 0) {
                 if (lineOf($eq.collections.item(source.changes, i)) >= caret) continue;
                 target = $eq.collections.item(source.changes, i);
                 break;
@@ -295,7 +311,7 @@ export class CodeDiff extends StatefulComponent {
         }
         this.setState(() => {
             modified.selection = new CodeRange(new CodePosition(lineOf(target), 0));
-            original.selection = new CodeRange(new CodePosition(Math.min(target.originalStart, original.document.lineCount - 1), 0));
+            original.selection = new CodeRange(new CodePosition(Math.min(target.originalStart, original.document.lineCount - 1 | 0), 0));
         });
     }
 
@@ -308,23 +324,23 @@ export class CodeDiff extends StatefulComponent {
         (modifiedSide ? this._modified : this._original)?.requestFocus();
     }
 
-    static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, composition: any) {
+    static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, wordInk: ColorToken, composition: any) {
         let marks: CodeDecoration[] = [];
         let document = modifiedSide ? source.modified : source.original;
-        for (const change of source.changes) {
+        for (const change of $eq.collections.sequenceWalk(source.changes)) {
             let start = modifiedSide ? change.modifiedStart : change.originalStart;
             let count = modifiedSide ? change.modifiedCount : change.originalCount;
-            if (count === 0 || start + count - 1 < first || start > last) continue;
-            let end = Math.min(start + count - 1, document.lineCount - 1);
-            let $n5: any; 
-            marks.push(($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
-            for (const inner of change.inner) {
-                let $n6: any; 
-                marks.push(($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6));
+            if (count === 0 || ((start + count | 0) - 1 | 0) < first || start > last) continue;
+            let end = Math.min((start + count | 0) - 1 | 0, document.lineCount - 1 | 0);
+            let $n5: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
+            for (const inner of $eq.collections.sequenceWalk(change.inner)) {
+                let $n6: CodeDecoration; 
+                $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6.ink = wordInk, $n6));
             }
         }
         let composing: any; 
-        if ((composing = composition) != null) marks.push(new CodeDecoration(composing, 'underline'));
+        if ((composing = composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composing, 'underline'));
         return marks;
     }
 

@@ -242,8 +242,9 @@ public class WriteOncePageSsrTests
         [ServerOnly]
         public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
         {
-            // The route is ambient by now, so a loader can key off it without being handed one.
-            _loaded = $"document:{RouteValues.Current.Param("slug")}";
+            // The request's route is one of its services, so a loader can key off it without being
+            // handed one (#1395).
+            _loaded = $"document:{services.GetRequiredService<RouteValues>().Param("slug")}";
             return Task.CompletedTask;
         }
 
@@ -251,14 +252,18 @@ public class WriteOncePageSsrTests
             new Text($"{_loaded} page={context.Route.Query("page")}", TypeRole.Heading);
     }
 
-    private static DefaultHttpContext RequestFor(string slug, string page)
+    /// <summary>A request with the route's services an app registers through <c>AddUI</c>, and the slug and
+    /// the page given, or no route at all.</summary>
+    private static DefaultHttpContext RequestFor(string? slug = null, string? page = null)
     {
         var context = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().BuildServiceProvider(),
+            RequestServices = new ServiceCollection().AddRequestRoute().BuildServiceProvider(),
         };
-        context.Request.RouteValues["slug"] = slug;
-        context.Request.QueryString = new QueryString($"?page={page}");
+        if (slug != null) context.Request.RouteValues["slug"] = slug;
+        if (page != null) context.Request.QueryString = new QueryString($"?page={page}");
+        // What ASP.NET's hosting does for every request when the accessor is registered.
+        context.RequestServices.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
         return context;
     }
 
@@ -293,15 +298,18 @@ public class WriteOncePageSsrTests
     }
 
     /// <summary>
-    /// The ambient route does not OUTLIVE its request. SSR renders concurrent requests on shared
-    /// state, and a slug left behind is one visitor's document served to the next one.
+    /// Each request reads its OWN route. SSR renders concurrent requests, and a slug that reached the
+    /// next request would be one visitor's document served to another; the route is the request's,
+    /// handed to its owner and registered in its services, with no channel between the two.
     /// </summary>
     [Fact]
-    public async Task TheRoute_DoesNotSurviveTheRequest()
+    public async Task EachRequest_ReadsItsOwnRoute()
     {
-        await CreateService().RenderPageAsync(typeof(RoutedDocPage), RequestFor("first", "1"));
+        var service = CreateService();
+        await service.RenderPageAsync(typeof(RoutedDocPage), RequestFor("first", "1"));
+        var second = await service.RenderPageAsync(typeof(RoutedDocPage), RequestFor("second", "2"));
 
-        RouteValues.Current.Param("slug").Should().BeNull();
+        second.Html.Should().Contain("document:second").And.Contain("page=2").And.NotContain("first");
     }
 
     /// <summary>A page rendered with no route at all reads null rather than throwing — every page
@@ -309,15 +317,49 @@ public class WriteOncePageSsrTests
     [Fact]
     public async Task APageWithNoRouteValues_ReadsNull()
     {
-        var context = new DefaultHttpContext
-        {
-            RequestServices = new ServiceCollection().BuildServiceProvider(),
-        };
-
-        var result = await CreateService().RenderPageAsync(typeof(RoutedDocPage), context);
+        var result = await CreateService().RenderPageAsync(typeof(RoutedDocPage), RequestFor());
 
         result.Success.Should().BeTrue(result.Error);
         result.Html.Should().Contain("document: page=");
+    }
+
+    private sealed class Tally(int count, VisualNode child) : InheritedComponent(child)
+    {
+        public int Count { get; } = count;
+
+        protected override bool UpdateShouldNotify(InheritedComponent old) => ((Tally)old).Count != Count;
+    }
+
+    private static readonly IAppTheme Inverse = PhotonTheme.Instance.With();
+
+    /// <summary>Reads the value above it and says which theme its context answers.</summary>
+    private sealed class TallyReader : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Text(
+                $"tally={context.DependOn<Tally>()?.Count} theme={(ReferenceEquals(context.Theme, Inverse) ? "inverse" : "app")}",
+                TypeRole.BodyM);
+    }
+
+    [Page("/tallied")]
+    private sealed class TalliedPage : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Column { new Tally(3, new TallyReader()), new Theme(Inverse, new Tally(5, new TallyReader())) };
+    }
+
+    /// <summary>
+    /// The server draws a page through an owner for the request, so a component reads the inherited value
+    /// above it and the theme a <see cref="Theme"/> hands its subtree, as on Photon and in the browser
+    /// (#1395).
+    /// </summary>
+    [Fact]
+    public async Task APage_ReadsTheInheritedValueAndTheThemeAboveEachComponent()
+    {
+        var result = await CreateService().RenderPageAsync(typeof(TalliedPage), RequestFor());
+
+        result.Success.Should().BeTrue(result.Error);
+        result.Html.Should().Contain("tally=3 theme=app").And.Contain("tally=5 theme=inverse");
     }
 
     private static ServerRenderingService CreateService(IAppTheme? theme = null)
@@ -350,7 +392,10 @@ public class WriteOncePageSsrTests
         result.Html.Should().NotContain("style=\"box-sizing", "regular declarations never stay inline");
         var css = AtomicCss(result);
         css.Should().Contain("background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))");
-        css.Should().Contain("box-sizing:border-box");
+        // border-box is what every layout box declares, by the class each carries, stated once in the theme's
+        // stylesheet the page links rather than as an atomic rule of every page's (#2283).
+        css.Should().NotContain("box-sizing");
+        result.Html.Should().Contain("class=\"eq-box ");
     }
 
     [Fact]
@@ -463,7 +508,7 @@ public class WriteOncePageSsrTests
     }
 
     private static string AtomicCss(ServerRenderResult result) =>
-        string.Join("\n", result.Assets!.RenderTags()).Should().Contain("id=\"eq-atomic\"", "the SSR injects the collected rules")
+        string.Join("\n", result.Assets!.RenderTags(nonce: null)).Should().Contain("id=\"eq-atomic\"", "the SSR injects the collected rules")
             .And.Subject;
 
     [Fact]

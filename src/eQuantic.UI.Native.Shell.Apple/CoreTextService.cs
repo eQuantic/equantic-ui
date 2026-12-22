@@ -446,13 +446,23 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
         // THE LINE THE FRAME GAVE ALREADY FITS, so truncating IT does nothing. Measured before this
         // comment existed: a cut line reported 138.27 in a 160 box where the mark is 11.84 wide,
         // which is the natural wrap point untouched. CoreText can only put a mark on a line that
-        // OVERFLOWS, so the last shown line is rebuilt from where it starts to the END of the
-        // content and THAT is truncated. The rebuild is the feature; the truncation call on its own
+        // OVERFLOWS, so the last shown line is rebuilt from where it starts onward and THAT is
+        // truncated. The rebuild is the feature; the truncation call on its own
         // was a no-op wearing the shape of a fix, and the first version of this method shipped it.
-        var start = (int)CTLineGetStringRange(line).Location;
+        var range = CTLineGetStringRange(line);
+        var start = (int)range.Location;
         if (start < 0 || start >= content.Length) return (line, false);
 
-        var rest = BuildLine(content[start..], fontAttributes);
+        // ...to the end of its own PARAGRAPH, never of the content (#2174). A line that ends at a hard
+        // break ends its paragraph: the rest of that paragraph fit, so the frame's line is drawn as it
+        // is, with no mark, as the web, Android and DirectWrite's CutLine (#2165) draw it. Rebuilt to the
+        // end of the content, "short\nsecond" ran the next paragraph into it and drew "shortsec…".
+        var end = Math.Min(content.Length, start + (int)range.Length);
+        if (end > start && IsHardBreak(content[end - 1])) return (line, false);
+        var paragraphEnd = end;
+        while (paragraphEnd < content.Length && !IsHardBreak(content[paragraphEnd])) paragraphEnd++;
+
+        var rest = BuildLine(content[start..paragraphEnd], fontAttributes);
         if (rest == IntPtr.Zero) return (line, false);
         var token = BuildLine(ELLIPSIS, fontAttributes);
         try
@@ -469,6 +479,10 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             CFRelease(rest);
         }
     }
+
+    /// <summary>The characters CoreText breaks a line at whatever the width: a paragraph's end (LF, CR, NEL,
+    /// U+2029) or a line separator (U+2028). Text after one is never on the line before it.</summary>
+    private static bool IsHardBreak(char c) => c is '\n' or '\r' or '\u0085' or '\u2028' or '\u2029';
 
     /// <summary>
     /// <c>CTLineTruncationType</c>, transcribed from <c>CTLine.h</c> — which is the point of writing

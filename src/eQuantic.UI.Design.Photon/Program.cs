@@ -134,19 +134,27 @@ if (OperatingSystem.IsMacOS())
     catch (EntryPointNotFoundException) { }
 }
 
-// A DEVELOPER is watching, by definition: the boundary names the component and quotes the throw
-// instead of the production panel's guarded sentence, and every contained failure also lands on
+// A DEVELOPER is watching, by definition: the window's boundary names the component and quotes the
+// throw instead of the production panel's guarded sentence, and every contained failure also lands on
 // stderr — where the design host turns it into words the panel can show.
-eQuantic.UI.Primitives.ComponentBoundary.Diagnostics = true;
-eQuantic.UI.Primitives.ComponentBoundary.Report = (component, error) =>
-    Console.Error.WriteLine($"eqphoton: {component.GetType().Name} threw {error.GetType().Name}: {error.Message}");
+var boundary = new eQuantic.UI.Primitives.ComponentBoundary
+{
+    Diagnostics = true,
+    Report = (component, error) =>
+        Console.Error.WriteLine($"eqphoton: {component.GetType().Name} threw {error.GetType().Name}: {error.Message}"),
+};
 
-var host = new PhotonHost(root, PhotonTheme.Instance, mode, width, height, measurer)
+// No person's system stands behind a design host, so it states all four itself (#499): the mode the
+// designer asked for, the contrast and the type as designed, and less motion, because a STILL is being
+// made: parked animations, not a frame captured mid-flight.
+var settings = new SystemSettings
+{
+    Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+};
+var host = new PhotonHost(root, PhotonTheme.Instance, settings, width, height, measurer, boundary: boundary)
 {
     TextRasterizer = measurer as ITextRasterizer,
     Density = density,
-    // A STILL is being made: parked animations, not a frame captured mid-flight.
-    ReducedMotion = true,
 };
 
 if (OperatingSystem.IsMacOS())

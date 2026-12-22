@@ -20,8 +20,16 @@ limit. So:
 when their citations were repointed (#207): A8 Text, A10 Icon and A11 Image are REFUTED
 because the code they describe was changed; A9 Heading now names a much smaller gap than it
 was filed with; and B3 AppBar's heading half was FIXED in that pass, leaving the focus anchor
-as what the row holds. A row is re-judged only with the measurement that settles it — never
+as what the row holds. B3 AppBar's owner-set `Scrolled` row was spent later (#1558), when the flag
+went and the bar's box began to declare its scrolled look. A row is re-judged only with the measurement that settles it — never
 because it reads stale.
+
+**A citation names the file and the code, never the line** (#1489). In an evidence block,
+`File.cs  code` quotes the code as it stands, and `DocsIndexTests` finds it in that file exactly
+once. In prose, `File.cs Member` names the member, and the file must declare it. A number moved
+whenever anything above it grew, so every pull request that touched a cited file rewrote this
+one, and two of them conflicted here on a number alone. A quote that occurs twice is lengthened
+with the lines around it, joined by `\n`.
 
 **C7 Slider was then re-checked as a BLOCK** — all seven of its rows, which is what this
 column is meant to be walked as. Every one reproduced; three were fixed (the 24dp thumb, its
@@ -48,12 +56,16 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | A13 IconButton · B8 Chip | `Selected` changed the paint and never reached `Pressable.Selected`, so no `aria-pressed` | `ToggleHandoffFidelityTests` |
 | B2 ListItem · B8 Chip | no §10 hover on an interactive row or on any chip kind | `PointerContractFidelityTests` |
 | B10 SearchField | the clear affordance was a 20dp glyph with a 20dp hit rect | `PointerContractFidelityTests` |
+| B4 BottomNavigation · C16 NavigationRail | a pressed destination painted the hover's SurfaceSubtle instead of the selection's pill at 40% | `PressedFillPlacementTests`, `PressedFillPlacementRealizerTests` |
+| B8 Chip | the unselected filter chip rested on the Input chip's SurfaceSubtle, so its press showed nothing, where the frames draw it outlined; the Input chip's label was TextSecondary | `PressedFillPlacementTests`, `Wave1ComponentTests`, `PointerContractFidelityTests` |
 | A10 Icon | a labelled glyph carried a name and no `role="img"` | `DestinationSemanticsTests` |
 | B3 AppBar | the screen's title was a span, so a page had no level-1 heading | `HeadingOutlineTests` |
+| B3 AppBar | a title took only a string and a bar at most three `IconButton`s; the title is now a node inside the level-1 heading, and the cap is gone (#1611) | `NavigationContentTests`, `HeadingOutlineTests` |
 | C7 Slider | thumb 20dp with a 2dp accent ring; the unfilled track painted BorderStrong | `SliderHandoffFidelityTests` |
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
+| B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
 
 ### Found while fixing, not by the audit
@@ -61,7 +73,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 **Hit slop is a promise nothing keeps.** `Touch.MinTarget`'s own doc says "visuals may be smaller —
 the framework expands hit-slop symmetrically", and no realizer implements it: `grep` for
 `MinTarget`/`HitTarget` outside `Tokens.cs` finds only components sizing their own target by hand
-(`Slider.cs:155 Slider.Build`, `PageIndicator.cs:88 PageIndicator.HitPadded`, and now `SearchField`). Every small pressable that does NOT
+(`Slider.cs Slider.Build`, `PageIndicator.cs PageIndicator.HitPadded`, and now `SearchField`). Every small pressable that does NOT
 do that by hand ships with its visual as its hit rect. That is a framework-wide §08 gap, larger than
 any row in this file, and it is why the search field's clear button reaches 48 across and stops at
 the pill's 40 down.
@@ -74,7 +86,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs`
 - **Handoff**: Positioned(top/end/bottom/start, width?, height?) — inset-anchored children; two opposite insets stretch the child.
-- **Code**: The native MeasureStack never stretches: with both Start and End set, End is discarded (`Start ??` short-circuits) and the child keeps the width it measured intrinsically; same for Top/Bottom (MeasureVisitor.Containers.cs:102-103 MeasureStack). The web realizer DOES honour it — it emits both left and right so CSS spans the box (WebLoweringVisitor.Containers.cs:128-131 LowerLayer) — so the same tree has two geometries.
+- **Code**: The native MeasureStack never stretches: with both Start and End set, End is discarded (`Start ??` short-circuits) and the child keeps the width it measured intrinsically; same for Top/Bottom (MeasureVisitor.Containers.cs MeasureStack). The web realizer DOES honour it — it emits both left and right so CSS spans the box (WebLoweringVisitor.Containers.cs LowerLayer) — so the same tree has two geometries.
 - **Evidence**:
 
   ```
@@ -86,35 +98,35 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/SafeArea.cs`
 - **Handoff**: minimum merges via max(inset, minimum) — gutters never collapse to zero on rectangular screens.
-- **Code**: The slot is named Extra and is ADDED to the host inset instead of being a floor under it. src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Containers.cs:19 MeasureSafeArea and src/eQuantic.UI.Web/WebLoweringVisitor.Containers.cs:495 LowerSafeArea both compute inset+extra, and the intent is pinned by a test named ExtraPaddingAddsToTheInset_NotInsteadOfIt (tests/eQuantic.UI.Native.Engine.Tests/SafeAreaTests.cs:50). On a rectangular screen the two rules agree (0+16 == max(0,16)), so the divergence only shows on a device that HAS an inset: with a 54dp notch and minimum 16 the handoff wants 54, the code produces 70.
+- **Code**: The slot is named Extra and is ADDED to the host inset instead of being a floor under it. src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Containers.cs MeasureSafeArea and src/eQuantic.UI.Web/WebLoweringVisitor.Containers.cs LowerSafeArea both compute inset+extra, and the intent is pinned by a test named ExtraPaddingAddsToTheInset_NotInsteadOfIt (tests/eQuantic.UI.Native.Engine.Tests/SafeAreaTests.cs:50). On a rectangular screen the two rules agree (0+16 == max(0,16)), so the divergence only shows on a device that HAS an inset: with a 54dp notch and minimum 16 the handoff wants 54, the code produces 70.
 - **Evidence**:
 
   ```
   src/eQuantic.UI.Primitives/Nodes/SafeArea.cs  /// <summary>Added to whatever the host reports — a bar's own padding on top of the inset.</summary>
       public EdgeInsets Extra { get; init; }
-  MeasureVisitor.Containers.cs:19  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + safeArea.Extra.Top;
-  WebLoweringVisitor.Containers.cs:495  return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
+  MeasureVisitor.Containers.cs  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + safeArea.Extra.Top;
+  WebLoweringVisitor.Containers.cs  return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
   ```
 
 ### A5 SafeArea · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/SafeArea.cs`
 - **Handoff**: Consumption: a SafeArea zeroes the inset for its subtree — nested SafeAreas never double-pad.
-- **Code**: Nothing consumes the inset. Native: MeasureSafeArea reads ctx.SafeAreaInsets and passes the SAME ctx to the child, and LayoutContext.SafeAreaInsets is init-only (LayoutEngine.cs:128 SafeAreaInsets) so it cannot be zeroed for the subtree. Web/TS: every SafeArea emits its own env(safe-area-inset-*) padding, and env() is not scoped, so a nested pair pads twice. A screen SafeArea wrapping a bar that also uses one gets 2x the notch.
+- **Code**: Nothing consumes the inset. Native: MeasureSafeArea reads ctx.SafeAreaInsets and passes the SAME ctx to the child, and LayoutContext.SafeAreaInsets is init-only (LayoutEngine.cs SafeAreaInsets) so it cannot be zeroed for the subtree. Web/TS: every SafeArea emits its own env(safe-area-inset-*) padding, and env() is not scoped, so a nested pair pads twice. A screen SafeArea wrapping a bar that also uses one gets 2x the notch.
 - **Evidence**:
 
   ```
-  MeasureVisitor.Containers.cs:18  var host = ctx.SafeAreaInsets;
-  LayoutEngine.cs:128  public EdgeInsets SafeAreaInsets { get; init; }
-  WebLoweringVisitor.Containers.cs:493  var env = $"env(safe-area-inset-{name}, 0px)";
-  lowering.ts:4693  const env = `env(safe-area-inset-${name}, 0px)`;
+  MeasureVisitor.Containers.cs  var host = ctx.SafeAreaInsets;
+  LayoutEngine.cs  public EdgeInsets SafeAreaInsets { get; init; }
+  WebLoweringVisitor.Containers.cs  var env = $"env(safe-area-inset-{name}, 0px)";
+  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  const env = `env(safe-area-inset-${name}, 0px)`;
   ```
 
 ### A5 SafeArea · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Native.Shell.iOS/PhotonViewController.cs`
 - **Handoff**: Insets update per-frame from the shell: rotation, in-call status bar, foldable posture.
-- **Code**: An inset-only change stores the new value but schedules no frame, so the tree keeps the old padding until something else dirties it. ViewDidLayoutSubviews writes _host.SafeAreaInsets and then returns early when the bounds are unchanged (which is exactly the in-call-banner case: safe area grows, bounds do not), and PhotonHost.SafeAreaInsets is a plain auto-property that never sets NeedsRender (PhotonHost.cs:195). The iOS clock only draws when NeedsRender/IsFrameDue (PhotonViewController.cs:244). Android has the same gate — ApplyInsets runs per frame but only AFTER the NeedsRender early-return (PhotonActivity.cs:263-266), under a comment that says insets can change without a resize.
+- **Code**: An inset-only change stores the new value but schedules no frame, so the tree keeps the old padding until something else dirties it. ViewDidLayoutSubviews writes _host.SafeAreaInsets and then returns early when the bounds are unchanged (which is exactly the in-call-banner case: safe area grows, bounds do not), and PhotonHost.SafeAreaInsets is a plain auto-property that never sets NeedsRender (PhotonHost.cs:200). The iOS clock only draws when NeedsRender/IsFrameDue (PhotonViewController.cs:265). Android has the same gate — ApplyInsets runs per frame but only AFTER the NeedsRender early-return (PhotonActivity.cs:263-266), under a comment that says insets can change without a resize.
 - **Evidence**:
 
   ```
@@ -123,7 +135,7 @@ the pill's 40 down.
               (float)insets.Left, (float)insets.Top, (float)insets.Right, (float)insets.Bottom);
   
           if (bounds.Width == _lastWidth && bounds.Height == _lastHeight) return;
-  PhotonHost.cs:228  public EdgeInsets SafeAreaInsets { get; set; }
+  PhotonHost.cs  public EdgeInsets SafeAreaInsets { get; set; }
   ```
 
 ### A5 SafeArea · missing-feature · **unverified**
@@ -134,7 +146,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:62  Padding = new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
+  BottomSheet.cs  Padding = slot?.BottomSheetPadding ?? new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
   ```
 
 ### A6 ScrollView · behaviour · **unverified**
@@ -145,7 +157,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs:2702-2713  _pan = null;
+  PhotonHost.cs  _pan = null;\n_panBeside = null;\n_contextHold = null;
           if (_drag is null)
           {
               var scrollRegions = _lastFrame.ScrollRegions;
@@ -157,15 +169,15 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Components/SemanticsVisitor.Text.cs`
 - **Handoff**: Semantics — "StaticText — the run's text is its accessible value." / A11y — "Role: static text; label = full untruncated string (readers speak past the ellipsis)."
-- **Code**: Filed against a `Content`-only guard that is no longer there. Both readers take `PlainContent`, which concatenates the runs: the Text arm announces a rich-run paragraph (SemanticsVisitor.Text.cs:16-20 SemanticsVisitor), and the derived name of a label-less control gathers the same field (SemanticsVisitor.Interaction.cs:305-324 TextWithin). A Markdown paragraph with bold/code/link runs — the shape that produced nothing at all — announces its whole string on Photon. What the row asked for is what the code does; the READ remains untruncated (PlainContent is the full string, not the ellipsised line), which is the second half of the handoff's claim.
+- **Code**: Filed against a `Content`-only guard that is no longer there. Both readers take `PlainContent`, which concatenates the runs: the Text arm announces a rich-run paragraph (SemanticsVisitor.Text.cs SemanticsVisitor), and the derived name of a label-less control gathers the same field (SemanticsVisitor.Interaction.cs TextWithin). A Markdown paragraph with bold/code/link runs — the shape that produced nothing at all — announces its whole string on Photon. What the row asked for is what the code does; the READ remains untruncated (PlainContent is the full string, not the ellipsised line), which is the second half of the handoff's claim.
 - **Evidence**:
 
   ```
   src/eQuantic.UI.Native.Components/SemanticsVisitor.Text.cs:16-20 —
       public bool Visit(Text node, LayoutNode laidOut) =>
           node.PlainContent.Length > 0
-  src/eQuantic.UI.Native.Components/SemanticsVisitor.Interaction.cs:320  if (node.Source is Text { PlainContent.Length: > 0 } text) parts.Add(text.PlainContent);
-  src/eQuantic.UI.Components/Markdown.cs:167  return new Text("", style.Body, theme.TextSecondary, maxLines: 0) { Spans = spans };
+  src/eQuantic.UI.Native.Components/SemanticsVisitor.Interaction.cs  case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
+  src/eQuantic.UI.Components/Markdown.cs  return new Text("", body, style.BodyColor ?? theme.TextSecondary, maxLines: 0) { Spans = spans };
   ```
 
 ### A8 Text · documented-deviation · **unverified**
@@ -187,12 +199,12 @@ the pill's 40 down.
 
 - **Component**: `MISSING`
 - **Handoff**: new Heading("Portfolio", level: 1) — "Heading — semantic Text. Level 1 → Heading role, 2 → Title, 3 → Label-strong… Announced as 'heading, level N' — VoiceOver rotor / TalkBack heading navigation jump between them. Exactly one level-1 per screen (debug assert)." Semantics: "Web emits real heading levels; native marks the node as a header so readers can jump by heading."
-- **Code**: Half of this has landed since the audit and half has not. The LEVEL exists and is not decoration: `Text.HeadingLevel` is a 1–6 slot refused at every door (src/eQuantic.UI.Primitives/Nodes/Text.cs:65-73 HeadingLevel), the web emits the real element (WebLoweringVisitor.Text.cs:345 LowerText), the semantic node carries it (SemanticsVisitor.Text.cs:16-20 SemanticsVisitor), and `HeadingOutlineTests` / `HeadingSemanticsTests` pin both. What is still missing is (a) a `Heading` COMPONENT — there is no `class Heading`, so an author writes `new Text("Portfolio") { HeadingLevel = 1 }`; (b) the level-1 uniqueness assert, which nothing checks; and (c) two of the four bridges — Android reports the trait (src/eQuantic.UI.Native.Shell.Android/PhotonAccessibility.cs:196), the Apple and Windows shells never read `HeadingLevel`, so the VoiceOver rotor still has nothing to jump between on macOS/iOS.
+- **Code**: Half of this has landed since the audit and half has not. The LEVEL exists and is not decoration: `Text.HeadingLevel` is a 1–6 slot refused at every door (src/eQuantic.UI.Primitives/Nodes/Text.cs HeadingLevel), the web emits the real element (WebLoweringVisitor.Text.cs LowerText), the semantic node carries it (SemanticsVisitor.Text.cs SemanticsVisitor), and `HeadingOutlineTests` / `HeadingSemanticsTests` pin both. What is still missing is (a) a `Heading` COMPONENT — there is no `class Heading`, so an author writes `new Text("Portfolio") { HeadingLevel = 1 }`; (b) the level-1 uniqueness assert, which nothing checks; and (c) two of the four bridges — Android reports the trait (src/eQuantic.UI.Native.Shell.Android/PhotonAccessibility.cs:196), the Apple and Windows shells never read `HeadingLevel`, so the VoiceOver rotor still has nothing to jump between on macOS/iOS.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs:367  var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
-  src/eQuantic.UI.Native.Shell.Android/PhotonAccessibility.cs:196  info.Heading = node.HeadingLevel > 0;
+  src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs  var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
+  src/eQuantic.UI.Native.Shell.Android/PhotonAccessibility.cs  info.Heading = node.HeadingLevel > 0;
   ```
 
 ### A9 Heading · Label · missing-component · **unverified**
@@ -214,33 +226,33 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: Hit rect: Small "≥48 (slop)", Medium "≥48 (slop)" — "Sizes — toggle "Hit areas" in the top bar: Small 32 · hit 48 / Medium 40 · hit 48".
-- **Code**: The Button never asks for the hit rect: Button.cs:62-66 reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs:171-179 ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (lowering.ts:2788-2924) nor LowerPressable (WebLoweringVisitor.Interaction.cs:465-501 LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
+- **Code**: The Button never asks for the hit rect: Button.cs:62-66 reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (src/eQuantic.UI.Runtime/src/shared/lowering/) nor LowerPressable (WebLoweringVisitor.Interaction.cs LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
 - **Evidence**:
 
   ```
-  Button.cs:62  var height = Sizing.Height(Size, context.Density);   //  vs EmitVisitor.Interaction.cs:178  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
+  Button.cs  var height = ControlMetrics.Height(context, Size, ladder);   //  vs EmitVisitor.Interaction.cs  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
   ```
 
 ### A12 Button · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: "Keys: Tab focuses (double ring §01) · Space or Enter activates on key-up · disabled stays in the walk, announced dimmed, activation refused."
-- **Code**: Disabled (and Loading, via `inert`) sets Pressable.Disabled, which both realizers lower to the NATIVE html `disabled` attribute on a real <button>. A disabled button element is removed from the tab order and is not announced at all by most ATs, so it does not "stay in the walk" and is never "announced dimmed". The codebase has the alternative shape (Menu.cs:91-98 keeps a disabled row perceivable), but Button does not use it.
+- **Code**: Disabled (and Loading, via `inert`) sets Pressable.Disabled, which both realizers lower to the NATIVE html `disabled` attribute on a real <button>. A disabled button element is removed from the tab order and is not announced at all by most ATs, so it does not "stay in the walk" and is never "announced dimmed". The codebase has the alternative shape (Menu.cs:61-61 keeps a disabled row perceivable), but Button does not use it.
 - **Evidence**:
 
   ```
-  Button.cs:78  var inert = Disabled || Loading;  → Button.cs:132 `Disabled = inert` → WebLoweringVisitor.Interaction.cs:514  Disabled = pressable.Disabled && !wrapping ? true : null,  /  lowering.ts:3885  if (disabled && !wrapping) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs:143 `Disabled = inert` → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/IconButton.cs`
 - **Handoff**: "Toggle form: role toggle button, announces "selected"" · "Toggle form: aria-pressed — state stays out of the name."
-- **Code**: IconButton builds its Pressable with only Disabled/Label/PressedBackground — `Selected` is never handed to the Pressable, and `Pressable.Selected` is the ONLY route to aria-pressed on both realizers (WebLoweringVisitor.Interaction.cs:484 LowerPressable `AriaPressed = pressable.Selected is { } selected ? …`; lowering.ts:2899-2900 `else if (pressable.selected !== undefined && pressable.selected !== null) node.attributes['aria-pressed'] = …`). A selected IconButton therefore announces exactly like an unselected one; the toggle state exists only as a tint and a glyph swap.
+- **Code**: IconButton builds its Pressable with only Disabled/Label/PressedBackground — `Selected` is never handed to the Pressable, and `Pressable.Selected` is the ONLY route to aria-pressed on both realizers (WebLoweringVisitor.Interaction.cs LowerPressable `AriaPressed = pressable.Selected is { } selected ? …`; src/eQuantic.UI.Runtime/src/shared/lowering/ `else if (pressable.selected !== undefined && pressable.selected !== null) node.attributes['aria-pressed'] = …`). A selected IconButton therefore announces exactly like an unselected one; the toggle state exists only as a tint and a glyph swap.
 - **Evidence**:
 
   ```
-  IconButton.cs:133-138  return new Pressable(box, Disabled ? null : OnPressed)\n        {\n            Disabled = Disabled,\n            Label = Label,\n            PressedBackground = Disabled ? null : pressedFill,\n        };
+  IconButton.cs  return new Pressable(box, Disabled ? null : OnPressed)\n        {\n            Disabled = Disabled,\n            Label = Label,\n            PressedBackground = Disabled ? null : pressedFill,\n        };
   ```
 
 ### A13 IconButton · metric · **unverified**
@@ -251,7 +263,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  IconButton.cs:76  var side = Sizing.Height(Size, context.Density);  … IconButton.cs:124-126  Width = side,\n            Height = side,   (no minimum reaches the Pressable; cf. EmitVisitor.Interaction.cs:175 which is the only place Touch.MinTarget is applied)
+  IconButton.cs  var side = ControlMetrics.Height(context, Size);  … IconButton.cs  Width = side,\n            Height = side,   (no minimum reaches the Pressable; cf. EmitVisitor.Interaction.cs:204 which is the only place Touch.MinTarget is applied)
   ```
 
 ### B1 Card · missing-feature · **CONFIRMED**
@@ -262,34 +274,34 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Card.cs:23  public Card(VisualNode child, CardKind kind = CardKind.Elevated)
-  Card.cs:49  return new Box(new BoxStyle
-  Card.cs:57      Elevation = Kind == CardKind.Elevated ? 1 : 0,
-  Card.cs:58  }, Child);
+  Card.cs  public Card(VisualNode child, CardKind kind = CardKind.Elevated)
+  Card.cs  return new Box(new BoxStyle
+  Card.cs      Elevation = Kind == CardKind.Elevated ? slot?.Elevation ?? 1 : 0,
+  Card.cs  }, Child);
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "Whole row = one hit target (≥ 52 > 48 ✓); an interactive trailing control splits: row activates on the row area, Switch on its own 48dp rect." (and B1's rule: "never nest two activation targets on one surface")
-- **Code**: The Trailing node is added INSIDE the Row, and the whole Row (Trailing included) is then wrapped in the row's Pressable — so the trailing control sits inside the row's activation area rather than beside it. The web realizer degrades the outer element to span[role=button] (WebLoweringVisitor.Interaction.cs:467-468 LowerPressable) so the markup is legal, but the click listener is attached directly with no propagation stop (reconciler.ts:450-453), so a tap on a trailing Switch fires its OnChanged AND the row's OnPressed.
+- **Code**: The Trailing node is added INSIDE the Row, and the whole Row (Trailing included) is then wrapped in the row's Pressable — so the trailing control sits inside the row's activation area rather than beside it. The web realizer degrades the outer element to span[role=button] (WebLoweringVisitor.Interaction.cs LowerPressable) so the markup is legal, but the click listener is attached directly with no propagation stop (reconciler.ts:450-453), so a tap on a trailing Switch fires its OnChanged AND the row's OnPressed.
 - **Evidence**:
 
   ```
-  ListItem.cs:109  if (Trailing is { } trailing) row.Add(trailing);
-  ListItem.cs:127-129  return OnPressed is null ? body : new Pressable(body, Disabled ? null : OnPressed)
-  reconciler.ts:456-460  if (eventName === 'click') { if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e); else (handler as () => void)(); return; }
+  ListItem.cs  if (Trailing is { } trailing) row.Add(trailing);
+  ListItem.cs  return OnPressed is null ? body : new Pressable(body, Disabled ? null : OnPressed)
+  reconciler.ts  if (eventName === 'click') { if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e); else (handler as () => void)(); return; }
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "Pointer — Interactive rows: hover = SurfaceSubtle wash (§10); cursor pointer."
-- **Code**: The row's BoxStyle declares Width, MinHeight and a Selected background, but no Hover diff, so an interactive row has no hover wash. The mechanism exists and is used by every sibling row-like component (Menu.cs:88, Table.cs:54, DataTable.cs:199, Accordion.cs:76 all set `Hover = new StyleDiff { Background = theme.SurfaceSubtle }`); ListItem is the one that does not. Cursor pointer is satisfied (WebLoweringVisitor.Interaction.cs:484 LowerPressable).
+- **Code**: The row's BoxStyle declares Width, MinHeight and a Selected background, but no Hover diff, so an interactive row has no hover wash. The mechanism exists and is used by every sibling row-like component (Menu.cs:61, Table.cs:54, DataTable.cs:199, Accordion.cs:76 all set `Hover = new StyleDiff { Background = theme.SurfaceSubtle }`); ListItem is the one that does not. Cursor pointer is satisfied (WebLoweringVisitor.Interaction.cs LowerPressable).
 - **Evidence**:
 
   ```
-  ListItem.cs:111-116  var body = new Box(new BoxStyle
+  ListItem.cs  var body = new Box(new BoxStyle
   {
       Width = SizeValue.Fill,
       MinHeight = MinHeight,
@@ -305,7 +317,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs:72  row.Add(new Flexible(titlePad));
+  NavigationToolbar.cs  row.Add(new Flexible(titlePad));
   ```
 
 ### B3 AppBar · documented-deviation · **unverified**
@@ -316,18 +328,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs:82  Height = 56,
+  AppBar.cs  Height = slot?.AppBarHeight ?? 56,
   ```
 
 ### B4 BottomNavigation · metric · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomNavigation.cs`
 - **Handoff**: item hit = full column ≥ 48 wide · Equal-width columns, whole column = hit target.
-- **Code**: The item Column asks for Height Fill but never Width Fill, so the Pressable's <button> gets no width:100% (WebLoweringVisitor.Interaction.cs:474 LowerPressable `Width = fills.Width ? "100%" : null`; the inline-block fence is stated at WebLoweringVisitor.Containers.cs:906 StretchesChildHeight). Verified render: `<div style="flex: 1 1 0%"><button style="height: 100%; padding: 0; ...">` — the flex CELL is equal-width, but the button inside hugs its 56dp pill and sits at the start of the column, so the hit rect is 56dp wide, not the column, and the pill/label are left-aligned instead of centred. Height is lost the same way: the row's default Cross=Center leaves the flex item content-tall, so `height: 100%` resolves against auto (~42dp, not 56). The native engine stretches through Flexible and has a test for it (tests/eQuantic.UI.Native.Engine.Tests/StretchLayoutTests.cs:71 StretchReachesTHROUGHaFlexible), so this is the web target only.
+- **Code**: The item Column asks for Height Fill but never Width Fill, so the Pressable's <button> gets no width:100% (WebLoweringVisitor.Interaction.cs LowerPressable `Width = fills.Width ? "100%" : null`; the inline-block fence is stated at WebLoweringVisitor.Containers.cs StretchesChildHeight). Verified render: `<div style="flex: 1 1 0%"><button style="height: 100%; padding: 0; ...">` — the flex CELL is equal-width, but the button inside hugs its 56dp pill and sits at the start of the column, so the hit rect is 56dp wide, not the column, and the pill/label are left-aligned instead of centred. Height is lost the same way: the row's default Cross=Center leaves the flex item content-tall, so `height: 100%` resolves against auto (~42dp, not 56). The native engine stretches through Flexible and has a test for it (tests/eQuantic.UI.Native.Engine.Tests/StretchLayoutTests.cs StretchReachesTHROUGHaFlexible), so this is the web target only.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:71-76  var column = new Column(gap: 2) { Height = SizeValue.Fill, Main = MainAlign.Center, Cross = CrossAlign.Center };
+  BottomNavigation.cs  var column = new Column(gap: slot?.PillLabelGap ?? 2) { Height = SizeValue.Fill, Main = MainAlign.Center, Cross = CrossAlign.Center };
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -338,73 +350,73 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:95-100  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, Background = theme.Surface, }, row);
+  BottomNavigation.cs  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, Background = theme.Surface, }, row);
   ```
 
 ### B5 Tabs · metric · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: row 48 · indicator 3dp rrect, inset 16 · Fixed mode: 2–4 tabs, equal width · Hit: full cell height 48.
-- **Code**: The cell Column asks for Height Fill but not Width Fill, so the tab <button> gets height:100% and NO width (WebLoweringVisitor.Interaction.cs:474 LowerPressable). Verified render: `<div style="flex: 1 1 0%; min-width: 0"><button ... role="tab">` — the flex cell is equal-width, but everything inside hugs the label, so the 3dp indicator (Width Fill, padding 0 16px) spans (label width − 32) start-aligned instead of (cell width − 32), and the label is not centred in its cell. This is exactly the bug the native engine already fixed and pinned (tests/eQuantic.UI.Native.Engine.Tests/StretchLayoutTests.cs:88 ATabLabelSitsOverItsOwnIndicator, whose comment says the old behaviour "put every tab label against the left edge of its tab"); the web target still has it.
+- **Code**: The cell Column asks for Height Fill but not Width Fill, so the tab <button> gets height:100% and NO width (WebLoweringVisitor.Interaction.cs LowerPressable). Verified render: `<div style="flex: 1 1 0%; min-width: 0"><button ... role="tab">` — the flex cell is equal-width, but everything inside hugs the label, so the 3dp indicator (Width Fill, padding 0 16px) spans (label width − 32) start-aligned instead of (cell width − 32), and the label is not centred in its cell. This is exactly the bug the native engine already fixed and pinned (tests/eQuantic.UI.Native.Engine.Tests/StretchLayoutTests.cs ATabLabelSitsOverItsOwnIndicator, whose comment says the old behaviour "put every tab label against the left edge of its tab"); the web target still has it.
 - **Evidence**:
 
   ```
-  Tabs.cs:45  var cell = new Column(gap: 0) { Height = SizeValue.Fill };
+  Tabs.cs  var cell = new Column(gap: 0) { Height = SizeValue.Fill };
   ```
 
 ### B6 Avatar · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "Group stack: overlap −25%, 2dp Surface ring, max 4 + \"+n\" counter chip." (also drawn in the block: "AB TK +3 group · overlap −8 · 2dp ring")
-- **Code**: Avatar renders exactly ONE face and has no group/stack surface at all; no AvatarGroup type exists in the repo (grep -rn "AvatarGroup" over src/ and tests/ returns nothing), and the only public factory is the single-face one at src/eQuantic.UI.Components/UI.cs:522-524 UI.Avatar.
+- **Code**: Avatar renders exactly ONE face and has no group/stack surface at all; no AvatarGroup type exists in the repo (grep -rn "AvatarGroup" over src/ and tests/ returns nothing), and the only public factory is the single-face one at src/eQuantic.UI.Components/UI.cs UI.Avatar.
 - **Evidence**:
 
   ```
-  Avatar.cs:19  public sealed class Avatar : StatelessComponent
-  Avatar.cs:26  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
-  UI.cs:524  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs:526      new Avatar(initials, size, name);
+  Avatar.cs  public sealed class Avatar : StatelessComponent
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
+  UI.cs      new Avatar(child, size, name, style, imageSource, status);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "A11y: Filter = toggle button \"Income, filter, selected\"" / "Filter/toggle chip = button + aria-pressed"
-- **Code**: The filter chip's Pressable never sets Selected, so no aria-pressed is emitted and the selection lives only in the fill colour (src/eQuantic.UI.Components/Chip.cs:90-96). Pressable.Selected exists precisely for this and lowers to aria-pressed (src/eQuantic.UI.Primitives/Nodes/Pressable.cs; src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs:484 LowerPressable emits the attribute only when Selected is non-null).
+- **Code**: The filter chip's Pressable never sets Selected, so no aria-pressed is emitted and the selection lives only in the fill colour (src/eQuantic.UI.Components/Chip.cs:90-102). Pressable.Selected exists precisely for this and lowers to aria-pressed (src/eQuantic.UI.Primitives/Nodes/Pressable.cs; src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs LowerPressable emits the attribute only when Selected is non-null).
 - **Evidence**:
 
   ```
-  Chip.cs:105  ? new Pressable(box, OnPressed)
-  Chip.cs:92    {
-  Chip.cs:107        Label = Label,
-  Chip.cs:109        PressedBackground = Selected ? primary.Pressed.WithOpacity(0.24f) : theme.SurfaceSubtle,
-  WebLoweringVisitor.Interaction.cs:517  AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+  Chip.cs  ? new Pressable(box, OnPressed)
+  Chip.cs    {
+  Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
+  Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
+  WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
 
 ### B8 Chip · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "Keys — A chip is a tab stop; Space/Enter toggles or activates; Delete/Backspace removes a removable chip — the ✕ is not a separate stop."
-- **Code**: Exactly inverted for Input chips. The chip body is wrapped in a Pressable only for Filter kind (Chip.cs:90), so a removable Input chip is NOT a tab stop; the ✕ IS one, because the remove glyph is its own Pressable (Chip.cs:73) and Pressable lowers to a real <button> (src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs:468 LowerPressable). There is no Delete/Backspace handling anywhere in the component — no Shortcut node, no key binding.
+- **Code**: Exactly inverted for Input chips. The chip body is wrapped in a Pressable only for Filter kind (Chip.cs:113), so a removable Input chip is NOT a tab stop; the ✕ IS one, because the remove glyph is its own Pressable (Chip.cs:77) and Pressable lowers to a real <button> (src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs LowerPressable). There is no Delete/Backspace handling anywhere in the component — no Shortcut node, no key binding.
 - **Evidence**:
 
   ```
-  Chip.cs:73  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, textColor), OnRemove)
-  Chip.cs:104  return Kind == ChipKind.Filter && OnPressed != null
-  WebLoweringVisitor.Interaction.cs:495  var element = new RealizedElement(wrapping ? "span" : "button")
+  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return Kind == ChipKind.Filter && OnPressed != null
+  WebLoweringVisitor.Interaction.cs  var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
   ```
 
 ### B8 Chip · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "Hover: outlined/quiet chips = SurfaceSubtle; filled chips = fill→pressed midpoint (§10). The remove ✕ is its own hover target inside the chip."
-- **Code**: The chip's BoxStyle sets no Hover diff at all (Chip.cs:79-87), so a pointer gets no hover feedback on any chip kind. The capability exists and is used by the sibling control: BoxStyle.Hover (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs) is set by Button (src/eQuantic.UI.Components/Button.cs:126). The generated stylesheet has no chip/pressable hover rule either — only :active and :focus-visible (src/eQuantic.UI.Web/ThemeStylesheet.cs:91-106).
+- **Code**: FIXED since the audit (see "Closed since the audit ran"): every pressable chip hovers, and since #1460 the outlined unselected filter chip on SurfaceSubtle, as B8 says (Chip.cs:83-91). The selected chip's "fill→pressed midpoint" is #1462. A Tag, which nothing presses, does not hover.
 - **Evidence**:
 
   ```
-  Chip.cs:92  var box = new Box(new BoxStyle
-  Chip.cs:96      Background = fill,
-  Button.cs:133  Hover = inert || hoverFill is null ? null : new StyleDiff { Background = hoverFill },
+  Chip.cs  var box = new Box(new BoxStyle
+  Chip.cs      Background = fill,
+  Button.cs  Hover = inert || hoverFill is null ? null : new StyleDiff { Background = hoverFill },
   ```
 
 ### B9 TextInput · missing-feature · **CONFIRMED**
@@ -422,7 +434,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: Helper/error below: 12/500, 5dp gap — the line is always reserved so error swaps never shift layout.
-- **Code**: The caption line is a plain Text whose content is "" when there is neither helper nor error (TextInput.cs:91, :136). On the web target that lowers to an EMPTY span (src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs:348 LowerText `InnerHtml = text.Spans is null ? text.Content : null`) which, with maxLines:1 forcing `display:block` (src/eQuantic.UI.Runtime/src/shared/lowering.ts:2638), generates no line box and measures 0dp tall — so a field authored without a helper grows by the Caption line height (16dp) the first time an error is set. The native target does reserve it: the measurer floors at one line (src/eQuantic.UI.Native.Framework/Text/ITextMeasurer.cs:92 `if (lines.Count == 0) lines.Add(new MeasuredLine(0, false));`), so the two targets also disagree with each other on the same tree.
+- **Code**: The caption line is a plain Text whose content is "" when there is neither helper nor error (TextInput.cs:91, :136). On the web target that lowers to an EMPTY span (src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs LowerText `InnerHtml = text.Spans is null ? text.Content : null`) which, with maxLines:1 forcing `display:block` (src/eQuantic.UI.Runtime/src/shared/lowering/), generates no line box and measures 0dp tall — so a field authored without a helper grows by the Caption line height (16dp) the first time an error is set. The native target does reserve it: the measurer floors at one line (src/eQuantic.UI.Native.Framework/Text/ITextMeasurer.cs:92 `if (lines.Count == 0) lines.Add(new MeasuredLine(0, false));`), so the two targets also disagree with each other on the same tree.
 - **Evidence**:
 
   ```
@@ -434,7 +446,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/SearchField.cs`
 - **Handoff**: clear button appears when non-empty (glyph 20 in Full circle, hit 48)
-- **Code**: The clear button is a bare Pressable around a 20dp Icon — no Radius.Full container Box behind the glyph and no hit-target expansion, so the pressable measures 20x20. The web lowering emits a <button> with `padding: '0'` (src/eQuantic.UI.Runtime/src/shared/lowering.ts:2840-2850) and lowerPressable applies no minimum, so the hit rect is the 20dp glyph, not Touch.MinTarget (48, src/eQuantic.UI.Primitives/Theme/Tokens.cs:184). Components that need the 48 do it explicitly (e.g. PageIndicator.cs:88, Slider.cs:110).
+- **Code**: The clear button is a bare Pressable around a 20dp Icon — no Radius.Full container Box behind the glyph and no hit-target expansion, so the pressable measures 20x20. The web lowering emits a <button> with `padding: '0'` (src/eQuantic.UI.Runtime/src/shared/lowering/) and lowerPressable applies no minimum, so the hit rect is the 20dp glyph, not Touch.MinTarget (48, src/eQuantic.UI.Primitives/Theme/Tokens.cs:184). Components that need the 48 do it explicitly (e.g. PageIndicator.cs:88, Slider.cs:110).
 - **Evidence**:
 
   ```
@@ -450,48 +462,48 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: "the whole row is the target (hit ≥ 48 tall)"
-- **Code**: The row is laid out with no height and no min-height, so it measures its tallest child — the 22dp box (the BodyM label's line box is 20) — giving a 22dp-tall target. The Photon realizer rescues this (EmitVisitor.Interaction.cs:175 `var minimum = density == Density.Compact ? 0 : Touch.MinTarget;` expands the hit rect to 48), but the web realizer emits no minimum at all: WebLoweringVisitor.Interaction.cs:468-485 LowerPressable sets only padding/border/background/font/cursor/text-align, and ThemeStylesheet.cs:91-106 (.eq-pressable rules) adds no sizing. Checkbox.cs:60. The component's own doc comment (Checkbox.cs:9) asserts "hit ≥ 48 via the Pressable contract", which holds on Photon and not on web.
+- **Code**: The row is laid out with no height and no min-height, so it measures its tallest child — the 22dp box (the BodyM label's line box is 20) — giving a 22dp-tall target. The Photon realizer rescues this (EmitVisitor.Interaction.cs:204 `var minimum = density == Density.Compact ? 0 : Touch.MinTarget;` expands the hit rect to 48), but the web realizer emits no minimum at all: WebLoweringVisitor.Interaction.cs LowerPressable sets only padding/border/background/font/cursor/text-align, and ThemeStylesheet.cs:91-106 (.eq-pressable rules) adds no sizing. Checkbox.cs:60. The component's own doc comment (Checkbox.cs:9) asserts "hit ≥ 48 via the Pressable contract", which holds on Photon and not on web.
 - **Evidence**:
 
   ```
-  Checkbox.cs:60 — `var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center };`  /  WebLoweringVisitor.Interaction.cs:459 — `var element = new RealizedElement(wrapping ? "span" : "button")` (Style sets Padding/Border/Background/FontFamily/Cursor/TextAlign only)
+  Checkbox.cs:60 — `var row = new Row(gap: Space.S3) { Cross = CrossAlign.Center };`  /  WebLoweringVisitor.Interaction.cs:484 — `var element = new RealizedElement(wrapping ? "span" : "button")` (Style sets Padding/Border/Background/FontFamily/Cursor/TextAlign only)
   ```
 
 ### B12 Switch · metric · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Switch.cs`
 - **Handoff**: "Hit rect 48, extends over the paired label row in ListItems."
-- **Code**: The pressable's subtree is the 52×32 track, so the web target's hit rect is 32dp tall: WebRealizer.LowerPressable emits no min sizing (WebLoweringVisitor.Interaction.cs:468-485 LowerPressable) and TokenCss's .eq-pressable rules add none (ThemeStylesheet.cs:91-106). Photon does honour it (EmitVisitor.Interaction.cs:175 expands to Touch.MinTarget = 48), so the contract holds on native and breaks on web. Switch.cs:46-52, :72-87.
+- **Code**: The pressable's subtree is the 52×32 track, so the web target's hit rect is 32dp tall: WebRealizer.LowerPressable emits no min sizing (WebLoweringVisitor.Interaction.cs LowerPressable) and TokenCss's .eq-pressable rules add none (ThemeStylesheet.cs:91-106). Photon does honour it (EmitVisitor.Interaction.cs:204 expands to Touch.MinTarget = 48), so the contract holds on native and breaks on web. Switch.cs:46-52, :72-87.
 - **Evidence**:
 
   ```
-  Switch.cs:47-49 — `Width = Sizing.SwitchWidth(density),` / `Height = Sizing.SwitchHeight(density),` (52×32 Comfortable) with no MinHeight anywhere in Build; WebLoweringVisitor.Interaction.cs:449-466 — Style sets `Padding`, `Border`, `Background`, `FontFamily`, `Cursor`, `TextAlign` only
+  Switch.cs:47-49 — `Width = Sizing.SwitchWidth(density),` / `Height = Sizing.SwitchHeight(density),` (52×32 Comfortable) with no MinHeight anywhere in Build; WebLoweringVisitor.Interaction.cs:471-491 — Style sets `Padding`, `Border`, `Background`, `FontFamily`, `Cursor`, `TextAlign` only
   ```
 
 ### B14 ProgressBar · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ProgressBar.cs`
 - **Handoff**: role=progressbar + aria-valuenow/valuemin/valuemax; indeterminate omits valuenow.
-- **Code**: Reproduced: Build returned a bare Row/Box tree — no role, no value attributes on either branch — and the vocabulary had no node that could carry them, so the gap was the same one C7 had and not a line in this component. FIXED by the node the gap named: `Progress` joins the vocabulary (src/eQuantic.UI.Primitives/Nodes/Progress.cs) carrying a name and a `RangeValue`, and both realizers emit it — the web as role=progressbar with the value trio (WebLoweringVisitor.Interaction.cs:181-208 LowerProgress; lowering.ts:3933-3961), Photon through a semantic role of its own (SemanticsVisitor.Interaction.cs:165 SemanticsVisitor), which the three bridges map to AXProgressIndicator, android.widget.ProgressBar and UIKit's UpdatesFrequently rather than to their slider. The announced value is the CLAMPED one the bar is drawn from (ProgressBar.cs:126 ProgressBar.Build), because the flex weights come from that and an announcement disagreeing with the pixels describes a different control. INDETERMINATE keeps the role, omits the number and KEEPS ITS WORDS (ProgressBar.cs:144 ProgressBar.Build; ProgressBar.cs:161 ProgressBar.Build) — ARIA's own rule and the INVERSE of the slider's, where a missing value means the node is not a slider at all; the two rules look alike and are written out separately for that reason. `RangeValue` is the NUMBER trio shared with C7, renamed from `AdjustableValue` when this second node needed it: a progress bar reports and cannot be adjusted, so the type is named for what it is rather than for the first node that wanted it. The WORDS that replace the number are the NODE's (Progress.cs:54 Progress.ValueText), not the range's — #243, because this branch is the one case that has words and no number to hang them on.
+- **Code**: Reproduced: Build returned a bare Row/Box tree — no role, no value attributes on either branch — and the vocabulary had no node that could carry them, so the gap was the same one C7 had and not a line in this component. FIXED by the node the gap named: `Progress` joins the vocabulary (src/eQuantic.UI.Primitives/Nodes/Progress.cs) carrying a name and a `RangeValue`, and both realizers emit it — the web as role=progressbar with the value trio (WebLoweringVisitor.Interaction.cs LowerProgress; src/eQuantic.UI.Runtime/src/shared/lowering/), Photon through a semantic role of its own (SemanticsVisitor.Interaction.cs SemanticsVisitor), which the three bridges map to AXProgressIndicator, android.widget.ProgressBar and UIKit's UpdatesFrequently rather than to their slider. The announced value is the CLAMPED one the bar is drawn from (ProgressBar.cs ProgressBar.Build), because the flex weights come from that and an announcement disagreeing with the pixels describes a different control. INDETERMINATE keeps the role, omits the number and KEEPS ITS WORDS (ProgressBar.cs ProgressBar.Build; ProgressBar.cs ProgressBar.Build) — ARIA's own rule and the INVERSE of the slider's, where a missing value means the node is not a slider at all; the two rules look alike and are written out separately for that reason. `RangeValue` is the NUMBER trio shared with C7, renamed from `AdjustableValue` when this second node needed it: a progress bar reports and cannot be adjusted, so the type is named for what it is rather than for the first node that wanted it. The WORDS that replace the number are the NODE's (Progress.cs Progress.ValueText), not the range's — #243, because this branch is the one case that has words and no number to hang them on.
 - **Guard**: `ProgressSemanticsTests` — every ProgressBar states the role exactly once, a determinate one carries the number, an indeterminate one carries none, and neither carries a tab stop; `progress.spec.ts` holds the runtime lowering to the same contract, and `AProgressBar_AnnouncesItsName_AndHowFarAlong` the native walk.
 - **Evidence**:
 
   ```
-  ProgressBar.cs:128                Value = new RangeValue(filledWeight / 1000f, 0, 1),
-  ProgressBar.cs:129                ValueText = ValueText,
-  WebLoweringVisitor.Interaction.cs:202  RawAttributes = new Dictionary<string, string> { ["role"] = "progressbar" },
-  SemanticsVisitor.Interaction.cs:175         Announce(new(SemanticRole.ProgressIndicator, laidOut.Path ?? "", laidOut.Bounds,
+  ProgressBar.cs                Value = new RangeValue(filledWeight / 1000f, 0, 1),
+  ProgressBar.cs                Value = new RangeValue(filledWeight / 1000f, 0, 1),\nValueText = ValueText,
+  WebLoweringVisitor.Interaction.cs  var attributes = new Dictionary<string, string> { ["role"] = "progressbar" };
+  SemanticsVisitor.Interaction.cs         Announce(new(SemanticRole.ProgressIndicator, laidOut.Path ?? "", laidOut.Bounds,
   ```
 
 ### B18 Banner · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Banner.cs`
 - **Handoff**: role=status (polite) for info/success · role=alert for error severity. Content change re-announces. Warning/Destructive = assertive alert role; Info/Success = polite status.
-- **Code**: Reproduced: Build returned an unannotated Box — the Status variant picked a glyph and a fill and nothing else — and no node in the vocabulary could carry a role or an aria-live, so the gap was the same shape as B14's and not a line in this component (the only 'alert' in the write-once path was the alertdialog on Overlay, WebLoweringVisitor.Containers.cs:705 LowerOverlay; the only aria-live was the text field's description). FIXED by the node the gap named: `LiveRegion` joins the vocabulary (src/eQuantic.UI.Primitives/Nodes/LiveRegion.cs) and the Banner returns one around its surface (Banner.cs:88 Banner.Build), so everything it paints is INSIDE the region and a content change re-announces without the component tracking anything. The severity split is the handoff's own and rides on the node: Warning and Destructive ask for `LiveRegionUrgency.Assertive`, Info and Success take the Polite default. Both realizers emit the pair — role=status/alert WITH aria-live=polite/assertive, plus aria-atomic so the region is read whole (WebLoweringVisitor.Interaction.cs:221-265 LowerLiveRegion; lowering.ts:3972-3992). The role and the live value are stated together rather than inferred from one another: `role="alert"` implies assertive in the spec, and implementations have long disagreed about whether an alert inserted after load is announced at all.
+- **Code**: Reproduced: Build returned an unannotated Box — the Status variant picked a glyph and a fill and nothing else — and no node in the vocabulary could carry a role or an aria-live, so the gap was the same shape as B14's and not a line in this component (the only 'alert' in the write-once path was the alertdialog on Overlay, WebLoweringVisitor.Containers.cs LowerOverlay; the only aria-live was the text field's description). FIXED by the node the gap named: `LiveRegion` joins the vocabulary (src/eQuantic.UI.Primitives/Nodes/LiveRegion.cs) and the Banner returns one around its surface (Banner.cs Banner.Build), so everything it paints is INSIDE the region and a content change re-announces without the component tracking anything. The severity split is the handoff's own and rides on the node: Warning and Destructive ask for `LiveRegionUrgency.Assertive`, Info and Success take the Polite default. Both realizers emit the pair — role=status/alert WITH aria-live=polite/assertive, plus aria-atomic so the region is read whole (WebLoweringVisitor.Interaction.cs LowerLiveRegion; src/eQuantic.UI.Runtime/src/shared/lowering/). The role and the live value are stated together rather than inferred from one another: `role="alert"` implies assertive in the spec, and implementations have long disagreed about whether an alert inserted after load is announced at all.
 - **Evidence**:
 
   ```
-  Banner.cs:88        return new LiveRegion(surface)
+  Banner.cs        return new LiveRegion(surface)
   ```
 
 ### C1 BottomSheet · documented-deviation · **unverified**
@@ -502,20 +514,19 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:17  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
-  BottomSheet.cs:12-13  /// drag-to-dismiss (gesture polish), detents.
+  BottomSheet.cs  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, ModalTheme? style = null)
+  BottomSheet.cs  /// drag-to-dismiss (gesture polish), detents.
   ```
 
 ### C3 ActionSheet · missing-component · **unverified**
 
 - **Component**: `MISSING`
 - **Handoff**: new ActionSheet(title: "Statement PDF"?, actions: [SheetAction ×≤6], cancelLabel: "Cancel") — NOT YET IN SDK · REQUEST ... the interim in code is a BottomSheet (C1) carrying the action list
-- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (AppBar.cs:36 throws "overflow belongs in an ActionSheet"; Dialog.cs:28 throws "a third means an ActionSheet or a screen"). So both referring components fence at a target that does not exist. The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
+- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (Dialog.cs throws "a third means an ActionSheet or a screen"). So the one component that still points at it fences at a target that does not exist. `AppBar` pointed at it too, with a throw on a fourth action; #1611 removed the throw, so the bar caps nothing and its doc comment keeps B3's guidance (three, then an overflow menu). The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/AppBar.cs:41            ? throw new ArgumentException("AppBar takes at most 3 actions (spec B3) — overflow belongs in an ActionSheet.", nameof(Actions))
-  src/eQuantic.UI.Components/Dialog.cs:28                "A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).");
+  src/eQuantic.UI.Components/Dialog.cs                "A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).");
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -526,7 +537,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:57            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
+  Toast.cs            CornerRadius = new CornerRadii(theme.Shape(slot?.ToastShape ?? ShapeScale.Full)),
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -537,30 +548,30 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:48            }, new Text(label, TypeRole.Label, theme.TextInverse)), OnAction)
+  Toast.cs            var text = slot?.ToastText ?? theme.TextInverse;
   ```
 
 ### C4 Toast · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Toast.cs`
 - **Handoff**: A11y: polite live announcement ... Semantics: Polite live region (role=status)
-- **Code**: Reproduced: the toast was never announced. It lowers to `new Overlay(anchor) { Modal = false }` (Toast.cs:81) and BOTH realizers gate every semantic attribute on the layer being modal — WebLoweringVisitor.Containers.cs:700 LowerOverlay `if (overlay.Modal && overlay.Open)` and the TS twin lowering.ts:1238 — so a non-modal layer emitted a bare `<div class="eq-overlay eq-overlay-passthrough">`. FIXED by the same node as B18 rather than by loosening that gate, which would have made every toast layer a dialog: the pill is wrapped in a `LiveRegion` at its Polite default (Toast.cs:76 Toast.Build). It wraps the PILL and not the layer on purpose — the layer fills the viewport, and a live region that size hands a reader the whole screen as the announcement. Overlay still carries no live-region property, and does not need one.
+- **Code**: Reproduced: the toast was never announced. It lowers to `new Overlay(anchor, modal: false)` (Toast.cs:81) and BOTH realizers gate every semantic attribute on the layer being modal — WebLoweringVisitor.Containers.cs LowerOverlay `if (overlay.Modal && overlay.Open)` and the TS twin src/eQuantic.UI.Runtime/src/shared/lowering/ — so a non-modal layer emitted a bare `<div class="eq-overlay eq-overlay-passthrough">`. FIXED by the same node as B18 rather than by loosening that gate, which would have made every toast layer a dialog: the pill is wrapped in a `LiveRegion` at its Polite default (Toast.cs Toast.Build). It wraps the PILL and not the layer on purpose — the layer fills the viewport, and a live region that size hands a reader the whole screen as the announcement. Overlay still carries no live-region property, and does not need one.
 - **Evidence**:
 
   ```
-  Toast.cs:76        var announced = new LiveRegion(pill);
+  Toast.cs        var announced = new LiveRegion(pill);
   ```
 
 ### C4 Toast · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Toast.cs`
 - **Handoff**: Toast.Show("Card removed", action: ("Undo", fn)?, duration: Duration.Default) ... Timing: 4s default, 6s with action ... Hover pauses the auto-dismiss timer ... the timer pauses while a reader focuses the toast
-- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(message, status, actionLabel, onAction) (Toast.cs:16) and the UI factory UI.cs:476 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
+- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(content, status, action, onAction) (Toast.cs:16) and the UI factory UI.cs:474 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
 - **Evidence**:
 
   ```
-  Toast.cs:16    public Toast(string message, Variant status = Variant.Info,
-  Toast.cs:17        string? actionLabel = null, Action? onAction = null)
+  Toast.cs    public Toast(VisualNode content, Variant status = Variant.Info,
+  Toast.cs        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null)
   ```
 
 ### C5 Drawer · missing-component · **unverified**
@@ -571,8 +582,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:25  public Drawer(VisualNode content, bool open, Action? onDismiss = null)
-  Drawer.cs:32  public VisualNode Content { get; init; }
+  Drawer.cs  public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null)
+  Drawer.cs  public VisualNode Content { get; init; }
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -583,7 +594,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:32-35  public VisualNode Content { get; init; }
+  Drawer.cs  public VisualNode Content { get; init; }
       public bool Open { get; init; }
       public Action? OnDismiss { get; init; }
       public DrawerEdge Edge { get; init; } = DrawerEdge.Start;
@@ -597,8 +608,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:38  public float Width { get; init; } = 320;
-  Drawer.cs:57  Width = Width,
+  Drawer.cs  DrawerEdge edge = DrawerEdge.Start, float width = 320)
+  Drawer.cs  Width = Width,
   ```
 
 ### C5 Drawer · metric · **unverified**
@@ -609,8 +620,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:62  Elevation = 3,
-  PhotonTheme.cs:145-146  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
+  Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
+  PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
           4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
   ```
 
@@ -622,8 +633,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:76  var overlay = new Overlay(layer);
-  lowering.ts:1397  if (node.label) layer.attributes['aria-label'] = node.label;
+  Drawer.cs  var overlay = new Overlay(layer);
+  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  if (node.label) layer.attributes['aria-label'] = node.label;
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -634,7 +645,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:48-53  layer.Add(new Pressable(new Box(new BoxStyle
+  Drawer.cs  layer.Add(new Pressable(new Box(new BoxStyle
           {
               Width = SizeValue.Fill,
               Height = SizeValue.Fill,
@@ -650,9 +661,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:39  var height = Sizing.Height(Size, context.Density);
-  Tokens.cs:84  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
-  Tokens.cs:85  SizeVariant.Large => density == Density.Compact ? 40 : 48,
+  SegmentedControl.cs  var height = ControlMetrics.Height(context, Size);
+  Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
+  Tokens.cs  SizeVariant.Large => density == Density.Compact ? 40 : 48,
   ```
 
 ### C6 SegmentedControl · metric · **unverified**
@@ -663,8 +674,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:68  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
-  Tokens.cs:172  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
+  SegmentedControl.cs  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
+  Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -675,85 +686,85 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:77  Background = selected ? theme.Surface : null,
-  SegmentedControl.cs:79  Elevation = selected ? 1 : 0,
-  SegmentedControl.cs:80  Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
+  SegmentedControl.cs  Background = selected ? slot?.ThumbFill ?? theme.Surface : null,
+  SegmentedControl.cs  Elevation = selected ? slot?.ThumbElevation ?? 1 : 0,
+  SegmentedControl.cs  Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: Thumb 24dp white + E2 + 1dp Border
-- **Code**: Reproduced, and WIDER than filed: the thumb was 20dp AND its ring was 2dp, two deviations compounding in opposite directions — the white face came out 16dp across where the handoff draws 22. E2 and the surface fill were already right. FIXED here: 24dp with a 1dp ring (Slider.cs:43 ThumbSize, Slider.cs:47 ThumbBorder), pinned by `TheThumbIsTheHandoffsKnob`, which asserts all four figures because fixing the size alone still misses the face.
+- **Code**: Reproduced, and WIDER than filed: the thumb was 20dp AND its ring was 2dp, two deviations compounding in opposite directions — the white face came out 16dp across where the handoff draws 22. E2 and the surface fill were already right. FIXED here: 24dp with a 1dp ring (Slider.cs ThumbSize, Slider.cs ThumbBorder), pinned by `TheThumbIsTheHandoffsKnob`, which asserts all four figures because fixing the size alone still misses the face.
 - **Evidence**:
 
   ```
-  Slider.cs:43  private const float ThumbSize = 24;
-  Slider.cs:47  private const float ThumbBorder = 1;
-  Slider.cs:108              BorderWidth = ThumbBorder,
+  Slider.cs  private const float ThumbSize = 24;
+  Slider.cs  private const float ThumbBorder = 1;
+  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: Track 4dp Radius.Full: active Primary, rest SurfaceSubtle (two rrects).
-- **Code**: Reproduced. Track height 4 and the active Primary half were right; the REST half was painted `theme.BorderStrong` — the token for a line that DIVIDES — so the unfilled rail was as dark as a text field's outline and a slider at 10% read as mostly full. FIXED here (Slider.cs:130 Slider.Build). A SECOND defect fell out of the same line and is not in the row above it: a DISABLED slider drops the accent to BorderStrong too (Slider.cs:100 Slider.Build), so both halves were painted the same colour and the value was unreadable — `ADisabledSliderStillReadsAsAValue` is the assertion that says so.
+- **Code**: Reproduced. Track height 4 and the active Primary half were right; the REST half was painted `theme.BorderStrong` — the token for a line that DIVIDES — so the unfilled rail was as dark as a text field's outline and a slider at 10% read as mostly full. FIXED here (Slider.cs Slider.Build). A SECOND defect fell out of the same line and is not in the row above it: a DISABLED slider drops the accent to BorderStrong too (Slider.cs Slider.Build), so both halves were painted the same colour and the value was unreadable — `ADisabledSliderStillReadsAsAValue` is the assertion that says so.
 - **Evidence**:
 
   ```
-  Slider.cs:130          row.Add(new Flexible(TrackHalf(theme.SurfaceSubtle, filled: false, enabled: !Disabled,
-  Slider.cs:100          var fill = Disabled ? theme.BorderStrong : accent;
+  Slider.cs          row.Add(new Flexible(TrackHalf(slot?.SliderRestTrack ?? theme.SurfaceSubtle, trackHeight, filled: false,
+  Slider.cs          var fill = Disabled ? theme.BorderStrong : accent;
   ```
 
 ### C7 Slider · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: role=slider + aria-valuenow/min/max (+ valuetext for units) ... announces "Limit, R$ 400"; live value announced with 200ms debounce while dragging.
-- **Code**: Reproduced, and it was the most severe of this block: `Adjustable` carried only a child, a direction callback, a label and a role, so neither realizer could emit aria-valuenow/valuemin/valuemax/valuetext. Both emitted `role="slider"` + `tabindex="0"` + `aria-label` and nothing else — INVALID ARIA, since role=slider requires aria-valuenow, and a screen-reader user got the name and no value at all. FIXED by the vocabulary change the fence named: `RangeValue` carries the now and its bounds (src/eQuantic.UI.Primitives/Nodes/RangeValue.cs) and the node takes one, ALONGSIDE the words that replace it (Adjustable.cs:50 Adjustable.Value; Adjustable.cs:60 Adjustable.ValueText — the words rode inside the range until #243 moved them out, for B14's indeterminate bar rather than for this row), both realizers emit it (WebLoweringVisitor.Interaction.cs:147-160 LowerAdjustable; SemanticsVisitor.Interaction.cs:152 SemanticsVisitor) and the Slider hands its own over, CLAMPED to the range the thumb is drawn from, BOUNDS INCLUDED (Slider.cs:95 Slider.Build; Slider.cs:170 Slider.Build) — the track halves come from a fraction clamped to 0..1, so announcing a raw out-of-range value would put aria-valuenow outside the aria-valuemax beside it and make the pixels and the words describe different controls; a range with no width — collapsed or INVERTED — is announced as the single position it has rather than as a min above its own max. The realizer DERIVES the pairing rather than copying it (WebLoweringVisitor.Interaction.cs:279-284 AriaRole): role="slider" requires aria-valuenow, so a value-less node announces `group`, and a value on a role that has none is not emitted — the rule therefore holds for a bare `new Adjustable(...)` and for `UI.Adjustable(...)`, not only for the components this library happens to ship. `Slider.ValueText` is the "valuetext for units" half — "R$ 400" rather than 400 — because only the app knows what its numbers mean. The 200ms announcement debounce is the platform's, not the markup's, and is untouched.
+- **Code**: Reproduced, and it was the most severe of this block: `Adjustable` carried only a child, a direction callback, a label and a role, so neither realizer could emit aria-valuenow/valuemin/valuemax/valuetext. Both emitted `role="slider"` + `tabindex="0"` + `aria-label` and nothing else — INVALID ARIA, since role=slider requires aria-valuenow, and a screen-reader user got the name and no value at all. FIXED by the vocabulary change the fence named: `RangeValue` carries the now and its bounds (src/eQuantic.UI.Primitives/Nodes/RangeValue.cs) and the node takes one, ALONGSIDE the words that replace it (Adjustable.cs Adjustable.Value; Adjustable.cs Adjustable.ValueText — the words rode inside the range until #243 moved them out, for B14's indeterminate bar rather than for this row), both realizers emit it (WebLoweringVisitor.Interaction.cs LowerAdjustable; SemanticsVisitor.Interaction.cs SemanticsVisitor) and the Slider hands its own over, CLAMPED to the range the thumb is drawn from, BOUNDS INCLUDED (Slider.cs Slider.Build; Slider.cs Slider.Build) — the track halves come from a fraction clamped to 0..1, so announcing a raw out-of-range value would put aria-valuenow outside the aria-valuemax beside it and make the pixels and the words describe different controls; a range with no width — collapsed or INVERTED — is announced as the single position it has rather than as a min above its own max. The realizer DERIVES the pairing rather than copying it (WebLoweringVisitor.Interaction.cs AriaRole): role="slider" requires aria-valuenow, so a value-less node announces `group`, and a value on a role that has none is not emitted — the rule therefore holds for a bare `new Adjustable(...)` and for `UI.Adjustable(...)`, not only for the components this library happens to ship. `Slider.ValueText` is the "valuetext for units" half — "R$ 400" rather than 400 — because only the app knows what its numbers mean. The 200ms announcement debounce is the platform's, not the markup's, and is untouched.
 - **Guard**: `NoSliderRoleReachesTheMarkupWithoutItsValue` walks every component that reaches a slider role and refuses a host that states the role without the number, so a second control cannot repeat this.
 - **Evidence**:
 
   ```
-  lowering.ts:4305-4308  const value = role === 'slider' ? node.value : undefined; host.attributes['role'] = role === 'slider' && !value ? 'group' : role; host.attributes['tabindex'] = '0'; if (node.label) host.attributes['aria-label'] = node.label;
-  WebLoweringVisitor.Interaction.cs:127  var adjustableValue = adjustable.Role == AdjustableRole.Slider ? adjustable.Value : null;
-  WebLoweringVisitor.Interaction.cs:288-290  AdjustableRole.Tablist => "tablist", AdjustableRole.Radiogroup => "radiogroup", _ => value is null ? "group" : "slider",
-  Slider.cs:163-172              : new Adjustable(box, direction =>
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const valued = role === 'slider' || role === 'separator'; const value = valued ? node.value : undefined; host.attributes['role'] = valued && !value ? 'group' : role; host.attributes['tabindex'] = '0'; if (node.label) host.attributes['aria-label'] = node.label;
+  WebLoweringVisitor.Interaction.cs  var adjustableValue = adjustable.Role is AdjustableRole.Slider or AdjustableRole.Separator ? adjustable.Value : null;
+  WebLoweringVisitor.Interaction.cs  AdjustableRole.Tablist => "tablist", AdjustableRole.Radiogroup => "radiogroup", _ when value is null => "group",
+  Slider.cs              : new Adjustable(box, direction =>
   ```
 
 ### C7 Slider · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: Drag: no slop on the thumb (immediate capture) ... thumb drag has no slop.
-- **Code**: Reproduced: the web Draggable controller arms only after `Touch.PressCancelSlop` of travel, and Slider.cs:137 Slider.Build wraps the whole row — thumb included — in that node, so the first 12dp of every drag is swallowed before the value moves. FENCED rather than fixed: the slop is what stops a sideways swipe hijacking a vertical scroll, so opting out is the GESTURE's decision to expose (a property on `Draggable` read by both controllers), not something a component may override for itself.
+- **Code**: Reproduced: the web Draggable controller arms only after `Touch.PressCancelSlop` of travel, and Slider.cs Slider.Build wraps the whole row — thumb included — in that node, so the first 12dp of every drag is swallowed before the value moves. FENCED rather than fixed: the slop is what stops a sideways swipe hijacking a vertical scroll, so opting out is the GESTURE's decision to expose (a property on `Draggable` read by both controllers), not something a component may override for itself.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Runtime/src/dom/draggable.ts:18  const SLOP = 12; // Touch.PressCancelSlop — cross-pinned with the C# host
-  draggable.ts:85  if (!active && Math.abs(raw) > SLOP) {
-  Slider.cs:137          VisualNode surface = Disabled ? row : new Draggable(row)
+  src/eQuantic.UI.Runtime/src/dom/pointer-gesture.ts  export const SLOP = 12;
+  draggable.ts  arms: (ev) => Math.abs(travelled(ev)) > slop,
+  Slider.cs          VisualNode surface = Disabled ? row : new Draggable(row)
   ```
 
 ### C7 Slider · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: Steps: 4dp dots — OnPrimary over active track, BorderStrong over rest
-- **Code**: Reproduced: `TrackHalf` (Slider.cs:190-212 TrackHalf) builds exactly one Box — the bar — inside one centring Column inside one press target, with no per-detent children; `Step` is read only as an arithmetic quantum. FENCED, and the reason is geometric rather than a matter of effort: the track is SPLIT at the thumb into two flex halves, so a dot at 3/10 of the whole track is at no fixed fraction of either half, and the component has no pixel width to compute one from — that is the same measurement the bubble below needs.
+- **Code**: Reproduced: `TrackHalf` (Slider.cs TrackHalf) builds exactly one Box — the bar — inside one centring Column inside one press target, with no per-detent children; `Step` is read only as an arithmetic quantum. FENCED, and the reason is geometric rather than a matter of effort: the track is SPLIT at the thumb into two flex halves, so a dot at 3/10 of the whole track is at no fixed fraction of either half, and the component has no pixel width to compute one from — that is the same measurement the bubble below needs.
 - **Evidence**:
 
   ```
-  Slider.cs:182-193          var bar = new Box(new BoxStyle
-  Slider.cs:203-204          var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
+  Slider.cs          var bar = new Box(new BoxStyle
+  Slider.cs          var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
   ```
 
 ### C7 Slider · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: bubble = inverse surface + Radius.Sm, Caption tnum, 10dp above
-- **Code**: Reproduced: the whole tree is Box → Draggable → Row(TrackHalf, thumb, TrackHalf) (Slider.cs:122-158 Slider.Build), with no overlay, no `Anchored` and no `Text` anywhere in the component. FENCED with the detent dots above, for the same reason: a bubble sits over the THUMB, whose position is a flex weight rather than a coordinate, so placing it needs a measurement the component does not have.
+- **Code**: Reproduced: the whole tree is Box → Draggable → Row(TrackHalf, thumb, TrackHalf) (Slider.cs Slider.Build), with no overlay, no `Anchored` and no `Text` anywhere in the component. FENCED with the detent dots above, for the same reason: a bubble sits over the THUMB, whose position is a flex weight rather than a coordinate, so placing it needs a measurement the component does not have.
 - **Evidence**:
 
   ```
-  Slider.cs:142-151          var box = new Box(new BoxStyle
+  Slider.cs          var box = new Box(new BoxStyle
   ```
 
 ### C8 Stepper · metric · **unverified**
@@ -764,9 +775,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:47  var height = Sizing.Height(Size, context.Density);
-  Stepper.cs:100  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
-  Stepper.cs:70  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
+  Stepper.cs  var height = ControlMetrics.Height(context, Size);
+  Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
+  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   ```
 
 ### C8 Stepper · missing-feature · **unverified**
@@ -777,10 +788,10 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:51  var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-  Stepper.cs:52  row.Add(Arm(theme, Icons.Minus, height, canDecrement, ...));
-  Stepper.cs:70  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
-  Stepper.cs:72  row.Add(Arm(theme, Icons.Plus, height, canIncrement, ...));
+  Stepper.cs  var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+  Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, ...));
+  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
+  Stepper.cs  row.Add(Arm(theme, Icons.Plus, height, iconSize, canIncrement,
   ```
 
 ### C8 Stepper · missing-feature · **unverified**
@@ -791,8 +802,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:102  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
-  Stepper.cs:52-53  row.Add(Arm(theme, Icons.Minus, height, canDecrement, () => OnChanged?.Invoke(Value - Step), $"Decrease {Label}"));
+  Stepper.cs  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+  Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, () => OnChanged?.Invoke(Value - Step), $"Decrease {Label}"));
   ```
 
 ### C8 Stepper · semantics · **unverified**
@@ -803,20 +814,20 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:75-84  return new Box(new BoxStyle { Width = SizeValue.Hug, Height = height, Background = ..., CornerRadius = ..., BorderWidth = 1, BorderColor = theme.BorderStrong, Opacity = ... }, row);
-  Stepper.cs:53  () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
+  Stepper.cs  return new Box(new BoxStyle { Width = SizeValue.Hug, Height = height, Background = ..., CornerRadius = ..., BorderWidth = 1, BorderColor = theme.BorderStrong, Opacity = ... }, row);
+  Stepper.cs  () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
   ```
 
 ### C8 Stepper · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Stepper.cs`
 - **Handoff**: The value group is one stop: ↑/→ increment, ↓/← decrement, Home/End clamp; the −/+ buttons are also plain stops.
-- **Code**: the −/+ buttons are plain stops as specified, but the value group is not a stop at all and no arrow key does anything: with no Adjustable in the tree (Stepper.cs:67) there is no keydown handler, and the value cell is a plain Box, not a Pressable (line 62), so it is not focusable. Home/End are unimplemented framework-wide in any case (lowering.ts:3313-3318, PhotonHost.cs:3208).
+- **Code**: the −/+ buttons are plain stops as specified, but the value group is not a stop at all and no arrow key does anything: with no Adjustable in the tree (Stepper.cs:67) there is no keydown handler, and the value cell is a plain Box, not a Pressable (line 62), so it is not focusable. Home/End are unimplemented framework-wide in any case (src/eQuantic.UI.Runtime/src/shared/lowering/, PhotonHost.cs:3387).
 - **Evidence**:
 
   ```
-  Stepper.cs:70  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));   // not focusable
-  Stepper.cs:75  return new Box(new BoxStyle   // no Adjustable wrapper
+  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));   // not focusable
+  Stepper.cs  return new Box(new BoxStyle   // no Adjustable wrapper
   ```
 
 ### C9 PullToRefresh · metric · **unverified**
@@ -863,7 +874,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PullToRefresh.cs`
 - **Handoff**: Desktop surfaces an explicit refresh control (toolbar IconButton or menu item) + ⌘R/F5. The refresh action must be reachable as a real control — the gesture is never the only path (§10).
-- **Code**: The component exposes only the drag gesture; nothing in Build emits a control, and there is no shortcut registration (PullToRefresh.cs:32-65). On a pointer target there is no way to refresh at all — the web Draggable controller arms on pointermove past a 12dp slop and never on wheel (src/eQuantic.UI.Runtime/src/dom/draggable.ts:85).
+- **Code**: The component exposes only the drag gesture; nothing in Build emits a control, and there is no shortcut registration (PullToRefresh.cs:32-65). On a pointer target there is no way to refresh at all — the web Draggable controller arms on pointermove past a 12dp slop and never on wheel (src/eQuantic.UI.Runtime/src/dom/draggable.ts:88).
 - **Evidence**:
 
   ```
@@ -897,7 +908,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/SwipeableRow.cs`
 - **Handoff**: Full swipe > 60% width commits the outer action — pane stretches to full width first (Fast).
-- **Code**: Travel is hard-clamped at one action width, so a swipe past 60% of the row is impossible: the Draggable's Min is -96 (SwipeableRow.cs:81) and the web controller clamps to it (src/eQuantic.UI.Runtime/src/dom/draggable.ts:80). Release can only ever mean open-or-closed (line 91) — there is no commit branch and no pane stretch.
+- **Code**: Travel is hard-clamped at one action width, so a swipe past 60% of the row is impossible: the Draggable's Min is -96 (SwipeableRow.cs:81) and the web controller clamps to it (src/eQuantic.UI.Runtime/src/dom/draggable.ts:84). Release can only ever mean open-or-closed (line 91) — there is no commit branch and no pane stretch.
 - **Evidence**:
 
   ```
@@ -943,7 +954,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Accordion.cs`
 - **Handoff**: Header = button + aria-expanded + aria-controls → its region.
-- **Code**: aria-expanded is emitted (Pressable.Expanded lowers to it — src/eQuantic.UI.Runtime/src/shared/lowering.ts:2859, src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs:486 LowerPressable), but aria-controls is not: Pressable has no Controls property (src/eQuantic.UI.Primitives/Nodes/Pressable.cs), the only aria-controls in the runtime belongs to Anchored panels (lowering.ts:3107), and the content Box (Accordion.cs:85-89) carries no id and no region role for a header to point at.
+- **Code**: aria-expanded is emitted (Pressable.Expanded lowers to it — src/eQuantic.UI.Runtime/src/shared/lowering/, src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs LowerPressable), but aria-controls is not: Pressable has no Controls property (src/eQuantic.UI.Primitives/Nodes/Pressable.cs), the only aria-controls in the runtime belongs to Anchored panels (src/eQuantic.UI.Runtime/src/shared/lowering/), and the content Box (Accordion.cs:85-89) carries no id and no region role for a header to point at.
 - **Evidence**:
 
   ```
@@ -1017,7 +1028,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  IconButton.cs:133-138  return new Pressable(box, Disabled ? null : OnPressed)
+  IconButton.cs  return new Pressable(box, Disabled ? null : OnPressed)
           {
               Disabled = Disabled,
               Label = Label,
@@ -1033,7 +1044,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:44  OpenOnHover = true,
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   src/eQuantic.UI.Primitives/Nodes/Anchored.cs  leaves = closed); never fires on touch. Composes with <see cref="Open"/> (either shows
       /// the panel).
   ```
@@ -1046,7 +1057,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:34-38  var pill = new Box(new BoxStyle
+  Tooltip.cs  var pill = new Box(new BoxStyle
           {
               Background = theme.TextPrimary,
               CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
@@ -1061,7 +1072,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:125-135  VisualNode select = new Anchored(trigger, panel)
+  Select.cs  VisualNode select = new Anchored(trigger, panel)
           {
               Open = _open && !Disabled,
               OnDismiss = () => SetState(() => _open = false),
@@ -1077,9 +1088,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:27-28  public Select(IReadOnlyList<string> options, int selectedIndex = -1,
+  Select.cs  public Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
           Action<int>? onChanged = null, string? placeholder = null)
-  Select.cs:127  var trigger = new Pressable(field, Disabled ? null : Toggle) { Disabled = Disabled, Expanded = _open && !Disabled };
+  Select.cs  var trigger = new Pressable(field, Disabled ? null : Toggle) { Disabled = Disabled, Expanded = _open && !Disabled };
   ```
 
 ### C14 Select · missing-feature · **unverified**
@@ -1090,7 +1101,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:79-80  var list = new Column(gap: 0) { Width = SizeValue.Fill };
+  Select.cs  var list = new Column(gap: 0) { Width = SizeValue.Fill };
           for (var i = 0; i < Options.Count; i++)
   ```
 
@@ -1102,7 +1113,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:141-145  var live = _open && !Disabled && Options.Count > 0;
+  Select.cs  var live = _open && !Disabled && choices.Count > 0;
           select = new Shortcut(select, KeyChord.ArrowDown,
               () => SetState(() => _highlight = Math.Min(Options.Count - 1, _highlight + 1))) { Enabled = live };
           select = new Shortcut(select, KeyChord.ArrowUp,
@@ -1113,7 +1124,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/NavigationRail.cs`
 - **Handoff**: "Pointer — Item hover = SurfaceSubtle pill (§10); cursor pointer."
-- **Code**: The destination carries only a PRESSED fill (line 123). BoxStyle.Hover (the StyleDiff that lowers to CSS :hover — src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs) is never set on the pill, the cell or the Pressable, and the generated stylesheet gives .eq-pressable only :active and :focus-visible rules (ThemeStylesheet.cs:91-106). Result: on a desktop pointer the rail gives no hover feedback at all — the fill only appears while the mouse button is held. The other pointer-tier components do set it (Menu.cs:88, Pagination.cs:108, Accordion.cs:76, DataTable.cs:199 all use `Hover = new StyleDiff { Background = theme.SurfaceSubtle }`). The `cursor: pointer` half of the clause IS satisfied — lowerPressable emits it unconditionally (lowering.ts:2846).
+- **Code**: The destination carries only a PRESSED fill (line 105). BoxStyle.Hover (the StyleDiff that lowers to CSS :hover — src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs) is never set on the pill, the cell or the Pressable, and the generated stylesheet gives .eq-pressable only :active and :focus-visible rules (ThemeStylesheet.cs:91-106). Result: on a desktop pointer the rail gives no hover feedback at all — the fill only appears while the mouse button is held. The other pointer-tier components do set it (Menu.cs:61, Pagination.cs:108, Accordion.cs:76, DataTable.cs:199 all use `Hover = new StyleDiff { Background = theme.SurfaceSubtle }`). The `cursor: pointer` half of the clause IS satisfied — lowerPressable emits it unconditionally (src/eQuantic.UI.Runtime/src/shared/lowering/).
 - **Evidence**:
 
   ```
@@ -1142,19 +1153,19 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs`
 - **Handoff**: Truncation contract: text children shrink to ellipsis before any sibling is pushed out; fixed children (icons, avatars) never shrink.
-- **Code**: Filed against a truncation block gated on `&& horizontal`, which #747 lifted: an overflowing column now takes its overflow back by the flex-shrink pass, from its Flexibles, which the web writes `min-height: 0` (MeasureVisitor.Flex.cs:242-252 MeasureFlex). The other items keep the height they measure, their min-content height, which is what `min-height: auto` keeps in a browser, and the text cut stays a row's, since a browser does not cut a paragraph in a column either.
+- **Code**: Filed against a truncation block gated on `&& horizontal`, which #747 lifted: an overflowing column now takes its overflow back by the flex-shrink pass, from its Flexibles, which the web writes `min-height: 0` (MeasureVisitor.Flex.cs MeasureFlex). The other items keep the height they measure, their min-content height, which is what `min-height: auto` keeps in a browser, and the text cut stays a row's, since a browser does not cut a paragraph in a column either.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Flex.cs:242  if (!float.IsPositiveInfinity(mainAvail) && rigidSum + gapTotal > mainAvail)
-  src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Flex.cs:252  horizontal && TextWithin(children[i]) is not null && children[i] is not Flexible;
+  src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Flex.cs  if (!float.IsPositiveInfinity(mainAvail) && rigidSum + gapTotal > mainAvail)
+  src/eQuantic.UI.Native.Framework/Layout/MeasureVisitor.Flex.cs  horizontal && TextWithin(children[i]) is not null && children[i] is not Flexible;
   ```
 
 ### A2 Row · Column · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs`
 - **Handoff**: RTL — Row mirrors automatically in RTL locales; reading/focus order stays = child order.
-- **Code**: No realizer mirrors. The native layout maps Start to X unconditionally (MeasureVisitor.Flex.cs:468 MeasureFlex, and Padding.Start→X at 891/927/1473), and the web shell emits lang but never dir (src/eQuantic.UI.Server/Templates/app-shell.html:2 with the culture at UIExtensions.cs:558), so an ar/he culture renders LTR there too. LayoutTypes.cs:5 documents the v1 limit for the insets, while Row's own doc (src/eQuantic.UI.Primitives/Nodes/Row.cs) still asserts mirroring happens.
+- **Code**: No realizer mirrors. The native layout maps Start to X unconditionally (MeasureVisitor.Flex.cs MeasureFlex, and Padding.Start→X at 891/927/1473), and the web shell emits lang but never dir (src/eQuantic.UI.Server/Templates/app-shell.html:2 with the culture at UIExtensions.cs:579), so an ar/he culture renders LTR there too. LayoutTypes.cs:5 documents the v1 limit for the insets, while Row's own doc (src/eQuantic.UI.Primitives/Nodes/Row.cs) still asserts mirroring happens.
 - **Evidence**:
 
   ```
@@ -1182,15 +1193,15 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tokens.cs:214  public const float PressCancelSlop = 12;
-  PhotonHost.cs:2154  if (!pan.Active && MathF.Abs(travelled) > Touch.PressCancelSlop)
+  Tokens.cs  public const float PressCancelSlop = 12;
+  PhotonHost.cs  if (!pan.Active && MathF.Abs(travelled) > Touch.PressCancelSlop)
   ```
 
 ### A6 ScrollView · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/ScrollView.cs`
 - **Handoff**: contentPadding merges safe-area bottom (§A5). Keyboard: bottom inset grows by IME height; focused input kept visible (M4).
-- **Code**: ScrollView exposes no contentPadding slot at all — its whole surface is Child, Axis, Width, Height, Offset, OnScrolled, OnViewportChanged — and "ContentPadding" appears nowhere in src/. With no such prop there is nothing for the safe-area bottom to merge into, so A5's "Don't wrap ScrollView in a bottom SafeArea — pass the inset as content padding instead" has no supported spelling. No IME-height inset either (no KeyboardHeight/ImeHeight anywhere). The keep-focused-input-visible half IS present: PhotonHost.ScrollIntoView (PhotonHost.cs:496).
+- **Code**: ScrollView exposes no contentPadding slot at all — its whole surface is Child, Axis, Width, Height, Offset, OnScrolled, OnViewportChanged — and "ContentPadding" appears nowhere in src/. With no such prop there is nothing for the safe-area bottom to merge into, so A5's "Don't wrap ScrollView in a bottom SafeArea — pass the inset as content padding instead" has no supported spelling. No IME-height inset either (no KeyboardHeight/ImeHeight anywhere). The keep-focused-input-visible half IS present: PhotonHost.ScrollIntoView (PhotonHost.cs:539).
 - **Evidence**:
 
   ```
@@ -1209,14 +1220,14 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Web/WebRealizer.cs`
 - **Handoff**: Exposed as a scrollable region; VoiceOver 3-finger / TalkBack 2-finger swipes page by 80% viewport and announce "Page X of Y" when paging is enabled.
-- **Code**: Nothing exposes the viewport to assistive tech on either target. Web: the element is a bare div carrying only Style — no role, no aria, no tabindex (the TS twin at lowering.ts:1698 is identical), while other nodes in the same file do set element.TabIndex/["role"] when they need them. Native: SemanticRole has no scrollable/region member and SemanticsTree.Walk has no ScrollView case, so the viewport is invisible to the bridges. No paging notion exists either. The one half that IS honoured is offscreen content staying in the tree (Semantics.cs:12-17 SemanticsTree).
+- **Code**: Nothing exposes the viewport to assistive tech on either target. Web: the element is a bare div carrying only Style — no role, no aria, no tabindex (the TS twin at src/eQuantic.UI.Runtime/src/shared/lowering/ is identical), while other nodes in the same file do set element.TabIndex/["role"] when they need them. Native: SemanticRole has no scrollable/region member and SemanticsTree.Walk has no ScrollView case, so the viewport is invisible to the bridges. No paging notion exists either. The one half that IS honoured is offscreen content staying in the tree (Semantics.cs SemanticsTree).
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Containers.cs:593-596  var element = new RealizedElement("div")
+  WebLoweringVisitor.Containers.cs  private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)\n{\nvar element = new RealizedElement("div")
           {
               Style = new HtmlStyle
-  SemanticNode.cs:5-7  public enum SemanticRole : byte
+  SemanticNode.cs  public enum SemanticRole : byte
   {
       StaticText,
   ```
@@ -1225,12 +1236,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Components/PhotonHost.cs`
 - **Handoff**: Focused region: ↑/↓ line · PgUp/PgDn viewport · Home/End extremes. Space stays with the focused control, not the scroll.
-- **Code**: No key ever moves a scroll region in the Photon host. The only writers into ScrollClock are the wheel entry point ScrollBy(x, y, delta) (PhotonHost.cs:1859), the pointer pan (1374), the fling on release (1836) and focus-driven ScrollIntoView (399). The "Home"/"End"/"ArrowUp"/"ArrowDown" cases at PhotonHost.cs:1350-1355 belong to the text-entry caret, not to a focused scroll region, and PageUp/PageDown appear nowhere outside the code editor's keymap. On web the div is not focusable either (no tabindex), so keyboard scrolling depends entirely on browser defaults.
+- **Code**: No key ever moves a scroll region in the Photon host. The only writers into ScrollClock are the wheel entry point ScrollBy(x, y, delta) (PhotonHost.cs:1935), the pointer pan (1374), the fling on release (1836) and focus-driven ScrollIntoView (399). The "Home"/"End"/"ArrowUp"/"ArrowDown" cases at PhotonHost.cs:1395-1400 belong to the text-entry caret, not to a focused scroll region, and PageUp/PageDown appear nowhere outside the code editor's keymap. On web the div is not focusable either (no tabindex), so keyboard scrolling depends entirely on browser defaults.
 - **Evidence**:
 
   ```
-  PhotonHost.cs:2250  public bool ScrollBy(float x, float y, float delta)
-  PhotonHost.cs:1699-1702  case "Home" or "ArrowUp":
+  PhotonHost.cs  public bool ScrollBy(float x, float y, float delta)
+  PhotonHost.cs  case "Home" or "ArrowUp":
                   MoveCaret(0, selecting);
                   return true;
               case "End" or "ArrowDown":
@@ -1240,11 +1251,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Divider.cs`
 - **Handoff**: Consumes exactly its thickness — vertical rhythm comes from the parent's gap, never from Divider "spacing" props (it has none).
-- **Code**: True for every horizontal case, but a VERTICAL divider with an inset consumes the parent's whole width instead of its 1dp thickness: the inset wrapper is hardcoded Width = SizeValue.Fill and pads on the horizontal axis regardless of Axis, so Divider(DividerInset.Middle, DividerAxis.Vertical) in a toolbar Row eats all the remaining space and pushes the line off-centre. Reachable straight from the public factory UI.Divider(inset, axis) (UI.cs:614-619 UI.Divider). In-repo callers happen to dodge it — ListDetail.cs:107 uses the vertical divider with the default None inset.
+- **Code**: True for every horizontal case, but a VERTICAL divider with an inset consumes the parent's whole width instead of its 1dp thickness: the inset wrapper is hardcoded Width = SizeValue.Fill and pads on the horizontal axis regardless of Axis, so Divider(DividerInset.Middle, DividerAxis.Vertical) in a toolbar Row eats all the remaining space and pushes the line off-centre. Reachable straight from the public factory UI.Divider(inset, axis) (UI.cs UI.Divider). In-repo callers happen to dodge it — ListDetail.cs:107 uses the vertical divider with the default None inset.
 - **Evidence**:
 
   ```
-  Divider.cs:57-60  var padding = Inset == DividerInset.Leading
+  Divider.cs  var padding = Inset == DividerInset.Leading
               ? new EdgeInsets(LeadingInset ?? Space.S4, 0, 0, 0)
               : EdgeInsets.Symmetric(Space.S4, 0);
           return new Box(new BoxStyle { Width = SizeValue.Fill, Padding = padding }, line);
@@ -1254,12 +1265,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Theme/Typography.cs`
 - **Handoff**: Dynamic Type — "Scales by OS factor to the role cap; re-shape + re-layout, atlas re-uses whitelist sizes. Never scales below ×1."
-- **Code**: The scaling helper clamps the OS factor to a FLOOR of 0.5, not 1 — an OS factor below ×1 (iOS xSmall ≈ 0.82, Android fontScale 0.85) shrinks the type down to half the role's dp size. ScaledLineHeight applies the same 0.5 floor at Typography.cs:169-172 ScaledLineHeight, and no caller re-clamps: the shells pass the factor straight through (src/eQuantic.UI.Native.Shell.Apple/CoreTextService.cs:180-181, src/eQuantic.UI.Native.Shell.Android/AndroidTextService.cs:27-28) and the summary comment only documents `Size × min(factor, MaxScale)`, so the extra lower bound is unstated as well as wrong.
+- **Code**: The scaling helper clamps the OS factor to a FLOOR of 0.5, not 1 — an OS factor below ×1 (iOS xSmall ≈ 0.82, Android fontScale 0.85) shrinks the type down to half the role's dp size. ScaledLineHeight applies the same 0.5 floor at Typography.cs ScaledLineHeight, and no caller re-clamps: the shells pass the factor straight through (src/eQuantic.UI.Native.Shell.Apple/CoreTextService.cs:180-181, src/eQuantic.UI.Native.Shell.Android/AndroidTextService.cs:27-28) and the summary comment only documents `Size × min(factor, MaxScale)`, so the extra lower bound is unstated as well as wrong.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Primitives/Theme/Typography.cs:95  var scaled = Size * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
-  src/eQuantic.UI.Primitives/Theme/Typography.cs:171  var scaled = LineHeight * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
+  src/eQuantic.UI.Primitives/Theme/Typography.cs  var scaled = Size * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
+  src/eQuantic.UI.Primitives/Theme/Typography.cs  var scaled = LineHeight * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
   ```
 
 ### A8 Text · behaviour · **unverified**
@@ -1305,7 +1316,7 @@ the pill's 40 down.
   src/eQuantic.UI.Web/WebLoweringVisitor.Graphics.cs:341-344 —
           svg.RawAttributes["role"] = "img";
           svg.RawAttributes["aria-label"] = label;
-  src/eQuantic.UI.Runtime/src/shared/lowering.ts:2644  attributes['role'] = 'img';
+  src/eQuantic.UI.Runtime/src/shared/lowering/graphics.ts  attributes['role'] = 'img';\n} else attributes['aria-hidden'] = 'true';
   ```
 
 ### A11 Image · missing-feature · **REFUTED**
@@ -1316,7 +1327,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Native.Components/SemanticsVisitor.Graphics.cs:27  public bool Visit(Primitives.Image node, LayoutNode laidOut) => Graphic(node.Label, laidOut);
+  src/eQuantic.UI.Native.Components/SemanticsVisitor.Graphics.cs  public bool Visit(Primitives.Image node, LayoutNode laidOut) => Graphic(node.Label, laidOut);
   src/eQuantic.UI.Native.Components/SemanticsVisitor.Graphics.cs:71-74 —
       private bool Graphic(string? label, LayoutNode laidOut) =>
           label is { Length: > 0 }
@@ -1343,7 +1354,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs:78  var inert = Disabled || Loading;   (Button.cs:49-51 doc: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
+  Button.cs  var inert = Disabled || Loading;   (Button.cs:49-51 doc: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
   ```
 
 ### A12 Button · behaviour · **CONFIRMED**
@@ -1354,29 +1365,29 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:204  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs:118  --eq-motion-fast: {Motion.FastMs}ms;
+  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {Motion.FastMs}ms;
   ```
 
 ### A12 Button · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: new Button("Continue", variant: Variant.Primary, size: SizeVariant.Medium, icon: Icons.ArrowRight?, loading: false, onPressed: fn)
-- **Code**: The constructor takes only (label, variant, size, onPressed) and the mandated factory surface mirrors it exactly (UI.cs:488-491 UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
+- **Code**: The constructor takes only (child, variant, size, onPressed, style) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
 - **Evidence**:
 
   ```
-  Button.cs:18-19  public Button(string label, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null)   /  UI.cs:488-491  public static Button Button(string label, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null) =>\n        new Button(label, variant, size, onPressed);
+  Button.cs  public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null, ButtonTheme? style = null)   /  UI.cs  public static Button Button(VisualNode child, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>\n        new Button(child, variant, size, onPressed, style);
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/IconButton.cs`
 - **Handoff**: new IconButton(Icons.Heart, label: "Favorite", kind: IconButtonKind.Standard, selected: bool?, onPressed: fn)
-- **Code**: `selected` is not a constructor parameter and is absent from the factory (UI.cs:502-507 UI.Chip), so the handoff's call does not compile; the toggle state is only settable through an object initializer on `new`. It is also `bool`, not `bool?` — the component cannot distinguish "not a toggle at all" from "a toggle currently off", which is precisely the distinction Pressable.Selected (bool?) exists to carry (src/eQuantic.UI.Primitives/Nodes/Pressable.cs).
+- **Code**: `selected` is not a constructor parameter and is absent from the factory (UI.cs UI.Chip), so the handoff's call does not compile; the toggle state is only settable through an object initializer on `new`. It is also `bool`, not `bool?` — the component cannot distinguish "not a toggle at all" from "a toggle currently off", which is precisely the distinction Pressable.Selected (bool?) exists to carry (src/eQuantic.UI.Primitives/Nodes/Pressable.cs).
 - **Evidence**:
 
   ```
-  IconButton.cs:46-47  public IconButton(Icon glyph, string label, IconButtonKind kind = IconButtonKind.Standard,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null)   /  IconButton.cs:67  public bool Selected { get; init; }
+  IconButton.cs  public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,   /  IconButton.cs  public bool Selected { get; init; }
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -1387,7 +1398,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  IconButton.cs:133  return new Pressable(box, Disabled ? null : OnPressed)   (no Tooltip/Anchored anywhere in IconButton.cs)
+  IconButton.cs  return new Pressable(box, Disabled ? null : OnPressed)   (no Tooltip/Anchored anywhere in IconButton.cs)
   ```
 
 ### B1 Card · missing-feature · **REFUTED**
@@ -1398,8 +1409,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Card.cs:23  public Card(VisualNode child, CardKind kind = CardKind.Elevated)
-  Card.cs:29  public VisualNode Child { get; init; }
+  Card.cs  public Card(VisualNode child, CardKind kind = CardKind.Elevated)
+  Card.cs  public VisualNode Child { get; init; }
   ```
 
 ### B2 List · ListItem · metric · **CONFIRMED**
@@ -1410,21 +1421,22 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs:98  content.Add(new Text(subtitle, TypeRole.Caption, theme.TextSecondary,
-  PhotonTheme.cs:130  TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, 1.3f),
-  (cf. ListItem.cs:95  StyleOverride = new TypeStyle(15, 20, FontWeight.Medium, 0, 1.3f),)
+  ListItem.cs  Foreground = slot?.SubtitleColor ?? theme.TextSecondary,   (and the caption role the box states)
+  PhotonTheme.cs  TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, 1.3f),
+  ListItem.cs  Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,   (cf. the title's own)
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "A11y: one merged node per row — \"Wi-Fi, Photon-5G, button\""
-- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs:482 LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button".
+- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button". FIXED by #1615: the row's title and subtitle became nodes, and its Pressable states no Label, so both targets name the row by the words inside it, its title's and then its subtitle's, as Flutter's ListTile merges them.
+- **Guard**: `ListsTakeTheDevelopersContentTests` — a pressable row whose title is a component and whose subtitle is "3 new" is named "Inbox 3 new" on the web and on Photon.
 - **Evidence**:
 
   ```
-  ListItem.cs:132  Label = Title,
-  WebLoweringVisitor.Interaction.cs:515  AriaLabel = pressable.Label,
+  ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
@@ -1435,8 +1447,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs:165  var column = new Column(gap: 0) { Width = SizeValue.Fill };
-  ListItem.cs:173  return column;
+  ListItem.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill };
+  ListItem.cs  return Style is null ? column : new Theme(theme, column);
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**
@@ -1447,11 +1459,15 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:204  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");
-  ThemeStylesheet.cs:209  css.AppendLine(".eq-press-fill:active > :first-child { background-color: var(--eq-pressed-bg) !important; }");
+  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");
+  ListItem.cs  Pressed = OnPressed is null || Selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },   // since #616 the fill is the row body's Pressed diff, still under the transition above
   ```
 
 ### B2 List · ListItem · missing-feature · **CONFIRMED**
+
+> **Since #1531** the vocabulary has the path this row found missing: `ContextTarget` hears a right-click, a long
+> press and the menu key on any node, and `ContextMenu` opens a menu where it was asked. `SwipeableRow` does not
+> offer its action through one yet, so the row's own finding stands.
 
 - **Component**: `MISSING`
 - **Handoff**: "Right-click on a row opens the SAME actions its swipe/long-press exposes — never new ones."
@@ -1459,30 +1475,30 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/SwipeableRow.cs:25  public SwipeableRow(VisualNode child, string actionLabel, Icons actionIcon, Action? onAction = null)  — no context-menu hook on this or any node type
+  src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,  — no context-menu hook on this or any node type
   ```
 
-### B3 AppBar · documented-deviation · **unverified**
+### B3 AppBar · documented-deviation · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Elevation reacts to scroll offset > 0: Background → Surface fill + E2.
-- **Code**: The swap itself is right (rendered Scrolled root: background-color Surface + box-shadow 0 2px 8px), but nothing observes scroll — Scrolled is an owner-set bool the caller must flip. Stated reason (AppBar.cs:9-10): "the scrolled Surface+E2 elevation swap joins the scroll-linking system".
+- **Code**: Spent by #1558. The flag this row named, an owner-set `Scrolled` the caller had to flip, is gone: the bar's box declares its own scrolled look, the Surface fill and the slot's scrolled elevation, as `BoxStyle.Scrolled`, so a bar inside a `Pinned` or a `SliverAppBar` follows that header's scroll by itself (#1770). The handoff's claim is met whenever the bar sits in a header.
 - **Evidence**:
 
   ```
-  AppBar.cs:46  public bool Scrolled { get; init; }
+  AppBar.cs  Scrolled = new StyleDiff
   ```
 
 ### B3 AppBar · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Background → Surface fill + E2, animated Base 200ms standard.
-- **Code**: The root BoxStyle carries no TransitionSpec, so flipping Scrolled SNAPS — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
+- **Code**: The root BoxStyle carries no TransitionSpec, so the scrolled diff SNAPS in — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
 - **Evidence**:
 
   ```
-  AppBar.cs:84-85  Background = Scrolled ? theme.Surface : null,
-              Elevation = Scrolled ? 2 : 0,
+  AppBar.cs  Background = slot?.Background ?? theme.Surface,
+              Elevation = slot?.ScrolledElevation ?? 2,
   ```
 
 ### B3 AppBar · semantics · **unverified**
@@ -1493,18 +1509,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs:79-86  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, ... }, row);
+  AppBar.cs  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, ... }, row);
   ```
 
 ### B3 AppBar · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: A11y: title is the screen's level-1 Heading and the focus anchor after navigation.
-- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now declares `HeadingLevel = 1` (AppBar.cs:63-67), which lowers to the real `h1` on the web and rides the semantic node on Photon, pinned by `TheAppBarTitleIsTheScreensLevelOneHeading`. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
+- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now sits inside `MergeSemantics(Title, headingLevel: 1)` (#1611; it was a `Text` declaring `HeadingLevel = 1`), so the whole title is ONE heading named by what it holds, whether a text, a row or a logo. The web lowers it to the real `h1` when the title holds phrasing content only and to a `div` with `role="heading"` and `aria-level` when it holds a box, Photon gives the merged stop the heading level, and `TheAppBarTitleIsTheScreensLevelOneHeading` pins it. The title is a node since #1611, so an app's own title keeps the level too. Flutter's `namesRoute`, the half that names the route a screen opens, stays open as #2003. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
 - **Evidence**:
 
   ```
-  AppBar.cs:63-67  var title = new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 1)
+  NavigationToolbar.cs  public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -1515,29 +1531,30 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:98  Height = 56,
+  BottomNavigation.cs  Height = slot?.BarHeight ?? 56,
   ```
 
 ### B4 BottomNavigation · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomNavigation.cs`
 - **Handoff**: Select: pill scales-in from 0.6 + fades, Base 200ms standard; glyph crossfades outline→filled 100ms. Press-down shows the pill at 40% instantly.
-- **Code**: The pill BoxStyle has no Transform and no TransitionSpec, and the glyph swap is a bare conditional — the only motion in the rendered output is the global `.eq-pressable > :first-child` background-color transition (ThemeStylesheet.cs:92). Press-down is also the wrong shape: that :first-child is the item COLUMN, so the SurfaceSubtle wash covers the whole (hugged) column rather than showing the pill at 40%. Neither is among the two fences the class doc names (E2 shadow, safe-area); PageIndicator.cs:62 shows the Colors|Size + Motion.State facility this needs.
+- **Code**: The pill BoxStyle has no Transform and no TransitionSpec, and the glyph swap is a bare conditional — the only motion in the rendered output is the global `.eq-pressable > :first-child` background-color transition (ThemeStylesheet.cs:92). Press-down is also the wrong shape: that :first-child is the item COLUMN, so the SurfaceSubtle wash covers the whole (hugged) column rather than showing the pill at 40%. (Since #616 the press fills the pill, on both targets, and since #1254 it is the selection's own pill at 40% rather than SurfaceSubtle, the hover's colour; the select motion is what the row still holds.) Neither is among the two fences the class doc names (E2 shadow, safe-area); PageIndicator.cs:62 shows the Colors|Size + Motion.State facility this needs.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:86  PressedBackground = theme.SurfaceSubtle,
+  BottomNavigation.cs  Pressed = isActive ? null : new StyleDiff { Background = primary.Subtle.WithOpacity(slot?.PillPressOpacity ?? 0.4f) },   // the pill at 40% since #1254
   ```
 
 ### B4 BottomNavigation · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomNavigation.cs`
 - **Handoff**: Pointer: Item hover = SurfaceSubtle pill (§10); cursor pointer.
-- **Code**: No BoxStyle.Hover anywhere in the component and no `.eq-pressable:hover` rule in the generated stylesheet (ThemeStylesheet.cs:91-106 covers only :active, :focus-visible and tap-highlight), so the item has NO hover state on pointer devices; the rendered item carries no hover declaration. Hover-as-StyleDiff is the established pattern in eight sibling components (IconButton.cs:108, Menu.cs:88, Pagination.cs:108…). `cursor: pointer` is present and correct.
+- **Code**: No BoxStyle.Hover anywhere in the component and no `.eq-pressable:hover` rule in the generated stylesheet (ThemeStylesheet.cs:91-106 covers only :active, :focus-visible and tap-highlight), so the item has NO hover state on pointer devices; the rendered item carries no hover declaration. Hover-as-StyleDiff is the established pattern in eight sibling components (IconButton.cs:108, Menu.cs:61, Pagination.cs:108…). `cursor: pointer` is present and correct.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:63-69  var pill = new Box(new BoxStyle { Width = 56, Height = 26, Background = isActive ? primary.Subtle : null, CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)), }, pillContent);
+  BottomNavigation.cs  var pill = new Box(new BoxStyle
+  BottomNavigation.cs  Background = isActive ? primary.Subtle : null,
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -1548,7 +1565,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:95-99  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, Background = theme.Surface, }, row);
+  BottomNavigation.cs  return new Box(new BoxStyle { Width = SizeValue.Fill, Height = 56, Background = theme.Surface, }, row);
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -1559,18 +1576,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:85  Label = item.Label,
+  BottomNavigation.cs  Label = item.Label,
   ```
 
 ### B4 BottomNavigation · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomNavigation.cs`
 - **Handoff**: Dynamic Type: labels scale to ×1.3, bar grows; icons fixed.
-- **Code**: Labels do carry MaxScale 1.3 (BottomNavigation.cs:80) and icons are fixed at IconSize.Md, but the bar is a FIXED Height, not a MinHeight, so it cannot grow — at ×1.3 the 11/14 label grows inside an unchanged 56dp bar (pill 26 + gap 2 + line 18 = 46 before any padding) and clips rather than pushing the bar taller. BoxStyle.MinHeight is the facility for this and is used elsewhere (ListItem.cs:114, Table.cs:52).
+- **Code**: Labels do carry MaxScale 1.3 (BottomNavigation.cs:85) and icons are fixed at IconSize.Md, but the bar is a FIXED Height, not a MinHeight, so it cannot grow — at ×1.3 the 11/14 label grows inside an unchanged 56dp bar (pill 26 + gap 2 + line 18 = 46 before any padding) and clips rather than pushing the bar taller. BoxStyle.MinHeight is the facility for this and is used elsewhere (ListItem.cs:114, Table.cs:52).
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:98  Height = 56,
+  BottomNavigation.cs  Height = slot?.BarHeight ?? 56,
   ```
 
 ### B5 Tabs · documented-deviation · **unverified**
@@ -1581,18 +1598,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tabs.cs:14  public Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null)
+  Tabs.cs  public Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null)
   ```
 
 ### B5 Tabs · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: Keys: The tablist is ONE tab stop: ←/→ move focus and select (wraps) · Home/End · Tab leaves to the active panel.
-- **Code**: ←/→ and the wrap are correct (Tabs.cs:78 `(Selected + direction + count) % count`), but Home and End do nothing: the Adjustable keydown maps only the four arrows and returns on direction 0, and the C# SSR twin emits no keydown at all (WebLoweringVisitor.Interaction.cs:121-166 LowerAdjustable). Nothing else in the tree handles Home/End.
+- **Code**: ←/→ and the wrap are correct (Tabs.cs:87 `(Selected + direction + count) % count`), but Home and End do nothing: the Adjustable keydown maps only the four arrows and returns on direction 0, and the C# SSR twin emits no keydown at all (WebLoweringVisitor.Interaction.cs LowerAdjustable). Nothing else in the tree handles Home/End.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Runtime/src/shared/lowering.ts:4315-4332  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
   ```
 
 ### B5 Tabs · semantics · **unverified**
@@ -1603,18 +1620,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Runtime/src/shared/lowering.ts:3849-3851  node.attributes['role'] = 'tab'; node.attributes['aria-selected'] = pressable.selected === true ? 'true' : 'false'; node.attributes['tabindex'] = '-1';
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  node.attributes['role'] = 'tab'; node.attributes['aria-selected'] = pressable.selected === true ? 'true' : 'false'; node.attributes['tabindex'] = '-1';
   ```
 
 ### B5 Tabs · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: Pointer: Tab hover = SurfaceSubtle wash behind the label (§10); cursor pointer.
-- **Code**: The cell carries PressedBackground but no BoxStyle.Hover, and there is no `.eq-pressable:hover` rule in the generated stylesheet (ThemeStylesheet.cs:91-106) — the rendered tab has no hover declaration, so pointer hover shows nothing. Hover-as-StyleDiff is used by eight sibling components (e.g. Pagination.cs:108, which is the closest analogue). `cursor: pointer` is present.
+- **Code**: The cell carries a pressed fill (since #616 its surface's Pressed diff) but no BoxStyle.Hover, and there is no `.eq-pressable:hover` rule in the generated stylesheet (ThemeStylesheet.cs:91-106) — the rendered tab has no hover declaration, so pointer hover shows nothing. Hover-as-StyleDiff is used by eight sibling components (e.g. Pagination.cs:108, which is the closest analogue). `cursor: pointer` is present.
 - **Evidence**:
 
   ```
-  Tabs.cs:65  PressedBackground = theme.SurfaceSubtle,
+  Tabs.cs  var surface = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Pressed = new StyleDiff { Background = theme.SurfaceSubtle } })
   ```
 
 ### B5 Tabs · documented-deviation · **unverified**
@@ -1625,7 +1642,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tabs.cs:47-60  cell.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3, Padding = EdgeInsets.Symmetric(Space.S4, 0), }, isActive ? new Box(...) : null));
+  Tabs.cs  cell.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3, Padding = EdgeInsets.Symmetric(Space.S4, 0), }, isActive ? new Box(...) : null));
   ```
 
 ### B5 Tabs · documented-deviation · **unverified**
@@ -1636,46 +1653,46 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tabs.cs:21  public IReadOnlyList<string> Labels { get; init; }
+  Tabs.cs  public IReadOnlyList<string> Labels { get; init; }
   ```
 
 ### B6 Avatar · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "initials (2 chars, tinted 2-stop gradient hashed from the name)"
-- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs:71 indexes a 5-entry palette with seed.Length % 5. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
+- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs indexes a 5-entry palette with seed.Length % 5, the seed being the `name`, else the words of a string `child`, else empty. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
 - **Evidence**:
 
   ```
-  Avatar.cs:65  var seed = Name ?? Initials;
-  Avatar.cs:66  var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
+  Avatar.cs  var seed = Name ?? (Child is Text text ? text.PlainContent : "");
+  Avatar.cs  var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
   ```
 
 ### B6 Avatar · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "Semantics — Image role named by the person or entity; the initials fallback keeps the same name." / "Non-interactive by default (image role, name as label)"
-- **Code**: Only the IMAGE tier carries the name (passed as Image alt, Avatar.cs:63). The initials tier renders a bare Text of the 2 clipped characters with no accessible name (Avatar.cs:83-84), and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets "AB" — or nothing at all on the glyph tier — instead of "Ana Beatriz".
+- **Code**: Only the IMAGE tier carries the name (passed as the Image's alt). The child tier draws the developer's node, whole, inside a box that states the initials' look, and that box carries no accessible name, and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets the child's words ("AB") — or nothing at all on the glyph tier — instead of "Ana Beatriz".
 - **Evidence**:
 
   ```
-  Avatar.cs:58  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? Initials)
-  Avatar.cs:79  ? new Text(clipped, TypeRole.Caption, tint.OnSubtle, maxLines: 1)
-  Avatar.cs:83  : new Icon(Icons.Person, glyphSize, theme.TextMuted);
+  Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
+  Avatar.cs  VisualNode face = drawn is { } child
+  Avatar.cs  : new Icon(Icons.Person, glyphSize, slot?.AvatarGlyphColor ?? theme.TextMuted);
   ```
 
 ### B6 Avatar · missing-feature · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "new Avatar(image?, initials: \"AB\", size: SizeVariant.Medium, status: Status.Online?)" — image and status are constructor slots
-- **Code**: The constructor takes only (initials, size, name) (Avatar.cs:26); ImageSource and Status are init-only PROPERTIES (Avatar.cs:37, Avatar.cs:46), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs:522-524 UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
+- **Code**: The constructor takes only (child, size, name, style) (Avatar.cs); ImageSource and Status are init-only PROPERTIES (Avatar.cs), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
 - **Evidence**:
 
   ```
-  Avatar.cs:26  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
-  Avatar.cs:37  public string? ImageSource { get; init; }
-  Avatar.cs:46  public PresenceStatus Status { get; init; }
-  UI.cs:524  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
+  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public PresenceStatus Status { get; }
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
 
 ### B7 Badge · metric · **CONFIRMED**
@@ -1686,20 +1703,20 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Badge.cs:46  stack.Add(new Positioned(new Badge(count) { Ring = true }, top: -4, end: -8));
+  Badge.cs  stack.Add(new Positioned(new Badge(count) { Ring = true }, top: -4, end: -8));
   ```
 
 ### B7 Badge · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Badge.cs`
 - **Handoff**: "Decorative; the count folds into the host's announcement (\"Notifications, 3 new\")."
-- **Code**: The count never reaches the host's accessible name. The badge is attached inside the host's Pressable (BottomNavigation.cs:60 / NavigationRail.cs:93), and the Pressable's Label is the plain item label (BottomNavigation.cs:85 `Label = item.Label`), which lowers to aria-label (src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs:482 LowerPressable) and therefore OVERRIDES the badge text inside the button. The button announces "Cards" with no mention of the 2 unread items.
+- **Code**: The count never reaches the host's accessible name. The badge is attached inside the host's Pressable (BottomNavigation.cs:60 / NavigationRail.cs:93), and the Pressable's Label is the plain item label (BottomNavigation.cs:90 `Label = item.Label`), which lowers to aria-label (src/eQuantic.UI.Web/WebLoweringVisitor.Interaction.cs LowerPressable) and therefore OVERRIDES the badge text inside the button. The button announces "Cards" with no mention of the 2 unread items.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:60  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
-  BottomNavigation.cs:85  Label = item.Label,
-  WebLoweringVisitor.Interaction.cs:515  AriaLabel = pressable.Label,
+  BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
+  BottomNavigation.cs  Label = item.Label,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -1710,7 +1727,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs:75  Label = SdkStrings.Remove,
+  Chip.cs  Label = SdkStrings.Remove,
   SdkResources.resx:16  <value>Remove</value>
   ```
 
@@ -1718,13 +1735,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "Input (removable; close 20dp visual, 48dp hit)"
-- **Code**: The 20dp visual is right (IconSize.Dense = 20, src/eQuantic.UI.Primitives/Theme/Tokens.cs:48) but the 48dp hit does not exist on the WEB target. The chip relies on Pressable's §08 contract (Chip.cs:16-17 "48dp hit through Pressable"), and the native realizer honours it (EmitVisitor.ExpandHitRect, src/eQuantic.UI.Native.Components/EmitVisitor.Interaction.cs:171-179, grows the rect to Touch.MinTarget), but WebRealizer.LowerPressable emits a <button> with padding 0 and no min-width/min-height, and TokenCss adds no sizing rule for .eq-pressable — so the web ✕ is a ~20×20 target. Components that need the guarantee on web build it themselves (Slider.cs:155 Slider.Build, PageIndicator.cs:88 PageIndicator.HitPadded both set Height = Touch.MinTarget).
+- **Code**: The 20dp visual is right (IconSize.Dense = 20, src/eQuantic.UI.Primitives/Theme/Tokens.cs:48) but the 48dp hit does not exist on the WEB target. The chip relies on Pressable's §08 contract (Chip.cs:16-17 "48dp hit through Pressable"), and the native realizer honours it (EmitVisitor.ExpandHitRect, src/eQuantic.UI.Native.Components/EmitVisitor.Interaction.cs:199-208, grows the rect to Touch.MinTarget), but WebRealizer.LowerPressable emits a <button> with padding 0 and no min-width/min-height, and TokenCss adds no sizing rule for .eq-pressable — so the web ✕ is a ~20×20 target. Components that need the guarantee on web build it themselves (Slider.cs Slider.Build, PageIndicator.cs PageIndicator.HitPadded both set Height = Touch.MinTarget).
 - **Evidence**:
 
   ```
-  Chip.cs:73  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, textColor), OnRemove)
-  WebLoweringVisitor.Interaction.cs:500  Padding = "0",
-  EmitVisitor.Interaction.cs:178  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
+  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
+  EmitVisitor.Interaction.cs  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
   ```
 
 ### B9 TextInput · metric · **CONFIRMED**
@@ -1742,18 +1759,18 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: error announced assertively on appear and appended to the field's description
-- **Code**: The description twin that carries the error is a POLITE live region on both realizers, so an error appearing mid-form queues behind whatever is speaking instead of interrupting: src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs:76 LowerTextEntry and src/eQuantic.UI.Runtime/src/shared/lowering.ts:1187. The region is shared with the non-error helper text (TextInput.cs:91 feeds one string into TextEntry.Description at :104), so there is no seam to raise politeness only for the error. The append-to-description half of the claim IS met (aria-describedby, WebLoweringVisitor.Text.cs:83 LowerTextEntry).
+- **Code**: The line that carries the error is the component's own `LiveRegion`, POLITE by default on both targets since #1332, so an error appearing mid-form queues behind whatever is speaking instead of interrupting: src/eQuantic.UI.Components/TextInput.cs TextInput.Build. The region is shared with the non-error helper text (TextInput.cs TextInput.Build feeds one string to the line and to TextEntry.Description), so there is no seam to raise urgency only for the error. The append-to-description half of the claim IS met (aria-describedby, WebLoweringVisitor.Text.cs LowerTextEntry).
 - **Evidence**:
 
   ```
-  RawAttributes = new Dictionary<string, string> { ["aria-live"] = "polite" },  // WebLoweringVisitor.Text.cs:76
+  column.Add(new LiveRegion(new Text(caption, TypeRole.Caption, captionColor, maxLines: 1)));  // TextInput.cs:182
   ```
 
 ### B9 TextInput · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: Focus: tap anywhere in the container (whole box = hit target)
-- **Code**: The container is an inert Box (TextInput.cs:116-125) with no Pressable, no label association and no focus forwarding; the entry only fills the Flexible slot inside it. The 14dp horizontal padding and the leading icon are therefore dead to a tap/click — nothing in the runtime forwards a container press to the input either (lowerTextEntry attaches focus handlers to the <input> alone, src/eQuantic.UI.Runtime/src/shared/lowering.ts:1173-1177).
+- **Code**: The container is an inert Box (TextInput.cs:116-125) with no Pressable, no label association and no focus forwarding; the entry only fills the Flexible slot inside it. The 14dp horizontal padding and the leading icon are therefore dead to a tap/click — nothing in the runtime forwards a container press to the input either (lowerTextEntry attaches focus handlers to the <input> alone, src/eQuantic.UI.Runtime/src/shared/lowering/).
 - **Evidence**:
 
   ```
@@ -1764,7 +1781,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: Pointer: I-beam over the field; hover swaps the border Border→BorderStrong (Motion.Press).
-- **Code**: There is no hover state at all: the border colour is a pure function of hasError and _focused, and the resting colour is already BorderStrong, so the hover swap the pointer contract describes can never happen. The component does not wrap the container in a Hoverable (the node exists — src/eQuantic.UI.Runtime/src/shared/lowering.ts:368 lowerHoverable) and sets no Transition, so Motion.Press is unused here too.
+- **Code**: There is no hover state at all: the border colour is a pure function of hasError and _focused, and the resting colour is already BorderStrong, so the hover swap the pointer contract describes can never happen. The component does not wrap the container in a Hoverable (the node exists — src/eQuantic.UI.Runtime/src/shared/lowering/ lowerHoverable) and sets no Transition, so Motion.Press is unused here too.
 - **Evidence**:
 
   ```
@@ -1775,7 +1792,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: Keys: ... Enter commits single-line
-- **Code**: TextInput exposes no submit hook and never sets TextEntry.OnSubmit when it builds the entry (TextInput.cs:100-114 sets Placeholder/Label/Description/Invalid/Disabled/Obscure/Autofocus/OnFocusChanged only), so Enter has nothing to commit to. The plumbing exists on both targets and goes unused: TextEntry.OnSubmit (src/eQuantic.UI.Primitives/Nodes/TextEntry.cs), the web keydown (lowering.ts:1167-1172) and the native Enter case (src/eQuantic.UI.Native.Components/PhotonHost.cs:1681-1687). SearchField wires it (SearchField.cs:44); TextInput does not.
+- **Code**: TextInput exposes no submit hook and never sets TextEntry.OnSubmit when it builds the entry (TextInput.cs:100-114 sets Placeholder/Label/Description/Invalid/Disabled/Obscure/Autofocus/OnFocusChanged only), so Enter has nothing to commit to. The plumbing exists on both targets and goes unused: TextEntry.OnSubmit (src/eQuantic.UI.Primitives/Nodes/TextEntry.cs), the web keydown (src/eQuantic.UI.Runtime/src/shared/lowering/) and the native Enter case (src/eQuantic.UI.Native.Components/PhotonHost.cs:1759-1763). SearchField wires it (SearchField.cs:44); TextInput does not.
 - **Evidence**:
 
   ```
@@ -1786,29 +1803,29 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/TextInput.cs`
 - **Handoff**: Keys: ... Esc drops focus, never the value.
-- **Code**: Honoured on native (src/eQuantic.UI.Native.Components/PhotonHost.cs:1689-1691 `case "Escape": EndEditing(); return true;`) but absent on web: lowerTextEntry's only keydown handler is created when onSubmit is set and matches Enter alone. Since TextInput sets no onSubmit at all, a web TextInput has no keydown handler whatsoever and Escape does nothing.
+- **Code**: Honoured on native (src/eQuantic.UI.Native.Components/PhotonHost.cs:1764-1766 `case "Escape": EndEditing(); return true;`) but absent on web: lowerTextEntry's only keydown handler is created when onSubmit is set and matches Enter alone. Since TextInput sets no onSubmit at all, a web TextInput has no keydown handler whatsoever and Escape does nothing.
 - **Evidence**:
 
   ```
-  input.events['keydown'] = ((e: KeyboardEvent) => { if (e.key === 'Enter') onSubmit(); }) as unknown as EventHandler;  // src/eQuantic.UI.Runtime/src/shared/lowering.ts:1169-1171
+  input.events['keydown'] = ((e: KeyboardEvent) => { if (e.key === 'Enter') onSubmit(); }) as unknown as EventHandler;  // src/eQuantic.UI.Runtime/src/shared/lowering/
   ```
 
 ### B10 SearchField · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/SearchField.cs`
 - **Handoff**: A11y: search-field role ... Semantics: role=searchbox
-- **Code**: SearchField composes a plain TextEntry, and TextEntry has no way to say "search": the web lowering hardcodes the input type to password-or-text and never emits role=searchbox (src/eQuantic.UI.Runtime/src/shared/lowering.ts:1146; identical in src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs:48 LowerTextEntry), so the pill announces as a generic textbox. The native side is the same — every TextEntry maps to SemanticRole.TextField (src/eQuantic.UI.Native.Components/SemanticsVisitor.Text.cs:37-39 SemanticsVisitor).
+- **Code**: SearchField composes a plain TextEntry, and TextEntry has no way to say "search": the web lowering hardcodes the input type to password-or-text and never emits role=searchbox (src/eQuantic.UI.Runtime/src/shared/lowering/; identical in src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs LowerTextEntry), so the pill announces as a generic textbox. The native side is the same — every TextEntry maps to SemanticRole.TextField (src/eQuantic.UI.Native.Components/SemanticsVisitor.Text.cs SemanticsVisitor).
 - **Evidence**:
 
   ```
-  input.attributes['type'] = node.obscure === true ? 'password' : 'text';  // lowering.ts:1146 — no 'search', and no role attribute anywhere in lowerTextEntry
+  input.attributes['type'] = node.obscure === true ? 'password' : 'text';  // src/eQuantic.UI.Runtime/src/shared/lowering/ — no 'search', and no role attribute anywhere in lowerTextEntry
   ```
 
 ### B10 SearchField · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/SearchField.cs`
 - **Handoff**: Esc clears the query first; a second Esc blurs · Enter submits · ↓ moves into the suggestion list where present.
-- **Code**: The two-step Escape is implemented nowhere. SearchField wires only OnSubmit (SearchField.cs:44); the web entry has no Escape branch (src/eQuantic.UI.Runtime/src/shared/lowering.ts:1169-1171 matches 'Enter' only), and native Escape blurs immediately on the FIRST press without clearing (src/eQuantic.UI.Native.Components/PhotonHost.cs:1689-1691) — the opposite order to the spec. Enter→onSubmit is correct.
+- **Code**: The two-step Escape is implemented nowhere. SearchField wires only OnSubmit (SearchField.cs:44); the web entry has no Escape branch (src/eQuantic.UI.Runtime/src/shared/lowering/ matches 'Enter' only), and native Escape blurs immediately on the FIRST press without clearing (src/eQuantic.UI.Native.Components/PhotonHost.cs:1764-1766) — the opposite order to the spec. Enter→onSubmit is correct.
 - **Evidence**:
 
   ```
@@ -1819,11 +1836,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: "Tab stop · Space toggles (Enter does not) · mixed → checked → unchecked."
-- **Code**: The pressable lowers to a real `<button>` (the child Row holds no interactive, so `wrapping` is false) carrying role=checkbox and a click handler. A native button fires click on BOTH Space and Enter, and neither realizer installs a keydown filter, so Enter toggles the checkbox. WebLoweringVisitor.Interaction.cs:468 LowerPressable + WebLoweringVisitor.Interaction.cs:586-596 LowerPressable; TS twin lowering.ts:2840 + 2096-2102.
+- **Code**: The pressable lowers to a real `<button>` (the child Row holds no interactive, so `wrapping` is false) carrying role=checkbox and a click handler. A native button fires click on BOTH Space and Enter, and neither realizer installs a keydown filter, so Enter toggles the checkbox. WebLoweringVisitor.Interaction.cs LowerPressable + WebLoweringVisitor.Interaction.cs LowerPressable; TS twin `lowerPressable` in src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs:459 — `var element = new RealizedElement(wrapping ? "span" : "button")`; WebLoweringVisitor.Interaction.cs:588 — `element.Role = pressable.Role == PressableRole.Switch ? "switch" : "checkbox";` (no keydown handling anywhere in LowerPressable)
+  WebLoweringVisitor.Interaction.cs:484 — `var element = new RealizedElement(wrapping ? "span" : "button")`; WebLoweringVisitor.Interaction.cs:626 — `element.Role = pressable.Role == PressableRole.Switch ? "switch" : "checkbox";` (no keydown handling anywhere in LowerPressable)
   ```
 
 ### B11 Checkbox · missing-feature · **unverified**
@@ -1841,7 +1858,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: "press-down tints the box border Primary instantly"
-- **Code**: No pressed feedback of any kind is wired: the Pressable is built without `PressedBackground`, and the box's BorderColor is a pure function of Error (Checkbox.cs:43) — nothing swaps it on press. The mechanism exists and is used elsewhere (Chip.cs:95, BottomNavigation.cs:86 set PressedBackground; the CSS swap lives at ThemeStylesheet.cs:93). The doc comment's v1 fence (Checkbox.cs:10-11) covers only the scale-pop motion, not the press tint.
+- **Code**: No pressed feedback of any kind is wired: the Pressable is built without `PressedBackground`, and the box's BorderColor is a pure function of Error (Checkbox.cs:43) — nothing swaps it on press. The mechanism exists and is used elsewhere (Chip.cs:101, BottomNavigation.cs:91 set PressedBackground; the CSS swap lives at ThemeStylesheet.cs:93). The doc comment's v1 fence (Checkbox.cs:10-11) covers only the scale-pop motion, not the press tint.
 - **Evidence**:
 
   ```
@@ -1852,7 +1869,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: "A11y: checkbox role … error appended to description."
-- **Code**: `Error` changes the border colour and nothing else — it never reaches the accessibility tree. The Pressable carries no description/invalid slot and none is emitted: WebLoweringVisitor.Interaction.cs:465-612 LowerPressable writes aria-label / aria-checked / aria-pressed / aria-expanded / aria-current only, so a checkbox in error announces identically to one that is not.
+- **Code**: `Error` changes the border colour and nothing else — it never reaches the accessibility tree. The Pressable carries no description/invalid slot and none is emitted: WebLoweringVisitor.Interaction.cs LowerPressable writes aria-label / aria-checked / aria-pressed / aria-expanded / aria-current only, so a checkbox in error announces identically to one that is not.
 - **Evidence**:
 
   ```
@@ -1907,7 +1924,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/RadioGroup.cs`
 - **Handoff**: "radiogroup / radio + aria-checked; the group is named by its label." and "single focus stop for the group"
-- **Code**: The radiogroup wrapper is conditional. When the group is Disabled, or OnChanged is null, or Options is empty, the Adjustable is never built: the tree is a bare Column of `role="radio"` buttons with `tabindex="-1"` (WebLoweringVisitor.Interaction.cs:528-535 LowerPressable) and no owning `role="radiogroup"` and no aria-label — orphan radios, no group name, and no focus stop at all, because the rows have deliberately left the tab order. The visible Label Text is a sibling and is not programmatically associated. RadioGroup.cs:85-95.
+- **Code**: The radiogroup wrapper is conditional. When the group is Disabled, or OnChanged is null, or Options is empty, the Adjustable is never built: the tree is a bare Column of `role="radio"` buttons with `tabindex="-1"` (WebLoweringVisitor.Interaction.cs LowerPressable) and no owning `role="radiogroup"` and no aria-label — orphan radios, no group name, and no focus stop at all, because the rows have deliberately left the tab order. The visible Label Text is a sibling and is not programmatically associated. RadioGroup.cs:85-95.
 - **Evidence**:
 
   ```
@@ -1918,7 +1935,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/RadioGroup.cs`
 - **Handoff**: "Row hover = SurfaceSubtle wash (§10); cursor pointer; the label row toggles."
-- **Code**: Neither the row nor the circle declares BoxStyle.Hover (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and there is no framework-level hover wash for pressables (ThemeStylesheet.cs:91-106 covers :active and :focus-visible only). The pointer cursor IS set (WebLoweringVisitor.Interaction.cs:484 LowerPressable). RadioGroup.cs:56-65.
+- **Code**: Neither the row nor the circle declares BoxStyle.Hover (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and there is no framework-level hover wash for pressables (ThemeStylesheet.cs:91-106 covers :active and :focus-visible only). The pointer cursor IS set (WebLoweringVisitor.Interaction.cs LowerPressable). RadioGroup.cs:56-65.
 - **Evidence**:
 
   ```
@@ -1929,34 +1946,34 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/ProgressBar.cs`
 - **Handoff**: determinate announces at 25% steps + completion; indeterminate announces "in progress" once, not per frame.
-- **Code**: No announcement path exists. `ProgressBar.cs:68-80 ProgressBar.AdoptConfig` now adopts the whole configuration — the snap flag, the value, the variant, the label, the words and the prominence — and NONE of that is an announcement: nothing crosses a 25% threshold or fires a live-region update, and there is no live-region node in Primitives/Nodes at all (the only aria-live in the write-once path is the TextInput description, WebLoweringVisitor.Text.cs:76 LowerTextEntry). Adopting more of itself is what B14 · semantics fixed; this row is the OTHER half and stays open.
+- **Code**: No announcement path exists. `ProgressBar.cs ProgressBar.AdoptConfig` now adopts the whole configuration — the snap flag, the value, the variant, the label, the words and the prominence — and NONE of that is an announcement: nothing crosses a 25% threshold or fires a live-region update: the bar sits in no `LiveRegion`, the node that would announce it (TextInput's message line is one, TextInput.cs TextInput.Build). Adopting more of itself is what B14 · semantics fixed; this row is the OTHER half and stays open.
 - **Evidence**:
 
   ```
-  ProgressBar.cs:72  _snapNext = fresh.Value is { } incoming && Value is { } current && incoming < current;
-  ProgressBar.cs:73  Value = fresh.Value;
+  ProgressBar.cs  _snapNext = fresh.Value is { } incoming && Value is { } current && incoming < current;
+  ProgressBar.cs  Value = fresh.Value;
   ```
 
 ### B15 Spinner · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Spinner.cs`
 - **Handoff**: Hidden from the tree — the OWNING region announces busy, never the spinner itself ... inside Button the host announces busy (A12).
-- **Code**: The spinner half is correct (aria-hidden="true", WebLoweringVisitor.Graphics.cs:37 LowerSpinner / lowering.ts:1696), but no owner ever announces. Button.Loading only swaps the leading icon for a Spinner and dims the tokens — it sets no busy state, and HtmlElement.AriaBusy (HtmlElement.cs:73) is never assigned by any realizer or component in the write-once path. Net effect: a loading Button says nothing at all to a screen reader.
+- **Code**: The spinner half is correct (aria-hidden="true", WebLoweringVisitor.Graphics.cs LowerSpinner / src/eQuantic.UI.Runtime/src/shared/lowering/), but no owner ever announces. Button.Loading only swaps the leading icon for a Spinner and dims the tokens — it sets no busy state, and HtmlElement.AriaBusy (HtmlElement.cs:73) is never assigned by any realizer or component in the write-once path. Net effect: a loading Button says nothing at all to a screen reader.
 - **Evidence**:
 
   ```
-  Button.cs:100  if (Loading) content.Add(new Spinner(iconSize, textColor));
+  Button.cs  if (Loading) content.Add(new Spinner(iconSize, textColor));
   ```
 
 ### B16 Skeleton · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: All shapes share one 1.4s phase (single global clock — no sparkle chaos).
-- **Code**: Native does share a global clock (EmitVisitor.Containers.cs:238, `motion.TimeMs % loop.DurationMs / loop.DurationMs`). Web does not: LowerLoopMotion emits a plain CSS animation with no animation-delay, so each element's phase starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
+- **Code**: Native does share a global clock (EmitVisitor.Containers.cs:242, `motion.TimeMs % loop.DurationMs / loop.DurationMs`). Web does not: LowerLoopMotion emits a plain CSS animation with no animation-delay, so each element's phase starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs:402  Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
+  WebLoweringVisitor.Interaction.cs  Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
   ```
 
 ### B16 Skeleton · missing-feature · **CONFIRMED**
@@ -1967,20 +1984,20 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs:95  public Skeleton(SkeletonShape shape, float width, float height = 0)
-  EmptyState.cs:103  public float Width { get; init; }
+  EmptyState.cs  public Skeleton(SkeletonShape shape, float width, float height = 0)
+  EmptyState.cs  public float Width { get; init; }
   ```
 
-### B17 EmptyState · missing-feature · **CONFIRMED**
+### B17 EmptyState · missing-feature · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: illustration slot is an Image (bitmap atlas), optional.
-- **Code**: There is no illustration slot. The only visual input is `Icons icon`, always rendered as a 32dp glyph inside the 64dp well; the class exposes Icon/Title/Body/Action/SecondaryAction and nothing that accepts an Image. The UI factory (UI.cs:648-652 UI.EmptyState) mirrors the same three parameters.
+- **Code**: Refuted since #1613: the `icon` slot takes any node, so an `Image`, an `Icon` of a pack or a component of the developer's own is accepted and centred in the well, and the well states the glyph size and colour for an `Icon` that names none (a muted 32dp glyph), which an `Icon` that names its own keeps. The slot is still called `icon` and its picture sits in the well (`WellSize`, 64dp by default), not at an illustration's own size. The UI factory (UI.cs UI.EmptyState) mirrors the same parameters.
 - **Evidence**:
 
   ```
-  EmptyState.cs:13  public EmptyState(Icon icon, string title, string? body = null)
-  EmptyState.cs:34  var wellContent = new Icon(Icon.Glyph, IconSize.Lg, theme.TextMuted).Centered();
+  EmptyState.cs  public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null)
+  EmptyState.cs  Content = new ContentStyle { IconSize = slot?.WellIconSize ?? IconSize.Lg },
   ```
 
 ### B17 EmptyState · behaviour · **CONFIRMED**
@@ -1991,7 +2008,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs:43-48  var column = new Column(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center, Padding = EdgeInsets.Symmetric(Space.S4, Space.S12), };
+  EmptyState.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center, Padding = EdgeInsets.Symmetric(Space.S4, Space.S12), };
   ```
 
 ### B17 EmptyState · missing-feature · **CONFIRMED**
@@ -2002,7 +2019,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs:51  column.Add(new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 2)
+  EmptyState.cs  Foreground = slot?.EmptyTitleColor ?? theme.TextPrimary,
   ```
 
 ### B18 Banner · metric · **CONFIRMED**
@@ -2013,19 +2030,19 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Banner.cs:69  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
-  Banner.cs:28  /// <summary>Dismiss affordance (spec: 20dp close, 48dp hit) ...
+  Banner.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
+  Banner.cs  /// <summary>Dismiss affordance (spec: 20dp close, 48dp hit) ...
   ```
 
 ### B18 Banner · behaviour · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Banner.cs`
 - **Handoff**: Dismiss X ... (glyph 18, hit 48). Actions: ≤ 2 text buttons ... hit 48.
-- **Code**: The dismiss is a bare Pressable around a 20dp Icon, relying on Pressable's documented guarantee ("the hit rect is expanded symmetrically to at least 48×48dp", src/eQuantic.UI.Primitives/Nodes/Pressable.cs). Photon honours it (EmitVisitor.ExpandHitRect, EmitVisitor.Interaction.cs:171-179), but the WEB realizer never does: LowerPressable emits a <button> with padding 0 and no min-width/min-height, and no .eq-pressable rule in TokenCss sets one. On the web the X is a 20×20 target, not 48.
+- **Code**: The dismiss is a bare Pressable around a 20dp Icon, relying on Pressable's documented guarantee ("the hit rect is expanded symmetrically to at least 48×48dp", src/eQuantic.UI.Primitives/Nodes/Pressable.cs). Photon honours it (EmitVisitor.ExpandHitRect, EmitVisitor.Interaction.cs:199-208), but the WEB realizer never does: LowerPressable emits a <button> with padding 0 and no min-width/min-height, and no .eq-pressable rule in TokenCss sets one. On the web the X is a 20×20 target, not 48.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs:489-507  var element = new RealizedElement(wrapping ? "span" : "button") { Style = new HtmlStyle { Padding = "0", Border = "none", Background = "none", FontFamily = "inherit", Cursor = ..., TextAlign = TextAlign.Start, Width = fills.Width ? "100%" : null, Height = fills.Height ? "100%" : null, } };
+  WebLoweringVisitor.Interaction.cs  var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button") { Style = new HtmlStyle { Padding = "0", Border = "none", Background = "none", FontFamily = "inherit", Cursor = ..., TextAlign = TextAlign.Start, Width = fills.Width ? "100%" : null, Height = fills.Height ? "100%" : null, } };
   ```
 
 ### B18 Banner · behaviour · **CONFIRMED**
@@ -2036,8 +2053,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Banner.cs:24  /// <summary>Up to two text actions (spec) — rendered as Link buttons in the status tint.</summary>
-  Banner.cs:58-59  if (PrimaryAction != null) actions.Add(PrimaryAction);
+  Banner.cs  /// <summary>Up to two text actions (spec) — rendered as Link buttons in the status tint.</summary>
+  Banner.cs  if (PrimaryAction != null) actions.Add(PrimaryAction);
                     if (SecondaryAction != null) actions.Add(SecondaryAction);
   ```
 
@@ -2049,8 +2066,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Banner.cs:64  var content = new Row(gap: 10) { Cross = CrossAlign.Start };
-  Banner.cs:75  return new Box(new BoxStyle { ... }, content);
+  Banner.cs  var content = new Row(gap: slot?.BannerIconGap ?? 10) { Cross = CrossAlign.Start };
+  Banner.cs  return new Box(new BoxStyle { ... }, content);
   ```
 
 ### C1 BottomSheet · metric · **unverified**
@@ -2061,7 +2078,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:48            Width = 32, Height = 4,
+  BottomSheet.cs            Width = slot?.HandleWidth ?? 32, Height = slot?.HandleHeight ?? 4,
   ```
 
 ### C1 BottomSheet · metric · **unverified**
@@ -2072,7 +2089,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:62            Padding = new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
+  BottomSheet.cs            Padding = slot?.BottomSheetPadding ?? new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
   ```
 
 ### C1 BottomSheet · documented-deviation · **unverified**
@@ -2084,18 +2101,18 @@ the pill's 40 down.
 
   ```
   src/eQuantic.UI.Primitives/Nodes/DragDismiss.cs    public const float ThresholdDp = 96;
-  BottomSheet.cs:80        VisualNode sheetNode = Dismissible ? new DragDismiss(sheet, OnDismiss) : sheet;
+  BottomSheet.cs        VisualNode sheetNode = Dismissible ? new DragDismiss(sheet, OnDismiss) : sheet;
   ```
 
 ### C1 BottomSheet · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomSheet.cs`
 - **Handoff**: Dialog role; focus trapped; first focus = title
-- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs:708 LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). Note the sheet also passes no Overlay.Label, so a reader hears "dialog" with no name — the title is inside Content, which the component never sees.
+- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:90        var layer = new Overlay(layers);
+  BottomSheet.cs        var layer = new Overlay(layers, label: Label);
   ```
 
 ### C1 BottomSheet · missing-feature · **unverified**
@@ -2106,7 +2123,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:46-51        handleRow.Add(new Box(new BoxStyle
+  BottomSheet.cs        handleRow.Add(new Box(new BoxStyle
           {
               Width = 32, Height = 4,
               Background = theme.BorderStrong,
@@ -2122,7 +2139,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:62            Padding = new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
+  BottomSheet.cs            Padding = slot?.BottomSheetPadding ?? new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
   ```
 
 ### C2 Modal · behaviour · **unverified**
@@ -2133,7 +2150,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs:120        var layer = new Overlay(new Presence(layers))
+  Dialog.cs        var layer = new Overlay(new Presence(layers))
   src/eQuantic.UI.Primitives/Nodes/PresenceMotion.cs    Fade = 0,
   src/eQuantic.UI.Primitives/Nodes/PresenceMotion.cs    SlideUp = 1,
   ```
@@ -2142,27 +2159,24 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: A11y: alertdialog role — name = title, description = body
-- **Code**: The title becomes the accessible NAME (Overlay.Label → aria-label, WebLoweringVisitor.Containers.cs:707 LowerOverlay), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs:700-710 LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
+- **Code**: The title becomes the accessible NAME through a `LabelPart` that names only the dialog (since #1613: `aria-labelledby` on the web, the text under the part on Photon, and a title that is a component of the developer's own names it too), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
 - **Evidence**:
 
   ```
-  Dialog.cs:120-124        var layer = new Overlay(new Presence(layers))
-          {
-              Label = Title,
-              Alert = Actions.Any(action => action.Variant == Variant.Destructive),
-          };
+  Dialog.cs        if (!context.InFlow) title = new LabelPart(title) { NamesContainer = true };
+  Dialog.cs        var layer = new Overlay(new Presence(layers))
   ```
 
 ### C2 Modal · semantics · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: Destructive announced "…, destructive"
-- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs:132 passes that same string as the Pressable's accessible name — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
+- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Child verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
 - **Evidence**:
 
   ```
-  Dialog.cs:60            actions.Add(new Button(action.Label, action.Variant, SizeVariant.Medium, action.OnPressed)
-  Button.cs:139            Label = Label,
+  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
+  Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -2173,7 +2187,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:60            MaxWidth = 480,
+  Toast.cs            MaxWidth = slot?.ToastMaxWidth ?? 480,
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -2184,7 +2198,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:42        row.Add(new Text(Message, TypeRole.BodyM, theme.TextInverse, maxLines: 2));
+  Toast.cs        var text = slot?.ToastText ?? theme.TextInverse;
   ```
 
 ### C4 Toast · behaviour · **unverified**
@@ -2195,7 +2209,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:79        anchor.Add(new Presence(announced, PresenceMotion.SlideUp));
+  Toast.cs        anchor.Add(new Presence(announced, PresenceMotion.SlideUp));
   ```
 
 ### C4 Toast · behaviour · **unverified**
@@ -2206,7 +2220,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:354        css.AppendLine(".eq-presence-slideup { animation: eq-presence-slideup var(--eq-motion-base) ease-out; }");
+  ThemeStylesheet.cs        css.AppendLine(".eq-presence-slideup { animation: eq-presence-slideup var(--eq-motion-base) ease-out; }");
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -2217,7 +2231,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:55-64  var panel = new Box(new BoxStyle
+  Drawer.cs  var panel = new Box(new BoxStyle
           {
               Width = Width,
               Height = context.InFlow ? default : SizeValue.Fill,
@@ -2233,8 +2247,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:66  if (context.InFlow) return panel;
-  InFlow.cs:11  design review, a visual-regression suite — wants the surface and none of that machinery
+  Drawer.cs  if (context.InFlow) return panel;
+  InFlow.cs  design review, a visual-regression suite — wants the surface and none of that machinery
   ```
 
 ### C6 SegmentedControl · metric · **unverified**
@@ -2245,8 +2259,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:40  var inset = 3f;                                   // the track's lip around the thumb
-  SegmentedControl.cs:78  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
+  SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
+  SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -2257,21 +2271,21 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:72-81  var segment = new Box(new BoxStyle { Width = ..., Height = ..., Padding = ..., Background = selected ? theme.Surface : null, CornerRadius = ..., Elevation = ..., Transition = ... }, label);   // no Hover = ...
-  Pagination.cs:108  Hover = current ? null : new StyleDiff { Background = theme.SurfaceSubtle },
+  SegmentedControl.cs  var segment = new Box(new BoxStyle { Width = ..., Height = ..., Padding = ..., Background = selected ? theme.Surface : null, CornerRadius = ..., Elevation = ..., Transition = ... }, label);   // no Hover = ...
+  Pagination.cs  Hover = current ? null : new StyleDiff { Background = theme.SurfaceSubtle },
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/SegmentedControl.cs`
 - **Handoff**: press-down pre-tints the target label instantly
-- **Code**: the segment Pressable (SegmentedControl.cs:83-89) sets no PressedBackground, so pressing shows nothing until the caller re-renders with the new SelectedIndex. Tabs.cs:65 — the sibling control built the same way — does set it.
+- **Code**: the segment Pressable (SegmentedControl.cs:83-89) sets no pressed fill, so pressing shows nothing until the caller re-renders with the new SelectedIndex. Tabs.cs:69 — the sibling control built the same way — does set one, as its surface's Pressed diff since #616.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:83  var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index))
-  SegmentedControl.cs:84-89  { Disabled = Disabled, Label = Segments[index], Role = PressableRole.Radio, Selected = selected, }   // no PressedBackground
-  Tabs.cs:65  PressedBackground = theme.SurfaceSubtle,
+  SegmentedControl.cs  var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index))
+  SegmentedControl.cs  { Disabled = Disabled, Label = Segments[index], Role = PressableRole.Radio, Selected = selected, }   // no pressed fill
+  Tabs.cs  Pressed = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
   ```
 
 ### C6 SegmentedControl · missing-feature · **unverified**
@@ -2282,9 +2296,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:109  return new Adjustable(track,
-  SegmentedControl.cs:110      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-  SegmentedControl.cs:112      Role = AdjustableRole.Radiogroup,
+  SegmentedControl.cs  return new Adjustable(track,
+  SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
+  SegmentedControl.cs      Role = AdjustableRole.Radiogroup,
   ```
 
 ### C6 SegmentedControl · missing-feature · **unverified**
@@ -2295,21 +2309,21 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:18  public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex, Action<int>? onChanged = null)
-  SegmentedControl.cs:26  public IReadOnlyList<string> Segments { get; init; }
-  SegmentedControl.cs:65  label.Add(new Text(Segments[index], TypeRole.Label, ...
+  SegmentedControl.cs  public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex, Action<int>? onChanged = null)
+  SegmentedControl.cs  public IReadOnlyList<string> Segments { get; init; }
+  SegmentedControl.cs  label.Add(new Text(Segments[index], TypeRole.Label, ...
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/SegmentedControl.cs`
 - **Handoff**: ONE tab stop, roving: ←/→ move AND select (wraps) · Home/End.
-- **Code**: the one Tab stop and the wrapping arrows are correct (SegmentedControl.cs:109-113), but Home/End are handled on no target: the Adjustable keydown recognises only the four arrow keys on the web (lowering.ts:3313-3318), only the same four on native (PhotonHost.cs:3208), and the SSR realizer emits no key handler at all (WebLoweringVisitor.Interaction.cs:121-166 LowerAdjustable).
+- **Code**: the one Tab stop and the wrapping arrows are correct (SegmentedControl.cs:109-113), but Home/End are handled on no target: the Adjustable keydown recognises only the four arrow keys on the web (src/eQuantic.UI.Runtime/src/shared/lowering/), only the same four on native (PhotonHost.cs:3289), and the SSR realizer emits no key handler at all (WebLoweringVisitor.Interaction.cs LowerAdjustable).
 - **Evidence**:
 
   ```
-  lowering.ts:4315-4332  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
-  PhotonHost.cs:3391  && (key is "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown")
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
+  PhotonHost.cs  && (key is "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown")
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -2320,46 +2334,46 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs:106              Background = theme.Surface,
-  Slider.cs:108              BorderWidth = ThumbBorder,
-  Slider.cs:115              BorderColor = theme.Border,
-  Slider.cs:116              Elevation = 2,
+  Slider.cs              Background = slot?.ThumbFill ?? theme.Surface,
+  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
+  Slider.cs              BorderColor = slot?.SliderThumbBorderColor ?? theme.Border,
+  Slider.cs              Elevation = slot?.SliderThumbElevation ?? 2,
   ```
 
 ### C7 Slider · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: ←/↓ −1 step · →/↑ +1 · PgUp/PgDn ±10% · Home/End min/max.
-- **Code**: the four arrows are wired correctly (the web lowering even splits ↑/↓ by role so a slider's up increases), but PgUp/PgDn and Home/End are handled nowhere — the web keydown returns early on any other key (lowering.ts:3318) and PhotonHost.cs:3208 gates on the same four names.
+- **Code**: the four arrows are wired correctly (the web lowering even splits ↑/↓ by role so a slider's up increases), but PgUp/PgDn and Home/End are handled nowhere — the web keydown returns early on any other key (src/eQuantic.UI.Runtime/src/shared/lowering/) and PhotonHost.cs:3387 gates on the same four names.
 - **Evidence**:
 
   ```
-  lowering.ts:4315-4332  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
-  PhotonHost.cs:3391  && (key is "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown")
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowUp' ? downIsNext ? -1 : 1 : event.key === 'ArrowDown' ? downIsNext ? 1 : -1 : 0; if (direction === 0) return;
+  PhotonHost.cs  && (key is "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown")
   ```
 
 ### C7 Slider · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: thumb grows to 28 while held ... Thumb hover grows it 24→26 and shows the value bubble (Motion.Press)
-- **Code**: the thumb is a fixed ThumbSize square with a Colors-only transition and no Hover diff (Slider.cs:102-113 Slider.Build), so it grows neither on hover nor while held — size is not even in the animated channel set.
+- **Code**: the thumb is a fixed ThumbSize square with a Colors-only transition and no Hover diff (Slider.cs Slider.Build), so it grows neither on hover nor while held — size is not even in the animated channel set.
 - **Evidence**:
 
   ```
-  Slider.cs:104-105  Width = ThumbSize,  Height = ThumbSize,
-  Slider.cs:117  Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
+  Slider.cs  Width = thumbSize,  Height = thumbSize,
+  Slider.cs  Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),\n});\n\n// Proportional layout WITHOUT knowing the pixel width: the two track halves are flex weights.
   ```
 
 ### C7 Slider · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: new Slider(value, onChanged, min: 0, max: 100, step: null, haptics: true) ... + haptic per detent; min/max edges get a firmer haptic.
-- **Code**: there is no haptics parameter and no haptic feedback anywhere in the framework — the constructor takes only value and onChanged (Slider.cs:49-53 Slider.Slider), and a case-insensitive grep for "haptic" across src/ matches nothing outside node_modules.
+- **Code**: there is no haptics parameter and no haptic feedback anywhere in the framework — the constructor takes only the value, onChanged and its style (Slider.cs Slider.Slider), and a case-insensitive grep for "haptic" across src/ matches nothing outside node_modules.
 - **Evidence**:
 
   ```
-  Slider.cs:49  public Slider(float value, Action<float>? onChanged = null)
-  Slider.cs:51-52  Value = value;  OnChanged = onChanged;
+  Slider.cs  public Slider(float value, Action<float>? onChanged = null, SelectionControlsTheme? style = null)
+  Slider.cs  Value = value;  OnChanged = onChanged;
   ```
 
 ### C8 Stepper · metric · **unverified**
@@ -2370,20 +2384,20 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:98  centered.Add(new Icon(glyph, IconSize.Dense, enabled ? theme.TextPrimary : theme.TextMuted));
-  Tokens.cs:48  public const float Dense = 20;
+  Stepper.cs  centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
+  Tokens.cs  public const float Dense = 20;
   ```
 
 ### C8 Stepper · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Stepper.cs`
 - **Handoff**: Press: cell fills SurfaceSubtle instantly; value crossfades 100ms.
-- **Code**: the arm Pressable sets no PressedBackground (Stepper.cs:94), so the cell shows no pressed fill — seven sibling components do set it, and Tabs.cs:65 / ListItem.cs:124 use exactly theme.SurfaceSubtle. The value Text (lines 55-61) carries no Transition either, so it swaps with no crossfade.
+- **Code**: the arm Pressable sets no PressedBackground (Stepper.cs:94), so the cell shows no pressed fill — seven sibling components do set it, and Tabs.cs:75 / ListItem.cs:124 use exactly theme.SurfaceSubtle. The value Text (lines 55-61) carries no Transition either, so it swaps with no crossfade.
 - **Evidence**:
 
   ```
-  Stepper.cs:102  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
-  Stepper.cs:63-69  reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label, ...) { Align = ..., Tabular = true, StyleOverride = ... });   // no Transition
+  Stepper.cs  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+  Stepper.cs  reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label, ...) { Align = ..., Tabular = true, StyleOverride = ... });   // no Transition
   ```
 
 ### C8 Stepper · metric · **unverified**
@@ -2394,9 +2408,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs:98  centered.Add(new Icon(glyph, IconSize.Dense, enabled ? theme.TextPrimary : theme.TextMuted));
-  Stepper.cs:100  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);   // no Opacity
-  Stepper.cs:83  Opacity = Disabled ? theme.DisabledOpacity : 1f,
+  Stepper.cs  centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
+  Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);   // no Opacity
+  Stepper.cs  Opacity = Disabled ? theme.DisabledOpacity : 1f,
   ```
 
 ### C9 PullToRefresh · metric · **unverified**
@@ -2414,7 +2428,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PullToRefresh.cs`
 - **Handoff**: Pull maps with 0.5 asymptotic resistance
-- **Code**: The Draggable follows the finger 1:1 and is simply clamped between 0 and Threshold (PullToRefresh.cs:56-58); the web controller confirms the mapping is linear — `const at = rest + raw; return Math.min(max, Math.max(min, at));` (src/eQuantic.UI.Runtime/src/dom/draggable.ts:79-80). There is no resistance term and no property to express one.
+- **Code**: The Draggable follows the finger 1:1 and is simply clamped between 0 and Threshold (PullToRefresh.cs:56-58); the web controller confirms the mapping is linear — `const at = rest + raw; return Math.min(max, Math.max(min, at));` (src/eQuantic.UI.Runtime/src/dom/draggable.ts:83-84). There is no resistance term and no property to express one.
 - **Evidence**:
 
   ```
@@ -2493,7 +2507,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/SwipeableRow.cs`
 - **Handoff**: Mouse drags don’t swipe — on pointer the row’s actions surface via right-click context menu (the C3 presentation) plus the row’s own visible affordances.
-- **Code**: Build emits only Box > Stack > (Positioned action + Draggable surface) (SwipeableRow.cs:76-86) — no Anchored/menu node and no context-menu hook. On pointer the web Draggable controller arms on plain pointermove past the slop (src/eQuantic.UI.Runtime/src/dom/draggable.ts:85), so a mouse drag DOES swipe the row, which the handoff forbids.
+- **Code**: Build emits only Box > Stack > (Positioned action + Draggable surface) (SwipeableRow.cs:76-86) — no Anchored/menu node and no context-menu hook. On pointer the web Draggable controller arms on plain pointermove past the slop (src/eQuantic.UI.Runtime/src/dom/draggable.ts:88), so a mouse drag DOES swipe the row, which the handoff forbids.
 - **Evidence**:
 
   ```
@@ -2565,9 +2579,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:38  Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-  LayoutTypes.cs:13  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
-  Tokens.cs:10-11  public const float S1 = 4;
+  Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
+  LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
+  Tokens.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
 
@@ -2579,8 +2593,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:39  }, new Text(Text, TypeRole.Caption, theme.TextInverse, maxLines: 1));
-  ThemeStylesheet.cs:294  css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
+  Tooltip.cs  Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+  ThemeStylesheet.cs  css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
   ```
 
 ### C13 Tooltip · metric · **unverified**
@@ -2591,12 +2605,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:41-46  return new Anchored(Child, pill)
-          {
-              Placement = Placement,
-              OpenOnHover = true,
-              DescribesAnchor = true,
-          };
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   ```
 
 ### C14 Select · behaviour · **unverified**
@@ -2607,7 +2616,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:74-76  BorderColor = theme.BorderStrong,
+  Select.cs  BorderColor = slot?.BorderColor ?? theme.BorderStrong,
               Opacity = Disabled ? theme.DisabledOpacity : null,
               Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
   ```
@@ -2616,7 +2625,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/NavigationRail.cs`
 - **Handoff**: "A11y · usage: Navigation landmark \"primary\"; items announce label + 'current' when selected." and "Semantics: Navigation landmark + aria-current=\"page\"."
-- **Code**: The rail's root is a plain Box (NavigationRail.cs:144-156) that lowers to a bare <div>: no landmark role, no accessible name. Only the per-item half of the contract exists (Role = PressableRole.Destination at line 126 → aria-current="page" in lowering.ts:2898). There is no landmark vocabulary anywhere in the framework — grep for landmark/nav roles across src/eQuantic.UI.Primitives, src/eQuantic.UI.Web/WebRealizer.cs and Runtime lowering.ts returns nothing but a prose FENCE note in ListItem.cs:53. So a screen-reader user gets four buttons in the page body, with no "navigation" region to jump to.
+- **Code**: The rail's root is a plain Box (NavigationRail.cs:148-160) that lowers to a bare <div>: no landmark role, no accessible name. Only the per-item half of the contract exists (Role = PressableRole.Destination at line 130 → aria-current="page" in src/eQuantic.UI.Runtime/src/shared/lowering/). There is no landmark vocabulary anywhere in the framework — grep for landmark/nav roles across src/eQuantic.UI.Primitives, src/eQuantic.UI.Web/WebRealizer.cs and Runtime lowering/ returns nothing but a prose FENCE note in ListItem.cs:53. So a screen-reader user gets four buttons in the page body, with no "navigation" region to jump to.
 - **Evidence**:
 
   ```
@@ -2632,7 +2641,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/NavigationRail.cs`
 - **Handoff**: "Selection: pill crossfade + glyph fill swap, Motion.State 200ms."
-- **Code**: The pill's BoxStyle declares no Transition, so the Primary-subtle background and the tint snap between destinations instead of crossfading. The vocabulary exists and is used by siblings — `Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.State)` in PageIndicator.cs:62 — and Motion.State resolves to exactly the handoff's 200ms (Tokens.cs:278 BaseMs = 200, Tokens.cs:295 Motion.State = new(BaseMs, Curve.Standard)). The glyph fill swap itself is implemented (line 85 picks SelectedIcon), only its 200ms motion is absent.
+- **Code**: The pill's BoxStyle declares no Transition, so the Primary-subtle background and the tint snap between destinations instead of crossfading. The vocabulary exists and is used by siblings — `Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.State)` in PageIndicator.cs:62 — and Motion.State resolves to exactly the handoff's 200ms (Tokens.cs BaseMs = 200, Tokens.cs Motion.State = new(BaseMs, Curve.Standard)). The glyph fill swap itself is implemented (line 85 picks SelectedIcon), only its 200ms motion is absent.
 - **Evidence**:
 
   ```
@@ -2663,7 +2672,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: Shadow — Elevation(0–5) token only — free-form ShadowSpec requires design review.
-- **Code**: BoxStyle exposes a free-form ShadowSpec (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), a LIST of them (185) and an InsetHighlight (192); the web realizer joins elevation + shadow + list + inset into one box-shadow (WebLoweringVisitor.Containers.cs:794-802 LowerBox) and Photon issues one ShadowRRect per entry (EmitVisitor.Chrome.cs:56-83). This also contradicts the framework's own ShadowSpec doc in Tokens.cs:209-211, which calls stacked shadows a spec violation.
+- **Code**: BoxStyle exposes a free-form ShadowSpec (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), a LIST of them (185) and an InsetHighlight (192); the web realizer joins elevation + shadow + list + inset into one box-shadow (WebLoweringVisitor.Containers.cs LowerBox) and Photon issues one ShadowRRect per entry (EmitVisitor.Chrome.cs:56-83). This also contradicts the framework's own ShadowSpec doc in Tokens.cs:209-211, which calls stacked shadows a spec violation.
 - **Evidence**:
 
   ```
@@ -2687,7 +2696,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: Border(color, width) — uniform width only; drawn inside. Per-side widths are outside the fence: compose thin Boxes instead.
-- **Code**: BoxStyle.BorderSides selects WHICH edges draw (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and the web realizer emits per-side border-width when it is not All (WebLoweringVisitor.Containers.cs:809-811 LowerBox). The doc explicitly rejects the handoff's remedy — it calls the wrapping one-dp Box "a layout lie about what the design meant" — and states its own fence: at a non-zero radius the corner where a present edge meets an absent one differs (web mitres, Photon squares), so only radius 0 is target-identical.
+- **Code**: BoxStyle.BorderSides selects WHICH edges draw (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and the web realizer emits per-side border-width when it is not All (WebLoweringVisitor.Containers.cs LowerBox). The doc explicitly rejects the handoff's remedy — it calls the wrapping one-dp Box "a layout lie about what the design meant" — and states its own fence: at a non-zero radius the corner where a present edge meets an absent one differs (web mitres, Photon squares), so only radius 0 is target-identical.
 - **Evidence**:
 
   ```
@@ -2698,14 +2707,14 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: Pointer — Inert — arrow cursor, no hover, right-click falls through. A Box gains pointer states only by composing Pressable.
-- **Code**: A bare Box carries two pointer facilities of its own: a Hover style diff and a Cursor (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs). The web realizer lowers them to the box's own :hover rule and a cursor declaration (WebLoweringVisitor.Containers.cs:856-860 LowerBox; WebLoweringVisitor.Containers.cs:825 LowerBox) and Photon registers a HoverRegion and a CursorRegion for the box (EmitVisitor.Chrome.cs:111-113 EmitStyledChrome; EmitVisitor.Chrome.cs:25-26 EmitStyledChrome) — no Pressable involved. Its Focus and Pressed diffs are not facilities of its own: a box never takes focus, so they apply only while the Pressable around it is focused or pressed (BoxStyle.cs:156-162 BoxStyle.Focus), through the selector `.eq-pressable:focus-visible .<class>` on the web (StyleAtomizer.cs:257 StyleSink.StateSelector) and the control's state on Photon (EmitVisitor.Chrome.cs:414-419 EffectiveStyle).
+- **Code**: A bare Box carries two pointer facilities of its own: a Hover style diff and a Cursor (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs). The web realizer lowers them to the box's own :hover rule and a cursor declaration (WebLoweringVisitor.Containers.cs LowerBox; WebLoweringVisitor.Containers.cs LowerBox) and Photon registers a HoverRegion and a CursorRegion for the box (EmitVisitor.Chrome.cs EmitStyledChrome; EmitVisitor.Chrome.cs EmitStyledChrome) — no Pressable involved. Its Focus and Pressed diffs are not facilities of its own: a box never takes focus, so they apply only while the Pressable around it is focused or pressed (BoxStyle.cs BoxStyle.Focus), through the selector `.eq-pressable:focus-visible .<class>` on the web (StyleAtomizer.cs StyleSink.StateSelector) and the control's state on Photon (EmitVisitor.Chrome.cs EffectiveStyle).
 - **Evidence**:
 
   ```
-  BoxStyle.cs:154  public StyleDiff? Hover { get; init; }
-  BoxStyle.cs:176  public PointerCursor Cursor { get; init; }
-  BoxStyle.cs:157  /// Spec S5: style DIFF applied while the CONTROL this box is inside has keyboard focus (the
-  StyleAtomizer.cs:257  ControlFocus => $".eq-pressable:focus-visible .{className}",
+  BoxStyle.cs  public StyleDiff? Hover { get; init; }
+  BoxStyle.cs  public PointerCursor Cursor { get; init; }
+  BoxStyle.cs  /// Spec S5: style DIFF applied while the CONTROL this box is inside has keyboard focus (the
+  StyleAtomizer.cs  ControlFocus => $".eq-pressable:focus-visible .{className}:not(:where(.eq-pressable:focus-visible .eq-pressable .{className}))",   // since #616 it stops at a control nested in the focused one
   ```
 
 ### A1 Box · missing-feature · **unverified**
@@ -2738,7 +2747,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: A Box is the engine's rrect surfaced as a widget: 1 fill draw + optional border draw + optional shadow draw. … Paint order: shadow → fill (solid or 2-stop linear gradient) → border (inside stroke) → child.
-- **Code**: BoxStyle carries two further fill layers beyond the single fill: Pattern, a repeating hairline grid (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, pattern and glow together (EmitVisitor.Chrome.cs:126) and the web stacks them as background-image layers (WebLoweringVisitor.Containers.cs:1250-1257 BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
+- **Code**: BoxStyle carries two further fill layers beyond the single fill: Patterns, a list of repeating layers (a hairline grid, a vector drawing or an image, src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, patterns and glow together (EmitVisitor.Chrome.cs:121) and the web stacks them as background-image layers (Patterns/BackgroundLayers.cs BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
 - **Evidence**:
 
   ```
@@ -2750,7 +2759,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Web/WebRealizer.cs`
 - **Handoff**: Shadow — Elevation(0–5) token only … Paint order: shadow → fill … → border → child.
-- **Code**: On the web, Elevation additionally rewrites stacking: any Elevation > 0 sets z-index to the level and forces position:relative (WebLoweringVisitor.Containers.cs:850-856 LowerBox). Photon does no such thing — its Box case only draws the analytic shadow (EmitVisitor.Chrome.cs:56-83), so paint order there stays tree order. The deviation is argued at length in the comment above it ("a raised surface that anything drawn after it covers is not raised"), but it is web-only and unstated in the block.
+- **Code**: On the web, Elevation additionally rewrites stacking: any Elevation > 0 sets z-index to the level and forces position:relative (WebLoweringVisitor.Containers.cs LowerBox). Photon does no such thing — its Box case only draws the analytic shadow (EmitVisitor.Chrome.cs:56-83), so paint order there stays tree order. The deviation is argued at length in the comment above it ("a raised surface that anything drawn after it covers is not raised"), but it is web-only and unstated in the block.
 - **Evidence**:
 
   ```
@@ -2762,7 +2771,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/FlexNode.cs`
 - **Handoff**: wrap — Row only: children flow to new lines (chip groups).
-- **Code**: Wrap lives on the shared FlexNode base (src/eQuantic.UI.Primitives/Nodes/FlexNode.cs) and the Column constructor takes it as a parameter (1456-1457), so a wrapping Column is authorable; the native engine routes it through the same MeasureFlexWrapped (MeasureVisitor.Flex.cs:13 MeasureFlex) and the web emits flex-wrap on a column container (WebLoweringVisitor.Containers.cs:1058 LowerFlex). The doc attributes wrap to spec S3 rather than A2.
+- **Code**: Wrap lives on the shared FlexNode base (src/eQuantic.UI.Primitives/Nodes/FlexNode.cs) and the Column constructor takes it as a parameter (1456-1457), so a wrapping Column is authorable; the native engine routes it through the same MeasureFlexWrapped (MeasureVisitor.Flex.cs MeasureFlex) and the web emits flex-wrap on a column container (WebLoweringVisitor.Containers.cs LowerFlex). The doc attributes wrap to spec S3 rather than A2.
 - **Evidence**:
 
   ```
@@ -2774,7 +2783,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/FlexNode.cs`
 - **Handoff**: wrap — … Line spacing = gap.
-- **Code**: RunGap lets line spacing differ from gap (src/eQuantic.UI.Primitives/Nodes/FlexNode.cs); the web emits the "run main" pair when they differ (WebLoweringVisitor.Containers.cs:1234-1244 GapValue) and native uses `flex.RunGap ?? flex.Gap` (MeasureVisitor.Flex.cs:547 MeasureFlexWrapped). The default matches the handoff, so this is an added override rather than a wrong default.
+- **Code**: RunGap lets line spacing differ from gap (src/eQuantic.UI.Primitives/Nodes/FlexNode.cs); the web emits the "run main" pair when they differ (WebLoweringVisitor.Containers.cs GapValue) and native uses `flex.RunGap ?? flex.Gap` (MeasureVisitor.Flex.cs MeasureFlexWrapped). The default matches the handoff, so this is an added override rather than a wrong default.
 - **Evidence**:
 
   ```
@@ -2786,7 +2795,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs`
 - **Handoff**: A11y: order = child order (base first, overlays after).
-- **Code**: When any Positioned child carries a non-zero ZIndex, native re-sorts the Stack's layout children by Z (MeasureVisitor.Containers.cs:151-164 MeasureStack), and both the semantics walk and the focus/hit walk read that list in order (SemanticsTree.Walk; PhotonHost.cs:393 "order, depth-first — hit regions register in exactly that order"). Reading order then follows z-order instead of child order. The web keeps DOM order and only writes z-index (WebLoweringVisitor.Containers.cs:134 LowerLayer), so the two targets announce a z-ordered Stack differently.
+- **Code**: When any Positioned child carries a non-zero ZIndex, native re-sorts the Stack's layout children by Z (MeasureVisitor.Containers.cs MeasureStack), and both the semantics walk and the focus/hit walk read that list in order (SemanticsTree.Walk; PhotonHost.cs:412 "order, depth-first — hit regions register in exactly that order"). Reading order then follows z-order instead of child order. The web keeps DOM order and only writes z-index (WebLoweringVisitor.Containers.cs LowerLayer), so the two targets announce a z-ordered Stack differently.
 - **Evidence**:
 
   ```
@@ -2798,7 +2807,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Web/WebRealizer.cs`
 - **Handoff**: Pointer — Never hit-testable — clicks pass through to whatever sits beneath.
-- **Code**: The web Spacer is a plain div with no pointer-events:none (WebLoweringVisitor.Containers.cs:1307-1325 LowerSpacer, and the TS twin lowerSpacer at src/eQuantic.UI.Runtime/src/shared/lowering.ts:3698-3725), so it is the hit target over its own area and a click on it never reaches a layer beneath it in a Stack. The realizer already uses PointerEvents = "none" elsewhere for exactly this (WebLoweringVisitor.Containers.cs:363 LowerAnchored, 387, 617). Native matches the handoff — a Spacer registers no region at all. "Announces nothing" is honoured on both (aria-hidden).
+- **Code**: The web Spacer is a plain div with no pointer-events:none (WebLoweringVisitor.Containers.cs LowerSpacer, and the TS twin lowerSpacer at src/eQuantic.UI.Runtime/src/shared/lowering/), so it is the hit target over its own area and a click on it never reaches a layer beneath it in a Stack. The realizer already uses PointerEvents = "none" elsewhere for exactly this (WebLoweringVisitor.Containers.cs LowerAnchored, 387, 617). Native matches the handoff — a Spacer registers no region at all. "Announces nothing" is honoured on both (aria-hidden).
 - **Evidence**:
 
   ```
@@ -2813,9 +2822,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs:9-10  /// title gets 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation
-  /// swap joins the scroll-linking system; safe-area top painting joins the host insets; titleAlign
-  BottomNavigation.cs:17-18  /// outline glyph. Badges anchor to the icon's top-end. v1 fences: the E2 top shadow joins the
+  AppBar.cs  /// 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation swap joins the
+  /// scroll-linking system; safe-area top painting joins the host insets; titleAlign Platform (iOS
+  BottomNavigation.cs  /// outline glyph. Badges anchor to the icon's top-end. v1 fences: the E2 top shadow joins the
   /// engine shadow primitive; the bottom safe-area inset joins the host insets.
   ```
 
@@ -2842,7 +2851,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  MeasureVisitor.Containers.cs:187-195  private LayoutNode MeasureScrollView(ScrollView scroll, LayoutConstraints constraints, LayoutContext ctx, Position at)
+  MeasureVisitor.Containers.cs  private LayoutNode MeasureScrollView(ScrollView scroll, LayoutConstraints constraints, LayoutContext ctx, Position at)
       {
           var result = ctx.Node(scroll);
           var horizontal = scroll.Axis == ScrollAxis.Horizontal;
@@ -2854,12 +2863,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/NodeState/ScrollClock.cs`
 - **Handoff**: Platform-native curves. iOS: exponential decay (normal rate 0.998) + rubber-band overscroll. Android: fling friction + stretch overscroll (scale transform — inside the fence; no glow arc).
-- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs:67 ScrollTo, ScrollClock.cs:82 Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
+- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs:82 Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
 - **Evidence**:
 
   ```
-  ScrollClock.cs:20  private const float SmoothingPerMs = 0.022f;
-  ScrollClock.cs:29  private const float FlingReach = 90;
+  ScrollClock.cs  private const float SmoothingPerMs = 0.022f;
+  ScrollClock.cs  private const float FlingReach = 90;
   src/eQuantic.UI.Primitives/Nodes/ScrollView.cs  /// The child lays out UNBOUNDED on the scroll axis and is clipped to the viewport. v1 fences: the
   /// platform physics (decay/fling/rubber-band), gesture capture and the fading scrollbar pill join
   /// with the native interaction system; today the scroll position is the programmatic
@@ -2870,7 +2879,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/ScrollView.cs`
 - **Handoff**: 3dp pill, Radius.Full, BorderStrong @ 60%, 2dp from edge. Appears on scroll, fades out 800ms after idle (Fast/Base motion). Non-interactive in v1.
-- **Code**: No scrollbar is drawn on Photon — "scrollbar" matches nothing in eQuantic.UI.Native.Components or the engine, so none of the five figures (3dp, Radius.Full, BorderStrong 60%, 2dp offset, 800ms fade) exists to check. The web realizer leaves the browser's own scrollbar in place by design (WebLoweringVisitor.Containers.cs:588 LowerScrollView comment: the browser owns physics, momentum and the scrollbar). The ScrollView fence names it: "the fading scrollbar pill join[s] with the native interaction system". Consequence: the desktop contract's overlay, hover-revealed, DRAGGABLE scrollbar is also absent on Photon.
+- **Code**: No scrollbar is drawn on Photon — "scrollbar" matches nothing in eQuantic.UI.Native.Components or the engine, so none of the five figures (3dp, Radius.Full, BorderStrong 60%, 2dp offset, 800ms fade) exists to check. The web realizer leaves the browser's own scrollbar in place by design (WebLoweringVisitor.Containers.cs LowerScrollView comment: the browser owns physics, momentum and the scrollbar). The ScrollView fence names it: "the fading scrollbar pill join[s] with the native interaction system". Consequence: the desktop contract's overlay, hover-revealed, DRAGGABLE scrollbar is also absent on Photon.
 - **Evidence**:
 
   ```
@@ -2882,12 +2891,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Components/PhotonHost.cs`
 - **Handoff**: Scroll = translated rrect clip. The compositor caches the content layer; a scroll frame re-encodes zero widgets — it updates one transform.
-- **Code**: A scroll frame re-encodes the WHOLE tree. ScrollTo/ScrollBy only set NeedsRender, and RenderFrame then re-runs PhotonRealizer.Realize over _root, which re-measures the ScrollView's child from scratch and moves it by writing child.Bounds (MeasureVisitor.Containers.cs:244-248 MeasureScrollView, 668-672) — the offset is a layout translate, not a retained transform on a cached layer. There is object recycling (nodePool) and raster caching (text/icon), but no content-layer cache and no transform-only path, so the 8.33ms 120Hz claim is not what the code buys.
+- **Code**: A scroll frame re-encodes the WHOLE tree. ScrollTo/ScrollBy only set NeedsRender, and RenderFrame then re-runs PhotonRealizer.Realize over _root, which re-measures the ScrollView's child from scratch and moves it by writing child.Bounds (MeasureVisitor.Containers.cs MeasureScrollView, 668-672) — the offset is a layout translate, not a retained transform on a cached layer. There is object recycling (nodePool) and raster caching (text/icon), but no content-layer cache and no transform-only path, so the 8.33ms 120Hz claim is not what the code buys.
 - **Evidence**:
 
   ```
-  PhotonHost.cs:365  _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, builder, _measurer, _typeScale, _pressed, …
-  PhotonHost.cs:2171  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - travelled, pan.MaxOffset))
+  PhotonHost.cs  _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, builder, _measurer, _typeScale, _pressed, …
+  PhotonHost.cs  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - travelled, pan.MaxOffset))
                       NeedsRender = true;
   ```
 
@@ -2895,7 +2904,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Text.cs`
 - **Handoff**: new Text("…", role: TypeRole.BodyL, color: theme.TextPrimary, maxLines: 2, overflow: Overflow.Ellipsis)
-- **Code**: The Text constructor has no `overflow` parameter and no `Overflow` enum exists anywhere in the repo (`git grep "enum Overflow"` finds nothing); the UI factory mirrors the same eight parameters (src/eQuantic.UI.Components/UI.cs:119-121 UI.Text). Ellipsis is hard-wired as the only truncation mode, so the handoff's example call does not compile and a caller cannot ask for clip-without-ellipsis.
+- **Code**: The Text constructor has no `overflow` parameter and no `Overflow` enum exists anywhere in the repo (`git grep "enum Overflow"` finds nothing); the UI factory mirrors the same eight parameters (src/eQuantic.UI.Components/UI.cs UI.Text). Ellipsis is hard-wired as the only truncation mode, so the handoff's example call does not compile and a caller cannot ask for clip-without-ellipsis.
 - **Evidence**:
 
   ```
@@ -2923,13 +2932,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "Layout: Needs bounded size from parent or explicit dims; intrinsic aspect ratio used when one axis is known." (the block's own signature omits dims: `new Image(source, fit: ImageFit.Cover, radius: Radius.Md, alt: "…")`)
-- **Code**: Width AND height are required positional parameters — a parent-bounded image, or one axis plus intrinsic aspect ratio, cannot be expressed. The layout engine hard-codes the slot from those two numbers. The class doc names and justifies the deviation: "an EXPLICITLY sized slot (layout can never infer extent from an undecoded source)" (Image.cs:15-16), echoed at LayoutEngine.cs:255.
+- **Code**: Width AND height are required positional parameters — a parent-bounded image, or one axis plus intrinsic aspect ratio, cannot be expressed. The layout engine hard-codes the slot from those two numbers. The class doc names and justifies the deviation: "an EXPLICITLY sized slot (layout can never infer extent from an undecoded source)" (Image.cs:15-16), echoed at LayoutEngine.cs:249.
 - **Evidence**:
 
   ```
   public Image(string source, float width, float height, ImageFit fit = ImageFit.Cover, string alt = "")   // Image.cs:25
   // Images are an explicitly sized slot - layout can't infer extent from undecoded sources (A11).
-  Image image => ctx.Node(image, new Rect(0, 0, image.Width, image.Height)),                                // LayoutEngine.cs:255-256
+  Image image => ctx.Node(image, new Rect(0, 0, image.Width, image.Height)),                                // LayoutEngine.cs:249-250
   ```
 
 ### A11 Image · documented-deviation · **CONFIRMED**
@@ -2949,7 +2958,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "Loading: SurfaceSubtle fill (or Skeleton shimmer when inside one). Error: SurfaceSubtle + Md broken-image glyph in TextMuted. Decoded image crossfades in, 200ms."
-- **Code**: Neither realizer has a loading or error state: the web lowering emits a bare <img> with src/alt and no placeholder, no error fallback and no crossfade (WebLoweringVisitor.Graphics.cs:461-507 LowerImage); the native path draws a plain SurfaceSubtle rrect on a null/failed decode, with no Md broken-image glyph in TextMuted and no 200ms fade (EmitVisitor.Media.cs:270-274). Stated reason: the class doc fences "the loading/error states and the decode crossfade" to the asset/animation systems.
+- **Code**: Neither realizer has a loading or error state: the web lowering emits a bare <img> with src/alt and no placeholder, no error fallback and no crossfade (WebLoweringVisitor.Graphics.cs LowerImage); the native path draws a plain SurfaceSubtle rrect on a null/failed decode, with no Md broken-image glyph in TextMuted and no 200ms fade (EmitVisitor.Media.cs:219-223). Stated reason: the class doc fences "the loading/error states and the decode crossfade" to the asset/animation systems.
 - **Evidence**:
 
   ```
@@ -2958,7 +2967,7 @@ the pill's 40 down.
       builder.FillRRect(new RRect(node.Bounds, image.CornerRadius),
           Paint.Solid(theme.SurfaceSubtle.Resolve(mode)));
       return;
-  }                                                     // EmitVisitor.Media.cs:270-274
+  }                                                     // EmitVisitor.Media.cs:219-223
   ```
 
 ### A11 Image · missing-feature · **CONFIRMED**
@@ -2970,19 +2979,19 @@ the pill's 40 down.
 
   ```
   var decoded = loader.Load(image.Source);
-  data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);   // EmitVisitor.Media.cs:265-266
+  data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);   // EmitVisitor.Media.cs:214-215
   ```
 
 ### A11 Image · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "atlas pages evict LRU under memory pressure (M4 lifecycle)"
-- **Code**: The native image cache is an unbounded Dictionary keyed by source string with no eviction policy, no LRU ordering, no size cap and no memory-pressure hook — entries are only ever added (MotionScope.cs:33 declares it, EmitVisitor.Media.cs:267 writes it). Not named as a fence in the Image or EmitImage doc comments.
+- **Code**: The native image cache is an unbounded Dictionary keyed by source string with no eviction policy, no LRU ordering, no size cap and no memory-pressure hook — entries are only ever added (MotionScope.cs:33 declares it, EmitVisitor.Media.cs:216 writes it). Not named as a fence in the Image or EmitImage doc comments.
 - **Evidence**:
 
   ```
   public Dictionary<string, TextureData?>? ImageCache { get; init; }   // MotionScope.cs:33
-  cache?[image.Source] = data;                                          // EmitVisitor.Media.cs:267
+  cache?[image.Source] = data;                                          // EmitVisitor.Media.cs:216
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
@@ -2993,7 +3002,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs:106-111  ColorToken? pressedFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:98 "(Link's pressed TEXT swap joins with rich text.)")
+  Button.cs  ColorToken? pressedFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:98 "(Link's pressed TEXT swap joins with rich text.)")
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
@@ -3004,29 +3013,29 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs:116-121  ColorToken? hoverFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:107-108 "Link's hover is an underline, which joins when the style diff grows a text channel.")
+  Button.cs  ColorToken? hoverFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:107-108 "Link's hover is an underline, which joins when the style diff grows a text channel.")
   ```
 
 ### A12 Button · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: "Min width 64dp · label scales with Dynamic Type, height grows with the line box, padding fixed."
-- **Code**: MinWidth 64 and the Dynamic-Type-scaling label are right (ButtonStyles.MinWidth = 64; TypeStyle.OfSize defaults MaxScale 1.3), but the container height is a FIXED dp, not a floor: BoxStyle.Height lowers to `height: 40px` on the web (WebLoweringVisitor.Containers.cs:770 LowerBox `Height = Size(style.Height)`, and MinHeight is only emitted from style.MinHeight, :1245). The box therefore does not grow with the line box under an OS text scale — inside the ×1.3 clamp the label still fits, so nothing clips today, but the stated rule is not what the code expresses.
+- **Code**: MinWidth 64 and the Dynamic-Type-scaling label are right (ButtonStyles.MinWidth = 64; TypeStyle.OfSize defaults MaxScale 1.3), but the container height is a FIXED dp, not a floor: BoxStyle.Height lowers to `height: 40px` on the web (WebLoweringVisitor.Containers.cs LowerBox `Height = Size(style.Height)`, and MinHeight is only emitted from style.MinHeight, :1245). The box therefore does not grow with the line box under an OS text scale — inside the ×1.3 clamp the label still fits, so nothing clips today, but the stated rule is not what the code expresses.
 - **Evidence**:
 
   ```
-  Button.cs:123-125  var container = new Box(new BoxStyle\n        {\n            Height = height,
+  Button.cs  var container = new Box(new BoxStyle\n        {\n            Height = height,
   ```
 
 ### A13 IconButton · documented-deviation · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/IconButton.cs`
 - **Handoff**: "Optional toggle semantics via selected (glyph swaps outline → filled)."
-- **Code**: The swap is not automatic from `selected`: it happens only when the caller also supplies SelectedGlyph, otherwise a selected IconButton keeps its outline glyph. The doc names the mechanism and its reason — "outline → filled pairs are DISTINCT glyphs, spec A10" — so the pairing cannot be derived from Icons alone today.
+- **Code**: The swap is not automatic from `selected`: it happens only when the caller also supplies SelectedIcon (SelectedGlyph until #2091), otherwise a selected IconButton keeps its outline glyph. The doc names the mechanism and its reason — "outline → filled pairs are DISTINCT glyphs, spec A10" — so the pairing cannot be derived from Icons alone today.
 - **Evidence**:
 
   ```
-  IconButton.cs:103  var glyph = (Selected && SelectedGlyph is { } filledGlyph ? filledGlyph : Glyph).Glyph;   (IconButton.cs:22-23 doc: "the glyph swaps to SelectedGlyph (outline → filled pairs are DISTINCT glyphs, spec A10)")
+  IconButton.cs  var shown = Selected && SelectedIcon is { } selectedIcon ? selectedIcon : Icon;   (IconButton.cs:22-23 doc: "the icon swaps to SelectedIcon (outline → filled pairs are DISTINCT glyphs, spec A10)")
   ```
 
 ### B1 Card · documented-deviation · **CONFIRMED**
@@ -3037,7 +3046,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Card.cs:17-18  /// The design system's Card (spec B1): Radius.Lg surface, S4 padding (S5 for hero cards),
+  Card.cs  /// The design system's Card (spec B1): Radius.Lg surface, S4 padding (S5 for hero cards),
   ///  header/body composition owned by the caller (compose a <see cref="Column"/> with gap S3).
   ```
 
@@ -3049,8 +3058,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonTheme.cs:126  TypeRole.Title => new TypeStyle(20, 26, FontWeight.SemiBold, -0.2f, 1.25f),
-  PhotonTheme.cs:131  TypeRole.TitleSmall => new TypeStyle(15, 20, FontWeight.Bold, -0.1f, 1.3f),
+  PhotonTheme.cs  TypeRole.Title => new TypeStyle(20, 26, FontWeight.SemiBold, -0.2f, 1.25f),
+  PhotonTheme.cs  TypeRole.TitleSmall => new TypeStyle(15, 20, FontWeight.Bold, -0.1f, 1.3f),
   ```
 
 ### B2 List · ListItem · documented-deviation · **CONFIRMED**
@@ -3061,65 +3070,65 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs:154  public List(IReadOnlyList<ListItem> items, bool dividers = true)
-  ListItem.cs:147-148  /// v1 fences: recycling/virtualization joins the List engine work (this renders bounded item sets),
+  ListItem.cs  public List(IReadOnlyList<ListItem> items, bool dividers = true)
+  ListItem.cs  /// v1 fences: recycling/virtualization joins the List engine work (this renders bounded item sets),
   ```
 
 ### B2 List · ListItem · documented-deviation · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "Selectable lists are ONE stop: ↑/↓ move, Space toggles, Home/End jump." · "selectable = listbox / option + aria-selected. Native Selected field: REQUEST (§10)."
-- **Code**: The requested Selected field now exists, but it implements the NAVIGATION contract instead of the selectable one: it lowers to PressableRole.Destination → aria-current="page" (WebLoweringVisitor.Interaction.cs:577-581 LowerPressable), each row keeps its own tab stop, and no roving ↑/↓/Space/Home/End exists. The doc comment names this fence and its reason: the roving stop belongs to the container, and an `option` row without it "would leave the tab order with nothing to put it back".
+- **Code**: The requested Selected field now exists, but it implements the NAVIGATION contract instead of the selectable one: it lowers to PressableRole.Destination → aria-current="page" (WebLoweringVisitor.Interaction.cs LowerPressable), each row keeps its own tab stop, and no roving ↑/↓/Space/Home/End exists. The doc comment names this fence and its reason: the roving stop belongs to the container, and an `option` row without it "would leave the tab order with nothing to put it back".
 - **Evidence**:
 
   ```
-  ListItem.cs:136  Role = Selected ? PressableRole.Destination : PressableRole.Button,
-  ListItem.cs:53-59  /// FENCE — the handoff's B2 draws a line this does not yet cross. … a SELECTABLE list is a listbox of option rows stating aria-selected, and one tab stop for the whole thing
+  ListItem.cs  Role = Selected ? PressableRole.Destination : PressableRole.Button,
+  ListItem.cs  /// FENCE — the handoff's B2 draws a line this does not yet cross. … a SELECTABLE list is a listbox of option rows stating aria-selected, and one tab stop for the whole thing
   ```
 
 ### B3 AppBar · metric · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Leading back button 48×48.
-- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — unlike Actions, whose max-3 limit IS enforced.
+- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — and the actions, which were capped at three until #1611, are not capped now.
 - **Evidence**:
 
   ```
-  AppBar.cs:57  if (Leading is { } leading) row.Add(leading);
+  NavigationToolbar.cs  if (_leading is { } leading) row.Add(leading);
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/BottomNavigation.cs`
 - **Handoff**: A11y: tab semantics — "Home, tab, 1 of 4, selected". [vs the same block's Semantics line: selected = aria-current="page" on web]
-- **Code**: The block contradicts itself and the code follows the Semantics line, with the choice reasoned in place (BottomNavigation.cs:87-89): Role = Destination → aria-current="page", no role="tab" and no set position ("1 of 4" is not emitted — no aria-setsize/aria-posinset exist in the lowering). Reported so the handoff line can be reconciled, not as a defect against the Semantics contract.
+- **Code**: The block contradicts itself and the code follows the Semantics line, with the choice reasoned in place (BottomNavigation.cs:91-93): Role = Destination → aria-current="page", no role="tab" and no set position ("1 of 4" is not emitted — no aria-setsize/aria-posinset exist in the lowering). Reported so the handoff line can be reconciled, not as a defect against the Semantics contract.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs:90  Role = PressableRole.Destination,
+  BottomNavigation.cs  Role = PressableRole.Destination,
   ```
 
 ### B5 Tabs · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: Fixed mode: 2–4 tabs, equal width. Scrollable: 5+.
-- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Both siblings in this family enforce their own limits (AppBar.cs:35 throws past 3 actions, BottomNavigation.cs:38 throws outside 3–5).
+- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Of its siblings in this family, BottomNavigation enforces its limit (it throws outside 3–5) and AppBar enforced one until #1611 removed it.
 - **Evidence**:
 
   ```
-  Tabs.cs:21  public IReadOnlyList<string> Labels { get; init; }
+  Tabs.cs  public IReadOnlyList<string> Labels { get; init; }
   ```
 
 ### B6 Avatar · documented-deviation · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: initials "tinted 2-stop gradient hashed from the name"
-- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs:95). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs:16-17). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
+- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
 - **Evidence**:
 
   ```
-  Avatar.cs:16  /// from the name (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
-  Avatar.cs:90  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
+  Avatar.cs  /// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
+  Avatar.cs  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
   src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public LinearGradient? Gradient { get; init; }
   ```
 
@@ -3131,7 +3140,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Badge.cs:77  return new Box(new BoxStyle
+  Badge.cs  return new Box(new BoxStyle\n{\nHeight = height,
   src/eQuantic.UI.Primitives/Nodes/PresenceMotion.cs      Fade = 0,
   src/eQuantic.UI.Primitives/Nodes/PresenceMotion.cs      SlideUp = 1,
   ```
@@ -3140,12 +3149,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "selection change animates check-in Fast 100ms"
-- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:66-69), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
+- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:69-72; in the avatar's place since #1607), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
 - **Evidence**:
 
   ```
-  Chip.cs:66  if (Kind == ChipKind.Filter && Selected)
-  Chip.cs:68      content.Add(new Icon(Icons.Check, IconSize.Sm, textColor));
+  Chip.cs  if (Kind == ChipKind.Filter && Selected)
+  Chip.cs      content.Add(new Icon(Icons.Check, iconSize, textColor));
   ```
 
 ### B8 Chip · missing-feature · **CONFIRMED**
@@ -3156,7 +3165,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs:73  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, textColor), OnRemove)
+  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
   ```
 
 ### B8 Chip · metric · **REFUTED**
@@ -3167,9 +3176,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs:14  /// The design system's Chip / Tag (spec B8): height 32, Radius.Full, 12dp X padding, 13/600 label —
-  Chip.cs:94  Height = Sizing.Height(SizeVariant.Small, context.Density),
-  Tokens.cs:83  SizeVariant.Small => density == Density.Compact ? 26 : 32,
+  Chip.cs  /// The design system's Chip / Tag (spec B8): height 32, Radius.Full, 12dp X padding, 13/600 label —
+  Chip.cs  Height = ControlMetrics.Height(context, SizeVariant.Small),
+  Tokens.cs  SizeVariant.Small => density == Density.Compact ? 26 : 32,
   ```
 
 ### B9 TextInput · documented-deviation · **CONFIRMED**
@@ -3209,7 +3218,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/SearchField.cs`
 - **Handoff**: new SearchField(query, onChanged, placeholder: "Search…", onSubmit: fn, debounce: 300) ... Live results: onChanged debounced 300ms
-- **Code**: The constructor has no debounce parameter and OnChanged fires on every keystroke straight through the TextEntry input handler (src/eQuantic.UI.Runtime/src/shared/lowering.ts:1165). Stated reason, class doc SearchField.cs:10-11: "the 300ms onChanged debounce is the app's until a shared timer primitive exists".
+- **Code**: The constructor has no debounce parameter and OnChanged fires on every keystroke straight through the TextEntry input handler (src/eQuantic.UI.Runtime/src/shared/lowering/). Stated reason, class doc SearchField.cs:10-11: "the 300ms onChanged debounce is the app's until a shared timer primitive exists".
 - **Evidence**:
 
   ```
@@ -3253,11 +3262,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: `new Checkbox(checked, onChanged, label: "…", tristate: false)`
-- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate` init property that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call"). Checkbox.cs:15, :36.
+- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate` init property that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call") (Checkbox.cs Checkbox.Checkbox, Checkbox.Indeterminate).
 - **Evidence**:
 
   ```
-  Checkbox.cs:15 — `public Checkbox(bool @checked, Action? onChanged = null, string? label = null)`; Checkbox.cs:36 — `public bool Indeterminate { get; init; }`
+  Checkbox.cs  public Checkbox(bool @checked, Action? onChanged = null, string? label = null,
+  Checkbox.cs      SelectionControlsTheme? style = null)
+  Checkbox.cs  public bool Indeterminate { get; init; }
   ```
 
 ### B12 Switch · documented-deviation · **unverified**
@@ -3269,31 +3280,31 @@ the pill's 40 down.
 
   ```
   Switch.cs:12 — `/// Fence: the slide/crossfade motion between the two ends joins the animation system.`
-  WebLoweringVisitor.Interaction.cs:829  var glide = $"translate {Motion.BaseMs}ms";
-  lowering.ts:1336  const glide = `translate ${Motion.baseMs}ms`;
-  draggable.ts:156  function handBack(surface: HTMLElement): void {
+  WebLoweringVisitor.Interaction.cs  var glide = $"translate {Motion.BaseMs}ms";
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${Motion.baseMs}ms`;
+  draggable.ts  function handBack(surface: HTMLElement): void {
   ```
 
 ### B13 RadioGroup · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/RadioGroup.cs`
 - **Handoff**: "The group is ONE tab stop with roving focus"
-- **Code**: It is one tab stop, but the focus does not rove: the Adjustable host is the only focusable element (`tabindex="0"`, WebLoweringVisitor.Interaction.cs:143 LowerAdjustable / lowering.ts:3305) and every row is pinned at `tabindex="-1"`, so no individual radio ever holds focus and nothing tells assistive tech which one is current. The component names the gap — `aria-activedescendant` is an explicit v1 fence awaiting the shared id machinery. RadioGroup.cs:12-13.
+- **Code**: It is one tab stop, but the focus does not rove: the Adjustable host is the only focusable element (`tabindex="0"`, WebLoweringVisitor.Interaction.cs LowerAdjustable / src/eQuantic.UI.Runtime/src/shared/lowering/) and every row is pinned at `tabindex="-1"`, so no individual radio ever holds focus and nothing tells assistive tech which one is current. The component names the gap — `aria-activedescendant` is an explicit v1 fence awaiting the shared id machinery. RadioGroup.cs:12-13.
 - **Evidence**:
 
   ```
-  RadioGroup.cs:12-13 — `/// system; <c>aria-activedescendant</c> joins the shared id machinery.`; lowering.ts:3305 — `host.attributes['tabindex'] = '0';`
+  RadioGroup.cs:12-13 — `/// system; <c>aria-activedescendant</c> joins the shared id machinery.`; src/eQuantic.UI.Runtime/src/shared/lowering/ — `host.attributes['tabindex'] = '0';`
   ```
 
 ### B13 RadioGroup · missing-feature · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/RadioGroup.cs`
 - **Handoff**: "Space selects when landing unselected"
-- **Code**: The Adjustable's keydown maps the four arrows and returns on anything else, and the host is a `<div role="radiogroup">` (not a button), so Space does nothing at all on the group. In practice the state is hard to reach because the arrows both move and select, but the key is genuinely unhandled. lowering.ts:3312-3320 (C# SSR twin WebLoweringVisitor.Interaction.cs:121-166 LowerAdjustable emits the same markup with no handler).
+- **Code**: The Adjustable's keydown maps the four arrows and returns on anything else, and the host is a `<div role="radiogroup">` (not a button), so Space does nothing at all on the group. In practice the state is hard to reach because the arrows both move and select, but the key is genuinely unhandled. src/eQuantic.UI.Runtime/src/shared/lowering/ (C# SSR twin WebLoweringVisitor.Interaction.cs LowerAdjustable emits the same markup with no handler).
 - **Evidence**:
 
   ```
-  lowering.ts:3317-3319 — `: event.key === 'ArrowDown' ? (downIsNext ? 1 : -1)` / `: 0;` / `if (direction === 0) return;`
+  src/eQuantic.UI.Runtime/src/shared/lowering/ — `: event.key === 'ArrowDown' ? (downIsNext ? 1 : -1)` / `: 0;` / `if (direction === 0) return;`
   ```
 
 ### B13 RadioGroup · documented-deviation · **unverified**
@@ -3311,19 +3322,19 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/RadioGroup.cs`
 - **Handoff**: "A11y: … 'Monthly, radio button, 2 of 3, selected'" (with "Native Checked field: REQUEST")
-- **Code**: On the web target the rows announce correctly (role=radio + aria-checked, WebLoweringVisitor.Interaction.cs:528-535 LowerPressable). On Photon they do not. When this was audited, the semantics builder mapped only Checkbox and Switch to a checked role and sent every other PressableRole to a plain Button with no checked bit, so a native radio row read as "Monthly, button", and the role's own doc stated that fence. #338 removed the fallback: a radio now reaches the tree as its own role and carries its check, so a radio standing alone reads as one. #500 made the group a container: the RadioGroup's Adjustable announces a radio group under the group's label and is walked into, so each row reaches every bridge as a radio with its check, where the group used to be one unnamed slider that consumed them. What the handoff's line still asks for and no bridge says is the position, "2 of 3" (#502).
+- **Code**: On the web target the rows announce correctly (role=radio + aria-checked, WebLoweringVisitor.Interaction.cs LowerPressable). On Photon they do not. When this was audited, the semantics builder mapped only Checkbox and Switch to a checked role and sent every other PressableRole to a plain Button with no checked bit, so a native radio row read as "Monthly, button", and the role's own doc stated that fence. #338 removed the fallback: a radio now reaches the tree as its own role and carries its check, so a radio standing alone reads as one. #500 made the group a container: the RadioGroup's Adjustable announces a radio group under the group's label and is walked into, so each row reaches every bridge as a radio with its check, where the group used to be one unnamed slider that consumed them. What the handoff's line still asks for and no bridge says is the position, "2 of 3" (#502).
 - **Evidence**:
 
   ```
   SemanticsVisitor.Interaction.cs:60 — `PressableRole.Radio => (SemanticRole.Radio,` (the arm #338 added)
-  SemanticsVisitor.Interaction.cs:159 — `AdjustableRole.Radiogroup => AnnounceGroup(new(SemanticRole.RadioGroup, laidOut.Path ?? "",` (the group a reader walks into, #500)
+  SemanticsVisitor.Interaction.cs:165 — `AdjustableRole.Radiogroup => AnnounceGroup(new(SemanticRole.RadioGroup, laidOut.Path ?? "",` (the group a reader walks into, #500)
   ```
 
 ### B14 ProgressBar · documented-deviation · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/ProgressBar.cs`
 - **Handoff**: Value changes animate Base 200ms standard, forward only — regressions snap (honesty over smoothness).
-- **Code**: Web honours it (WebLoweringVisitor.Containers.cs:1274-1278 LowerFlexible emits "flex-grow var(--eq-motion-base) var(--eq-curve-standard)", i.e. Motion.BaseMs=200 + Curve.Standard). On Photon the value change SNAPS — Flexible.AnimateChanges names the fence: "native joins with the transition animator (until then weights snap, the documented fence)". Stated reason: the native transition animator has not landed.
+- **Code**: Web honours it (WebLoweringVisitor.Containers.cs LowerFlexible emits "flex-grow var(--eq-motion-base) var(--eq-curve-standard)", i.e. Motion.BaseMs=200 + Curve.Standard). On Photon the value change SNAPS — Flexible.AnimateChanges names the fence: "native joins with the transition animator (until then weights snap, the documented fence)". Stated reason: the native transition animator has not landed.
 - **Evidence**:
 
   ```
@@ -3334,23 +3345,23 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Spinner.cs`
 - **Handoff**: Appears only after a 400ms delay (skip flash for fast ops).
-- **Code**: Spinner.AppearDelayMs has exactly one consumer, the generated web stylesheet (ThemeStylesheet.cs:202). EmitVisitor.EmitSpinner (EmitVisitor.Media.cs:360-388) paints the bars from frame 0 with no appear gate, so the native spinner flashes on fast operations. The Spinner doc names the fence: the delay "is generated CSS on web and joins the native transition animator".
+- **Code**: Spinner.AppearDelayMs has exactly one consumer, the generated web stylesheet (ThemeStylesheet.cs:203). EmitVisitor.EmitSpinner (EmitVisitor.Media.cs:309-337) paints the bars from frame 0 with no appear gate, so the native spinner flashes on fast operations. The Spinner doc names the fence: the delay "is generated CSS on web and joins the native transition animator".
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:374  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
-  EmitVisitor.Media.cs:363  motion.Active = true;   // EmitSpinner — no AppearDelayMs anywhere
+  ThemeStylesheet.cs  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
+  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
   ```
 
 ### B16 Skeleton · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: A11y: shapes hidden; the region announces "loading content" once, then "loaded".
-- **Code**: The returned Box carries no hidden marker — the only place the web realizer emits aria-hidden is the Spacer (WebLoweringVisitor.Containers.cs:1313 LowerSpacer), the icon/vector SVGs (745, 920) and the spinner (677). Boxes and flex containers never get it, so the shapes are present in the a11y tree (empty, but present), and no region announcement mechanism exists at all.
+- **Code**: The returned Box carries no hidden marker — the only place the web realizer emits aria-hidden is the Spacer (WebLoweringVisitor.Containers.cs LowerSpacer), the icon/vector SVGs (745, 920) and the spinner (677). Boxes and flex containers never get it, so the shapes are present in the a11y tree (empty, but present), and no region announcement mechanism exists at all.
 - **Evidence**:
 
   ```
-  EmptyState.cs:137-144  return new Box(new BoxStyle { Width = Width, Height = height, Background = theme.SurfaceSubtle, CornerRadius = new CornerRadii(radius), Clip = true, }, new LoopMotion(...));
+  EmptyState.cs  return new Box(new BoxStyle { Width = Width, Height = height, Background = theme.SurfaceSubtle, CornerRadius = new CornerRadii(radius), Clip = true, }, new LoopMotion(...));
   ```
 
 ### C1 BottomSheet · missing-feature · **unverified**
@@ -3361,7 +3372,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:28    public override VisualNode Build(ComponentContext context)
+  BottomSheet.cs    public override VisualNode Build(ComponentContext context)
   ```
 
 ### C1 BottomSheet · semantics · **unverified**
@@ -3372,19 +3383,19 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs:6  /// The design system's BottomSheet (spec C4): a MODAL surface anchored to the bottom edge — top
-  Toast.cs:6  /// The design system's Toast/Snackbar (spec C3): a TRANSIENT, NON-MODAL notice anchored to the
+  BottomSheet.cs  /// The design system's BottomSheet (spec C4): a MODAL surface anchored to the bottom edge — top
+  Toast.cs  /// The design system's Toast/Snackbar (spec C3): a TRANSIENT, NON-MODAL notice anchored to the
   ```
 
 ### C2 Modal · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: A11y: alertdialog role — name = title, description = body  (the block's own Semantics line instead says: role=dialog + aria-modal=true, named by the title)
-- **Code**: The role is CONDITIONAL: alertdialog only when some action is Variant.Destructive, otherwise dialog (Dialog.cs:123 → WebLoweringVisitor.Containers.cs:705 LowerOverlay). The doc comment names and justifies the split — "role (alertdialog when an action is destructive)" (Dialog.cs:15) and "the assertive announcement a destructive confirm deserves" (Dialog.cs:118-119). Flagging it because the block's two sections disagree with each other, so somebody should say which one is normative.
+- **Code**: The role is CONDITIONAL: alertdialog only when some action is Variant.Destructive, otherwise dialog (Dialog.cs:123 → WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies the split — "role (alertdialog when an action is destructive)" (Dialog.cs:15) and "the assertive announcement a destructive confirm deserves" (Dialog.cs:118-119). Flagging it because the block's two sections disagree with each other, so somebody should say which one is normative.
 - **Evidence**:
 
   ```
-  Dialog.cs:123            Alert = Actions.Any(action => action.Variant == Variant.Destructive),
+  Dialog.cs            alert: Actions.Any(action => action.Variant == Variant.Destructive));
   ```
 
 ### C2 Modal · metric · **unverified**
@@ -3395,18 +3406,18 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:360        css.AppendLine(".eq-presence-exit-fade { animation: eq-presence-exit-fade var(--eq-motion-fast) ease-in forwards; }");
+  ThemeStylesheet.cs        css.AppendLine(".eq-presence-exit-fade { animation: eq-presence-exit-fade var(--eq-motion-fast) ease-in forwards; }");
   ```
 
 ### C2 Modal · metric · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: body 15 TextSecondary, gap 8  (no line limit stated)
-- **Code**: The body is clamped to 6 lines (maxLines: 6, Dialog.cs:52) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
+- **Code**: The content is clamped to 6 lines (the content box's `MaxLines = 6` in Dialog.cs) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
 - **Evidence**:
 
   ```
-  Dialog.cs:52        content.Add(new Text(Body, TypeRole.BodyM, theme.TextSecondary, maxLines: 6));
+  Dialog.cs            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 6 },
   ```
 
 ### C4 Toast · documented-deviation · **unverified**
@@ -3417,7 +3428,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:12  /// v1 fences: enter/exit motion (state-transition system) and toast queueing (one at a time).
+  Toast.cs  /// v1 fences: enter/exit motion (state-transition system) and toast queueing (one at a time).
   ```
 
 ### C4 Toast · semantics · **unverified**
@@ -3428,12 +3439,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs:36-41        row.Add(new Box(new BoxStyle
-          {
-              Width = 8, Height = 8,
-              Background = theme.Colors(Status).Base,
-              CornerRadius = new CornerRadii(Radius.Full),
-          }));
+  Toast.cs  row.Add(new Box(new BoxStyle\n{\nWidth = slot?.ToastDot ?? 8, Height = slot?.ToastDot ?? 8,
+  Toast.cs  Background = theme.Colors(Status).Base,
   ```
 
 ### C5 Drawer · documented-deviation · **unverified**
@@ -3444,8 +3451,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs:19  /// v1 fences: lateral slide motion (PresenceMotion gains SlideStart with the motion pack),
-  Drawer.cs:69  ? new Positioned(new Presence(panel), top: 0, bottom: 0, start: 0)
+  Drawer.cs  /// v1 fences: lateral slide motion (PresenceMotion gains SlideStart with the motion pack),
+  Drawer.cs  ? new Positioned(new Presence(panel), top: 0, bottom: 0, start: 0)
   ```
 
 ### C6 SegmentedControl · documented-deviation · **unverified**
@@ -3456,43 +3463,43 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs:6-9  /// A single choice out of two to five, all of them VISIBLE (spec B9) ... past five segments the labels stop fitting and the control becomes a Select.
-  SegmentedControl.cs:65  label.Add(new Text(Segments[index], TypeRole.Label, selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
+  SegmentedControl.cs  /// A single choice out of two to five, all of them VISIBLE (spec B9) ... past five segments the labels stop fitting and the control becomes a Select.
+  SegmentedControl.cs  label.Add(new Text(Segments[index], TypeRole.Label, selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
   ```
 
 ### C7 Slider · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: track-tap jumps with Base animation
-- **Code**: a track press moves ONE step toward the press instead of jumping to the pressed position (Slider.cs:125-131 Slider.Build). The class doc names and justifies it: "Pressing the track moves ONE step toward the press — the scrollbar's page-click, which is what a track press means everywhere else" (lines 12-14).
+- **Code**: a track press moves ONE step toward the press instead of jumping to the pressed position (Slider.cs Slider.Build). The class doc names and justifies it: "Pressing the track moves ONE step toward the press — the scrollbar's page-click, which is what a track press means everywhere else" (lines 12-14).
 - **Evidence**:
 
   ```
-  Slider.cs:123-124  row.Add(new Flexible(TrackHalf(fill, filled: true, enabled: !Disabled, onPressed: () => OnChanged?.Invoke(Math.Max(Min, Value - step))), Weight(fraction)));
+  Slider.cs  row.Add(new Flexible(TrackHalf(fill, trackHeight, filled: true, enabled: !Disabled,
   ```
 
 ### C7 Slider · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: snaps on release (Release glide — 200ms smoothstep (§06); velocity spring still REQUEST)
-- **Code**: quantization happens on EVERY move rather than on release — Slider.cs:145 Slider.Build quantizes each frame and Draggable.OnReleased is never wired, so there is no release glide at all. The Quantize doc names the choice: "A scrub lands on the same values a press does — a stepped slider has no in-between positions, however finely the finger moves" (lines 113-114).
+- **Code**: quantization happens on EVERY move rather than on release — Slider.cs Slider.Build quantizes each frame and Draggable.OnReleased is never wired, so there is no release glide at all. The Quantize doc names the choice: "A scrub lands on the same values a press does — a stepped slider has no in-between positions, however finely the finger moves" (lines 113-114).
 - **Evidence**:
 
   ```
-  Slider.cs:145  OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
+  Slider.cs  OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
   ```
 
 ### C8 Stepper · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Stepper.cs`
 - **Handoff**: Hit: 48dp per half, split at cell boundary.
-- **Code**: the 48dp hit expansion the Pressable contract promises (src/eQuantic.UI.Primitives/Nodes/Pressable.cs) is implemented only in the native realizer, EmitVisitor.ExpandHitRect (EmitVisitor.Interaction.cs:171-179). The web realizer emits the visual box as the button's box with no min-width/min-height (WebLoweringVisitor.Interaction.cs:465-479 LowerPressable), the TS twin does the same (lowering.ts:2840-2850), and the generated .eq-pressable rules add none (ThemeStylesheet.cs:91-106) — so on the web an arm's hit rect is its visual 40×40. The same gap defeats C6's "Whole control = one hit strip (≥ 48 with slop)".
+- **Code**: the 48dp hit expansion the Pressable contract promises (src/eQuantic.UI.Primitives/Nodes/Pressable.cs) is implemented only in the native realizer, EmitVisitor.ExpandHitRect (EmitVisitor.Interaction.cs:199-208). The web realizer emits the visual box as the button's box with no min-width/min-height (WebLoweringVisitor.Interaction.cs LowerPressable), the TS twin does the same (src/eQuantic.UI.Runtime/src/shared/lowering/), and the generated .eq-pressable rules add none (ThemeStylesheet.cs:91-106) — so on the web an arm's hit rect is its visual 40×40. The same gap defeats C6's "Whole control = one hit strip (≥ 48 with slop)".
 - **Evidence**:
 
   ```
-  EmitVisitor.Interaction.cs:173  private static Rect ExpandHitRect(Rect bounds, Density density = Density.Comfortable)   // native only
-  WebLoweringVisitor.Interaction.cs:494-502  Padding = "0", Border = "none", Background = "none", ... Width = fills.Width ? "100%" : null, Height = fills.Height ? "100%" : null,
-  ThemeStylesheet.cs:199  css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
+  EmitVisitor.Interaction.cs  private static Rect ExpandHitRect(Rect bounds, Density density = Density.Comfortable)   // native only
+  WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
+  ThemeStylesheet.cs  css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
   ```
 
 ### C9 PullToRefresh · missing-feature · **unverified**
@@ -3537,7 +3544,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/SwipeableRow.cs`
 - **Handoff**: Release snaps to n×72 or closed (… by position + velocity).
-- **Code**: The snap decision is position-only — Draggable.OnReleased hands over a single offset float (src/eQuantic.UI.Primitives/Nodes/Draggable.cs) and the web controller reports only `travelOf(ev)` with no velocity (src/eQuantic.UI.Runtime/src/dom/draggable.ts:131). A slow drag to 40% and a fast flick to 40% behave identically. (The handoff brackets the velocity SPRING as REQUEST; the velocity term of the snap decision is separate.)
+- **Code**: The snap decision is position-only — Draggable.OnReleased hands over a single offset float (src/eQuantic.UI.Primitives/Nodes/Draggable.cs) and the web controller reports only `travelOf(ev)` with no velocity (src/eQuantic.UI.Runtime/src/dom/draggable.ts:101). A slow drag to 40% and a fast flick to 40% behave identically. (The handoff brackets the velocity SPRING as REQUEST; the velocity term of the snap decision is separate.)
 - **Evidence**:
 
   ```
@@ -3590,8 +3597,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs:309  css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }");
-  Tokens.cs:276  public const int FastMs = 100;
+  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+  Tokens.cs  public const int FastMs = 100;
   ```
 
 ### C13 Tooltip · documented-deviation · **unverified**
@@ -3602,8 +3609,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:16  /// v1 fences: show/hide delay, arrow caret.
-  ThemeStylesheet.cs:310  css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; }");
+  Tooltip.cs  /// v1 fences: show/hide delay, arrow caret.
+  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
   ```
 
 ### C13 Tooltip · documented-deviation · **unverified**
@@ -3614,7 +3621,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs:28  public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
+  Tooltip.cs  public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
   src/eQuantic.UI.Primitives/Nodes/AnchorPlacement.cs  /// <summary>Where an <see cref="Anchored"/> panel attaches relative to its anchor (wave 3 v1: the
   /// four corner placements; centered variants and viewport flip/clamp are the positioning fence).</summary>
   ```
@@ -3627,23 +3634,23 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs:67-70  Height = Sizing.Height(SizeVariant.Medium, context.Density),
+  Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs:22  Icons? leading = null, SizeVariant size = SizeVariant.Large)
-  TextInput.cs:113  var paddingX = _focused ? 13f : 14f;
+  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+  TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 
 ### C14 Select · documented-deviation · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Select.cs`
 - **Handoff**: "Multi-select: Checkbox rows + full-width "Apply" XLarge footer." · "type-ahead jumps"
-- **Code**: Neither exists — SelectedIndex is a single int and there is no Apply footer or checkbox row. The class doc names both as deliberate v1 fences: "v1 fences: typeahead, option groups, multi-select, disabled options."
+- **Code**: Neither exists — SelectedIndex is a single int and there is no Apply footer or checkbox row. The class doc names both as deliberate v1 fences: "v1 fences: typeahead, multi-select, disabled options."
 - **Evidence**:
 
   ```
-  Select.cs:17  /// v1 fences: typeahead, option groups, multi-select, disabled options.
-  Select.cs:37  public int SelectedIndex { get; private set; }
+  Select.cs  /// v1 fences: typeahead, multi-select, disabled options.
+  Select.cs  public int SelectedIndex { get; private set; }
   ```
 
 ### C15 DatePicker · missing-component · **unverified**

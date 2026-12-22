@@ -16,9 +16,9 @@ internal sealed partial class WebLoweringVisitor
     /// Spec B9/B10 primitive: a REAL chrome-less &lt;input&gt; — the browser owns caret/selection/
     /// IME. The type role rides the generated .eq-type-* class; color/reset styles are inline;
     /// outline and ::placeholder mechanics live in the generated stylesheet (.eq-entry). The
-    /// composing component owns the container chrome. Handlers attach on the client (lowering.ts —
+    /// composing component owns the container chrome. Handlers attach on the client (lowering/text.ts —
     /// SSR emits no events; hydration wires them). The entry lowers inside a STABLE
-    /// .eq-field shell that always carries the sr-only description twin (.eq-desc) — presence
+    /// .eq-field shell that always carries the hidden description twin (.eq-desc) — presence
     /// flipping with the description would REPLACE the input and drop focus mid-edit.
     /// </summary>
     private HtmlElement LowerTextEntry(TextEntry entry)
@@ -45,35 +45,37 @@ internal sealed partial class WebLoweringVisitor
                 ? new Dictionary<string, string> { ["rows"] = entry.Lines.ToString(System.Globalization.CultureInfo.InvariantCulture) }
                 : new Dictionary<string, string>
                 {
-                    ["type"] = entry.Obscure ? "password" : "text",
+                    ["type"] = entry.Obscure ? "password" : entry.Kind == TextEntryKind.Phone ? "tel" : "text",
                     ["value"] = entry.Value,
                 },
         };
         if (multiline) element.InnerHtml = entry.Value;
+        else WriteKind(element.RawAttributes, entry);
         if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
         if (entry.Disabled) element.RawAttributes["disabled"] = "";
-        // NOT DECLARED HERE, and it is a gap rather than a decision: the client twin installs an
-        // `input` handler and this side installs nothing, so the parity fixture — which is
-        // generated from THIS tree — cannot notice the client losing one. Exactly the hole the
-        // grid's keydown had before #12, except that one could be closed in an afternoon because
-        // `OnKeyDown` already existed on HtmlElement. `OnInput` is in the event-name map with no
-        // property behind it, so closing this means a Core API addition and a hydration story for
-        // the value it carries. Filed, not smuggled into a component change.
+        // Typing is the browser's to dispatch: the client twin binds `input` to the change callback of an
+        // entry that takes text. Declared here with nothing to run, as every event only the browser
+        // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
+        // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
+        if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
         // The attribute alone only acts on the initial parse; the client lowering also focuses on
         // mount, which is what a dialog opened later needs.
         if (entry.Autofocus) element.RawAttributes["autofocus"] = "";
         if (entry.Invalid) element.RawAttributes["aria-invalid"] = "true";
 
-        // The description twin: sr-only, and a polite live region — present (empty) from the first
-        // paint so a later error swap ANNOUNCES instead of merely recoloring. The id is the
-        // content's FNV hash, the atomizer's identity rule — deterministic across SSR and client,
-        // no per-render counter (identical captions share one id; the referenced text is the same).
+        // The description twin: HIDDEN, and the field's description through aria-describedby, which
+        // reads an element it names however hidden. It is no live region and no line of the page:
+        // the component that draws the message draws it in a LiveRegion of its own, so the message
+        // is announced once and read once (#1332). Present (empty) from the first paint all the
+        // same, so the shape never flips and a description that appears changes attributes rather
+        // than replacing the input. The id is the content's FNV hash, the atomizer's identity rule —
+        // deterministic across SSR and client, no per-render counter.
         var description = new RealizedElement("span")
         {
             ClassName = "eq-desc",
-            RawAttributes = new Dictionary<string, string> { ["aria-live"] = "polite" },
+            RawAttributes = new Dictionary<string, string> { ["hidden"] = "" },
         };
         if (entry.Description is { Length: > 0 } caption)
         {
@@ -87,6 +89,40 @@ internal sealed partial class WebLoweringVisitor
         host.Children.Add(element);
         host.Children.Add(description);
         return host;
+    }
+
+    /// <summary>
+    /// What a single-line entry's <see cref="TextEntry.Kind"/> says to the browser: the keyboard a phone
+    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose: no
+    /// spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
+    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
+    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
+    /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
+    /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
+    /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
+    /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
+    /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
+    /// autofill of the kind. Written in the order the client twin writes it (lowering/text.ts).
+    /// </summary>
+    private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
+    {
+        (string? mode, string? autofill) = entry.Kind switch
+        {
+            TextEntryKind.Email => ("email", "email"),
+            TextEntryKind.Phone => ("tel", "tel"),
+            TextEntryKind.Url => ("url", "url"),
+            TextEntryKind.Number => ("numeric", null),
+            TextEntryKind.Decimal => ("decimal", null),
+            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
+            _ => (null, null),
+        };
+        if (mode is null) return;
+        attributes["inputmode"] = mode;
+        if (autofill is not null && !entry.Obscure) attributes["autocomplete"] = autofill;
+        attributes["spellcheck"] = "false";
+        attributes["autocapitalize"] = "none";
+        attributes["autocorrect"] = "off";
     }
     /// <summary>
     /// The sheet's SKELETON, server-side. It rendered as an empty span to anything that does not run
@@ -103,6 +139,8 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerSheetSurface(
         SheetSurface sheet, bool? horizontalAxis)
     {
+        // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
+        using var reading = ReadAs(TextDirection.LeftToRight);
         // No role of its own (#1081): the table it holds is the grid a reader walks, and the door is the
         // field that takes the sheet's keys, named as the sheet is.
         var sheetFills = Fills(sheet.Child);
@@ -128,6 +166,8 @@ internal sealed partial class WebLoweringVisitor
                 Outline = "none",
                 UserSelect = "none",
             },
+            // The door and the carets stand at the model's physical x: left to right in every language (#1568).
+            Dir = "ltr",
         };
         // The pointer, DECLARED here as well as installed by the client twin, as the Navigable's
         // keyboard is. The server dispatches none of them, so these delegates never run, but the lowered
@@ -140,7 +180,7 @@ internal sealed partial class WebLoweringVisitor
         // The inherited axis travels THROUGH, as it does in the client twin: a Spacer inside a
         // sheet inside a Row needs to know which way the row runs, and `null` makes it lower to
         // nothing on the server while the browser renders it. Found in review.
-        if (Lower(sheet.Child, horizontalAxis) is { } child) element.Children.Add(child);
+        if (Lower(sheet.Child, horizontalAxis, LoweringPath.Child) is { } child) element.Children.Add(child);
 
         // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
         // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
@@ -162,10 +202,12 @@ internal sealed partial class WebLoweringVisitor
             ["aria-multiline"] = "true",
         };
         if (sheet.Label is { Length: > 0 } named) door["aria-label"] = named;
+        // Its value is what the grid says now (#1333, TS twin: lowerSheetSurface), as Photon gives the field.
         var input = new RealizedElement("textarea")
         {
             ClassName = "eq-code-input",
             RawAttributes = door,
+            InnerHtml = sheet.Announcement,
         };
         // The door's text and composition, declared as the pointer is. Its keydown, its clipboard trio and
         // its focus are the client-only handlers of every entry the parity net leaves to the browser.
@@ -186,6 +228,9 @@ internal sealed partial class WebLoweringVisitor
             },
             InnerHtml = sheet.Announcement.Length > 0 ? sheet.Announcement : null,
         });
+        // What the surface OFFERS and EXPLAINS while a formula is typed (TS twin: lowerSheetSurface, #989), lowered as
+        // the code surface lowers its own; a server never draws a cell being edited, so there are none in practice.
+        LowerOffers(element, door, sheet.Options, sheet.OptionsOrigin, sheet.HighlightedOption, sheet.Notes);
         return element;
     }
 
@@ -204,7 +249,7 @@ internal sealed partial class WebLoweringVisitor
         };
 
     /// <summary>
-    /// An editable code surface, as the client builds it (lowering.ts, <c>lowerCodeSurface</c>):
+    /// An editable code surface, as the client builds it (lowering/code-surface.ts, <c>lowerCodeSurface</c>):
     /// the surface, its child in a stacking context of its own, the carets the MODEL answers, and
     /// the input the keyboard types through, at the primary caret. A caret written here is never
     /// seen early: the generated sheet hides it until the surface holds the keyboard
@@ -225,6 +270,8 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerCodeSurface(CodeSurface surface)
     {
+        // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
+        using var reading = ReadAs(TextDirection.LeftToRight);
         var element = new RealizedElement("div")
         {
             ClassName = "eq-code-surface",
@@ -240,6 +287,8 @@ internal sealed partial class WebLoweringVisitor
                 UserSelect = "none",
                 Cursor = "text",
             },
+            // Code reads left to right in every language, and its carets and its door stand at physical x (#1568).
+            Dir = "ltr",
         };
 
         element.OnMouseDown = static _ => { };
@@ -249,12 +298,19 @@ internal sealed partial class WebLoweringVisitor
         // The child lowers with no inherited axis, as the client lowers it, and keeps its layers
         // (the code's mark layer among them) in a stacking context of its own, so a layer it raised
         // stays under the caret written after it.
-        if (Lower(surface.Child, null) is { } child)
+        // Its text is the door's value (#1333, TS twin: lowerCodeSurface), so what it draws is out of the
+        // reading order: a reader heard an empty field and then the code as lines of their own.
+        if (Lower(surface.Child, null, LoweringPath.Child) is { } child)
         {
             if (child is RealizedElement realized)
             {
                 realized.Style ??= new HtmlStyle();
                 realized.Style.Isolation = "isolate";
+                realized.AriaHidden = true;
+                // What a reader is told is not there takes no Tab stop either (#2434): a fold's placeholder or a line's
+                // number drawn in the code stays a target for a pointer, and the keyboard reaches what they reveal
+                // through the door, as the caret opens a fold it moves into. TS twin: untabbable.
+                Focusables.Untabbable(realized);
             }
             element.Children.Add(child);
         }
@@ -279,51 +335,61 @@ internal sealed partial class WebLoweringVisitor
         if (surface.Label is { Length: > 0 } label) input["aria-label"] = label;
         if (surface.Autofocus) input["autofocus"] = "";
 
-        // What the surface OFFERS at its caret (TS twin: lowerCodeSurface): over the code and the
-        // caret, at its origin in the surface's coordinates, as the input's listbox. The rows are
-        // options, numbered as LowerAnchored numbers a listbox's rows, and the input names the list and
-        // points at the one the keyboard is on. An open list never comes from the server in practice
-        // (it opens as someone types), so its id hashes its text, as LowerAnchored's does, and need not
-        // match the client's spelling.
-        RealizedElement? list = null;
-        if (surface.Options is { } options && Lower(options, null) is { } offered)
-        {
-            var listId = $"eq-options-{StyleAtomizer.Hash(TextContentOf(options))}";
-            list = new RealizedElement("div")
-            {
-                Id = listId,
-                Role = "listbox",
-                RawAttributes = new Dictionary<string, string>
-                {
-                    ["style"] = $"position:absolute;left:{TokenCss.Px(surface.OptionsOrigin.X)};"
-                        + $"top:{TokenCss.Px(surface.OptionsOrigin.Y)};white-space:normal;",
-                },
-            };
-            list.Children.Add(offered);
-            var next = 0;
-            NumberItemRows(list, listId, ref next);
-            // No aria-expanded: ARIA allows it on a combobox and not on the textbox a textarea is,
-            // and the list it controls and the option it points at already say that one is showing.
-            input["aria-autocomplete"] = "list";
-            input["aria-controls"] = listId;
-            if (surface.HighlightedOption >= 0) input["aria-activedescendant"] = $"{listId}-{surface.HighlightedOption}";
-        }
-
+        // The door holds what a reader hears the surface hold (#1333): the field and its text are one thing.
+        // The runtime keeps the value and the selection in step with the model after each render.
         var door = new RealizedElement("textarea")
         {
             ClassName = "eq-code-input",
             RawAttributes = input,
+            InnerHtml = surface.Model.Reading.Text,
         };
         foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
             door.CustomEvents[text] = ClientDispatches;
         element.Children.Add(door);
-        // What the surface EXPLAINS (TS twin: lowerCodeSurface): each note over the code and the caret,
-        // at its start and top in the surface's coordinates. A card shows as a pointer rests or a key
-        // asks, so a page rarely carries one from the server; written when it does, as the list is. Its
-        // prose wraps, as the list's does: the surface's `pre` is for the code's token runs.
-        foreach (var note in surface.Notes)
+        // Invalid, and why (#1078, TS twin: lowerCodeSurface): a state, and the description a text entry's
+        // twin gives (LowerTextEntry), hidden, named by the door's aria-describedby and present from the first
+        // paint, so a description that appears changes attributes rather than the surface's shape. The
+        // component that shows the words announces them itself.
+        if (surface.Invalid) input["aria-invalid"] = "true";
+        var description = new RealizedElement("span")
         {
-            if (Lower(note.Child, null) is not { } explained) continue;
+            ClassName = "eq-desc",
+            RawAttributes = new Dictionary<string, string> { ["hidden"] = "" },
+        };
+        if (surface.Description is { Length: > 0 } words)
+        {
+            var descriptionId = $"eq-desc-{StyleAtomizer.Hash(words)}";
+            description.RawAttributes["id"] = descriptionId;
+            description.InnerHtml = words;
+            input["aria-describedby"] = descriptionId;
+        }
+        element.Children.Add(description);
+        // What the surface EXPLAINS and OFFERS (TS twin: lowerCodeSurface): its notes over the code and the caret,
+        // and its completion list as the door's listbox, lowered as the sheet surface lowers its own.
+        LowerOffers(element, input, surface.Options, surface.OptionsOrigin, surface.HighlightedOption, surface.Notes);
+        return element;
+    }
+
+    /// <summary>
+    /// What a surface offers and explains over what it draws (TS twin: <c>lowerOffers</c>, lowering/offers.ts), written
+    /// into <paramref name="surface"/> after its door, whose attributes are <paramref name="door"/>: the code surface's
+    /// over its code, and the sheet surface's over its grid while a formula is typed (#989). Each note stands at its
+    /// start and top in the surface's coordinates; a card shows as a pointer rests or a key asks, so a page rarely
+    /// carries one from the server, and it is written when it does. Its prose wraps: a code surface's <c>pre</c> is for
+    /// the code's token runs. The list stands at its origin as the door's listbox: its rows are options, numbered as
+    /// <c>LowerAnchored</c> numbers a listbox's rows, and the door names the list and points at the one the keyboard is
+    /// on. An open list never comes from the server in practice (it opens as someone types), so its id hashes its text,
+    /// as LowerAnchored's does, and need not match the client's spelling. No aria-expanded: ARIA allows it on a
+    /// combobox and not on the textbox a textarea is, and the list it controls and the option it points at already say
+    /// that one is showing.
+    /// </summary>
+    private void LowerOffers(RealizedElement surface, Dictionary<string, string> door, VisualNode? options,
+        Point origin, int highlighted, IReadOnlyList<Positioned> notes)
+    {
+        for (var at = 0; at < notes.Count; at++)
+        {
+            var note = notes[at];
+            if (Lower(note.Child, null, LoweringPath.Note(at)) is not { } explained) continue;
             var wrapper = new RealizedElement("div")
             {
                 ClassName = "eq-code-note",
@@ -334,31 +400,56 @@ internal sealed partial class WebLoweringVisitor
                 },
             };
             wrapper.Children.Add(explained);
-            element.Children.Add(wrapper);
+            surface.Children.Add(wrapper);
         }
-        if (list is not null) element.Children.Add(list);
-        return element;
+        if (options is null || Lower(options, null, LoweringPath.Second) is not { } offered) return;
+        var listId = $"eq-options-{StyleAtomizer.Hash(TextContentOf(options))}";
+        var list = new RealizedElement("div")
+        {
+            Id = listId,
+            Role = "listbox",
+            RawAttributes = new Dictionary<string, string>
+            {
+                ["style"] = $"position:absolute;left:{TokenCss.Px(origin.X)};top:{TokenCss.Px(origin.Y)};white-space:normal;",
+            },
+        };
+        // A textbox does not name the list it controls, as a combobox would, so the list is named after its field (TS
+        // twin).
+        if (door.TryGetValue("aria-label", out var name) && name.Length > 0) list.AriaLabel = name;
+        list.Children.Add(offered);
+        var next = 0;
+        NumberItemRows(list, listId, ref next);
+        door["aria-autocomplete"] = "list";
+        door["aria-controls"] = listId;
+        if (highlighted >= 0) door["aria-activedescendant"] = $"{listId}-{highlighted}";
+        surface.Children.Add(list);
     }
 
     private HtmlElement LowerText(Text text)
     {
+        // What it names, else what the boxes above it state (#1577): it is lowered with the role, the
+        // style, the line limit and the alignment it resolved, as if it had named them.
+        var look = text.Under(_content);
         // The face can come from the NODE (this text is code) or from the STYLE (this ROLE is
         // code) — the native side merges the two into the style, and so does this.
         // Only what the NODE said, like the face beside it: a mono ROLE rides its `.eq-type-*`
-        // class (TokenCss), because the client's lowering cannot read the theme's type scale and
-        // anything SSR emits inline from it is dropped on the first client re-render.
-        var mono = text.Mono || text.StyleOverride?.Mono == true;
+        // class (TokenCss), which the app theme's stylesheet writes once: the client's lowering
+        // reads no type scale through its context, so anything SSR emits inline from it is dropped
+        // on the first client re-render.
+        var mono = text.Mono || look.StyleOverride?.Mono == true;
         // The slant reads the same two places for the same reason: a role may BE italic (a
         // theme's caption), and a node may slant a paragraph of an upright role.
-        var italic = text.Italic || text.StyleOverride?.Italic == true;
+        var italic = text.Italic || look.StyleOverride?.Italic == true;
         // Only what the NODE named. A ROLE's face rides its `.eq-type-*` class instead (TokenCss),
-        // because the client's lowering cannot read the theme's type scale and an inline role face
-        // would be dropped on the first client re-render — SSR showing the brand and hydration
-        // showing the system font is the hydration mismatch, not a cosmetic difference.
-        var face = FaceName.Usable(text.StyleOverride?.Family?.Name);
+        // because the client's lowering reads no type scale through its context and an inline role
+        // face would be dropped on the first client re-render — SSR showing the brand and hydration
+        // showing the system font is the hydration mismatch, not a cosmetic difference. The faces of
+        // a section's theme reach this text through the scope its Theme writes (#2300), from the
+        // theme the Theme node carries, which the client lowers too; nothing of them is written here.
+        var face = FaceName.Usable(look.StyleOverride?.Family?.Name);
         // A family that ships files is declared in the head of the page the server renders (#1056), as
         // Photon registers it the first time text asks: the server leaves out what the theme declares.
-        if (face is not null && text.StyleOverride?.Family is { Files.Count: > 0 } shipped) FaceSink.Ambient?.Add(shipped);
+        if (face is not null && look.StyleOverride?.Family is { Files.Count: > 0 } shipped) _channels?.Faces.Add(shipped);
         // The OUTLINE, not the type scale: `h1`–`h6` when the author placed this text in the
         // document's structure, and a span when they did not. The heading's own UA margin and
         // size are cancelled in the token sheet (`.eq-type-*` owns the size), so choosing a level
@@ -366,7 +457,7 @@ internal sealed partial class WebLoweringVisitor
         // a designer must not have to pay for it in layout.
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
-            ClassName = $"eq-type-{text.Role.ToString().ToLowerInvariant()}",
+            ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
             InnerHtml = text.Spans is null ? text.Content : null,
             Style = new HtmlStyle
             {
@@ -379,10 +470,12 @@ internal sealed partial class WebLoweringVisitor
                 // its alignment and its gradient read across that width. The multi-line clamp
                 // below replaces it with the box the clamp needs.
                 Display = Display.Block,
-                Color = TokenCss.Value(text.Color ?? _context.Theme.TextPrimary),
+                // A text with no colour of its own writes none and inherits the foreground of the box
+                // above it, or the document's TextPrimary, as an icon already did (#614).
+                Color = text.Color is { } own ? TokenCss.Value(own) : null,
                 // Line alignment inside the paragraph: wrapped lines of a centered headline must
                 // center too — container alignment only places the block.
-                TextAlign = text.Align switch
+                TextAlign = look.Align switch
                 {
                     TextAlignment.Center => TextAlign.Center,
                     TextAlignment.End => TextAlign.End,
@@ -435,9 +528,12 @@ internal sealed partial class WebLoweringVisitor
                     // A run that links is a link: the language rides its href and an app-internal one
                     // warms on hover, as a Link's does. It took the destination as written, so on
                     // /pt-BR/login a run to /terms led to the English page (#505).
-                    var destination = RenderContext.ResolveDestination(written);
-                    runElement.RawAttributes = new Dictionary<string, string> { ["href"] = destination };
-                    if (WarmsOnHover(destination)) runElement.RawAttributes["data-prefetch"] = "";
+                    // One whose scheme an href never carries is no href, and the run stays a run (#1286).
+                    if (RenderChannels.Resolve(written, _channels?.LinkPolicy) is { } destination)
+                    {
+                        runElement.RawAttributes = new Dictionary<string, string> { ["href"] = destination };
+                        if (WarmsOnHover(destination)) runElement.RawAttributes["data-prefetch"] = "";
+                    }
                 }
                 element.Children.Add(runElement);
             }
@@ -454,7 +550,7 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // Single line → shaping-style ellipsis (spec A8).
-        if (text.MaxLines == 1)
+        if (look.MaxLines == 1)
         {
             // A line keeps its spaces, as Photon (which draws literal glyph runs) and Flutter's Text
             // keep them: nowrap COLLAPSES runs of spaces, and every indented line of the playground's
@@ -474,22 +570,30 @@ internal sealed partial class WebLoweringVisitor
         // keeps a grid of cards on one baseline when the copy is not the site's to control (a
         // registry description, a user's bio). CSS line-clamp; Photon fence: the shaper truncates
         // at the line the box allows.
-        else if (text.MaxLines > 1)
+        else if (look.MaxLines > 1)
         {
             element.Style!.Display = Display.WebkitBox;
             element.Style.WebkitBoxOrient = "vertical";
-            element.Style.WebkitLineClamp = text.MaxLines.ToString();
+            element.Style.WebkitLineClamp = look.MaxLines.ToString();
             element.Style.Overflow = "hidden";
         }
 
         // System table override (e.g. Button labels) — inline styles beat the role class.
-        if (text.StyleOverride is { } style)
+        if (look.StyleOverride is { } style)
         {
             // A size that follows the window is a `clamp()` and its line box a ratio (#652).
             element.Style!.FontSize = TokenCss.FontSize(style);
             element.Style.LineHeight = TokenCss.LineHeight(style);
             element.Style.FontWeight = ((int)style.Weight).ToString();
             element.Style.LetterSpacing = TokenCss.LetterSpacing(style);
+        }
+
+        // Drawn and never read, unless a run of it links somewhere: a link hidden from a reader that a
+        // keyboard still reaches is a trap. Photon's SemanticsVisitor.HiddenFromReaders reads the same.
+        if (text.ExcludeFromSemantics && !(text.Spans?.Any(run => run.Destination is { Length: > 0 }) ?? false))
+        {
+            element.RawAttributes ??= new Dictionary<string, string>();
+            element.RawAttributes["aria-hidden"] = "true";
         }
 
         return element;

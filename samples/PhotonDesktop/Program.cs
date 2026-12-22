@@ -26,9 +26,12 @@ public partial class Program
                .Category(AppCategory.DeveloperTools)
                .UrlScheme("equantic-studio");
 
+        // Photon's theme, carrying the samples' brand: a record of the app's own that the layout section reads with
+        // context.Theme.Value<BrandInks>(), as the web dashboard's /colors does (#2464).
+        builder.UseTheme(PhotonTheme.Instance.With(values: [new eQuantic.Samples.BrandInks()]));
+
         builder.Configure(photon =>
         {
-            photon.Theme = PhotonTheme.Instance;
             photon.Title = "eQuantic Studio";
             // The handoff's own canvas, to the pixel: a window 100dp narrower squeezes every
             // column and reads as "the proportions are off" before a single token is wrong.

@@ -128,10 +128,15 @@ public static class ValueFlow
             && SinglePrecision.HoldsExactly(conversion.Operand))
             return translated;
 
+        // A boxing a call's own lowering reads through, by the value's type (Boxing.ReadThrough), is left to it,
+        // and so is a list that only passes through object's statics, which compare it by its type.
+        if (conversion.GetConversion().IsBoxing && Boxing.ReadThrough(conversion)) return translated;
+        if (conversion.GetConversion().IsReference && Boxing.PassesThrough(conversion)) return translated;
+
         return Apply(conversion.GetConversion(), conversion.Operand.Type, conversion.Type,
             conversion.ConstantValue.HasValue ? conversion.ConstantValue.Value : null,
             conversion.Operand.ConstantValue.HasValue ? conversion.Operand.ConstantValue.Value : null,
-            translated, context, conversion.IsChecked);
+            translated, context, conversion.IsChecked, conversion);
     }
 
     /// <summary>
@@ -140,10 +145,12 @@ public static class ValueFlow
     /// of a <c>foreach</c>, the explicit conversion a cast spells out. Implicit and explicit are
     /// the same table because the PAIR of types decides — a narrowing pair only ever arrives from
     /// an explicit conversion, so no flag is needed; <paramref name="isChecked"/> is the one thing
-    /// the pair cannot say (a checked cast throws where the unchecked one wraps).
+    /// the pair cannot say (a checked cast throws where the unchecked one wraps). <paramref name="at"/>, the
+    /// conversion in the bound tree where there is one, says where its value lands, which decides whether a
+    /// pass-through conversion passes through (<see cref="UserDefinedOperators.ConversionCrosses"/>).
     /// </summary>
     public static JsExpr Apply(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, object? convertedConstant,
-        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false)
+        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null)
     {
         // A constant converts at compile time ONLY where the JavaScript REPRESENTATION changes —
         // `1` flowing into a long is `1n`. An int constant flowing into a byte or a double is
@@ -151,6 +158,13 @@ public static class ValueFlow
         // (0x10 is not 16 to a reader) for no gain.
         if (convertedConstant is not null && Constant(convertedConstant, to) is { } folded)
             return folded;
+
+        // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member and a float
+        // are boxed with it, an unboxing asks the box, and a list or an array is marked as compared by reference
+        // (#552, #768, #954).
+        if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
+        if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
+        if (kind.IsReference && Boxing.IsMarked(from, to)) return Boxing.Mark(translated, context);
 
         // A cast of a floating constant the COMPILER folded is the compiler's value, which is no run-time
         // conversion's: `unchecked((int)1e12)` is 0 where the same cast of a variable saturates (#1015).
@@ -192,11 +206,11 @@ public static class ValueFlow
         {
             if (kind.MethodSymbol is not { Parameters: [var parameter] } method) return translated;
             var lifted = from.IsNullableValue() && to.IsNullableValue() && !parameter.Type.IsNullableValue();
-            if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context) ?? translated;
+            if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context, at) ?? translated;
             // A tuple's element has no bound tree of its own to show the standard conversions beside the
             // operator, as an operator's operand has (Settle), so they are asked of the pair of types.
             var operand = Beside(from, parameter.Type, translated, isChecked, context);
-            return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context) ?? operand, isChecked, context);
+            return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context, at) ?? operand, isChecked, context);
         }
 
         // A NULLABLE conversion converts the underlying value and lets null pass: `(int?)aDouble?`
@@ -225,12 +239,19 @@ public static class ValueFlow
 
         if (kind.IsTupleConversion) return Numeric(from, to, translated, null, isChecked, context);
 
-        if (kind.IsEnumeration && to is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType && !enumType.IsFlagsEnum())
+        // An ENUMERATION conversion, the literal 0 into an enum or a foreach element read as one, converts
+        // the underlying value and holds it as the target does: the member that is 0 by its key, where every
+        // element of `foreach (Status s in numbers)` became that member (#551).
+        if (kind.IsEnumeration)
+            return Types.EnumConversion.Convert(from, to, convertedConstant, translated, isChecked, context) ?? translated;
+
+        // A T[] behind a face that can change a size is marked where the static type still says it is one:
+        // a list and an array are one JavaScript array here, and a call through the face grew it (#711).
+        if (kind.IsReference && from is IArrayTypeSymbol && to is INamedTypeSymbol { IsGenericType: true } face
+            && face.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>")
         {
-            // Only the literal 0 converts implicitly to an enum: the member that is 0, by name.
-            var zero = enumType.GetMembers().OfType<IFieldSymbol>()
-                .FirstOrDefault(f => f.HasConstantValue && System.Convert.ToInt64(f.ConstantValue, CultureInfo.InvariantCulture) == 0);
-            return zero is null ? translated : JsExpr.Literal($"'{zero.Name.ToCamelCase()}'");
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
         }
 
         // Identity, reference, boxing, null/default literals, method groups, lambdas,
@@ -270,10 +291,14 @@ public static class ValueFlow
     /// <summary>A numeric conversion between the primitives JavaScript represents differently:
     /// a char is a 1-length string, a long a BigInt, a decimal a Decimal, a float a rounded
     /// double, and every fixed-width integer a plain number that must wrap (or throw, checked)
-    /// where C# says it does.</summary>
-    private static JsExpr Numeric(ITypeSymbol? from, ITypeSymbol? to, JsExpr translated, object? constant,
+    /// where C# says it does. An enum on either side converts its underlying value
+    /// (<see cref="Types.EnumConversion"/>), a lifted one's included.</summary>
+    internal static JsExpr Numeric(ITypeSymbol? from, ITypeSymbol? to, JsExpr translated, object? constant,
         bool isChecked, ConversionContext context)
     {
+        if (Types.EnumConversion.Convert(from, to, null, translated, isChecked, context) is { } enumeration)
+            return enumeration;
+
         // An IDENTITY needs nothing: a T flowing into a T? is the same value. Through the table
         // below a decimal went through its double and back, keeping 15 digits (`decimal? m =
         // 1234567890.123456789012m` was 1234567890.12346), and a char through its code unit.
@@ -285,13 +310,19 @@ public static class ValueFlow
         var value = translated;
         var fromSpecial = HeldAs(from?.SpecialType ?? SpecialType.None);
 
-        // A DECIMAL SOURCE is a runtime Decimal (the typed world guarantees it): its number is
-        // asked for once, and the value then narrows or widens like any double. A decimal
-        // shrinking into an integral type ALWAYS throws past the edge in C# — checked or not —
-        // so the check rides along. (Only an explicit cast gets here — implicit decimal
-        // conversions all go INTO decimal, settled below.)
+        // A DECIMAL SOURCE is a runtime Decimal (the typed world guarantees it). Into an integer or a
+        // char it is cut toward zero from its own digits and then checked against the target's range,
+        // in .NET's words, checked context or not (#1766): through its double first, a long past 2^53
+        // lost its last digits and `(int)0.99999999999999999m` was 1. Into a double or a float its number
+        // is asked for once, and narrows like any double. (Only an explicit cast gets here — implicit
+        // decimal conversions all go INTO decimal, settled below.)
         if (fromSpecial == SpecialType.System_Decimal)
         {
+            if (DecimalCastTarget(HeldAs(to?.SpecialType ?? SpecialType.None)) is { } cutInto)
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                return JsExpr.Call(JsExpr.Identifier(Eq.TruncatedFromDecimal), value, JsExpr.Literal($"'{cutInto}'"));
+            }
             value = JsExpr.Callish($"{JsExprWriter.WriteIn(value, JsPrecedence.Call)}.toNumber()");
             fromSpecial = SpecialType.System_Double;
             isChecked = true;
@@ -479,6 +510,22 @@ public static class ValueFlow
     private static bool Fits((int Bits, bool Unsigned) from, (int Bits, bool Unsigned) to) => from.Unsigned
         ? to.Bits > from.Bits || (to.Bits == from.Bits && to.Unsigned)
         : !to.Unsigned && to.Bits >= from.Bits;
+
+    /// <summary>The runtime's name of an integer type or a char a decimal is cut into, as
+    /// <c>truncatedFromDecimal</c> takes it, or null for a type a decimal reaches through its number.</summary>
+    private static string? DecimalCastTarget(SpecialType type) => type switch
+    {
+        SpecialType.System_SByte => "sbyte",
+        SpecialType.System_Byte => "byte",
+        SpecialType.System_Int16 => "short",
+        SpecialType.System_UInt16 => "ushort",
+        SpecialType.System_Int32 => "int",
+        SpecialType.System_UInt32 => "uint",
+        SpecialType.System_Int64 => "long",
+        SpecialType.System_UInt64 => "ulong",
+        SpecialType.System_Char => "char",
+        _ => null,
+    };
 
     /// <summary>The primitive a number of this type is held as here: a native integer is a long or a ulong
     /// on every target this SDK ships to (#649), and every other type is itself.</summary>

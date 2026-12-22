@@ -23,7 +23,7 @@ export function calendarFormat(snapshot: CalendarSnapshot): CultureFormat {
     dateTimeFormat: {
       ...INVARIANT_FORMAT.dateTimeFormat,
       firstDayOfWeek: snapshot.firstDayOfWeek,
-      abbreviatedDayNames: snapshot.dayNamesShort,
+      shortestDayNames: snapshot.dayNamesShort,
       dayNames: snapshot.dayNamesLong,
       monthNames: snapshot.monthNames,
       abbreviatedMonthNames: snapshot.monthNamesShort,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
 
@@ -11,10 +12,7 @@ import { lowerVisualNode } from './lowering';
  * DestinationSemanticsTests on the C# side.
  */
 describe('a navigation destination says where you are', () => {
-  const token = (v: number): ColorTokenValue => ({
-    light: { r: v, g: v, b: v, a: 255 },
-    dark: { r: v, g: v, b: v, a: 255 },
-  });
+  const token = (v: number): ColorTokenValue => (new ColorToken({ r: v, g: v, b: v, a: 255 }, { r: v, g: v, b: v, a: 255 }));
   const ctx = { textPrimary: token(0x17) };
 
   const destination = (selected: boolean | null): VisualNodeValue =>
@@ -42,5 +40,21 @@ describe('a navigation destination says where you are', () => {
     expect(current['aria-checked']).toBeUndefined();
     // A navigation is a list of links, not a composite with one entry point — it keeps its Tab stop.
     expect(current['tabindex']).not.toBe('-1');
+  });
+  it('a link that opens beside the page is a new tab cut from it, as the server writes it (#941)', () => {
+    const link = (opensBeside: boolean): VisualNodeValue =>
+      ({
+        nodeKind: 'link',
+        destination: '/terms',
+        opensBeside,
+        child: { nodeKind: 'text', content: 'Terms of use', role: 'label' },
+      }) as unknown as VisualNodeValue;
+
+    const beside = lowerVisualNode(link(true), ctx).attributes;
+    expect(beside['target']).toBe('_blank');
+    expect(beside['rel']).toBe('noopener noreferrer');
+    const inPlace = lowerVisualNode(link(false), ctx).attributes;
+    expect(inPlace['target']).toBeUndefined();
+    expect(inPlace['rel']).toBeUndefined();
   });
 });

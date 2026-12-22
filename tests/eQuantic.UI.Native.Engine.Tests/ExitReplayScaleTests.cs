@@ -53,7 +53,7 @@ public class ExitReplayScaleTests
     /// <summary>The card's own fill, wherever it ended up.</summary>
     private static DrawCommand? Card(DrawCommand[] commands)
     {
-        var primary = PhotonTheme.Instance.Colors(Variant.Primary).Base.Resolve(ThemeMode.Light);
+        var primary = PhotonTheme.Instance.Colors(Variant.Primary).Base.Resolve(ThemeMode.Light, ContrastLevel.Standard);
         foreach (var command in commands)
             if (command.Paint.Color == primary) return command;
         return null;
@@ -64,7 +64,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerKeepsItsText()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
             TextRasterizer = new StubRasterizer(),
@@ -98,7 +98,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerStaysWhereItWas()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
         };

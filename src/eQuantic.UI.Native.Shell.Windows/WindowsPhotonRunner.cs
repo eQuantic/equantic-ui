@@ -52,29 +52,32 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
 
         // The URL this process was launched with, if any — and if another instance of this app is
         // already showing a window, the URL is THEIRS: forwarded, and this process ends without
-        // opening a second window over the one the person is looking at.
+        // opening a second window over the one the person is looking at. Otherwise the relay learns
+        // what this start came with, so a link that arrives later is never taken for it (#874).
         var className = WindowsDeepLinks.WindowClassName(app);
         var relay = WindowsDeepLinks.Install(app);
-        if (WindowsDeepLinks.LaunchUrl(app) is { } launched)
-        {
-            if (WindowsDeepLinks.ForwardToRunningInstance(className, launched)) return;
-            relay.Offer(launched.OriginalString);
-        }
+        if (!WindowsDeepLinks.Start(relay, WindowsDeepLinks.LaunchUrl(app),
+                url => WindowsDeepLinks.ForwardToRunningInstance(className, url)))
+            return;
 
-        // Null FOLLOWS the system's light/dark setting; a value pins it.
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
         var window = new PhotonWindow(className, options.Title, options.Width, options.Height,
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight, options.SmoothScroll)
         {
             OnCopyData = text => relay.Offer(text),
+            // The same relay the container hands a component as IAppLifecycle (#1566).
+            Lifecycle = WindowsAppLifecycle.Relay,
         };
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.
         var themeController = app.Services.GetService(typeof(IThemeController)) as PhotonThemeController;
-        window.Run(app.Root(), options.Theme, mode, options.MaxFrames, themeController, cultureController,
-            followSystemTheme: options.Mode is null);
+        // The window's error boundary (#1452), armed with the app's report and read for the summary.
+        var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
+        app.ArmBoundary(boundary);
+        // A null mode FOLLOWS the system's light/dark setting; a value pins it.
+        window.Run(app.Root(), app.Theme, options.Mode, options.MaxFrames, themeController, cultureController,
+            boundary: boundary);
         ReportFrames($"frames presented: {window.FramesPresented} through {window.PresenterName}, "
-            + $"{window.AveragePresentMs:F0} ms per frame", app);
+            + $"{window.AveragePresentMs:F0} ms per frame", app, boundary);
     }
 
     /// <summary>
@@ -83,9 +86,10 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
     /// count — sides with the box. So the names go on the line everyone reads, and StrictRender
     /// decides whether the exit code says so too.
     /// </summary>
-    private static void ReportFrames(string summary, PhotonApplication app)
+    private static void ReportFrames(string summary, PhotonApplication app,
+        eQuantic.UI.Primitives.ComponentBoundary boundary)
     {
-        var contained = eQuantic.UI.Primitives.ComponentBoundary.Contained;
+        var contained = boundary.Contained;
         var missing = eQuantic.UI.Primitives.FaceResolution.Unresolved;
         if (contained.Count > 0) summary += $" — CONTAINED: {string.Join(", ", contained)}";
         // A face the machine does not have is the other thing only the pixels used to say, and it
@@ -111,7 +115,12 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         using var textService = new DirectWriteTextService();
         using var iconRasterizer = new Direct2DIconRasterizer();
         using var imageLoader = new WicImageLoader();
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
+        // The picture is drawn at what the person told Windows, as the window is (#499), with the mode the app fixed
+        // laid over the system's.
+        using var system = new WindowsSettings();
+        var read = system.Read();
+        var settings = options.Mode is { } fixedMode ? read with { Mode = fixedMode } : read;
+        var mode = settings.Mode;
         // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
         // attaching it. Without this the app's OWN theme switch falls back to its default while the
         // frame renders in the resolved mode — a screenshot whose controls misreport the state it
@@ -121,14 +130,15 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         // seeding is the whole of it.
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
-        var host = new PhotonHost(app.Root(), options.Theme,
-            mode, options.Width, options.Height, textService)
+        var host = new PhotonHost(app.Root(), app.Theme,
+            settings, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = imageLoader,
             IconRasterizer = iconRasterizer,
             Density = Density.Compact,
         };
+        app.ArmBoundary(host.Boundary);
 
         var width = (int)options.Width;
         var height = (int)options.Height;
@@ -147,7 +157,7 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         File.WriteAllBytes(path, PngCodec.Encode(width, height, pixels));
         // The headless path needs this MORE than the windowed one, not less: a CI screenshot step
         // is exactly where nobody is looking at the picture.
-        ReportFrames($"screenshot: {path}", app);
+        ReportFrames($"screenshot: {path}", app, host.Boundary);
     }
 
     private static void AttachParentConsole()

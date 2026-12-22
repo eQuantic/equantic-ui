@@ -350,9 +350,8 @@ public sealed class StudioShell : StatefulComponent
             Size = SizeVariant.Small,
             OnPressed = () => SetState(() => { }),
         });
-        row.Add(new Button("Run sample", Variant.Primary, SizeVariant.Small)
+        row.Add(new Button("Run sample", Variant.Primary, SizeVariant.Small, leading: new Icon(Icons.Play))
         {
-            Leading = CuratedIcons.Resolve(Icons.Play),
             OnPressed = () => SetState(() => _demo.Toast = "Sample run — 0 regressions"),
         });
 
@@ -393,9 +392,8 @@ public sealed class StudioShell : StatefulComponent
             Size = SizeVariant.Small,
             Stretch = false,
         });
-        row.Add(new Button("Copy C#", Variant.Outline, SizeVariant.Small)
+        row.Add(new Button("Copy C#", Variant.Outline, SizeVariant.Small, leading: new Icon(Icons.Copy))
         {
-            Leading = CuratedIcons.Resolve(Icons.Copy),
             OnPressed = _clipboard is null ? null : () => SetState(() =>
             {
                 _clipboard.Write(SpecimenCSharp());
@@ -449,6 +447,7 @@ public sealed class StudioShell : StatefulComponent
                 Background = current ? theme.Colors(Variant.Primary).Subtle : null,
                 CornerRadius = new CornerRadii(Radius.Sm),
                 Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
+                Pressed = new StyleDiff { Background = theme.Surface },
             }, row);
 
             var captured = section;
@@ -456,7 +455,6 @@ public sealed class StudioShell : StatefulComponent
             {
                 Label = Gallery.NameOf(section),
                 Selected = current,
-                PressedBackground = theme.Surface,
             });
         }
 
@@ -530,19 +528,17 @@ public sealed class StudioShell : StatefulComponent
                 Height = 36,
                 Padding = EdgeInsets.Symmetric(Space.S3, 0),
                 CornerRadius = new CornerRadii(Radius.Sm),
+                Pressed = new StyleDiff { Background = theme.SurfaceSubtle },
             }, row), () => { SetState(() => _searchOpen = false); Navigate(captured); })
             {
                 Label = Gallery.NameOf(section),
-                PressedBackground = theme.SurfaceSubtle,
             });
         }
 
         var body = new Column(gap: Space.S3) { Width = SizeValue.Fill };
         body.Add(new TextInput(_searchQuery, value => SetState(() => _searchQuery = value),
-            placeholder: "Jump to a section…", size: SizeVariant.Medium)
-        {
-            Autofocus = true,
-        });
+            placeholder: "Jump to a section…", size: SizeVariant.Medium,
+            autofocus: true));
         body.Add(matches.Length == 0
             ? new Text("Nothing matches.", TypeRole.Caption, theme.TextMuted, maxLines: 1)
             : list);
@@ -674,9 +670,8 @@ public sealed class StudioShell : StatefulComponent
 
     /// <summary>The inspector's live subject — the one Button every control on the right describes.</summary>
     private VisualNode Specimen(IAppTheme theme) =>
-        new Button("Continue", _variant, _size)
+        new Button("Continue", _variant, _size, leading: _leadingIcon ? new Icon(Icons.Play) : null)
         {
-            Leading = _leadingIcon ? CuratedIcons.Resolve(Icons.Play) : null,
             Loading = _loading,
             Disabled = _disabled,
             OnPressed = () => SetState(() => _demo.Presses++),
@@ -687,8 +682,9 @@ public sealed class StudioShell : StatefulComponent
     private string SpecimenCSharp()
     {
         var arguments = $"\"Continue\", Variant.{_variant}, SizeVariant.{_size}";
+        // On a line of its own: the code card is as wide as the gallery's column, and one line of all four ran past it.
+        if (_leadingIcon) arguments += ",\n    leading: new Icon(Icons.Play)";
         var inits = "";
-        if (_leadingIcon) inits += "\n    Leading = CuratedIcons.Resolve(Icons.Play),";
         if (_loading) inits += "\n    Loading = true,";
         if (_disabled) inits += "\n    Disabled = true,";
         var body = inits.Length == 0
@@ -911,4 +907,26 @@ public sealed class SectionState
     /// switcher that cannot switch.</summary>
     public string UICulture = "en";
     public Action<string>? OnCulture;
+
+    /// <summary>The board's cards, where a pointer or the keyboard would land one, and the card last opened.</summary>
+    public List<BoardCard> BoardCards =
+    [
+        new("c1", "Draw the tree", "To do"),
+        new("c2", "Sort the lists", "To do"),
+        new("c3", "Read the board aloud", "To do"),
+        new("c4", "Ship the preview", "Doing"),
+        new("c5", "Write the wiki", "Done"),
+    ];
+    public SortDrop? BoardLanding;
+    public string? BoardOpened;
+
+    /// <summary>The week's events, where a pointer or the keyboard would land one, and the event last opened.</summary>
+    public List<WeekEvent> WeekEvents =
+    [
+        new("dentist", "Dentist", "Mon", 120, 60),
+        new("review", "Design review", "Tue", 60, 90),
+        new("lunch", "Lunch with Ana", "Thu", 240, 60),
+    ];
+    public ZoneDrop? WeekLanding;
+    public string? WeekOpened;
 }

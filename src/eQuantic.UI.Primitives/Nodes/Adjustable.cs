@@ -19,7 +19,10 @@ public sealed class Adjustable : SingleChildNode
     }
 
 
-    /// <summary>+1 for the increasing arrow, −1 for the decreasing one. The CONTROL owns what a
+    /// <summary>+1 for the increasing arrow, −1 for the decreasing one. The horizontal arrows are
+    /// the NEXT and the PREVIOUS along the reading, so on the web ArrowRight is +1 where the element reads
+    /// left to right and −1 where it reads right to left (Photon lays out left to right for 1.0 and binds
+    /// ArrowRight to +1); ArrowUp and ArrowDown keep their meaning. The CONTROL owns what a
     /// step is worth — the keyboard only says which way; whether the ends WRAP is the control's
     /// call too (a radio group wraps like the native one, a slider clamps).</summary>
     public Action<int> OnAdjust { get; init; }
@@ -41,6 +44,14 @@ public sealed class Adjustable : SingleChildNode
     /// </para>
     /// </summary>
     public AdjustableRole Role { get; init; } = AdjustableRole.Slider;
+
+    /// <summary>
+    /// The axis the value moves along, which a reader hears as the control's orientation (#1538): a slider
+    /// moved up and down is vertical, and a <see cref="AdjustableRole.Separator"/> is the LINE between two
+    /// things, across the axis it moves on, so a column's edge moved sideways is a vertical separator. The
+    /// arrows are the same either way. Horizontal by default, which a horizontal slider never says.
+    /// </summary>
+    public DragAxis Axis { get; init; } = DragAxis.Horizontal;
 
     /// <summary>
     /// WHERE the value sits, for a role that has one (spec C7). Without it a slider is announced by

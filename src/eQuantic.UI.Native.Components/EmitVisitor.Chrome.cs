@@ -12,7 +12,6 @@ internal sealed partial class EmitVisitor
 {
     // Everything a box paints is its EFFECTIVE style: its own, with the diff of every state it is in
     // laid over it — every member, not the colours alone (#504, #508).
-    private void EmitBoxChrome(Box box, EmitState s) => EmitStyledChrome(EffectiveStyle(box, s), box, s);
 
     /// <summary>
     /// The chrome a style draws, at the node's bounds: a box's, and a pinned header's while its
@@ -52,7 +51,7 @@ internal sealed partial class EmitVisitor
             var offsetY = st.Resolve(at, GlideChannel.ElevationOffsetY, target.OffsetY, s.Motion.TimeMs, shadowSpec, s.Motion.Reduced);
             var blur = st.Resolve(at, GlideChannel.ElevationBlur, target.Blur, s.Motion.TimeMs, shadowSpec, s.Motion.Reduced);
             var spread = st.Resolve(at, GlideChannel.ElevationSpread, target.Spread, s.Motion.TimeMs, shadowSpec, s.Motion.Reduced);
-            var shadowColor = st.ResolveColor(at, GlideChannel.ElevationColor, target.Color.Resolve(s.Mode),
+            var shadowColor = st.ResolveColor(at, GlideChannel.ElevationColor, target.Color.Resolve(s.Mode, s.Contrast),
                 s.Motion.TimeMs, shadowSpec, s.Motion.Reduced);
             if (blur > 0 || offsetY != 0 || spread != 0)
             {
@@ -67,7 +66,7 @@ internal sealed partial class EmitVisitor
             if (!spec.IsNone)
             {
                 s.Builder.ShadowRRect(new RRect(s.Node.Bounds, style.CornerRadius),
-                    spec.OffsetY, spec.Blur, spec.Spread, spec.Color.Resolve(s.Mode));
+                    spec.OffsetY, spec.Blur, spec.Spread, spec.Color.Resolve(s.Mode, s.Contrast));
             }
         }
 
@@ -85,7 +84,7 @@ internal sealed partial class EmitVisitor
             if (style.Shadow is { IsNone: false } custom)
             {
                 s.Builder.ShadowRRect(new RRect(s.Node.Bounds, style.CornerRadius),
-                    custom.OffsetY, custom.Blur, custom.Spread, custom.Color.Resolve(s.Mode));
+                    custom.OffsetY, custom.Blur, custom.Spread, custom.Color.Resolve(s.Mode, s.Contrast));
             }
             if (style.Shadows is { Count: > 0 } customList)
             {
@@ -93,23 +92,20 @@ internal sealed partial class EmitVisitor
                 {
                     if (entry.IsNone) continue;
                     s.Builder.ShadowRRect(new RRect(s.Node.Bounds, style.CornerRadius),
-                        entry.OffsetY, entry.Blur, entry.Spread, entry.Color.Resolve(s.Mode));
+                        entry.OffsetY, entry.Blur, entry.Spread, entry.Color.Resolve(s.Mode, s.Contrast));
                 }
             }
         }
 
-        // The pressed swap beats the hover's fill (§10): the hover diff is already in the effective
-        // style, and a pending press replaces whatever fill that left.
+        // The pressed fill beats the hover's (§10) inside the effective style itself: its Pressed diff
+        // is laid over its hover and its focus, so the fill drawn is the state's (#616).
         var fill = style.Background;
-        if (box is not null)
-        {
-            fill = s.Press.PendingFill ?? fill;
-            s.Press.PendingFill = null;
-        }
         var borderColor = style.BorderColor;
         var borderWidth = style.BorderWidth;
-        // Spec S5: hover-reactive boxes register for the host's pointer tracking.
-        if (box?.Style.Hover is { IsEmpty: false })
+        // Spec S5: hover-reactive boxes register for the host's pointer tracking. Inside an enabled
+        // control the hover is the control's, which registers its own region, so a box there adds
+        // none: it would be tracked and never read (#614).
+        if (box?.Style.Hover is { IsEmpty: false } && s.Press.ControlHovered is null)
             s.Input.Add(new HoverRegion(s.Node.Bounds, box, PositionOf(s.Node)));
 
         // Colours glide as resolved sRGB (what CSS does), wrapped back into a token that
@@ -118,14 +114,17 @@ internal sealed partial class EmitVisitor
             && s.Motion.Transitions is { } colorClock)
         {
             var at = s.Node.Element;
-            if (fill is { } solidFill)
-                fill = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Background, solidFill.Resolve(s.Mode), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
-            borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
+            // A member the box's collapsed look names follows the scroll without the transition (#1558): the fill and the
+            // border are two members of this one channel, and each is left out on its own.
+            var collapsed = box?.Style.Collapsed;
+            if (fill is { } solidFill && collapsed?.Background is null)
+                fill = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Background, solidFill.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
+            if (collapsed?.BorderColor is null)
+                borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
         }
 
-        EmitChrome(s.Node.Bounds, fill, style.CornerRadius,
-            borderColor, borderWidth, s.Theme, s.Mode, s.Builder,
-            style.Gradient, style.Pattern, style.Glow, style.BorderSides);
+        EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
+            style.Gradient, style.Patterns, style.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
 
         // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
         // following the control's own radius — the first Box under the focused Pressable
@@ -169,37 +168,43 @@ internal sealed partial class EmitVisitor
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(1), new CornerRadii(
                 radii.TopLeft + 1, radii.TopRight + 1, radii.BottomRight + 1, radii.BottomLeft + 1)),
-            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode)));
+            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(3), new CornerRadii(
                 radii.TopLeft + 3, radii.TopRight + 3, radii.BottomRight + 3, radii.BottomLeft + 3)),
-            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode)));
+            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
     }
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)
     {
-        EmitChrome(s.Node.Bounds, flex.Background, flex.CornerRadius, default, 0, s.Theme, s.Mode, s.Builder);
+        EmitChrome(s, s.Node.Bounds, flex.Background, flex.CornerRadius, default, 0);
     }
 
-    private static void EmitChrome(Rect bounds, ColorToken? background, CornerRadii radius,
-        ColorToken borderColor, float borderWidth, IAppTheme theme, ThemeMode mode, DisplayListBuilder builder,
-        LinearGradient? gradient = null, GridPattern? pattern = null, RadialGradient? glow = null,
-        BorderSides sides = BorderSides.All)
+    private static void EmitChrome(in EmitState s, Rect bounds, ColorToken? background, CornerRadii radius,
+        ColorToken borderColor, float borderWidth,
+        LinearGradient? gradient = null, IReadOnlyList<Pattern>? patterns = null, EdgeInsets padding = default,
+        RadialGradient? glow = null, BorderSides sides = BorderSides.All, ColorToken? insetHighlight = null)
     {
         if (bounds.IsEmpty) return;
+        var (mode, contrast, builder) = (s.Mode, s.Contrast, s.Builder);
 
         if (background is { } bg)
         {
-            var color = bg.Resolve(mode);
+            var color = bg.Resolve(mode, contrast);
             if (color.A > 0)
                 builder.FillRRect(new RRect(bounds, radius), Paint.Solid(color));
         }
 
-        // The grid draws over the solid and UNDER the gradient — the same layer order the web
-        // realizer's background-image list produces. Hairlines are ordinary fills bounded by the
-        // box: no engine primitive and no shader, which is what keeps this write-once today.
-        if (pattern is { } grid && grid.Cell > 0 && grid.LineWidth > 0)
-            EmitGridPattern(bounds, grid, mode, builder);
+        // The patterns draw over the solid and UNDER the glow and the gradient, in list order, the
+        // last on top — the reverse of the web realizer's background-image list, where the first is.
+        // Each is placed in one of the box's areas and clipped to another, its rounded corners
+        // included, as CSS places a background layer (#1937, #1939).
+        if (patterns is { Count: > 0 })
+        {
+            var layer = new PatternLayer(s, PatternPlacement.Of(bounds, radius, borderWidth, sides, padding));
+            foreach (var pattern in patterns)
+                pattern.Accept(PatternPainter.Shared, layer);
+        }
 
         // The spotlight sits above the grid and below the linear gradient — the same stacking the
         // web realizer's layer list produces (there the FIRST entry is topmost; here the LAST drawn
@@ -209,38 +214,32 @@ internal sealed partial class EmitVisitor
             builder.FillRRect(new RRect(bounds, radius), Paint.Radial(
                 new Point(bounds.X + bounds.Width * g2.CenterX, bounds.Y + bounds.Height * g2.CenterY),
                 g2.RadiusX, g2.RadiusY,
-                g2.From.Resolve(mode), g2.To.Resolve(mode)));
+                g2.From.Resolve(mode, contrast), g2.To.Resolve(mode, contrast),
+                // The web's spotlight is a CSS radial-gradient, whose stops mix premultiplied (#1956).
+                GradientInterpolation.Premultiplied));
         }
 
         // The gradient draws OVER the solid (CSS background-image/background-color composition):
         // Paint.Linear across the box bounds on the declared axis, stops resolved per mode.
         if (gradient is { } g)
         {
-            // The axis is a pair of points, so the diagonals need no new engine primitive — only
-            // the right corners. ToBottomLeft starts at the TOP-RIGHT corner (CSS's `to bottom left`
-            // runs from the opposite corner), which is why the start point is not always the origin.
-            var (start, end) = g.Direction switch
-            {
-                GradientDirection.ToBottom => (
-                    new Point(bounds.X, bounds.Y),
-                    new Point(bounds.X, bounds.Y + bounds.Height)),
-                GradientDirection.ToBottomRight => (
-                    new Point(bounds.X, bounds.Y),
-                    new Point(bounds.X + bounds.Width, bounds.Y + bounds.Height)),
-                GradientDirection.ToBottomLeft => (
-                    new Point(bounds.X + bounds.Width, bounds.Y),
-                    new Point(bounds.X, bounds.Y + bounds.Height)),
-                _ => (
-                    new Point(bounds.X, bounds.Y),
-                    new Point(bounds.X + bounds.Width, bounds.Y)),
-            };
+            // The axis is a pair of points, placed as CSS places a box's gradient line: a corner's
+            // runs through the other two corners at its middle, not corner to corner (#1955). The
+            // stops mix premultiplied, as a CSS gradient's do (#1956).
+            var (start, end) = GradientLine.Across(bounds, g.Direction);
             builder.FillRRect(new RRect(bounds, radius),
-                Paint.Linear(start, end, g.From.Resolve(mode), g.To.Resolve(mode)));
+                Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
+                    GradientInterpolation.Premultiplied));
         }
+
+        // The inner top highlight draws over every background layer and under the border: CSS paints an inset shadow
+        // inside the padding box, above the background (#1036).
+        if (insetHighlight is { } highlight)
+            EmitInsetHighlight(bounds, radius, highlight, borderWidth, sides, mode, contrast, builder);
 
         if (borderWidth > 0 && sides != BorderSides.None)
         {
-            var color = borderColor.Resolve(mode);
+            var color = borderColor.Resolve(mode, contrast);
             if (color.A > 0)
             {
                 // Borders draw INSIDE the bounds (spec fence). The engine stroke is centered, so a
@@ -274,6 +273,29 @@ internal sealed partial class EmitVisitor
         }
     }
 
+    /// <summary>
+    /// <see cref="BoxStyle.InsetHighlight"/>, the 1dp inner top highlight: a hairline fill clipped to the top edge of
+    /// the box's inner rrect, which is the web's <c>inset 0 1px 0</c> box-shadow entry. The inner rrect is the padding
+    /// box an inset shadow paints in: past the border on each side that has one, its corners rounded by the outer
+    /// radius less that border, as CSS's inner border radius is. Clipping the rule to it keeps the highlight inside a
+    /// rounded corner (#1036).
+    /// </summary>
+    private static void EmitInsetHighlight(Rect bounds, CornerRadii radius, ColorToken highlight, float borderWidth,
+        BorderSides sides, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder)
+    {
+        var color = highlight.Resolve(mode, contrast);
+        if (color.A == 0) return;
+
+        // The padding box, where CSS paints an inset shadow: the same area a pattern is placed in by default.
+        var padding = PatternPlacement.Of(bounds, radius, borderWidth, sides, default).Padding;
+        var (inner, radii) = (padding.Rect, padding.Radii);
+        if (inner.Width <= 0 || inner.Height <= 0) return;
+
+        builder.PushClip(new RRect(inner, radii));
+        builder.FillRect(new Rect(inner.X, inner.Y, inner.Width, Math.Min(1, inner.Height)), Paint.Solid(color));
+        builder.PopClip();
+    }
+
     private static void EmitBorderEdge(BorderSides sides, BorderSides edge, Rect bounds, float width,
         RRect stroke, Color color, DisplayListBuilder builder, Func<Rect, Rect> band)
     {
@@ -282,28 +304,6 @@ internal sealed partial class EmitVisitor
         builder.PushClip(new RRect(band(bounds)));
         builder.StrokeRRect(stroke, width, Paint.Solid(color));
         builder.PopClip();
-    }
-
-    /// <summary>
-    /// The <see cref="GridPattern"/> hairlines, matching the CSS layers exactly: rules START at the
-    /// box origin and repeat every <c>Cell</c> dp — the same phase as a <c>background-size</c> tile,
-    /// so a grid straddling both realizers lands on the same pixels. Lines are clipped to the box by
-    /// construction (each rule is sized to the bounds), and a degenerate cell emits nothing rather
-    /// than looping forever.
-    /// </summary>
-    private static void EmitGridPattern(Rect bounds, GridPattern pattern, ThemeMode mode, DisplayListBuilder builder)
-    {
-        var color = pattern.Color.Resolve(mode);
-        if (color.A == 0) return;
-
-        var paint = Paint.Solid(color);
-        var line = pattern.LineWidth;
-
-        for (var x = bounds.X; x < bounds.X + bounds.Width; x += pattern.Cell)
-            builder.FillRect(new Rect(x, bounds.Y, line, bounds.Height), paint);
-
-        for (var y = bounds.Y; y < bounds.Y + bounds.Height; y += pattern.Cell)
-            builder.FillRect(new Rect(bounds.X, y, bounds.Width, line), paint);
     }
 
     /// <summary>
@@ -341,7 +341,7 @@ internal sealed partial class EmitVisitor
             Color color;
             if (target is { } shown)
             {
-                color = shown.Color.Resolve(s.Mode);
+                color = shown.Color.Resolve(s.Mode, s.Contrast);
                 // New in a list drawn before: start from nothing, then glide to the target.
                 if (known is not null && clock.Target(at, offsetTrack) is null)
                 {
@@ -399,9 +399,10 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The style a box paints with this frame: its own, with each active state's diff laid over it
-    /// in the handoff's order — its own hover, then its control's focus, then its control's press,
-    /// so a press beats a focus and a focus beats a hover, member by member, as the web's selectors
-    /// do by specificity (#508). A state is active when the host tracks it (the hover chain by position,
+    /// in the handoff's order — its header's scroll, then its header's collapse, then its own hover, then its
+    /// control's focus, then its control's press, so a press beats a focus, a focus beats a hover and a hover beats
+    /// the collapse and the scroll, member by member, as the web's selectors do by specificity (#508, #1769, #1558). A state
+    /// is active when the host tracks it (the hover chain by position,
     /// the control's scope for focus and press) or a <see cref="Simulated"/> node pictures it. One
     /// answer for both halves of the box, the wrapper that fades and moves it and the chrome that
     /// fills, borders and shadows it, so the two cannot disagree about what state the box is in.
@@ -410,16 +411,33 @@ internal sealed partial class EmitVisitor
     {
         var press = s.Press;
         var style = box.Style;
-        if (box.Style.Hover is { IsEmpty: false } hover
-            && (press.IsHovered(s.Node, box) || (press.Simulated & SimulatedState.Hovered) != 0))
-            style = Over(style, hover);
+        // The nearest header's scroll, under every state of the box's own and its control's (#1769).
+        if (box.Style.Scrolled is { IsEmpty: false } scrolled && press.InScrolledHeader)
+            style = Over(style, scrolled);
+        // The states in force. Inside an enabled control the hover is the control's; elsewhere it is the box's own (#614).
         // Inside a disabled control, its boxes show neither of the control's states (#508).
-        if (box.Style.Focus is { IsEmpty: false } focus && !press.InDisabledControl
-            && (press.InFocusedControl || (press.Simulated & SimulatedState.Focused) != 0))
-            style = Over(style, focus);
-        if (box.Style.Pressed is { IsEmpty: false } pressed && !press.InDisabledControl
-            && (press.InPressedControl || (press.Simulated & SimulatedState.Pressed) != 0))
-            style = Over(style, pressed);
+        var hover = box.Style.Hover is { IsEmpty: false } hovered
+            && ((press.ControlHovered ?? press.IsHovered(s.Node, box)) || (press.Simulated & SimulatedState.Hovered) != 0)
+            ? hovered : null;
+        var focus = box.Style.Focus is { IsEmpty: false } focused && !press.InDisabledControl
+            && (press.InFocusedControl || (press.Simulated & SimulatedState.Focused) != 0)
+            ? focused : null;
+        var pressed = box.Style.Pressed is { IsEmpty: false } held && !press.InDisabledControl
+            && (press.InPressedControl || (press.Simulated & SimulatedState.Pressed) != 0)
+            ? held : null;
+        // The nearest collapsing header's collapse, over the scroll and under every state (#1558). A member it names follows
+        // the scroll exactly, so it leaves the box's transition wherever the box is, in a header or not.
+        if (box.Style.Collapsed is { IsEmpty: false } collapsed)
+        {
+            if (press.CollapseFraction is { } fraction)
+                style = new CollapsedLook(box.Style, collapsed, fraction, hover, focus, pressed, s.Ink(null), s.Theme, s.Mode, s.Contrast)
+                    .Over(style);
+            if (style.Transition is { } transition)
+                style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
+        }
+        if (hover is not null) style = Over(style, hover);
+        if (focus is not null) style = Over(style, focus);
+        if (pressed is not null) style = Over(style, pressed);
         return style;
     }
 
@@ -431,6 +449,7 @@ internal sealed partial class EmitVisitor
     internal static BoxStyle Over(in BoxStyle style, StyleDiff diff) => style with
     {
         Background = diff.Background ?? style.Background,
+        Foreground = diff.Foreground ?? style.Foreground,
         BorderColor = diff.BorderColor ?? style.BorderColor,
         BorderWidth = diff.BorderWidth ?? style.BorderWidth,
         Elevation = diff.Elevation ?? style.Elevation,
@@ -468,7 +487,9 @@ internal sealed partial class EmitVisitor
     {
         if (node.Source is not Box box) return null;
         var style = EffectiveStyle(box, s with { Node = node });
-        var transform = style.Transform ?? IdentityTransform;
+        // A fraction is of the box as laid out, so it becomes units here, before the glide: the
+        // transition then animates one offset, whatever mix of the two the states declare (#614).
+        var transform = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
         if (style.Transition is { } glide && s.Motion.Transitions is { } store
             && (glide.Channels & StyleChannels.Transform) != 0)
             transform = GlideTransform(store, node.Element, transform, s.Motion.TimeMs, glide, s.Motion.Reduced);

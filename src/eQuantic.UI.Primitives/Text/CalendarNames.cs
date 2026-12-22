@@ -18,25 +18,29 @@ namespace eQuantic.UI.Primitives;
 /// with no flicker between the SSR markup and the hydrated tree.
 /// </para>
 /// <para>
-/// <c>Intl</c> is the twin's FALLBACK, for a render with no server behind it — a client-only
-/// mount, or a culture switched in the browser before any request carried the new catalog. There
-/// is nothing to disagree with there.
+/// <c>Intl</c> is the twin's FALLBACK, for a culture whose catalog no server sent: a culture
+/// switched in the browser while <c>/_equantic/culture/{name}.json</c> could not be reached (no
+/// network, a server down). A page the server rendered always carries its culture's catalog, and
+/// a page with no culture installed is in the invariant culture, whose catalog the runtime
+/// carries.
+/// </para>
+/// <para>
+/// The fallback cannot say <see cref="DayNamesShort"/>, and that is the one place it answers
+/// differently. A day's column reads CLDR's short width from the table the SDK carries ("Su",
+/// "dom."), and with no catalog the twin reads <c>Intl</c>'s abbreviated width, whole words in pt-PT
+/// (#2019).
 /// </para>
 /// <para>
 /// The committed fixture is a SAMPLE for the TypeScript specs, not a promise that three ICUs
 /// agree: it proves the twin reads a catalog back verbatim and that the fallback has the right
-/// shape. What the .NET side is asked for is the MAPPING — that these members read the culture's
-/// own tables, <c>AbbreviatedDayNames</c> and not <c>ShortestDayNames</c> — which is the same on
-/// every host.
+/// shape. What the .NET side is asked for is the MAPPING, that these members read the culture's
+/// own tables, which is the same on every host.
 /// </para>
 /// <para>
-/// NARROW day names are deliberately ABSENT, and their absence is the finding that shaped this
-/// class. .NET's <c>ShortestDayNames</c> and CLDR's <c>weekday: "narrow"</c> are different data:
-/// they disagree for seven of the ten cultures probed (en-US "Su" vs "S", pt-BR "dom." vs "D",
-/// de-DE "So." vs "S"). No shared derivation rescues it either — taking the first character of the
-/// short name gives Chinese seven identical headers, because 周日/周一/周二 all begin with the same
-/// glyph. A calendar that cannot say the day names honestly in every script says them in the
-/// SHORT form, which both sides agree on exactly.
+/// NARROW day names are deliberately ABSENT. .NET has none, and CLDR's narrow width is not a name
+/// a reader can tell days apart by: "S" is both Sunday and Saturday in English, "T" Tuesday and
+/// Thursday. Taking the first character of a longer name is no rescue either: Chinese would read
+/// seven identical headers, because 周日/周一/周二 all begin with the same glyph.
 /// </para>
 /// </summary>
 public static class CalendarNames
@@ -46,10 +50,52 @@ public static class CalendarNames
     /// 1 across most of Europe, 6 in Egypt.</summary>
     public static int FirstDayOfWeek => (int)Format.FirstDayOfWeek;
 
-    /// <summary>The seven day names in their abbreviated form, ALWAYS Sunday-first — the calendar
-    /// rotates them by <see cref="FirstDayOfWeek"/>, so the array's order never depends on the
-    /// culture and an index is always <see cref="System.DayOfWeek"/>'s.</summary>
-    public static IReadOnlyList<string> DayNamesShort => Format.AbbreviatedDayNames;
+    /// <summary>
+    /// The seven day names in their SHORT form, what a day's column in a month grid is headed with,
+    /// ALWAYS Sunday-first: the calendar rotates them by <see cref="FirstDayOfWeek"/>, so the
+    /// array's order never depends on the culture and an index is always
+    /// <see cref="System.DayOfWeek"/>'s.
+    /// <para>
+    /// CLDR's short width ("Su", "dom.", "So.", 周日), read from the table the SDK carries
+    /// (<see cref="DayNamesShortFor"/>), so a header names its days the same way on every host. The
+    /// abbreviated names are what a date writes with <c>ddd</c>, and in some cultures they are whole
+    /// words: pt-PT abbreviates Sunday as "domingo", which a 44 dp column cut to "domi…" (#2019).
+    /// Flutter heads its calendar with a width shorter than the abbreviated one too.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<string> DayNamesShort => DayNamesShortFor(CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// The seven short day names of <paramref name="culture"/>, Sunday first, as
+    /// <see cref="DayNamesShort"/> reads them for the active culture.
+    /// <para>
+    /// They come from CLDR's short width in the release the SDK pins (<c>CldrDayNames</c>, which
+    /// <c>scripts/generate-day-names.cs</c> writes), and never from the host: .NET's
+    /// <c>ShortestDayNames</c> answers CLDR's short width on macOS and Linux and its narrow width on
+    /// Windows, "S" for both Sunday and Saturday, so the same app headed its calendar two ways by where
+    /// it was served (#2032). The culture is looked up by its name, then by that name with its last
+    /// subtag removed (pt-PT, pt), as CLDR inherits. The invariant culture, and a culture CLDR does not
+    /// name, keep .NET's own: the invariant culture's are .NET's constants on every host. So does a
+    /// culture whose names the app set itself, a clone whose <c>ShortestDayNames</c> it assigned: those
+    /// are the app's choice, not the host's.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<string> DayNamesShortFor(CultureInfo culture)
+    {
+        var own = culture.DateTimeFormat.ShortestDayNames;
+        if (culture.Name.Length == 0
+            || !own.SequenceEqual(CultureInfo.GetCultureInfo(culture.Name).DateTimeFormat.ShortestDayNames))
+            return own;
+        for (var name = culture.Name; name.Length > 0; name = name[..Math.Max(0, name.LastIndexOf('-'))])
+        {
+            if (CldrDayNames.Locales.TryGetValue(name, out var at)) return Carried[at];
+        }
+        return own;
+    }
+
+    /// <summary>The carried table's names, each read-only, so no caller can write into it.</summary>
+    private static readonly IReadOnlyList<string>[] Carried =
+        [.. CldrDayNames.Names.Select(names => (IReadOnlyList<string>)Array.AsReadOnly(names))];
 
     /// <summary>The seven day names in full, Sunday-first — what a cell announces to a screen
     /// reader ("Friday, July 17"), where the abbreviation would be read letter by letter.</summary>

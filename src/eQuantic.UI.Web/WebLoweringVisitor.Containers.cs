@@ -14,11 +14,12 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// A Stack child as the STACK sees it: a component is expanded to what it builds, so a
     /// `Positioned` returned by one still positions. Only for the positioning decision — the node
-    /// that comes back is lowered normally.
+    /// that comes back is lowered normally, inside the position of the component that built it
+    /// (<see cref="ElementFrame.Enter"/>), null when no component did or the tree has no frame.
     /// </summary>
-    private VisualNode ResolveForPositioning(VisualNode child)
+    private (VisualNode Node, ComponentElement? Within) ResolveForPositioning(VisualNode child)
     {
-        if (child is not UiComponent component) return child;
+        if (child is not UiComponent component) return (child, null);
 
         // NAMED HERE TOO, because this is the one place a component is expanded WITHOUT the
         // ordinary component visit: the stack has to know whether what the child builds is a
@@ -26,13 +27,26 @@ internal sealed partial class WebLoweringVisitor
         // result. The server's traversal therefore did not see a prefetching component inside a
         // Stack at all — no load, no payload entry, and no diagnosis, on a container nobody would
         // think twice about using. Both sides skipped it identically, so nothing drifted, which is
-        // exactly why it would never have been noticed.
-        ComponentExpansionScope.Ambient?.Enter(component);
+        // exactly why it would never have been noticed. In a frame of a live tree the name goes to
+        // the instance the position keeps, as Visit(UiComponent) gives it.
+        // Each step of a chain of components is read inside the position the step before it found,
+        // as Visit(UiComponent) reads it, so the chain descends to where its engine stopped it.
+        if (_frame is { } frame)
+        {
+            var (kept, built, position) = frame.At(component);
+            _channels?.Expansion?.Name(kept, frame.KeyOf(position));
+            if (built is null) return (child, null);
+            using (frame.Enter(position))
+            {
+                var (node, within) = ResolveForPositioning(built);
+                return (node, within ?? position);
+            }
+        }
 
         // Through the boundary's bound rather than a hop count of this method's own: the loop
         // it replaces stopped ITSELF spinning after eight hops and then handed a still
         // unresolved component back, which `LowerStack` lowered straight into the same chain.
-        return component.ExpandContained(_context, this,
+        return _measurer.Boundary.ExpandContained(component, _context, this,
             static (built, visitor) => visitor.ResolveForPositioning(built));
     }
 
@@ -64,7 +78,8 @@ internal sealed partial class WebLoweringVisitor
         foreach (var raw in stack.Children)
         {
             depth++;
-            if (LowerLayer(stack, raw, depth) is { } layer) element.Children.Add(layer);
+            var at = depth;
+            if (At(LoweringPath.Item(depth - 1), () => LowerLayer(stack, raw, at)) is { } layer) element.Children.Add(layer);
         }
 
         return element;
@@ -84,7 +99,9 @@ internal sealed partial class WebLoweringVisitor
         // flow: a corner button rendered ABOVE the slab it belonged to, silently, which is worse
         // than not rendering at all.
         var asked = _measurer.Asks;
-        var child = ResolveForPositioning(raw);
+        var (child, within) = ResolveForPositioning(raw);
+        // What the component built is lowered inside its position, as Visit(UiComponent) lowers it.
+        using var entered = _frame?.Enter(within) ?? default;
         // Counted HERE for a component this stack expanded itself, to see a Positioned through it:
         // Visit(UiComponent) never runs for one, so a measured component in a Stack was adopted with
         // the zeros it was built on. Counted before the resolved node lowers, so the components
@@ -101,7 +118,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (child is Positioned positioned)
         {
-            var lowered = Lower(positioned.Child, horizontalAxis: null);
+            var lowered = Lower(positioned.Child, horizontalAxis: null, LoweringPath.Child);
             if (lowered is null) return null;
             // An absolutely-positioned box with ONE edge shrink-wraps its content; with two it spans
             // between them. Native measures a positioned child against the stack's full extent, so a
@@ -126,9 +143,10 @@ internal sealed partial class WebLoweringVisitor
                     // A point, a fraction of the stack, or both (`calc`); the stack is the containing
                     // block, so a percentage is of ITS box, as on Photon.
                     Top = TokenCss.Edge(positioned.Top, positioned.TopFraction) ?? (spanY ? "0" : null),
-                    Right = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null),
+                    // The start and the end from the side the text starts and ends on, so they mirror (#1568).
+                    InsetInlineEnd = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null),
                     Bottom = TokenCss.Edge(positioned.Bottom, positioned.BottomFraction) ?? (spanY ? "0" : null),
-                    Left = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null),
+                    InsetInlineStart = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null),
                     Transform = stretched ? null : shift,
                     // Spec S7: explicit stacking WINS; otherwise the child's own depth.
                     ZIndex = (positioned.Layer != 0 ? positioned.Layer : depth).ToString(),
@@ -192,13 +210,25 @@ internal sealed partial class WebLoweringVisitor
                 // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
                 // Box, see PaintsNothing) covered the viewport with an invisible interactive
                 // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way.
-                PointerEvents = child is Box bare && PaintsNothing(bare) ? "none" : null,
+                // only the inner box left the cell in the way. The layer is read through every wrapper
+                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
+                // left the cell spanning the stack at the top and taking the presses meant for what lies
+                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
+                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
+                // still takes the press inside it.
+                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
+
+    /// <summary>
+    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
+    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
+    /// </summary>
+    private static VisualNode LayerCore(VisualNode layer) =>
+        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own
@@ -264,10 +294,19 @@ internal sealed partial class WebLoweringVisitor
             ClassName = anchored.OpenOnHover ? "eq-anchorhost eq-hoverreveal" : "eq-anchorhost",
         };
         // The tooltip semantics need the PANEL's id before the anchor renders, and the id needs
-        // the panel's text — lowered once, reused for both.
+        // the panel's words, which a component in the panel says only once it is built: so the panel is
+        // lowered FIRST, once, and its words (or, with none, its place in the tree) name it. The anchor's
+        // aria-describedby and the panel's id are then one value read from one lowered panel.
         var describedBy = (string?)null;
+        RealizedElement? hoverPanel = null;
         if (anchored is { DescribesAnchor: true, OpenOnHover: true })
-            describedBy = $"eq-tip-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}";
+        {
+            hoverPanel = BuildAnchorPanel(anchored);
+            var words = WordsOf(hoverPanel);
+            describedBy = words.Length > 0
+                ? $"eq-tip-{StyleAtomizer.Hash(words)}"
+                : $"eq-tip-at-{LoweringPath.Scope(_path)}";
+        }
 
         // The menu/listbox panel id: FNV of the panel's text. The TS producer hashes its PATH
         // instead (unique when an adaptive shell mounts the same menu twice) — the spellings may
@@ -277,12 +316,17 @@ internal sealed partial class WebLoweringVisitor
             ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
             : null;
 
-        if (Lower(anchored.Anchor, horizontalAxis: null) is { } anchor)
+        // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
+        // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
+        // its input.
+        string? listName = null;
+        if (Lower(anchored.Anchor, horizontalAxis: null, LoweringPath.Child) is { } anchor)
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
             // visually revealed. On the anchor's root, which for the ordinary Tooltip(child:
-            // IconButton) IS the focusable button.
-            if (describedBy is not null) anchor.AriaDescribedBy = describedBy;
+            // IconButton) IS the focusable button, or on the control a pressable at the root lent
+            // itself to (#2319): that wrapper is no stop, the control is.
+            if (describedBy is not null) (LentControlOf(anchor) ?? anchor).AriaDescribedBy = describedBy;
 
             // The anchor's half of the menu/listbox pattern, on the element the keyboard is in while
             // the panel shows: the trigger button at the anchor's root, or the text control of a field
@@ -290,18 +334,25 @@ internal sealed partial class WebLoweringVisitor
             // reader follows an aria-activedescendant only on the focused element.
             if (panelId is not null)
             {
-                var keyed = TextControlIn(anchor) ?? anchor;
+                // A trigger a pressable made of a control (a Menu's icon button) is that control, which carries it (#2319).
+                var keyed = TextControlIn(anchor) ?? LentControlOf(anchor) ?? anchor;
                 keyed.AriaHasPopup = anchored.PanelRole switch
                 {
                     AnchorPanelRole.Listbox => "listbox",
                     AnchorPanelRole.Dialog => "dialog",
                     _ => "menu",
                 };
-                // A Select's FIELD is the combobox — the role rides the trigger, not the panel.
-                if (anchored.PanelRole == AnchorPanelRole.Listbox) keyed.Role = "combobox";
+                // A Select's FIELD is the combobox — the role rides the trigger, not the panel. A textarea stays
+                // the textbox it is: HTML allows it no other role, so neither the combobox role nor the
+                // aria-expanded only a combobox takes. The list it controls and the option it points at say one is
+                // showing, as a code surface's own options make its door say (TS twin).
+                var textarea = keyed is RealizedElement { Tag: "textarea" };
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !textarea) keyed.Role = "combobox";
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && keyed is RealizedElement { Tag: "textarea" } field)
+                    listName = field.AriaLabel ?? field.RawAttributes?.GetValueOrDefault("aria-label");
                 // A text control has no Pressable to say whether its list shows, so it says so here; a trigger
                 // says it itself (Pressable.Expanded).
-                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor))
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && !textarea)
                     keyed.AriaExpanded = anchored.Open;
                 if (anchored.Open)
                 {
@@ -311,6 +362,11 @@ internal sealed partial class WebLoweringVisitor
                     if (anchored.ActiveIndex >= 0)
                         keyed.AriaActiveDescendant = $"{panelId}-{anchored.ActiveIndex}";
                 }
+                // A code surface's door a listbox hangs from (a formula bar's field, whose list stands outside its
+                // clip, #989): while its list shows, a field that completes from it (TS twin).
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && anchored.Open
+                    && keyed is RealizedElement { ClassName: "eq-code-input", RawAttributes: { } door })
+                    door["aria-autocomplete"] = "list";
             }
             // A painted scrim dims the PAGE, never its own anchor — the anchor lifts above it.
             // Snap panels gate the class on Open (position+z the closed state shouldn't pay for);
@@ -325,7 +381,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (anchored.OpenOnHover)
         {
-            var hoverPanel = BuildAnchorPanel(anchored);
+            hoverPanel ??= BuildAnchorPanel(anchored);
             if (describedBy is not null)
             {
                 hoverPanel.Role = "tooltip";
@@ -345,7 +401,7 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null) is { } scrim)
+            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
@@ -378,6 +434,7 @@ internal sealed partial class WebLoweringVisitor
                 _ => "menu",
             };
             openPanel.Id = panelId;
+            if (listName is { Length: > 0 }) openPanel.AriaLabel = listName;
             // Number the item rows IN TREE ORDER — the ids aria-activedescendant points at. Tree
             // order is the one thing both producers agree on without sharing any state.
             var next = 0;
@@ -401,7 +458,16 @@ internal sealed partial class WebLoweringVisitor
                 NumberItemRows(childElement, panelId, ref next);
     }
 
-    /// <summary>The panel's visible text, flattened — what the tooltip id hashes. Walking the
+    /// <summary>The words a LOWERED element says, in reading order: the text of the element and of every
+    /// element under it. What the tooltip's id hashes (<see cref="LowerAnchored"/>), read after the panel is
+    /// lowered because a component in it has no words before it is built. TS twin: <c>wordsOf</c>.</summary>
+    private string WordsOf(IComponent node)
+    {
+        if (node is not HtmlElement element) return "";
+        return string.Concat(element.InnerHtml, string.Concat(element.Children.Select(WordsOf)));
+    }
+
+    /// <summary>The panel's visible text, flattened — what the menu's panel id hashes. Walking the
     /// VISUAL tree (not the lowered one) keeps the answer identical on both producers.
     /// <para>
     /// PlainContent, not Content: a paragraph built from RUNS has an empty Content, so every
@@ -414,6 +480,10 @@ internal sealed partial class WebLoweringVisitor
         Box box => box.Child is { } child ? TextContentOf(child) : "",
         FlexNode flex => string.Concat(flex.Children.Select(TextContentOf)),
         Pressable pressable => TextContentOf(pressable.Child),
+        Group group => TextContentOf(group.Child),
+        MergeSemantics merge => TextContentOf(merge.Child),
+        ExcludeSemantics exclude => TextContentOf(exclude.Child),
+        Semantics part => TextContentOf(part.Child),
         _ => "",
     };
 
@@ -426,18 +496,35 @@ internal sealed partial class WebLoweringVisitor
         // the panel vanishes before the pointer reaches it. Click-open panels keep the margin
         // (padding would catch the outside-tap on the gap strip).
         var bridge = anchored.OpenOnHover;
+        // A panel at a point of the anchor (#1531) takes no edge's class: its corner stands at the point, plus the
+        // gap on both axes, as Photon places it. TS twin: lowerAnchored.
+        var at = anchored.At;
+        if (at is not null) top = false;
         var panel = new RealizedElement("div")
         {
-            ClassName = "eq-anchor-panel " + PlacementClass(anchored.Placement)
+            ClassName = "eq-anchor-panel" + (at is null ? " " + PlacementClass(anchored.Placement) : "")
                 + (anchored.MatchAnchorWidth ? " eq-anchor-match" : ""),
             Style = new HtmlStyle
             {
+                Top = at is { } point ? TokenCss.Px(point.Y) : null,
+                Left = at is { } corner ? TokenCss.Px(corner.X) : null,
+                MarginLeft = at is not null && !bridge ? TokenCss.Px(anchored.Gap) : null,
                 MarginTop = !top && !bridge ? TokenCss.Px(anchored.Gap) : null,
                 MarginBottom = top && !bridge ? TokenCss.Px(anchored.Gap) : null,
                 PaddingTop = !top && bridge ? TokenCss.Px(anchored.Gap) : null,
                 PaddingBottom = top && bridge ? TokenCss.Px(anchored.Gap) : null,
+                // A hover panel at rest is HIDDEN, not only transparent: opacity takes it out of
+                // sight and leaves it in the accessibility tree, so a reader met a closed tooltip as a
+                // line of its own (#1329). The theme's reveal rules show it on hover and on keyboard
+                // focus, and it stays the anchor's description while hidden (aria-describedby reads a
+                // hidden element it names).
+                Visibility = bridge ? "hidden" : null,
             },
         };
+        // A press on what the panel holds that is no control moves no keyboard: the browser would end the editing of the
+        // field behind the panel. DECLARED here, as the server dispatches none and the parity net compares the lowered
+        // tree; the client twin installs the handler (lowerAnchored).
+        panel.OnMouseDown = static _ => { };
         if (anchored.Motion is { } motion && !anchored.OpenOnHover)
         {
             // Open/close glide: fade + a MotionLiftDp nudge toward the anchor (up for bottom
@@ -452,8 +539,16 @@ internal sealed partial class WebLoweringVisitor
                 panel.Style.PointerEvents = "none";
             }
         }
-        if (Lower(anchored.Panel, horizontalAxis: null) is { } content)
+        // A layer of a live tree is SHOWN before it lowers, so its components build in the slot
+        // that keeps them; a frame that lowers no panel leaves the slot to be taken out at its end.
+        var layer = _frame?.Show(anchored, anchored.Panel) ?? anchored.Panel;
+        // A panel is a layer of its own on Photon, so it is a scope here too: a dialog panel takes the parts inside it, as
+        // a modal layer does, and any other panel drops them (#1916, TS twin).
+        var mark = _naming.Begin();
+        if (Lower(layer, horizontalAxis: null, LoweringPath.Second) is { } content)
             panel.Children.Add(content);
+        if (anchored.PanelRole == AnchorPanelRole.Dialog) _naming.Container(mark, panel);
+        else _naming.Boundary(mark);
         return panel;
     }
 
@@ -506,9 +601,55 @@ internal sealed partial class WebLoweringVisitor
             },
         };
 
-        if (Lower(safeArea.Child, horizontalAxis: null) is { } child)
+        if (Lower(safeArea.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+        {
+            // Transparent to its child's size, as Photon measures it: the insets go around whatever
+            // the child takes, so a child that fills makes the area fill, the insets inside it. Read
+            // off what the child LOWERED to, because the child is a component as often as not (a
+            // rail, a page), and only what it built says whether it fills. Without it the area hugged
+            // on the web: a page beside an overlay stood at its content's width, and a rail stopped
+            // at its last destination instead of reaching the bottom of the window.
+            // The whole width contract, as every wrapper carries it: a fill AND its cap, or a capped
+            // child would sit at the start of a full-width area with nothing to centre it.
+            var (fillsWidth, fillsHeight, cap) = AsksForAll(child);
+            if (fillsWidth || fillsHeight)
+            {
+                element.Style.BoxSizing = "border-box";
+                element.Style.Width = fillsWidth ? "100%" : null;
+                element.Style.MaxWidth = fillsWidth ? cap : null;
+                element.Style.Height = fillsHeight ? "100%" : null;
+                // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
+                // automatic minimum would let one long line grow the area past its parent.
+                element.Style.MinWidth = fillsWidth ? "0" : null;
+                element.Style.MinHeight = fillsHeight ? "0" : null;
+            }
             element.Children.Add(child);
+        }
         return element;
+    }
+
+    /// <summary>
+    /// The axes a lowered element asks its parent for all of (`100%`), and its width cap, read
+    /// through every element that draws no box (<see cref="DrawsNoBox"/>): the display:contents
+    /// wrapper a reporting wrapper lowers to, and an <see cref="AdaptiveNode"/>'s gates, where every
+    /// arm has to ask it, because the page's media rules show one arm at a time and the parent cannot
+    /// know which. Photon lays out the one arm its window resolves; an area around arms that all
+    /// fill fills there whichever it is (the Wallet's page, with a bar on a phone and a rail on a
+    /// desktop). The TypeScript twin is <c>asksForAll</c>.
+    /// </summary>
+    private static (bool Width, bool Height, string? Cap) AsksForAll(HtmlElement element)
+    {
+        if (DrawsNoBox(element))
+        {
+            var inner = element.Children.OfType<HtmlElement>().Select(AsksForAll).ToList();
+            return inner.Count switch
+            {
+                0 => (false, false, null),
+                1 => inner[0],
+                _ => (inner.All(arm => arm.Width), inner.All(arm => arm.Height), null),
+            };
+        }
+        return (element.Style?.Width == "100%", element.Style?.Height == "100%", element.Style?.MaxWidth);
     }
 
     /// <summary>
@@ -529,8 +670,9 @@ internal sealed partial class WebLoweringVisitor
     /// page is not a trade-off anybody wants to be offered.
     /// </para>
     /// <para>
-    /// Photon needs none of this: paint order IS child order there, so a later sibling is on top and
-    /// the question never comes up. This is the web realizer keeping that promise.
+    /// Photon draws the same planes by paint order instead of a number (#2160): a node's other children
+    /// first, then its pinned ones, then its floating ones (<c>EmitVisitor</c>), so a pinned header is
+    /// above the rows scrolled under it on both targets.
     /// </para>
     /// </summary>
     private const string PinnedLayer = "100";
@@ -542,6 +684,10 @@ internal sealed partial class WebLoweringVisitor
     /// pinned at <c>Offset</c> from the viewport start (CSS <c>position: sticky</c>; v1 vertical).</summary>
     private HtmlElement LowerPinned(Pinned pinned)
     {
+        // A COLLAPSING header scrolls away by its collapse range before it sticks, so it pins that much above its
+        // Offset: a negative `top`, which a sticky box honours (#1558). A floating header is fixed to the viewport and
+        // scrolls nowhere, so it has nothing to give up. The TypeScript twin is `lowerPinned`.
+        var collapses = !pinned.Float && pinned.CollapseExtent > 0;
         var element = new RealizedElement("div")
         {
             Style = new HtmlStyle
@@ -549,7 +695,7 @@ internal sealed partial class WebLoweringVisitor
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout
                 // space; plain pinned stays in flow and pins when scrolling reaches it.
                 Position = pinned.Float ? Position.Fixed : Position.Sticky,
-                Top = TokenCss.Px(pinned.Offset),
+                Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
@@ -574,12 +720,14 @@ internal sealed partial class WebLoweringVisitor
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
 
-        if (Lower(pinned.Child, horizontalAxis: null) is { } child)
+        if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         // Marked so the runtime can MEASURE it: a bookmark keeps room above itself equal to the
         // chrome that would cover it, and the height of a content-sized bar is not knowable here.
         // Emitted by SSR too, or the hydrated DOM would differ from this one by an attribute.
         (element.DataAttributes ??= new Dictionary<string, string>())["eq-pinned"] = "1";
+        // And how far it collapses, for the runtime to publish the fraction the boxes inside blend by (#1558).
+        if (collapses) element.DataAttributes["eq-collapse"] = TokenCss.Number(pinned.CollapseExtent);
 
         return element;
     }
@@ -588,7 +736,7 @@ internal sealed partial class WebLoweringVisitor
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
     /// never leaks. The programmatic Offset is a native-side concept (browser scroll state lives in
     /// the DOM).</summary>
-    private HtmlElement LowerScrollView(ScrollView scroll)
+    private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")
         {
@@ -613,6 +761,11 @@ internal sealed partial class WebLoweringVisitor
                 MinWidth = "0",
                 MinHeight = "0",
                 MaxWidth = "100%",
+                // That lets a line squeeze it, and a size the app fixed on the line's axis is not
+                // squeezed: fixed is fixed, on both targets (see Rigid, #1186). On the other axis the
+                // line has nothing to take, and a hugging scroller still gives way.
+                FlexShrink = (horizontalAxis is true && scroll.Width.Kind == SizeKind.Fixed)
+                    || (horizontalAxis is false && scroll.Height.Kind == SizeKind.Fixed) ? "0" : null,
                 // The offset is the app's and the reader's, never the browser's guess. Scroll
                 // anchoring moved it whenever a windowed list swapped the rows above what was on
                 // screen, and a match the code editor's find had brought into view slid back out.
@@ -624,9 +777,12 @@ internal sealed partial class WebLoweringVisitor
         // Content that FILLS the viewport is the item of the scroller's flex line, and so is each ARM of
         // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView).
         var child = scroll.FillViewport
-            ? Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal))
-            : Lower(scroll.Child, horizontalAxis: null);
+            ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal)))
+            : Lower(scroll.Child, horizontalAxis: null, LoweringPath.Child);
         if (child != null) element.Children.Add(child);
+        // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
+        // can scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, TS twin).
+        if (child is HtmlElement content && !Focusables.Holds(content)) (element.RawAttributes ??= new())["tabindex"] = "0";
         if (scroll.FillViewport)
         {
             // A flex line on the axis: the content grows to the content box, which a scrollbar that
@@ -720,7 +876,8 @@ internal sealed partial class WebLoweringVisitor
                 element.Style.PointerEvents = "none";
             }
         }
-        if (Lower(overlay.Child, horizontalAxis: null) is { } child)
+        var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;
+        if (Lower(layer, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
@@ -745,19 +902,75 @@ internal sealed partial class WebLoweringVisitor
         && box.Style.Background is null
         && box.Style.Gradient is null
         && box.Style.Glow is null
-        && box.Style.Pattern is null
+        && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>
+    /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
+    /// wrappers are placed against it, and hidden until they are. Each child stands in a wrapper at the origin that
+    /// passes the pointer through, and inside it the box its bounds are set on. The browser sets each wrapper to the
+    /// room the delegate gives the child, reads the box, and moves the wrapper to the child's offset.
+    /// </summary>
+    private HtmlElement LowerCustomLayout(IReadOnlyList<LayoutId> children)
+    {
+        var element = LowerBox(UnbuiltBuilder);
+        var style = element.Style ??= new HtmlStyle();
+        style.Position = Position.Relative;
+        style.Visibility = "hidden";
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (At(LoweringPath.Item(i), () => LowerLaidOutChild(child)) is { } wrapper) element.Children.Add(wrapper);
+        }
+        return element;
+    }
+
+    /// <summary>
+    /// One child of a custom layout: a wrapper at the origin, a flex column that starts its child at its corner, as
+    /// the room Photon measures a child's box in, and the child's box inside it, which takes the pointer.
+    /// </summary>
+    private HtmlElement? LowerLaidOutChild(LayoutId child)
+    {
+        var box = LowerBox(new Box(default, child.Child));
+        (box.Style ??= new HtmlStyle()).PointerEvents = "auto";
+        var wrapper = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Position = Position.Absolute,
+                Top = "0",
+                Left = "0",
+                Display = Display.Flex,
+                FlexDirection = FlexDirection.Column,
+                AlignItems = AlignItem.FlexStart,
+                PointerEvents = "none",
+            },
+        };
+        wrapper.Children.Add(box);
+        return wrapper;
+    }
+
+    /// <summary>
+    /// The class every layout box carries, a Box and a Row or Column alike: its rule in the theme's stylesheet says
+    /// `box-sizing: border-box` and `pointer-events: auto`, the two declarations every box made (#2283). A box that
+    /// paints nothing outranks the second with an atomic `pointer-events: none`. The TypeScript twin writes the same
+    /// name (<c>LAYOUT_BOX</c>).
+    /// </summary>
+    internal const string LayoutBox = "eq-box";
 
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
+        var collapsed = CollapsedLookOf(style);
         var element = new RealizedElement("div")
         {
+            // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
+            // that paints is a target: both are what every box declares, stated once by the class every
+            // layout box carries (ThemeStylesheet, #2283) rather than as two atomic classes on each.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                // Photon borders draw INSIDE the bounds — border-box is the CSS-parity contract.
-                BoxSizing = "border-box",
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
                 // flex column, a child that may shrink (a scroller, a Fill box, both `min-height:
                 // 0`) takes the capped height and scrolls, and any other child keeps the content
@@ -781,13 +994,14 @@ internal sealed partial class WebLoweringVisitor
                 // browser resolves per window.
                 MaxWidth = Size(style.MaxWidth),
                 MaxHeight = Size(style.MaxHeight, vertical: true),
-                Padding = style.Padding == EdgeInsets.Zero ? null : TokenCss.Padding(style.Padding),
+                // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
+                Padding = TokenCss.Padding(style.Padding),
+                PaddingBlock = TokenCss.PaddingBlock(style.Padding),
+                PaddingInline = TokenCss.PaddingInline(style.Padding),
                 BackgroundColor = style.Background is { } bg ? TokenCss.Value(bg) : null,
-                // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over
-                // the grid, and both sit over background-color. background-size must carry one
-                // entry per layer, hence the `auto` placeholder for the gradient.
-                BackgroundImage = BackgroundLayers(style),
-                BackgroundSize = BackgroundLayerSizes(style),
+                // The foreground the text and icons inside inherit when they name none (#614): CSS's
+                // own inheritance is DefaultTextStyle's, so it is one declaration here.
+                Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
                 BorderRadius = style.CornerRadius.IsZero ? null : TokenCss.Radius(style.CornerRadius),
                 // Depth (Elevation), the CUSTOM shadow and the inset highlight compose as one
                 // box-shadow list — the design stacks glows on elevated glossy cards.
@@ -798,8 +1012,17 @@ internal sealed partial class WebLoweringVisitor
                 Border = style.BorderWidth > 0 && style.BorderSides == BorderSides.All
                     ? $"{TokenCss.Px(style.BorderWidth)} solid {TokenCss.Value(style.BorderColor)}"
                     : null,
+                // Physical when the start and the end draw alike, logical when one of them draws alone,
+                // so an accent bar at the start stands at the right under rtl (#1568).
                 BorderWidth = style.BorderWidth > 0 && style.BorderSides != BorderSides.All
+                    && !DrawsOneInlineSide(style.BorderSides)
                     ? SideWidths(style.BorderWidth, style.BorderSides)
+                    : null,
+                BorderBlockWidth = style.BorderWidth > 0 && DrawsOneInlineSide(style.BorderSides)
+                    ? BlockWidths(style.BorderWidth, style.BorderSides)
+                    : null,
+                BorderInlineWidth = style.BorderWidth > 0 && DrawsOneInlineSide(style.BorderSides)
+                    ? InlineWidths(style.BorderWidth, style.BorderSides)
                     : null,
                 BorderStyle = style.BorderWidth > 0 && style.BorderSides is not (BorderSides.All or BorderSides.None)
                     ? "solid"
@@ -820,16 +1043,24 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                Transition = style.Transition is { } transition ? TokenCss.Transition(transition) : null,
+                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
+                Transition = style.Transition is { } transition
+                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
+                    : null,
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
                 // half, which the transparent-layout rule makes necessary: a box that DOES paint
                 // has to say it is a target, because `none` inherits and any ancestor row may now
-                // be carrying it. Targets declare themselves; everything else is passed through.
-                PointerEvents = PaintsNothing(box) ? "none" : "auto",
+                // be carrying it. Targets declare themselves, through the layout box's class (which
+                // says `auto`); everything else is passed through, by an atomic `none` that outranks it.
+                PointerEvents = PaintsNothing(box) ? "none" : null,
             },
         };
+        // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
+        // the patterns, and all of them over background-color (#1937).
+        if (style.Gradient is not null || style.Glow is not null || style.Patterns is { Count: > 0 })
+            new BackgroundLayers(style, _context.Theme).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -855,8 +1086,10 @@ internal sealed partial class WebLoweringVisitor
         var simulated = _simulated;
         if (box.Style.Hover is { IsEmpty: false } hover)
         {
+            // Inside an enabled control the hover is the control's, as the focus and the press are
+            // (#614); outside every control, and inside a disabled one, it is the box's own.
             if (simulated.HasFlag(SimulatedState.Hovered)) ApplyDiff(element.Style, hover, box.Style);
-            else AppendDiff(element, ":hover", hover, box.Style);
+            else AppendDiff(element, _inEnabledControl ? StyleSink.ControlHover : ":hover", hover, box.Style);
         }
         // Focus and press are the CONTROL's states, so they go to the families that select every box
         // inside the control (#508), and they are laid over the base in the handoff's order: a
@@ -871,8 +1104,29 @@ internal sealed partial class WebLoweringVisitor
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
             else AppendDiff(element, StyleSink.ControlPressed, pressed, box.Style);
         }
+        // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
+        // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
+        // component boundary would hide. Its weight puts it under the three above.
+        if (box.Style.Scrolled is { IsEmpty: false } headerScrolled)
+        {
+            // A SIMULATED state was written into the resting declarations above, which the scrolled
+            // rule outweighs, so the state it pictures is laid over the scroll here, in the order a
+            // real one wins, as Photon lays it.
+            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } shownHover)
+                headerScrolled = LaidOver(headerScrolled, shownHover);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } shownFocus)
+                headerScrolled = LaidOver(headerScrolled, shownFocus);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Pressed) && box.Style.Pressed is { IsEmpty: false } shownPress)
+                headerScrolled = LaidOver(headerScrolled, shownPress);
+            AppendDiff(element, StyleSink.HeaderScrolled, headerScrolled, box.Style);
+        }
+        // The HEADER's collapse (#1558), over its scroll and under the states above: ordinary rules that blend the
+        // box into its collapsed look as the header the box is in publishes how far it has collapsed.
+        if (collapsed is not null)
+            foreach (var (property, value) in collapsed.Declarations())
+                element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
 
-        if (box.Child is not null && Lower(box.Child, horizontalAxis: null) is { } child)
+        if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
@@ -890,6 +1144,22 @@ internal sealed partial class WebLoweringVisitor
             element.Children.Add(child);
         }
         return element;
+    }
+
+    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577), and
+    /// the look around it back after, whatever the child's lowering did.</summary>
+    private HtmlElement? LowerUnderItsLook(Box box)
+    {
+        var around = _content;
+        _content = ContentStyle.Merge(around, box.Style.Content);
+        try
+        {
+            return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
+        }
+        finally
+        {
+            _content = around;
+        }
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,
@@ -917,16 +1187,30 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// <c>border-width</c> in CSS's own order — top, right, bottom, left — from the logical sides.
-    /// Start/End map to left/right here because this is the LTR realization; a right-to-left
-    /// document flips them in the same place every other logical property is flipped.
+    /// Whether a box draws its start or its end and not both: then its widths are written as
+    /// <c>border-block-width</c> and <c>border-inline-width</c>, which mirror under <c>rtl</c>, and
+    /// otherwise as the physical <c>border-width</c>, which reads the same either way (#1568). The
+    /// TypeScript twin is <c>drawsOneInlineSide</c>.
     /// </summary>
-    private string SideWidths(float width, BorderSides sides)
-    {
-        var w = TokenCss.Px(width);
-        string Edge(BorderSides side) => sides.HasFlag(side) ? w : "0";
-        return $"{Edge(BorderSides.Top)} {Edge(BorderSides.End)} {Edge(BorderSides.Bottom)} {Edge(BorderSides.Start)}";
-    }
+    private static bool DrawsOneInlineSide(BorderSides sides) =>
+        sides.HasFlag(BorderSides.Start) != sides.HasFlag(BorderSides.End);
+
+    /// <summary><c>border-width</c> in CSS's own order — top, right, bottom, left — from the logical
+    /// sides, for a box whose start and end draw alike (<see cref="DrawsOneInlineSide"/>).</summary>
+    private static string SideWidths(float width, BorderSides sides) =>
+        $"{SideWidth(width, sides, BorderSides.Top)} {SideWidth(width, sides, BorderSides.End)} "
+        + $"{SideWidth(width, sides, BorderSides.Bottom)} {SideWidth(width, sides, BorderSides.Start)}";
+
+    /// <summary><c>border-block-width</c>: the top's and the bottom's widths.</summary>
+    private static string BlockWidths(float width, BorderSides sides) =>
+        TokenCss.Pair(SideWidth(width, sides, BorderSides.Top), SideWidth(width, sides, BorderSides.Bottom));
+
+    /// <summary><c>border-inline-width</c>: the start's and the end's widths.</summary>
+    private static string InlineWidths(float width, BorderSides sides) =>
+        TokenCss.Pair(SideWidth(width, sides, BorderSides.Start), SideWidth(width, sides, BorderSides.End));
+
+    private static string SideWidth(float width, BorderSides sides, BorderSides side) =>
+        sides.HasFlag(side) ? TokenCss.Px(width) : "0";
 
     /// <summary>
     /// The ONE box-shadow list of a box, in the order the base has always written it: the elevation's
@@ -983,6 +1267,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var declarations = new List<(string, string)>();
         if (diff.Background is { } bg) declarations.Add(("background-color", TokenCss.Value(bg)));
+        if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
         // The border along the edges the BASE draws, in the base's own shape: the shorthand for every
         // edge, per-side widths for some. The shorthand put a hover's border on all four edges of a
         // box that draws one, and a width alone wrote nothing, where Photon draws it in the base's
@@ -994,7 +1279,12 @@ internal sealed partial class WebLoweringVisitor
                 declarations.Add(("border", $"{TokenCss.Px(bw)} solid {color}"));
             else
             {
-                declarations.Add(("border-width", SideWidths(bw, style.BorderSides)));
+                if (DrawsOneInlineSide(style.BorderSides))
+                {
+                    declarations.Add(("border-block-width", BlockWidths(bw, style.BorderSides)));
+                    declarations.Add(("border-inline-width", InlineWidths(bw, style.BorderSides)));
+                }
+                else declarations.Add(("border-width", SideWidths(bw, style.BorderSides)));
                 declarations.Add(("border-style", "solid"));
                 declarations.Add(("border-color", color));
             }
@@ -1002,12 +1292,10 @@ internal sealed partial class WebLoweringVisitor
         else if (diff.BorderColor is { } onlyColor) declarations.Add(("border-color", TokenCss.Value(onlyColor)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
+        // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
+        // base's lists would otherwise shift by one layer under the state.
         if (diff.Gradient is { } gradient)
-        {
-            var layered = style with { Gradient = gradient };
-            declarations.Add(("background-image", BackgroundLayers(layered)!));
-            if (BackgroundLayerSizes(layered) is { } sizes) declarations.Add(("background-size", sizes));
-        }
+            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _context.Theme).Declarations());
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";
@@ -1032,14 +1320,24 @@ internal sealed partial class WebLoweringVisitor
             switch (property)
             {
                 case "background-color": style.BackgroundColor = value; break;
+                case "color": style.Color = value; break;
                 case "border": style.Border = value; break;
                 case "border-width": style.BorderWidth = value; break;
+                case "border-block-width": style.BorderBlockWidth = value; break;
+                case "border-inline-width": style.BorderInlineWidth = value; break;
                 case "border-style": style.BorderStyle = value; break;
                 case "border-color": style.BorderColor = value; break;
                 case "box-shadow": style.BoxShadow = value; break;
                 case "opacity": style.Opacity = value; break;
                 case "background-image": style.BackgroundImage = value; break;
                 case "background-size": style.BackgroundSize = value; break;
+                case "background-repeat": style.BackgroundRepeat = value; break;
+                case "background-position": style.BackgroundPosition = value; break;
+                case "background-origin": style.BackgroundOrigin = value; break;
+                // HtmlStyle writes both spellings from the one property.
+                case "background-clip": style.BackgroundClip = value; break;
+                case "-webkit-background-clip": break;
+                case "background-attachment": style.BackgroundAttachment = value; break;
                 // HtmlStyle writes both spellings from the one property.
                 case "backdrop-filter": style.BackdropFilter = value; break;
                 case "-webkit-backdrop-filter": break;
@@ -1048,6 +1346,25 @@ internal sealed partial class WebLoweringVisitor
             }
         }
     }
+
+    /// <summary>
+    /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s, each one it sets replacing
+    /// the other's: what a box shows with both states active, the later one winning (#1769). Photon's
+    /// twin is its effective style, which lays one diff after the other over the base.
+    /// </summary>
+    private static StyleDiff LaidOver(StyleDiff under, StyleDiff over) => under with
+    {
+        Background = over.Background ?? under.Background,
+        Foreground = over.Foreground ?? under.Foreground,
+        BorderColor = over.BorderColor ?? under.BorderColor,
+        BorderWidth = over.BorderWidth ?? under.BorderWidth,
+        Elevation = over.Elevation ?? under.Elevation,
+        Opacity = over.Opacity ?? under.Opacity,
+        Gradient = over.Gradient ?? under.Gradient,
+        BackdropBlur = over.BackdropBlur ?? under.BackdropBlur,
+        Transform = over.Transform ?? under.Transform,
+        Shadows = over.Shadows ?? under.Shadows,
+    };
 
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
     private void AppendDiff(RealizedElement element, string pseudo, StyleDiff diff, in BoxStyle style)
@@ -1060,9 +1377,10 @@ internal sealed partial class WebLoweringVisitor
         var horizontal = flex is Row;
         var element = new RealizedElement("div")
         {
+            // border-box, and a target when it paints, by the layout box's class (#2283), as a Box.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                BoxSizing = "border-box",
                 Display = Display.Flex,
                 FlexDirection = horizontal ? FlexDirection.Row : FlexDirection.Column,
                 // Spec S3 wrap: CSS gap is "row-gap column-gap" — the RUN gap rides the axis the
@@ -1092,7 +1410,10 @@ internal sealed partial class WebLoweringVisitor
                 // min-width/min-height 0 is what makes Fill mean what it says on the axis it fills.
                 MinWidth = flex.Width.Kind == SizeKind.Fill ? "0" : null,
                 MinHeight = flex.Height.Kind == SizeKind.Fill ? "0" : null,
-                Padding = flex.Padding == EdgeInsets.Zero ? null : TokenCss.Padding(flex.Padding),
+                // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
+                Padding = TokenCss.Padding(flex.Padding),
+                PaddingBlock = TokenCss.PaddingBlock(flex.Padding),
+                PaddingInline = TokenCss.PaddingInline(flex.Padding),
                 BackgroundColor = flex.Background is { } bg ? TokenCss.Value(bg) : null,
                 // A layout node that PAINTS NOTHING is not a hit target — the framework's
                 // inspiration decides it this way, and the two runtimes disagree by default:
@@ -1102,15 +1423,16 @@ internal sealed partial class WebLoweringVisitor
                 // clicks meant for what is behind it — the reason a page had to reach for
                 // `pointer-events` by hand and could not, because the vocabulary has no such word
                 // and must not: it has to mean the same on a target with no CSS at all.
-                PointerEvents = flex.Background is null ? "none" : "auto",
+                PointerEvents = flex.Background is null ? "none" : null,
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };
 
         Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
-        foreach (var child in flex.Children)
+        for (var index = 0; index < flex.Children.Count; index++)
         {
-            if (Place(child, item) is { } lowered) element.Children.Add(lowered);
+            var child = flex.Children[index];
+            if (At(LoweringPath.Item(index), () => Place(child, item)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
     }
@@ -1143,11 +1465,31 @@ internal sealed partial class WebLoweringVisitor
     /// degraded into the flow (#671). The wrapper is still the node's element, so it carries the
     /// node's own key, bookmark and origin. Photon's twin is the container reading the one arm its
     /// window resolves.
+    /// <para>
+    /// A component stands where it stands and builds in its own visit, once, so the rule waits for
+    /// what it builds (<see cref="_placing"/>): an AdaptiveNode out of a component is placed like one
+    /// written there, and anything else ends the wait in <see cref="Lower(VisualNode, bool?)"/> (#738).
+    /// </para>
     /// </summary>
-    private HtmlElement? Place(VisualNode child, Func<VisualNode, HtmlElement?> rule) =>
-        child is AdaptiveNode adaptive
-            ? Decorate(adaptive, LowerAdaptive(adaptive, arm => Place(arm, rule)))
-            : rule(child);
+    private HtmlElement? Place(VisualNode child, Func<VisualNode, HtmlElement?> rule)
+    {
+        if (child is AdaptiveNode adaptive) return PlaceArms(adaptive, rule);
+        if (child is not UiComponent) return rule(child);
+
+        var outer = _placing;
+        _placing = rule;
+        try
+        {
+            return rule(child);
+        }
+        finally
+        {
+            _placing = outer;
+        }
+    }
+
+    private HtmlElement? PlaceArms(AdaptiveNode adaptive, Func<VisualNode, HtmlElement?> rule) =>
+        Decorate(adaptive, LowerAdaptive(adaptive, arm => Place(arm, rule)));
 
     /// <summary>Spec S6: every DECLARED variant renders, each inside a gate whose fixed media rules
     /// show it only in its size-class range (display:contents keeps gates transparent to flex/grid).
@@ -1157,29 +1499,39 @@ internal sealed partial class WebLoweringVisitor
     {
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
 
-        void AddVariant(VisualNode variant, string gate)
+        void AddVariant(VisualNode variant, string gate, int index)
         {
-            if (place(variant) is not { } lowered) return;
-            var gated = new RealizedElement("div") { AdaptiveGate = gate };
+            if (Arm(variant, place, index) is not { } lowered) return;
+            // Keyed by the arm's index, as the browser keys it: once a page has hydrated the browser holds
+            // the one arm its window resolves (#1783), and the key is how its render keeps that arm's box.
+            var gated = new RealizedElement("div") { AdaptiveGate = gate, Key = $"arm{index}" };
             gated.Children.Add(lowered);
             wrapper.Children.Add(gated);
         }
 
         // A lone Compact needs no gating — it IS the tree at every size.
         if (adaptive.Medium is null && adaptive.Expanded is null)
-            return place(adaptive.Compact) ?? wrapper;
+            return Arm(adaptive.Compact, place, 0) ?? wrapper;
 
         // Ranges chain off the DECLARED variants and the node's own thresholds (a design that
         // switches at 1024 gets 1024 gates, not the spec's 600/840).
         AddVariant(adaptive.Compact, AdaptiveGates.CompactUntil(
-            adaptive.Medium is not null ? adaptive.MediumFrom : adaptive.ExpandedFrom));
+            adaptive.Medium is not null ? adaptive.MediumFrom : adaptive.ExpandedFrom), 0);
         if (adaptive.Medium is { } medium)
             AddVariant(medium, AdaptiveGates.MediumFrom(
-                adaptive.MediumFrom, adaptive.Expanded is not null ? adaptive.ExpandedFrom : 0));
+                adaptive.MediumFrom, adaptive.Expanded is not null ? adaptive.ExpandedFrom : 0), 1);
         if (adaptive.Expanded is { } expanded)
-            AddVariant(expanded, AdaptiveGates.ExpandedFrom(adaptive.ExpandedFrom));
+            AddVariant(expanded, AdaptiveGates.ExpandedFrom(adaptive.ExpandedFrom), 2);
         return wrapper;
     }
+
+    /// <summary>
+    /// One arm of an adaptive node, one step down at its place among the arms (compact, medium,
+    /// expanded), as the browser's. Every arm is a position on the web, so each lowers from what its
+    /// positions built.
+    /// </summary>
+    private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
+        At(LoweringPath.Item(index), () => place(arm));
 
     /// <summary>Spec S4: CSS Grid — tracks as "px | Nfr | auto" or one auto-fill repeat, the gap pair, spans per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
@@ -1207,12 +1559,16 @@ internal sealed partial class WebLoweringVisitor
                 Width = Size(grid.Width),
                 Height = Size(grid.Height, vertical: true),
                 FlexShrink = Rigid(grid.Width, grid.Height),
-                Padding = grid.Padding == EdgeInsets.Zero ? null : TokenCss.Padding(grid.Padding),
+                // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
+                Padding = TokenCss.Padding(grid.Padding),
+                PaddingBlock = TokenCss.PaddingBlock(grid.Padding),
+                PaddingInline = TokenCss.PaddingInline(grid.Padding),
             },
         };
-        foreach (var child in grid.Children)
+        for (var index = 0; index < grid.Children.Count; index++)
         {
-            if (Place(child, LowerGridItem) is { } lowered) element.Children.Add(lowered);
+            var child = grid.Children[index];
+            if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
     }
@@ -1241,31 +1597,6 @@ internal sealed partial class WebLoweringVisitor
                 : $"{TokenCss.Px(flex.Gap)} {TokenCss.Px(run)}";
         }
         return flex.Gap > 0 ? TokenCss.Px(flex.Gap) : null;
-    }
-    /// <summary>
-    /// The <c>background-image</c> layer LIST, in CSS paint order — the FIRST entry sits on top.
-    /// The order (gradient → glow → grid) is the one the native realizer emits back-to-front, so a
-    /// box carrying all three stacks identically on both targets.
-    /// </summary>
-    private string? BackgroundLayers(BoxStyle style)
-    {
-        var layers = new List<string>(3);
-        if (style.Gradient is { } gradient) layers.Add(TokenCss.Gradient(gradient));
-        if (style.Glow is { } glow) layers.Add(TokenCss.Glow(glow));
-        if (style.Pattern is { } pattern) layers.Add(TokenCss.GridPattern(pattern));
-        return layers.Count == 0 ? null : string.Join(", ", layers);
-    }
-
-    /// <summary>The matching <c>background-size</c> list: one entry per layer (the grid contributes
-    /// TWO), with `auto` standing in for the layers that size themselves.</summary>
-    private string? BackgroundLayerSizes(BoxStyle style)
-    {
-        if (style.Pattern is not { } pattern) return null;
-        var sizes = new List<string>(3);
-        if (style.Gradient is not null) sizes.Add("auto");
-        if (style.Glow is not null) sizes.Add("auto");
-        sizes.Add(TokenCss.GridPatternSize(pattern));
-        return string.Join(", ", sizes);
     }
     private HtmlElement LowerFlexible(Flexible flexible, bool? horizontalAxis)
     {
@@ -1299,7 +1630,7 @@ internal sealed partial class WebLoweringVisitor
                 MinHeight = horizontalAxis is false ? "0" : null,
             },
         };
-        if (Lower(flexible.Child, horizontalAxis) is { } child)
+        if (Lower(flexible.Child, horizontalAxis, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
@@ -1335,6 +1666,15 @@ internal sealed partial class WebLoweringVisitor
     private string? Rigid(SizeValue width, SizeValue height) =>
         width.Kind == SizeKind.Fixed || height.Kind == SizeKind.Fixed ? "0" : null;
 
+    /// <summary>The control a pressable around it lent its name and its state to (TS twin: <c>lentControlOf</c>, #2319): the
+    /// anchor's own control when the anchor is a pressable that wraps one and took no role, the element the keyboard is in
+    /// and a reader hears.</summary>
+    private static HtmlElement? LentControlOf(HtmlElement anchor) =>
+        anchor is RealizedElement { Tag: "span", Role: null } span && span.Children.Count == 1
+        && (span.ClassName ?? "").Split(' ').Contains("eq-pressable")
+            ? ControlAtRoot(span.Children[0])
+            : null;
+
     /// <summary>The text control <paramref name="element"/> holds, an <c>input</c> or a <c>textarea</c>, or
     /// null (TS twin: <c>textControlOf</c>).</summary>
     private static HtmlElement? TextControlIn(HtmlElement element)
@@ -1342,6 +1682,15 @@ internal sealed partial class WebLoweringVisitor
         if (element is RealizedElement { Tag: "input" or "textarea" }) return element;
         foreach (var child in element.Children)
             if (child is HtmlElement inner && TextControlIn(inner) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>The element an anchored node's lowering made the combobox, its trigger's (#2061).</summary>
+    private static HtmlElement? ComboboxIn(HtmlElement element)
+    {
+        if (element.Role == "combobox") return element;
+        foreach (var child in element.Children)
+            if (child is HtmlElement inner && ComboboxIn(inner) is { } found) return found;
         return null;
     }
 }

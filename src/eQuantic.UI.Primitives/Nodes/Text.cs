@@ -22,10 +22,17 @@ public sealed class Text : VisualNode
     /// target.
     /// </para>
     /// </summary>
-    public Text(string content, TypeRole role = TypeRole.BodyL, ColorToken? color = null,
-        int maxLines = 0, TextAlignment align = TextAlignment.Start, bool mono = false,
-        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0)
+    public Text(string content, TypeRole? role = null, ColorToken? color = null,
+        int? maxLines = null, TextAlignment? align = null, bool mono = false,
+        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        TransitionSpec? transition = null)
     {
+        Italic = italic;
+        ExcludeFromSemantics = excludeFromSemantics;
+        Spans = spans;
+        Gradient = gradient;
+        Transition = transition;
         Content = content;
         Role = role;
         Color = color;
@@ -38,13 +45,18 @@ public sealed class Text : VisualNode
     }
 
     public string Content { get; init; }
-    public TypeRole Role { get; init; }
+
+    /// <summary>The role of the type scale this paragraph is set in; <c>null</c> takes the role of the box
+    /// around it (<see cref="BoxStyle.Content"/>), and <see cref="TypeRole.BodyL"/> where none states one.
+    /// A realizer reads the resolved one through <see cref="Under"/>.</summary>
+    public TypeRole? Role { get; init; }
 
     /// <summary><c>null</c> resolves to the theme's TextPrimary.</summary>
     public ColorToken? Color { get; init; }
 
-    /// <summary>0 = unlimited lines.</summary>
-    public int MaxLines { get; init; }
+    /// <summary>The line limit, 0 for none; <c>null</c> takes the box's around it, and no limit where none
+    /// states one.</summary>
+    public int? MaxLines { get; init; }
 
     /// <summary>
     /// Where this text sits in the document's OUTLINE — 1 to 6, or 0 for text that is not a
@@ -82,7 +94,7 @@ public sealed class Text : VisualNode
     /// Photon fence: the native shaper positions lines start-aligned for now (single-line display
     /// text is unaffected — the box hugs).
     /// </summary>
-    public TextAlignment Align { get; init; } = TextAlignment.Start;
+    public TextAlignment? Align { get; init; }
 
     /// <summary>
     /// Monospace rendering (code snippets, versions, tabular figures — the design's
@@ -102,7 +114,7 @@ public sealed class Text : VisualNode
     /// On a run it is <see cref="TextRun.Italic"/>; here it slants the whole paragraph.
     /// </para>
     /// </summary>
-    public bool Italic { get; init; }
+    public bool Italic { get; }
 
     /// <summary>
     /// TABULAR figures: every digit takes the same advance, so a number that changes in place does
@@ -114,6 +126,18 @@ public sealed class Text : VisualNode
     public bool Tabular { get; init; }
 
     /// <summary>
+    /// The paragraph is DRAWN and never READ: a reader passes over it, as Flutter's
+    /// <c>excludeFromSemantics</c> says of an image or a gesture. For text whose words a reader already
+    /// heard another way — a group's heading, which the <see cref="Group"/> announces as its name — so
+    /// the same words are not announced twice.
+    /// <para>
+    /// A paragraph with a LINKED run is read whatever this says: a link is something a reader can
+    /// follow, and one hidden from it that a keyboard still reaches is a trap.
+    /// </para>
+    /// </summary>
+    public bool ExcludeFromSemantics { get; }
+
+    /// <summary>
     /// RICH runs (spec A8's inline emphasis): when set, the paragraph renders these runs in order
     /// instead of <see cref="Content"/> — a highlighted figure inside a sentence
     /// (<c>"… ecosystem with **627k+** downloads …"</c>) without splitting the paragraph into
@@ -121,13 +145,28 @@ public sealed class Text : VisualNode
     /// concatenated text in the base style until multi-run shaping lands; keep Content as the
     /// accessible/plain twin of the runs.
     /// </summary>
-    public IReadOnlyList<TextRun>? Spans { get; init; }
+    public IReadOnlyList<TextRun>? Spans { get; }
 
     /// <summary>The paragraph as PLAIN text: <see cref="Content"/>, or the runs joined — what the
     /// native shaper draws (multi-run fence) and what accessibility reads.</summary>
     public string PlainContent => Spans is { Count: > 0 } spans
         ? string.Concat(spans.Select(run => run.Content))
         : Content;
+
+    /// <summary>
+    /// The look this paragraph is drawn in under <paramref name="around"/>, the look the boxes above it state
+    /// (#1577): its own role, line limit and alignment where it names them, else the box's, else
+    /// <see cref="TypeRole.BodyL"/>, no limit and the start. Its own <see cref="StyleOverride"/>, else the box's
+    /// type style when it took the box's role: a style was written for its role, so a text that names its own
+    /// role keeps that role's type whole. Every realizer reads a paragraph through this, so one rule answers on
+    /// every target.
+    /// </summary>
+    [ServerOnly]
+    public TextLook Under(ContentStyle? around) => new(
+        Role ?? around?.Role ?? TypeRole.BodyL,
+        StyleOverride ?? (Role is null ? around?.Type : null),
+        MaxLines ?? around?.MaxLines ?? 0,
+        Align ?? around?.Align ?? TextAlignment.Start);
 
     /// <summary>
     /// SYSTEM COMPONENTS ONLY: overrides the role's <see cref="TypeStyle"/> with an exact style from a
@@ -142,12 +181,12 @@ public sealed class Text : VisualNode
     /// <c>Paint.ColorAt</c> the SDF path uses; web lowers to <c>background-clip: text</c>. When set,
     /// <see cref="Color"/> is ignored.
     /// </summary>
-    public LinearGradient? Gradient { get; init; }
+    public LinearGradient? Gradient { get; }
 
     /// <summary>Spec S6: animates COLOR changes to this paragraph (the design's ubiquitous
     /// <c>transition-colors</c> on nav labels and links — a state swap recolors the text and the
     /// change should glide, not flip). <c>null</c> = snap.</summary>
-    public TransitionSpec? Transition { get; init; }
+    public TransitionSpec? Transition { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

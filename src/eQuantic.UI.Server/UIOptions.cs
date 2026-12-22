@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace eQuantic.UI.Server;
@@ -37,6 +38,25 @@ public class UIOptions
 
     internal List<string> ServerActionOrigins { get; } = new();
 
+    /// <summary>
+    /// Lets pages served from <paramref name="origins"/> frame the app's pages and talk to them through
+    /// <c>IFrameHost</c>: an editor that shows the site to edit it where it is. A message from a page
+    /// of any other origin is dropped in the browser, and none is ever posted to one. Each is a bare
+    /// <c>scheme://host[:port]</c>, and they add to <c>EQuantic:FrameHost:AllowedOrigins</c> in
+    /// configuration. Beside the app's own origin, they are then the only pages that may frame the
+    /// app's pages, with the Content-Security-Policy on (they join its <c>frame-ancestors</c>) or off
+    /// (each page is written <c>frame-ancestors 'self'</c> and these). A plain <c>http</c> one stops the
+    /// app at start outside Development, unless its host is the loopback. See <see cref="FrameHostOptions"/>.
+    /// </summary>
+    public UIOptions AllowFrameHostOrigins(params string[] origins)
+    {
+        ArgumentNullException.ThrowIfNull(origins);
+        FrameHostOrigins.AddRange(origins);
+        return this;
+    }
+
+    internal List<string> FrameHostOrigins { get; } = new();
+
     internal List<(Type ServiceType, Type ImplementationType)> AssetProviders { get; } = new();
     internal List<Action<IServiceCollection>> ServiceRegistrations { get; } = new();
     internal List<Action<IEndpointRouteBuilder>> EndpointConfigurations { get; } = new();
@@ -63,15 +83,17 @@ public class UIOptions
 
     /// <summary>
     /// Phase 3 hot reload (SSE + eqc rebuild on save). Null = auto: on in Development, and under
-    /// <c>dotnet watch</c> whatever the environment, since an app run without a launch profile is a
-    /// Production one.
+    /// <c>dotnet watch</c> in any environment but Production, whose app serves the relay only when this
+    /// says <c>true</c> (#1297). A run under <c>dotnet watch</c> with no launch profile is a Production
+    /// one, so a developer who runs that way sets <c>ASPNETCORE_ENVIRONMENT=Development</c> or says it here.
     /// </summary>
     public bool? HotReload { get; set; }
 
     /// <summary>
     /// Whether this app rebuilds its modules on a save and reloads the browsers watching it:
     /// <see cref="HotReload"/> when the app says, otherwise the Development environment or a run under
-    /// <c>dotnet watch</c>, which sets <c>DOTNET_WATCH</c> to 1 on the app it runs. One decision, read
+    /// <c>dotnet watch</c>, which sets <c>DOTNET_WATCH</c> to 1 on the app it runs, in any environment
+    /// but Production (#1297). One decision, read
     /// by the stream that announces a rebuild, the cache of the modules a rebuild rewrites and the
     /// client that listens, which agreed before only while nothing set them apart (#627). Its first
     /// answer, the one MapUI maps the stream by at startup, is every later reader's, whatever the
@@ -84,7 +106,7 @@ public class UIOptions
 
     /// <summary><see cref="HotReloads(IHostEnvironment)"/> with the variable dotnet watch sets given.</summary>
     internal bool HotReloads(IHostEnvironment environment, string? dotnetWatch) =>
-        HotReload ?? (environment.IsDevelopment() || dotnetWatch == "1");
+        HotReload ?? (environment.IsDevelopment() || (dotnetWatch == "1" && !environment.IsProduction()));
 
     public UIOptions WithSsr(bool enabled = true)
     {
@@ -259,6 +281,44 @@ public class UIOptions
     }
 
     /// <summary>
+    /// The app's layout: the component every page is shown inside, on the server and in the browser,
+    /// <c>ui.UseLayout&lt;ConsoleLayout&gt;()</c>. It takes the page through its one constructor parameter,
+    /// <c>public ConsoleLayout(VisualNode body)</c>, and places it where the page belongs: the frame
+    /// around it (a sidebar, a toolbar) is written once, here, instead of in every page.
+    /// <para>
+    /// In the browser the layout STAYS MOUNTED across client navigations: a navigation hands it the new
+    /// page, its instance and its state are kept (a sidebar left open stays open), and only the page is
+    /// replaced. A layout reads the page being shown with <c>Navigator.Of(context).Location</c>. Without a
+    /// layout every page is shown as it builds, as before.
+    /// </para>
+    /// <para>
+    /// The word is .NET's: Blazor's layout, which takes the page as its <c>Body</c>. A page written as
+    /// DOM (<c>MapPage</c> over an <c>HtmlElement</c>) is not a node a layout can place, and is shown
+    /// without it.
+    /// </para>
+    /// </summary>
+    /// <typeparam name="TLayout">A component with a public constructor whose one parameter is the page.</typeparam>
+    /// <exception cref="InvalidOperationException"><typeparamref name="TLayout"/> has no public constructor
+    /// taking one <see cref="VisualNode"/>, or is abstract.</exception>
+    public UIOptions UseLayout<TLayout>() where TLayout : UiComponent
+    {
+        var layout = typeof(TLayout);
+        if (layout.IsAbstract || layout.GetConstructor([typeof(VisualNode)]) is not { IsPublic: true })
+        {
+            throw new InvalidOperationException(
+                $"{layout.FullName} cannot be the app's layout: a layout is built around every page, so it "
+                + $"needs a public constructor that takes the page, public {layout.Name}(VisualNode body), "
+                + "on a class that is not abstract.");
+        }
+
+        Layout = layout;
+        return this;
+    }
+
+    /// <summary>The app's layout (<see cref="UseLayout{TLayout}"/>), or null when it declared none.</summary>
+    internal Type? Layout { get; private set; }
+
+    /// <summary>
     /// Registers an asset provider for a specific component type.
     /// The provider will supply additional or overriding assets for the component.
     /// </summary>
@@ -316,7 +376,8 @@ public class UIOptions
         {
             ServerEvents = new ServerEventsBuilder();
             RegisterServices(ServerEvents.Register);
-            RegisterEndpoints(endpoints => endpoints.MapServerEvents());
+            var events = ServerEvents;
+            RegisterEndpoints(endpoints => endpoints.MapServerEvents(events.EndpointConventions));
         }
         configure(ServerEvents);
         return this;
@@ -374,6 +435,103 @@ public class UIOptions
     public UIOptions ConfigureHtmlShell(Action<HtmlShellOptions> configure)
     {
         configure(HtmlShell);
+        return this;
+    }
+
+    /// <summary>
+    /// The app's Content-Security-Policy, as C#: what the app's own code needs, beside what its
+    /// features need. An integration declares here what its feature connects to whether or not the app
+    /// turned the policy on, and the header is written only once the app calls
+    /// <see cref="UseContentSecurityPolicy"/>.
+    /// </summary>
+    public ContentSecurityPolicyBuilder ContentSecurity { get; } = new();
+
+    /// <summary>
+    /// Writes a strict Content-Security-Policy on every page (#1267), with
+    /// <c>X-Content-Type-Options: nosniff</c> and <c>Referrer-Policy: strict-origin-when-cross-origin</c>
+    /// on every response. Scripts are admitted by the request's nonce, which the shell stamps on every
+    /// script it writes, so the app states only the origins its own code connects to or is framed by:
+    /// <c>ui.UseContentSecurityPolicy(csp =&gt; csp.AllowConnectionsTo("https://api.example.com"))</c>.
+    /// What varies per environment, report-only among it, is read from
+    /// <c>EQuantic:ContentSecurityPolicy</c>.
+    /// </summary>
+    public UIOptions UseContentSecurityPolicy(Action<ContentSecurityPolicyBuilder>? configure = null)
+    {
+        if (!ContentSecurity.Enabled)
+        {
+            ContentSecurity.Enabled = true;
+            RegisterServices(services =>
+            {
+                // Read lazily, when the options are first asked for, so a feature that declares what it
+                // connects to after this call is still in the policy.
+                services.AddOptions<ContentSecurityPolicyOptions>()
+                    .BindConfiguration(ContentSecurityPolicyOptions.SectionName)
+                    .Configure(policy =>
+                    {
+                        policy.ReportOnly |= ContentSecurity.ReportsOnly;
+                        policy.ReportUri ??= ContentSecurity.ViolationsEndpoint;
+                        foreach (var source in ContentSecurity.ConnectSources) policy.ConnectSources.Add(source);
+                        foreach (var source in ContentSecurity.FrameAncestors) policy.FrameAncestors.Add(source);
+                    })
+                    .ValidateOnStart();
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<
+                    Microsoft.Extensions.Options.IValidateOptions<ContentSecurityPolicyOptions>,
+                    ContentSecurityPolicyOptionsValidator>());
+                services.AddSingleton<ContentSecurityPolicy>();
+                services.AddTransient<IStartupFilter, SecurityHeaders>();
+            });
+        }
+        configure?.Invoke(ContentSecurity);
+        return this;
+    }
+
+    /// <summary>
+    /// What the app's responses leave compressed (#2333): what every visitor receives alike always, and what answers one
+    /// visitor (a page, a JSON answer) when its request carries no credential. An integration declares here the cookies
+    /// it writes that hold no secret, as <c>UseGtm</c> does for Google Analytics'. See <see cref="CompressionBuilder"/>.
+    /// </summary>
+    public CompressionBuilder Compression { get; } = new();
+
+    /// <summary>
+    /// States what the SDK cannot know about the app's responses, for <see cref="Compression"/>: the cookies that hold
+    /// no secret of the visitor's (<c>compression.AllowCookies("ab-variant")</c>), or that answers are never
+    /// compressed (<c>compression.AssetsOnly()</c>). The default needs neither.
+    /// </summary>
+    public UIOptions ConfigureCompression(Action<CompressionBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(Compression);
+        return this;
+    }
+
+    /// <summary>Whether a page links the shell's stylesheet once the browser has it, rather than carrying it (#2298).</summary>
+    internal bool LinksShellStylesheet { get; private set; }
+
+    /// <summary>
+    /// Links the shell's stylesheet (the frame, the theme's faces and its tokens and classes) from every page after the
+    /// first one a browser opens, instead of writing it into every document, which is the default.
+    /// <para>
+    /// The first page a browser opens still carries the sheet, so its first paint waits for nothing. That page fetches the
+    /// file once its content is read, without waiting for it, and the response sets the <c>eq-shell</c> cookie to the
+    /// file's hash. A later request whose cookie names the file is sent a link, which the browser's cache answers.
+    /// </para>
+    /// <para>
+    /// What it buys and what it costs:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>It saves the sheet's bytes, about 15 KB with Photon's theme, on every document after the first. A document is
+    /// compressed only for a request that carries no credential (<see cref="Compression"/>), so a signed-in visitor's
+    /// crosses as it is.</item>
+    /// <item>It sets a functional cookie, which an app may have to declare in its privacy notice. Under a cookie consent
+    /// policy (<c>UseCookiePolicy</c>) that has not been given, nothing is written and every page carries the sheet, as by
+    /// default.</item>
+    /// <item>The document then varies by that cookie: a cache in front of the app (a CDN) that stores documents has to vary
+    /// them by it, or one visitor is sent another's choice of link.</item>
+    /// </list>
+    /// </summary>
+    public UIOptions UseLinkedShellStylesheet()
+    {
+        LinksShellStylesheet = true;
         return this;
     }
 

@@ -16,11 +16,16 @@ builder.Services.AddSingleton(new eQuantic.Console.ConsoleIdentity
 builder.Services.AddUI(options =>
 {
     options.ScanAssembly(typeof(Program).Assembly)
+           // The frame every page is shown in: the sidebar, the toolbar and the drawer's state are the
+           // layout's, written once, and the browser keeps it across navigations, so a sidebar left
+           // open on one screen is open on the next. Each screen returns its content only.
+           .UseLayout<eQuantic.Console.ConsoleLayout>()
            // Select the write-once design-system theme for the whole app (SSR + client). The server now
            // emits the NORMATIVE token stylesheet AND bridges the theme to the client (boot calls
            // setPhotonTheme) — swap this for MaterialTheme.Instance / MaterialTheme.FromSeed(seed) to
-           // rebrand every shared component with nothing else changed.
-           .UseTheme(PhotonTheme.Instance)
+           // rebrand every shared component with nothing else changed. The theme carries the samples' brand
+           // too, a record of the app's own that /colors reads with context.Theme.Value<BrandInks>() (#2464).
+           .UseTheme(PhotonTheme.Instance.With(values: [new eQuantic.Samples.BrandInks()]))
            // Google Tag Manager, the whole install: the container in the shell, SPA page views
            // wired to the router, and IAnalytics armed for every page. One container per APP —
            // per-route variation is what the container's own triggers are for.
@@ -29,13 +34,21 @@ builder.Services.AddUI(options =>
            // the query and the cookie (below), so the alternates carry it the same way — a site
            // serving each language on its own path says PathPrefix() instead, and one whose
            // translations are separate pages answers with its own lambda.
-           .UseAlternateLinks(AlternateUrls.QueryString(), "en", "pt-BR", "es")
+           .UseAlternateLinks(AlternateUrls.QueryString(), "en", "pt-BR", "es", "ar")
            // What the server publishes, heard by the live screen: the topics a page may subscribe
            // to, each with who may hear it. Anyone may hear the console's quotes.
            .UseServerEvents(events => events.Topic("console:{feed}", rule => rule.AllowAnonymous()))
            // The files the uploads screen takes: 3D models and notes, under the policy the page reads
            // too, sent in parts to the endpoint this maps and received by the page's Server Action.
            .UseUploads(uploads => uploads.Accept(eQuantic.Console.SampleUploads.Models))
+           // The strict Content-Security-Policy: every script and style the SDK writes carries the
+           // request's nonce, GTM's hosts are the SDK's to add, and nothing here names a source. The
+           // e2e suite loads every page under it and fails on a single violation (#1270).
+           .UseContentSecurityPolicy()
+           // The pages that may frame this app's pages and talk to them, as the frames screen does from
+           // localhost to the same app at 127.0.0.1. EQuantic:FrameHost:AllowedOrigins adds the e2e
+           // suite's port, and each one joins the policy's frame-ancestors by itself.
+           .AllowFrameHostOrigins("http://localhost:5201")
            // The document (its surface, text, face, selection and scrollbars) is the theme's, so
            // the shell says only what the page is.
            .ConfigureHtmlShell(shell => shell
@@ -58,8 +71,9 @@ var app = builder.Build();
 // next request — the SDK invents no transport of its own.
 app.UseRequestLocalization(options =>
 {
-    options.AddSupportedUICultures("en", "pt-BR", "es");
-    options.AddSupportedCultures("en", "pt-BR", "es");
+    // Arabic reads right to left: the shell says dir="rtl" from .NET's TextInfo, and the pages mirror.
+    options.AddSupportedUICultures("en", "pt-BR", "es", "ar");
+    options.AddSupportedCultures("en", "pt-BR", "es", "ar");
 });
 
 // Serve static files (including compiled JS)

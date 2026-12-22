@@ -11,7 +11,7 @@
  * it can still stop the build, rather than by an upload that fails after a tag has been pushed.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,14 +54,21 @@ copyFileSync(source, target);
 // here, from the tree being packaged, by the same target that builds it for the Server — never copied
 // from whatever a previous build happened to leave behind.
 const server = resolve(extension, '../../src/eQuantic.UI.Server/eQuantic.UI.Server.csproj');
-const runtimeSource = resolve(extension, '../../src/eQuantic.UI.Server/wwwroot/runtime.js');
+// The runtime's SET: the core, the dev runtime and the modules the page imports by name, in one folder (#2196).
+const runtimeSource = resolve(extension, '../../src/eQuantic.UI.Server/wwwroot/runtime');
 const runtimeDir = join(extension, 'runtime');
 const bundled = spawnSync('dotnet', ['msbuild', '-restore', server, '-t:BundleRuntime', '-nologo', '-v:quiet'], { stdio: 'inherit' });
-if (bundled.error || bundled.status !== 0 || !existsSync(runtimeSource)) {
+if (bundled.error || bundled.status !== 0 || !existsSync(join(runtimeSource, 'runtime.js'))) {
   console.error(`prepare-assets: bundling the runtime through ${server} failed — ${bundled.error?.message ?? `exit ${bundled.status}`}.`);
   process.exit(1);
 }
+// The whole set, not one file: a module of it imports its chunks by a path beside it. The maps and the bundler's
+// metafile stay out, as they stay out of the Server's package.
+rmSync(runtimeDir, { recursive: true, force: true });
 mkdirSync(runtimeDir, { recursive: true });
-copyFileSync(runtimeSource, join(runtimeDir, 'runtime.js'));
+cpSync(runtimeSource, runtimeDir, {
+  recursive: true,
+  filter: (file) => !file.endsWith('.map') && !file.endsWith('runtime.meta.json'),
+});
 
 console.log(`prepare-assets: icon ok (${width}x${height}, ${bytes.length} bytes); runtime bundled`);

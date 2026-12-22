@@ -6,7 +6,9 @@ them. The issue types (Epic, Feature, User Story, Task, Bug) are the organizatio
 hierarchy is sub-issues.
 
 Every request goes to `gh api graphql` with the query and its variables as JSON on standard input,
-so no title, body or other text read from GitHub is ever part of a command line.
+so no title, body or other text read from GitHub is ever part of a command line. What gh and git write
+is read as UTF-8, which both write, and never in the locale's code page: on Windows that is cp1252, and
+the first answer that held a character it lacks stopped the report (#2172).
 """
 from __future__ import annotations
 
@@ -22,19 +24,24 @@ from roadmap_model import STARTED, Issue, PullRequest, Sprint, lines_by_day, lin
 OWNER, REPO, PROJECT = "eQuantic", "equantic-ui", 11
 
 
-def gql(query: str, **variables) -> dict:
+def gql(query: str, tries: int = 3, **variables) -> dict:
     """One GraphQL request. GitHub sometimes hangs or answers "Something went wrong", so a request is
-    tried three times; every write here sets a value, so a repeat changes nothing twice."""
+    tried three times: a write that sets a value changes nothing twice. A write that creates something
+    passes tries=1, since a request that timed out may have created it already (#2325)."""
     payload, problem = json.dumps({"query": query, "variables": variables}), "no answer"
-    for _ in range(3):
+    for _ in range(tries):
         try:
             result = subprocess.run(["gh", "api", "graphql", "--input", "-"], capture_output=True, text=True,
-                                    input=payload, timeout=90)
+                                    encoding="utf-8", input=payload, timeout=90)
         except subprocess.TimeoutExpired:
             problem = "no answer within 90 seconds"
             continue
-        data = json.loads(result.stdout or "{}")
-        if not result.returncode and not data.get("errors"):
+        try:
+            data = json.loads(result.stdout or "{}")
+        except json.JSONDecodeError:
+            # A gateway error answers in HTML: no answer about the request, so it is retried.
+            data = {"errors": f"HTTP 5xx, not JSON: {result.stdout.strip()[:80]}"}
+        if not result.returncode and not data.get("errors") and "data" in data:
             return data["data"]
         problem = data.get("errors") or result.stderr.strip()
         if "Something went wrong" not in str(problem) and "HTTP 5" not in str(problem):
@@ -67,7 +74,7 @@ ITEMS = """query($owner: String!, $number: Int!, $cursor: String) { organization
         ... on IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect { name } } } } }
       timelineItems(first: 30, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) { nodes {
         ... on ProjectV2ItemStatusChangedEvent { createdAt status project { number } } } }
-      closedByPullRequestsReferences(first: 25, includeClosedPrs: true) { nodes { number createdAt mergedAt
+      closedByPullRequestsReferences(first: 25, includeClosedPrs: true) { nodes { number state createdAt mergedAt
         closingIssuesReferences { totalCount } commits(first: 1) { nodes { commit { authoredDate } } } } } } } } } } } }"""
 
 
@@ -100,7 +107,8 @@ def load():
             for pr in content["closedByPullRequestsReferences"]["nodes"]:
                 first = [c["commit"]["authoredDate"] for c in pr["commits"]["nodes"]]
                 pulls.append(PullRequest(pr["number"], min(day(d) for d in [pr["createdAt"]] + first),
-                                         day(pr["mergedAt"]), pr["closingIssuesReferences"]["totalCount"]))
+                                         day(pr["mergedAt"]), pr["closingIssuesReferences"]["totalCount"],
+                                         open=pr["state"] == "OPEN"))
             issues[content["number"]] = Issue(
                 number=content["number"], title=content["title"],
                 type=(content["issueType"] or {}).get("name") or "Task", typed=bool(content["issueType"]),
@@ -160,7 +168,8 @@ def lines_on_main(ref: str = "origin/main") -> dict:
     out. The clone's main is fetched first, so the history is the repository's."""
     subprocess.run(["git", "fetch", "--quiet", "origin", "main"], capture_output=True)
     log = subprocess.run(["git", "log", "--first-parent", "--diff-merges=first-parent", "--numstat",
-                          "--format=@%cd", "--date=short", ref], capture_output=True, text=True)
+                          "--format=@%cd", "--date=short", ref], capture_output=True, text=True,
+                         encoding="utf-8")
     if log.returncode:
         # Outside a clone of the repository the history is not here: the report goes on without it.
         print(f"The lines on main are left out: git could not read {ref} ({log.stderr.strip()[:80]}).")

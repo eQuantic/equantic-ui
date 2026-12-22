@@ -36,7 +36,7 @@ public static class LayoutTransparency
     /// and use that answer unchanged.
     ///
     /// <para>
-    /// THE THREE THAT ARE NOT, each because it establishes something the child cannot speak for:
+    /// THE ONES THAT ARE NOT, each because it establishes something the child cannot speak for:
     /// </para>
     /// <list type="bullet">
     /// <item><description>
@@ -48,6 +48,10 @@ public static class LayoutTransparency
     /// that sized itself from an overlay's content would reserve space for something drawn over it.
     /// </description></item>
     /// <item><description>
+    /// A floating <see cref="Pinned"/> — fixed chrome, the web's <c>position: fixed</c>. Like an overlay it takes no
+    /// space in the flow, so a parent that sized itself from it would keep room for a header drawn over it (#2161).
+    /// </description></item>
+    /// <item><description>
     /// <see cref="Positioned"/> — a contract with a <see cref="Stack"/>, the way a flex weight is
     /// one with a row. Read anywhere else it means nothing, and taking its child's size would make
     /// a corner button size the stack.
@@ -57,11 +61,15 @@ public static class LayoutTransparency
     /// which sizes the cell from the extents of the rows and columns it covers, whatever its child
     /// would take.
     /// </description></item>
+    /// <item><description>
+    /// <see cref="CustomSingleChildLayout"/> — a room of its own, as a <see cref="LayoutBuilder"/>'s: it fills the
+    /// axes its parent decides and the app's delegate says where its child goes, whatever the child would take.
+    /// </description></item>
     /// </list>
     /// </summary>
     public static bool IsLayoutTransparent(this SingleChildNode wrapper) => wrapper switch
     {
-        ScrollView or Overlay or Positioned or TableViewCell => false,
+        ScrollView or Overlay or Pinned { Float: true } or Positioned or TableViewCell or CustomSingleChildLayout => false,
         _ => true,
     };
 }

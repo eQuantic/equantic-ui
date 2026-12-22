@@ -1,4 +1,13 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeDiagnostic, CodeDiagnostics, CodeDocument, CodeEditorController, CodeHover, CodePosition, CodeRange, ProviderRequest, TimeSpan, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeDiagnostics } from "./CodeDiagnostics";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeHover } from "./CodeHover";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeHoverSession {
     constructor(editor: CodeEditorController) {
@@ -21,8 +30,8 @@ export class CodeHoverSession {
         this._editor = editor;
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.dismiss());
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.dismiss());
-        editor.completion.changed = $eq.delegates.combine(editor.completion.changed, this.completionChanged.bind(this));
-        editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, this.diagnosticsChanged.bind(this));
+        editor.completion.changed = $eq.delegates.combine(editor.completion.changed, $eq.delegates.bound(this, this.completionChanged));
+        editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.diagnosticsChanged));
     }
 
     _editor!: CodeEditorController;
@@ -78,7 +87,7 @@ export class CodeHoverSession {
         this._problems = problems;
         let document = this._editor.document;
         let range = this.explained(position, !this._byKeyboard) ?? new CodeRange(position);
-        for (const answer of this._shown) range = CodeHoverSession.union(range, new CodeRange(document.clamp(answer.range.start), document.clamp(answer.range.end)));
+        for (const answer of $eq.collections.listWalk(this._shown)) range = CodeHoverSession.union(range, new CodeRange(document.clamp(answer.range.start), document.clamp(answer.range.end)));
         this._range = range;
         this._open = true;
         this.changed?.();
@@ -98,8 +107,8 @@ export class CodeHoverSession {
     }
 
     dismiss() {
-        this._generation++;
-        ProviderRequest.cancel(this._request, this.failed);
+        this._generation = this._generation + 1 | 0;
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         this._pending = null;
         this._requestByKeyboard = false;
@@ -137,8 +146,8 @@ export class CodeHoverSession {
     pointerLeft() {
         if (this._requestByKeyboard) return;
         if (this._open && this._byKeyboard) {
-            this._generation++;
-            ProviderRequest.cancel(this._request, this.failed);
+            this._generation = this._generation + 1 | 0;
+            ProviderRequest$cancel(this._request, this.failed);
             this._request = null;
             this._pending = null;
             return;
@@ -153,8 +162,8 @@ export class CodeHoverSession {
 
     async rest(explained: CodeRange, position: CodePosition, wait: boolean, keyboard: boolean, ask: boolean) {
         if (this._editor.completion.isOpen) return;
-        let generation = ++this._generation;
-        ProviderRequest.cancel(this._request, this.failed);
+        let generation = this._generation = this._generation + 1 | 0;
+        ProviderRequest$cancel(this._request, this.failed);
         let request = $eq.cancellation.source();
         this._request = request;
         this._pending = explained;
@@ -170,7 +179,7 @@ export class CodeHoverSession {
                     throw $e;
                 }
             }
-            UiThread.run(() => {
+            UiThread$run(() => {
                 if (waited && generation === this._generation) this.show(explained, position, keyboard, ask, generation, request.token);
             });
             return;
@@ -186,12 +195,12 @@ export class CodeHoverSession {
         this._problems = keyboard ? this._editor.diagnostics.at(position).slice() : this.problemsUnder(position);
         this._answers = [];
         this._shown = [];
-        for (const _ of providers) this._answers.push(null);
+        for (const _ of $eq.collections.listWalk(providers)) $eq.collections.listAdd(this._answers, null);
         this._byKeyboard = keyboard;
         let showed = this._open;
         this._open = this._problems.length > 0;
         if (this._open || showed) this.changed?.();
-        for (let slot = 0; slot < providers.length; slot++) this.askOne(slot, providers[slot], document, position, generation, cancellation);
+        for (let slot = 0; slot < providers.length; slot = slot + 1 | 0) this.askOne(slot, providers[slot], document, position, generation, cancellation);
     }
 
     async askOne(slot: number, provider: any, document: CodeDocument, position: CodePosition, generation: number, cancellation: CancellationToken) {
@@ -203,15 +212,15 @@ export class CodeHoverSession {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return;
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._generation || answer == null) return;
-            this._answers[slot] = answer;
+            $eq.collections.listSet(this._answers, slot, answer);
             let shown: CodeHover[] = [];
-            for (const held of this._answers) if (!(held == null)) shown.push(held);
+            for (const held of $eq.collections.listWalk(this._answers)) if (!(held == null)) $eq.collections.listAdd(shown, held);
             this._shown = shown;
             let range = new CodeRange(document.clamp(answer.range.start), document.clamp(answer.range.end));
             this._range = CodeHoverSession.union(this._range, range);
@@ -224,7 +233,7 @@ export class CodeHoverSession {
         let document = this._editor.document;
         let line = document.line(position.line);
         let explained = position.column < line.length && !$eq.text.isWhiteSpace(line[position.column]) ? document.wordAt(position) : null;
-        for (const problem of character ? this.problemsUnder(position) : this._editor.diagnostics.at(position)) {
+        for (const problem of $eq.collections.sequenceWalk(character ? this.problemsUnder(position) : this._editor.diagnostics.at(position))) {
             let before: any; 
             explained = (before = explained) != null ? CodeHoverSession.union(before, problem.range) : problem.range;
         }
@@ -233,7 +242,7 @@ export class CodeHoverSession {
 
     problemsUnder(position: CodePosition) {
         let under: CodeDiagnostic[] = [];
-        for (const problem of this._editor.diagnostics.at(position)) if (CodeHoverSession.covers(problem.range, position)) under.push(problem);
+        for (const problem of $eq.collections.sequenceWalk(this._editor.diagnostics.at(position))) if (CodeHoverSession.covers(problem.range, position)) $eq.collections.listAdd(under, problem);
         return under;
     }
 

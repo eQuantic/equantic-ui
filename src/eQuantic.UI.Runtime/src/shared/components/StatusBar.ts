@@ -1,26 +1,23 @@
-import { $eq, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SdkStrings, SheetController, SheetPalette, SizeValue, Spacer, StatefulComponent, Text, TypeRoleValue, UiComponent } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
+import { SheetPalette } from "./SheetPalette";
+import { SheetView } from "./SheetView";
 
-export class StatusBar extends StatefulComponent {
+export class StatusBar extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.StatusBar';
-    static barType: TypeRoleValue = 'caption';
+    static barType: $TypeRoleValue = 'caption';
     _config: StatusBar;
-    _rebuild: () => void;
-    _listening: any = null;
 
     static get padding() {
         return EdgeInsets.symmetric(8, 4);
     }
 
-    declare controller: SheetController;
     declare width: SizeValue;
 
     constructor(controller?: any, props?: any) {
-        super();
-        if (controller !== undefined) this.controller = controller;
+        super(controller);
         if (this.width === undefined) this.width = SizeValue.fill;
-        this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -30,6 +27,8 @@ export class StatusBar extends StatefulComponent {
         let type = theme.type(StatusBar.barType);
         let padding = StatusBar.padding;
         let line = new Row(16);
+        let circular: any; 
+        if ((circular = this.controller.circular) != null) line.add(StatusBar.words(SdkStrings.circularReference(circular.toA1()), palette));
         if (this.controller.addingRanges) line.add(StatusBar.words(SdkStrings.addToSelection, palette));
         line.add(new Spacer());
         let summary = this.controller.summary;
@@ -43,36 +42,20 @@ export class StatusBar extends StatefulComponent {
         return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom) + 2)), padding: padding, background: palette.headerBackground, borderColor: palette.gridline, borderWidth: 1 }), line);
     }
 
-    adoptConfig(next: UiComponent) {
-        let fresh: any; 
-        if (!((next instanceof StatusBar && (fresh = next, true)))) return;
-        if (!(this._listening == null)) this.listen(fresh.controller);
-        this.controller = fresh.controller;
-        this._config = fresh;
-    }
-
-    onMount() {
-        return this.listen(this.controller);
-    }
-
-    onUnmount() {
-        return this.listen(null);
-    }
-
-    listen(controller: any) {
-        if ((this._listening === controller)) return;
-        if (!(this._listening == null)) this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
-        this._listening = controller;
-        if (!(controller == null)) controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+    adopts(fresh: SheetView) {
+        let bar: any; 
+        if (!((fresh instanceof StatusBar && (bar = fresh, true)))) return false;
+        this._config = bar;
+        return true;
     }
 
     static general(value: Decimal) {
         let negative = (value.compareTo($eq.num.dec(0)) < 0);
         let scientific = negative ? '0.####E+00' : '0.#####E+00';
         let whole = $eq.text.format((negative ? value.neg() : value), '0', undefined, true).length;
-        let room = 11 - (negative ? 1 : 0) - whole;
+        let room = (11 - (negative ? 1 : 0) | 0) - whole | 0;
         if (room < 0) return $eq.text.format(value, scientific);
-        let places = Math.max(0, room - 1);
+        let places = Math.max(0, room - 1 | 0);
         let fixedText = $eq.text.format(value, places === 0 ? '0' : '0.' + '#'.repeat(places));
         if (value.equals($eq.num.dec(0))) return fixedText;
         let scientificText = $eq.text.format(value, scientific);

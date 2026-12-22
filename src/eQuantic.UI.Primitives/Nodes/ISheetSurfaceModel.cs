@@ -89,6 +89,14 @@ public interface ISheetSurfaceModel
     void FocusChanged(bool focused);
 
     /// <summary>
+    /// A press is about to take the keyboard for the surface: a host says so before it moves the keyboard to the surface and
+    /// before it hands the press to <see cref="HandlePointer"/>, once for each press it gives the keyboard to. The keyboard
+    /// leaves whatever held it for the press, the formula bar among them, and the engine tells that blur from the keyboard
+    /// leaving for another reason, a page's field or another window, which no press of the grid caused.
+    /// </summary>
+    void PressBegins();
+
+    /// <summary>
     /// A pointer over the surface, at <paramref name="position"/> in the surface's own coordinates.
     /// <paramref name="clicks"/> is the platform's click count on a <see cref="PointerPhase.Down"/>:
     /// its double-click interval is a system setting, never the engine's to guess. <paramref name="kind"/>
@@ -107,4 +115,13 @@ public interface ISheetSurfaceModel
     /// any target, so no drawn box can say it.
     /// </summary>
     PointerCursor CursorAt(Point position);
+
+    /// <summary>
+    /// Whether Escape pressed now would be the sheet's: <see cref="HandleKey"/> would claim it, because
+    /// a cell is being edited (Escape cancels the edit, as Excel's does) or ranges are being added. A host
+    /// asks before a binding of Escape around the sheet fires, and leaves the key to the sheet when it
+    /// answers true, so a dialog stays open over an edit (#1181). False at rest, where Escape only
+    /// releases the Tab trap: the key is then the dialog's. It answers without doing anything.
+    /// </summary>
+    bool ClaimsEscape(KeyboardConvention convention);
 }

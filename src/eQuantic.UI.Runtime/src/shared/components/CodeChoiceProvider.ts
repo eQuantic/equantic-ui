@@ -1,12 +1,19 @@
-import { $eq, CancellationToken, CodeCompletionContext, CodeCompletionItem, CodeCompletionList, CodeDocument, CodePosition } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeCompletionContext } from "./CodeCompletionContext";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeDocument } from "./CodeDocument";
+import { CodePosition } from "./CodePosition";
 
 export class CodeChoiceProvider {
+    static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];
+
     constructor(options: string[]) {
         this._list = null!;
         let items: CodeCompletionItem[] = [];
-        for (let i = 0; i < $eq.collections.count(options); i++) {
-            let $n0: any; 
-            items.push(($n0 = new CodeCompletionItem($eq.collections.item(options, i), 'value'), $n0.sortText = $eq.text.format(i, null, undefined, undefined, 'int32').padStart(6, '0'), $n0));
+        for (let i = 0; i < $eq.collections.count(options); i = i + 1 | 0) {
+            let $n0: CodeCompletionItem; 
+            $eq.collections.listAdd(items, ($n0 = new CodeCompletionItem($eq.collections.item(options, i), 'value'), $n0.sortText = $eq.text.format(i, null, undefined, undefined, 'int32').padStart(6, '0'), $n0));
         }
         this._list = new CodeCompletionList(items);
     }

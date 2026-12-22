@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using tusdotnet.Models;
@@ -31,6 +33,18 @@ internal sealed class UploadProtocol
     /// <summary>Where the request keeps the place its creation holds until the record is written.</summary>
     private static readonly object Reservation = new();
 
+    /// <summary>How long a page waits before it asks again for a creation the owner's unfinished limit refused.</summary>
+    internal const string RetryAfterSeconds = "5";
+
+    /// <summary>The type a file is, read from the extension its policy accepted it by, as ASP.NET Core's
+    /// static files read it.</summary>
+    private static readonly FileExtensionContentTypeProvider Types = new();
+
+    /// <summary>Names Windows keeps for its devices, which a file name may not start with.</summary>
+    private static readonly HashSet<string> DeviceNames = new(
+        ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).SelectMany(n => new[] { $"COM{n}", $"LPT{n}" })],
+        StringComparer.OrdinalIgnoreCase);
+
     private readonly UploadStore _store;
     private readonly UploadPolicies _policies;
     private readonly AllowedRequestOrigins _origins;
@@ -38,7 +52,7 @@ internal sealed class UploadProtocol
     private readonly TimeProvider _time;
     private readonly ILogger<UploadProtocol> _logger;
 
-    public UploadProtocol(UploadStore store, UploadPolicies policies, AllowedRequestOrigins origins,
+    public UploadProtocol(UploadStore store, TusStorageAdapter adapter, UploadPolicies policies, AllowedRequestOrigins origins,
         IOptions<UploadsOptions> options, TimeProvider time, ILogger<UploadProtocol> logger)
     {
         _store = store;
@@ -49,21 +63,25 @@ internal sealed class UploadProtocol
         _logger = logger;
         Configuration = new DefaultTusConfiguration
         {
-            Store = store.Tus,
-            // The largest file any policy accepts, which the engine announces and holds every upload to;
-            // each policy's own limit is checked when an upload names it.
-            MaxAllowedUploadSizeInBytesLong = policies.LargestSize > 0 ? policies.LargestSize : null,
+            // The engine's store is the app's storage, so every instance over one storage answers every
+            // request of an upload.
+            Store = adapter,
+            // No size of the engine's own: every creation states its size (a deferred length is not offered),
+            // and its policy weighs it when it names it. The engine's limit refused a file past the largest
+            // policy before the policy was asked, in its own English, where the page's row says the policy's
+            // words in the page's culture (#2026).
             Expiration = new AbsoluteExpiration(_options.Expiry),
             // An upload states its size when it starts, so its policy can weigh it, and is one file: a
-            // concatenation of parts would make a file no creation declared.
-            AllowedExtensions = TusExtensions.All.Except(TusExtensions.Concatenation, TusExtensions.CreationDeferLength),
+            // concatenation of parts would make a file no creation declared. A creation that carries data
+            // would append before the record is kept, and a checksum is not something a storage keeps: the
+            // SDK's client sends neither.
+            AllowedExtensions = TusExtensions.All.Except(TusExtensions.Concatenation, TusExtensions.CreationDeferLength,
+                TusExtensions.CreationWithUpload, TusExtensions.Checksum),
             Events = new Events
             {
                 OnAuthorizeAsync = AuthorizeAsync,
                 OnBeforeCreateAsync = BeforeCreateAsync,
                 OnCreateCompleteAsync = CreateCompleteAsync,
-                OnFileCompleteAsync = context => _store.FinishAsync(context.FileId),
-                OnDeleteCompleteAsync = context => _store.ForgetAsync(context.FileId),
             },
         };
     }
@@ -123,24 +141,38 @@ internal sealed class UploadProtocol
         }
 
         // The policy's own rule, in the words the page already showed when it asked first: a format it
-        // does not name, then a size past its largest.
+        // does not name, then a size past its largest. They are the SDK's, in the request's culture, which
+        // the page names in the creation's address as a Server Action's call does (#2026).
         if (policy.RefusalOf(name, context.UploadLength) is { } refusal)
         {
-            context.FailRequest(policy.Accepts(name) ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
-                refusal);
+            context.FailRequest(refusal == UploadRefusal.Size ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
+                SdkStrings.UploadRefused(policy, refusal));
             return;
         }
 
-        if (await _store.ReserveAsync(owner, _options.MaxUnfinished) is not { } reservation)
+        // The limits the app set on its uploads, a finished one counted until it expires and everyone's
+        // counted together: a visitor without the cookie is a new owner each time (#1287).
+        // The place the creation holds, or none once the request is refused. UploadPlace is closed, so this switch
+        // names every answer there is: a third kind of place is a build error here (CS8509), never a fall-through.
+        var reservation = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken) switch
         {
-            context.FailRequest(HttpStatusCode.TooManyRequests,
-                $"At most {_options.MaxUnfinished} uploads may be unfinished at a time.");
-            return;
-        }
+            UploadPlace.Held held => held.Reservation,
+            UploadPlace.Refused refused => Refuse(context, refused),
+        };
+        if (reservation is null) return;
 
         // Given back when the record is written, or when the request ends without one.
         context.HttpContext.Response.RegisterForDispose(reservation);
         context.HttpContext.Items[Reservation] = reservation;
+    }
+
+    /// <summary>Fails the creation with the limit it met, and holds no place.</summary>
+    private static UploadReservation? Refuse(BeforeCreateContext context, UploadPlace.Refused refused)
+    {
+        // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
+        if (refused.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
+        context.FailRequest(refused.Status, refused.Reason);
+        return null;
     }
 
     private async Task CreateCompleteAsync(CreateCompleteContext context)
@@ -148,12 +180,12 @@ internal sealed class UploadProtocol
         var http = context.HttpContext;
         var now = _time.GetUtcNow();
         // BeforeCreateAsync accepted the metadata, so the policy and the name are there.
-        var record = new UploadRecord(
+        var record = new StoredUpload(
             context.FileId,
             UploadOwner.Resolve(http),
             Text(context.Metadata, "policy")!,
             FileName(context.Metadata)!,
-            Text(context.Metadata, "filetype") ?? "application/octet-stream",
+            TypeOf(FileName(context.Metadata)!),
             context.UploadLength,
             now,
             now + _options.Expiry);
@@ -164,9 +196,46 @@ internal sealed class UploadProtocol
     private static string? Text(Dictionary<string, TusMetadata> metadata, string key) =>
         metadata.TryGetValue(key, out var value) && value.GetString(Encoding.UTF8) is { Length: > 0 } text ? text : null;
 
-    /// <summary>The file's name without any folder a device put before it, on either kind of separator.</summary>
-    private static string? FileName(Dictionary<string, TusMetadata> metadata) =>
-        Text(metadata, "filename") is { } name && name[(name.LastIndexOfAny(['/', '\\']) + 1)..].Trim() is { Length: > 0 } file
-            ? file
-            : null;
+    /// <summary>A name cut to 255 characters, its extension kept when it is a short one, and the dots and
+    /// spaces the cut leaves at the stem's end dropped.</summary>
+    private static string Cut(string name)
+    {
+        if (name.Length <= 255) return name;
+        var extension = Path.GetExtension(name) is { Length: <= 16 } kept ? kept : "";
+        var end = 255 - extension.Length;
+        // Never between the two halves of a character outside the basic plane (an emoji).
+        if (char.IsHighSurrogate(name[end - 1])) end--;
+        return name[..end].TrimEnd('.', ' ') + extension;
+    }
+
+    /// <summary>
+    /// The type the server says the file is: the one its extension names, or <c>application/octet-stream</c>.
+    /// The device's <c>filetype</c> is never read: an app that served a file with it served an HTML page
+    /// uploaded as <c>x.png</c> as HTML, from its own site (#1293).
+    /// </summary>
+    private static string TypeOf(string name) =>
+        Types.TryGetContentType(name, out var type) ? type : "application/octet-stream";
+
+    /// <summary>
+    /// The file's name as the server keeps it: without any folder a device put before it, on either kind
+    /// of separator; without control characters or the format ones that turn how it reads (a right-to-left
+    /// override shows <c>exe.pdf</c> for <c>fdp.exe</c>), and with the characters a file system refuses written as
+    /// <c>_</c>; without the dots and spaces Windows drops from its end; never <c>.</c> or <c>..</c>; never
+    /// a name Windows keeps for a device; and no longer than 255 characters, its extension kept. A name
+    /// that kept them was one an app writing it to disk could be led by (#1293).
+    /// </summary>
+    private static string? FileName(Dictionary<string, TusMetadata> metadata)
+    {
+        if (Text(metadata, "filename") is not { } sent) return null;
+        var name = sent[(sent.LastIndexOfAny(['/', '\\']) + 1)..];
+        name = new string(name.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
+            .Select(c => c is '<' or '>' or ':' or '"' or '|' or '?' or '*' ? '_' : c).ToArray()).Trim();
+        // Cut first, then trimmed and checked: a cut can end the name in the dots and spaces Windows drops,
+        // and leave a name the checks below refuse (found in the review of #1326).
+        name = Cut(name).TrimEnd('.', ' ');
+        if (name.Length == 0 || name is "." or "..") return null;
+        // A device's name is kept apart by a leading _, cut again with its extension kept.
+        if (DeviceNames.Contains(name.Split('.')[0].TrimEnd(' '))) name = Cut("_" + name);
+        return name;
+    }
 }

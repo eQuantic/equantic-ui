@@ -124,3 +124,116 @@ SHALL decide. A page with no culture installed SHALL name none.
 
 - **WHEN** a call names no culture
 - **THEN** the cookie and `Accept-Language` decide, as they do for any request
+
+### Requirement: A Server Action is authorized by the rule a page is
+
+A Server Action SHALL be authorized by the rule a page is: the SDK's `[Authorize]` and `[AllowAnonymous]`
+and ASP.NET Core's alike, every one a member carries, combined into one policy, the app's
+`FallbackPolicy` standing for none, the policy's authentication schemes authenticated, and the request
+as the policy's resource. An action SHALL read its component's attributes and then its method's, and a
+method's `[Authorize]` SHALL set aside its component's `[AllowAnonymous]`. A caller the policy does not
+authenticate SHALL be answered 401, one it does not authorize 403, and the action SHALL NOT run.
+
+#### Scenario: ASP.NET Core's attribute on the page
+
+- **WHEN** a component marked with ASP.NET Core's `[Authorize(Roles = "Admin")]` has an action, and it is called anonymously
+- **THEN** the answer is 401 and the action does not run
+
+#### Scenario: The page's scheme
+
+- **WHEN** a component requires the `Staff` scheme, and its action is called by a user the default scheme signed in
+- **THEN** the answer is 401
+
+#### Scenario: The fallback policy
+
+- **WHEN** the app's fallback policy requires a signed-in user, and an action that names no requirement is called anonymously
+- **THEN** the answer is 401, and an action marked `[AllowAnonymous]` still runs
+
+### Requirement: A Server Action's id is unique by construction
+
+A Server Action's id SHALL be its component's CLR full name and the action's name, written by eqc and
+registered by the server from the same declaration. Two methods registered under one id SHALL stop the app
+at start, naming both.
+
+#### Scenario: Two components of one name
+
+- **WHEN** two components named `Invoices`, in two types or two scanned assemblies, each have an `Export` action
+- **THEN** each action has an id of its own, and a call runs the one it names
+
+#### Scenario: Two methods under one id
+
+- **WHEN** two methods of one component register under one id
+- **THEN** the app stops at start, naming both methods
+
+### Requirement: The Server Action endpoint keeps to its contract
+
+The endpoint SHALL refuse with 415 a body that is not JSON, SHALL read every body through the cap
+`EQuantic:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a refusal
+without the requirements it failed or the id it was given, SHALL log the caller's id without its line
+breaks, SHALL answer malformed arguments with 400, SHALL refuse an `UploadedFile` anywhere but an action's
+own parameter, and SHALL write a result as the type the action declares.
+
+#### Scenario: A body that is not JSON
+
+- **WHEN** an action is posted as `text/plain`
+- **THEN** the answer is 415 and the action does not run
+
+#### Scenario: A result declared as its base
+
+- **WHEN** an action declared to return `Summary` returns a `Detail` with a `Secret`
+- **THEN** the response carries the summary's fields and not the secret
+
+### Requirement: A Server Action states how long the browser waits for it
+
+An action marked `[ServerAction(TimeoutSeconds = n)]` SHALL be invoked by its stub with `timeoutMs` set to
+`n` seconds, and the browser SHALL abandon the call, throwing, only once that time has passed. An action that
+states no timeout, or 0, SHALL keep the runtime's 30 seconds and its stub SHALL be written as before. The value
+SHALL be read as a constant, and a value below 0 or above 600, or one the build cannot read as a constant,
+SHALL be refused at build time with EQ2017, at the argument's line.
+
+#### Scenario: An action that states two minutes
+
+- **WHEN** a page declares `[ServerAction(TimeoutSeconds = 120)] Task<string> Run()`
+- **THEN** its stub calls `invoke('<id>', [], { timeoutMs: 120000 })`, and a call still unanswered at 30 seconds goes on waiting until 120
+
+#### Scenario: An action that states none
+
+- **WHEN** a page declares `[ServerAction] Task<string> Load()`
+- **THEN** its stub calls `invoke('<id>', [])`, and the call is abandoned at 30 seconds
+
+#### Scenario: A constant expression
+
+- **WHEN** an action states `TimeoutSeconds = TwoMinutes`, where `const int TwoMinutes = 2 * 60`
+- **THEN** its stub hands `{ timeoutMs: 120000 }`
+
+#### Scenario: A value the stub could not honour
+
+- **WHEN** an action states `TimeoutSeconds = -5`, `601` or `60 * 60`
+- **THEN** the build fails with EQ2017 at the line of that argument, naming the component, the action and the value
+
+### Requirement: An accessor is never a Server Action
+
+The server SHALL register as a Server Action a component's method alone, never an accessor, whatever the
+assembly carries: an event's `add` or `remove`, or a property's or an indexer's `get` or `set`, marked
+`[ServerAction]` SHALL have no id, a request naming one SHALL be answered as an action that does not
+exist, and its body SHALL never run. An app whose only `[ServerAction]` marks are on accessors SHALL be
+an app with no Server Actions.
+
+#### Scenario: The registry skips an accessor
+
+- **WHEN** a component declares `public event Action Fired { [ServerAction] add …; remove …; }`,
+  `public string Label { [ServerAction] get => "x"; }` and `[ServerAction] public string Load() => "ok";`, and its
+  assembly is scanned
+- **THEN** `<Component>/Load` is an action, and `<Component>/add_Fired` and `<Component>/get_Label` are none, where
+  both were registered
+
+#### Scenario: A request naming an accessor
+
+- **WHEN** a request posts to `<Component>/add_Fired` with `[null]` or `[]`, or to `<Component>/get_Label` with `[]`
+- **THEN** each is answered 404 and no accessor's body runs, where `add_Fired` was answered 500 and `get_Label` ran
+  its body and answered its value
+
+#### Scenario: An app whose only mark is on an accessor
+
+- **WHEN** the only `[ServerAction]` an app's assemblies carry is on a getter
+- **THEN** the app reports no Server Actions

@@ -30,7 +30,7 @@ internal static class TwinlessTypeExtensions
     /// <summary>What a refusal of a package's type offers instead.</summary>
     internal const string PackageRemedy =
         "Use it in a [ServerAction] and hand the browser what it answers, or reference the project it is written "
-        + "in, whose types the build compiles.";
+        + "in, or a package of it that carries its sources, whose types the build compiles.";
 
     /// <summary>
     /// Whether the SDK ships <paramref name="type"/>'s twin: a type of one of its own assemblies, the
@@ -45,6 +45,10 @@ internal static class TwinlessTypeExtensions
         type.ContainingAssembly?.Name is { } assembly
             && (assembly == SdkAssembly || assembly.StartsWith(SdkAssembly + ".", StringComparison.Ordinal))
         || type is INamedTypeSymbol named && named.IsRuntimeProvided();
+
+    /// <summary>Whether an assembly is one of the SDK's own.</summary>
+    internal static bool IsSdk(this IAssemblySymbol assembly) =>
+        assembly.Name == SdkAssembly || assembly.Name.StartsWith(SdkAssembly + ".", StringComparison.Ordinal);
 
     /// <summary>The name the SDK's assemblies share, as the packages that carry them are named.</summary>
     private const string SdkAssembly = "eQuantic.UI";

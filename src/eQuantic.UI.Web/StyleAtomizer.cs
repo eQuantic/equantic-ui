@@ -11,7 +11,9 @@ namespace eQuantic.UI.Web;
 /// declaration becomes one ATOMIC CSS RULE, deduplicated app-wide — a style value is immutable, so
 /// identical declarations are the same declaration, hashed to the same class name. The 100th card
 /// adds zero bytes of CSS and a handful of short class names, instead of a full inline style string.
-/// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design.
+/// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design — but for the
+/// theme's two face variables (<see cref="ThemeFaceVariables"/>), which a section's face scope redeclares and
+/// which are atomized like any declaration (#2300).
 /// The TypeScript runtime carries a byte-identical twin (<c>style-atomizer.ts</c>): both sides hash
 /// the same declaration text to the same class, so SSR markup and client lowering agree by CLASS
 /// IDENTITY and hydration never repaints. The twin pair is cross-pinned by a shared fixture.
@@ -33,13 +35,40 @@ public static class StyleAtomizer
             var value = vars.Rewrite(declaration.Value);
             AddOnce(classes, sink.ClassFor(declaration.Key, value));
         }
+        if (style.CustomProperties is { } custom)
+        {
+            foreach (var name in ThemeFaceVariables)
+                if (custom.TryGetValue(name, out var face)) AddOnce(classes, sink.ClassFor(name, vars.Rewrite(face)));
+        }
         classes.Sort(StringComparer.Ordinal);
         return string.Join(" ", classes);
     }
 
     /// <summary>
+    /// The custom properties that are declarations like any other: the theme's text and code face variables,
+    /// which a section's face scope redeclares on its child's own element (#2300). They are no per-element
+    /// input: a theme has two, a page a handful, and none carries a value of one instance. And they cannot stay
+    /// inline: the runtime lowers a component again alone and replays what its parents did to its root as an
+    /// attribute difference, and a <c>style</c> attribute is replayed whole, so a parent's inline tail wrote
+    /// back the old value of the child's own variables. A class is replayed by its place in the set. Every
+    /// other custom property stays inline. The TypeScript twin is <c>THEME_FACE_VARIABLES</c>.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> ThemeFaceVariables = [TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable];
+
+    /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the
+    /// theme's face variables, which <see cref="Atomize"/> made classes of.</summary>
+    private static Dictionary<string, string>? InlineTail(Dictionary<string, string>? custom)
+    {
+        if (custom is null || !ThemeFaceVariables.Any(custom.ContainsKey)) return custom;
+        var tail = new Dictionary<string, string>(custom, custom.Comparer);
+        foreach (var name in ThemeFaceVariables) tail.Remove(name);
+        return tail;
+    }
+
+    /// <summary>
     /// Post-pass over a realized tree: converts every element's style object into atomic classes
-    /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail.
+    /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail, the theme's
+    /// face variables taken out of it (<see cref="ThemeFaceVariables"/>).
     /// This is the single choke point — the 39 per-node style computations upstream stay untouched.
     /// </summary>
     public static void AtomizeTree(HtmlElement element, ThemeVarMap vars, StyleSink sink)
@@ -52,8 +81,8 @@ public static class StyleAtomizer
                     ? atomic
                     : $"{element.ClassName} {atomic}";
 
-            element.Style = style.CustomProperties is { Count: > 0 }
-                ? new HtmlStyle { CustomProperties = style.CustomProperties }
+            element.Style = InlineTail(style.CustomProperties) is { Count: > 0 } tail
+                ? new HtmlStyle { CustomProperties = tail }
                 : null;
         }
 
@@ -107,6 +136,26 @@ public static class StyleAtomizer
         if (!classes.Contains(className)) classes.Add(className);
     }
 
+    /// <summary>
+    /// The class an atomic declaration is drawn by, keyed by <paramref name="key"/> (the declaration,
+    /// after its pseudo or scroll family): <c>eq-</c> and its <see cref="Hash"/>, the one spelling both
+    /// twins mint (the TypeScript twin is <c>atomicClass</c>).
+    /// <para>
+    /// The names that start <c>eq-v</c> and a gate's kind (<c>c</c>, <c>m</c> or <c>x</c>) are the
+    /// adaptive gates' alone (<see cref="AdaptiveGates"/>), so a hash that starts as one does is
+    /// written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+    /// nor looks like one. The two share the sink's rules by name, and the runtime tells a gate by its
+    /// name, so <c>height:38px</c>, whose hash is <c>vc191n</c>, was taken for a compact gate's and
+    /// its box for one that draws none: a pressable's content was lifted in the browser and not on the
+    /// server, and the page did not hydrate as served (#2133).
+    /// </para>
+    /// </summary>
+    internal static string AtomicClass(string key)
+    {
+        var hash = Hash(key);
+        return hash.Length > 1 && hash[0] == 'v' && (hash[1] is 'c' or 'm' or 'x') ? $"eq-_{hash}" : $"eq-{hash}";
+    }
+
     /// <summary>FNV-1a 32-bit over UTF-16 code units, base36 — deterministic, tiny, and trivially
     /// mirrored in TypeScript (charCodeAt sees the same code units).</summary>
     internal static string Hash(string text)
@@ -156,19 +205,6 @@ public interface IAdaptiveGated
 /// </summary>
 public sealed class StyleSink
 {
-    private static readonly AsyncLocal<StyleSink?> _ambient = new();
-
-    /// <summary>
-    /// The render-scoped ambient sink: the SSR pipeline arms one around a page render so every
-    /// <see cref="VisualNodeComponent"/> INSIDE the tree (Core pages compose bridges internally)
-    /// contributes to a single per-page rule set. Null outside an SSR render.
-    /// </summary>
-    public static StyleSink? Ambient
-    {
-        get => _ambient.Value;
-        set => _ambient.Value = value;
-    }
-
     private readonly Dictionary<string, string> _rules = new();
 
     /// <summary>
@@ -207,12 +243,31 @@ public sealed class StyleSink
     public string ClassFor(string property, string value, string? pseudo)
     {
         var declaration = Declaration(property, value);
-        var className = $"eq-{StyleAtomizer.Hash(pseudo is null ? declaration : $"{pseudo}|{declaration}")}";
+        var className = StyleAtomizer.AtomicClass(pseudo is null ? declaration : $"{pseudo}|{declaration}");
         _rules.TryAdd(className, pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
         return className;
     }
 
     public bool IsEmpty => _rules.Count == 0;
+
+    /// <summary>
+    /// Whether <paramref name="className"/> takes the element that carries it out of what a screen
+    /// reader reads, at a viewport <paramref name="widthDp"/> wide. An adaptive gate does when its
+    /// arm does not show at that width (<see cref="AdaptiveGates.Shows"/>); a declaration that
+    /// always applies does when it is <c>display:none</c> or <c>visibility:hidden</c>, the two that
+    /// remove an element from the platform's accessibility tree (<c>opacity:0</c> does not). A
+    /// variant that applies only under a state, a pseudo-class or a scroll never does.
+    /// <para>
+    /// The sink answers it because the sink holds the rule a class names: a reader of the markup
+    /// alone would have to parse <see cref="Css"/> back, which is this class's format written twice.
+    /// </para>
+    /// </summary>
+    public bool HidesAt(string className, float widthDp)
+    {
+        if (!_rules.TryGetValue(className, out var rule)) return false;
+        if (rule.StartsWith('\u0002')) return !AdaptiveGates.Shows(className, widthDp);
+        return rule is "display:none" or "visibility:hidden";
+    }
 
     /// <summary>Spec S6: the FIXED gate rules — visible ranges follow the AdaptiveNode fallback
     /// chain (a variant shows until the next DECLARED variant takes over). Raw blobs, one per gate
@@ -223,6 +278,15 @@ public sealed class StyleSink
     /// past <see cref="Primitives.Pinned.ScrolledThreshold"/> (markers.ts' <c>SCROLLED_MARKER</c>).</summary>
     internal const string ScrolledMarker = "data-eq-scrolled";
 
+    /// <summary>The attribute a pinned header carries while it collapses, with how far in dp (markers.ts'
+    /// <c>COLLAPSE_MARKER</c>, #1558): the runtime publishes <c>--eq-collapse</c> on it, and a box's collapsed rule
+    /// reads it to apply under a collapsing header and nowhere else.</summary>
+    internal const string CollapseMarker = "data-eq-collapse";
+
+    /// <summary>The attribute every pinned header carries (markers.ts' <c>PINNED_MARKER</c>), which a
+    /// box's scrolled rule reads to stop at a nested header that is not scrolled (#1769).</summary>
+    internal const string PinnedMarker = "data-eq-pinned";
+
     /// <summary>SCROLL-LINKED variant (Pinned.ScrolledStyle): the declaration only applies while
     /// the header carries <c>data-eq-scrolled</c>, which the runtime sets from the surface the header
     /// pins to, its own ScrollView or the page (#506). The same hash family as the pseudo variants
@@ -230,10 +294,16 @@ public sealed class StyleSink
     public string ClassForScrolled(string property, string value)
     {
         var declaration = Declaration(property, value);
-        var className = $"eq-{StyleAtomizer.Hash($"scrolled|{declaration}")}";
+        var className = StyleAtomizer.AtomicClass($"scrolled|{declaration}");
         _rules.TryAdd(className, "\u0003" + declaration);
         return className;
     }
+
+    /// <summary>The family of a CONTROL's hover: the diff of a box inside an enabled
+    /// <see cref="Primitives.Pressable"/> applies while that control is hovered, wherever the pointer
+    /// is on it, the arrow of a button nudging with the pointer on its label (#614). A box outside
+    /// every control keeps its own <c>:hover</c>.</summary>
+    internal const string ControlHover = "hover";
 
     /// <summary>The family of a CONTROL's focus: the box's diff applies while the
     /// <see cref="Primitives.Pressable"/> it is inside has keyboard focus (#508).</summary>
@@ -244,18 +314,69 @@ public sealed class StyleSink
     internal const string ControlPressed = "pressed";
 
     /// <summary>
+    /// The family of a HEADER's scroll: the <see cref="Primitives.BoxStyle.Scrolled"/> diff of a box
+    /// applies while the nearest <see cref="Primitives.Pinned"/> around it carries
+    /// <see cref="ScrolledMarker"/> (#1769). Not <c>scrolled</c>, which is the header's own rule's
+    /// hash (<see cref="ClassForScrolled"/>): one class names one rule.
+    /// </summary>
+    internal const string HeaderScrolled = "header-scrolled";
+
+    /// <summary>
+    /// The family of a HEADER's collapse: the <see cref="Primitives.BoxStyle.Collapsed"/> diff of a box, each member
+    /// written as a declaration that interpolates on the <c>--eq-collapse</c> its collapsing header publishes
+    /// (<see cref="CollapsedLook"/>), applying under a header that carries <see cref="CollapseMarker"/> (#1558).
+    /// </summary>
+    internal const string HeaderCollapsed = "header-collapsed";
+
+    /// <summary>
     /// The selector a state family's rule takes for a class. A hover is the box's OWN state, so it
     /// is the class's own pseudo-class. A focus and a press happen to the CONTROL, and only an
     /// enabled control carries <c>eq-pressable</c>, so they select every box inside one in that
-    /// state. The order of the three is their SPECIFICITY, never their order in the sheet, which the
+    /// state, and NOT a box of a control nested in it (#616): a button in a pressed row is not
+    /// pressed. A press reaches the ANCESTORS of what is pressed (<c>:active</c> matches them), so the
+    /// pressed control is the active one holding no active control, and a box under a control that
+    /// is not active is under a control nobody pressed; a pressed button leaves its row as it is, as
+    /// on Photon, whose host presses the one control under the pointer. A focus is the one element's,
+    /// so a box under a control inside the focused one is that inner control's. Photon's twin scopes
+    /// its press and focus to the nearest control the same way.
+    /// <para>
+    /// The order of the three is their SPECIFICITY, never their order in the sheet, which the
     /// server sorts by class and the browser fills in the order it lowers: hover (0,2,0) under focus
     /// (0,3,0) under pressed (0,4,0), the control's class written twice for it — the handoff's
-    /// "pressed beats hover". The TypeScript twin is <c>stateSelector</c>.
+    /// "pressed beats hover". The nesting rule rides in a <c>:where()</c>, which weighs nothing, so
+    /// it leaves that order as it is. The TypeScript twin is <c>stateSelector</c>.
+    /// </para>
+    /// <para>
+    /// A header's scroll is laid UNDER all three and over the box's resting class (0,1,0): (0,1,1),
+    /// its header part in a <c>:where()</c> and the <c>html</c> every element of the page is under
+    /// as the one type, so a link in a scrolled header still lights under the pointer (#1769). It is
+    /// the NEAREST header's: a box under a header that is not scrolled, inside one that is, rests.
+    /// CSS has no nearest-ancestor combinator, so that is exact for one header nested in another
+    /// and not for a third level that alternates again; Photon's twin is exact at any depth.
+    /// </para>
     /// </summary>
     internal static string StateSelector(string family, string className) => family switch
     {
-        ControlFocus => $".eq-pressable:focus-visible .{className}",
-        ControlPressed => $".eq-pressable.eq-pressable:active .{className}",
+        // (0,2,0), the weight of the box's own :hover it stands for: the control's part rides in a
+        // :where(), which weighs nothing, and the class written twice gives the second class. A
+        // pointer over a nested control is over this one too, as :hover rises through ancestors,
+        // so only a box under a control nobody hovers is left out (#614).
+        ControlHover =>
+            $":where(.eq-pressable:hover) .{className}.{className}"
+            + $":not(:where(.eq-pressable:not(:hover) .{className}))",
+        ControlFocus =>
+            $".eq-pressable:focus-visible .{className}:not(:where(.eq-pressable:focus-visible .eq-pressable .{className}))",
+        ControlPressed =>
+            $".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .{className}"
+            + $":not(:where(.eq-pressable:not(:active) .{className}))",
+        HeaderScrolled =>
+            $"html :where([{ScrolledMarker}]) .{className}"
+            + $":not(:where([{ScrolledMarker}] [{PinnedMarker}]:not([{ScrolledMarker}]) .{className}))",
+        // (0,1,2): over the header's scroll (0,1,1) and under every state of the box and its control. The marker rides
+        // in a :where(), which weighs nothing, so the two types, html and body, are the second weight: a box under
+        // no collapsing header keeps what its scroll and its resting class say. Ordinary rules, not an animation,
+        // because an animation sits above every rule and a hover could not win (#1558).
+        HeaderCollapsed => $"html body :where([{CollapseMarker}]) .{className}",
         _ => $".{className}{family}",
     };
 
@@ -282,7 +403,7 @@ public sealed class StyleSink
                     // that can actually hover. The gate wraps the RULE, never the hash: the class
                     // string is untouched and hydration compares equal.
                     var pseudo = rule.Value[..split];
-                    var gated = pseudo == ":hover";
+                    var gated = pseudo is ":hover" or ControlHover;
                     if (gated) css.Append("@media (hover: hover){");
                     css.Append(StateSelector(pseudo, rule.Key))
                        .Append('{').Append(rule.Value[(split + 1)..]).Append('}');
@@ -381,6 +502,26 @@ public static class AdaptiveGates
         };
     }
 
+    /// <summary>
+    /// Whether the arm behind <paramref name="gate"/> shows at a viewport <paramref name="widthDp"/>
+    /// wide: the media conditions <see cref="Css"/> writes, read as numbers, arm by arm. The two are
+    /// one table in two forms and change together. A headless reader asks it through
+    /// <see cref="StyleSink.HidesAt"/> rather than parsing gate names of its own, which would be the
+    /// grammar spelled twice.
+    /// </summary>
+    internal static bool Shows(string gate, float widthDp)
+    {
+        var (kind, from, until) = Parse(gate);
+        var width = Units(widthDp);
+        return kind switch
+        {
+            'c' => width < until,
+            'm' when until > 0 => width >= from && width <= until - 200,
+            'm' or 'x' => width >= from,
+            _ => throw new ArgumentOutOfRangeException(nameof(gate), gate, "Unknown adaptive gate."),
+        };
+    }
+
     /// <summary>(kind, from, until) parsed back out of the gate name — the name IS the spec.</summary>
     private static (char Kind, long From, long Until) Parse(string gate)
     {
@@ -408,55 +549,69 @@ public sealed class ThemeVarMap
 
     // Ordered list, not a dictionary: rewrite order IS the contract (first registration wins when
     // two roles share a color), and the TS twin replays the identical order.
-    private readonly List<(string TokenCss, string VarName)> _entries = new();
+    private readonly List<(string TokenCss, string Variable)> _entries = new();
     private readonly HashSet<string> _seen = new();
 
     public static ThemeVarMap For(IAppTheme theme) => Cache.GetValue(theme, Build);
 
     public string Rewrite(string value)
     {
-        // Fast path: no token color in the value.
-        if (!value.Contains("light-dark(") && !value.StartsWith('#')) return value;
+        // Fast path: no token color in the value. A token with a More pair is written behind the contrast
+        // toggles (TokenCss.Value), and its legs may be plain hex in the middle of the value.
+        if (!value.Contains("light-dark(") && !value.StartsWith('#') && !value.Contains("var(--eq-on-more")) return value;
 
-        // Exact-value declarations (background-color, color, border shorthand tail…) and composite
-        // values (gradients, borders) both resolve by substring replacement of known token strings.
-        foreach (var (tokenCss, varName) in _entries)
+        // A value that IS a token's is its variable, before any token is looked for inside it: a colour
+        // written with its More pair holds its Standard pair, which can be another role's whole value. A value
+        // that holds no token passes through as it is, before it is read position by position.
+        var holdsOne = false;
+        foreach (var (tokenCss, variable) in _entries)
         {
-            if (value == tokenCss) return $"var({varName}, {tokenCss})";
-            if (value.Contains(tokenCss))
-                value = ReplaceAtTokenBoundary(value, tokenCss, $"var({varName}, {tokenCss})");
+            if (value == tokenCss) return variable;
+            holdsOne = holdsOne || value.Contains(tokenCss, StringComparison.Ordinal);
         }
-        return value;
-    }
+        if (!holdsOne) return value;
 
-    /// <summary>
-    /// Substring replacement is WRONG for hex colors: they are variable-length, so an opaque token
-    /// (<c>#ffffff</c>) is a PREFIX of its own translucent form (<c>#ffffff0a</c>). A naive Replace
-    /// rewrites the prefix and strands the alpha OUTSIDE the var — <c>var(--x, #ffffff)0a</c> —
-    /// which is invalid CSS, so the browser drops the whole declaration and the style silently
-    /// vanishes. Any palette holding "white at 10%" next to an opaque white token hits this.
-    /// A match therefore only counts when the following character cannot extend the color literal.
-    /// </summary>
-    private static string ReplaceAtTokenBoundary(string value, string token, string replacement)
-    {
+        // A composite value (a gradient, a border) is read ONCE, start to end (#2009). At each position the colours
+        // written with a More pair are tried before the plain ones, for the same reason, and a replacement is
+        // passed over whole: replaced in turn on the value already rewritten, a later entry matched inside the
+        // fallback an earlier one had just written, and `1px solid var(--eq-color-border-strong,
+        // var(--eq-color-border, …))` came out nested.
         var builder = new System.Text.StringBuilder(value.Length);
         var index = 0;
-        while (true)
+        while (index < value.Length)
         {
-            var found = value.IndexOf(token, index, StringComparison.Ordinal);
-            if (found < 0)
+            var matched = false;
+            foreach (var (tokenCss, variable) in _steppedFirst)
             {
-                builder.Append(value, index, value.Length - index);
-                return builder.ToString();
+                if (!value.AsSpan(index).StartsWith(tokenCss, StringComparison.Ordinal)) continue;
+                var after = index + tokenCss.Length;
+                // A hex colour is variable-length: an opaque token is a PREFIX of its own translucent form, so a
+                // match counts only where the next character cannot extend the literal (see ExtendsLiteral).
+                if (ExtendsLiteral(value, after)) continue;
+                builder.Append(variable);
+                index = after;
+                matched = true;
+                break;
             }
-
-            var after = found + token.Length;
-            var extendsLiteral = after < value.Length && Uri.IsHexDigit(value[after]);
-            builder.Append(value, index, found - index);
-            builder.Append(extendsLiteral ? token : replacement);
-            index = after;
+            if (!matched) builder.Append(value[index++]);
         }
+        return builder.ToString();
     }
+
+    /// <summary>The entries in the order a composite value tries them at each position: the colours written with a
+    /// More pair before the plain ones, each group in the order the theme's roles registered. Written once, by
+    /// <see cref="Build"/>: a map is shared by every request rendered under its theme.</summary>
+    private (string TokenCss, string Variable)[] _steppedFirst = [];
+
+    /// <summary>
+    /// Whether the character at <paramref name="after"/> extends a colour literal that ended just before it. Substring
+    /// replacement is WRONG for hex colors: they are variable-length, so an opaque token (<c>#ffffff</c>) is a PREFIX of
+    /// its own translucent form (<c>#ffffff0a</c>). Replacing the prefix strands the alpha OUTSIDE the var —
+    /// <c>var(--x, #ffffff)0a</c> — which is invalid CSS, so the browser drops the whole declaration and the style
+    /// silently vanishes. Any palette holding "white at 10%" next to an opaque white token hits this. A match therefore
+    /// only counts when the following character cannot extend the color literal.
+    /// </summary>
+    private static bool ExtendsLiteral(string value, int after) => after < value.Length && Uri.IsHexDigit(value[after]);
 
     private static ThemeVarMap Build(IAppTheme theme)
     {
@@ -489,15 +644,22 @@ public sealed class ThemeVarMap
             map.Register(colors.Pressed, $"{name}-pressed");
             map.Register(colors.Subtle, $"{name}-subtle");
             map.Register(colors.OnSubtle, $"{name}-on-subtle");
+            map.Register(colors.Hover, $"{name}-hover");
         }
 
+        static bool Stepped((string TokenCss, string Variable) entry) =>
+            entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal);
+        map._steppedFirst = [.. map._entries.Where(Stepped), .. map._entries.Where(entry => !Stepped(entry))];
         return map;
     }
 
+    /// <summary>The token as the realizer writes it, read as its variable with its Standard pair as the
+    /// fallback: a theme colour steps up through its variable, which the stylesheet declares again under
+    /// the contrast query, so the class a theme colour writes does not depend on its More pair.</summary>
     private void Register(ColorToken token, string name)
     {
         var value = TokenCss.Value(token);
         if (_seen.Add(value))
-            _entries.Add((value, $"--eq-color-{name}"));
+            _entries.Add((value, $"var(--eq-color-{name}, {TokenCss.ValueAt(token, ContrastLevel.Standard)})"));
     }
 }

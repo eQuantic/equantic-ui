@@ -33,6 +33,13 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         var right = JsExprWriter.Write(rightIr);
         var op = binary.OperatorToken.Text;
 
+        // Delegates add and subtract as `Delegate.Combine` and `Remove` do: JavaScript's `+` wrote their text.
+        if (op is "+" or "-" && context.SemanticHelper.GetType(binary) is { TypeKind: TypeKind.Delegate })
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(op == "+" ? Eq.CombineDelegate : Eq.RemoveDelegate), leftIr, rightIr);
+        }
+
         // A USER-DEFINED operator: JavaScript cannot overload `+`, so the emitted class carries the
         // operator as a static method and the call site has to reach it. Left alone, `a + b` on two
         // objects concatenated their toString()s — wrong output, nothing to see, no error.
@@ -60,6 +67,11 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // A LIFTED operator over nullable numbers takes its value's rule inside the lift (#372):
         // the decimal and long branches below compute on their runtime types and never saw a null.
         if (Lifted(binary, op, leftIr, rightIr, context) is { } liftedOperator) return liftedOperator;
+
+        // An ENUM's operators compute on its values at its underlying type's width (Types.EnumOperators,
+        // #555): JavaScript's own computed a flags enum's in signed 32 bits, so a uint flag's high bit read
+        // negative and a long's flags past bit 31 vanished, and a non-flags enum's applied to its keys.
+        if (Types.EnumOperators.Binary(binary, op, leftIr, rightIr, context) is { } enumOperator) return enumOperator;
 
         // CHAR ARITHMETIC moved to ValueFlow: a char promoting to a number is an implicit
         // conversion in the bound tree, so it is settled wherever C# applies it — an argument, a
@@ -117,14 +129,11 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
                     IntegerWidth.Of(shifted.UnwrapNullable()) is { Unsigned: true }, context);
             }
             var longResult = JsExpr.Binary(leftIr, jsOp, rightIr);
-            // A 64-bit result settles like any fixed-width one: checked throws, an explicit
-            // `unchecked` wraps (BigInt does not on its own), the default keeps counting.
+            // A 64-bit result settles like any fixed-width one: it wraps where C# wraps, which a
+            // BigInt never does on its own, and a checked context throws.
             if (op is "+" or "-" or "*")
-            {
-                var arithmetic = ArithmeticContext.Of(binary, context);
                 return IntegerWidth.Settle(longResult, context.SemanticHelper.GetType(binary),
-                    arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
-            }
+                    ArithmeticContext.Of(binary, context), context);
             return longResult;
         }
 
@@ -263,40 +272,13 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             };
         }
 
-        // ENUM ARITHMETIC: an enum crosses as its member NAME, so `day + 1` needs the value behind
-        // the name and, when the result is the enum again, the name behind the value. Not a string
-        // concatenation, where the enum is boxed and printed by its name (StringConversion): its text
-        // indexed the value table, and `"," + rank` wrote `,undefined` (#535).
         var resultType = context.SemanticHelper.GetType(binary);
-        if (op is "+" or "-" or "*" or "/" or "%" or "<" or ">" or "<=" or ">="
-            && resultType?.SpecialType != SpecialType.System_String
-            && (EnumOperand(binary.Left, context) is not null || EnumOperand(binary.Right, context) is not null))
-        {
-            leftIr = EnumValue(binary.Left, leftIr, context);
-            rightIr = EnumValue(binary.Right, rightIr, context);
-            var computed = JsExpr.Binary(leftIr, op, rightIr);
-            return resultType is INamedTypeSymbol { TypeKind: TypeKind.Enum } resultEnum
-                ? Types.EnumShape.Held(resultEnum, computed, context)
-                : computed;
-        }
 
-        // A FIXED-WIDTH result settles by its type (IntegerWidth): sub-int widths and uint wrap,
-        // int and long wrap under an explicit `unchecked`, a checked context throws. An int
-        // product goes through Math.imul, which wraps exactly where a double would lose bits.
+        // A FIXED-WIDTH result settles by its type (IntegerWidth.Arithmetic): every width wraps
+        // where C# wraps in its default context, a checked context throws, and a constant C# proved
+        // in range is left as written.
         if (op is "+" or "-" or "*" or "<<" && IntegerWidth.Of(resultType) is { } width)
-        {
-            var arithmetic = ArithmeticContext.Of(binary, context);
-            var settles = arithmetic.IsChecked || arithmetic.ExplicitUnchecked || IntegerWidth.WrapsByDefault(width);
-            if (settles && op == "*" && width.Bits == 32)
-            {
-                var product = JsExpr.Callish($"Math.imul({left}, {right})");
-                return arithmetic.IsChecked
-                    ? IntegerWidth.Checked(JsExpr.Binary(leftIr, "*", rightIr), width, context)
-                    : width.Unsigned ? IntegerWidth.Wrap(product, width) : product;
-            }
-            return IntegerWidth.Settle(JsExpr.Binary(leftIr, op, rightIr), resultType,
-                arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
-        }
+            return IntegerWidth.Arithmetic(op, leftIr, rightIr, width, ArithmeticContext.Of(binary, context), context);
 
         // A BITWISE result keeps its width (IntegerWidth.Bitwise): JavaScript's operators compute in
         // signed 32 bits, so `uint.MaxValue & uint.MaxValue` was -1 and a uint's `>>` shifted a sign in.
@@ -316,15 +298,6 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // text wherever the bound tree shows one, `s += flag` included.
         return JsExpr.Binary(leftIr, op, rightIr);
     }
-
-    /// <summary>The enum type of an operand, for a non-flags enum (a flags enum is numeric already).</summary>
-    private static INamedTypeSymbol? EnumOperand(ExpressionSyntax operand, ConversionContext context) =>
-        context.SemanticHelper.GetType(operand) is INamedTypeSymbol { TypeKind: TypeKind.Enum } type && !type.IsFlagsEnum()
-            ? type : null;
-
-    /// <summary>An enum operand as its underlying value; anything else as itself.</summary>
-    internal static JsExpr EnumValue(ExpressionSyntax operand, JsExpr converted, ConversionContext context) =>
-        EnumOperand(operand, context) is { } type ? Types.EnumShape.ValueOf(type, converted, context) : converted;
 
     /// <summary>
     /// C#'s own operator over Nullable&lt;T&gt; operands, for any number T (#372). The decimal and long
@@ -376,8 +349,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             var check = IntegerDivision.NeedsCheck(binary.Right, context);
             return result.IsLong()
                 ? IntegerDivision.OfLongs(op, a, b, check, context)
-                : IntegerWidth.Settle(IntegerDivision.OfNumbers(op, a, b, check, context), result,
-                    arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
+                : IntegerWidth.Quotient(IntegerDivision.OfNumbers(op, a, b, check, context), result, arithmetic, context);
         }
         if (op is "<<" or ">>" or ">>>" && result.IsLong())
         {
@@ -387,14 +359,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         if (op is "&" or "|" or "^" or ">>" or ">>>" && IntegerWidth.Of(result) is { } bits)
             return IntegerWidth.Bitwise(op, a, b, bits);
         if (op is "+" or "-" or "*" or "<<" && IntegerWidth.Of(result) is { } width)
-        {
-            var settles = arithmetic.IsChecked || arithmetic.ExplicitUnchecked || IntegerWidth.WrapsByDefault(width);
-            if (!settles) return null;
-            return op == "*" && width.Bits == 32 && !arithmetic.IsChecked
-                ? IntegerWidth.Settle(JsExpr.Callish($"Math.imul({JsExprWriter.Write(a)}, {JsExprWriter.Write(b)})"),
-                    result, false, arithmetic.ExplicitUnchecked, context)
-                : IntegerWidth.Settle(JsExpr.Binary(a, op, b), result, arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
-        }
+            return IntegerWidth.Arithmetic(op, a, b, width, arithmetic, context);
         return op is "+" or "-" or "*" or "/" && SinglePrecision.Is(result)
             ? SinglePrecision.Round(JsExpr.Binary(a, op, b))
             : null;

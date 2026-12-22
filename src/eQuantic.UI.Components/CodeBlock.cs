@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
@@ -231,7 +234,7 @@ public sealed class CodeBlock : StatelessComponent
     public static CodeMetrics MetricsFor(ComponentContext context, SizeVariant size,
         bool showLineNumbers, int lastLineNumber)
     {
-        var style = TypeStyle.OfSize(Sizing.LabelSize(size, context.Density),
+        var style = TypeStyle.OfSize(ControlMetrics.LabelSize(context, size),
             FontWeight.Regular) with { Mono = true };
         // The gutter is as wide as its widest number — measured, not guessed, because a file with
         // 1000 lines needs a column a file with 10 does not.
@@ -374,7 +377,9 @@ public sealed class CodeBlock : StatelessComponent
         // Bare CONTENT, exactly as wide as the code: no slab, no viewport, no corner. An editor
         // frames and scrolls this from outside, and a block that framed itself here would paint a
         // second slab inside the first and clip the lines the scroll was there to reach.
-        if (!Standalone) return body;
+        // Code reads left to right in every language, and its marks stand where the grid measured them,
+        // from the left (#1568): bare content too, which a diff lays out beside another.
+        if (!Standalone) return new Directionality(TextDirection.LeftToRight, body);
 
         // Long lines scroll sideways rather than wrapping: a wrapped line of code has lost the one
         // thing its indentation was telling you.
@@ -410,12 +415,13 @@ public sealed class CodeBlock : StatelessComponent
             Clip = true,
         }, body);
 
-        if (Corner(Caption, OnCopy, Inverse, theme) is not { } corner) return slab;
+        if (Corner(Caption, OnCopy, Inverse, theme) is not { } corner)
+            return new Directionality(TextDirection.LeftToRight, slab);
 
         var layers = new Stack { Width = SizeValue.Fill };
         layers.Add(slab);
         layers.Add(corner);
-        return layers;
+        return new Directionality(TextDirection.LeftToRight, layers);
     }
 
     /// <summary>
@@ -730,10 +736,10 @@ public sealed class CodeBlock : StatelessComponent
         var code = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         var text = document.Line(index);
         var tokens = highlighter.TokensFor(document, index);
-        // The stretch of this line the selection covers, in the ink selected text takes: the band
-        // under it may be opaque, and glyphs in their usual colour would vanish into it. Only the
-        // block's own lines are selected; a diff's filler lines are the other side's.
-        var (selected, selectedInk) = SelectedOn(selectable, index, text.Length, ink, theme);
+        // What each character is drawn in over its token's colour: a mark's own ink, a diff's changed word (#2435), and
+        // over it the ink selected text takes, since the band under it may be opaque and glyphs in their usual colour
+        // would vanish into it. Only the block's own lines are selected; a diff's filler lines are the other side's.
+        var (inkAt, inks) = InksOn(selectable ? Decorations : FillerDecorations, selectable, index, text.Length, ink, theme);
         var at = 0;
         foreach (var token in tokens)
         {
@@ -742,13 +748,13 @@ public sealed class CodeBlock : StatelessComponent
             // drawn twice and none past the end of its line.
             var start = Math.Clamp(token.Start, at, text.Length);
             var end = Math.Clamp(token.End, start, text.Length);
-            if (start > at) AddSpans(code, cells, at, start, ink, style, columnWidth, selected, selectedInk);
+            if (start > at) AddSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
             AddSpans(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
-                style, columnWidth, selected, selectedInk);
+                style, columnWidth, inkAt, inks);
             at = end;
         }
         if (at < text.Length)
-            AddSpans(code, cells, at, text.Length, ink, style, columnWidth, selected, selectedInk);
+            AddSpans(code, cells, at, text.Length, ink, style, columnWidth, inkAt, inks);
         // An empty line still needs its height, and a space is the cheapest way to say so.
         if (text.Length == 0) code.Add(Run(" ", ink, style));
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
@@ -938,6 +944,10 @@ public sealed class CodeBlock : StatelessComponent
             var width = point
                 ? metrics.ColumnWidth * Math.Max(1, cells.CellOf(Math.Min(from + 1, document.Line(line).Length)) - cells.CellOf(from))
                 : (cells.CellOf(to) - cells.CellOf(from)) * metrics.ColumnWidth;
+            // A mark of no width draws nothing: the server, which has no font, measures every column
+            // as 0 and draws this block again in the browser anyway, and a range of characters that
+            // take no cell (a combining mark) has nowhere to be drawn. A wave refused one (#1367).
+            if (width <= 0 && decoration.Kind is not CodeDecorationKind.Dots) continue;
 
             yield return decoration.Kind switch
             {
@@ -1074,22 +1084,61 @@ public sealed class CodeBlock : StatelessComponent
         return (stretches, Inverse ? new ColorToken(on.Dark, on.Dark) : on);
     }
 
-    /// <summary><see cref="AddSpan"/> for [<paramref name="from"/>, <paramref name="to"/>), with the parts the
-    /// selections cover, <paramref name="selected"/> in order, in <paramref name="selectedInk"/>.</summary>
-    private static void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
-        float columnWidth, List<(int From, int To)> selected, ColorToken selectedInk)
+    /// <summary>
+    /// What each character of <paramref name="line"/> is drawn in over its token's colour, as an index into the inks
+    /// it answers with, 0 keeping the token's own; no indexes at all when every character keeps it. A mark that says
+    /// its ink comes first (a diff's changed word, #2435), and the selection over it, whose band is drawn above every
+    /// wash.
+    /// </summary>
+    private (int[]? At, List<ColorToken> Inks) InksOn(IReadOnlyList<CodeDecoration> decorations, bool selectable,
+        int line, int length, ColorToken ink, IAppTheme theme)
     {
-        var at = from;
-        foreach (var stretch in selected)
+        var inks = new List<ColorToken> { ink };
+        var covered = new List<(int From, int To, ColorToken Ink)>();
+        foreach (var decoration in decorations)
         {
-            var inFrom = Math.Clamp(stretch.From, at, to);
-            var inTo = Math.Clamp(stretch.To, inFrom, to);
-            if (inTo <= inFrom) continue;
-            AddSpan(code, cells, at, inFrom, color, style, columnWidth);
-            AddSpan(code, cells, inFrom, inTo, selectedInk, style, columnWidth);
-            at = inTo;
+            if (decoration.Ink is not { } own) continue;
+            var start = decoration.Range.Start;
+            var end = decoration.Range.End;
+            if (line < start.Line || line > end.Line) continue;
+            // On the inverse slab the dark half in both modes, as every other colour of the block there.
+            covered.Add((line == start.Line ? start.Column : 0, line == end.Line ? end.Column : length,
+                Inverse ? new ColorToken(own.Dark, own.Dark) : own));
         }
-        AddSpan(code, cells, at, to, color, style, columnWidth);
+        var (selected, selectedInk) = SelectedOn(selectable, line, length, ink, theme);
+        foreach (var stretch in selected) covered.Add((stretch.From, stretch.To, selectedInk));
+        if (covered.Count == 0) return (null, inks);
+
+        var at = new int[length];
+        foreach (var stretch in covered)
+        {
+            inks.Add(stretch.Ink);
+            var from = Math.Clamp(stretch.From, 0, length);
+            var to = Math.Clamp(stretch.To, from, length);
+            for (var i = from; i < to; i++) at[i] = inks.Count - 1;
+        }
+        return (at, inks);
+    }
+
+    /// <summary><see cref="AddSpan"/> for [<paramref name="from"/>, <paramref name="to"/>), each run of characters
+    /// <paramref name="inkAt"/> gives one ink drawn in it, and the rest in <paramref name="color"/>.</summary>
+    private static void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
+        float columnWidth, int[]? inkAt, List<ColorToken> inks)
+    {
+        if (inkAt is null)
+        {
+            AddSpan(code, cells, from, to, color, style, columnWidth);
+            return;
+        }
+        var at = from;
+        while (at < to)
+        {
+            var index = inkAt[at];
+            var end = at + 1;
+            while (end < to && inkAt[end] == index) end++;
+            AddSpan(code, cells, at, end, index == 0 ? color : inks[index], style, columnWidth);
+            at = end;
+        }
     }
 
     private static VisualNode Run(string content, ColorToken color, TypeStyle style) =>

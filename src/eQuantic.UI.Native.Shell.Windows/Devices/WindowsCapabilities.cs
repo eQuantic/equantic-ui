@@ -2,6 +2,7 @@ using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.Windows.WindowsCapabilities))]
 
@@ -17,10 +18,21 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
         services.TryAddSingleton<IWorkspace, WindowsWorkspace>();
         // A link is a contract of its own, which the phones answer too.
-        services.TryAddSingleton<IUrlLauncher, WindowsUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new WindowsLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new WindowsMaps(new WindowsLinks()));
         // The file system IS the photo library on a desktop; the picker is the grant.
         services.TryAddSingleton<IPhotoLibrary>(provider =>
             new WindowsPhotoLibrary(provider.GetRequiredService<IFileDialogs>()));
+        // A file the page made, offered through the save panel and written where the person chose
+        // (#1022).
+        services.TryAddSingleton<IFileSaver>(provider =>
+            new DialogFileSaver(provider.GetRequiredService<IFileDialogs>()));
+        // Files a person chooses for the page to read or send, through the same open dialog, each read without its
+        // path, and typed as Windows types it (#1216).
+        services.TryAddSingleton<IFilePicker>(provider =>
+            new DialogFilePicker(provider.GetRequiredService<IFileDialogs>(), WindowsMimeTypes.Of));
         // The same two-method clipboard the text fields use, offered as a SERVICE.
         services.TryAddSingleton<ITextClipboard, WindowsClipboard>();
         // The app's own durable key/value store — the registry, under the app's own key.
@@ -28,6 +40,11 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // The vault, for what IAppStorage must never hold — DPAPI, this user on this machine.
         services.TryAddSingleton<ISecretStore, WindowsSecretStore>();
         services.TryAddSingleton<INetworkStatus, WindowsNetworkStatus>();
+        // A passkey through the prompt the system draws, which reaches Windows Hello, a security key and a phone
+        // (#1020).
+        services.TryAddSingleton<IPasskeys, WindowsPasskeys>();
+        // Whether the window is in front, in view or minimized, which the window reports into this relay (#1566).
+        services.TryAddSingleton<IAppLifecycle>(_ => WindowsAppLifecycle.Relay);
         // The URLs this app is opened WITH. Install() is idempotent, so whichever of the two runs
         // first — the runner, or the first app that resolves this — the other gets the same relay.
         services.TryAddSingleton<IDeepLinks>(_ => WindowsDeepLinks.Install());

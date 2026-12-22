@@ -32,11 +32,16 @@ npm run report
 
 ### `ssr-hydration.spec.ts`
 
-1. **SSR e CSR devem gerar HTML idêntico**: Compara o HTML gerado pelo servidor com o HTML após hidratação no cliente
-2. **Todos os botões devem ter classes de tema aplicadas**: Valida que o tema está sendo aplicado corretamente
-3. **Classes CSS devem ser idênticas entre SSR e CSR**: Compara classes de cada elemento
-4. **Estado inicial deve ser hidratado corretamente**: Valida que os dados do estado foram hidratados
-5. **Eventos devem funcionar após hidratação**: Valida que event handlers estão funcionando
+1. **Hydration keeps the server's class identity on the showroom** (`/`): the classes the hydrated page holds are
+   the server's, element for element, once the page holds the arm its window resolves. The server serves every arm
+   of an adaptive node behind its media gate, and after hydrating the browser keeps the one arm the window's width
+   resolves, its gate staying as the arm's box (#1794, `openspec/specs/adaptive-layout`), so the server's markup is
+   read through that rule before it is compared (#2034).
+2. **The adopted DOM is interactive**: the showroom's segmented control switches.
+3. **The declarative page hydrates by identity and stays alive** (`/declarative`), under the same rule as the first.
+4. **A table's cells keep the ids the server gave them**, one element each.
+5. **Link navigation is SPA**: an internal link navigates without a full reload.
+6. **A link to an undeclared route still lands on the 404 screen.**
 
 ### `passkeys.spec.ts`
 
@@ -69,7 +74,124 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
 
+### `contrast.spec.ts`
+
+Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
+here with `page.emulateMedia`, and the app states nothing:
+
+1. **Muted text steps up when the system asks for more contrast**, in light and in dark: every element
+   painted in Muted paints the handoff's More leg, and steps back down with the setting.
+2. **A screen the runtime builds after a navigation reads the same level**: no muted text on it paints
+   its Standard leg.
+
+Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and the renders the boot schedules then
+have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
+wrote on the server's markup before the page hydrated went with them, and on a loaded machine the cases read back no
+element (#2037).
+
+### `content-security.spec.ts`
+
+The sample turns on the strict Content-Security-Policy with `UseContentSecurityPolicy()` and names no
+source of its own (#1270). The browser is the judge: a listener installed before the page's first
+script hears every `securitypolicyviolation`, and each test fails on the first one, naming the page,
+the directive and what it refused:
+
+1. **Every page is served with the policy, and loads with no violation**: each route the home page
+   links to is loaded by its address, and its response carries the enforced policy with
+   `'strict-dynamic'`, so a report-only header cannot pass.
+2. **Client navigation through every screen raises no violation**: each route is reached by a click,
+   so the runtime builds the screen inside a document already under the policy.
+
+### `app-layout.spec.ts`
+
+The sample declares its frame once, as the app's layout (`UseLayout<ConsoleLayout>()`, #1129), and every
+screen returns its content only:
+
+1. **The drawer opened on one screen is still open on the next**: at a phone's width the layout's own
+   trigger opens the drawer on `/charts`, a link in it leads to `/table`, and the drawer is still open over
+   the new page, lighting its destination. The drawer's state is the layout's, so only the instance that
+   opened it can still have it open.
+2. **The server renders the page inside the layout's frame**: the markup `/charts` is served with, parsed
+   and never run, holds the page once, inside the layout's root, after its sidebar and its toolbar, with
+   the page's destination lit.
+3. **What the payments screen owns still answers inside the layout**: ⌘K opens its palette, its sandbox
+   switch and "New payment" answer, now that the screen draws them instead of the frame.
+
+### `listener.spec.ts`
+
+The `/files` screen resizes its tree by the gap beside it, a `Listener` over an empty box (#1562):
+
+1. **The gap follows a drag that runs past it**: the press goes down in the 16 px gap and moves a hundred
+   past it, and the tree is a hundred wider. The gap draws nothing, so it hears the press only because it is
+   `Opaque`, and every move but the first lands outside it, so it hears them only because a press is followed.
+2. **The same gap, deferring, hears nothing**: its mark changed to `defer`, the browser's own hit test with
+   the real computed styles finds nothing drawn in the gap, and the same drag moves nothing.
+3. **A press elsewhere moves nothing**: a press that went down on the screen's description and is dragged
+   across the gap was never the gap's.
+
+### `direction.spec.ts`
+
+The `/i18n` screen's last section (#1569) holds a calendar, a switch, a swipeable row, tabs, a horizontal
+strip and a folded code block, with no test of the direction anywhere in its source. Served with
+`?culture=ar`, the page reads right to left:
+
+1. **The calendar's chevrons turn and trade places**: each glyph computes `scale: -1 1` from `--eq-inline`,
+   and "Previous month" stands to the right of "Next month".
+2. **A switch dragged leftwards turns on**, and **a swipeable row swiped rightwards opens**: both drags
+   measure toward the end of the line, which is on the left.
+3. **ArrowLeft chooses the next tab** and ArrowRight the previous one.
+4. **A horizontal strip reports its offset from its start**: Chromium's `scrollLeft` of -120 reads as 120.
+5. **The code keeps reading left to right**: its host says `dir="ltr"`, and no glyph inside it turns.
+
+Served with `?culture=en`, the same screen reads as it always did: nothing turns, a rightward drag turns the
+switch on, ArrowRight is the next tab, and a `scrollLeft` of 120 reads as 120.
+
+### `focus.spec.ts`
+
+The keyboard focus moved from code, and one walk for Tab (#1897):
+
+1. **Enter opens the results, the arrows walk them and on past the last, Escape goes back**: on the `/focus`
+   screen, Enter in the search field gives the first result the search shows the keyboard, ArrowDown and ArrowUp
+   call the focused result's `NextFocus()` and `PreviousFocus()`, the last result's ArrowDown goes on to "Start
+   over" because the results' scope hands the walk back to the page, and Escape gives the field the keyboard
+   back. The line under the heading follows each `Focus`'s `onFocusChange`. Photon drives the same screen,
+   compiled from the same file, with the same keys (`FocusNodeHostTests`).
+2. **An arrow past the last result lands where Tab lands.**
+3. **The manager's Tab order is the browser's, on every screen, forward and back**: the driver's Tab is switched
+   off by stopping the key at the document, before the window where the driver listens, without preventing it,
+   so the browser's own Tab walks; the same walk with the driver on is the order `Traverse` answers. Every
+   route the home page links is reached by a click from `/focus`, whose focus nodes installed the driver, and
+   any difference fails.
+4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
+   controls of its own, a native `select`, an editable region and a `summary`, written into the page around
+   the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+
+### `frame-messages.spec.ts`
+
+The sample's `/frames` page, at `localhost`, frames the same app at `127.0.0.1`, which the browser treats as
+another site (#2078). The framed page talks through `IFrameHost` to the origins the app allows
+(`EQuantic:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
+frame hears only the origin it framed:
+
+1. **The framed page posts select, the frame hears it with its origin, and refresh goes back**: a press in
+   the frame reaches the page's `OnMessage` with `http://127.0.0.1:<port>`, and the page's `Post` reaches
+   the framed page's subscription, once per version.
+2. **A message from any other window or origin is dropped on both sides**: what each page posts to its own
+   window is heard by neither, while a real message each way still is.
+3. **A framing page of an origin the app does not allow is neither heard nor heard from**: served at
+   `127.0.0.1`, which may frame the pages (`EQuantic:ContentSecurityPolicy:FrameAncestors`) and is no frame
+   host, the page hears nothing, and the framed page hears nothing from it.
+4. **Outside a frame the framed page says so, and its post goes nowhere**: the server renders it unframed,
+   and a press sends nothing.
+
 `E2E_PORT` runs the server on another port, beside another checkout's.
+
+### `accessibility.spec.ts`
+
+Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
+(#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
+removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
+rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
 
 ## Estrutura
 
@@ -77,6 +199,12 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
 ├── tests/
+│   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
+│   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
+│   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
+│   ├── listener.spec.ts       # A listener in a real browser (#1562)
+│   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
+│   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação

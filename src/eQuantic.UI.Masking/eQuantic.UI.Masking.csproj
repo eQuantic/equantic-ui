@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>eQuantic.UI.Masking</PackageId>
+    <Description>The mask engine of eQuantic.UI: a field that takes the shape of a mask written in .NET's own MaskedTextProvider language, its editing as MaskedTextBox edits (insert, overwrite, delete, paste) and an undo history, written once in C# and held to .NET by a corpus measured from the real class. Both SDKs deliver it.</Description>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- No InvariantGlobalization, unlike the spreadsheet engine: a mask reads its culture's separators and
+         currency symbol, and cases letters in that culture, as MaskedTextProvider does. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The vocabulary ONLY: the engine implements its text-entry formatter, and knows nothing of a host. The
+         same code runs in a window and, transpiled, in a browser. -->
+    <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The engine is internal; the conformance suite holds it to the corpus measured from .NET. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Conformance.Tests" />
+  </ItemGroup>
+
+</Project>

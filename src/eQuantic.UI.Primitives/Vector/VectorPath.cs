@@ -37,6 +37,10 @@ public readonly record struct VectorSegment(
 /// </summary>
 public static class VectorPath
 {
+    /// <summary>How far past a whole number of quarter turns an arc's sweep may be and still take that many cubics: a
+    /// thousandth of a quarter turn, thousands of ulps wide and far below anything a quarter-turn cubic can tell.</summary>
+    private const float QuarterTurnSlack = 1e-3f;
+
     public static IReadOnlyList<VectorSegment> Parse(string data)
     {
         var segments = new List<VectorSegment>();
@@ -323,8 +327,11 @@ public static class VectorPath
         if (!sweep && delta > 0) delta -= 2 * MathF.PI;
         else if (sweep && delta < 0) delta += 2 * MathF.PI;
 
-        // Split into ≤90° cubics (k = 4/3 · tan(θ/4)).
-        var count = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(delta) / (MathF.PI / 2)));
+        // Split into ≤90° cubics (k = 4/3 · tan(θ/4)). A sweep within a hair of a whole number of quarter turns is that
+        // many: it comes from acos, which answers π to within an ulp that differs between libms (Apple's acos(-1) is
+        // 0x40490FDA, glibc's and Windows' 0x40490FDB), and the bare ceiling split a half circle into three cubics on
+        // macOS and two elsewhere, two different circles. A hair is far below what a cubic's quarter turn can tell.
+        var count = Math.Max(1, (int)MathF.Ceiling(MathF.Abs(delta) / (MathF.PI / 2) - QuarterTurnSlack));
         var step = delta / count;
         var k = 4f / 3 * MathF.Tan(step / 4);
         var angle = startAngle;

@@ -1,4 +1,8 @@
-import { $eq, CodeCompletionList, CodeCompletionOffer, CodeEdit, CodeRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeCompletionOffer } from "./CodeCompletionOffer";
+import { CodeEdit } from "./CodeEdit";
+import { CodeRange } from "./CodeRange";
 
 export class CodeCompletionAnswer {
     constructor(provider: any, askedWord: string, asked: number, list: CodeCompletionList) {
@@ -14,7 +18,7 @@ export class CodeCompletionAnswer {
         this.askedWord = askedWord;
         this.asked = asked;
         this.isIncomplete = list.isIncomplete;
-        for (const item of list.items) this.offers.push(new CodeCompletionOffer(this, item));
+        for (const item of $eq.collections.sequenceWalk(list.items)) $eq.collections.listAdd(this.offers, new CodeCompletionOffer(this, item));
     }
 
     _from!: CodeRange;
@@ -32,7 +36,7 @@ export class CodeCompletionAnswer {
             this._to = range;
             this._through = this.asked;
         }
-        for (; this._through < $eq.collections.count(edits); this._through++) this._to = new CodeRange($eq.collections.item(edits, this._through).carryAnchor(this._to.start), $eq.collections.item(edits, this._through).carryReach(this._to.end));
+        for (; this._through < $eq.collections.count(edits); this._through = this._through + 1 | 0) this._to = new CodeRange($eq.collections.item(edits, this._through).carryAnchor(this._to.start), $eq.collections.item(edits, this._through).carryReach(this._to.end));
         return this._to;
     }
 

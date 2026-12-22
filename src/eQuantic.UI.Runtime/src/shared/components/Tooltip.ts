@@ -1,25 +1,31 @@
-import { Anchored, AnchorPlacementValue, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { $AnchorPlacementValue, Anchored, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, EdgeInsets, MenuTheme, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Tooltip extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Tooltip';
     declare child: VisualNode;
-    declare text: string;
-    declare placement: AnchorPlacementValue;
+    declare message: VisualNode;
+    declare placement: $AnchorPlacementValue;
+    declare style: any;
 
-    constructor(child?: any, text?: any, props?: any) {
+    constructor(child?: any, message?: any, style: any = null, placement: any = 'topCenter', props?: any) {
         super();
         if (child !== undefined) this.child = child;
-        if (text !== undefined) this.text = text;
-        if (this.placement === undefined) this.placement = 'topCenter';
+        if (message !== undefined) this.message = message;
+        if (style !== undefined) this.style = style;
+        if (placement !== undefined) this.placement = placement;
+        if (this.placement === undefined) this.placement = 'bottomStart';
+        this.placement = placement;
         this.child = child;
-        this.text = text;
+        this.message = message;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let pill = new Box(new BoxStyle({ background: theme.textPrimary, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4) }), new Text(this.text, 'caption', theme.textInverse, 1));
-        return new Anchored(this.child, pill, { placement: this.placement, openOnHover: true, describesAnchor: true });
+        let slot = MenuTheme.merge(theme.menu, this.style);
+        let pill = new Box(new BoxStyle({ background: slot?.tooltipFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.tooltipShape ?? 'small')), padding: slot?.tooltipPadding ?? EdgeInsets.symmetric(8, 4), foreground: slot?.tooltipText ?? theme.textInverse, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), this.message);
+        return new Anchored(this.child, pill, this.placement, null, 4, false, null, false, true, 'none', -1, true);
     }
 }
 

@@ -45,6 +45,8 @@ public sealed class PhotonViewController : UIViewController
 
     private MetalBackend? _backend;
     private PhotonHost? _host;
+    private SystemSettingsFollower? _follower;
+    private NSObject? _reduceMotionObserver;
     private CADisplayLink? _clock;
     private CoreTextService? _text;
     private PhotonKeyboard? _keyboard;
@@ -64,6 +66,10 @@ public sealed class PhotonViewController : UIViewController
         _theme = theme;
         _forcedMode = forcedMode;
     }
+
+    /// <summary>The screen's error boundary (#1452): every component of its tree builds through it, and
+    /// what it contains is named on the self-test's summary line.</summary>
+    public ComponentBoundary Boundary { get; init; } = new();
 
     public PhotonViewController(NativeHandle handle) : base(handle) =>
         throw new NotSupportedException("PhotonViewController is built in code, not from a storyboard.");
@@ -91,7 +97,7 @@ public sealed class PhotonViewController : UIViewController
         var view = (PhotonView)View!;
         var layer = view.MetalLayer;
         layer.Device = Runtime.GetINativeObject<IMTLDevice>(_backend.DeviceHandle, owns: false);
-        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8UnormSrgb;
+        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8Unorm;
         layer.FramebufferOnly = true;
 
         // Rasterise at the panel's own density: layout stays in dp, glyphs and icons land at native
@@ -107,14 +113,16 @@ public sealed class PhotonViewController : UIViewController
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
         _text = new CoreTextService();
-        _host = new PhotonHost(_root, _theme, Mode(), (float)view.Bounds.Width, (float)view.Bounds.Height, _text)
+        // What the person told the system (#499), with the mode the app fixed laid over it, if it fixed one.
+        var system = ReadSettings();
+        _host = new PhotonHost(_root, _theme, system with { Mode = _forcedMode ?? system.Mode },
+            (float)view.Bounds.Width, (float)view.Bounds.Height, _text, boundary: Boundary)
         {
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
             RenderScale = scale,
             TextRasterizer = _text,
             ImageLoader = new CoreGraphicsImageLoader(),
             IconRasterizer = new CoreGraphicsIconRasterizer(),
-            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
             SmoothScroll = SmoothScroll,
             // What ⌘C, X and V on a keyboard attached to the device copy, cut and paste through.
             Clipboard = new IosClipboard(),
@@ -129,6 +137,31 @@ public sealed class PhotonViewController : UIViewController
             (id, direction) => _host?.Adjust(id, direction) ?? false);
 
         _keyboard = new PhotonKeyboard(view, _host);
+
+        // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
+        // fixed is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
+        PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
+
+        // The light or dark mode, the contrast and the text size, followed while the screen lives. iOS 17
+        // asks for the traits by name; 15 and 16 have only the callback it deprecated, which answers every
+        // trait. The handler is static and reaches the screen through the environment UIKit hands it: the
+        // controller keeps the registration, so a handler holding the controller would keep it alive.
+        if (OperatingSystem.IsIOSVersionAtLeast(17))
+            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast, UITraitPreferredContentSizeCategory>(
+                static (environment, _) => (environment as PhotonViewController)?.FollowSystem("traits"));
+
+        // Reduce Motion is no trait: UIKit announces it on the default centre. The centre keeps the handler
+        // until the observer is removed (Dispose), so the handler holds the screen weakly and does not keep it
+        // alive; the main queue is the thread that draws.
+        var screen = new WeakReference<PhotonViewController>(this);
+        _reduceMotionObserver = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIView.ReduceMotionStatusDidChangeNotification.ToString(), null, NSOperationQueue.MainQueue,
+            _ =>
+            {
+                if (screen.TryGetTarget(out var controller)) controller.FollowSystem("reduce motion");
+            });
 
         _clock = CADisplayLink.Create(OnFrame);
         _clock.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
@@ -159,18 +192,57 @@ public sealed class PhotonViewController : UIViewController
         _host.Resize((float)bounds.Width, (float)bounds.Height);
     }
 
-    /// <summary>Following the system means re-rendering when it changes, not only at launch.</summary>
+    /// <summary>
+    /// How iOS 15 and 16 tell a screen its traits changed. From 17 the registration in
+    /// <see cref="ViewDidLoad"/> tells it instead, naming the three traits this follows, and this callback
+    /// is the one 17 deprecated: it returns there before reaching its base, so the two never both answer.
+    /// </summary>
     public override void TraitCollectionDidChange(UITraitCollection? previous)
     {
+        if (OperatingSystem.IsIOSVersionAtLeast(17)) return;
         base.TraitCollectionDidChange(previous);
-        if (_host is null || _forcedMode is not null) return;
-        if (_host.Mode == Mode()) return;
-        _host.Mode = Mode();
-        _host.Invalidate();
+        FollowSystem("traits");
     }
 
-    private ThemeMode Mode() => _forcedMode
-        ?? (TraitCollection.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light);
+    /// <summary>
+    /// Following the system means drawing at what it says when it changes, not only at launch (#499): a
+    /// fresh read goes to the follower, which lays over the host only what the system changed. The log line
+    /// is what a check reads to know the announcement reached the follower.
+    /// </summary>
+    private void FollowSystem(string announced)
+    {
+        if (_host is null || _follower is null) return;
+        _follower.Follow(ReadSettings());
+        PhotonLog.Write($"[photon] {announced} reached the follower: {_host.Settings}");
+    }
+
+    /// <summary>
+    /// The shell's one read of what the person told the system: the mode and Increase Contrast (#340)
+    /// from the screen's traits, Reduce Motion, and the type scale.
+    /// </summary>
+    private SystemSettings ReadSettings()
+    {
+        var traits = TraitCollection;
+        return new SystemSettings
+        {
+            Mode = traits.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light,
+            Contrast = traits.AccessibilityContrast == UIAccessibilityContrast.High
+                ? ContrastLevel.More
+                : ContrastLevel.Standard,
+            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
+            TypeScale = TypeScale(traits),
+        };
+    }
+
+    /// <summary>
+    /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
+    /// size at the default text size, both asked of the platform. iOS has no factor of its own, only a size
+    /// per text style at each of its twelve content size categories, so no table of them is written here.
+    /// </summary>
+    private static float TypeScale(UITraitCollection traits) =>
+        (float)(UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+            / UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+                UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize);
 
     // ---- Touches --------------------------------------------------------------------------------
 
@@ -189,8 +261,19 @@ public sealed class PhotonViewController : UIViewController
         _tracking = touch;
         _kind = KindOf(touch);
         var point = touch.LocationInView(View);
+        // A pointer's secondary click asks for the menu of what it lands on (#1531), and the rest of its gesture
+        // is the menu's, not a press's. A finger's long press is the host's to count.
+        if (_kind == PointerKind.Mouse && evt is not null && (evt.ButtonMask & UIEventButtonMask.Secondary) != 0)
+        {
+            _secondaryHeld = true;
+            _host.ContextRequest((float)point.X, (float)point.Y, _kind);
+            return;
+        }
         _host.PressDown((float)point.X, (float)point.Y, kind: _kind);
     }
+
+    /// <summary>A pointer's secondary click is down: its moves and its release are the menu's (#1531).</summary>
+    private bool _secondaryHeld;
 
     /// <summary>
     /// A finger, the Pencil, or the pointer of a trackpad or a mouse on an iPad, which arrives as a touch
@@ -206,7 +289,7 @@ public sealed class PhotonViewController : UIViewController
 
     public override void TouchesMoved(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is not { } point || _host is null) return;
+        if (Tracked(touches) is not { } point || _host is null || _secondaryHeld) return;
         _host.PointerMove((float)point.X, (float)point.Y, _kind);
     }
 
@@ -214,6 +297,11 @@ public sealed class PhotonViewController : UIViewController
     {
         if (Tracked(touches) is not { } point || _host is null) return;
         _tracking = null;
+        if (_secondaryHeld)
+        {
+            _secondaryHeld = false;
+            return;
+        }
         _host.PressUp((float)point.X, (float)point.Y, _kind);
     }
 
@@ -226,6 +314,11 @@ public sealed class PhotonViewController : UIViewController
     {
         if (Tracked(touches) is null || _host is null) return;
         _tracking = null;
+        if (_secondaryHeld)
+        {
+            _secondaryHeld = false;
+            return;
+        }
         _host.PointerCancel(_kind);
     }
 
@@ -250,9 +343,10 @@ public sealed class PhotonViewController : UIViewController
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
         var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
-        // Dirty, forced, or DUE — the caret's next blink transition. The vsync tick itself keeps
-        // firing either way; what it skips is the render and the present.
-        if (!_host.NeedsRender && !_host.IsFrameDue(nowMs) && !forced) return;
+        // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
+        // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
+        // the render and the present.
+        if (!_host.WantsFrame(nowMs) && !forced) return;
 
         var drawable = Send(view.MetalLayer.Handle, Sel("nextDrawable"));
         if (drawable == IntPtr.Zero) return;         // the pool is empty this vsync; try the next
@@ -260,7 +354,7 @@ public sealed class PhotonViewController : UIViewController
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
         _backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
-            MetalBackend.PixelFormatBgra8UnormSrgb, drawable);
+            MetalBackend.PixelFormatBgra8Unorm, drawable);
         FramesPresented++;
         // The screen just changed: if that changed what a screen reader would read, tell it.
         view.Semantics?.FrameRendered();
@@ -275,7 +369,7 @@ public sealed class PhotonViewController : UIViewController
             // What the render CONTAINED, on the one line a self-test reads. No exit code here — a
             // UIViewController has no process status to set — but silence was the worse half: this
             // shell printed nothing at all, so a run whose whole chrome threw looked like a clean one.
-            var contained = eQuantic.UI.Primitives.ComponentBoundary.Contained;
+            var contained = Boundary.Contained;
             var missing = eQuantic.UI.Primitives.FaceResolution.Unresolved;
             var summary = $"frames presented: {FramesPresented}";
             if (contained.Count > 0) summary += $" — CONTAINED: {string.Join(", ", contained)}";
@@ -354,6 +448,8 @@ public sealed class PhotonViewController : UIViewController
     {
         if (disposing)
         {
+            if (_reduceMotionObserver is not null) NSNotificationCenter.DefaultCenter.RemoveObserver(_reduceMotionObserver);
+            _reduceMotionObserver = null;
             Stop();
             _keyboard?.Dispose();
             _keyboard = null;

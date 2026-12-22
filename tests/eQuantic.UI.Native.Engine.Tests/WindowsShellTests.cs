@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using eQuantic.UI.Build;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.Windows;
 using eQuantic.UI.Native.Shell.Windows.Graphics;
 using eQuantic.UI.Primitives;
@@ -190,14 +191,14 @@ public class WindowsShellTests
     // ---- Clipboard ----------------------------------------------------------------------------------------
 
     [WindowsFact]
-    public void TheClipboardRoundTripsText()
+    public async Task TheClipboardRoundTripsText()
     {
         var clipboard = new WindowsClipboard();
-        var before = clipboard.Read();
+        var before = await clipboard.ReadAsync();
         try
         {
             clipboard.Write("héllo, 🌍");
-            clipboard.Read().Should().Be("héllo, 🌍");
+            (await clipboard.ReadAsync()).Should().Be("héllo, 🌍");
         }
         finally
         {
@@ -266,10 +267,6 @@ public class WindowsShellTests
     }
 
     [WindowsFact]
-    public void TheSystemModeIsOneOfTheTwo() =>
-        WindowsTheme.SystemMode().Should().BeOneOf(ThemeMode.Light, ThemeMode.Dark);
-
-    [WindowsFact]
     public void TheWorkspaceRefusesRelativePaths_AndAnswersFalseForWhatIsGone()
     {
         var workspace = new WindowsWorkspace();
@@ -286,11 +283,31 @@ public class WindowsShellTests
         // A scheme nobody claims has to pass the POLICY to reach the shell at all: under the web's
         // policy the answer would be the policy's no, and the shell would never be asked.
         var unclaimed = "nobody-claims-this-" + Guid.NewGuid().ToString("N")[..8];
-        var launcher = new WindowsUrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<WindowsUrlLauncher>.Instance);
+        var launcher = new UrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed), new WindowsLinks(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UrlLauncher>.Instance);
 
         launcher.CanOpen(new Uri("https://equantic.tech")).Should().BeTrue("a browser always claims https");
         launcher.CanOpen(new Uri(unclaimed + "://x")).Should().BeFalse("the shell knows no command for it");
+    }
+
+    /// <summary>
+    /// An app from the Store claims its schemes with an app id and no command: Maps claims
+    /// <c>bingmaps</c>, which a place in the map opens (#916), and the new Outlook claims
+    /// <c>mailto</c>. Asked for a command alone, Windows answered that nothing claimed either. A
+    /// Windows without Maps, such as a server, has nothing to ask about here.
+    /// </summary>
+    [WindowsFact]
+    public void ASchemeAStoreAppClaims_IsClaimed()
+    {
+        using var packages = Registry.CurrentUser.OpenSubKey(
+            @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+        if (packages?.GetSubKeyNames().Any(name => name.StartsWith("Microsoft.WindowsMaps_", StringComparison.Ordinal)) != true)
+            return;
+        var launcher = new UrlLauncher(OpenUrlPolicy.Web.Allowing("bingmaps"), new WindowsLinks(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UrlLauncher>.Instance);
+
+        launcher.CanOpen(new Uri("bingmaps:?q=Lisbon")).Should().BeTrue("the Maps app is installed for this person");
+        new WindowsMaps(new WindowsLinks()).IsAvailable.Should().BeTrue();
     }
 
     [WindowsFact]
@@ -313,6 +330,54 @@ public class WindowsShellTests
 
         WindowsDeepLinks.ForwardToRunningInstance("EQPhoton.NoSuchApp." + Guid.NewGuid().ToString("N"),
             new Uri("acme://activate")).Should().BeFalse();
+    }
+
+    /// <summary>
+    /// An app started from its icon answers <c>Launch</c> with null after a link arrives while it runs,
+    /// and a subscriber still hears that link (#874). Only offered, the relay took the first link it saw
+    /// for the launch, whenever it came.
+    /// </summary>
+    [Fact]
+    public void AnAppStartedNormally_HasNoLaunchLink_AfterOneArrivesWhileItRuns()
+    {
+        var relay = new DeepLinkRelay();
+        var heard = new List<Uri>();
+        using var subscription = relay.Subscribe(heard.Add);
+
+        WindowsDeepLinks.Start(relay, launched: null, forward: _ => throw new InvalidOperationException("nothing to forward"))
+            .Should().BeTrue("a normal start opens its window");
+        relay.Offer("acme://later");   // what WM_COPYDATA hands the window an hour later
+
+        relay.Launch.Should().BeNull("the app was started normally");
+        heard.Should().Equal(new Uri("acme://later"));
+    }
+
+    /// <summary>An app started by a link answers <c>Launch</c> with it, as it always did, and a later link
+    /// does not replace it.</summary>
+    [Fact]
+    public void AnAppStartedByALink_KeepsItAsItsLaunch()
+    {
+        var relay = new DeepLinkRelay();
+
+        WindowsDeepLinks.Start(relay, new Uri("acme://first"), forward: _ => false).Should().BeTrue();
+        relay.Offer("acme://later");
+
+        relay.Launch.Should().Be(new Uri("acme://first"));
+    }
+
+    /// <summary>A link an instance already showing a window took ends this process before it tells the
+    /// relay anything: the link is the running instance's.</summary>
+    [Fact]
+    public void ALinkTheRunningInstanceTook_EndsThisStart()
+    {
+        var relay = new DeepLinkRelay();
+        Uri? forwarded = null;
+
+        WindowsDeepLinks.Start(relay, new Uri("acme://theirs"), forward: url => (forwarded = url) is not null)
+            .Should().BeFalse("the running instance took the link");
+
+        forwarded.Should().Be(new Uri("acme://theirs"));
+        relay.Launch.Should().BeNull();
     }
 
     /// <summary>A name that is not a scheme registers NOTHING: a class Windows would never match

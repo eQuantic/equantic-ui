@@ -18,19 +18,20 @@ public class MethodGroupTests
     private const string Types = """
         public class Counter { public int Made; public Counter Make() { Made++; return this; } public int Value() => Made; }
         public class Animal { public virtual string Sound() => "..."; }
-        public static class Ext { public static string Twice(this string s) => s + s; }
+        public static class Ext { public static string Twice(this string s) => s + s; public static T Same<T>(this T value) => value; }
+        public class Box { public T Echo<T>(T value) => value; }
         """;
 
     [Fact]
     public void AReceiverThatIsACall_IsReadOnce() =>
         Convert("public class Sample { public object Run() { var c = new Counter(); Func<int> read = c.Make().Value; return read(); } }")
-            .Js.Should().Contain("let read = (($0) => $0.value.bind($0))(c.make());");
+            .Js.Should().Contain("let read = (($0) => $eq.delegates.bound($0, $0.value))(c.make());");
 
     [Fact]
     public void AReceiverThatIsANameOrThis_IsWrittenWhereItIs() =>
         Convert("public class Sample { public object Run() { var c = new Counter(); Func<int> read = c.Value; "
                 + "Func<string> text = this.ToString; return read() + text(); } }")
-            .Js.Should().Contain("let read = c.value.bind(c);").And.Contain("let text = () => String(this);");
+            .Js.Should().Contain("let read = $eq.delegates.bound(c, c.value);").And.Contain("let text = () => String(this);");
 
     [Fact]
     public void ABaseGroup_BindsTheBaseMethodToThis()
@@ -67,7 +68,27 @@ public class MethodGroupTests
         var (js, diagnostics) = Convert("public class Sample { public object Run() { var list = new System.Collections.Generic.List<int>(); "
             + "Func<bool> any = list.Any; return any(); } }");
         diagnostics.Should().BeEmpty();
-        js.Should().NotContain(".any").And.Contain("list");
+        // The group is the call the strategy translates (#685), never the receiver's own .any read off it.
+        js.Should().NotContain("list.any").And.NotContain("__target.any")
+            .And.Contain("$eq.query.any(__target)").And.Contain("list");
+    }
+
+    /// <summary>A group of a generic method whose call no strategy lowers by its type argument is written as it was
+    /// before #2464: the method bound to its receiver, an app's instance method and an extension of its own.
+    /// Only a method a strategy says it lowers so (<c>ILowersByTypeArgument</c>: a read of a theme's value, a lookup
+    /// of an inherited one) has its group written as the arrow over its call; admitting every generic group rewrote
+    /// these too, with no suite noticing.</summary>
+    [Fact]
+    public void AGenericGroupNoStrategyLowersByItsTypeArgument_IsTheMethodBoundToItsReceiver()
+    {
+        var (js, diagnostics) = Convert("public class Sample { public object Run() { var b = new Box(); "
+            + "Func<int, int> echo = b.Echo<int>; Func<string, string> inferred = b.Echo; "
+            + "var s = \"ab\"; Func<string> same = s.Same; return echo(1) + inferred(\"x\") + same(); } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("let echo = $eq.delegates.bound(b, b.echo);")
+            .And.Contain("let inferred = $eq.delegates.bound(b, b.echo);")
+            .And.Contain("let same = Ext.same.bind(Ext, s);");
+        js.Should().NotContain("__target", "no group of these is the arrow over its call");
     }
 
     /// <summary>A delegate built from another is .NET's new delegate over its Invoke: a new function, its

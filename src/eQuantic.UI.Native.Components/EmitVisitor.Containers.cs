@@ -17,10 +17,12 @@ internal sealed partial class EmitVisitor
         // Where the content actually is: layout clamps the offset to what the content can scroll.
         // The view's position keeps its offset, so a region with none would scroll nothing.
         var offset = 0f;
+        ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
             var range = s.Node.ScrollRange;
-            s.Input.Add(new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset));
+            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset);
+            s.Input.Add(region.Value);
             // The out channel: a component that windows its content needs both numbers, and
             // neither is knowable before layout. Reported from the realized frame, which is the
             // first moment either is true.
@@ -47,8 +49,14 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
-        foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = scrolled });
+        var stops = s.Input.StopCount;
+        EmitChildren(s with { Input = scrolled });
+        // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
+        // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
+        // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
+        // content fits is a stop on both targets alike.
+        if (region is { } own && s.Node.Children.Count > 0 && s.Input.StopCount == stops)
+            s.Input.Add(new FocusStop(own.Element.Id, own.Element, null, null, s.Node.Bounds, Scroller: own));
         s.Press.Surface = outerSurface;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();
@@ -63,8 +71,7 @@ internal sealed partial class EmitVisitor
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
         s.Press.Surface = Intersect(outer, s.Node.Bounds);
-        foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = confined });
+        EmitChildren(s with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();
     }
@@ -75,22 +82,28 @@ internal sealed partial class EmitVisitor
         // the shared component, so web and native cannot drift. This node registers the input region and
         // paints the one mark that blinks, the entry's caret, over everything the child drew, as a code
         // surface paints its own.
-        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node)));
+        // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
+        // the grid.
+        var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
+        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live.
         s.Input.Add(new LiveRegionMark(PositionOf(s.Node), "", LiveRegionUrgency.Polite, s.Node,
             sheetSurface.Announcement));
-        foreach (var child in s.Node)
-            Emit(s with { Node = child });
-        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Builder, s.Press);
+        var children = s.Node.Children;
+        if (children.Count > 0) Emit(s with { Node = children[0] });
+        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
+        // The list and the notes over the carets, and registered last, so a press on a row lands on the row.
+        for (var i = 1; i < children.Count; i++) Emit(s with { Node = children[i] });
     }
 
     // An Overlay queues for the viewport pass — nothing renders in the page flow. Its child is
     // built there, in the overlay's own deferred slot, and only when the layer is shown.
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
-        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement));
+        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
+            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -113,7 +126,15 @@ internal sealed partial class EmitVisitor
             // rebuild its own opening causes.
             hoverOpen = s.Press.IsHovered(s.Node, anchored);
         }
-        if (!anchored.Open && !hoverOpen) return;
+        // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
+        // on from the field (#1088); a closed list says nothing, so its option is news when it opens.
+        var comboField = anchored.PanelRole == AnchorPanelRole.Listbox ? ComboAnnouncement.FieldOf(s.Node)?.Element : null;
+        if (!anchored.Open && !hoverOpen)
+        {
+            if (comboField is not null)
+                s.Input.Add(ComboAnnouncement.Silent(PositionOf(s.Node), comboField, s.Node));
+            return;
+        }
 
         // Mega-menu dimming: ScrimStyle paints the outside-tap scrim (a full Box — veil
         // gradient, backdrop blur) instead of the invisible filler.
@@ -143,7 +164,11 @@ internal sealed partial class EmitVisitor
                 : new Box(new BoxStyle { MinWidth = s.Node.Bounds.Width }, anchored.Panel);
         var b = s.Node.Bounds;
         var gap = anchored.Gap;
-        layer.Add(anchored.Placement switch
+        // A panel at a point of the anchor (#1531): its top-left corner there, plus the gap on both axes, as a
+        // menu opens where the pointer asked for it.
+        layer.Add(anchored.At is { } at
+            ? new Positioned(panel, top: b.Y + at.Y + gap, start: b.X + at.X + gap)
+            : anchored.Placement switch
         {
             AnchorPlacement.BottomEnd => new Positioned(panel, top: b.Bottom + gap, end: s.Motion.ViewportW - b.Right),
             AnchorPlacement.TopStart => new Positioned(panel, bottom: s.Motion.ViewportH - b.Y + gap, start: b.X),
@@ -164,11 +189,31 @@ internal sealed partial class EmitVisitor
         // The layer is the anchored node's DEFERRED slot: built when it is shown, as the panel inside it
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
-        s.Overlays.Add(new QueuedLayer(new Overlay(layer) { Modal = anchored.PanelRole == AnchorPanelRole.Dialog },
-            s.Node.Element as NodeElement));
+        s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
+            comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
+            KeptInside: panel, FocusChain: s.Input.FocusChain));
     }
 
+
     // Loop motion: translate the subtree by the frame-clock offset (spec §06 transform-only).
+    /// <summary>
+    /// A value that moves (#1559) draws the child its run built, and keeps the frames coming while the run moves, as a
+    /// transition does. The end of a run is told here, in the frame that drew the resting value, and only in a tree
+    /// that is drawn again, as an <see cref="InView"/> reports: a tree laid out once would tell it to nobody.
+    /// </summary>
+    private void EmitAnimated(AnimatedBuilder node, EmitState s)
+    {
+        if (NodeStates.Find<ValueAnimation>(s.Node.Element) is { } animation)
+        {
+            double now = s.Motion.TimeMs;
+            if (animation.IsMoving(now)) s.Motion.Active = true;
+            if (s.Press.ReportsInView && animation.TakeEnd(now)) node.OnEnd?.Invoke();
+        }
+
+        Descend(s);
+    }
+
     // Offsets are fractions of the node's OWN laid-out width — parity with CSS translateX(%).
     private void EmitLoopMotion(LoopMotion loop, EmitState s)
     {
@@ -177,14 +222,16 @@ internal sealed partial class EmitVisitor
         if (s.Motion.Reduced && loop.HideAtRest) return;
         var offset = ResolveLoopOffset(loop, s.Node.Bounds.Width, s.Motion);
         var input = s.Input;
+        var moved = s.UnderTransform;
         if (offset != 0)
         {
             var matrix = Matrix2D.Translation(offset, 0);
             s.Builder.PushTransform(matrix);
             input = input.Under(matrix);
+            moved = true;
         }
         foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = input });
+            Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (offset != 0) s.Builder.Pop();
     }
 
@@ -203,15 +250,17 @@ internal sealed partial class EmitVisitor
             ? (1f - s.Node.Presence) * Presence.SlideDistance
             : 0f;
         var input = s.Input;
+        var moved = s.UnderTransform;
         if (rise != 0)
         {
             var matrix = Matrix2D.Translation(0, rise);
             s.Builder.PushTransform(matrix);
             input = input.Under(matrix);
+            moved = true;
         }
         if (entering) s.Builder.PushLayer(s.Node.Presence);
         foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = input });
+            Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (entering) s.Builder.PopLayer();
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)

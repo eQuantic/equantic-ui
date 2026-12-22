@@ -1,0 +1,45 @@
+# vector-catalog Specification
+
+## Purpose
+How an app's SVG artwork becomes the typed `Vectors` catalog its screens draw from, written at build time by
+either SDK from the same assets folder, so nothing reads a file at runtime on any target.
+
+## Requirements
+
+### Requirement: An app's SVG artwork is its vector catalog on every target
+
+The build of an app SHALL write every `.svg` under its assets folder (`EQuanticAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the same file (`EQuanticVectorsFile`) under the same namespace (`EQuanticVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's.
+
+#### Scenario: A web app gets its catalog
+
+- **WHEN** an app built with `eQuantic.UI.Sdk` has `Assets/Brand/mark.svg`, a 120 × 40 viewBox with one solid shape
+- **THEN** its build writes `Vectors.g.cs` under `obj/<configuration>/<framework>/generated/eQuantic.UI.Vectors`, with `public static readonly VectorDrawing BrandMark` drawn from that viewBox and paint, and compiles it
+
+#### Scenario: A Photon app gets the same catalog
+
+- **WHEN** an app built with `eQuantic.UI.Sdk.Native` has the same `Assets/Brand/mark.svg`
+- **THEN** its build writes the same `Vectors.g.cs`, with the same `BrandMark`, and compiles it
+
+#### Scenario: The last SVG gone takes the catalog with it
+
+- **WHEN** an app's build wrote `Vectors.g.cs` from `Assets/Brand/mark.svg`, and the file is then deleted while the `Assets` folder stays
+- **THEN** the next build removes `Vectors.g.cs` and compiles no catalog, on either SDK, so a screen that still names `Vectors.BrandMark` fails to compile
+
+#### Scenario: The two SDKs cannot drift
+
+- **WHEN** the web SDK's `_EQuanticVectorInputs` or `EQuanticVectors` target, or the definitions of `EQuanticVectorsFile` and `EQuanticVectorsNamespace`, differ from the native SDK's in anything but a comment or the moment the catalog is written
+- **THEN** the suite fails, naming the target and showing both
+
+#### Scenario: A Photon screen draws the catalog's drawing
+
+- **WHEN** the desktop sample's desk repeats `Vectors.DeskTile`, drawn from a 240 × 160 viewBox, 330 dp wide
+- **THEN** Photon paints a tiled texture whose period is 330 × 220 dp, and `Vectors.DeskTile` is the drawing `SvgDocument.Parse` reads from the sample's `Assets/desk-tile.svg`
+
+### Requirement: An SVG that is in the catalog is not packed again on Android
+
+The build of an Android app SHALL leave every `.svg` under its assets folder out of the package's assets, which .NET for Android fills from `Assets/` by default: nothing at runtime reads the file, since the catalog carries its drawing.
+
+#### Scenario: The SVG leaves the package's assets, a file beside it stays
+
+- **WHEN** an Android app built with `eQuantic.UI.Sdk.Native` has `Assets/Brand/mark.svg` and `Assets/Brand/notes.txt`
+- **THEN** its `AndroidAsset` items hold `notes.txt` and no `.svg`

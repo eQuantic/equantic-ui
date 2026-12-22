@@ -88,6 +88,84 @@ public class PatternConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
+    // Records, because the harness emits only a prelude's records as classes of the browser's side.
+    private const string ShapesPrelude =
+        "abstract record Shape; sealed record Circle : Shape; sealed record Square : Shape; sealed record Nothing : Shape;\n"
+        + "record Tag(string Name);";
+
+    /// <summary>
+    /// A bare type name as a case label of a switch STATEMENT (<c>case Circle:</c>) parses as a constant label and
+    /// BINDS as a type pattern, as it does in a switch expression and after <c>is</c>: it lowered to
+    /// <c>$s === Circle</c>, the class compared with the value, never true, with no diagnostic (#2222). It tests the
+    /// type, beside a constant label and a default, alone or with its sibling in one section, and with a guard.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("object o = new Circle(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = new Square(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = 5; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = 6; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle: return 1; case Square: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Nothing(); switch (o) { case Circle: return 1; case Square: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Nothing(); switch (o) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle when o is not null: return 1; case Square when o is not null: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Square: break; default: return \"other\"; } return \"square\";")]
+    [InlineData("object o = new Tag(\"a\"); switch (o) { case \"a\": return \"text\"; case Tag: return \"tag\"; default: return \"other\"; }")]
+    [InlineData("object o = \"a\"; switch (o) { case \"a\": return \"text\"; case Tag: return \"tag\"; default: return \"other\"; }")]
+    [InlineData("Shape o = null; switch (o) { case Circle: return 1; case null: return 2; default: return 3; }")]
+    public void ABareTypeAsASwitchStatementsCase_TestsTheType(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, ShapesPrelude);
+    }
+
+    private const string ShapeClasses = """
+        public abstract class Shape { }
+        public sealed class Circle : Shape { }
+        public sealed class Square : Shape { }
+        public static class Shapes { public sealed class Round : Shape { } }
+        public interface ILabelled { }
+        public sealed class Named : ILabelled { }
+        """;
+
+    private static readonly (string Name, string Statements)[] ShapeCases =
+    [
+        ("a class beside a constant and a default",
+            "object o = new Circle(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("a class that is another",
+            "object o = new Square(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("the constant of the same label list",
+            "object o = 5; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("a base type's value, each arm its own type",
+            "Shape s = new Square(); switch (s) { case Circle: return 1; case Square: return 2; default: return 3; }"),
+        ("a nested class by its qualified name",
+            "object o = new Shapes.Round(); switch (o) { case Shapes.Round: return \"round\"; default: return \"other\"; }"),
+        ("a qualified name that does not match",
+            "object o = new Circle(); switch (o) { case Shapes.Round: return \"round\"; default: return \"other\"; }"),
+        ("a qualified name in a switch expression",
+            "object o = new Shapes.Round(); return o switch { Shapes.Round => \"round\", _ => \"other\" };"),
+        ("a qualified name in a switch expression that does not match",
+            "object o = new Square(); return o switch { Shapes.Round => \"round\", _ => \"other\" };"),
+        ("an interface the value implements",
+            "object o = new Named(); switch (o) { case ILabelled: return \"labelled\"; default: return \"other\"; }"),
+        ("an interface the value does not implement",
+            "object o = new Circle(); switch (o) { case ILabelled: return \"labelled\"; default: return \"other\"; }"),
+        ("two types sharing a section",
+            "Shape s = new Square(); switch (s) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }"),
+    ];
+
+    /// <summary>
+    /// The classes of an app, run as a build writes them (<see cref="ModuleGraph"/>), where the statement harness above
+    /// holds only records: a class's label imports the class (a free <c>Circle</c> is a <c>ReferenceError</c> in the
+    /// browser), a nested one is named as its twin is, and an interface asks what the value's class declares it implements.
+    /// A qualified name parses as a member access, which was no type name for the test of a constant pattern (#2222).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABareTypeAsACase_TestsTheType_OfTheClassesOfAnApp(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(ShapeClasses, typeAnnotations, ShapeCases);
+
     /// <summary>
     /// A collection's <c>Count</c> in a property pattern reads as the collection's class answers it: a
     /// Set's <c>size</c>, the runtime queue's <c>count</c>, and an open face's helper. It read
@@ -248,7 +326,19 @@ public class PatternConformanceTests
             public Pt Corner { get { Reads++; return new Pt(1, 2); } }
             public object Boxed { get { Reads++; return 5L; } }
             public object Text { get { Reads++; return "xy"; } }
+            public string Missing { get { Reads++; return null; } }
             public bool Small() => Value is 2 or 1;
+            public bool Holds() => this is { Value: 2 or 1 };
+        }
+        public interface IValued { int Value { get; } }
+        public class Valued : IValued { public int Reads; public int Value { get { Reads++; return 1; } } }
+        public abstract class Shape { public abstract int Sides { get; } }
+        public class Triangle : Shape { public int Reads; public override int Sides { get { Reads++; return 3; } } }
+        public class Plain { public virtual int Value { get; set; } = 1; }
+        public class Counting : Plain
+        {
+            public int Reads;
+            public override int Value { get { Reads++; return base.Value; } set { base.Value = value; } }
         }
         """;
 
@@ -278,6 +368,55 @@ public class PatternConformanceTests
     public void APatternReadsAMemberInputOnce(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Counted, typeAnnotations, CountedCases);
 
+    private static readonly (string Name, string Statements)[] MemberCountedCases =
+    [
+        ("an or inside a property pattern", "var c = new Counter(); var hit = c is { Value: 2 or 1 }; return c.Reads * 10 + (hit ? 1 : 0);"),                  // 11
+        ("two property patterns of one value", "var c = new Counter(); var hit = c is { Value: 1 } and { Value: > 0 }; return c.Reads * 10 + (hit ? 1 : 0);"), // 11
+        ("a binding", "var c = new Counter(); return c is { Value: > 0 and var v } ? c.Reads * 10 + v : -1;"),                                                 // 11
+        ("a nested pattern's alternatives", "var c = new Counter(); var hit = c is { Corner: { X: 2 } or { Y: 2 } }; return c.Reads * 10 + (hit ? 1 : 0);"), // 11
+        ("an extended property pattern", "var c = new Counter(); var hit = c is { Corner.X: 1, Corner.Y: 2 }; return c.Reads * 10 + (hit ? 1 : 0);"),        // 11
+        ("a member that answers null", "var c = new Counter(); var hit = c is { Missing: \"a\" or \"b\" }; return c.Reads * 10 + (hit ? 1 : 0);"),           // 10
+        ("the arms of a switch expression", "var c = new Counter(); var r = c switch { { Value: 2 } => 2, { Value: 1 } => 1, _ => 0 }; return c.Reads * 10 + r;"), // 11
+        ("an arm that stops before it", "var c = new Counter(); var r = c switch { { Text: char, Value: 5 } => 5, { Value: 2 } => 2, { Value: 1 } => 1, _ => 0 }; return c.Reads * 10 + r;"), // 21
+        ("a guard that fails", "var c = new Counter(); var r = c switch { { Value: var v } when v > 5 => v, { Value: var w } => w * 10, _ => 0 }; return c.Reads * 10 + r;"), // 20
+        ("the sections of a switch statement", "var c = new Counter(); switch (c) { case { Value: 2 }: return c.Reads * 10 + 2; case { Value: 1 }: return c.Reads * 10 + 1; default: return c.Reads * 10; }"), // 11
+        ("a section's guard that fails", "var c = new Counter(); switch (c) { case { Value: var v } when v > 5: return -1; case { Value: var w }: return c.Reads * 10 + w; default: return 0; }"), // 11
+        ("a member of this", "var c = new Counter(); var hit = c.Holds(); return c.Reads * 10 + (hit ? 1 : 0);"),                                           // 11
+        ("an element of a list pattern", "var cs = new[] { new Counter() }; var hit = cs is [{ Value: 2 or 1 }]; return cs[0].Reads * 10 + (hit ? 1 : 0);"), // 11
+        ("a part of a positional pattern", "var c = new Counter(); var hit = (c, 1) is ({ Value: 2 or 1 }, 1); return c.Reads * 10 + (hit ? 1 : 0);"),      // 11
+        ("an interface's property", "IValued c = new Valued(); var hit = c is { Value: 2 or 1 }; return ((Valued)c).Reads * 10 + (hit ? 1 : 0);"),          // 11
+        ("an abstract property", "Shape s = new Triangle(); var hit = s is { Sides: 4 or 3 }; return ((Triangle)s).Reads * 10 + (hit ? 1 : 0);"),           // 11
+        ("a virtual auto-property an override counts", "Plain p = new Counting(); var hit = p is { Value: 2 or 1 }; return ((Counting)p).Reads * 10 + (hit ? 1 : 0);"), // 11
+        ("an is in a loop", "var c = new Counter(); var hits = 0; for (var i = 0; i < 3; i++) if (c is { Value: 2 or 1 }) hits++; return c.Reads * 10 + hits;"), // 33
+        ("a switch expression in a loop", "var c = new Counter(); var sum = 0; for (var i = 0; i < 3; i++) sum += c switch { { Value: 2 } => 2, { Value: 1 } => 1, _ => 0 }; return c.Reads * 10 + sum;"), // 33
+        ("a switch statement in a loop", "var c = new Counter(); var sum = 0; for (var i = 0; i < 3; i++) { switch (c) { case { Value: 2 }: sum += 2; break; case { Value: 1 }: sum += 1; break; } } return c.Reads * 10 + sum;"), // 33
+    ];
+
+    /// <summary>
+    /// A MEMBER a pattern reads is read once per pattern-matching operation, as .NET's decision graph
+    /// reads it, however many alternatives, conjuncts, bindings, arms or sections read it: a getter that
+    /// counts its reads answers how many there were, a null it answers included, and each evaluation of
+    /// the operation reads it again. The member's path was written again at every mention, so the getter
+    /// ran once per mention (#1150).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APatternReadsEachMemberOnce(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Counted, typeAnnotations, MemberCountedCases);
+
+    /// <summary>
+    /// A member whose read nobody can observe is written where the pattern reads it, as it was: a field,
+    /// and an auto-property the twin keeps under its own name, which no override can reach.
+    /// </summary>
+    [Theory]
+    [InlineData("var p = new Pt(1, 2); return p is { X: 1 or 2 };", "p.x === 1")]
+    [InlineData("var b = new Box(); return b is { N: 1 or 2 };", "b.n === 1")]
+    [InlineData("var b = new Box(); return b is { Size: > 0 and < 3 };", "b.size > 0")]
+    public void AMemberNobodyCanSeeRead_IsWrittenInPlace(string statements, string read) =>
+        Transpiler.TranspileStatements(statements, "record Pt(int X, int Y); class Box { public int N; public int Size { get; set; } }")
+            .Should().Contain(read).And.NotMatchRegex(@"\$p\d+_\d+");
+
     /// <summary>
     /// An input whose read nobody can observe, a name or a literal, is left out when the pattern names
     /// nothing of it, in the author's parentheses too: written left of a comma, <c>((n), true)</c>, it
@@ -289,4 +428,16 @@ public class PatternConformanceTests
     [InlineData("return (\"x\") is var _;")]
     public void AnInputNobodyCanSeeRead_IsLeftOutWhenThePatternNamesNothing(string statements) =>
         Transpiler.TranspileStatements(statements).Should().Contain("return true;");
+
+    /// <summary>A relation never matches a null, where JavaScript's <c>null &lt; 5</c> is true: an input that
+    /// may be null is tested for a value first.</summary>
+    [SkippableTheory]
+    [InlineData("int? n = null; int? m = 3; return (n is < 5) + \"|\" + (m is < 5) + \"|\" + (n is >= 0);")]   // "False|True|False"
+    [InlineData("double? d = null; return d is > -1.5;")]                                                     // false
+    [InlineData("int? n = null; return n is > 0 and < 10;")]                                                  // false
+    public void ARelationOverANullable_NeverMatchesNull(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements);
+    }
 }

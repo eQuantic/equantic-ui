@@ -20,7 +20,7 @@ public class BarChartPhotonTests
 
     private static DrawCommand[] Render(VisualNode root, float width, float height)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
         return builder.Build().Commands.ToArray();
@@ -45,8 +45,8 @@ public class BarChartPhotonTests
     {
         var commands = Render(Chart(), 400, 320);
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
-        var beta = Theme.Data.SeriesColor(1).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
+        var beta = Theme.Data.SeriesColor(1).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         // Four bars per series, each a rounded rect plus the plain one that squares its baseline end.
         Marks(commands, alpha).Should().HaveCount(8);
         Marks(commands, beta).Should().HaveCount(8);
@@ -63,7 +63,7 @@ public class BarChartPhotonTests
     {
         var commands = Render(Chart(), 400, 320);
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var bars = Marks(commands, alpha);
         bars.Should().HaveCount(8);
         bars.Should().OnlyContain(c => c.Shape.Rect.X >= BarChart.MinValueAxisWidth);
@@ -134,12 +134,12 @@ public class BarChartPhotonTests
     [Fact]
     public void HoveringABar_ShowsItsTooltip_ThroughThePageRebuildItCauses()
     {
-        var host = new PhotonHost(new Screen(), Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(new Screen(), Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
         Labels(host).Should().NotContain("12", "nothing is hovered yet");
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var bar = Marks(first.Build().Commands.ToArray(), alpha).First().Shape.Rect;
         host.PointerMove(bar.X + bar.Width / 2, bar.Y + bar.Height / 2);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -159,12 +159,12 @@ public class BarChartPhotonTests
     [Fact]
     public void HoveringABar_ShowsItsTooltip_WithTheValue()
     {
-        var host = new PhotonHost(Chart(), Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(Chart(), Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
         Labels(host).Should().NotContain("12", "nothing is hovered yet");
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var bar = Marks(first.Build().Commands.ToArray(), alpha).First().Shape.Rect;
         host.PointerMove(bar.X + bar.Width / 2, bar.Y + bar.Height / 2);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -185,11 +185,11 @@ public class BarChartPhotonTests
     public void ReshapingThePlot_DropsTheHover_BecauseTheIndexNoLongerMeansThatBar()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(screen, Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var bar = Marks(first.Build().Commands.ToArray(), alpha).First().Shape.Rect;
         host.PointerMove(bar.X + bar.Width / 2, bar.Y + bar.Height / 2);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -212,8 +212,8 @@ public class BarChartPhotonTests
     {
         var commands = Render(Chart(BarLayout.Stacked), 400, 320);
 
-        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light);
-        var beta = Theme.Data.SeriesColor(1).Resolve(ThemeMode.Light);
+        var alpha = Theme.Data.SeriesColor(0).Resolve(ThemeMode.Light, ContrastLevel.Standard);
+        var beta = Theme.Data.SeriesColor(1).Resolve(ThemeMode.Light, ContrastLevel.Standard);
         // Alpha is the inner segment (square both ends: one rect each); Beta is on top (rounded + square).
         Marks(commands, alpha).Should().HaveCount(4);
         Marks(commands, beta).Should().HaveCount(8);

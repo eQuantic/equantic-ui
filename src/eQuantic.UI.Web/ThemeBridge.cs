@@ -16,9 +16,36 @@ namespace eQuantic.UI.Web;
 public static class ThemeBridge
 {
     /// <summary>The theme as a single-line JSON object: surfaces, disabledOpacity, per-variant color
-    /// groups, the type scale, elevations 0–5, the shape scale and the data palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
-    /// light/dark tuples, keys camelCased to match the enum-lowered names the client looks up.</summary>
-    public static string SerializeJson(IAppTheme theme)
+    /// groups, the type scale, elevations 0–5, the shape scale, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
+    /// light/dark tuples (with the two More legs after them where a token steps up at More), keys camelCased to match the enum-lowered names the client looks up.</summary>
+    /// <param name="theme">The theme to write.</param>
+    /// <param name="writeRecord">The function that writes one record of the theme's <see cref="IAppTheme.Values"/>
+    /// as JSON, which the browser revives with the record's own hydration spec: the server hands the writer a
+    /// Server Action's result is written by, which this assembly cannot reach. Each record is written under its
+    /// type's full name, in a <c>values</c> member after the slots, and only for a theme that carries one, so a
+    /// caller that writes a theme with none passes nothing and its JSON is what it always was.</param>
+    /// <exception cref="InvalidOperationException">The theme carries a record and no writer was handed, or the
+    /// writer refused a record: the message names the record, and the writer's own names the member.</exception>
+    public static string SerializeJson(IAppTheme theme, Func<object, string>? writeRecord = null)
+    {
+        if (writeRecord is null && theme.Values.All.Count > 0)
+            throw new InvalidOperationException(
+                $"The theme {theme.GetType().Name} carries {string.Join(", ", theme.Values.All.Select(record => record.GetType().Name))}, "
+                + "and its JSON was asked for without the function that writes a record: hand SerializeJson the writer "
+                + "a Server Action's result is written by.");
+        return Serialized.GetValue(theme, key => Write(key, writeRecord));
+    }
+
+    /// <summary>
+    /// The JSON once per theme instance: the shell writes it on every page request, and a theme is the
+    /// design system's data, which does not change under a running app (<see cref="ThemeVarMap"/> keeps
+    /// its own map per instance for the same reason). A theme that carries records is written with the writer the
+    /// first call handed: every caller in a process hands the same one, the wire's (<c>EqJson</c>), and a writer
+    /// in the key would miss on every call, since a delegate is a new instance at each conversion.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IAppTheme, string> Serialized = new();
+
+    private static string Write(IAppTheme theme, Func<object, string>? writeRecord)
     {
         var sb = new StringBuilder();
         sb.Append('{');
@@ -59,40 +86,7 @@ public static class ThemeBridge
         {
             Comma(sb, ref first);
             Key(sb, Camel(role.ToString()));
-            var s = theme.Type(role);
-            // A fluid role's size, line box and tracking cross whole: the browser divides them into
-            // the unitless line height and the em tracking, and four decimals of each are enough to
-            // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
-            // the common payload stays byte-identical.
-            Func<float, string> exact = s.Fluid is null ? Num : Exact;
-            sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
-              .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-              .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
-            // The TAIL rides only when it says something. Five values were lossless for a theme
-            // whose roles are all proportional, upright and unnamed — which every shipped one is —
-            // and lossy for the first branded theme, which is the whole point of a face. Appended
-            // rather than always emitted so the common payload stays byte-identical.
-            if (s.Mono || s.Italic || s.Family is { Name.Length: > 0 } || s.Fluid is not null)
-            {
-                sb.Append(',').Append(s.Mono ? "true" : "false")
-                  .Append(',').Append(s.Italic ? "true" : "false");
-                var face = FaceName.Usable(s.Family?.Name);
-                if (face is not null)
-                {
-                    sb.Append(',');
-                    Family(sb, face, s.Family!);
-                }
-                // A size that follows the window rides last, after a family slot it may have to
-                // hold open: without it the browser's role is the ceiling while the server's is the
-                // clamp, and a component that sets a role as its override hydrates to another size.
-                if (s.Fluid is { } fluid)
-                {
-                    if (face is null) sb.Append(",null");
-                    sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
-                      .Append(',').Append(Num(fluid.Max)).Append(']');
-                }
-            }
-            sb.Append(']');
+            TypeStyleJson(sb, theme.Type(role));
         }
         sb.Append('}');
 
@@ -141,6 +135,18 @@ public static class ThemeBridge
         }
         sb.Append('}');
 
+        // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
+        // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).
+        sb.Append(",\"code\":{");
+        first = true;
+        foreach (var kind in Enum.GetValues<CodeTokenKind>())
+        {
+            Comma(sb, ref first);
+            Key(sb, Camel(kind.ToString()));
+            Token(sb, theme.Code(kind));
+        }
+        sb.Append('}');
+
         sb.Append(",\"data\":{");
         var data = theme.Data;
         sb.Append("\"series\":");
@@ -155,18 +161,29 @@ public static class ThemeBridge
         Tokens(sb, [data.Status.Good, data.Status.Warning, data.Status.Serious, data.Status.Critical]);
         sb.Append('}');
 
-        // The spreadsheet's slot, when the theme answers one, with the members it names: a member
-        // left out is the spreadsheet's own colour on the client as on the server.
-        if (theme.Sheet is { } sheet)
+        // The component slots (docs/ELEMENT-TREE-PLAN.md §3.10), every one the theme answers, under the
+        // member's camel-cased name and with the members it names: a member left out is the next step
+        // of the slot order on the client as on the server. Read by reflection, so a slot a family adds
+        // crosses with nothing written here.
+        foreach (var (name, slot) in Slots(theme))
         {
-            sb.Append(",\"sheet\":{");
+            sb.Append(',');
+            Key(sb, name);
+            sb.Append(SlotJson(slot));
+        }
+
+        // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
+        // read finds it, and in the writer a Server Action's result is written by, whose JSON the record's own
+        // hydration spec revives. Emitted only for a theme that carries one, so every other sends what it sent.
+        if (theme.Values.All is { Count: > 0 } records)
+        {
+            sb.Append(",\"values\":{");
             first = true;
-            foreach (var (name, value) in SheetMembers(sheet))
+            foreach (var record in records)
             {
-                if (value is not { } named) continue;
                 Comma(sb, ref first);
-                Key(sb, name);
-                Token(sb, named);
+                sb.Append('"').Append(Text(record.GetType().FullName ?? record.GetType().Name)).Append("\":");
+                sb.Append(RecordJson(theme, record, writeRecord!));
             }
             sb.Append('}');
         }
@@ -174,28 +191,155 @@ public static class ThemeBridge
         return sb.ToString();
     }
 
-    /// <summary>Every member of the spreadsheet's slot by the name the browser reads it under.
-    /// <c>ThemeBridgeTests</c> holds it to every property the record has.</summary>
-    internal static IEnumerable<(string Name, ColorToken? Value)> SheetMembers(SheetTheme sheet) =>
-    [
-        ("gridline", sheet.Gridline),
-        ("headerBackground", sheet.HeaderBackground),
-        ("headerText", sheet.HeaderText),
-        ("headerSelectedBackground", sheet.HeaderSelectedBackground),
-        ("headerSelectedText", sheet.HeaderSelectedText),
-        ("cellBackground", sheet.CellBackground),
-        ("cellText", sheet.CellText),
-        ("rangeFill", sheet.RangeFill),
-        ("activeOutline", sheet.ActiveOutline),
-        ("fillPreview", sheet.FillPreview),
-        ("fillHandle", sheet.FillHandle),
-        ("entrySelection", sheet.EntrySelection),
-        ("rangeOutline", sheet.RangeOutline),
-        ("headerWholeBackground", sheet.HeaderWholeBackground),
-        ("headerWholeText", sheet.HeaderWholeText),
-        ("dimmedRangeFill", sheet.DimmedRangeFill),
-        ("dimmedOutline", sheet.DimmedOutline),
-    ];
+    /// <summary>One record of the theme's values, as the writer the server handed writes it, or the writer's
+    /// refusal with the record and the theme named beside the member the writer names.</summary>
+    private static string RecordJson(IAppTheme theme, object record, Func<object, string> writeRecord)
+    {
+        try
+        {
+            return writeRecord(record);
+        }
+        catch (Exception refused) when (refused is NotSupportedException or InvalidOperationException or ArgumentException
+                                            or FormatException)
+        {
+            throw new InvalidOperationException(
+                $"The theme {theme.GetType().Name} carries a {record.GetType().Name} that cannot cross to the browser: a "
+                + "record holds data, the theme's tokens, type styles, numbers, flags, strings, enums and lists and records "
+                + $"of them, and no delegate or node. {refused.Message}", refused);
+        }
+    }
+
+    /// <summary>
+    /// A type style as the browser rebuilds it, a role of the scale and a slot's member alike:
+    /// <c>[size, lineHeight, weight, tracking, maxScale]</c>, then its mono flag, its slant, its face and its fluid size
+    /// when it has any of them.
+    /// </summary>
+    private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
+    {
+        // A fluid role's size, line box and tracking cross whole: the browser divides them into
+        // the unitless line height and the em tracking, and four decimals of each are enough to
+        // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
+        // the common payload stays byte-identical.
+        Func<float, string> exact = s.Fluid is null ? Num : Exact;
+        sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
+          .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
+          .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
+        // The TAIL rides only when it says something. Five values were lossless for a theme
+        // whose roles are all proportional, upright and unnamed — which every shipped one is —
+        // and lossy for the first branded theme, which is the whole point of a face. Appended
+        // rather than always emitted so the common payload stays byte-identical.
+        if (s.Mono || s.Italic || s.Family is { Name.Length: > 0 } || s.Fluid is not null)
+        {
+            sb.Append(',').Append(s.Mono ? "true" : "false")
+              .Append(',').Append(s.Italic ? "true" : "false");
+            var face = FaceName.Usable(s.Family?.Name);
+            if (face is not null)
+            {
+                sb.Append(',');
+                Family(sb, face, s.Family!);
+            }
+            // A size that follows the window rides last, after a family slot it may have to
+            // hold open: without it the browser's role is the ceiling while the server's is the
+            // clamp, and a component that sets a role as its override hydrates to another size.
+            if (s.Fluid is { } fluid)
+            {
+                if (face is null) sb.Append(",null");
+                sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
+                  .Append(',').Append(Num(fluid.Max)).Append(']');
+            }
+        }
+        sb.Append(']');
+    }
+
+    /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
+    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order. A theme that names no spreadsheet slot
+    /// crosses none, as it names none: the browser derives the tones a formula's references are drawn in from the theme's
+    /// series, as Photon does (<see cref="ReferenceTones"/>), so the slot is the theme's own and not one the server
+    /// resolved.</summary>
+    internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
+        SlotProperties()
+            .Select(property => (Camel(property.Name), property.GetValue(theme)))
+            .Where(slot => slot.Item2 is not null)
+            .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
+    /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
+    internal static IEnumerable<System.Reflection.PropertyInfo> SlotProperties() => SlotMembers;
+
+    private static readonly System.Reflection.PropertyInfo[] SlotMembers = typeof(IAppTheme).GetProperties()
+        .Where(property => property.PropertyType is { IsClass: true } type
+            && type.Assembly == typeof(IAppTheme).Assembly
+            && type.Name.EndsWith("Theme", StringComparison.Ordinal))
+        .ToArray();
+
+    /// <summary>
+    /// A slot record as JSON: each member that answers, under its camel-cased name. A number (a float, an
+    /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, a list
+    /// of colours as a list of them, insets as
+    /// <c>[start, top, end, bottom]</c>, a type style as the type scale writes one, and a nested record
+    /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
+    /// slot to having a form here.
+    /// </summary>
+    internal static string SlotJson(object record)
+    {
+        var sb = new StringBuilder();
+        sb.Append('{');
+        var first = true;
+        foreach (var property in record.GetType().GetProperties()
+                     .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0))
+        {
+            if (property.GetValue(record) is not { } value) continue;
+            Comma(ref first, sb);
+            Key(sb, Camel(property.Name));
+            SlotValue(sb, value);
+        }
+        sb.Append('}');
+        return sb.ToString();
+    }
+
+    private static void SlotValue(StringBuilder sb, object value)
+    {
+        switch (value)
+        {
+            case float number:
+                sb.Append(Num(number));
+                break;
+            case int count:
+                sb.Append(count.ToString(CultureInfo.InvariantCulture));
+                break;
+            case bool flag:
+                sb.Append(flag ? "true" : "false");
+                break;
+            case Enum named:
+                sb.Append('"').Append(Camel(named.ToString())).Append('"');
+                break;
+            case ColorToken token:
+                Token(sb, token);
+                break;
+            case IReadOnlyList<ColorToken> tokens:
+                Tokens(sb, tokens);
+                break;
+            case EdgeInsets insets:
+                sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
+                  .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
+                break;
+            // As the type scale writes a role, its face, slant, mono flag and fluid size included: five numbers lost
+            // them in the browser.
+            case TypeStyle style:
+                TypeStyleJson(sb, style);
+                break;
+            case var nested when nested.GetType() is { IsClass: true } type
+                                 && type.Assembly == typeof(IAppTheme).Assembly:
+                sb.Append(SlotJson(nested));
+                break;
+            default:
+                throw new NotSupportedException(
+                    $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
+                    + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
+        }
+    }
+
+    private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);
 
     private static void Tokens(StringBuilder sb, IReadOnlyList<ColorToken> tokens)
     {
@@ -209,12 +353,22 @@ public static class ThemeBridge
         sb.Append(']');
     }
 
+    /// <summary>A token as its light and dark legs, and its More legs after them when it steps up at
+    /// <see cref="ContrastLevel.More"/>: the twin's tile writes its contrast variants from them (#1937),
+    /// where every other colour reaches More through its theme variable.</summary>
     private static void Token(StringBuilder sb, ColorToken token)
     {
         sb.Append('[');
         Color(sb, token.Light);
         sb.Append(',');
         Color(sb, token.Dark);
+        if (token.DiffersAtMore)
+        {
+            sb.Append(',');
+            Color(sb, token.MoreLight);
+            sb.Append(',');
+            Color(sb, token.MoreDark);
+        }
         sb.Append(']');
     }
 

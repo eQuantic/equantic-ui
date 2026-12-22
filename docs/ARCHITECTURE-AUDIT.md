@@ -11,16 +11,16 @@ rot. What holds each claim here:
 | Claim | Instrument |
 |---|---|
 | every node reaches every dispatch, or is named there as an absence | the COMPILER — six visitors over `IVisualNodeVisitor`, plus `assertNever` on a generated union in the browser. `VocabularyCoverageTests` held this until the last dispatch crossed and is deleted; the plan keeps its record |
-| the layering — which core assembly may reference which, exactly | `AssemblyLayeringTests` — thirteen assemblies |
+| the layering — which core assembly may reference which, exactly | `AssemblyLayeringTests` — eighteen assemblies |
 | the handoff speaks the vocabulary's current names | `HandoffVocabularyTests` |
 | the handoff's numbers are the SDK's numbers | `HandoffTokenPinTests` |
 | every Flutter row is findable, and every gap still a gap | `FlutterParityPinTests` — 64 rows |
 | the vocabulary is closed: outside `Primitives` a node is a `UiComponent` or nothing | `ClosedHierarchyTests` — both graphs, the scan derived from the output directory (#138) |
-| a measurer that claims the trailing mark draws it, and one that withholds it still does not | `TruncationContractTests` — every measurer the machine hosts, the count asserted (#123, #136) |
+| every measurer puts the trailing mark inside the width it measures, and every rasterizer draws that line | `TruncationContractTests` — every measurer the machine hosts, the count asserted, the ink read (#123, #136, #170) |
 | the wiki speaks the tree's current names | `WikiVocabularyTests` — both languages, allowances checked both ways |
 | every document at the top of `docs/` has a row in its index, and every local link there resolves | `DocsIndexTests` — the folder held to its README; nine dangling rows the day it was written (#216) |
 | a custom `[Fact]` in the tree is applied somewhere | `AFenceNobodyAppliesTests` — scans the source across `tests/`, since after the deletion no custom `Fact` remained to reflect over (#154) |
-| the suite runs where the code runs | `ci.yml` — `build-packages` on macOS and the `test` job on Ubuntu and Windows, every project under `tests/` (#139) |
+| the suite runs where the code runs | `ci.yml` — the `test` job on Ubuntu and Windows, every project under `tests/` (#139), and `test-macos` on macOS, whole, every project that references the Apple track or holds a test asking for macOS, derived by `scripts/macos-tests.sh` (#1311) |
 
 **Until 2026-09-14 the suite ran on one operating system**, and the record stays because the cost
 was measured. `ci.yml` had exactly one `dotnet test`, in `build-packages`, on `macos-latest`; the
@@ -35,7 +35,9 @@ defects in the design-origin tests, a POSIX path literal and the same test compa
 string literal's escaping to a raw path; and `tests/eQuantic.UI.Heroicons.Tests` and
 `tests/eQuantic.UI.Lucide.Tests`, which were not in `eQuantic.UI.sln`, so a developer's `dotnet test` at
 the root ran eight projects while CI's `find` over `tests/` ran ten — the two instruments agreed by
-accident. Both are in the solution now.
+accident. Both are in the solution now. Since #1311 macOS no longer runs the whole suite a third
+time inside `build-packages`, 13 minutes 38 seconds on the run's longest path: it runs, beside it, the
+projects that hold what the other two runners skip, and a project that runs no test fails.
 
 **Then, for three hours on the same day, the suite ran nowhere — and nothing said so.** #139 put
 three lines of prose inside `publish-github`'s `if: |` condition; a literal block scalar has no
@@ -121,15 +123,18 @@ move, its address does not.
 |---|---|---|---|---|
 | `Primitives` — the vocabulary, the tokens, the contracts | 12,547 | 91 | 253 | nothing |
 | `Code` — the code editing engine (moved out of `Primitives`, 2026-09-23) | 2,452 | 36 | 36 | Primitives |
+| `Masking` — the mask engine held to .NET's `MaskedTextProvider` (added 2026-12-01, #1966) | 1,440 | 10 | 3 | Primitives |
 | `Components` — the write-once library | 9,593 | 61 | 99 | Primitives, Code |
 | `Charts` — the write-once charts | 839 | 5 | 12 | Primitives, Components |
 | `Web` — the SSR realizer and the DOM escape hatch | 6,449 | 22 | 39 | Primitives |
-| `Server` — the ASP.NET Core host | 4,848 | 33 | 51 | Web (and eqc, as a build tool) |
+| `Server` — the ASP.NET Core host | 4,848 | 33 | 51 | Web, Components (added 2026-12-05, #2026) (and eqc and the runtime's project, as build tools) |
 | `Email` — the third realizer | 606 | 2 | 3 | Primitives |
 | `Native.Engine` (+ `Metal` 711, `Vulkan` 2,795, `Reference` 379) | 2,181 | 12 | 36 | Primitives |
 | `Native.Framework` — layout | 2,803 | 11 | 25 | Primitives, Engine |
 | `Native.Components` — the Photon realizer, semantics, the host | 4,707 | 12 | 27 | Primitives, Engine, Framework |
 | `Native.Hosting` — the native application builder | 998 | 12 | 14 | Primitives, Native.Components |
+| `Testing` — the component tester, on the web (added 2026-11-09, #1245) | 739 | 4 | 2 | Web |
+| `Native.Testing` — its native half (added 2026-11-09, #1246) | 321 | 3 | 2 | Native.Components, Native.Engine.Reference |
 | `Compiler` — eqc's library | 24,619 | 198 | 256 | Codegen |
 | the TypeScript runtime | 35,540 (+13,658 of spec) | | | |
 | the five shells | Windows 4,539 · Apple 2,365 · Android 1,832 · macOS 1,691 · iOS 836 | | | |
@@ -156,6 +161,22 @@ and publish globals removed, the shape `Sdk.props` gives an app's eqc. The Serve
 and eqc composes the bundle's map with the maps of the modules it transpiled into it, so the edge only
 orders eqc's build before the Server's. No type of the compiler reaches the Server.
 
+`Server` gained an edge to the runtime's project (`eQuantic.UI.Runtime`) in #2164, of the same kind:
+`ReferenceOutputAssembly=false`, no copy, no package dependency. That project ships nothing. It writes
+the twins' maps into its `obj`, which are a build output since #2164 and no longer committed, and the
+Server composes its runtime's map with them. The edge makes a clean checkout restore the project and
+order it before the Server's build. Without it, the Server asked for the maps of a project nothing had
+restored, and failed with NETSDK1004.
+
+`Server` gained an edge to `Components` in #2026, for the SDK's own words, which the host says too. An
+upload its policy refuses is answered with the sentence the page's row shows, and the words live in one
+place, `SdkStrings` over `SdkResources.resx`: the server reads them through the real `ResourceManager`
+under the request's culture, as I18N-PLAN's server-produced strings do, and never through the culture's
+JSON catalogue, which is the browser's door. The policy in `Primitives` answers the refusal as a value
+(`UploadRefusal`) and holds no sentence, since the vocabulary has no catalogue. The host is not a
+realizer, so the rule below still holds: `Web`, the realizer the host sits on, knows no component, and an
+app that references the Server already references `Components` through `Sdk.props`.
+
 **The rule the table protects: a realizer never references the library it realizes.** A component
 reaches a realizer as the tree its `Build` produced, so `Web`, `Email` and `Native.Components` have
 no reason to know `Components` — and one of them did. `Web` had referenced `Components` since the
@@ -172,6 +193,13 @@ else. The vehicle that delivers `Components` to eqc was never this edge: it is t
 `PackageReference` with `GeneratePathProperty` in `Sdk.props`, which a transitive dependency cannot
 produce. `AssemblyLayeringTests` now holds the table above as exact sets, so the next edge added in
 passing fails a test and owes a sentence here.
+
+The two `Testing` rows are one package per target, each on the host it drives, and they are two
+packages for a reason the table can hold: a package's dependencies are every consumer's. Had the
+Photon half lived in `Testing`, the test project of an app that ships only to the web would restore
+the native engine to test a page, and meet EQX0001 for a track it never chose. So `Testing` sees
+the web realizer and nothing of the native track, `Native.Testing` drives a `PhotonHost` and paints
+through the reference backend, and `AssemblyLayeringTests` holds both to that.
 
 One coupling worth a line rather than a row: `Native.Build`, the icon tool, references BOTH the Apple
 and the Windows shell — for CoreText and DirectWrite, so a C# icon's lettering is real glyphs on
@@ -192,7 +220,7 @@ reader and to the build.
 |---|---|---|---|---|---|
 | `LayoutEngine` | Native.Framework | `MeasureCore` | 37 / 39 | a zero-sized box, silently | how big it is, and where |
 | `WebRealizer` | Web | `LowerNodeKind` | 38 / 39 | `null`, silently | what DOM the server writes |
-| `lowering.ts` | TypeScript runtime | `lowerNodeKind` | 39 / 39 | `render()` or `null`, silently | what DOM the browser writes |
+| `lowering/` | TypeScript runtime | `lowerNodeKind` | 39 / 39 | `render()` or `null`, silently | what DOM the browser writes |
 | `PhotonRealizer` | Native.Components | `EmitNode` | 28 / 39 | nothing, silently | what the GPU draws |
 | `Semantics` | Native.Components | `Walk` | 13 / 39 | walks the children | what a screen reader says |
 | `EmailRealizer` | Email | `Write` | 6 / 39 | **throws**, naming the node | what an email client may see |
@@ -202,8 +230,9 @@ found; this line is the only thing a landed slice updates, so the audit stops ca
 once. ALL SIX HAVE CROSSED, and this line has stopped counting. Five are visitors — `Semantics`
 (S2), `EmailRealizer` and its text twin (S3), `WebRealizer` (S4), `LayoutEngine` (S5, which is
 `MeasureVisitor` and no longer has a `MeasureCore`) and `PhotonRealizer` (S6, which is `EmitVisitor`
-and no longer has an `EmitNode`) — and `lowering.ts` answers to a generated union ending in
-`assertNever` (S7). `VocabularyCoverageTests` went with the last one (S8): a regex that re-states
+and no longer has an `EmitNode`) — and `lowering/` answers to a table typed over a
+generated union (S7, then #2197 on 2026-12-10: an entry is a strategy or a declared owner, where it was a switch ending in
+`assertNever`, which still closes the door for a kind outside the union). `VocabularyCoverageTests` went with the last one (S8): a regex that re-states
 what the compiler now enforces is a second copy of a fact, which is what this audit exists to
 remove. The slice table in `VOCABULARY-DISPATCH-PLAN.md` carries each one's detail, and the record
 of what that pin caught in its lifetime.
@@ -386,7 +415,7 @@ depend on an `ISheetSurfaceModel` in `Primitives`, and the engine (`SheetControl
 its editing, its keymap and its model: 1,062 lines and 11 public types, 9% of the assembly) moves to
 an assembly of its own, `eQuantic.UI.Sheet`, as the code editor's did. It is decided for 1.0 because
 afterwards the move is a break: both samples write `new SheetController(…)`. The realizers call the
-engine directly today, on 19 lines (17 in `PhotonHost`, 2 in `lowering.ts`), and the interface is
+engine directly today, on 19 lines (17 in `PhotonHost`, 2 in `lowering/`), and the interface is
 what replaces those calls.
 
 **Done (#185).** `SheetSurface` depends on `ISheetSurfaceModel`, which says what a host may tell the
@@ -394,7 +423,7 @@ engine (a key, typed text, a pointer, the clipboard's events), and the engine is
 one type per file. The window the surface draws is the engine's too (`SheetGrid`, which the component
 hands over as it builds, as the code editor hands its grid), so what a press means, the cell under it
 and the fill handle's grab, is answered once: `PhotonHost` keeps only which surface a press began in,
-and `lowering.ts` imports nothing of the engine.
+and `lowering/` imports nothing of the engine.
 
 **Decided too (2026-10-14, #186): per-component theme slots ship in 1.0.** `IAppTheme` carries
 foundation only, and what makes a component look like itself is written in the component (its
@@ -462,7 +491,7 @@ and a hover by the path of the node they belong to. Six stores keyed by path (`C
 `TransitionStore`, `ScrollStore`, `PresenceStore`, `DragStore`, `InViewStore` — eleven dictionaries),
 five more path fields on `PhotonHost`, a `PathCache` on both `LayoutContext` and the host to make the
 strings cheap, and a `LayoutNodePool` to make the tree cheap. Paths are built or parsed at 72 sites:
-24 in `LayoutEngine`, 31 in `lowering.ts`, 8 in `TransitionStore`, 5 in `PhotonHost`, 4 in
+24 in `LayoutEngine`, 31 in `lowering/`, 8 in `TransitionStore`, 5 in `PhotonHost`, 4 in
 `PhotonRealizer`. Flutter has none of this: the `Element` IS the position, state hangs off it, and a
 `GlobalKey` is the exception rather than the addressing scheme. The Element tree exists here — spread
 across six stores and keyed by string. (Since #950 and #975 the instances and the other stores' state
@@ -513,7 +542,7 @@ defects the string model already costs.
 
 | File | Lines | Shape |
 |---|---|---|
-| `Runtime/src/shared/lowering.ts` | 3,418 | the browser's realizer, one module |
+| ~~`Runtime/src/shared/lowering.ts`~~ | ~~3,418~~ | split into a strategy per node kind under `Runtime/src/shared/lowering/` (#2197) |
 | `Web/WebRealizer.cs` | 2,629 | the server's realizer, one static class, ~70 `Lower*` methods |
 | `Compiler/CodeGen/TypeScriptEmitter.cs` | 2,411 | 71 methods; the strangler boundary's last text |
 | ~~`Primitives/Nodes/VisualNode.cs`~~ | ~~2,213~~ | split into 59 files, one per type (#162) |
@@ -568,7 +597,7 @@ folder of `Primitives` (`FormController`) — `MarkdownParser` among them — an
 | C# | Hand-written TypeScript twin | Kept in step by |
 |---|---|---|
 | the vocabulary's own files (one per type since #162) + `LayoutTypes`, `CornerRadii` | `vocabulary.ts` (1,787) + `nodes.ts` (877) + `value-types.ts` (397) | `vocabulary-config.spec.ts`, `DesignSystemTsGenerator`, the transpiled fixtures |
-| `WebRealizer.cs` (2,629) | `lowering.ts` (3,418) | cross-pinned style strings, `MarkerParityTests` |
+| `WebRealizer.cs` (2,629) | `lowering/` (3,418) | cross-pinned style strings, `MarkerParityTests` |
 | `StyleAtomizer.cs` (421) | `style-atomizer.ts` (468) | byte-identical hashes, both suites |
 | `ComponentInstanceStore.cs` (90), gone since #950: Photon keeps instances in the element tree | `instance-store.ts` (195), until E3 | the reconciler specs |
 | `ComponentBoundary.cs` (167) | `component-boundary.ts` (162) | the boundary specs |
@@ -597,7 +626,7 @@ target's assembly, while the web decided the same things inline and could not na
 
 That was the move the `Rect` of section 4 was blocking, and it is worth being exact about what it
 did and did not buy. The TYPE is reachable by every realizer now. The web still decides inline — the
-`aria-`/`role` calls in `WebRealizer` and `lowering.ts` — so there are still three answers to one
+`aria-`/`role` calls in `WebRealizer` and `lowering/` — so there are still three answers to one
 question, and the FLUTTER-PARITY row stays PARTIAL for that reason rather than for the location. Its
 probe asserts both halves, so it comes off PARTIAL when the web starts producing them.
 
@@ -628,9 +657,14 @@ by construction; what separates a truncation from a wrap is that it runs to the 
 the mark, so a cut line measures WIDER than the first line the same text wraps to. Then `.53` shipped
 CoreText cutting the MIDDLE — a literal `2` with a comment calling it End, where the header says
 `Middle` — and the fix (#136) transcribed `CTLineTruncationType` and added the assertion nothing had
-asked: which SIDE survives. DirectWrite still cuts without a mark; it needs `SetTrimming` and a Windows
-box to verify on, and the roster carries it as WITHHOLDING, with its own assertion that a cut line
-there measures exactly as wide as the wrap, so the exemption fails the day it closes. `Ellipsized`
+asked: which SIDE survives. DirectWrite still cut without a mark; it needed `SetTrimming` and a Windows
+box to verify on, and the roster carried it as WITHHOLDING, with its own assertion that a cut line
+there measured exactly as wide as the wrap, so the exemption would fail the day it closed. It closed
+in #170, on a Windows box, and the first thing DirectWrite offered was the same no-op in another
+shape: trimming the wrapped block by its height puts the mark after the last word that fit, which the
+contract's own assertion cannot tell from a truncation, because the mark alone makes that line wider
+than the wrap. The line is rebuilt to the end of its paragraph and trimmed there, as on the Mac, and a
+DirectWrite case asks that the text before the mark runs past the wrap. `Ellipsized`
 stays as the analogue of `didExceedMaxLines`, read by no realizer. Same family as `Text.Align` (#103)
 — the property one realizer honours and another drops in silence — found by the IDE consumer's session,
 measured here, and half of it found again by the same consumer reading a header.
@@ -864,10 +898,9 @@ makes the rest safe.
 6. ~~**Two of everything at the web seam**~~ done: `RouteData` → `RouteValues` (C# and TypeScript),
    `RenderContext`'s provider, global fallback and instance dictionary → `CapabilityScope`, and the
    link policy left on the web with the reason written where it is felt. — S
-7. **The truncation mark**: the mark is inside the measurement (Flutter: truncate where the line is
-   made). Done for CoreText (#123, #136), already true of Android and the web; `TruncationContractTests`
-   holds the contract over every measurer it can host. Open: DirectWrite (`SetTrimming`, needs a
-   Windows box), asserted as withholding until then. — S — three of four targets
+7. ~~**The truncation mark**~~ done: the mark is inside the measurement (Flutter: truncate where the
+   line is made), for CoreText (#123, #136), DirectWrite (#170), Android and the web;
+   `TruncationContractTests` holds the contract over every measurer it can host. — S
 8. ~~**The adapter's shadow**~~ done (#214): the compile-time evaluator, `CssEmitter`, `StyleClass`
    (both sides), the four documents and the two June plans (#216), `Tokens.handoff.cs`, the
    `IComponent.cs` prose. `ClassBuilder` stays, as the escape hatch's class utility. — S

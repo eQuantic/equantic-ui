@@ -27,8 +27,8 @@ public class LoopMotionTests
     private static DisplayList RenderAt(VisualNode root, float timeMs, bool reducedMotion = false)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance, ThemeMode.Light, builder,
-            timeMs: timeMs, reducedMotion: reducedMotion);
+        PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, builder,
+            timeMs: timeMs);
         return builder.Build();
     }
 
@@ -55,8 +55,8 @@ public class LoopMotionTests
         var root = new LoopMotion(new Box(SegmentStyle), LoopEffect.SlideX, -0.35f, 1.05f, 1200);
 
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance, ThemeMode.Light, builder,
-            timeMs: 600, reducedMotion: true);
+        var frame = PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, builder,
+            timeMs: 600);
 
         frame.HasActiveMotion.Should().BeFalse("Reduce Motion statically replaces movement (spec §06)");
         var fill = builder.Build().Commands.ToArray().Single(c => c.Kind == DrawCommandKind.FillRRect);
@@ -70,11 +70,11 @@ public class LoopMotionTests
         var still = new Box(SegmentStyle);
 
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(animated, 200, 40, PhotonTheme.Instance, ThemeMode.Light, builder, timeMs: 0)
+        PhotonRealizer.Realize(animated, 200, 40, PhotonTheme.Instance, TestSettings.Light, builder, timeMs: 0)
             .HasActiveMotion.Should().BeTrue();
 
         builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(still, 200, 40, PhotonTheme.Instance, ThemeMode.Light, builder, timeMs: 0)
+        PhotonRealizer.Realize(still, 200, 40, PhotonTheme.Instance, TestSettings.Light, builder, timeMs: 0)
             .HasActiveMotion.Should().BeFalse();
     }
 
@@ -101,16 +101,16 @@ public class LoopMotionTests
     [Fact]
     public void PhotonHost_KeepsSchedulingFrames_WhileMotionRuns()
     {
-        var host = new PhotonHost(new ProgressBar(), PhotonTheme.Instance, ThemeMode.Light, 240, 8);
+        var host = new PhotonHost(new ProgressBar(), PhotonTheme.Instance, TestSettings.Light, 240, 8);
 
         host.RenderFrame(new DisplayListBuilder(), timeMs: 0);
         host.NeedsRender.Should().BeTrue("an indeterminate bar animates — the loop stays hot");
 
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         host.RenderFrame(new DisplayListBuilder(), timeMs: 16);
         host.NeedsRender.Should().BeFalse("Reduce Motion parks the loop");
 
-        var determinate = new PhotonHost(new ProgressBar(0.4f), PhotonTheme.Instance, ThemeMode.Light, 240, 8);
+        var determinate = new PhotonHost(new ProgressBar(0.4f), PhotonTheme.Instance, TestSettings.Light, 240, 8);
         determinate.RenderFrame(new DisplayListBuilder(), timeMs: 0);
         determinate.NeedsRender.Should().BeFalse("a determinate bar is a still frame");
     }
@@ -128,7 +128,7 @@ public class LoopMotionTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(240, 40);
-        var host = new PhotonHost(column, PhotonTheme.Instance, mode, 240, 40);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.In(mode), 240, 40);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs: 600);
         backend.Render(builder.Build(), surface);
@@ -143,7 +143,7 @@ public class LoopMotionTests
 
         // t=600 (half period): the layer offset is 0.35 × 240 = 84; the 30% segment spans 72dp.
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(bar, 240, 8, PhotonTheme.Instance, ThemeMode.Light, builder, timeMs: 600);
+        var frame = PhotonRealizer.Realize(bar, 240, 8, PhotonTheme.Instance, TestSettings.Light, builder, timeMs: 600);
         frame.HasActiveMotion.Should().BeTrue();
 
         var clipped = builder.Build().Commands.ToArray()

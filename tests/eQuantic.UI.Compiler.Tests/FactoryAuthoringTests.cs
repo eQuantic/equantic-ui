@@ -8,7 +8,7 @@ namespace eQuantic.UI.Compiler.Tests;
 /// <summary>
 /// The declarative factory surface through eqc: a page authored with
 /// <c>using static eQuantic.UI.Components.UI;</c> and ZERO <c>new</c> keywords must emit
-/// class-qualified twin calls (<c>UI.column(…)</c>) with the <c>UI</c> import riding the runtime —
+/// one function a factory (<c>UI$column(…)</c>, #2196), each imported from the runtime —
 /// in BOTH modes. With references the semantic path resolves the statics; standalone (the
 /// playground) the `using static` directive itself is the evidence.
 /// </summary>
@@ -59,15 +59,17 @@ public class FactoryAuthoringTests
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
         // The named `gap:` argument lands in slot 0, the children collection in slot 1 — and the
-        // Button named argument fills the skipped variant/size slots from their defaults.
-        System.Console.WriteLine(result.TypeScript);
-        Assert.Contains("UI.button('Up', 'primary', 'medium', () =>", result.TypeScript);
+        // Button named argument fills the skipped variant/size slots from their defaults. The button's
+        // words cross as the node its child is (#1607).
+        Assert.Contains("UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () =>", result.TypeScript);
         Assert.DoesNotContain("new Column", result.TypeScript);
         Assert.DoesNotContain("new Text", result.TypeScript);
         Assert.DoesNotContain("new Button", result.TypeScript);
-        // The class the emission introduced is imported from the runtime.
+        // The functions the emission introduced are imported from the runtime, one each (#2196): the page
+        // reaches the factories it calls and not the class that held them all.
         var imports = result.TypeScript.Split('\n').Where(l => l.StartsWith("import")).ToArray();
-        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI"));
+        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI$button")
+            && l.Contains("UI$column") && l.Contains("UI$text") && !l.Contains(" UI,"));
     }
 
     [Fact]
@@ -76,12 +78,12 @@ public class FactoryAuthoringTests
         var result = new ComponentCompiler().CompileSource(FactoryPage, "Decl.cs").Single();
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("UI.column(", result.TypeScript);
-        Assert.Contains("UI.text(", result.TypeScript);
-        Assert.Contains("UI.button(", result.TypeScript);
+        Assert.Contains("UI$column(", result.TypeScript);
+        Assert.Contains("UI$text(", result.TypeScript);
+        Assert.Contains("UI$button(", result.TypeScript);
         Assert.DoesNotContain("this.column(", result.TypeScript);
         var imports = result.TypeScript.Split('\n').Where(l => l.StartsWith("import")).ToArray();
-        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI"));
+        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI$column"));
     }
 
     [Fact]
@@ -151,10 +153,10 @@ public class FactoryAuthoringTests
             """);
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        // width/height are two more knobs between gap and the trailing children — each omitted one is
-        // filled with its own default (`default(SizeValue)` has no JS literal: undefined, which the
-        // twin's constructor reads as "unset"), never by shifting the array left.
-        Assert.Contains("UI.column(12, 'start', 'stretch', false, null, null, undefined, undefined, [UI.text('x', 'bodyM')])",
+        // width/height and the node's key (#2500) are three more knobs between gap and the trailing children —
+        // each omitted one is filled with its own default (`default(SizeValue)` has no JS literal: undefined, which
+        // the twin's constructor reads as "unset"), never by shifting the array left.
+        Assert.Contains("UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, null, [UI$text('x', 'bodyM')])",
             result.TypeScript);
     }
 
@@ -180,8 +182,10 @@ public class FactoryAuthoringTests
 
             public sealed class Routed : StatelessComponent
             {
-                public override VisualNode Build(ComponentContext context) =>
-                    Text(RouteValues.Current.Param("slug") ?? "none", TypeRole.BodyM);
+                public override VisualNode Build(ComponentContext context) => Slug(context.Route);
+
+                private static VisualNode Slug(RouteValues route) =>
+                    Text(route.Param("slug") ?? "none", TypeRole.BodyM);
             }
             """);
 
@@ -417,25 +421,26 @@ public class FactoryAuthoringTests
     /// `.length` threw. It looked correct only when the caller passed an array whole.
     /// </summary>
     [Fact]
-    public void WithRefs_AParamsParameter_IsARestParameter()
+    public void WithRefs_AParamsParameter_IsTheArrayItIs()
     {
         var result = CompileWithRefs(Emit("""return $"{Count("a", "b")}{Count()}";"""));
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("count(...xs", result.TypeScript);
-        Assert.Contains("P.count('a', 'b')", result.TypeScript);
-        Assert.Contains("P.count()", result.TypeScript);
+        Assert.Contains("count(xs", result.TypeScript);
+        Assert.Contains("P.count(['a', 'b'])", result.TypeScript);
+        Assert.Contains("P.count([])", result.TypeScript);
     }
 
-    /// <summary>C# lets the array be passed WHOLE as well, and that form has to spread — otherwise
-    /// the fix above just moves the wrongness to the other call shape.</summary>
+    /// <summary>C# lets the array be passed WHOLE as well, and that form is the array itself, with no
+    /// argument cap, as the callee holds the caller's array in .NET (#1159).</summary>
     [Fact]
-    public void WithRefs_AnArrayPassedWholeToParams_Spreads()
+    public void WithRefs_AnArrayPassedWholeToParams_IsPassedAsItIs()
     {
         var result = CompileWithRefs(Emit("""return $"{Count(new[] { "a" })}";"""));
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("P.count(...", result.TypeScript);
+        Assert.DoesNotContain("P.count(...", result.TypeScript);
+        Assert.Contains("P.count(['a'])", result.TypeScript);
     }
 
     /// <summary>

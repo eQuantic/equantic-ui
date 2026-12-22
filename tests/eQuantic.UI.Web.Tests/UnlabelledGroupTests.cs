@@ -35,10 +35,14 @@ public class UnlabelledGroupTests
     }
 
     [Fact]
-    public void AGroupWithALabel_StillCarriesIt()
+    public void AGroupWithATitle_NamesItByItsPart_NotByAString()
     {
-        var group = new RadioGroup(["a", "b"], 0, onChanged: _ => { }) { Label = "Plan" };
+        // The heading is a part beside the group, which names it on both targets (#1607): the Adjustable carries no
+        // copy of the words.
+        var group = new RadioGroup(["a", "b"], 0, onChanged: _ => { }, title: "Plan");
+        var column = (Column)group.Build(new ComponentContext(PhotonTheme.Instance));
 
-        GroupOf(group)!.Label.Should().Be("Plan");
+        column.Children.OfType<LabelPart>().Should().ContainSingle();
+        GroupOf(group)!.Label.Should().BeEmpty();
     }
 }

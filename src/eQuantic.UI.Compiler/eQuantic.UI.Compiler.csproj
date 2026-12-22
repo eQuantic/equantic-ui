@@ -32,6 +32,12 @@
         <Compile Include="../Shared/BoundaryShape.cs" Link="Shared/BoundaryShape.cs" />
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
+        <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+        <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
+        <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
+             same, so a record eqc lowers a read of is refused for the reason the build gave. -->
+        <Compile Include="../Shared/ThemeRecordShape.cs" Link="Shared/ThemeRecordShape.cs" />
+        <Compile Include="../Shared/ThemeValueCalls.cs" Link="Shared/ThemeValueCalls.cs" />
     </ItemGroup>
 
   <ItemGroup>
@@ -39,5 +45,7 @@
          core/runtime-members.spec.ts. eqc refuses a C# member that would shadow one (EQ2011), and
          the list has to travel with the CLI — which ships as tools/net10.0/eqc.dll. -->
     <EmbeddedResource Include="Resources/runtime-members.txt" />
+    <!-- The bundle worker bun runs from its command line (ModuleBundler, #1280). -->
+    <EmbeddedResource Include="Services/BundleWorker.js" LogicalName="eQuantic.UI.Compiler.BundleWorker.js" />
   </ItemGroup>
 </Project>

@@ -10,14 +10,22 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { FieldError } from './components/FieldError';
 import { FormController } from './components/FormController';
-import { Rules } from './components/Rules';
+import { Rules$custom } from './components/Rules$custom';
+import { Rules$email } from './components/Rules$email';
+import { Rules$matches } from './components/Rules$matches';
+import { Rules$minLength } from './components/Rules$minLength';
+import { Rules$range } from './components/Rules$range';
+import { Rules$required } from './components/Rules$required';
+import { Rules$when } from './components/Rules$when';
+import { ServerValidationException } from './components/ServerValidationException';
 
 const signUp = () => {
   const form = new FormController();
-  form.add('email', '', [Rules.required(), Rules.email()]);
-  const password = form.add('password', '', [Rules.required(), Rules.minLength(8)]);
-  form.add('confirm', '', [Rules.required(), Rules.matches(password)]);
+  form.add('email', '', [Rules$required(), Rules$email()]);
+  const password = form.add('password', '', [Rules$required(), Rules$minLength(8)]);
+  form.add('confirm', '', [Rules$required(), Rules$matches(password)]);
   return form;
 };
 
@@ -59,7 +67,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   /** The rule whose emission was broken: a numeric range parsed through the culture overload. */
   it('reads a numeric range (the TryParse the emitter used to mangle)', () => {
     const form = new FormController();
-    const age = form.add('age', '', [Rules.range(18, 120)]);
+    const age = form.add('age', '', [Rules$range(18, 120)]);
 
     age.set('42');
     expect(age.error).toBeNull();
@@ -89,7 +97,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
     ['', true],
   ])('reads %j as a number the way .NET does, valid: %s', (value, valid) => {
     const form = new FormController();
-    const age = form.add('age', '', [Rules.range(18, 120)]);
+    const age = form.add('age', '', [Rules$range(18, 120)]);
 
     age.set(value);
 
@@ -100,7 +108,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('takes a custom predicate (the Func<string, bool> the emitter used to spell in C#)', () => {
     const form = new FormController();
     const coupon = form.add('coupon', '', [
-      Rules.custom('Coupons start with EQ.', (value: string) => value.startsWith('EQ')),
+      Rules$custom('Coupons start with EQ.', (value: string) => value.startsWith('EQ')),
     ]);
 
     coupon.set('EQ-2026');
@@ -176,6 +184,49 @@ describe('the form model in the browser (C# cross-pin)', () => {
     expect(form.submitting).toBe(false);
   });
 
+  it("puts a server's refusal on the fields it names, and what names no field on the form", async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('One or more validation errors occurred.', [
+        new FieldError('email', 'That address is already registered.'),
+        new FieldError('', 'The plan is full.'),
+      ]);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.field('email')?.visibleError).toBe('That address is already registered.');
+    expect(form.submitError).toBe('The plan is full.');
+    expect(form.submitting).toBe(false);
+  });
+
+  it('puts the message of a refusal that carries no error on the form', async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('The registrations are closed.', []);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.submitError).toBe('The registrations are closed.');
+  });
+
+  it('puts a server error naming no field on the form when the page applies the verdict itself', () => {
+    const form = signUp();
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')]);
+    expect(form.submitError).toBe('Too short.');
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')], 'Check the address.');
+    expect(form.submitError).toBe('Check the address. Too short.');
+  });
+
   /**
    * Conditional validation, cross-pinned with FormModelTests.cs. A rule that only applies under a
    * condition, and a field that is not being asked at all — the two halves of a form whose shape
@@ -184,7 +235,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('does not ask a conditional rule while its condition is false', () => {
     const form = new FormController();
     const kind = form.add('kind', 'personal');
-    form.add('taxNumber', '', [Rules.when(() => kind.value === 'company', Rules.required())]);
+    form.add('taxNumber', '', [Rules$when(() => kind.value === 'company', Rules$required())]);
 
     expect(form.valid).toBe(true);
 
@@ -197,7 +248,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('an irrelevant field holds no error, blocks nothing, and keeps what was typed', () => {
     const form = new FormController();
     const contact = form.add('contact', 'phone');
-    form.add('phone', '', [Rules.required(), Rules.minLength(9)], () => contact.value === 'phone');
+    form.add('phone', '', [Rules$required(), Rules$minLength(9)], () => contact.value === 'phone');
 
     form.set('phone', '123');
     form.touch('phone');

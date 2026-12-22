@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
     constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, viewWidth: number) {
@@ -60,7 +61,7 @@ export class CodeNoteBuilder {
     add(part: VisualNode, tall: number) {
         this.fitted();
         this._stack.add(part);
-        this._height = Math.fround(this._height + Math.fround((this._parts++ === 0 ? 0 : CodeNoteBuilder.gap) + tall));
+        this._height = Math.fround(this._height + Math.fround(((($old) => (this._parts = $old + 1 | 0, $old))(this._parts) === 0 ? 0 : CodeNoteBuilder.gap) + tall));
     }
 
     build(announced: boolean): [VisualNode, number, number] {
@@ -80,19 +81,19 @@ export class CodeNoteBuilder {
     linesOf(text: string, style: TypeStyle, room: number) {
         let lines = 0;
         for (const paragraph of $eq.text.split(text, '\n')) {
-            lines += this.wrappedLines(paragraph, style, Math.max(1, room));
+            lines = lines + this.wrappedLines(paragraph, style, Math.max(1, room)) | 0;
             if (lines >= CodeNoteBuilder.maxLinesEach) return CodeNoteBuilder.maxLinesEach;
         }
         return lines;
     }
 
-    static place(line: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, width: number, height: number, aboveTaken: boolean | null) {
+    static place(line: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, width: number, height: number, aboveTaken: boolean | null, aboveFirst: boolean) {
         let above = Math.fround(line.y - height);
         let below = Math.fround(line.y + line.height);
         let roomAbove = above >= viewTop;
         let roomBelow = Math.fround(below + height) <= viewBottom;
         let y = null;
-        if (aboveTaken == null) y = roomAbove ? above : below; else if (aboveTaken === false) {
+        if (aboveTaken == null) y = aboveFirst ? roomAbove ? above : below : roomBelow ? below : above; else if (aboveTaken === false) {
             if (!roomAbove) return null;
             y = above;
         } else {
@@ -126,10 +127,10 @@ export class CodeNoteBuilder {
                 line = longer;
                 continue;
             }
-            if (line.length > 0) lines++;
+            if (line.length > 0) lines = lines + 1 | 0;
             line = word;
             let wide = this._context.measureText(word, style);
-            if (wide > room) lines += $eq.num.saturate(Math.ceil(Math.fround(wide / room))) - 1;
+            if (wide > room) lines = lines + ($eq.num.saturate(Math.ceil(Math.fround(wide / room))) - 1 | 0) | 0;
         }
         return lines;
     }

@@ -115,4 +115,38 @@ public class VectorCatalogTests
         count.Should().Be(0);
         source.Should().BeEmpty();
     }
+
+    /// <summary>
+    /// The last SVG gone, or left with nothing the subset can carry, takes the catalog an earlier build
+    /// wrote with it (#1946): left in place, it kept `Vectors.Mark` compiling on Photon, whose SDK prunes
+    /// no stale generated file, for artwork the app no longer has.
+    /// </summary>
+    [Theory]
+    [InlineData("removed")]
+    [InlineData("left with no shape")]
+    [InlineData("taken out with its folder")]
+    public void TheLastDrawingGone_TakesTheCatalogAnEarlierBuildWrote(string how)
+    {
+        var assets = Directory.CreateTempSubdirectory("eq-vectors-").FullName;
+        var output = Path.Combine(assets, "obj", "Vectors.g.cs");
+        try
+        {
+            var mark = Path.Combine(assets, "mark.svg");
+            File.WriteAllText(mark, Mark);
+            VectorCatalog.Write(assets, output, "Sample.App").Should().Be(1);
+            File.Exists(output).Should().BeTrue();
+
+            var folder = assets;
+            if (how == "removed") File.Delete(mark);
+            else if (how == "left with no shape") File.WriteAllText(mark, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>""");
+            else folder = Path.Combine(assets, "an assets folder taken out");
+
+            VectorCatalog.Write(folder, output, "Sample.App").Should().Be(0);
+            File.Exists(output).Should().BeFalse("a catalog of drawings the app no longer has is not compiled into it");
+        }
+        finally
+        {
+            Directory.Delete(assets, recursive: true);
+        }
+    }
 }

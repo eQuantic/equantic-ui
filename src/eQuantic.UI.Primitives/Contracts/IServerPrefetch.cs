@@ -20,8 +20,9 @@ namespace eQuantic.UI.Primitives;
 /// row creates prefetchers that did not exist when the first round looked.
 /// </para>
 /// <para>
-/// The payload names each component <c>Type#ordinal</c> in that expansion order, and the client
-/// counts the same way as it builds, so each component is handed back its own fields. A tree that
+/// The payload names each component by where it stands, the tree, its type and the slots from the
+/// tree's root down to it, and the client reads the same position as it builds, so each component is
+/// handed back its own fields whatever order either side built in. A tree that
 /// somehow differs between the two sides leaves a component with its DEFAULTS rather than another
 /// component's data: the type in the key has to match before anything is written, and it is the
 /// type's full name, so two components called <c>Row</c> from different namespaces are two types.
@@ -53,6 +54,14 @@ namespace eQuantic.UI.Primitives;
 /// }
 /// </code>
 /// </example>
+/// <para>
+/// A STATEFUL SECTION IS DRAWN WITH WHAT ITS PAGE LOADED. The example's <c>HeroSection</c> may be a
+/// <see cref="StatefulComponent"/>: the page is built before its prefetch runs and again after it, and
+/// while the server loads a page's data a position keeps only a component that loads data itself
+/// (<see cref="BuildOwner.KeepsInstance"/>), so the section is built again with <c>_stats</c> as loaded,
+/// the instance the browser builds from the same data. It kept the first one, with
+/// <c>PackageStats.Empty</c>, and the served page showed that (#1776).
+/// </para>
 /// <para>
 /// EVERY FIELD IS PUBLIC. The payload is written into the served HTML, so a value a prefetch stores
 /// is readable by anyone who views the page source — it is not "server data" once it lands in a

@@ -1083,17 +1083,23 @@ A sorted set's `GetViewBetween` SHALL be the twin's.
 A read of a property or a field of a .NET type that no translation answers SHALL fail the build with
 EQ2004, naming the member, unless a value the browser holds carries the member by its own name: a
 string's, an array's and a span's `Length`, the members an exception's twin carries, a decimal's
-`Scale`, and a `KeyValuePair`'s `Key` and `Value`. A member an interface declares SHALL NOT be
-refused, since the value read through the interface may be a type of the app's own. A chain of such
-reads SHALL be refused once, at its first member, whether it is read through `.` or through `?.`,
-and a read made on a value a translation answered SHALL be asked as any other. A culture handed to a
-call that reads it from how the call names it SHALL NOT be read as a value.
+`Scale`, a `KeyValuePair`'s `Key` and `Value`, the scalar members of a `NumberFormatInfo`, the separators
+of a `DateTimeFormatInfo` and the `ListSeparator` of a `TextInfo`. A member
+an interface declares SHALL NOT be refused, since the value read through the interface may be a type of
+the app's own. A chain of such reads SHALL be refused once, at its first member, whether it is read
+through `.` or through `?.`, and a read made on a value a translation answered SHALL be asked as any
+other. A culture handed to a call that reads it from how the call names it SHALL NOT be read as a value.
 
 #### Scenario: A culture's property
 
-- **WHEN** a component reads `CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator`
-- **THEN** the build fails with one EQ2004 naming `System.Globalization.CultureInfo.CurrentCulture`;
+- **WHEN** a component reads `CultureInfo.CurrentUICulture.NumberFormat.NumberDecimalSeparator`
+- **THEN** the build fails with one EQ2004 naming `System.Globalization.CultureInfo.CurrentUICulture`;
   in the browser `CultureInfo` was not defined
+
+#### Scenario: A member of a culture's text info nothing carries
+
+- **WHEN** a component reads `CultureInfo.CurrentCulture.TextInfo.CultureName`
+- **THEN** the build fails with one EQ2004 naming `System.Globalization.TextInfo.CultureName`
 
 #### Scenario: A chain through `?.`
 
@@ -1621,6 +1627,46 @@ A `Convert` call whose value C# boxed for the `object` overload SHALL convert by
 - **WHEN** a program evaluates `checked((Small)i)` over an int of 300, where `Small` is a byte enum
 - **THEN** the cast throws `OverflowException`, as in .NET
 
+### Requirement: An enum is held and combined at its underlying type's width
+
+A value of an enum SHALL be held at its underlying type's width: a number for a type of 32 bits or
+fewer, never negative for an unsigned one, and a BigInt for a `long` or a `ulong`, as a `long` is held.
+A cast into or out of an enum SHALL convert as the numeric conversion between the underlying types
+converts, throwing where .NET throws in a checked context. The operators C# defines on an enum (`|`,
+`&`, `^`, `~`, `+`, `-`, `++`, `--`, their compound assignments, the relations and a relational
+pattern), `HasFlag` and `CompareTo` SHALL compute on the values at that width, a lifted one answering
+null for an absent operand. A 64-bit enum SHALL cross between the server and the browser as a `long`
+does, as a value and as a dictionary key.
+
+#### Scenario: A member past 2^53
+
+- **WHEN** browser-side code reads `(long)Huge.Top` and `Huge.Top.ToString("X")` of
+  `[Flags] enum Huge : long { None = 0, A = 1, B = 1L << 40, Top = 1L << 62 }`
+- **THEN** they are 4611686018427387904 and `4000000000000000`, as in .NET
+
+#### Scenario: Flags past 32 bits
+
+- **WHEN** browser-side code reads `(long)(a | b)` for `var a = Huge.A; var b = Huge.B;`
+- **THEN** it is 1099511627777, as in .NET, where it was 1
+
+#### Scenario: A uint flag's high bit
+
+- **WHEN** browser-side code reads `(a | t).HasFlag(t)` for `var a = UFlags.A; var t = UFlags.Top;` of
+  `[Flags] enum UFlags : uint { None = 0, A = 1, Top = 0x80000000 }`
+- **THEN** it is true, as in .NET, where it was false
+
+#### Scenario: A checked cast
+
+- **WHEN** browser-side code runs `checked((int)t)` for `var t = Huge.Top;`
+- **THEN** it throws an `OverflowException`, as in .NET, and `unchecked((int)t)` is 0
+
+#### Scenario: Crossing from the server
+
+- **WHEN** the server renders a page whose field holds `CrossingReach.Far | CrossingReach.Near` of
+  `[Flags] enum CrossingReach : long { None = 0, Near = 1, Far = 1L << 62 }`, and a dictionary keyed by it
+- **THEN** the browser's first build draws `4611686018427387905 Near, Far` and finds the dictionary's
+  keys, as the server drew them
+
 ### Requirement: A string's search with no comparison is refused
 
 `StartsWith`, `EndsWith`, `IndexOf` and `LastIndexOf` of a string with no `StringComparison`, with a start and a
@@ -1664,3 +1710,289 @@ does: a number or a date in the culture in force, and a type of the app's by its
 
 - **WHEN** `IFormattable x = 1.5; return $"{x}";` runs on a pt-BR page
 - **THEN** it answers `1,5`, as .NET does; it answered `1.5`
+
+### Requirement: An array behind a collection's face keeps its size
+
+A `T[]` converted to `ICollection<T>` or `IList<T>` SHALL refuse `Add`, `Remove`, `Insert` and `RemoveAt` with `NotSupportedException` "Collection was of a fixed size.", and `Clear` with "Collection is read-only.", and `IsReadOnly` SHALL answer true. Writing an element SHALL stay allowed, and a `List<T>` behind the same faces SHALL keep growing.
+
+#### Scenario: Adding through the interface
+
+- **WHEN** a program evaluates `((ICollection<int>)new[] { 1, 2 }).Add(3)`
+- **THEN** the call throws `NotSupportedException`, and the array keeps its two elements
+
+### Requirement: A params parameter is the array it is
+
+A `params` parameter of a method, a local function, a delegate or a constructor on a twin the build writes SHALL be one array: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A constructor's overloads SHALL count it as one argument, always passed.
+
+#### Scenario: A large array
+
+- **WHEN** a program calls `Count(items)` over `int Count(params int[] xs)` with an array of a million elements
+- **THEN** the call answers 1000000, as in .NET
+
+#### Scenario: The caller's array
+
+- **WHEN** a callee writes `xs[0] = 0` over an array handed whole
+- **THEN** the caller's array holds the 0, as in .NET
+
+#### Scenario: A constructor handed a large array
+
+- **WHEN** a program builds `new Pack(items)` over `Pack(params int[] items)` with an array of a million elements
+- **THEN** the constructor holds the caller's array, of a million elements, as in .NET; it threw RangeError
+
+#### Scenario: A constructor's overloads
+
+- **WHEN** a class declares `Chained(params int[] xs)` and `Chained(string s, int n) : this(1, 2, n)`
+- **THEN** the build completes, `new Chained("s", 7)` holds three elements and `new Chained(5, 6)` two, as in .NET; the build refused it with EQ1009
+
+### Requirement: A primitive's Equals answers by its own type
+
+`Equals` on `bool`, `char`, every integer width, `float`, `double` and `decimal`, typed or taking `object`, SHALL build, and `Equals(object)` SHALL be true only for an equal value of the receiver's own type, with both values evaluated, the receiver first. The other value's type SHALL be read from the bound tree before C# boxed it. A `double` and a `float` SHALL find NaN equal to NaN. A value already held as `object` SHALL compare by what it holds, where an int and a double of one value, or a char and a text of one, cannot be told apart.
+
+#### Scenario: A value of another type
+
+- **WHEN** a program evaluates `1.Equals((object)1.0)`, `'a'.Equals((object)"a")` or `1.Equals((object)1L)`
+- **THEN** the answer is False, as in .NET
+
+#### Scenario: Every primitive builds
+
+- **WHEN** a program evaluates `((byte)1).Equals((object)(byte)1)`, `1m.Equals((object)1m)` or `double.NaN.Equals((object)double.NaN)`
+- **THEN** the build succeeds and the answer is True, as in .NET
+
+#### Scenario: Both values are evaluated
+
+- **WHEN** a program evaluates `A().Equals((object)B())`, where `A` returns an int and `B` a double
+- **THEN** `A` runs, then `B`, and the answer is False
+
+### Requirement: A KeyValuePair writes its text as .NET does
+
+A `KeyValuePair<TKey, TValue>` SHALL write `[key, value]` through a hole, a concatenation, `ToString`, `string.Join`, `string.Format`, `StringBuilder.Append` and a `ToString` method group, each half as its type writes it in the culture in force, a null one as nothing.
+
+#### Scenario: Each route into text
+
+- **WHEN** a program writes `new KeyValuePair<int, string>(1, "a")` into any of those routes
+- **THEN** the text is `[1, a]`
+
+#### Scenario: Held as object
+
+- **WHEN** a program writes a pair held in an `object` into a hole
+- **THEN** the text is `[1, a]`
+
+### Requirement: A task already ended is read by whoever awaits it
+
+`Task.FromException` and `Task.FromCanceled`, generic or not, SHALL build. An `await` of the first SHALL throw its exception, and of the second a `TaskCanceledException`. A null exception and a token not cancelled SHALL be refused at the call in .NET's words. A task of either kind nobody awaits SHALL report nothing.
+
+#### Scenario: An awaited faulted task
+
+- **WHEN** a program awaits `Task.FromException(new InvalidOperationException("boom"))`
+- **THEN** the `await` throws that exception
+
+#### Scenario: A token not cancelled
+
+- **WHEN** a program calls `Task.FromCanceled(CancellationToken.None)`
+- **THEN** the call throws `ArgumentOutOfRangeException` naming `cancellationToken`
+
+### Requirement: A reference tuple is refused by the build
+
+`Tuple.Create` and `new Tuple<…>` SHALL fail the build with EQ2004 naming the member.
+
+#### Scenario: Tuple.Create
+
+- **WHEN** a client component calls `System.Tuple.Create(1, "a")`
+- **THEN** the build fails with EQ2004
+
+### Requirement: A culture's number format is read as .NET reads it
+
+`NumberFormatInfo.CurrentInfo` and `CultureInfo.CurrentCulture.NumberFormat` SHALL read in the browser
+as the page's culture's number format, and `NumberFormatInfo.InvariantInfo` and
+`CultureInfo.InvariantCulture.NumberFormat` as the invariant culture's, with every scalar member
+(separators, symbols, digit counts and patterns) answering what .NET answers for that culture. A write
+to a member and a read of `NumberGroupSizes`, `CurrencyGroupSizes` or `PercentGroupSizes` SHALL fail the
+build with EQ2004.
+
+#### Scenario: Where the currency's symbol goes
+
+- **WHEN** browser-side code reads `NumberFormatInfo.CurrentInfo.CurrencyPositivePattern` and
+  `CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator`
+- **THEN** they are `3` and `,` in pt-PT, `0` and `.` in en-US, `2` and `,` in nl-NL, as in .NET
+
+#### Scenario: The invariant culture on any page
+
+- **WHEN** browser-side code on a pt-PT page reads `NumberFormatInfo.InvariantInfo.CurrencySymbol`
+- **THEN** it is `¤`
+
+#### Scenario: A write
+
+- **WHEN** a component assigns `NumberFormatInfo.CurrentInfo.CurrencySymbol`
+- **THEN** the build fails with EQ2004
+
+### Requirement: A decimal truncates, floors and ceils as .NET does
+
+`decimal.Truncate`, `decimal.Floor` and `decimal.Ceiling`, and `Math`'s over a decimal, SHALL answer the
+whole number .NET answers, in its direction and with the scale .NET keeps, on the runtime's `Decimal`.
+
+#### Scenario: A negative fraction
+
+- **WHEN** browser-side code computes `Math.Truncate(-0.5m)`, `Math.Floor(-0.5m)` and `Math.Ceiling(-0.5m)`
+- **THEN** they are `0`, `-1` and `0`, as in .NET
+
+#### Scenario: Whether an amount has more digits than its currency
+
+- **WHEN** browser-side code compares `decimal.Truncate(12505m / 10m)` with `12505m / 10m`
+- **THEN** they differ, as in .NET
+
+### Requirement: Uri's escaping is .NET's
+
+`Uri.EscapeDataString`, `Uri.EscapeUriString` and `Uri.UnescapeDataString` SHALL answer in the browser what they
+answer in .NET: the same characters kept and escaped, a lone surrogate written as U+FFFD, a malformed escape or a
+byte that starts no well-formed UTF-8 character left as written, and a null text refused with the
+`ArgumentNullException` .NET throws.
+
+#### Scenario: The characters encodeURIComponent keeps
+
+- **WHEN** browser-side code computes `Uri.EscapeDataString("Hello! (cake) it's *the* one")`
+- **THEN** it is `Hello%21%20%28cake%29%20it%27s%20%2Athe%2A%20one`, as in .NET
+
+#### Scenario: A link built in a component
+
+- **WHEN** a page links to `"https://wa.me/1?text=" + Uri.EscapeDataString("Hello! I'd like a cake (14 cm) * 2")`
+- **THEN** the page hydrates with the link the server drew, and no difference
+
+#### Scenario: A malformed escape
+
+- **WHEN** browser-side code computes `Uri.UnescapeDataString("%C3%28")` and `Uri.UnescapeDataString("100%")`
+- **THEN** they are `%C3(` and `100%`, as in .NET, and nothing throws
+
+#### Scenario: The brackets of a URI
+
+- **WHEN** browser-side code computes `Uri.EscapeUriString("http://x/a b?q=[1]")`
+- **THEN** it is `http://x/a%20b?q=[1]`, as in .NET
+
+### Requirement: A signed integer's magnitude refuses its MinValue
+
+`Abs` and `CopySign` of a signed integer, `sbyte`, `short`, `int`, `long` or `nint`, through `Math` or through the
+type, SHALL answer in the browser what they answer in .NET: the magnitude, and for the type's `MinValue`, whose
+magnitude is no value of the type, the `OverflowException` .NET throws, in an unchecked context too.
+`CopySign` of `MinValue` SHALL answer `MinValue` for a negative sign, and SHALL answer 0 for a zero, never `-0`.
+A real's `Abs` SHALL stay `Math.abs`, and a real's `CopySign` its inline lowering, a signed
+zero's sign included, with nothing checked.
+
+#### Scenario: The magnitude of MinValue
+
+- **WHEN** browser-side code computes `Math.Abs(n)` with `n` an `int` holding `int.MinValue`, or `long.Abs(l)` with `l` holding `long.MinValue`
+- **THEN** it throws `OverflowException` with "Negating the minimum value of a twos complement number is invalid.", as .NET does
+
+#### Scenario: A sign copied onto MinValue
+
+- **WHEN** browser-side code computes `int.CopySign(n, 1)` and `int.CopySign(n, -1)` with `n` holding `int.MinValue`
+- **THEN** the first throws `OverflowException` and the second is -2147483648, as in .NET
+
+#### Scenario: An integer's one zero
+
+- **WHEN** browser-side code computes `1.0 / int.CopySign(n, -1)` with `n` holding 0
+- **THEN** it is positive infinity, as in .NET, where the browser's `-0` made it negative
+
+### Requirement: A decimal is cut into an integer from its own digits
+
+An explicit conversion of a `decimal` to an integer type or a `char`, and `decimal.ToInt32` and its
+siblings, SHALL cut the value toward zero from its exact digits and refuse a result outside the type
+with .NET's `OverflowException` and its words for that type, whether or not the context is checked.
+
+#### Scenario: A long past what a double holds
+
+- **WHEN** browser-side code converts `9007199254740993m` to a `long`
+- **THEN** it is `9007199254740993`, as in .NET, where the browser answered `9007199254740992`
+
+#### Scenario: A value just under a whole number
+
+- **WHEN** browser-side code converts `0.99999999999999999m` and `2147483647.9999999999999999m` to an `int`
+- **THEN** they are `0` and `2147483647`, as in .NET, where the browser answered 1 and refused the second
+
+#### Scenario: A value outside the type
+
+- **WHEN** browser-side code converts `256m` to a `byte` inside `unchecked`
+- **THEN** it throws `OverflowException` "Value was either too large or too small for an unsigned byte.", as in .NET
+
+### Requirement: Math over a decimal answers as .NET's decimal does
+
+`Math.Abs`, `Sign`, `Max`, `Min` and `Clamp` over a `decimal`, and `decimal`'s statics of the same names,
+SHALL answer on the runtime's `Decimal` what .NET answers, the scale .NET keeps included, and a `Math`
+member over a decimal the numeric table does not answer SHALL fail the build.
+
+#### Scenario: A negative price
+
+- **WHEN** browser-side code computes `Math.Abs(-12.50m)`, `Math.Max(-12.50m, 0m)` and `Math.Sign(-12.50m)`
+- **THEN** they are `12.50`, `0` and `-1`, as in .NET, where the browser wrote NaN
+
+#### Scenario: Two equal values of different scales
+
+- **WHEN** browser-side code computes `Math.Max(1.0m, 1.00m)` and `Math.Min(1.0m, 1.00m)`
+- **THEN** they are `1.0` and `1.00`, as in .NET
+
+#### Scenario: A minimum above the maximum
+
+- **WHEN** browser-side code computes `Math.Clamp(2m, 3.5m, 1.25m)`
+- **THEN** it throws `ArgumentException` "'3.5' cannot be greater than 1.25.", as in .NET
+
+### Requirement: A number's Clamp refuses a minimum above its maximum, and compares in .NET's order
+
+`Math.Clamp` over a number other than a decimal, and each number type's own `Clamp` and `ClampNative`, SHALL
+refuse a minimum above the maximum with .NET's `ArgumentException`, its two values written in the current
+culture as their type writes them, and SHALL otherwise answer the minimum where the value is below it, the
+maximum where it is above, and the value itself, in that order, as .NET does.
+
+#### Scenario: A minimum above the maximum
+
+- **WHEN** browser-side code evaluates `Math.Clamp(2.0, 3.5, 1.25)` in pt-BR
+- **THEN** it throws `ArgumentException` "'3,5' cannot be greater than 1,25.", as .NET does, where the
+  browser answered 1.25
+
+#### Scenario: A NaN bound and a negative zero
+
+- **WHEN** browser-side code evaluates `Math.Clamp(2.0, double.NaN, 1.0)` and `Math.Clamp(-0.0, 0.0, 1.0)`
+- **THEN** they answer 1 and -0, as .NET does, where the browser answered NaN and 0
+
+### Requirement: An enum value the twin types any is read as its number under the runtime's type check
+
+A cast to a number of an enum value whose twin's type is `any` (a BCL enum such as `System.DayOfWeek`, which the runtime has no union type for), the cast back, and the value's hash SHALL pass the runtime's strict `tsc`, and SHALL answer what .NET answers. Where the module is TypeScript, the table the value is read from SHALL be typed as one any key indexes; where it is JavaScript, it SHALL be written as before.
+
+#### Scenario: A nullable day read as its number
+
+- **WHEN** a type the runtime transpiles holds `DayOfWeek? First` and reads `First is { } day ? (int)day : 1`
+- **THEN** its TypeScript twin passes the strict `tsc`, and for `DayOfWeek.Monday` the value is 1, as .NET answers
+
+#### Scenario: A number read back as a day, and a day's hash
+
+- **WHEN** the same type reads `(DayOfWeek)number` and `day.GetHashCode()`
+- **THEN** its twin passes the strict `tsc`, the day for 1 is Monday, and the hash is the hash of 1, as .NET's `Enum.GetHashCode` answers
+
+#### Scenario: A module written as JavaScript
+
+- **WHEN** the same cast is written into a module with no type annotations
+- **THEN** the table is written as `(({ 'sunday': 0, … })[day] ?? day)`, with no `as`
+
+### Requirement: A culture's list separator is read as .NET reads it
+
+`CultureInfo.CurrentCulture.TextInfo.ListSeparator` SHALL read in the browser as the page's culture's list
+separator, and `CultureInfo.InvariantCulture.TextInfo.ListSeparator` as the invariant culture's, each the value
+.NET answers for that culture, carried by the culture's data as the decimal and group separators are and never
+derived from them. A write to it SHALL fail the build with EQ2004.
+
+#### Scenario: A list separator that does not follow the decimal separator
+
+- **WHEN** browser-side code reads `CultureInfo.CurrentCulture.TextInfo.ListSeparator` on a de-CH page
+- **THEN** it is `;`, as in .NET, where the decimal separator is `.`
+
+#### Scenario: The cultures a formula is typed in
+
+- **WHEN** browser-side code reads it on an en-US, a pt-BR, a de-DE and a fr-FR page
+- **THEN** it is `,`, `;`, `;` and `;`, as in .NET
+
+#### Scenario: The invariant culture on any page
+
+- **WHEN** browser-side code on a pt-BR page reads `CultureInfo.InvariantCulture.TextInfo.ListSeparator`
+- **THEN** it is `,`
+
+#### Scenario: A write
+
+- **WHEN** a component assigns `CultureInfo.CurrentCulture.TextInfo.ListSeparator`
+- **THEN** the build fails with EQ2004

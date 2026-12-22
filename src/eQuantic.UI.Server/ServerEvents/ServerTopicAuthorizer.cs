@@ -37,14 +37,14 @@ internal sealed class ServerTopicAuthorizer(IReadOnlyList<ServerTopicTemplate> t
             foreach (var (name, value) in matched) values.TryAdd(name, value);
         }
 
-        if (ruling.Count == 0) return ServerTopicAuthorization.Refused(ServerTopicRefusalReason.Unknown);
+        if (ruling.Count == 0) return ServerTopicRefusalReason.Unknown;
 
         var context = new ServerTopicContext(connectionId, topic, values, http);
         foreach (var rule in ruling)
         {
-            if (!await AllowsAsync(rule, context, http)) return ServerTopicAuthorization.Refused(ServerTopicRefusalReason.Forbidden);
+            if (!await AllowsAsync(rule, context, http)) return ServerTopicRefusalReason.Forbidden;
         }
-        return ServerTopicAuthorization.Allowed(context);
+        return context;
     }
 
     /// <summary>Whether <paramref name="rule"/> lets the request hear the topic.</summary>

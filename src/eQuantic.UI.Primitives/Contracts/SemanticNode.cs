@@ -162,6 +162,41 @@ public enum SemanticRole : byte
     /// <summary>The header of a table's or a grid's row, named by what it shows, which names the cells
     /// beside it.</summary>
     RowHeader,
+
+    /// <summary>
+    /// A TREE: a container whose items are read with how deep each one stands and where among its
+    /// siblings, the web's <c>role="tree"</c>, AppKit's outline. Read and then walked into, like
+    /// <see cref="Group"/>; its items are <see cref="TreeItem"/>s. Appended (#1529), by the rule above.
+    /// </summary>
+    Tree,
+
+    /// <summary>
+    /// One item of a <see cref="Tree"/>. Whether it is open rides <see cref="SemanticNode.Expanded"/>
+    /// (null for a leaf), whether it is the picked one <see cref="SemanticNode.Selected"/>, and where it
+    /// stands <see cref="SemanticNode.TreePlace"/>: a flat list of visible items cannot let a reader
+    /// infer either. Appended (#1529), by the rule above.
+    /// </summary>
+    TreeItem,
+
+    /// <summary>
+    /// The boundary between two things, which a reader moves as a slider: a table's column edge, a split
+    /// view's divider. Its value and range ride <see cref="SemanticNode.Range"/> as a slider's do. AppKit
+    /// has a role for it (<c>AXSplitter</c>); iOS and Android have none, and offer it as an adjustable
+    /// element. Appended (#1538), by the rule above.
+    /// </summary>
+    Splitter,
+
+    /// <summary>
+    /// A text field with a list of choices under it, which a reader types into while the arrows walk
+    /// the list: the web's <c>&lt;input role="combobox"&gt;</c>, Core-AAM's editable combobox
+    /// (<c>AXComboBox</c>, <c>android.widget.EditText</c>). Its name is its label, or its placeholder
+    /// without one, its value the text it holds, and whether its list is open rides
+    /// <see cref="SemanticNode.Expanded"/>. The host announces the option the arrows reach from it as it
+    /// changes, as the web's reader follows <c>aria-activedescendant</c>; the Apple shells speak it, and
+    /// Android does not yet. A <see cref="ComboBox"/> is the select-only
+    /// one, a field that only opens the list. Appended (#1088), by the rule above.
+    /// </summary>
+    EditableComboBox,
 }
 
 /// <summary>A check's state, in ARIA's own three words. Mixed exists for checkboxes and nothing
@@ -270,6 +305,45 @@ public enum SemanticCheck : byte
 /// The rows and columns a <see cref="SemanticRole.Table"/> or a <see cref="SemanticRole.Grid"/> covers in
 /// all, from its first row and column, not the ones a window built. Null for everything else.
 /// </param>
+/// <param name="TreePlace">
+/// Where a <see cref="SemanticRole.TreeItem"/> stands: its level, its position among its siblings and
+/// their count, all from one, as <see cref="Pressable.TreePlace"/> declares them. Null for everything
+/// else. AppKit takes the level as an outline row's disclosure level, from zero (#1529).
+/// </param>
+/// <param name="Invalid">
+/// The value this field holds FAILS its validation: a STATE, as the web's <c>aria-invalid</c> says it,
+/// never words in the name (#1967). False for everything else. A reader who comes back to a field hears
+/// that it is wrong; the message that says why is the component's own, announced when it appears.
+/// <para>AppKit reads it as <c>AXInvalid</c>, the attribute WebKit reports for <c>aria-invalid</c>, and
+/// Android as the node's content-invalid flag. UIKit has no invalid state in its public API, so VoiceOver on
+/// iOS hears the message and not the state, as it hears no third state of a check.</para>
+/// </param>
+/// <param name="Description">
+/// What a reader hears after the stop's name and state: the words of the <see cref="DescriptionPart"/>s that reach it,
+/// joined in reading order, or a <see cref="TextEntry"/>'s own <see cref="TextEntry.Description"/> beside them, and then,
+/// for a keyboard stop inside an enabled <see cref="SortableItem"/> or an enabled <see cref="DragItem"/> of an enabled
+/// <see cref="DropZone"/>, how to pick the item up, in its list's or its zone's words (#1596).
+/// Null when nothing describes it. The web says the same with <c>aria-describedby</c> (#1916), and Windows as UI
+/// Automation's help text (#310).
+/// <para>AppKit reads it as the element's help, where WebKit puts <c>aria-describedby</c>, UIKit as its hint, and
+/// Android as a text field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
+/// Appended, as every parameter before it.</para>
+/// </param>
+/// <param name="Selection">
+/// Where the selection stands in a field's <paramref name="Value"/>, its caret when nothing is selected (#2180): a code
+/// surface's <see cref="ICodeSurfaceModel.Reading"/>, and a <see cref="TextEntry"/>'s caret while it is being edited.
+/// Null for everything else, and for a field nobody is editing. A reader hears where the caret moved to, the line or
+/// the word, and what is selected, as the web says it with the field's own selection range.
+/// <para>Windows reads it through UI Automation's text pattern, the range its selection answers. Appended, as every
+/// parameter before it.</para>
+/// </param>
+/// <param name="Obscured">
+/// Whether the field is a password's, whose <paramref name="Value"/> is the dots it draws (#2256): Flutter's
+/// <c>isObscured</c>, the web's <c>type="password"</c>. A reader says the field is a password, and does not echo the
+/// characters typed into it.
+/// <para>Windows says it as UI Automation's <c>IsPassword</c> and Android as the node's password state. Appended, as
+/// every parameter before it.</para>
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -286,4 +360,9 @@ public readonly record struct SemanticNode(
     LiveRegionUrgency? Live = null,
     RangeValue? Range = null,
     TableRange? Place = null,
-    TableRange? Extent = null);
+    TableRange? Extent = null,
+    TreePlace? TreePlace = null,
+    bool Invalid = false,
+    string? Description = null,
+    TextSelection? Selection = null,
+    bool Obscured = false);

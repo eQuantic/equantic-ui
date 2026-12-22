@@ -28,11 +28,13 @@ public sealed class Shortcut : SingleChildNode
 {
     public override string NodeKind => "shortcut";
 
-    public Shortcut(VisualNode child, KeyChord chord, Action onPressed)
+    public Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false, bool enabled = true)
         : base(child)
     {
         Chord = chord;
         OnPressed = onPressed;
+        FocusScoped = focusScoped;
+        Enabled = enabled;
     }
 
     public KeyChord Chord { get; init; }
@@ -41,18 +43,20 @@ public sealed class Shortcut : SingleChildNode
     /// <summary>
     /// Whether the chord answers only while the keyboard focus is inside this subtree: the chords a
     /// component keeps for itself, which two of it on one screen must not both answer. Off, the chord
-    /// answers wherever the focus is.
+    /// answers wherever the focus is. A constructor parameter, so the <c>Shortcut</c> factory takes it as it
+    /// takes the chord (#2074).
     /// </summary>
-    public bool FocusScoped { get; init; }
+    public bool FocusScoped { get; }
 
     /// <summary>
     /// Whether the chord answers at all. A chord that holds only while something is on screen, a
     /// find bar's Escape, stays in the tree, which keeps everything under it where it is, and says
     /// here whether it is live: not, and the key goes on to whatever else would take it, a dialog's
     /// Escape around the editor among them, as an Action that is not enabled lets it go in Flutter.
-    /// Mounted and unmounted around its subtree instead, it moved that subtree in the tree.
+    /// Mounted and unmounted around its subtree instead, it moved that subtree in the tree. A constructor
+    /// parameter, as <see cref="FocusScoped"/> is.
     /// </summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

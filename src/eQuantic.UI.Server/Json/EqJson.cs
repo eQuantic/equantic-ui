@@ -47,6 +47,66 @@ public static class EqJson
         options.Converters.Add(new CamelCaseEnumConverter());
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
+        options.Converters.Add(new ColorTokenConverter());
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, and
+    /// its More legs only where it steps up at <see cref="eQuantic.UI.Primitives.ContrastLevel.More"/>. Written as
+    /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
+    /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
+    /// token the server wrote without one: a token of a theme's own record hydrated to another class. The browser's
+    /// twin now also drops a More leg equal to its Standard one when it revives a token, so that symptom has two
+    /// guards; this converter is still the wire's shape (`ThemeValuesShellTests`) and what keeps a token whole when
+    /// it is read back. Read back from the same shape, so the More legs a browser sends are kept, where the record's
+    /// constructor dropped them.
+    /// </summary>
+    private sealed class ColorTokenConverter : JsonConverter<eQuantic.UI.Primitives.ColorToken>
+    {
+        public override void Write(Utf8JsonWriter writer, eQuantic.UI.Primitives.ColorToken value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            Leg(writer, options, nameof(value.Light), value.Light);
+            Leg(writer, options, nameof(value.Dark), value.Dark);
+            if (value.DiffersAtMore)
+            {
+                Leg(writer, options, nameof(value.MoreLight), value.MoreLight);
+                Leg(writer, options, nameof(value.MoreDark), value.MoreDark);
+            }
+            writer.WriteEndObject();
+        }
+
+        public override eQuantic.UI.Primitives.ColorToken Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A colour token is read from an object of its legs, not from {reader.TokenType}.");
+            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                // A member of the token's own JSON that is no leg (`differsAtMore`, which it answers from them) is skipped.
+                if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Light))) light = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Dark))) dark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreLight))) moreLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreDark))) moreDark = Color(ref reader, options);
+                else reader.Skip();
+            }
+            var standard = light ?? throw new JsonException("A colour token names its light leg.");
+            var token = new eQuantic.UI.Primitives.ColorToken(standard, dark ?? standard);
+            return moreLight is null && moreDark is null ? token : token.WithMore(moreLight ?? token.Light, moreDark ?? token.Dark);
+        }
+
+        private static void Leg(Utf8JsonWriter writer, JsonSerializerOptions options, string member, eQuantic.UI.Primitives.Color color)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, color, options);
+        }
+
+        private static eQuantic.UI.Primitives.Color Color(ref Utf8JsonReader reader, JsonSerializerOptions options) =>
+            JsonSerializer.Deserialize<eQuantic.UI.Primitives.Color>(ref reader, options);
+
+        private static bool Is(string? name, string member) => string.Equals(name, member, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -196,10 +256,12 @@ public static class EqJson
 
     private sealed class CamelCaseEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
     {
+        private static readonly bool Unsigned = Enum.GetUnderlyingType(typeof(TEnum)) == typeof(ulong);
+
         public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType == JsonTokenType.Number)
-                return (TEnum)Enum.ToObject(typeof(TEnum), reader.GetInt64());
+                return (TEnum)(Unsigned ? Enum.ToObject(typeof(TEnum), reader.GetUInt64()) : Enum.ToObject(typeof(TEnum), reader.GetInt64()));
             return Parse(reader.GetString());
         }
 
@@ -229,8 +291,10 @@ public static class EqJson
     /// <summary>
     /// A <c>[Flags]</c> enum crosses as its NUMBER, which the transpiled side holds, a dictionary's key
     /// included. System.Text.Json's own converter already writes the value as a number, but it writes a
-    /// key by the member names (<c>"Read, Write"</c>), which the browser does not hold (#442). Reads
-    /// take the number, as a number or as text, or the names, and refuse anything else.
+    /// key by the member names (<c>"Read, Write"</c>), which the browser does not hold (#442). A 64-bit
+    /// enum's value is written as its digits in a string, as a <c>long</c> is, which the browser holds as
+    /// a BigInt: a JSON number past 2^53 lost its low digits there (#551). Reads take the number, as a
+    /// number or as text, or the names, and refuse anything else.
     /// </summary>
     private sealed class FlagsEnumConverter : JsonConverterFactory
     {
@@ -246,6 +310,8 @@ public static class EqJson
     {
         private static readonly bool Unsigned = Enum.GetUnderlyingType(typeof(TEnum)) == typeof(ulong);
 
+        private static readonly bool Wide = Unsigned || Enum.GetUnderlyingType(typeof(TEnum)) == typeof(long);
+
         public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             reader.TokenType == JsonTokenType.Number
                 ? (TEnum)(Unsigned ? Enum.ToObject(typeof(TEnum), reader.GetUInt64()) : Enum.ToObject(typeof(TEnum), reader.GetInt64()))
@@ -253,14 +319,17 @@ public static class EqJson
 
         public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options)
         {
-            if (Unsigned) writer.WriteNumberValue(Convert.ToUInt64(value, CultureInfo.InvariantCulture));
+            if (Wide) writer.WriteStringValue(Text(value));
             else writer.WriteNumberValue(Convert.ToInt64(value, CultureInfo.InvariantCulture));
         }
 
         public override void WriteAsPropertyName(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options) =>
-            writer.WritePropertyName(Unsigned
-                ? Convert.ToUInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
-                : Convert.ToInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture));
+            writer.WritePropertyName(Text(value));
+
+        /// <summary>The value's digits, a ulong's past long's range included.</summary>
+        private static string Text(TEnum value) => Unsigned
+            ? Convert.ToUInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
+            : Convert.ToInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
 
         public override TEnum ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             Parse(reader.GetString());

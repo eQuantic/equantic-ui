@@ -1,8 +1,11 @@
 import { effectiveStyle } from './style-atomizer';
+import { ColorToken } from './value-types';
 import { describe, expect, it } from 'vitest';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { num } from './css-values';
 import { lowerVisualNode, px, tokenValue } from './lowering';
+import './web-frame-node';
+import { StatelessComponent } from '../core/component';
 import webFrameAttributes from './web-frame-attributes.fixture.json';
 
 /**
@@ -15,10 +18,7 @@ const rgb = (r: number, g: number, b: number, a = 255) => ({ r, g, b, a });
 const token = (
   light: [number, number, number],
   dark: [number, number, number],
-): ColorTokenValue => ({
-  light: rgb(...light),
-  dark: rgb(...dark),
-});
+): ColorTokenValue => (new ColorToken(rgb(...light), rgb(...dark)));
 
 // PhotonTheme values (pinned by the C# DesignTokenTests).
 const primaryBase = token([0x00, 0x50, 0xa0], [0x76, 0xba, 0xff]);
@@ -39,7 +39,7 @@ describe('token → CSS formatting (mirrors C# TokenCss)', () => {
 
   it('carries alpha as 8-digit hex', () => {
     // The scrim token: 40% light / 56% dark (0x66 / 0x8f) — pinned by the C# CSS generator tests too.
-    expect(tokenValue({ light: rgb(0x0b, 0x0e, 0x12, 102), dark: rgb(0, 0, 0, 143) })).toBe(
+    expect(tokenValue(new ColorToken(rgb(0x0b, 0x0e, 0x12, 102), rgb(0, 0, 0, 143)))).toBe(
       'light-dark(#0b0e1266, #0000008f)',
     );
   });
@@ -123,8 +123,10 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(node.tag).toBe('div');
     // CROSS-PIN: this literal is asserted verbatim by WebRealizerTests.Box_ExactStyleString_CrossPin.
     expect(effectiveStyle(node)).toBe(
-      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); box-sizing: border-box; flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; pointer-events: auto; width: 120px',
+      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; width: 120px',
     );
+    // border-box and a target by the layout box's class, whose rule the theme's stylesheet states once (#2283).
+    expect(node.attributes['class']?.split(' ')[0]).toBe('eq-box');
   });
 
   it('Row lowers to flex with spec defaults (cross center) and gap', () => {
@@ -175,7 +177,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(node.children[0].textContent).toBe('Saldo disponível');
   });
 
-  it('Text defaults to the theme TextPrimary and honors StyleOverride', () => {
+  // #614: a text with no colour of its own writes none and inherits the foreground above it, or the
+  // document's TextPrimary (the C# twin's WebLoweringVisitor.Text).
+  it('Text with no colour inherits it, and honors StyleOverride', () => {
     const text: VisualNodeValue = {
       nodeKind: 'text',
       content: 'Continuar',
@@ -185,7 +189,7 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     } as VisualNodeValue;
 
     const style = effectiveStyle(lowerVisualNode(text, ctx));
-    expect(style).toContain(`color: ${tokenValue(textPrimary)}`);
+    expect(style).not.toContain('color:');
     expect(style).toContain('font-size: 15px');
     expect(style).toContain('font-weight: 600');
     expect(style).toContain('letter-spacing: 0.1px');
@@ -249,9 +253,12 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     const node = lowerVisualNode(pressable, ctx);
     expect(node.tag).toBe('button');
     expect(node.attributes['aria-label']).toBe('Go');
-    expect(effectiveStyle(node)).toContain('background: none');
-    expect(effectiveStyle(node)).toContain('border: none');
-    expect(effectiveStyle(node)).toContain('cursor: pointer');
+    // The button's reset is the class every pressable carries, whose rule the theme's stylesheet states once, and the
+    // pointer an enabled one's (#2283): none of it is an atomic declaration of the element's (C# twin, WebRealizerTests).
+    expect(node.attributes['class']).toBe('eq-pressable eq-press');
+    expect(effectiveStyle(node)).not.toContain('background');
+    expect(effectiveStyle(node)).not.toContain('border');
+    expect(effectiveStyle(node)).not.toContain('cursor');
 
     (node.events['click'] as () => void)();
     expect(fired).toBe(true);
@@ -298,6 +305,25 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(node.attributes['disabled']).toBe('');
     expect(node.events['click']).toBeUndefined();
     expect(effectiveStyle(node)).not.toContain('cursor');
+  });
+
+  /** C# twin: HitSlopTests (#622), where the lift goes through a child that draws no box and stops at one that does. */
+  it('Pressable lifts nothing under a child that draws a box, whatever its classes are called (#2133)', () => {
+    // `height:38px` hashes to `vc191n`: as `eq-vc191n`, the child read as an adaptive gate, which draws
+    // no box, and the box under it was lifted in the browser and not on the server.
+    const pressable: VisualNodeValue = {
+      nodeKind: 'pressable',
+      child: box(
+        { width: { kind: 'fixed', value: 36 }, height: { kind: 'fixed', value: 38 } },
+        box({ width: { kind: 'fixed', value: 16 } }),
+      ),
+      onPressed: () => {},
+    } as VisualNodeValue;
+
+    const node = lowerVisualNode(pressable, ctx);
+    const child = node.children[0];
+    expect(effectiveStyle(child)).toContain('height: 38px');
+    expect(child.children[0].attributes['class'] ?? '').not.toContain('eq-lift');
   });
 
   it('Flexible lowers to basis-zero grow with min-width 0 (truncation contract)', () => {
@@ -486,16 +512,19 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
   });
 
   it('Components expand via build(context) — the write-once client path', () => {
-    const component: VisualNodeValue = {
-      nodeKind: 'component',
-      build: () =>
-        box({ background: primaryBase, height: { kind: 'fixed', value: 40 } }, {
+    // A component, as transpiled code makes one: the element engine builds a `UiComponent`, and the
+    // lowering draws what its position built.
+    class PayButton extends StatelessComponent {
+      build(): VisualNodeValue {
+        return box({ background: primaryBase, height: { kind: 'fixed', value: 40 } }, {
           nodeKind: 'text',
           content: 'Pay',
           role: 'label',
           maxLines: 1,
-        } as VisualNodeValue),
-    } as VisualNodeValue;
+        } as VisualNodeValue);
+      }
+    }
+    const component = new PayButton() as unknown as VisualNodeValue;
 
     const node = lowerVisualNode(component, ctx);
     expect(node.tag).toBe('div');

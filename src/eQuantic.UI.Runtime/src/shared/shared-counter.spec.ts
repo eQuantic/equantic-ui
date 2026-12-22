@@ -27,7 +27,9 @@ describe('transpiled SharedCounter (real eqc output, direct-SetState shape)', ()
 
     const button = container.querySelector('button')!;
     expect(button).not.toBeNull();
-    expect(button.getAttribute('aria-label')).toBe('Increment');
+    // Named by the words of its child (#1607): the button states no aria-label of its own.
+    expect(button.getAttribute('aria-label')).toBeNull();
+    expect(button.textContent?.trim()).toBe('Increment');
 
     button.click();
     await nextFrame();

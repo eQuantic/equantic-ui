@@ -38,9 +38,10 @@ public sealed class FormModelGenerator : IIncrementalGenerator
 
     internal static readonly DiagnosticDescriptor UnsupportedAttribute = new(
         "EQ3104", "A validation attribute has no rule to become",
-        "[{0}] on '{1}.{2}' has no equivalent in Rules, so it is NOT enforced on this form. The "
-        + "server still applies it — put the verdict back with ApplyServerErrors, or write the rule "
-        + "by hand with Rules.Custom.",
+        "[{0}] on '{1}.{2}' has no equivalent in Rules, so it is NOT enforced on this form as it is "
+        + "filled in. A Server Action that takes the model applies it before it runs, and a form "
+        + "submitted with SubmitAsync shows its verdict on the field; write the rule by hand with "
+        + "Rules.Custom to check it in the browser too.",
         "eQuantic.UI", DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor CompareTargetMissing = new(

@@ -1,4 +1,4 @@
-- **2026-10-30 · A declaration reaches what reads it, and nothing asks for what no API uses**: `UseContacts`,
+- **2026-12-22 · A declaration reaches what reads it, and nothing asks for what no API uses**: `UseContacts`,
   `UseNotifications`, `UseMicrophone` and `UsePhotoLibraryAdd` go, and the general form is refused with `EQ3008`,
   since they wrote a permission no contract used and both stores reject that
   ([#779](https://github.com/eQuantic/equantic-ui/issues/779)). A fact stated on `builder.Bundle` reaches an iPhone's

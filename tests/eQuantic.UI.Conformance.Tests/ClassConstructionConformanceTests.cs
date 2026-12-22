@@ -33,6 +33,9 @@ public class ClassConstructionConformanceTests
         public class Named { public int A; public int B; public Named(int a = 1, int b = 2) { A = a; B = b; } }
         public class Shape0 { public string Kind; public int Sides; public Shape0(string kind, int sides = 0, string color = "black") { Kind = kind + ":" + color; Sides = sides; } }
         public class Square0 : Shape0 { public Square0() : base("square", color: "red") { } }
+        public class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }
+        public class Tiles(int gap) { public int Span(int n) { System.Func<int, int> step = k => k * gap; var spans = new int[n]; for (var i = 0; i < n; i++) spans[i] = step(i); return spans[n - 1] + step(1); } }
+        public class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }
         """;
 
     private static readonly (string Name, string Statements)[] ConstructorCases =
@@ -48,6 +51,11 @@ public class ClassConstructionConformanceTests
         ("a derived class's chain and its base's arguments", "var d = new DerivedMulti(); return d.A + d.B + d.C;"),
         ("named arguments over optional parameters", "var n1 = new Named(b: 5); var n2 = new Named(); return n1.A + \"|\" + n1.B + \"|\" + n2.A + n2.B;"),
         ("a base's argument by name", "var q = new Square0(); return q.Kind + \"|\" + q.Sides;"),
+        // A primary constructor's parameter read only in a local's initializer is held (#2033): it was taken
+        // for the constructor's alone, and every width the method computed read NaN in the browser.
+        ("a parameter read only in a local's initializer", "return new Columns(4).Width(100);"),
+        ("a parameter read only by a lambda a local holds", "return new Tiles(5).Span(3);"),
+        ("a parameter read by a property's initializer and a local's", "var s = new Sized2(7); return s.Size + \"|\" + s.Twice();"),
     ];
 
     [SkippableTheory]
@@ -86,6 +94,36 @@ public class ClassConstructionConformanceTests
     [InlineData(false)]
     public void AClassesMembers_StartInDeclarationOrder_BeforeItsBasesConstructor(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Initializers, typeAnnotations, InitializerCases);
+
+    /// <summary>A component's property that keeps its store with C# 14's <c>field</c>, built with no
+    /// configuration: the store starts as its initializer, or its type's zero, as a plain class's does. The
+    /// twin declared it and never started it, so it read <c>undefined</c> until something wrote it, and
+    /// <c>"" + Level</c> rendered the word (#1183).</summary>
+    private const string ComponentStores = """
+        using eQuantic.UI.Primitives;
+
+        public sealed class Gauge : StatefulComponent
+        {
+            public int Level { get => field; set => field = value * 2; }
+            public string Label { get => field; set => field = value; }
+            public int Start { get => field; set => field = value + 1; } = 5;
+            public bool On { get => field; set => field = value; }
+            public override VisualNode Build(ComponentContext context) => new Text("" + Level, TypeRole.BodyM);
+        }
+        """;
+
+    private static readonly (string Name, string Statements)[] ComponentStoreCases =
+    [
+        ("a store starts at its type's zero", "var g = new Gauge(); return g.Level + \"|\" + g.On + \"|\" + (g.Label == null) + \"|\" + (\"\" + g.Label + \"\").Length;"),
+        ("a store starts as its initializer, past its setter", "var g = new Gauge(); return g.Start.ToString();"),
+        ("a store is written through its setter", "var g = new Gauge(); g.Level = 3; g.Start = 1; return g.Level + \"|\" + g.Start;"),
+    ];
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AComponentsGuardedStore_StartsAsCSharpStartsIt(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(ComponentStores, typeAnnotations, ComponentStoreCases);
 
     private const string Initialized = """
         using System.Collections;

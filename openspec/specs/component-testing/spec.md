@@ -1,0 +1,389 @@
+# component-testing Specification
+
+## Purpose
+How an app's own tests draw a component with no browser and no window. On the web, through the
+vocabulary's live owner and the web realizer the server uses, so a test sees the frames a browser would,
+acts on a control by the name a screen reader announces, and reads what is announced in the vocabulary's
+words rather than ARIA's. On Photon, through the host the native shells drive, so a test measures each
+node's box and its text's lines as a shell lays them out, the same on every OS.
+
+## Requirements
+
+### Requirement: A test renders a component with a theme and a culture, and no browser
+
+`eQuantic.UI.Testing` SHALL provide `ComponentTester`, which a test in an ordinary xUnit or NUnit
+project constructs with a theme, a culture, a viewport width in dp, a density, a service provider
+and whether the person asked for less motion, each optional, and which depends on no test framework.
+Without a theme it SHALL use the SDK's (`PhotonTheme`), and without a culture the invariant one.
+Without a word on motion it SHALL build with motion as written. Every build, lowering and event
+handler the tester runs SHALL see the culture as both `CultureInfo.CurrentCulture` and
+`CurrentUICulture`, and the tester SHALL restore the caller's cultures when it returns.
+
+#### Scenario: A component that reads the theme renders without one being registered
+
+- **WHEN** a test pumps a `Select` of `One` and `Two` with `One` chosen, with a `ComponentTester`
+  constructed with no argument
+- **THEN** the frame draws, and announces one combo box whose value is `One`
+
+#### Scenario: The culture a test names is the one a component formats with
+
+- **WHEN** a test pumps a component that writes `1234.5.ToString("N1")` with a tester for `pt-BR`
+- **THEN** the markup reads `1.234,5`, and `CultureInfo.CurrentCulture` after the call is the one the
+  test had before it
+
+#### Scenario: A component that rests under less motion
+
+- **WHEN** a test pumps a component that writes `context.ReducedMotion` as text, with a tester
+  constructed with `reducedMotion: true` and again with none
+- **THEN** the markup reads true, then false
+
+### Requirement: A test draws frames through a live owner
+
+`ComponentTester.Pump(root)` SHALL mount the root in a live `BuildOwner` and draw the first frame;
+`Pump()` SHALL draw the next one, building only the positions a `SetState` marked. A stateful instance
+SHALL be kept by its position from frame to frame, `OnMount` SHALL run once when the frame that first
+built it ends, and disposing the tester SHALL take the tree down so every `OnUnmount` runs once.
+`HasScheduledFrame` SHALL say whether a `SetState` asked for a frame not yet drawn.
+
+#### Scenario: A stateful component a page builds keeps its state
+
+- **WHEN** a page builds a counter, the test taps the counter, and pumps again
+- **THEN** the frame reads `Count: 1`, where the server's one-frame lowering of the same page reads
+  `Count: 0`
+
+#### Scenario: Mount, and unmount when the test ends
+
+- **WHEN** a test pumps a component with `OnMount` and `OnUnmount`, pumps twice more, and disposes the
+  tester
+- **THEN** `OnMount` ran once and `OnUnmount` ran once
+
+### Requirement: A test acts on a control by the name a screen reader announces
+
+`Tap(name)` SHALL invoke the click handler of the control announced by that name, and `Tap(role,
+name)` the one announced with that role and name. `EnterText(name, text)` SHALL hand the text to the
+change callback of the text entry announced by that name. Neither SHALL draw a frame. A name that no
+control, or more than one, is announced by SHALL fail with an exception that lists what is announced,
+and so SHALL a disabled control.
+
+#### Scenario: A form typed into and submitted
+
+- **WHEN** a test pumps a form with an email field and a button, enters `ana@example.com` into
+  `Email`, taps `Sign up` and pumps
+- **THEN** the frame announces a static text `Welcome, ana@example.com`
+
+#### Scenario: A name nothing announces
+
+- **WHEN** a test taps `Delete` on a frame that announces `Save` and `Cancel`
+- **THEN** the call throws, and its message names `Save` and `Cancel`
+
+### Requirement: A test reads what a screen reader announces, in the vocabulary's words
+
+`ComponentTester.Semantics` SHALL list what a screen reader announces in the current frame, in reading
+order, as `Announcement`s carrying a `SemanticRole`, a name, a value and the disabled, checked,
+selected, expanded and current states and the heading level. It SHALL be computed from the ARIA the
+web realizer lowered: the role from the `role` attribute or the element's own, the name from
+`aria-labelledby`, `aria-label`, `alt`, or the text of a role named from its content. A subtree hidden
+by `aria-hidden="true"`, `hidden`, an inline `display: none` or `visibility: hidden`, or an adaptive
+gate that does not show at the tester's width SHALL NOT be announced. `Find(name)` and
+`Find(role, name)` SHALL answer the one announcement that matches, and fail as `Tap` does otherwise.
+`Html` SHALL be the markup of the current frame.
+
+#### Scenario: A checkbox
+
+- **WHEN** a test pumps `Checkbox(true, null, "Accept")`
+- **THEN** `Semantics` holds one announcement with role `Checkbox`, name `Accept` and checked `True`
+
+#### Scenario: The arm a width hides
+
+- **WHEN** a test pumps an adaptive node whose compact arm says `Phone` and whose expanded arm says
+  `Desk`, with a tester 1280 dp wide
+- **THEN** `Semantics` announces `Desk` and not `Phone`, and `Html` holds both
+
+### Requirement: A page's server data loads before its first frame
+
+`PumpPageAsync(page)` SHALL call `PrefetchAsync` on every `IServerPrefetch` component the tree
+reaches, one at a time and with the tester's services, mark the position that keeps each one so that
+only its subtree builds again, with that instance, and do the same for any component that build
+reaches for the first time, until a round reaches none; then it SHALL draw the first frame. The
+instance that prefetched SHALL be the one the frame draws. A page still reaching new components after
+five rounds, the server's bound, SHALL fail with an exception naming them.
+
+#### Scenario: A page that reads a service
+
+- **WHEN** a page's prefetch reads `675617` from a service the test registered, and the test calls
+  `PumpPageAsync`
+- **THEN** the first frame reads `Downloads: 675617`
+
+#### Scenario: A stateless component that loads, inside a page
+
+- **WHEN** a page builds a new stateless component on every build, and that component's prefetch
+  loads `Title stats`
+- **THEN** the first frame reads `Title stats`, where rebuilding every component after the prefetch
+  hands the position a fresh instance each round and never settles
+
+#### Scenario: A component the data brings
+
+- **WHEN** a page builds one prefetching card per item its own prefetch loaded, and each card's
+  prefetch loads its title
+- **THEN** the first frame shows every card's title
+
+#### Scenario: A page that never settles
+
+- **WHEN** each prefetch of a page builds a new component that prefetches
+- **THEN** `PumpPageAsync` throws, saying the page still asks for data after five rounds
+
+### Requirement: A test measures a component as Photon lays it out, with no window
+
+`eQuantic.UI.Native.Testing` SHALL provide `PhotonTester`, which a test constructs with a theme, a
+culture, a viewport width and height in dp, a density, a theme mode, a type scale, a contrast level
+and whether the person asked for less motion, each optional, and which depends on no test framework.
+`Pump(root)` SHALL draw the first frame of the root through a `PhotonHost` with no window and no GPU,
+at the settings the tester was constructed with, and `Pump()` the next one, building what a
+`SetState` marked. `Root` SHALL be the page's layout and `Layers` each shown overlay layer's, in
+paint order, as `MeasuredNode`s carrying the node laid out, its box in dp, the lines its text
+measured (null for a node that is not text), and its children. A measurement SHALL stay what its
+frame measured after the next frame is drawn.
+
+#### Scenario: A text's lines are the ones its width allows
+
+- **WHEN** a test pumps a column holding a sentence of twelve words, at 1280 dp and again at 160 dp
+- **THEN** the sentence's node measures one line at 1280 dp and more than one at 160 dp, and its box is
+  inside the viewport in both
+
+#### Scenario: The density a test names is the one the controls are laid out at
+
+- **WHEN** a test measures the same button with a tester at `Comfortable` and another at `Compact`
+- **THEN** the button's box is shorter at `Compact`
+
+#### Scenario: A measurement held across a frame keeps what it measured
+
+- **WHEN** a test keeps the measurement of a counter's text from its first frame, then twice marks the
+  counter with a `SetState` that changes the text's length and pumps a frame, the second of which
+  reuses the first frame's nodes, as a host that recycles frames does
+- **THEN** the kept measurement still reads the first frame's box and line, and the newest root reads
+  the newest text
+
+#### Scenario: The motion setting a test names is the one a component reads
+
+- **WHEN** a test pumps a component that shows one node under less motion and another without, with a
+  tester constructed with `reducedMotion: true` and again with none
+- **THEN** the first frame's root holds the resting node, and the second's the moving one
+
+### Requirement: The same measurement on every OS, and the one the native goldens are held to
+
+`PhotonTester` SHALL measure text with the engine's deterministic measurer and draw it as the native
+goldens draw it, so a measurement is the same on every OS a test runs on. `ReadPixelsSrgb()` SHALL paint
+the last frame through the CPU reference backend as sRGB RGBA rows of the viewport's size.
+
+#### Scenario: A golden scene painted through the package matches its golden
+
+- **WHEN** the SDK's native suite pumps the wave-2 gallery through a `PhotonTester` with the SDK's
+  theme, light, at 380 by 460 dp, and reads its pixels
+- **THEN** they match `wave2-gallery-light.png`, the golden the host-driven test is held to
+
+### Requirement: A test finds a measured node by the name it announces
+
+`PhotonTester.Find(name)` and `Find(role, name)` SHALL return the `MeasuredNode` of the one node
+Photon's semantics tree announces by that name (and role), mapped by its position. A name announced by
+no node, or by more than one, SHALL fail naming what the frame announces.
+
+#### Scenario: A button is found by its label
+
+- **WHEN** a test pumps a card holding a `Button` labelled `Sign up` and finds `Sign up`
+- **THEN** it answers the button's node, whose box lies inside the card's
+
+#### Scenario: A name nothing announces fails with what is announced
+
+- **WHEN** a test finds `Log out` in a frame that announces `Sign up` and `Ana`
+- **THEN** it fails, and the message names `Sign up` and `Ana`
+
+### Requirement: Photon testers draw from one UI thread a process
+
+Photon's dispatcher and frame ticker belong to the process, as an app's one UI thread does, so every
+`PhotonTester` whose tree is mounted at the same time SHALL draw from one thread. A pump from a second
+thread while another tester is mounted SHALL fail, naming the rule and how to run the tests one at a
+time; testers mounted on one thread SHALL measure side by side.
+
+#### Scenario: A second thread is refused while a tester is mounted, and served once it is disposed
+
+- **WHEN** a test mounts a tester, and pumps another on a thread of its own
+- **THEN** that pump fails saying Photon has one UI thread a process, and once the first tester is
+  disposed, a tester on the other thread draws
+
+#### Scenario: Two testers on one thread measure side by side
+
+- **WHEN** a test mounts a button in a `Comfortable` tester and in a `Compact` one, both alive
+- **THEN** each answers its own box, the `Compact` one shorter
+
+### Requirement: The native half is opt-in and experimental
+
+`eQuantic.UI.Testing` SHALL reference nothing of the native track, and `eQuantic.UI.Native.Testing`
+SHALL carry `[Experimental("EQX0001")]`, as every assembly of the native track does.
+
+#### Scenario: The web half stays off the native track
+
+- **WHEN** the layering pin reads the testing packages' project references
+- **THEN** `eQuantic.UI.Testing` references the web realizer alone, and `eQuantic.UI.Native.Testing`
+  the Photon host and the reference backend
+
+#### Scenario: The native half is marked as the track is
+
+- **WHEN** a test reads the attributes of the assembly `PhotonTester` lives in
+- **THEN** it carries `ExperimentalAttribute` with the id `EQX0001`
+
+### Requirement: The web reading follows the accessibility tree a browser builds
+
+`ComponentTester.Semantics` SHALL read the lowered markup as a browser builds its accessibility tree: an
+element another element owns through `aria-owns` SHALL be read under its owner, after the owner's own
+children and in the order the attribute lists; a field with no other name SHALL be named by its `title` and
+then its `placeholder`; and a live region (`role` `status`, `log` or `alert`, or `aria-live` other than
+`off`) SHALL be announced as a `Group` around what it holds.
+
+#### Scenario: A table written in bands is read row by row
+
+- **WHEN** a test pumps a table viewport labelled `Ledger` whose cells are added down the columns
+- **THEN** its semantics read `Ledger`, `0:0`, `0:1`, `1:0`, `1:1`
+
+#### Scenario: A field with no label is named by its placeholder
+
+- **WHEN** a test pumps a text input with no label and the placeholder `Search the archive`
+- **THEN** a text field named `Search the archive` is announced
+
+#### Scenario: A live region is a group around its message
+
+- **WHEN** a test pumps a toast saying `Saved`
+- **THEN** its semantics hold a `Group` and, after it, the static text `Saved`
+
+### Requirement: A test reads the stylesheet a frame is written against
+
+`ComponentTester.Css` SHALL be the atomic stylesheet of the current frame: the rule of every atomic
+class that `Html` names, as the server writes it beside the page. It SHALL throw when no frame has been
+drawn, as `Html` does.
+
+#### Scenario: A button's rules are beside its markup
+
+- **WHEN** a test pumps `Button("Pay")`
+- **THEN** every atomic class the markup names has its rule in `Css`, and `Css` holds `min-width:64px`
+
+### Requirement: Every shipped control is pinned at every variant, size and density it accepts
+
+The SDK's suites SHALL draw every public component of its assemblies, derived from the build output
+and never listed, at every `Variant` and `SizeVariant` it accepts and at both densities. A component
+accepts an axis when its widest constructor takes one of that type, or when it has one public property
+of that type with a public setter. Each cell SHALL be pinned three ways: the markup and the atomic
+rules the web lowers, what its semantics announce, and every box Photon lays out. The pins SHALL be
+rewritten only behind `EQ_UPDATE_VARIANT_MATRIX=1`. A cell that cannot exist SHALL be a line of a
+baseline with its reason, and the baseline SHALL only shrink: an entry is written by hand, and the
+update drops the entries that no longer occur.
+
+#### Scenario: A look changes
+
+- **WHEN** a badge's horizontal padding changes from 4 to 8
+- **THEN** the matrix fails, naming the badge's 20 cells whose pin differs
+
+#### Scenario: A control joins the SDK
+
+- **WHEN** a component with no variant and no size is added, with no pin and no line in the baseline
+- **THEN** the matrix fails, naming its missing pin and the two axes it lacks
+
+### Requirement: A served page is hydrated in a test
+
+`HydrationAssert.PageAsync(factory, path)` SHALL serve the app on a port of the machine, load the page at
+`path` as a browser loads it, run the page's scripts against the server's markup, and throw a
+`HydrationException` whose message names, the most telling first, each thing that went wrong: an error the page
+reported, the browser's router choosing another page than the server drew, a page the browser drew over, a
+missing string, and each text, attribute or element the browser drew differently from the server. A page that
+hydrates as the server drew it SHALL pass. A frame the page draws SHALL have a window at its address with an empty
+document, as a browser's frame has before its page loads: nothing SHALL be fetched from that address, and neither
+the load it is not given nor what the page posts to it SHALL be reported as the page's error. The frame itself SHALL
+be compared as any other element is. The page SHALL be asked for with the cookies `HydrationOptions.Cookies` names,
+each redirect on the way SHALL be followed as a browser follows it, sending the cookies held for its address and
+keeping each cookie its answer sets, and every request the page makes once it is drawn, its server actions included,
+SHALL carry the cookies the browser then holds, a cookie set `HttpOnly` kept from the page's scripts, and a cookie set
+`Secure` sent on the loopback as a browser sends it there, one named with the `__Host-` or `__Secure-` prefix too. A cookie name that is not a token, or a value with a character
+outside a cookie's octets, bare or between double quotes, SHALL be refused with an
+`ArgumentException` before anything is served. It SHALL run under the embedded bun the app was built with, which the
+package's build targets find from the app the test project references, so a test project installs nothing
+else.
+
+#### Scenario: A page that hydrates as the server drew it
+
+- **WHEN** a test asks for the fixture site's home page, a heading and a counter
+- **THEN** the report passes, names `HomePage` as the page the server drew and the router chose, and holds no
+  difference
+
+#### Scenario: A label the browser draws blank
+
+- **WHEN** a page's prefetch keeps its title in a static field, which does not cross, and the server draws
+  "Our cakes"
+- **THEN** the test fails, saying the text was 'Our cakes' on the server and '' in the browser
+
+#### Scenario: An icon size the browser refuses
+
+- **WHEN** a page sets an icon's size to 22 once it is mounted, which happens in the browser alone
+- **THEN** the test fails, saying the page reported an error that names "Icon size 22"
+
+#### Scenario: A string kept in the first request's language
+
+- **WHEN** a page caches a resource string in a static field on its first build, and the server served the page
+  in pt-BR first
+- **THEN** a test of the page in English fails, saying the text was 'Olá' on the server and 'Hello' in the
+  browser
+
+#### Scenario: A path the router gives another page
+
+- **WHEN** the server rewrites `/promo` to the catalogue, and the route table gives `/promo` to `PromoPage`
+- **THEN** the test fails, saying the server drew `CataloguePage` and the browser's router chose `PromoPage` for
+  `/promo`
+
+#### Scenario: A page that imports a chunk for its side effects
+
+- **WHEN** a page reaches a component only through another component in a chunk of its own, so its module
+  imports the first component's chunk for its side effects alone, as `import"./CataloguePage-….js"`
+- **THEN** the chunk is fetched from the server like any other import, and the page hydrates and passes
+
+#### Scenario: A page that draws frames
+
+- **WHEN** a page draws two frames as it hydrates, one framing a page of its own site and one another site, each
+  talking through `OnMessage` and posting to its document through `Post`
+- **THEN** the page hydrates and passes, the report names no error, and the page of its own site was never asked for
+
+#### Scenario: A frame the browser draws otherwise
+
+- **WHEN** a page's prefetch keeps a frame's address in a static field, which does not cross, so the server frames
+  `/framed?drawn=server` and the browser `/framed`
+- **THEN** the test fails, saying the attribute src was '/framed?drawn=server' on the server and '/framed' in the
+  browser, and names no error
+
+#### Scenario: A page drawn for the cookies the test gives
+
+- **WHEN** a page reads a cookie in its prefetch, draws its word, and once mounted asks a server action which word its
+  request carries, and the test gives that cookie in `HydrationOptions.Cookies`
+- **THEN** the page hydrates and passes, the report names no error, and the server action heard the word the page was
+  drawn with
+
+#### Scenario: A cookie a redirect sets
+
+- **WHEN** the test asks for an address that sets the same cookie `HttpOnly` and redirects to that page
+- **THEN** the report stands at the page the redirect led to, which hydrates and passes with no error
+
+#### Scenario: A Secure cookie on the loopback
+
+- **WHEN** the address sets the cookie `Secure` and `HttpOnly`, and the app is served on `127.0.0.1` over plain http
+- **THEN** the page and its server action both carry it, and the page hydrates and passes
+
+#### Scenario: A `__Host-` cookie on the loopback
+
+- **WHEN** the address sets the cookie `Secure`, on the root path, under a name with the `__Host-` prefix, and the app is
+  served on `127.0.0.1` over plain http
+- **THEN** the page and its server action both carry it, and the page hydrates and passes
+
+#### Scenario: A page drawn for a cookie, without it
+
+- **WHEN** the test asks for that page with no cookie
+- **THEN** the test fails, saying the page reported "The page was drawn with no cookie."
+
+#### Scenario: A cookie no browser could hold
+
+- **WHEN** the test gives a cookie named `bad;name`, or one whose value is `two words`
+- **THEN** `PageAsync` throws an `ArgumentException` naming the cookie, and nothing is served

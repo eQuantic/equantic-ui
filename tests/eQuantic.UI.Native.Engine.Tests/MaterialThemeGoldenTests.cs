@@ -40,7 +40,7 @@ public class MaterialThemeGoldenTests
     [Fact]
     public void Material_IsADistinctThemeThroughTheSameContract()
     {
-        MaterialTheme.Instance.Colors(Variant.Primary).Base.Resolve(ThemeMode.Light)
+        MaterialTheme.Instance.Colors(Variant.Primary).Base.Resolve(ThemeMode.Light, ContrastLevel.Standard)
             .Should().Be(Color.FromRgb(0x67, 0x50, 0xA4), "M3 baseline primary");
         MaterialTheme.Instance.Shape(ShapeScale.Large).Should().Be(16, "M3 large shape");
         MaterialTheme.Instance.Shape(ShapeScale.Large).Should()
@@ -70,7 +70,7 @@ public class MaterialThemeGoldenTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 320);
-        var host = new PhotonHost(Gallery(), theme, mode, 360, 320);
+        var host = new PhotonHost(Gallery(), theme, TestSettings.In(mode), 360, 320);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

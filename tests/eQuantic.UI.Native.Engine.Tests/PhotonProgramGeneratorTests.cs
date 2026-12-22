@@ -58,6 +58,37 @@ public class PhotonProgramGeneratorTests
     }
 
     /// <summary>
+    /// The Main the generator writes runs in a single-threaded apartment, as every Windows UI thread does: .NET
+    /// joins a Main that says nothing to the multithreaded one before its first line, the shell's own
+    /// initialisation then cannot change it, and the window turns UI Automation off rather than let a reader
+    /// call the host from another thread, so Narrator would have read nothing in a real app (#310).
+    /// </summary>
+    [Fact]
+    public void TheGeneratedMain_IsASingleThreadedApartment()
+    {
+        var tree = CSharpSyntaxTree.ParseText(WellFormed, path: "Program.cs");
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(p => (MetadataReference)TestReferences.Of(p))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonApplication).Assembly.Location));
+        // EQX0001 suppressed, as eQuantic.UI.Sdk.Native suppresses it for an app that chose the native track.
+        var compilation = CSharpCompilation.Create("App", [tree], references,
+            new CSharpCompilationOptions(OutputKind.WindowsApplication, nullableContextOptions: NullableContextOptions.Enable)
+                .WithSpecificDiagnosticOptions([new("EQX0001", ReportDiagnostic.Suppress)]));
+
+        CSharpGeneratorDriver.Create(new PhotonProgramGenerator())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
+
+        var main = output.GetEntryPoint(CancellationToken.None);
+        main.Should().NotBeNull("the generated half supplies the Main");
+        main!.GetAttributes().Select(attribute => attribute.AttributeClass?.ToDisplayString())
+            .Should().Contain("System.STAThreadAttribute");
+        output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The migration case. The app keeps the Main it always had, and the error it gets must name
     /// that Main, say the SDK writes one, and say where the old body goes — because "delete your
     /// Main" is only safe advice next to "put what it did in CreateApp".
@@ -198,9 +229,10 @@ public class PhotonProgramGeneratorTests
     }
 
     /// <summary>
-    /// The activity keeps itself, and the app's state, through every change the host follows; and it
-    /// declares predictive back, so the shell's back callback is the one Android 14 and later ask
-    /// before the gesture ends (#771, #772).
+    /// The activity keeps itself, and the app's state, through every change the host follows, a new font
+    /// size among them, which the host takes as its type scale (#499); and it declares predictive back,
+    /// so the shell's back callback is the one Android 14 and later ask before the gesture ends (#771,
+    /// #772).
     /// </summary>
     [Fact]
     public void TheAndroidLauncherFollowsItsOwnChangesAndDeclaresPredictiveBack()
@@ -209,7 +241,7 @@ public class PhotonProgramGeneratorTests
 
         launcher.Should().Contain("EnableOnBackInvokedCallback = true");
         foreach (var change in new[] { "Orientation", "ScreenSize", "SmallestScreenSize", "ScreenLayout",
-                     "Keyboard", "KeyboardHidden", "Navigation", "UiMode", "Density" })
+                     "Keyboard", "KeyboardHidden", "Navigation", "UiMode", "Density", "FontScale" })
             Regex.IsMatch(launcher, $@"ConfigChanges\.{change}\b").Should().BeTrue(
                 $"a {change} change is the host's to follow, not a reason to rebuild the activity");
     }

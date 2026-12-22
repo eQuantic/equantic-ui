@@ -49,6 +49,35 @@ public sealed class SheetSurface : SingleChildNode
     /// </summary>
     public ColorToken? CaretColor { get; init; }
 
+    /// <summary>
+    /// What the surface OFFERS at the entry's caret, a completion list (#989): drawn over the grid and the caret at
+    /// <see cref="OptionsOrigin"/>, in the surface's own coordinates (the ones the model's rectangles are in), so it
+    /// moves with the grid as the grid scrolls. The surface owns it, rather than a node beside it, because its door is
+    /// what assistive technology asks: on the web the door says it completes from a list and, while options show, names
+    /// it and points at <see cref="HighlightedOption"/>, and a press on the list is the list's, never the grid's.
+    /// <see cref="CodeSurface.Options"/>'s meaning, lowered by the same code. Null offers nothing.
+    /// </summary>
+    public VisualNode? Options { get; init; }
+
+    /// <summary>Where <see cref="Options"/> stands: its top left, in the surface's coordinates.</summary>
+    public Point OptionsOrigin { get; init; }
+
+    /// <summary>
+    /// Which option the keyboard is on, counted in tree order over the pressables inside <see cref="Options"/> whose
+    /// role is <see cref="PressableRole.Option"/>, or -1. The web lowers it as the door's <c>aria-activedescendant</c>,
+    /// and Photon announces that row selected.
+    /// </summary>
+    public int HighlightedOption { get; init; } = -1;
+
+    /// <summary>
+    /// What the surface EXPLAINS over its grid: the hint of the call being typed. Each note stands at its
+    /// <see cref="Positioned.Start"/> and <see cref="Positioned.Top"/> in the surface's own coordinates, at the size it
+    /// asks for, and is drawn over the grid and the entry's carets. A note takes the pointer: a press on one is the
+    /// note's, never the grid's under it. <see cref="CodeSurface.Notes"/>' meaning, lowered by the same code. None by
+    /// default.
+    /// </summary>
+    public IReadOnlyList<Positioned> Notes { get; init; } = [];
+
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
 }

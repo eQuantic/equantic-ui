@@ -33,7 +33,8 @@ while (await input.ReadLineAsync() is { } line)
             "initialize" => session.Initialize(
                 Require(parameters.ProjectDir, "projectDir"),
                 parameters.RefsFile,
-                parameters.GeneratedDir),
+                parameters.GeneratedDir,
+                parameters.RuntimeModules),
 
             "diagnose" => session.Diagnose(
                 Require(parameters.Path, "path"),

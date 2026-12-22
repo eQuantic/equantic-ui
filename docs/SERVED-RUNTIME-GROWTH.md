@@ -1,0 +1,516 @@
+# What each pull request added to the served runtime
+
+The runtime the Server embeds and every page loads first, measured before and after each merge on
+`main` since its budget was recorded with #1219 (since #2260 that runtime is the core, `runtime.js` and the chunks it
+imports statically: [the last section](#measured-again-after-2196-2240) measured every step again), the way `ServedRuntimeBudgetTests` measures it. Written
+for #1357, when `main` went over that budget and no merge had been stopped by it.
+
+## How it was measured
+
+At every first-parent commit of `main` from #1219 (2966e8208) to 0.2.0-preview.68 (0efe00df1), 45 in
+all, the bundle was built as the Server's `BundleRuntime` target builds it, from
+`src/eQuantic.UI.Server`, with the embedded bun of this repository (1.4.3, which no commit of the range
+changed):
+
+```bash
+bun build ../eQuantic.UI.Sdk/Resources/boot.ts --outdir <dir> --entry-naming 'runtime.[ext]' \
+  --sourcemap=external --minify-syntax --minify-whitespace
+```
+
+Each `runtime.js` was then compressed with .NET's `GZipStream` at `CompressionLevel.SmallestSize`, the
+test's own measure. The method reproduces the test: at 0efe00df1 it gives 324,551 bytes, which is what
+the test measured on `main` and what #1365 recorded. At #1219 it gives 320,825, one byte under the
+320,826 that #1219 recorded. The runtime has no package dependency, so nothing outside the tree entered a
+bundle. The bundles were built on macOS (arm64).
+
+A merge that changed no byte of the bundle is listed only when it touched a source of it (a file under
+`src/eQuantic.UI.Runtime/src` other than a test or a fixture, or `boot.ts`). The other 27 merges of the
+range changed nothing in it.
+
+## The table
+
+Sizes are gzip bytes, as the budget counts them. Raw is the minified bundle's growth.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1229 | 060d4fb25 | 320,825 | 321,004 | +179 | +333 | an embedded document is handed what its page may use | yes |
+| #1235 | 4b2129118 | 321,004 | 321,600 | +596 | +1,555 | a string search says its comparison, and text is written as .NET writes it | yes |
+| #1255 | 2d97110f1 | 321,600 | 322,529 | +929 | +4,608 | `GetType()` comparisons, and the twelve argument guards with .NET's own messages | yes |
+| #1251 | 7877e6388 | 322,529 | 322,529 | 0 | 0 | an app's icon declared once | yes |
+| #1316 | 2a4319589 | 322,529 | 322,529 | 0 | 0 | a Server Action authorized by a page's rule | yes |
+| #1184 | 65c386dd0 | 322,529 | 322,529 | 0 | 0 | the runtime's test tooling past eleven advisories | yes |
+| #1248 | afb053599 | 322,529 | 322,850 | +321 | +1,034 | an enum held at its underlying type's width, a 64-bit one as a BigInt | yes |
+| #1257 | c17410bde | 322,850 | 322,867 | +17 | +63 | a Photon field keeps what was typed | yes |
+| #1282 | 8d157899a | 322,867 | 322,905 | +38 | +455 | a pressed fill as its surface's Pressed diff, across 22 transpiled components | yes |
+| #1233 | 39684a3d4 | 322,905 | 323,072 | +167 | +697 | a container sees through a component to what only it can place | yes |
+| #1348 | 4de634269 | 323,072 | 323,072 | 0 | 0 | a twin says the type C# declared (types only) | yes |
+| #1350 | c5c8c3669 | 323,072 | 323,072 | 0 | 0 | a class's twin passes the type check (types only) | yes |
+| #1283 | 010543f29 | 323,072 | 323,442 | +370 | +1,601 | a hot reload hydrates the page when the server took the edit | **no**: dev-only code in every production page, #1359 |
+| #1325 | d88e19a44 | 323,442 | 323,496 | +54 | +191 | the Content-Security-Policy as a builder setting | yes |
+| #1341 | 70d8dfb27 | 323,496 | 323,994 | +498 | +1,601 | a page offers a file it made for the person to save | yes |
+| #1338 | 11ee6d152 | 323,994 | 324,277 | +283 | +864 | a link's scheme allowed by a list, and a style element's text kept inside it | yes |
+| #1345 | 9014ee883 | 324,277 | 324,551 | +274 | +1,344 | the same screens draw alike on the web and on Photon | yes |
+| **all** | | **320,825** | **324,551** | **+3,726** | **+14,346** | | |
+
+#1338 took `main` over the ceiling the test allows, floor(320,826 × 1.01) = 324,034, and #1345 took it
+further. Neither growth is out of line with what its pull request did: the runtime crossed its ceiling
+by the sum of eleven growths, every one but #1283's in line with what it delivered, and no test job
+gated a merge at the time (#1357 says why).
+
+## The one growth out of proportion
+
+#1283's 370 bytes are code a production page never runs. `boot.ts` imports the dev loop statically
+(`dev/error-overlay`, `dev/hot-reload-state` and what they pull in) and decides at run time whether to
+use it, so every growth of the dev loop is paid by every page an app serves. bun's metafile of the same
+build puts the dev modules at 29,920 of the bundle's 1,296,538 bytes, about 7 KB of gzip, before the
+boot's own hot-reload half. That is #1359, a Bug under #1174, whose fix serves the dev loop as a module
+of its own that the boot imports only when the server says it is on.
+
+## What a change costs from here
+
+The runtime is one bundle, so a feature added to it is paid by every page of every app, whether the app
+uses it or not. #1341's file saver is the plainest case: in proportion with what it delivered, and loaded
+by pages that never offer a file. That is the design, not a defect of any one pull request, and the
+budget is what makes each such cost a decision. Since #1489 a change records a delta of its own,
+`Budgets/served-runtime/<branch>.json` with `deltaBytes` and `bought`, beside the base the last release
+folded, and the test holds the runtime to the base and every delta: two changes that each crossed the
+ceiling used to rewrite the one number and conflict on it, as the sections below show. Since #1922 every
+change that grows the runtime records one, however small, and so does one that shrinks it, and what it records
+is the bytes it moved it by against the commit it is measured from, built there as BundleRuntime builds it: growth under the 1% margin
+passed unrecorded, and the first change past it was handed everyone's bytes, as the section since #1852
+shows. The 1% stays as the margin for measurement noise. A release folds the deltas into the base
+(`./scripts/fold-runtime-budget.sh`) and writes each as a row of this page, under its version, with the pull
+request that added it.
+
+## Since the record of #1405
+
+#1405 recorded 328,530 bytes, measured on a `main` that did not have #1482 yet; its own merge
+(28a4f7fb0), over a `main` that did, measures 329,095. #1482 grew the bundle by 577 bytes (322,053 to
+322,630), which accounts for the gap. From that merge, the bundle was measured as above at every
+first-parent commit of `main` that touched a source of it, and #1458 over `main` at 1973005e6, the
+state that crossed the ceiling, floor(328,530 × 1.01) = 331,815. #1499 touched no source of it.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1497 | f297815d4 | 329,095 | 329,524 | +429 | +963 | a gesture on the web reads the space its surface's offset moves in | yes |
+| #1408 | 1973005e6 | 329,524 | 331,014 | +1,490 | +5,842 | a theme slot reaches a component in order, crosses to the browser, and the Button and the control ladder read theirs | yes |
+| #1458 | | 331,014 | 331,839 | +825 | +2,595 | a table takes what is left of its scroller, measured on both targets | yes |
+| **all** | | **329,095** | **331,839** | **+2,744** | **+9,400** | | |
+
+#1458 took the bundle 24 bytes over that ceiling and did not record it: #1472, about to merge, was
+recording the budget again over all of the above.
+
+## Since the record of #1472
+
+#1472 recorded 332,993 bytes before it merged; its merge (4b82ea5c9) measures 333,519. From that merge,
+the bundle was measured as above at every first-parent commit of `main` that touched a source of it, up to
+#1501's record. #1433 recorded the budget again at 337,565 bytes, also before it merged; its merge
+(92b0af2a8) measures 339,508, under that record's ceiling, floor(337,565 × 1.01) = 340,940.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1502 | 651a0567f | 333,519 | 334,283 | +764 | +3,646 | a value held as object keeps the type its answers depend on (the runtime's type marks) | yes |
+| #1428 | 4cd212fba | 334,283 | 336,243 | +1,960 | +8,337 | the surfaces, menus, notices, progress and cards read their theme slots | yes |
+| #1384 | 64cd02bf2 | 336,243 | 336,251 | +8 | +42 | contrast levels resolve beside the theme mode, from the system's own setting | yes |
+| #1433 | 92b0af2a8 | 336,251 | 339,508 | +3,257 | +12,772 | navigation and collections read their theme slots, and the document's style becomes one | yes |
+| #1520 | fbde35b8a | 339,508 | 339,521 | +13 | +44 | a new key is made without a pass over the old list | yes |
+| #1521 | be8b33109 | 339,521 | 340,025 | +504 | +2,484 | a Select groups its options, on the web and on Photon | yes |
+| #1501 | 621f63310 | 340,025 | 341,447 | +1,422 | +4,392 | the browser builds through the element engine, and server data is keyed by a component's position | yes |
+| **all** | | **333,519** | **341,447** | **+7,928** | **+31,717** | | |
+
+The theme slots (#1428 and #1433) are the largest share since #1472: a feature every page with a themed
+surface uses. #1501 took the bundle 507 bytes over #1433's ceiling and recorded the budget again.
+
+## Since the record of #1501
+
+#1501 recorded 341,447 bytes, and its merge (621f63310) measures exactly that. From that merge, the
+bundle was measured as above at every first-parent commit of `main` that touched a source of it, up to
+#1500's record.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1495 | 1b41cdc80 | 341,447 | 342,575 | +1,128 | +3,922 | the browser keeps a node's state on its position | yes |
+| #1515 | 72ec4a5d9 | 342,575 | 343,496 | +921 | +2,984 | an app's layout stays mounted across client navigations | yes |
+| #1500 | ac5a0975c | 343,496 | 346,041 | +2,545 | +9,518 | a dirty element in the browser lowers its own subtree | yes |
+| **all** | | **341,447** | **346,041** | **+4,594** | **+16,424** | | |
+
+#1500 took the bundle over #1501's ceiling, floor(341,447 × 1.01) = 344,861, and recorded the budget
+again.
+
+## Since the record of #1500
+
+#1500 recorded 345,013 bytes before it merged; its merge (ac5a0975c) measures 346,041, under that
+record's ceiling, floor(345,013 × 1.01) = 348,463. #1458 was measured over `main` at ac5a0975c.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1458 | | 346,041 | 346,847 | +806 | +2,595 | a table takes what is left of its scroller, measured on both targets | yes |
+
+#1458 stays inside #1500's ceiling, 1,616 bytes under it, and records nothing. Its 806 bytes are the
+table's fit, the same 2,595 raw bytes it added over 1973005e6 above, which gzip packs a little
+differently beside different neighbours.
+
+## Since the base of #1489
+
+From #1489 the budget is the base the last release folded, 357,702 bytes, and a delta per change. `main`
+at 62e5680d2 measures 357,984, inside that base's 1%.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1584 | | 357,984 | 361,698 | +3,714 | +29,011 | a LINQ query runs when it is walked, and a list changed while it is walked throws, as .NET's do | yes |
+| #1620 | | 370,922 | 372,479 | +1,557 | +5,069 | a date is written and read in the calendar of its culture, th-TH's Thai Buddhist years, fa-IR's Persian calendar and ar-SA's Um Al Qura, as .NET counts them | yes |
+
+It records a delta of 3,996 bytes, measured against the base rather than against `main`, which had grown
+282 bytes past it. It is the largest single growth the runtime has had, so it answers the three
+questions a reader asks of it.
+
+**What the bytes buy.** An app observes two things it did not before. A query's callbacks run when the
+query is walked, one element at a time and only as far as its answer: a `Where` then a `Select`
+interleave, `Any`, `First` and `Take` stop where they answer, and a query made before an `Add` reads the
+added element (#685). And a list changed while a `foreach`, a query or `List.ForEach` walks it throws
+.NET's `InvalidOperationException`, where the walk went on, and a loop that added as it went never ended
+(#863).
+
+**Where they go.** The LINQ walker, `utils/query.ts`, is about 1.9 KB of the 3,714 (1,990 gzipped on its
+own). `List<T>`'s version is the rest, about 1.8 KB: its module, `utils/list-version.ts` (757 on its own),
+and the 754 call sites the runtime's transpiled components now write through it (398 `listAdd`, 146
+`listWalk`, 105 `sequenceWalk`, 64 `listClear` and 41 `listSet`), which cost 1,076 bytes against the inline
+forms they replaced, measured by writing them back and bundling again.
+
+**Why not smaller.** Three cheaper shapes were weighed, and none keeps .NET's semantics for less:
+
+- *The version paid only by the lists that are enumerated.* Only the writes can move. A walk is the
+  enumeration itself, so its 251 call sites stay, and an element written through the indexer cannot be
+  seen on an array without a Proxy, so `listSet` stays. Writing `Add` and `Clear` back inline (`push`,
+  `splice(0)`) and letting a list's first walk install the version on that list saves 459 bytes, measured,
+  before the installer's own code is paid back, and it gives every walked list an own `push` property, a
+  change of shape on the runtime's busiest arrays. About 0.1% of the runtime, for that risk: not taken.
+- *The walker in a module only the pages that use LINQ load.* Nine of the runtime's own components use
+  it, `Dialog` and `Select` among them, and `seq` recognizes a query for every LINQ helper, so nearly
+  every page would load that module. It would save nothing.
+- *A walker that walks one way.* Each operator walks pulled, by a generator, for a `foreach`, and pushed,
+  a call per element, for `ToList`, `Count`, `First` and the others. A chain of generators cost five to
+  nine times what the array methods did, measured when the walker was written, so the pushed half is what
+  keeps a query's cost near theirs.
+
+#1620 is measured against `main` at 84e9b1381. Its 1,557 bytes are `utils/calendar.ts` (1,629 gzipped on its
+own, the Gregorian arithmetic `datetime.ts` already carried included) and the reader's and the writer's
+calls into it. The calendars' data is not in the runtime: a culture's format data carries its own
+calendar, measured by the server from .NET's (`CalendarBridge`), so only a page in a Persian or an Um Al
+Qura culture pays for that calendar's months: 385 bytes gzipped of fa-IR's data and 516 of ar-SA's. The
+Persian calendar's arithmetic in .NET computes each year from the equinox; carried in the runtime, every
+page would pay for it.
+
+## Since the record of #1852
+
+`main` grew 3,907 bytes past the base and its deltas from #1852's record to f79bec9da without a change recording
+them: each merge stayed inside the ceiling of its day, floor(390,447 × 1.01) = 394,351 before #1884's delta and
+floor(395,786 × 1.01) = 399,743 after it, until #1913, whose own 106 bytes met the second (#1922). #1852's merge (187ac4540) measures 390,447, the base and its own delta exactly, so the
+rows start there, measured as this page's tables are, at every first-parent merge that touched a source of the bundle.
+The method reproduces `main` at f79bec9da byte for byte: 399,693. #1880 and #1901 changed no byte of it.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1871 | b7490b4fb | 390,447 | 390,955 | +508 | +2,212 | a month grid stops at its calendar's range | yes |
+| #1879 | 5d6ec6a1c | 390,955 | 391,019 | +64 | +324 | a pager speaks the reader's language | yes |
+| #1891 | 4ddb84f60 | 391,019 | 391,611 | +592 | +1,808 | uploads hold many files at once and several instances of an app | yes |
+| #1888 | a53d40924 | 391,611 | 391,673 | +62 | +232 | a table pan's click guard leaves with its click or its table | yes |
+| #1895 | 2dda360cc | 391,673 | 393,360 | +1,687 | +7,177 | a component builds its child against the box its parent gives it | yes |
+| #1884 | 3187a51df | 393,360 | 398,769 | +5,409 | +21,893 | a gesture of the app's own is recognized, in one arena with the SDK's | yes |
+| #1896 | f9b004ca6 | 398,769 | 398,836 | +67 | -111 | a hold's, a drag's, a lost press's and a pan's click guards are one owned guard | yes |
+| #1902 | 90f1d61fa | 398,836 | 399,183 | +347 | +1,065 | content takes the look its component hands down, and a string is a node | yes |
+| #1908 | 96323817f | 399,183 | 399,202 | +19 | +91 | Photon fills an even-odd shape by its rule, as the web does | yes |
+| #1917 | 525c9bf3f | 399,202 | 399,693 | +491 | +2,571 | inputs and pickers take a style of their own, and builders for what they repeat | yes |
+| **all** | | **390,447** | **399,693** | **+9,246** | **+37,262** | | |
+
+#1884 grew 5,409 bytes and recorded 5,339, so 70 of its bytes are among the 3,907. The rest is the nine other merges'
+growth, and the 3,907 are recorded as an entry of their own, `Budgets/served-runtime/main-growth-to-f79bec9da.json`,
+rather than inside the delta of the change that met the ceiling, so each delta says what its own change bought.
+
+Two older facts the same measurement shows. #1852's record held growth that was not its own: its 4,530 bytes, measured
+against the base, took in the 3,685 that the merges before it had grown past the base, since its own merge grew the
+bundle by 845. And 0.2.0-preview.72 (a27703d6a), whose release folded the base of 385,917, already measured 388,072,
+2,155 bytes over it.
+
+## The record of #1913
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1913 | e4f1de44e | 399,693 | 399,799 | +106 | +301 | a static generic class keeps its statics per closed type | yes |
+
+#1913 is measured against `main` at f79bec9da, which stood 50 bytes under the ceiling of the base and its two
+deltas, floor(395,786 × 1.01) = 399,743. Its 106 bytes are `statics` in `utils/closures.ts`, the object it makes
+once per closed type of a static generic class, which keeps that type's statics and its type initializer apart
+from every other closed type's, as .NET does (#1855). They are the helper's least shape: a mark of the closed type
+on that object, which nothing reads, was dropped to reach them. It records its own 106 bytes as its delta. The 3,907
+bytes `main` had grown past the base and its deltas without crossing the ceiling are other pull requests' growth,
+recorded as the entry of their own above.
+
+## The deltas 0.2.0-preview.73 folded
+
+The base went from 385,917 to 399,799 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-gesture-of-the-apps-own-is-recognized` | #1884 | +5,339 | An app's own gesture recognizers (#1563): the arena and its router written once in C# and run transpiled, the recognizer and its factories, RawGestureDetector's lowering, and the document's arena controller with the SDK's gestures as members |
+| `feat-text-runs-right-to-left-and-the-web-mirrors` | #1852 | +4,530 | Text direction on the web (#1568): TextDirection and Directionality in the vocabulary, the direction a component reads from its context, start and end written as logical CSS by the browser's lowering, and a culture switch that sets the document's dir. |
+| `fix-a-generic-classs-statics-are-kept-per-closure` | #1913 | +106 | A static generic class's statics per closed type (#1855): the runtime's statics, one object per closed type made from the class on first use, with its own type initializer state, measured over main at f79bec9da. |
+| `main-growth-to-f79bec9da` | #1923 | +3,907 | The growth main made past the base and its deltas without recording it, by first-parent merge from #1852's record (187ac4540) to f79bec9da, each measured as docs/SERVED-RUNTIME-GROWTH.md builds its tables: #1871 508, #1879 64, #1891 592, #1888 62, #1895 1,687, #1884 70 (of its 5,409, past the 5,339 it recorded), #1896 67, #1902 347, #1908 19, #1917 491. |
+
+## The deltas 0.2.0-preview.74 folded
+
+The base went from 399,799 to 404,333 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-texture-tiles-behind-a-surface` | #1950 | +3,203 | A box paints a list of patterns (#1937): the pattern classes and their refusals, the tile's SVG writer and data URL table, the seven background lists and the mode and contrast variants, and the More legs the twin's colour tokens now carry. |
+| `feat-icons-gestures-and-keys-follow-the-direction` | #1921 | +390 | The browser reads the direction where an element sits (readsRightToLeft): a horizontal drag, a sortable list, the arrow keys of an adjustable and a grid, and a horizontal scroll offset follow it, and a glyph that matches the direction turns (#1569) |
+| `feat-navigation-takes-a-style-and-builders` | #2000 | +449 | a navigation component takes a style of its own and builders for its parts |
+| `fix-a-date-pickers-calendar-stays-in-the-viewport` | #1944 | +355 | An anchored panel stays inside the viewport on the web (#1933): the runtime measures the panel CSS placed after each pass, on reach and on resize, and moves it by its translate, 8dp from the edge. |
+| `fix-a-select-is-named-by-its-label` | #1936 | +119 | a Select's label: drawn above the field and the combobox's name on every target (#1838) |
+| `fix-a-select-label-of-spaces-names-nothing` | #1994 | +20 | a Select's blank label names nothing, and UI.select hands labelHidden on (#1988) |
+| `fix-a-twin-passes-the-runtimes-strict-tsc` | #2007 | -2 | a twin passes the runtime's strict tsc, and an unread parameter already led by an underscore keeps its one (#1991, #1992) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 404,333 to 410,272 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `build-the-sdk-writes-csharp-15-on-dotnet-10` | #2028 | -1 | the code keymap leaves a default out with a labeled continue instead of a flag (#2018) |
+| `feat-a-component-lays-out-its-children-in-csharp` | #2046 | +2,148 | A component lays out its children with a delegate written in C#, which the browser runs after its layout (#1556) |
+| `feat-a-part-names-or-describes-its-nameable` | #2041 | +1,153 | the parts that name and describe a dialog, a group or a field, on every target (#1916) |
+| `feat-a-server-action-validates-its-arguments` | #2036 | +578 | A Server Action refused by its arguments throws ServerValidationException, and a form puts its messages on its fields (#1984) |
+| `feat-a-subtree-fades-along-a-gradient` | #2042 | +1,153 | the twin of the opacity mask: OpacityMask with OpacityGradient, LinearOpacityGradient, RadialOpacityGradient, OpacityStop and RadialExtent, which an app names to fade a subtree along a gradient (#1938), and the lowering that writes its mask-image |
+| `feat-buttons-selection-and-progress-take-a-style-of-their-own` | #1999 | +207 | eleven components of the buttons, selection controls and progress family take a style of their own, and a radio group takes an option builder |
+| `fix-a-calendar-header-fits-its-column-and-starts-where-the-app-says` | #2029 | +386 | A calendar's short day names in the culture data (shortestDayNames), a leaving modal layer dropping its trap markers so the focus goes back to its opener, and the date picker's sheet arm (#2019, #2020) |
+| `fix-a-cast-of-an-enum-typed-any-passes-strict-tsc` | #2039 | +22 | A calendar reads its week start as (int)day again, a number no day has falling back to the culture's week, where it was a switch over the seven days (#2025) |
+| `fix-a-theme-colour-is-rewritten-once-in-a-composite-value` | #2049 | +65 | The atomizer's map reads a composite value once, start to end, so a theme colour's fallback is never rewritten again into another role's variable (#2009) |
+| `fix-an-app-tokens-higher-contrast-colours-reach-the-web` | #2013 | +228 | An app token's More pair behind the contrast toggles: tokenValue, the atomizer's map (whole values first, colours with a More pair first) and the canvas painter's Standard pair (#1951) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 410,272 to 410,386 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `fix-the-browser-vocabulary-carries-the-custom-layouts` | #2059 | +114 | the custom layouts' factories and node kinds, which #1556 recorded but whose generated twins reached main from main's side of a merge, and the three wrappers the browser's layerCore did not see through (#2056) |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 410,386 to 421,453 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-framed-page-speaks-to-its-host` | #2079 | +1,525 | A WebFrame and the page in it talk: the frame's channel, its envelope, the browser's IFrameHost, and the refusal of a frame that talks without its origin (#2078) |
+| `feat-a-mask-engine-answers-what-dotnet-answers` | #2075 | +7,080 | the mask engine held to .NET's MaskedTextProvider, its editing and history, and a text entry's formatter (#1966) |
+| `feat-a-picker-is-named-by-its-drawn-title` | #2064 | +1,144 | a combobox is named by the part beside it, so a picker and a select are named by their drawn title (#2061) |
+| `feat-buttons-selection-and-progress-take-the-developers-content` | #2076 | +202 | buttons, chips, checkboxes and radio groups take the developer's own content (#1607): the content look of five controls, a chip's avatar and the words crossing as nodes |
+| `feat-inputs-and-pickers-take-the-developers-content` | #2063 | +820 | the fields name and describe their entry through the title and caption parts, take a semantic label, refuse a hidden title without one, and read a text through its plain content; the naming parts claim a self-named control against the naming parts alone (#1609) |
+| `feat-lists-and-tables-take-a-style-of-their-own` | #2084 | +296 | lists and tables take a style of their own (#1614): nine components read their family's slot under their own, a list lays its style over its rows, and a table's headings and cells take builders |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |
+
+## The deltas 0.2.0-preview.77 folded
+
+The base went from 421,473 to 421,762 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-dialogs-menus-and-notices-take-a-style-of-their-own` | #2071 | +289 | thirteen components of the dialogs, menus and notices family take a style of their own, and a menu takes an item builder |
+
+## The deltas 0.2.0-preview.78 folded
+
+The base went from 421,762 to 421,881 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-number-field-can-take-a-sign` | #2107 | +42 | two signed kinds of entry, their keyboard on the web, and the money and number inputs asking for them below zero (#2077) |
+| `fix-an-uploads-refusal-speaks-the-pages-language` | #2106 | +77 | An upload's refusal in the page's culture: SdkStrings.uploadRefused with the formats and size helpers it shares with the hint, an upload's refusal kind, and the creation's address naming the page's culture (#2026) |
+
+## The deltas 0.2.0-preview.79 folded
+
+The base went from 421,881 to 424,700 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-block-lands-where-it-is-dropped` | #2121 | +2,810 | DropZone and DragItem (#2117): the zone controller that carries a block over a grid by pointer, finger and keyboard, the zone lowering, the transpiled ZonePlacement, and keeping a carried item dimmed across the app's builds |
+| `fix-a-field-that-takes-a-negative-always-opens-the-minus` | #2116 | +9 | autocorrect off on every value field, and the inputs' sign read from a minimum of zero or more (#2115) |
+
+## The deltas 0.2.0-preview.80 folded
+
+The base went from 424,700 to 426,283 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-part-takes-a-name-as-flutters-semantics` | #2162 | +108 | a part named by its author (#1935): the Semantics twin, its lowering to an img host named by its label, and a merge that reads a part named by its author as one part |
+| `feat-a-sliver-protocol-runs-a-scroll-view` | #2154 | +1,360 | a scroll view composed of slivers: the sliver protocol, CustomScrollView and SliverList, on which ListView is rebuilt (#2065) |
+| `feat-dialogs-and-notices-take-the-developers-content` | #2104 | +177 | dialogs, notices, the empty state, the avatar and the tooltip draw the developer's own node in boxes that state the look their text had, a dialog's title is the part that names it, and a tooltip's description follows the words of its lowered panel (#1613) |
+| `feat-navigation-takes-the-developers-content` | #2157 | -160 | Navigation takes the developer's own content (#1611): the bar, the rail and the app bar stop building their own glyph and title text and stop refusing a fourth action, which costs less than the heading merge's phrasing check and level guard add |
+| `fix-an-atomic-class-is-never-a-gate` | #2134 | +121 | An atomic class is never named as an adaptive gate's, and the runtime reads a gate's name only as the writers spell one, so a style whose hash starts vc, vm or vx no longer breaks hydration or hides its element (#2133). |
+| `fix-the-shortcut-factory-reaches-every-knob` | #2155 | -23 | Saved: the components that set a shortcut's focus scope or enabled pass them as constructor arguments, where each call built a config object (#2074). |
+
+## Measured again after #2196 (#2240)
+
+Since #2260 the runtime a page loads first is not one file. It is the CORE: `runtime.js` and the chunks it imports
+statically, the `closure` that `runtime.modules.json` lists beside it, seven files at `b0bda507e`. Every number below
+that names "the runtime" is that closure. Before #2260 it is the one `runtime.js`.
+
+### How it was measured
+
+On 2026-12-12, on macOS (arm64), from the tree of `b0bda507e` (the merge of #2271). Each commit's runtime was built as
+that commit's own Server built it:
+
+- before #2260, the one `runtime.js`, by the embedded bun (1.4.3, which no commit of the range changed) with the
+  arguments of that commit's `BundleRuntime` target: `--minify-syntax --minify-whitespace`, plus
+  `--minify-identifiers --keep-names` from #2199 on;
+- from #2260 on, the set that commit's own eqc builds (`eqc runtime-set`, eqc built from that commit in Release),
+  whose core is the `closure` its `runtime.modules.json` lists. `ChangeGrowth.BundleAt` builds a commit's runtime the
+  same way.
+
+Each file of a core was then measured alone and the sizes summed, since the server answers each file on its own: its
+raw bytes, `gzip -9 -n` (Apple gzip 487.40.2) and `brotli -q 11` (brotli 1.2.0). The method reproduces the release:
+the `runtime.js` that 0.2.0-preview.80 published (the package's `tools/runtime/runtime.js`) and the one rebuilt from
+its commit, `f10e964e5`, are the same 1,735,683 bytes, and they measure 425,369 gzip and 336,697 Brotli, the numbers
+#2194 recorded. The budget measures the same core with .NET's `GZipStream` at `SmallestSize`
+(`ServedRuntimeBudgetTests`), so its bytes differ from `gzip -9` by a few hundred: this table is for comparing the
+steps, and the budget is the guard.
+
+### The runtime at each step
+
+Each step is measured at its merge on `main` and at the commit before it, so its own change is the difference
+between the two rows. What moved the runtime between two steps is the other merges of the range.
+
+| Commit | What it is | Files | Raw | gzip -9 | Brotli -11 |
+|---|---|---:|---:|---:|---:|
+| `f10e964e5` | 0.2.0-preview.80, as published | 1 | 1,735,683 | 425,369 | 336,697 |
+| `de7ea0afd` | before #2199 | 1 | 1,736,844 | 425,531 | 336,899 |
+| `17f6821ec` | #2199: every local named short, every class and function keeping its name | 1 | 1,300,896 | 363,988 | 292,751 |
+| `c446e76e9` | before #2205 (#2187's lifecycle and #2206's typed cells came between) | 1 | 1,321,590 | 370,015 | 297,410 |
+| `284025933` | #2205: a lowering strategy per node kind | 1 | 1,324,662 | 371,352 | 298,124 |
+| `f8b2ad129` | before #2236 (#2231's formulas came between) | 1 | 1,334,929 | 373,680 | 300,046 |
+| `14e1e7fb3` | #2236: one concept written once | 1 | 1,333,962 | 371,587 | 299,713 |
+| `b17a1d79e` | #2242, #2196's first slice: a stateless static class crosses as functions | 1 | 1,335,898 | 372,376 | 300,676 |
+| `6902143ae` | before #2260 | 1 | 1,336,469 | 372,604 | 300,985 |
+| `784b53c9c` | #2260, the second slice: the runtime is a set, and the code editor's family leaves the core | 4 | 1,311,335 | 365,471 | 301,800 |
+| `413918e2c` | #2270, the third slice: the component library leaves the core | 7 | 574,475 | 179,679 | 155,025 |
+| `b0bda507e` | #2271, the fourth slice: the document preloads its graph | 7 | 574,475 | 179,689 | 155,027 |
+
+Each step's own change: #2199 −61,543 gzip (−44,148 Brotli), #2205 +1,337 (+714), #2236 −2,093 (−333), #2242 +789
+(+963), #2260 −7,133 (+815: four files compressed apart lose more to Brotli than the 25,134 raw bytes it took out),
+#2270 −185,792 (−146,775), and #2271 none: it changes the document, not the runtime. The 10 gzip bytes between
+`413918e2c` and `b0bda507e` are #2267's, which renamed the core's chunks without changing a raw byte.
+
+From 0.2.0-preview.80 to `b0bda507e`, the runtime a page loads first went from 1,735,683 to 574,475 bytes raw
+(−66.9%), from 425,369 to 179,689 gzip (−57.8%) and from 336,697 to 155,027 Brotli (−54.0%).
+
+### What a page downloads
+
+`scripts/measure-page-downloads.py http://127.0.0.1:<port> --check-preloads --json <file>` against
+`samples/DefaultUIDashboard`, built in Release and run with `dotnet run --no-build --no-launch-profile` and
+`ASPNETCORE_ENVIRONMENT=Production` (without `--no-launch-profile`, `dotnet run` takes the launch profile's
+Development). The script follows the static import graph the browser follows and fetches each module once per
+encoding, so its sizes are the bytes the server answers, and the core is part of every first load. The before is
+`147d61f9a`, `main` before #2196, measured by #2242 the same way
+([its design](../openspec/changes/archive/2026-12-11-sdk-components-1-a-stateless-static-class-crosses-as-functions/design.md)).
+Navigation is what the page adds when the browser arrives from `/`.
+
+| Route | First load before: raw, gzip, Brotli, modules | First load at `b0bda507e` | Navigation from `/` before | Navigation at `b0bda507e` |
+|---|---|---|---|---|
+| `/` | 1,362,548 · 551,102 · 454,790 · 4 | 721,708 · 323,601 · 272,339 · 65 | 0 | 0 |
+| `/code` | 1,356,450 · 549,662 · 453,370 · 4 | 947,311 · 402,433 · 336,328 · 50 | 22,324 · 8,787 · 8,025 · 1 | 327,588 · 129,260 · 107,957 · 20 |
+| `/sheet` | 1,336,543 · 542,112 · 446,401 · 4 | 1,049,362 · 437,683 · 366,268 · 52 | 2,417 · 1,237 · 1,056 · 1 | 429,920 · 164,730 · 138,113 · 23 |
+| `/markdown` | 1,338,641 · 543,571 · 447,567 · 4 | 713,621 · 316,956 · 266,395 · 64 | 4,515 · 2,696 · 2,222 · 1 | 89,145 · 40,880 · 35,468 · 29 |
+| `/azulejo` | 1,357,038 · 548,063 · 451,772 · 6 | 641,198 · 279,171 · 233,733 · 30 | 22,912 · 7,188 · 6,427 · 3 | 21,756 · 6,218 · 5,578 · 1 |
+
+A first load is lighter on every route, by 41% gzip on `/` and `/markdown`, 49% on `/azulejo`, 27% on `/code` and
+19% on `/sheet`, the page that builds the spreadsheet and the formula editor's engine. Navigation costs more where a
+page reaches what `/` does not, because `/` no longer downloads the whole library ahead of it; a visit that lands on
+`/` and then opens `/sheet` downloads 488,331 bytes gzip in all, less than `/` alone before #2196 (551,102). All 32
+routes preload exactly their first load's modules (`--check-preloads`).
+
+The tables #2196's four slices wrote in that design agree with this measurement. On 30 of the 32 routes every raw
+size is the same byte for byte, and gzip and Brotli move by at most 13 and 24 bytes, the server compressing renamed
+chunks. `/sheet` (+7,939 raw, two more modules) and `/table` (+2,130 raw) are larger because #2267 (`b0bb7040c`)
+merged after the fourth slice was measured on its branch: it grew the sheet engine's module from 67,111 to 68,934
+bytes, added four of its modules, and changed the formula bar, the name box, the status bar and the spreadsheet, which
+both routes reach.
+
+### Blazor's first script, measured the same day
+
+A Blazor Web App with Server interactivity (`dotnet new blazor --interactivity Server`, published with
+`dotnet publish -c Release`), built with the SDK this repository's `global.json` selects: `10.0.101` rolled forward to
+10.0.301 on this machine, whose `Microsoft.AspNetCore.App.Internal.Assets` is 10.0.9. Measured as the runtime above:
+
+| File | Raw | gzip -9 | Brotli -11 |
+|---|---:|---:|---:|
+| `blazor.web.js` (10.0.9) | 200,538 | 54,980 | 47,537 |
+| `blazor.server.js` (10.0.9) | 165,098 | 44,131 | 38,548 |
+
+#2194 recorded 246,229, 67,142 and 58,019 for `blazor.web.js` on 2026-12-10. That is the file of .NET 11.0.0
+(`Microsoft.AspNetCore.App.Internal.Assets` 11.0.0, measured again today: the same three numbers), which an SDK outside
+`global.json`'s pin selects; the .NET 10 the repository pins ships the smaller file above. These are the sizes of one
+script each. What a whole page costs against Blazor, the bytes to interactive and the first working click, is the
+benchmark's (`benchmarks/`), not this page's.
+
+### The Native AOT row and the app lifecycle, on `main`
+
+Read from CI's run of `b0bda507e` on `main` (run 48907303377, green):
+
+- **Native AOT, Windows** (`aot-windows`): `samples/PhotonDesktop` published with
+  `dotnet publish -r win-x64 -c Release -p:PublishAot=true`, through `eQuantic.UI.Sdk.Native` and the Win32 shell
+  (`eQuantic.UI.Native.Shell.Windows`). `scripts/check-aot-warnings.cs` counted 0 `IL2xxx`/`IL3xxx` warnings in the
+  publish's log, against a baseline (`scripts/aot-warnings.baseline.txt`) that holds no entry. The image then ran:
+  it presented 120 frames through the Reference backend (the runner has no Vulkan driver), built 124 accessibility
+  elements and exited 0 in 12 s (`scripts/check-aot-image.cs`).
+- **The app lifecycle** (#1566, #2232), one relay whose walk `AppLifecycleRelayTests` holds on every runner, and each
+  target reporting into it:
+
+| Target | What it reads | What CI runs on `main` |
+|---|---|---|
+| Web | the page's visibility, focus, freeze and the back-forward cache | `app-lifecycle.spec.ts` (`test-runtime`), `AppLifecycleFixtureTests` (the twin answers as the C# relay) |
+| Windows | `WM_SHOWWINDOW`, `WM_SIZE`, `WM_ACTIVATE`, `WM_DESTROY` | `WindowLifecycleTests`, 7 cases, one a real window minimized and restored (`test (windows-latest, rest)`) |
+| macOS | the application's activation, hiding and termination, the window's miniaturizing and occlusion | `MacWindowLifecycleTests`, and `MacRealWindowLifecycleTests`: a real window miniaturized, hidden and put behind another app, and a real app quit (`test (macos-latest)`) |
+| iOS | the scene's connect, activation, resign, background, foreground and disconnect | `AppleSceneLifecycleTests` on every runner; a simulator run is not in CI (verified by hand on an iOS 27 simulator, #2232) |
+| Android | the activity's start, resume, pause, stop and destroy | the relay only; the activity's callbacks are not run in CI (verified by hand on an Android 15 emulator, #1566) |
+| Server rendering | nothing: the markup is rendered as the app in front, `Resumed`, and the browser reads the real state when it hydrates | no test of its own (`AbsentCapabilities.AppLifecycle`) |
+
+## The deltas 0.3.0-preview.1 folded
+
+The base went from 426,283 to 180,487 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-cell-holds-the-value-it-means` | #2206 | +6,011 | A spreadsheet cell's typed value and its reader, the calculator seam, the fill handle's series and AutoComplete (#987) |
+| `feat-a-code-surface-says-what-it-holds` | #2183 | +150 | #1078: a code surface's invalid state and description twin, and the name box's message for a Go To that names nothing |
+| `feat-a-component-hears-the-app-lifecycle` | #2187 | +587 | IAppLifecycle on the web (#1566): the relay's walk and WebAppLifecycle, which reads the page's visibility, focus, freeze and back-forward cache |
+| `feat-a-sheet-calculates-its-formulas` | #2231 | +2,274 | The sheet's calculator seam: an entry a calculator stores and shows in the culture's form, one recalculation per step, the cells a change reaches, a cycle named on the status bar, and a fill that copies a formula; the culture's list separator read as .NET reads it (#2207, #2208) |
+| `feat-a-stateless-static-class-crosses-as-functions` | #2242 | +770 | every function of a stateless static class is a module of its own: a barrel line and a function header each (#2196), which the module set of the next change takes out of the core |
+| `feat-references-follow-the-grid` | #2267 | -192 | The sheet's repeated code folded into one implementation each: one shift of rows or columns, one write that records its undo, one listening to the controller and one entry field for the bars (#2239) |
+| `feat-the-library-leaves-the-core` | #2270 | -186,231 | Saved: the component library leaves the core: the barrel of the twins is gone and the runtime re-exports none of them but the classes that extend Element, so every component, engine and deferred owner module is a module of the set a page loads where it reaches it (#2196) |
+| `feat-the-sdk-ships-a-module-set-and-the-code-family-loads-as-reached` | #2260 | -7,428 | the code editor's engine and the components built on it leave the barrel, and the runtime is measured as the core's closure, the entry and the chunks it imports, each gzipped as the server answers it: the barrel still reaches the part of the family the sheet engine and the markdown renderer use, which the next change takes out of the core |
+| `perf-the-served-runtime-names-its-locals-short` | #2199 | -60,888 | Saved: every local of the bundle renamed short, with every class and function keeping its name (#2195) |
+| `refactor-an-input-and-a-picker-share-what-they-repeat` | #2245 | +266 | a number field's typing rules are one NumberEntry, a type of its own in the bundle, where each component carried its copy, and the int field widens to the entry's long |
+| `refactor-one-concept-is-written-once` | #2236 | -2,173 | the runtime's entry and its internal aggregator list the exports once, a node's config type is its wire shape's, and the sortable list and the drop zone carry an item by one module |
+| `refactor-the-web-realizer-lowers-each-node-through-its-own-strategy` | #2205 | +1,058 | a strategy per node kind, the deferred kinds riding their node class (#2197) |
+
+## What the core is made of (#2297)
+
+`dotnet run scripts/runtime-core-split.cs` splits the core by area, from the metafile `BundleRuntime` keeps beside the
+set, after a build of `src/eQuantic.UI.Server`. For each area it prints the raw bytes and what the core would weigh
+less, compressed, without that area. Measured on 2026-12-14 at 1779a59f6:
+
+- The core is 579,133 bytes raw. The Server sends it at 207,876 bytes, compressed on the fly at Brotli's fastest level
+  (quality 1). At Brotli 11 it is 156,623 bytes (#2338).
+- The .NET semantics (in `utils/`, with the culture and calendar data in `shared/`) are 41.1% of the core's module bytes
+  (233,901): dates, numbers and culture 95,188, collections and LINQ 50,619, strings 18,911 and the rest 69,183. Every
+  page downloads them because `$eq`, the runtime's exports and the hydration import them all (#2339).
+- The lowering is 63,146 bytes, the vocabulary, values and nodes 36,305, and the theme and design system 30,864.
+- The device realizations and server events are 31,627 bytes, registered at boot (#2340). The table's viewport and the
+  other surfaces are 16,536 bytes, reached through the renderer (#2341).

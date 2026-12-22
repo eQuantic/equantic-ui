@@ -22,7 +22,7 @@ public class TheHostFindsAControlByItsPositionTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -167,10 +167,12 @@ public class TheHostFindsAControlByItsPositionTests
     [Fact]
     public void ACancelledPress_LeavesNoPressedFill()
     {
-        var host = Open(new Pressable(new Box(new BoxStyle { Width = 60, Height = 30, Background = BaseFill }),
-            () => { }) { PressedBackground = PressedFill });
+        var host = Open(new Pressable(new Box(new BoxStyle
+        {
+            Width = 60, Height = 30, Background = BaseFill, Pressed = new StyleDiff { Background = PressedFill },
+        }), () => { }));
         var paintsPressed = (DrawCommand[] commands) => commands.Any(command =>
-            command.Kind == DrawCommandKind.FillRRect && command.Paint.Color == PressedFill.Resolve(ThemeMode.Light));
+            command.Kind == DrawCommandKind.FillRRect && command.Paint.Color == PressedFill.Resolve(ThemeMode.Light, ContrastLevel.Standard));
 
         host.PressDown(30, 15);
         paintsPressed(Paint(host)).Should().BeTrue("pressed");
@@ -199,7 +201,7 @@ public class TheHostFindsAControlByItsPositionTests
 
     private static bool HasHoverFill(DrawCommand[] commands) =>
         commands.Any(command => command.Kind == DrawCommandKind.FillRRect
-            && command.Paint.Color == HoverFill.Resolve(ThemeMode.Light));
+            && command.Paint.Color == HoverFill.Resolve(ThemeMode.Light, ContrastLevel.Standard));
 
     [Fact]
     public void ABoxAtAnothersPlace_IsNotHoveredUntilThePointerMovesOverIt()

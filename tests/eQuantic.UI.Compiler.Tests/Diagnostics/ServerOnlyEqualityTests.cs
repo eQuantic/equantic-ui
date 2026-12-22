@@ -51,6 +51,14 @@ public class ServerOnlyEqualityTests
 
         public sealed class Plain { }
 
+        public sealed record Holds(Vaulted V);
+
+        public readonly struct Boxes
+        {
+            public Boxes(Vaulted v) { V = v; }
+            public Vaulted V { get; }
+        }
+
         public readonly struct Kept
         {
             public Kept(int n) { N = n; }
@@ -96,6 +104,31 @@ public class ServerOnlyEqualityTests
         { "object Run(Kept a, Kept b)", "EqualityComparer<Kept>.Default.Equals(a, b)", "'Kept.Equals' is HOST ONLY" },
         { "object Run(KeptRecord? a, KeptRecord? b)", "a.Equals(b)", "'KeptRecord.Equals' is HOST ONLY" },
         { "object Run(KeptRecord a, KeptRecord b)", "EqualityComparer<KeptRecord>.Default.Equals(a, b)", "'KeptRecord.Equals' is HOST ONLY" },
+        // A collection's comparer asks the same equality (#980).
+        { "object Run(Vaulted c)", "new HashSet<Vaulted> { c }.Contains(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Vaulted c)", "new Dictionary<Vaulted, int> { [c] = 1 }.ContainsKey(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(List<Vaulted> l, Vaulted c)", "l.Contains(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(List<Vaulted> l, Vaulted c)", "l.IndexOf(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(List<Vaulted> l, Vaulted c)", "l.Remove(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Vaulted[] l, Vaulted c)", "Array.IndexOf(l, c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Dictionary<int, Vaulted> d, Vaulted c)", "d.ContainsValue(c)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Vaulted c)", "new HashSet<TypedKept>()", "'TypedKept.Equals' is HOST ONLY" },
+        { "object Run(Vaulted c)", "new HashSet<Kept>()", "'Kept.Equals' is HOST ONLY" },
+        // A value of several parts, each compared with its own type's comparer.
+        { "object Run(Vaulted c)", "(c, 1).Equals((c, 1))", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Vaulted c)", "EqualityComparer<(Vaulted, int)>.Default.Equals((c, 1), (c, 1))", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Vaulted c)", "new { C = c }.Equals(new { C = c })", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(KeyValuePair<Vaulted, int> p)", "EqualityComparer<KeyValuePair<Vaulted, int>>.Default.Equals(p, p)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(HashSet<Vaulted> l)", "new List<(Vaulted, int)>().Contains((null, 1))", "'Vaulted.Equals' is HOST ONLY" },
+        // A record's and a struct's members, each compared with its own type's comparer.
+        { "object Run(Holds a, Holds b)", "a.Equals(b)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Boxes a, Boxes b)", "EqualityComparer<Boxes>.Default.Equals(a, b)", "'Vaulted.Equals' is HOST ONLY" },
+        { "object Run(Holds a)", "new HashSet<Holds> { a }", "'Vaulted.Equals' is HOST ONLY" },
+        // An instance call through a contract, which the invocation's fence never sees.
+        { "object Run(Open x)", "x.Equals(x)", "'object.Equals' may reach 'Closed.Equals', marked [ServerOnly]" },
+        { "object Run(object o)", "o.Equals(o)", "'object.Equals' may reach " },
+        { "bool Run<T>(T a, T b)", "a.Equals(b)", "'object.Equals' may reach " },
+        { "object Run(TypedKept t)", "((IEquatable<TypedKept>)t).Equals(t)", "'System.IEquatable<TypedKept>.Equals' may reach 'TypedKept.Equals'" },
     };
 
     [Theory]
@@ -132,7 +165,7 @@ public class ServerOnlyEqualityTests
     /// <summary>One EQ2010, beginning with <paramref name="refusal"/>, told where <paramref name="call"/> is written.</summary>
     private static void RefusedOnceAtTheCall(string source, string call, string refusal)
     {
-        var probe = ProjectProbe.Compile(source).Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+        var probe = ProjectProbe.Compile(source).Should().ContainSingle(result => result.ComponentName == "Probe$run").Which;
 
         var error = probe.Errors.Should().ContainSingle("one call, one refusal").Which;
         error.Code.Should().Be("EQ2010");
@@ -158,7 +191,7 @@ public class ServerOnlyEqualityTests
     [MemberData(nameof(NotRefused))]
     public void AComparisonThatReachesNone_IsNotRefused(string signature, string call, string lowered)
     {
-        var probe = ProjectProbe.Compile(Source(signature, call)).Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+        var probe = ProjectProbe.Compile(Source(signature, call)).Should().ContainSingle(result => result.ComponentName == "Probe$run").Which;
 
         probe.Errors.Select(error => $"{error.Code} {error.Message}").Should().BeEmpty();
         probe.TypeScript.Should().Contain(lowered);

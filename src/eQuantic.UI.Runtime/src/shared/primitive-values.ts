@@ -16,10 +16,9 @@ import { exception } from '../utils/exceptions';
 import { hashesByValue } from '../utils/hash';
 import { isWhiteSpace } from '../utils/white-space';
 import { endsWith } from '../utils/string-search';
-import { ordinalIgnoreCase } from '../utils/string-statics';
 import type { HydrationSpec } from '../utils/hydrate';
 import type { CurveValue } from './nodes';
-import type { PasskeyOutcomeValue } from './enums.generated';
+import type { PasskeyOutcomeValue, UploadRefusalValue } from './enums.generated';
 
 /** The C# `ImageData` — a picture the user chose, as bytes plus what they are. */
 export class ImageData {
@@ -251,28 +250,14 @@ export class UploadPolicy {
   }
 
   /**
-   * Why the policy refuses a file of this name and size, in the words the server answers with, or null
-   * when it accepts it: a format it does not name first, then a size past its largest. The C#
-   * `RefusalOf`.
+   * The rule the policy refuses a file of this name and size by, or null when it accepts it: a format it
+   * does not name first, then a size past its largest. A value, which the page says in its culture with
+   * the SDK's words (`SdkStrings.uploadRefused`), as the server does. The C# `RefusalOf`.
    */
-  refusalOf(fileName: string, size: bigint): string | null {
-    if (!this.accepts(fileName)) return `Only ${this.formats()} files are accepted here.`;
-    if (size > this.maxSize) return `The file is larger than the ${this.maxSize} bytes accepted here.`;
+  refusalOf(fileName: string, size: bigint): UploadRefusalValue | null {
+    if (!this.accepts(fileName)) return 'format';
+    if (size > this.maxSize) return 'size';
     return null;
-  }
-
-  /** The extensions the policy accepts, as a refusal names them: `.stl, .obj`. */
-  private formats(): string {
-    const formats: string[] = [];
-    for (const filter of this.filters)
-      for (const extension of filter.extensions) {
-        const dotted = '.' + trimDots(extension);
-        const seen = formats.some(
-          (format) => ordinalIgnoreCase(format, 0, format.length, dotted, 0, dotted.length) === 0,
-        );
-        if (!seen) formats.push(dotted);
-      }
-    return formats.join(', ');
   }
 }
 

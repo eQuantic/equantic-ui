@@ -22,6 +22,15 @@ public class ComponentDependencyResolver
     /// <summary>Static utility classes (`static class X`) discovered during the scan — emitted as their
     /// own module, so a component referencing <c>X.Foo()</c> imports it.</summary>
     private readonly HashSet<string> _staticHelpers = new();
+
+    /// <summary>The functions of the static classes that cross as functions (<see cref="StaticFunctions"/>, #2196), each
+    /// a module of its own named <c>Class$member</c>. Such a class has no module, and a name that reaches one of its
+    /// members imports the function.</summary>
+    private readonly HashSet<string> _staticFunctions = new(StringComparer.Ordinal);
+
+    /// <summary>The interfaces whose twin the parser writes (<see cref="CodeGen.InterfaceTwin"/>, #1878), each a module a
+    /// type parameter's constraint imports.</summary>
+    private readonly HashSet<string> _interfaceTwins = new(StringComparer.Ordinal);
     private readonly HashSet<string> _runtimeProvidedTypes = new();
 
     /// <summary>The classes the COMPONENT path emits (<see cref="IsComponentLike"/>), each a module of
@@ -91,18 +100,33 @@ public class ComponentDependencyResolver
         return modules;
     }
 
-    /// <summary>
-    /// Scans source code directories to build dependency map
-    /// </summary>
     /// <summary>The generated-sources directory for the configuration being built; null lets the
     /// scan find it. Set from the SDK, for the reason <see cref="ProjectCompilationHelper"/> gives:
     /// a project built Debug AND Release otherwise contributes every generated type twice.</summary>
     public string? GeneratedDirectory { get; set; }
 
-    public void ScanSourceDirectories(IEnumerable<string> directories)
+    /// <summary>Scans the source directories, every one of them walked, to build the dependency map: a host
+    /// with no list of what the C# compiler compiled.</summary>
+    public void ScanSourceDirectories(IEnumerable<string> directories) => ScanSourceDirectories(directories, null);
+
+    /// <summary>The scan, with what the C# compiler compiled for the project of the first root (#828).</summary>
+    /// <param name="directories">The roots, the project's own first.</param>
+    /// <param name="projectSources">What the C# compiler compiled for the project of the first root, read in
+    /// place of walking it, with its symbols (#828); null walks it.</param>
+    internal void ScanSourceDirectories(IEnumerable<string> directories, ProjectSources? projectSources)
     {
+        var first = true;
         foreach (var directory in directories)
         {
+            var isProject = first;
+            first = false;
+            if (isProject && projectSources is not null)
+            {
+                foreach (var file in projectSources.OwnFiles) AnalyzeFile(file, projectSources.ParseOptions);
+                foreach (var file in ProjectCompilationHelper.GetCompilerGeneratedFiles(directory, GeneratedDirectory))
+                    AnalyzeFile(file, projectSources.ParseOptions);
+                continue;
+            }
             if (!Directory.Exists(directory)) continue;
 
             var csFiles = Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories);
@@ -127,12 +151,12 @@ public class ComponentDependencyResolver
     /// <summary>
     /// Analyzes a C# file to extract component inheritance relationships
     /// </summary>
-    private void AnalyzeFile(string filePath)
+    private void AnalyzeFile(string filePath, CSharpParseOptions? options = null)
     {
         try
         {
             var code = File.ReadAllText(filePath);
-            Analyze(CSharpSyntaxTree.ParseText(code, ParseDefaults.Options, path: filePath).GetRoot());
+            Analyze(CSharpSyntaxTree.ParseText(code, options ?? ParseDefaults.Options, path: filePath).GetRoot());
         }
         catch (Exception ex)
         {
@@ -166,6 +190,8 @@ public class ComponentDependencyResolver
                 && CodeGen.RecordTypeEmitter.CanEmit(valueType, SymbolOf(valueType)))
                 _recordTypes.Add(valueType.TwinTypeName());
             if (KeptOut(valueType)) _keptOut.Add(valueType.TwinTypeName());
+            if (valueType is InterfaceDeclarationSyntax face && CodeGen.InterfaceTwin.CanBeWritten(face))
+                _interfaceTwins.Add(face.TwinTypeName());
         }
 
         _scan.Add(root);
@@ -196,7 +222,15 @@ public class ComponentDependencyResolver
             {
                 if (PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
                     && !(SymbolOf(classDecl) is { } helper && PlainClassModule.OwnerKeptOut(helper)))
-                    _staticHelpers.Add(classDecl.TwinTypeName());
+                {
+                    // A class that holds no state is a module for each of its functions, and none for itself.
+                    if (SymbolOf(classDecl) is { } stateless && stateless.CrossesAsFunctions())
+                    {
+                        foreach (var member in stateless.GetMembers().Where(member => member.HasFunction()))
+                            _staticFunctions.Add(member.FunctionName());
+                    }
+                    else _staticHelpers.Add(classDecl.TwinTypeName());
+                }
             }
 
             // A component is a module of its own, as the parser writes one for every component it
@@ -328,7 +362,7 @@ public class ComponentDependencyResolver
 
     /// <summary>
     /// Whether the scan knows <paramref name="name"/> became a module of its own: a record or struct,
-    /// a static helper, a component or a plain class. Every emitter imports an APP type only when this
+    /// a static helper, a component, a plain class or an interface's twin. Every emitter imports an APP type only when this
     /// answers yes, which is what keeps an import from naming a module nobody wrote.
     /// <para>
     /// Modules share ONE flat namespace, named by the type's simple name, so a name is a module when
@@ -343,6 +377,8 @@ public class ComponentDependencyResolver
     public bool IsModule(string name) =>
         _recordTypes.Contains(name)
         || _staticHelpers.Contains(name)
+        || _staticFunctions.Contains(name)
+        || _interfaceTwins.Contains(name)
         || _componentLike.Contains(name)
         || PlainClasses().Contains(name);
 
@@ -372,24 +408,7 @@ public class ComponentDependencyResolver
     /// </summary>
     private static bool IsComponentLike(ClassDeclarationSyntax classDecl, INamedTypeSymbol? symbol)
     {
-        if (symbol is not null)
-        {
-            if (symbol.IsUiComponent()) return true;
-            if (symbol.BasesBind()) return false;
-        }
-
-        if (classDecl.Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
-            .Any(m => m.Identifier.ValueText is "Build" or "Render" or "CreateState"))
-        {
-            return true;
-        }
-
-        var baseName = classDecl.BaseList?.Types.FirstOrDefault()?.Type.ValueText();
-        if (baseName is null) return false;
-        if (baseName.Contains('<')) baseName = baseName[..baseName.IndexOf('<')];
-        if (baseName.Contains('.')) baseName = baseName[(baseName.LastIndexOf('.') + 1)..];
-        return baseName is "StatefulComponent" or "StatelessComponent" or "ComponentState"
-            or "HtmlElement" or "UiComponent" or "Flex" or "Container" or "Stack";
+        return ComponentRule.Is(classDecl, symbol);
     }
 
     /// <summary>

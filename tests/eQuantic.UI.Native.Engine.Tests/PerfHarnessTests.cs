@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Linq;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
@@ -20,8 +19,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The ceilings are REGRESSION rulers, not aspirations: pinned a margin above what the engine does
 /// TODAY, so a change that doubles per-frame allocation or command count fails loudly, while the
 /// ratchet can tighten as pooling/arena work lands. The printed numbers are the baseline record.
-/// Time asserts are deliberately an order of magnitude loose — CI machines are shared, and a flaky
-/// perf test teaches everyone to ignore it.
+/// No ruler is a time: CI machines are shared, a flaky perf test teaches everyone to ignore it, and a
+/// test decides on what happened, never on the clock (#2085). The realize time's alarm went in #2511 for
+/// what a frame measures and walks, counted.
 /// </para>
 /// </summary>
 [Collection(PerfHarnessCollection.Name)]
@@ -178,7 +178,7 @@ public class PerfHarnessTests
     private static PhotonHost Open(VisualNode scene, bool recycleFrames)
     {
         var host = new PhotonHost(scene, PhotonTheme.Instance,
-            ThemeMode.Light, 1280, 900)
+            TestSettings.Light, 1280, 900)
         {
             RecycleFrames = recycleFrames,
         };
@@ -202,11 +202,6 @@ public class PerfHarnessTests
     /// dashboard under 30 DRAW CALLS after batching; commands are the pre-batch upper bound).
     /// Baseline 2026-08-07: 146.</summary>
     private const int CommandCeiling = 200;
-
-    /// <summary>An order of magnitude above the 8.33 ms frame budget — a regression alarm that
-    /// survives a noisy CI box, not a benchmark. Baseline 2026-08-07 (M-series): p50 0.23 ms,
-    /// p95 0.32 ms.</summary>
-    private const double RealizeP95CeilingMs = 33.0;
 
     /// <summary>
     /// The same steady state with the SHELLS' configuration (RecycleFrames on): the LayoutNode tree
@@ -361,38 +356,55 @@ public class PerfHarnessTests
     {
         var host = Open(new StatefulDashboard(), recycleFrames: true);
         var pressed = 0;
-        void PressACard()
+        var at = 0f;
+        var builder = new DisplayListBuilder();
+        return SteadyBytesPerFrame(() =>
         {
+            builder.Reset();
             var buttons = host.LastFrame!.HitRegions;
             var centre = buttons[pressed++ % buttons.Count].Bounds.Center;
             host.PressDown(centre.X, centre.Y);
             host.PressUp(centre.X, centre.Y);
-        }
+            host.RenderFrame(builder, at += 8f);
+        });
+    }
 
-        for (var frame = 0; frame < 10; frame++)
-        {
-            PressACard();
-            host.RenderFrame(new DisplayListBuilder(), frame * 8f);
-        }
+    /// <summary>
+    /// What one <paramref name="frame"/> allocates once it is steady, read the way a guard can trust (#2008): after a
+    /// warm-up long enough for the JIT's final tier, the least of several batches. At its first tiers the JIT
+    /// allocates on the heap what its final tier keeps on the stack, and it promotes on a background thread after a
+    /// pause, so a measurement taken while that work is under way read more on a slower runner: the pressed frame
+    /// read 34,849 bytes on the queue's Linux runner, over its ceiling, where this Mac read 34,719 every time.
+    /// </summary>
+    private static long SteadyBytesPerFrame(Action frame)
+    {
+        for (var i = 0; i < 200; i++) frame();
+        // The tier-up the frames above asked for is compiled behind a call-counting delay of 100 ms.
+        Thread.Sleep(300);
+        for (var i = 0; i < 200; i++) frame();
 
-        const int measured = 60;
-        var builder = new DisplayListBuilder();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < measured; frame++)
+        const int batches = 5, perBatch = 60;
+        var least = long.MaxValue;
+        for (var batch = 0; batch < batches; batch++)
         {
-            builder.Reset();
-            PressACard();
-            host.RenderFrame(builder, 80f + frame * 8f);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < perBatch; i++) frame();
+            least = Math.Min(least, (GC.GetAllocatedBytesForCurrentThread() - before) / perBatch);
         }
-        return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+        return least;
     }
 
     /// <summary>
     /// Measured 2026-10-18 (#976): 94,190 bytes on main, where every frame after input rebuilt the
     /// page and its 24 cards, and 31,246 once it builds the one card the handler's SetState marked.
-    /// The ceiling is that number and about a tenth.
+    /// By 2026-11-28 it read 34,719, and 34,849 on the queue's Linux runner (#2008). A bisection of main found two
+    /// steps, #1211 (+1,344 bytes, a hit region's id and shape) and #1884 (+928, the gesture arena), and every frame
+    /// allocated its thirteen region lists afresh, sized like the last frame's, so a frame cost more each time a
+    /// region grew. A recycled frame now fills the lists of the frame before last, which took 6,024 bytes off, and
+    /// the steady frame reads 28,312 bytes here. The ceiling is 31 KiB, an eighth over it, and a frame that rebuilds
+    /// every card reads 109,540.
     /// </summary>
-    private const long PooledPressedCeilingBytesPerFrame = 34 * 1024;
+    private const long PooledPressedCeilingBytesPerFrame = 31 * 1024;
 
     [Fact]
     public void AFrameAfterAPress_StaysUnderItsCeiling()
@@ -403,6 +415,78 @@ public class PerfHarnessTests
                           + $"(ceiling {PooledPressedCeilingBytesPerFrame})");
         perFrame.Should().BeLessThan(PooledPressedCeilingBytesPerFrame,
             "a press builds what its handler's SetState marked, not every component on the screen");
+    }
+
+    /// <summary>A form that keeps its field's value without <c>SetState</c>, above the stateful
+    /// dashboard: the field a person types into, beside 24 cards that have nothing to do with it.</summary>
+    private sealed class QuietForm : Primitives.StatefulComponent
+    {
+        private string _name = "";
+
+        public override VisualNode Build(ComponentContext context) =>
+            new TextEntry(_name, value => _name = value, label: "Name");
+    }
+
+    private sealed class TypedDashboard : Primitives.StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+            page.Add(new QuietForm());
+            page.Add(new StatefulDashboard());
+            return page;
+        }
+    }
+
+    /// <summary>
+    /// A frame after a KEY, with the shells' configuration: a character typed into a field whose
+    /// handler keeps the value without <c>SetState</c>, and the frame that shows it. Until #996 the host
+    /// could not see where such a value lives, so that frame rebuilt every component on the screen.
+    /// </summary>
+    private static long PooledBytesPerTypedFrame()
+    {
+        var host = Open(new TypedDashboard(), recycleFrames: true);
+        var field = host.LastFrame!.TextRegions.Single().Bounds.Center;
+        host.PressDown(field.X, field.Y);
+        host.PressUp(field.X, field.Y);
+        host.RenderFrame(new DisplayListBuilder(), 0f);
+
+        for (var frame = 0; frame < 10; frame++)
+        {
+            host.TextInput("x");
+            host.RenderFrame(new DisplayListBuilder(), 8f + frame * 8f);
+        }
+
+        const int measured = 60;
+        var builder = new DisplayListBuilder();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < measured; frame++)
+        {
+            builder.Reset();
+            host.TextInput("x");
+            host.RenderFrame(builder, 96f + frame * 8f);
+        }
+        return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+    }
+
+    /// <summary>
+    /// Measured 2026-11-09 (#996): 96,992 bytes on main, where the frame after each key rebuilt the
+    /// page, the form and the 24 cards because the host could not see where the value lived, and
+    /// 30,864 once the field keeps the key on its position and the frame builds nothing. The ceiling is
+    /// that number and about a tenth.
+    /// </summary>
+    private const long PooledTypedCeilingBytesPerFrame = 33 * 1024;
+
+    [Fact]
+    public void AFrameAfterAKey_StaysUnderItsCeiling()
+    {
+        var perFrame = PooledBytesPerTypedFrame();
+
+        _output.WriteLine($"pooled frame after a key: {perFrame} bytes/frame "
+                          + $"(ceiling {PooledTypedCeilingBytesPerFrame})");
+        perFrame.Should().BeLessThan(PooledTypedCeilingBytesPerFrame,
+            "a key shows from the field's position, so a handler that kept the value without SetState "
+            + "leaves nothing for the frame to build");
     }
 
     [Fact]
@@ -462,29 +546,70 @@ public class PerfHarnessTests
             "started emitting per-node work it used to share");
     }
 
+    /// <summary>
+    /// What a steady frame of the dense scene does, counted (#2511): it measures each text it shows at most once, and
+    /// walks the tree the frame before it walked. The p95 of thirty realize times stood here against a 33 ms alarm, an order of
+    /// magnitude over the frame budget, and a test decides on what happened, never on the clock (#2085). A realize that
+    /// measured a text twice, or walked a tree that grew from frame to frame, fails by its count on any machine.
+    /// </summary>
     [Fact]
-    public void DenseScene_RealizeTime_StaysInsideTheAlarm()
+    public void DenseScene_ASteadyFrame_MeasuresEachTextAtMostOnce_AndWalksTheSameTree()
     {
-        var host = Open();
+        var measurer = new CountingMeasurer();
+        var host = new PhotonHost(DenseScene(PhotonTheme.Instance), PhotonTheme.Instance, TestSettings.Light, 1280, 900, measurer);
         for (var frame = 0; frame < 10; frame++)
             host.RenderFrame(new DisplayListBuilder(), frame * 8f);
+        var tree = Walked(host);
 
         const int measured = 30;
-        var times = new double[measured];
         for (var frame = 0; frame < measured; frame++)
         {
-            var clock = Stopwatch.StartNew();
+            var before = measurer.Count;
             host.RenderFrame(new DisplayListBuilder(), 80f + frame * 8f);
-            times[frame] = clock.Elapsed.TotalMilliseconds;
+            (measurer.Count - before).Should().BeLessThanOrEqualTo(Texts(host), "a frame measures each text it shows at most once");
+            Walked(host).Should().Be(tree, "a steady frame walks the tree the frame before it walked");
         }
-        Array.Sort(times);
-        var p50 = times[measured / 2];
-        var p95 = times[(int)(measured * 0.95)];
 
-        _output.WriteLine($"realize: p50 {p50:F2} ms, p95 {p95:F2} ms " +
-                          $"(budget 8.33 ms; alarm {RealizeP95CeilingMs} ms)");
-        p95.Should().BeLessThan(RealizeP95CeilingMs,
-            "an order of magnitude over the frame budget is a regression whatever the machine");
+        _output.WriteLine($"a steady dense frame: {Texts(host)} texts measured at most once each, {tree} layout nodes walked");
+    }
+
+    /// <summary>The layout nodes a frame walked: every node of the tree it laid out, overlays included.</summary>
+    private static int Walked(PhotonHost host)
+    {
+        var frame = host.LastFrame!;
+        return Count(frame.Root) + frame.OverlayRoots.Sum(Count);
+
+        static int Count(LayoutNode node)
+        {
+            var count = 1;
+            foreach (var child in node.Children) count += Count(child);
+            return count;
+        }
+    }
+
+    /// <summary>The texts a frame shows: the text nodes of the tree it laid out, overlays included.</summary>
+    private static int Texts(PhotonHost host)
+    {
+        var frame = host.LastFrame!;
+        return Count(frame.Root) + frame.OverlayRoots.Sum(Count);
+
+        static int Count(LayoutNode node)
+        {
+            var count = node.Source is Text ? 1 : 0;
+            foreach (var child in node.Children) count += Count(child);
+            return count;
+        }
+    }
+
+    private sealed class CountingMeasurer : ITextMeasurer
+    {
+        public int Count { get; private set; }
+
+        public TextMeasurement Measure(string text, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            Count++;
+            return ApproximateTextMeasurer.Instance.Measure(text, style, typeScale, maxWidth, maxLines);
+        }
     }
 
     /// <summary>

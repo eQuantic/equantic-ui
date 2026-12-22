@@ -68,7 +68,7 @@ public static class TypeDeclarationExtensions
             }
         }
 
-        foreach (var member in type.Members)
+        foreach (var member in type.TwinMembers())
         {
             switch (member)
             {
@@ -125,9 +125,13 @@ public static class TypeDeclarationExtensions
         var symbol = model is not null && model.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
         foreach (var member in type.Members)
         {
-            // A field's initializer runs in the constructor, and so does a property's (skipped below).
+            // A field's initializer runs in the constructor, and so does a property's (skipped below). A local's
+            // initializer, in a method's body, runs when the method does, and reads the state the instance holds:
+            // skipped as well, a parameter read only there was the constructor's, and the method read it as
+            // undefined (a width of NaN, #2033).
             if (member is BaseFieldDeclarationSyntax) continue;
-            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax).OfType<IdentifierNameSyntax>())
+            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax })
+                         .OfType<IdentifierNameSyntax>())
             {
                 if (identifier.Identifier.ValueText != name) continue;
                 if (symbol is null) return true;
@@ -184,7 +188,7 @@ public static class TypeDeclarationExtensions
             if (TsStandIn.For(core) is { } standIn)
                 return type is NullableTypeSyntax && standIn != "any" ? TypeScriptEmitter.OrNull(standIn) : standIn;
             // A nested type is its twin, named by its owner (#584).
-            if (core is INamedTypeSymbol nested && nested.NestedTwinName() is { } twin)
+            if (core is INamedTypeSymbol nested && nested.RenamedTwin() is { } twin)
                 return type is NullableTypeSyntax ? TypeScriptEmitter.OrNull(twin) : twin;
         }
 

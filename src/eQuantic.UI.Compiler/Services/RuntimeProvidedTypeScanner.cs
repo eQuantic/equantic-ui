@@ -2,6 +2,7 @@ using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -33,10 +34,10 @@ public static class RuntimeProvidedTypeScanner
     /// <summary>
     /// The namespaces eqc treats as the SHARED VOCABULARY: the runtime mirrors their types one for
     /// one, their enums cross as string unions (<c>MainAlignValue</c>), and their records are built
-    /// and copied the vocabulary's way. The visual vocabulary itself, and the two engines that moved
-    /// out of it into assemblies of their own, the code editor's (docs/CODE-EDITOR-PLAN.md) and the
-    /// spreadsheet's (#185) — a component is written against all three, and a page reaches them as the
-    /// runtime's own classes.
+    /// and copied the vocabulary's way. The visual vocabulary itself, and the three engines in assemblies
+    /// of their own, the code editor's (docs/CODE-EDITOR-PLAN.md), the spreadsheet's (#185) and the mask's
+    /// (#1966) — a component is written against all of them, and a page reaches them as the runtime's own
+    /// classes.
     /// <para>
     /// ONE list, asked by every emission path. The question used to be spelled as a string compare
     /// against <c>"eQuantic.UI.Primitives"</c> in five places, and moving a single type out of that
@@ -44,69 +45,98 @@ public static class RuntimeProvidedTypeScanner
     /// </para>
     /// </summary>
     public static readonly IReadOnlyList<string> VocabularyNamespaces =
-        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet"];
+        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking"];
 
     /// <summary>
-    /// The assemblies whose types the runtime provides: the visual vocabulary, the two engines, the
+    /// The assemblies whose types the runtime provides: the visual vocabulary, the three engines, the
     /// component library, the charts and the spreadsheet family. A namespace says where a type is declared, and any assembly
     /// can declare a type in one of these; what the runtime HAS is these assemblies' types, so a
     /// question about what it carries asks the assembly too (found in review, #418).
     /// <c>VocabularyInterfaceDefaultsTests</c> holds this list to the assemblies it reads.
     /// </summary>
     public static readonly IReadOnlyList<string> RuntimeAssemblies =
-        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Components", "eQuantic.UI.Charts",
-            "eQuantic.UI.Spreadsheets"];
-
-    /// <summary>Whether <paramref name="ns"/> is one of the <see cref="VocabularyNamespaces"/> or
-    /// nested inside one — never merely a longer name that starts the same way.</summary>
-    public static bool IsVocabularyNamespace(string ns)
-    {
-        foreach (var root in VocabularyNamespaces)
-        {
-            if (ns == root || ns.StartsWith(root + ".", StringComparison.Ordinal)) return true;
-        }
-        return false;
-    }
+        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking", "eQuantic.UI.Components",
+            "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
 
     /// <summary>
-    /// Whether <paramref name="ns"/> is one whose twins this compiler WRITES: every runtime-provided
-    /// namespace but the visual vocabulary's own. The two engines, the component library and the
-    /// charts are transpiled whole, so each class and struct in them is a real JavaScript class built
-    /// by this compiler's rules (a struct zero-constructs, a class answers <c>instanceof</c>). The
-    /// visual vocabulary is not: many of its twins are written by hand, and a rule that holds for an
-    /// emitted twin is a guess about a hand-written one.
+    /// Every namespace whose types the runtime carries: the vocabulary's, and the component libraries' (the
+    /// component library, the charts and the spreadsheet family, a third, embedded the same way:
+    /// docs/SPREADSHEET-PLAN.md). A type is of the runtime by one of these AND by the assembly that declares it
+    /// (<see cref="TypeSymbolExtensions.IsRuntimeProvided"/>): the question is asked of the symbol, never of a
+    /// namespace written alone.
     /// </summary>
-    public static bool IsTranspiledNamespace(string ns) =>
-        IsRuntimeProvidedNamespace(ns)
-        && ns != "eQuantic.UI.Primitives"
-        && !ns.StartsWith("eQuantic.UI.Primitives.", StringComparison.Ordinal);
-
-    public static bool IsRuntimeProvidedNamespace(string ns) =>
-        IsVocabularyNamespace(ns)
-        || ns == "eQuantic.UI.Components"
-        || ns.StartsWith("eQuantic.UI.Components.")
-        // The chart library: a second shared component library, embedded in the runtime the same way
-        // (docs/CHARTS-PLAN.md) — a page that names BarChart imports it from the runtime.
-        || ns == "eQuantic.UI.Charts"
-        || ns.StartsWith("eQuantic.UI.Charts.")
-        // The spreadsheet family: a third, embedded the same way (docs/SPREADSHEET-PLAN.md).
-        || ns == "eQuantic.UI.Spreadsheets"
-        || ns.StartsWith("eQuantic.UI.Spreadsheets.");
+    public static readonly IReadOnlyList<string> RuntimeNamespaces =
+        [.. VocabularyNamespaces, "eQuantic.UI.Components", "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
 
     /// <summary>
-    /// The name the runtime exports <paramref name="type"/> under, which is what a module imports.
-    /// One vocabulary type crosses under another name: the context a component builds with is
-    /// <c>ComponentContext</c> in C# and <c>BuildContext</c> in the runtime, the name every
-    /// annotation of it is written with. Imported by its C# name, a helper that took the context
-    /// imported nothing its annotation named, and a seed that imported <c>BuildContext</c> into every
-    /// module clashed with an app's own class of that name (found by Copilot reviewing #653).
+    /// The runtime's namespaces whose twins are written by HAND: the visual vocabulary's own. The two engines,
+    /// the component library and the charts are transpiled whole, so each class and struct in them is a real
+    /// JavaScript class built by this compiler's rules; many of the visual vocabulary's twins are not, and a
+    /// rule that holds for an emitted twin is a guess about a hand-written one.
     /// </summary>
-    internal static string ExportedName(INamedTypeSymbol type) =>
-        type is { Name: "ComponentContext", ContainingNamespace: { } ns }
+    public static readonly IReadOnlyList<string> HandWrittenNamespaces = ["eQuantic.UI.Primitives"];
+
+    /// <summary>
+    /// The name the runtime exports <paramref name="type"/> under for the way a module uses it, which is what the
+    /// module imports. One vocabulary type crosses under two names: the context a component builds with is
+    /// <c>ComponentContext</c> in C#, and the runtime exports an interface for it, <c>BuildContext</c>, which
+    /// every ANNOTATION of it is written with, and the class itself, <c>ComponentContext</c>, which a VALUE use
+    /// is written with: a construction or a static member. Imported by its C# name alone, a helper that took the
+    /// context imported nothing its annotation named, and a seed that imported <c>BuildContext</c> into every
+    /// module clashed with an app's own class of that name (found by Copilot reviewing #653). Imported by its
+    /// annotation's name alone, a module that constructed one named nothing its construction wrote, and the
+    /// element engine's first build threw a <c>ReferenceError</c> (#1475).
+    /// </summary>
+    /// <param name="type">The type a module names.</param>
+    /// <param name="asValue">Whether the module uses it as a value (<see cref="IsValueUse"/>) rather than as an
+    /// annotation.</param>
+    internal static string ExportedName(INamedTypeSymbol type, bool asValue) =>
+        !asValue && type is { Name: "ComponentContext", ContainingNamespace: { } ns }
         && ns.ToDisplayString() == "eQuantic.UI.Primitives"
             ? "BuildContext"
             // A nested type crosses as its twin, named by its owner (#584): `CodeBlock$CodeMetrics`.
             : type.TwinReference();
+
+    /// <summary>
+    /// Whether <paramref name="name"/>, bound to <paramref name="symbol"/>, uses its type as a VALUE, which a module
+    /// writes under the type's class rather than under an annotation's name, as the bound tree says: the type of a
+    /// construction (an <see cref="IObjectCreationOperation"/>, or an <see cref="IInvalidOperation"/> where the
+    /// constructor is out of the compilation's reach), the name of a constructor or of a static method
+    /// called through <c>using static</c>, which binds to the method, and the receiver of a static member read or
+    /// called through the type's name, whose member is static.
+    /// </summary>
+    private static bool IsValueUse(SimpleNameSyntax name, ISymbol? symbol, SemanticModel model)
+    {
+        if (symbol is IMethodSymbol) return true;
+        // The name as written, qualified or not: `ComponentContext`, `Primitives.ComponentContext`, which is a
+        // qualified name in a type's place and a member access in an expression's.
+        SyntaxNode written = name;
+        while (written.Parent is QualifiedNameSyntax qualified && qualified.Right == written
+               || written.Parent is MemberAccessExpressionSyntax qualifying && qualifying.Name == written)
+            written = written.Parent;
+        try
+        {
+            return written.Parent switch
+            {
+                // A construction binds an IObjectCreationOperation, or an IInvalidOperation where the constructor is
+                // one the compilation cannot reach: the element engine builds its context through ComponentContext's
+                // internal constructor, which a compilation outside the vocabulary's assembly sees as inaccessible.
+                // Either way the twin writes `new ComponentContext(…)`.
+                ObjectCreationExpressionSyntax creation when creation.Type == written =>
+                    model.GetOperation(creation) is IObjectCreationOperation or IInvalidOperation,
+                // A member the access binds, or every candidate of an overload it could not settle alone.
+                MemberAccessExpressionSyntax access when access.Expression == written => StaticMember(model.GetSymbolInfo(access)),
+                _ => false,
+            };
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+
+        static bool StaticMember(SymbolInfo bound) =>
+            bound.Symbol is { } member ? member.IsStatic : bound.CandidateSymbols is [_, ..] candidates && candidates.All(candidate => candidate.IsStatic);
+    }
 
     /// <summary>Walks every identifier under <paramref name="root"/>, resolving symbols through
     /// <paramref name="model"/>, and buckets runtime-provided type names, enum type names, and —
@@ -171,11 +201,11 @@ public static class RuntimeProvidedTypeScanner
             catch { continue; }
             if (rebuilt is not INamedTypeSymbol { Name.Length: > 0 } named) continue;
 
-            var rebuiltNamespace = named.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-            if (IsRuntimeProvidedNamespace(rebuiltNamespace))
+            if (named.IsRuntimeProvided())
             {
+                // A rebuild is a construction.
                 if (IsFenced(named)) Fence(named, with);
-                else runtimeProvided.Add(ExportedName(named));
+                else runtimeProvided.Add(ExportedName(named, asValue: true));
             }
             else if (appTypes is not null && named.Locations.Any(l => l.IsInSource))
                 appTypes.Add(named.TwinReference());
@@ -231,13 +261,10 @@ public static class RuntimeProvidedTypeScanner
                 if (type.Name != "UiComponent" || isBaseListUse) continue;
             }
 
-            var ns = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-            var isRuntimeProvided = IsRuntimeProvidedNamespace(ns)
-                || type.GetAttributes().Any(a => a.AttributeClass?.Name == "RuntimeProvidedAttribute");
-            if (isRuntimeProvided)
+            if (type.IsRuntimeProvided())
             {
                 if (IsFenced(type)) Fence(type, identifier);
-                else runtimeProvided.Add(ExportedName(type));
+                else runtimeProvided.Add(ExportedName(type, IsValueUse(identifier, symbol, model)));
                 continue;
             }
 

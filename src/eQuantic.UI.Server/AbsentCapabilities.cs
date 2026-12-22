@@ -49,7 +49,7 @@ internal static class AbsentCapabilities
 
     internal sealed class Clipboard : ITextClipboard
     {
-        public string? Read() => null;
+        public Task<string?> ReadAsync() => Task.FromResult<string?>(null);
 
         public void Write(string text)
         {
@@ -84,6 +84,31 @@ internal static class AbsentCapabilities
         public ValueTask<IReadOnlyList<PickedFile>> PickFilesAsync(IReadOnlyList<FileFilter>? filters = null,
             CancellationToken cancellationToken = default) =>
             new((IReadOnlyList<PickedFile>)Array.Empty<PickedFile>());
+    }
+
+    /// <summary>
+    /// No person to offer a file to, and the one capability here that says so by THROWING. A picker
+    /// that chooses nothing draws as "nothing chosen yet", which is true; a save that did nothing
+    /// would tell a page the person has a file they never received. A page that takes the saver still
+    /// renders, since only a call fails, and a call belongs in a press handler, which runs in the
+    /// browser (#1022).
+    /// </summary>
+    internal sealed class FileSaver : IFileSaver
+    {
+        internal const string Reason =
+            "A file is offered to a person in their browser, in answer to a press, and this page is "
+            + "rendering on the server, where there is no person to offer it to. Call IFileSaver from "
+            + "a press handler.";
+
+        public bool IsAvailable => false;
+
+        public ValueTask<FileSaveOutcome> SaveTextAsync(string name, string text, string? mimeType = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(Reason);
+
+        public ValueTask<FileSaveOutcome> SaveBytesAsync(string name, byte[] content, string? mimeType = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(Reason);
     }
 
     internal sealed class Camera : ICamera
@@ -124,6 +149,16 @@ internal static class AbsentCapabilities
             new(BiometricResult.Unavailable);
     }
 
+    /// <summary>No map app on a server: opening a place is the visitor's device's.</summary>
+    internal sealed class Maps : IMaps
+    {
+        public bool IsAvailable => false;
+
+        public ValueTask<bool> SearchAsync(string query) => new(false);
+
+        public ValueTask<bool> ShowAsync(double latitude, double longitude, string? label = null) => new(false);
+    }
+
     /// <summary>No ceremony on a server: the authenticator that would create or sign is the
     /// visitor's, and the relying party this server is verifies the answer rather than giving
     /// one.</summary>
@@ -151,6 +186,19 @@ internal static class AbsentCapabilities
         public NetworkState Current => new(Online: true, NetworkKind.Other);
 
         public IDisposable Subscribe(Action<NetworkState> onChanged) => NoSubscription.Instance;
+    }
+
+    /// <summary>
+    /// Not absent either, for the reason <see cref="NetworkStatus"/> gives: the markup is rendered to be
+    /// seen, so it is rendered as the app in front. A page that drew its paused face here would send that
+    /// face to every crawler and every first paint. The browser reads the page's real state when it
+    /// hydrates, and a tab opened in the background then hears it is hidden (#1566).
+    /// </summary>
+    internal sealed class AppLifecycle : IAppLifecycle
+    {
+        public AppLifecycleState Current => AppLifecycleState.Resumed;
+
+        public IDisposable Subscribe(Action<AppLifecycleState> onChanged) => NoSubscription.Instance;
     }
 
     /// <summary>
@@ -205,6 +253,23 @@ internal static class AbsentCapabilities
         }
 
         public override IDisposable Subscribe(Action<Upload> onChanged) => NoSubscription.Instance;
+    }
+
+    /// <summary>
+    /// No frame around a page the server renders: it is drawn before any page frames it, so it reads
+    /// as unframed, a post goes nowhere and no message arrives. The browser's own takes over when the
+    /// page runs there, and a page that reads <see cref="IFrameHost.IsFramed"/> in <c>OnMount</c> draws
+    /// the same first frame on both sides (#2078).
+    /// </summary>
+    internal sealed class FrameHost : IFrameHost
+    {
+        public bool IsFramed => false;
+
+        public void Post(string kind, string data)
+        {
+        }
+
+        public IDisposable Subscribe(Action<FrameMessage> onMessage) => NoSubscription.Instance;
     }
 
     /// <summary>Nothing will ever be delivered, so unsubscribing has nothing to undo.</summary>

@@ -117,15 +117,19 @@ public sealed class FontCatalogSdkTests : IDisposable
         var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android");
 
         var (exit, output, error) = ChildProcess.Dotnet(
-            ["msbuild", project, "-nologo", "-getItem:AndroidAsset", "-getItem:EmbeddedResource"], Deadline, RepoRoot());
+            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset", "-getItem:EmbeddedResource"],
+            Deadline, RepoRoot());
 
         exit.Should().Be(0, output + error);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        // Skipped by the workload's own word, never by an empty list, which a removal that took every asset
+        // would leave too (found by the secondary review of #1946, on the vector catalog's twin of this test).
+        Skip.IfNot(json.RootElement.GetProperty("Properties").GetProperty("UsingAndroidNETSdk").GetString() == "true",
+            "the Android workload is not installed here, so no default asset is packed to ask about");
         var items = json.RootElement.GetProperty("Items");
         var assets = items.TryGetProperty("AndroidAsset", out var found)
             ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!).ToList()
             : [];
-        Skip.If(assets.Count == 0, "the Android workload is not installed here, so no default asset is packed to ask about");
         assets.Should().Contain(asset => asset.EndsWith("notes.txt"), "the defaults ran")
             .And.NotContain(asset => asset.EndsWith(".ttf"), "the font is in the assembly already");
         items.GetProperty("EmbeddedResource").EnumerateArray()

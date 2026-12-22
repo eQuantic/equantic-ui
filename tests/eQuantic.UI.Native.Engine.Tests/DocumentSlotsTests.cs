@@ -34,10 +34,10 @@ public class DocumentSlotsTests
     public void AFieldsPlaceholder_IsTheThemesPlaceholder()
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(new TextEntry("") { Placeholder = "you@company.com" }, 260, 200, Brand, ThemeMode.Light, builder);
+        PhotonRealizer.Realize(new TextEntry("", placeholder: "you@company.com"), 260, 200, Brand, TestSettings.Light, builder);
 
         builder.Build().Commands.ToArray().Single(c => c.Kind == DrawCommandKind.FillRRect).Paint.Color
-            .Should().Be(Gold.Resolve(ThemeMode.Light).WithOpacity(0.30f),
+            .Should().Be(Gold.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f),
                 "the headless stand-in bar is drawn in the colour the glyphs would be");
     }
 
@@ -46,8 +46,8 @@ public class DocumentSlotsTests
     [Fact]
     public void AFieldsText_IsSetInTheThemesTextFace()
     {
-        new TextEntry("ana").Resolve(Brand).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
-        new TextEntry("ana").Resolve(PhotonTheme.Instance).Family.Should().BeNull("Photon keeps the platform's own face");
+        new TextEntry("ana").Resolve(Brand, Brand).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
+        new TextEntry("ana").Resolve(PhotonTheme.Instance, PhotonTheme.Instance).Family.Should().BeNull("Photon keeps the platform's own face");
     }
 
     [Fact]
@@ -55,10 +55,10 @@ public class DocumentSlotsTests
     {
         var paints = TableScrollbarPaints(Brand);
 
-        paints.Should().Contain(Forest.Resolve(ThemeMode.Light), "the thumb").And.Contain(Cream.Resolve(ThemeMode.Light), "the track");
+        paints.Should().Contain(Forest.Resolve(ThemeMode.Light, ContrastLevel.Standard), "the thumb").And.Contain(Cream.Resolve(ThemeMode.Light, ContrastLevel.Standard), "the track");
         TableScrollbarPaints(PhotonTheme.Instance).Should()
-            .Contain(PhotonTheme.Instance.TextMuted.Resolve(ThemeMode.Light).WithOpacity(0.55f), "the default thumb is what Photon drew")
-            .And.Contain(PhotonTheme.Instance.SurfaceSubtle.Resolve(ThemeMode.Light), "and so is the track");
+            .Contain(PhotonTheme.Instance.TextMuted.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.55f), "the default thumb is what Photon drew")
+            .And.Contain(PhotonTheme.Instance.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard), "and so is the track");
     }
 
     [Fact]
@@ -66,13 +66,13 @@ public class DocumentSlotsTests
     {
         var editor = new CodeEditor("one two", "csharp") { ShowLineNumbers = false, MatchBrackets = false };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
-        var host = new PhotonHost(editor, Brand, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+        var host = new PhotonHost(editor, Brand, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
 
         builder.Build().Commands.ToArray()
-            .Should().Contain(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == Forest.WithOpacity(0.4f).Resolve(ThemeMode.Light));
+            .Should().Contain(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == Forest.WithOpacity(0.4f).Resolve(ThemeMode.Light, ContrastLevel.Standard));
     }
 
     /// <summary>
@@ -94,7 +94,7 @@ public class DocumentSlotsTests
     {
         var editor = new CodeEditor("one two", "csharp") { ShowLineNumbers = false, MatchBrackets = false };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
-        var host = new PhotonHost(editor, theme, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+        var host = new PhotonHost(editor, theme, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -112,7 +112,7 @@ public class DocumentSlotsTests
     {
         var table = new TableView(new UniformTableSpans(1_000, 28), new UniformTableSpans(100, 96),
             (row, column) => new Text($"{row}:{column}", TypeRole.BodyM));
-        var host = new PhotonHost(table, theme, ThemeMode.Light, 400, 300) { SmoothScroll = false, ReducedMotion = true };
+        var host = new PhotonHost(table, theme, TestSettings.Light with { ReducedMotion = true }, 400, 300) { SmoothScroll = false };
         for (var frame = 0; frame < 4; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
 
         var builder = new DisplayListBuilder();

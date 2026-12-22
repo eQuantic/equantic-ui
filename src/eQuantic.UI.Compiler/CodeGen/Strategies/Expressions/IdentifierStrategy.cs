@@ -31,11 +31,6 @@ public class IdentifierStrategy : IExpressionIrStrategy
         // Priority: Semantic Check > String Check (Fallback)
         var symbol = context.SemanticHelper.GetSymbol(identifier);
 
-        // Map 'Component' property (in State classes) to 'this._component', but not a name bound in
-        // scope: a local, a parameter or a local function called `Component` is that binding, and
-        // mapped first it read the inherited value instead (Copilot's review of #399).
-        if (name == "Component" && !BoundInScope(symbol, identifier, name)) return JsExpr.ThisMember("_component");
-
         // A type the build writes no module for, named here: `Vault.Key()` reaches `Vault` through this
         // name, and a top-level [ServerOnly] class of the app's was written as a class nothing wrote
         // (#823), where a nested one was refused already (#584).
@@ -44,8 +39,16 @@ public class IdentifierStrategy : IExpressionIrStrategy
 
         // A nested type of the app's is its twin, named by its owner (#584): `Ops` inside Calc is
         // `Calc$Ops`, which a top-level `Ops` can never be.
-        if (symbol is INamedTypeSymbol nested && nested.NestedTwinName() is not null)
+        if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
             return JsExpr.Identifier(nested.IntroduceTwin(context));
+
+        // An alias of a static generic class's closed type (`using IntCache = Cache<int>;`, or one named `Cache`, which
+        // the generic class's own name leaves free) reaches that closed type's statics, as its own spelling does
+        // (#1855). A bare name binds a generic class through an alias alone.
+        if (symbol is INamedTypeSymbol aliasedClosed
+            && identifier.Parent is MemberAccessExpressionSyntax aliasAccess && aliasAccess.Expression == identifier
+            && ClosedStatics.Home(aliasedClosed, identifier, context) is { } aliasStatics)
+            return aliasStatics;
 
         // A type named through a using alias is written by its own name and imported by it, as through its
         // namespace (#625): `using F = Falei.Web.Portal.Fold;` then `F.Text(1)` wrote `F.text(1)`, a name
@@ -54,11 +57,15 @@ public class IdentifierStrategy : IExpressionIrStrategy
             && !aliased.IsHostOnly() && aliased.HasTwin())
         {
             aliased.RegisterIntroduced(context);
-            return JsExpr.Identifier(aliased.Name);
+            return JsExpr.Identifier(aliased.TwinReference());
         }
 
-        // If it's a type symbol, return as is (to allow EnumStrategy to work)
-        if (symbol is ITypeSymbol || symbol is INamedTypeSymbol) return JsExpr.Identifier(name);
+        // If it's a type symbol, return as is (to allow EnumStrategy to work), a write of the type (#830).
+        if (symbol is ITypeSymbol type)
+        {
+            context.WrittenTwins.Wrote(type, name);
+            return JsExpr.Identifier(name);
+        }
 
         if (context.SemanticHelper.IsSystemConsole(symbol)) return JsExpr.Identifier("console");
         if (context.SemanticModel == null && name == "Console") return JsExpr.Identifier("console");
@@ -117,10 +124,20 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (!isMemberName && symbol.AsQualified(identifier, context) is { } qualified) return qualified;
                     if (!isMemberName && symbol.ReportIfPlatformReachedBare(identifier, context))
                         return JsExpr.Literal("undefined");
+                    // A method or a constant of a static class that crosses as functions is its function (#2196).
+                    if (!isMemberName && symbol is IMethodSymbol { ReducedFrom: null } or IFieldSymbol && symbol.HasFunction(context))
+                        return symbol.Reach(context);
                     var staticName = Named(symbol, name);
-                    return isMemberName
-                        ? JsExpr.Identifier(staticName)
-                        : JsExpr.Member(JsExpr.Identifier(StaticHome(symbol.ContainingType, context)), staticName);
+                    if (isMemberName) return JsExpr.Identifier(staticName);
+                    // A static generic class's statics are its closed type's (#1855): `this` in its own code, a
+                    // method group bound to it, since its body reads `this` too.
+                    if (ClosedStatics.Home(symbol.ContainingType, identifier, context) is { } closed)
+                    {
+                        if (symbol is not IMethodSymbol) return JsExpr.Member(closed, staticName);
+                        context.UsedHelpers.Add(Eq.Import);
+                        return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{staticName})", closed);
+                    }
+                    return JsExpr.Member(JsExpr.Identifier(StaticHome(symbol.ContainingType, context)), staticName);
                 }
 
                 // If it's a member of the current class and not static, add 'this.'. A field is read in
@@ -160,10 +177,11 @@ public class IdentifierStrategy : IExpressionIrStrategy
                                 context.UsedHelpers.Add(Eq.Import);
                                 return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), JsExpr.This, JsExpr.Identifier(Eq.SameItem));
                             }
-                            return JsExpr.Call(JsExpr.Member(member, "bind"),
+                            context.UsedHelpers.Add(Eq.Import);
+                            return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound),
                                 context.SemanticHelper.GetOperation(identifier) is IMethodReferenceOperation { Instance: { } self }
                                     ? ValueCopies.Captured(self.Type, JsExpr.This)
-                                    : JsExpr.This);
+                                    : JsExpr.This, member);
                         }
                     }
 
@@ -220,21 +238,14 @@ public class IdentifierStrategy : IExpressionIrStrategy
     }
 
     /// <summary>The name a member holds on its twin: a method's own, which one that hides a member has of
-    /// its own (#563), and any other member's camelCased.</summary>
-    private static string Named(ISymbol symbol, string name) =>
-        symbol is IMethodSymbol method ? TwinMethodName.Of(method, name) : name.ToCamelCase();
-
-    /// <summary>Whether <paramref name="name"/> reaches a binding of the scope it is read in, a local,
-    /// a parameter, a range variable or a local function, rather than a member.</summary>
-    private static bool BoundInScope(ISymbol? symbol, SyntaxNode at, string name) => symbol switch
+    /// its own (#563), a field's slot (<see cref="FieldSlotExtensions"/>), and any other member's
+    /// camelCased.</summary>
+    private static string Named(ISymbol symbol, string name) => symbol switch
     {
-        // With no model, a local or a parameter of a scope around it is as much a binding as a local
-        // function: `int Component = 4; return Component;` read the component's `_component`.
-        null => LocalFunctionName.IsBoundAt(at, name),
-        IMethodSymbol { MethodKind: MethodKind.LocalFunction } => true,
-        { Kind: SymbolKind.Local or SymbolKind.RangeVariable } => true,
-        { Kind: SymbolKind.Parameter } => !symbol.IsPrimaryConstructorParameter(),
-        _ => false,
+        IMethodSymbol method => TwinMethodName.Of(method, name),
+        // A static field in its slot, which moves a case apart from a static member of its name (#1175).
+        IFieldSymbol field => field.TwinSlot(),
+        _ => name.ToCamelCase(),
     };
 
     public int Priority => 10;

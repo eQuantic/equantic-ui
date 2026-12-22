@@ -44,7 +44,7 @@ public class ImageRenderTests
         row.Add(new Image("ok", 100, 100, ImageFit.Contain));
         row.Add(new Image("missing", 40, 40));
 
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 360, 200)
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 360, 200)
         {
             ImageLoader = new FakeLoader(),
         };
@@ -61,6 +61,62 @@ public class ImageRenderTests
         command.Shape.Rect.Y.Should().Be(25);
     }
 
+    /// <summary>The destination of the one texture a frame with <paramref name="image"/> draws.</summary>
+    private static Rect DrawnAt(Image image)
+    {
+        var row = new Row(gap: 0) { Width = SizeValue.Fill };
+        row.Add(image);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 400) { ImageLoader = new FakeLoader() };
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        var list = builder.Build();
+        foreach (var command in list.Commands)
+            if (command.Kind == DrawCommandKind.Texture) return command.Shape.Rect;
+        throw new InvalidOperationException("no texture drawn");
+    }
+
+    [Fact]
+    public void AFocalPoint_HoldsThePicturesPointAtTheSameFractionOfTheBox()
+    {
+        // A 2x1 picture covering a round 220 frame is 440 wide: 220 of overflow. Centred, it starts at
+        // -110; held at 0.3 its point at 30% stands at 30% of the box, so it starts at -66 (#1785).
+        DrawnAt(new Image("ok", 220, 220, cornerRadius: new CornerRadii(110))).X.Should().Be(-110);
+        var held = DrawnAt(new Image("ok", 220, 220,
+            focalPoint: new Point(0.3f, 0.7f),
+            cornerRadius: new CornerRadii(110)));
+
+        held.X.Should().BeApproximately(-66f, 0.01f);
+        held.Width.Should().Be(440);
+        (0.3f * held.Width + held.X).Should().BeApproximately(0.3f * 220, 0.01f, "the picture's 30% stands at the box's 30%");
+    }
+
+    [Fact]
+    public void AZoom_DrawsCloserAroundTheFocalPoint_AndStillCoversTheBox()
+    {
+        var drawn = DrawnAt(new Image("ok", 220, 220, focalPoint: new Point(0.3f, 0.7f), zoom: 1.5f));
+
+        drawn.Width.Should().BeApproximately(660f, 0.01f, "the 440 of the fit, half as large again");
+        drawn.Height.Should().BeApproximately(330f, 0.01f);
+        (0.3f * drawn.Width + drawn.X).Should().BeApproximately(0.3f * 220, 0.01f, "the focal point keeps its place");
+        (0.7f * drawn.Height + drawn.Y).Should().BeApproximately(0.7f * 220, 0.01f);
+        drawn.X.Should().BeLessThanOrEqualTo(0);
+        drawn.Right.Should().BeGreaterThanOrEqualTo(220, "the frame never shows past the picture's edge");
+        drawn.Y.Should().BeLessThanOrEqualTo(0);
+        drawn.Bottom.Should().BeGreaterThanOrEqualTo(220);
+    }
+
+    [Theory]
+    [InlineData(-0.1f, 0.5f, 1f)]
+    [InlineData(0.5f, 1.1f, 1f)]
+    [InlineData(0.5f, 0.5f, 0.9f)]
+    [InlineData(0.5f, 0.5f, float.PositiveInfinity)]
+    public void AFocalPointOffThePicture_OrAZoomBelowItsFit_IsRefused(float x, float y, float zoom)
+    {
+        var build = () => new Image("ok", 220, 220, focalPoint: new Point(x, y), zoom: zoom);
+
+        build.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     [Fact]
     public void FixedImage_RefusesColumnStretch()
     {
@@ -69,7 +125,7 @@ public class ImageRenderTests
         var column = new Column(gap: 0) { Width = SizeValue.Fill }; // Cross defaults to Stretch
         column.Add(new Image("x", 240, 160));
 
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         frame.Root.Children[0].Bounds.Width.Should().Be(240, "explicit sizes hug under Stretch");
         frame.Root.Children[0].Bounds.Height.Should().Be(160);

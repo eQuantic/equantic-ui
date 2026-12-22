@@ -4138,6 +4138,3685 @@ record of a release, the wiki's Upgrading page is the distillate.
   fails on a catalog that lacks a key, carries one the neutral catalog does not or differs in a
   placeholder ([#1221](https://github.com/eQuantic/equantic-ui/issues/1221)). Proposed and archived
   through OpenSpec (`openspec/specs/sdk-strings`, a new spec).
+- **2026-10-29 · The runtime's test tooling moves past eleven advisories**: a task under #306
+  ([#1177](https://github.com/eQuantic/equantic-ui/issues/1177)). Dependabot reported eleven open advisories
+  against the runtime's lockfile, all in the tooling that proves it: `happy-dom` (to 21.0.4, a major whose one break
+  disables CSS and iframe loading by default), `vite` (6.4.5), `vitest` and `@vitest/mocker` (4.1.12),
+  `source-map-js` (1.2.2) and `brace-expansion` (1.1.21 and 5.0.12). None reaches what ships: the served
+  `runtime.js` imports no npm package, and it came out byte-identical. `bun.lock`, which `TestRuntime` installs
+  from, moved by `--lockfile-only` and in place, because a fresh resolution moved some sixty packages and gave
+  vitest a vite 8 of its own. `package-lock.json`, which Dependabot reads, records the same 233 versions; that
+  two lockfiles exist at all is #1180. happy-dom 21 brought `Element.animate`, and with it a `cancel()` that
+  leaves its rejected finished promise unhandled where Web Animations marks it handled: the table glides failed
+  the run with rejections no browser raises, and the test environment restores the standard (`setupFiles`).
+- **2026-10-30 · A host with no project's compilation reads one rule, and fails the build where the browser
+  failed**: a member an app's exception class declares has no module in a snippet compiled on its own, and now
+  fails its build with EQ2010, where `Failure.Count++` named a class nothing wrote
+  ([#754](https://github.com/eQuantic/equantic-ui/issues/754)). The parser and the dependency scan read one rule
+  for what a component is, `ComponentRule`, and a plain class imports a `[RuntimeProvided]` helper through the scan
+  as a component does ([#1170](https://github.com/eQuantic/equantic-ui/issues/1170)). Proposed and archived through
+  OpenSpec (`openspec/specs/transpiler-exceptions`, `openspec/specs/module-imports`).
+- **2026-11-06 · 0.2.0-preview.67 released** from `004630d3`: an embedded document handed what its page
+  may use, so a payment provider's checkout offers the device's wallet (#1228), an app in European
+  Portuguese reading the SDK's components in Portuguese (#1221), a wiki snippet held to the SDK
+  interface it implements (#1226), and releases through trusted publishing (#1224), with the release's
+  own issue (#1231). Nothing breaks: seven members were appended to `WebSandbox`. The tag's first run
+  had its `build-packages` cancelled before anything was pushed, and the run of its failed jobs again
+  pushed all 52 packages through trusted publishing and wrote the release page. The site restored the
+  published packages and compiled a component in its playground on them
+  *([v0.2.0-preview.67](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.67))*.
+- **2026-11-09 · The dashboard's pages are read as they are served, and its rail scrolls**: nothing
+  read the document a page serves, which is where a subtree placed in two adaptive arms shows,
+  since each copy lowers perfectly. `DashboardDocumentTests` now hosts the dashboard from its own
+  `Program` and reads every route it declares: one fails on an id drawn twice, naming the route
+  and the id, and its sibling on an in-page link whose fragment names nothing. With the page put
+  back in both arms of the shell the first named /charts, /form, /sheet and /table, and green on
+  main. /charts got a "Jump to" row, the first fragment any sample links to, and driving it found
+  the console's rail did not scroll: the document grew to 1034px in a 900px window, so a link
+  scrolled the window and took the toolbar with it. The destinations scroll in the rail's share
+  now, inset so the focus ring is not clipped, and the README's web pictures, which showed the rail
+  cut off, were taken again ([#1252](https://github.com/eQuantic/equantic-ui/issues/1252)).
+  Proposed and archived through OpenSpec, with no spec moved: the change is in the test suites and
+  a sample alone.
+- **2026-11-09 · A Photon field keeps what was typed until the page builds it**: a Photon field drew
+  the value the app handed it, so a key showed only once something built the component that held the
+  value, and the host, unable to see which one, rebuilt every component after a field's handler that
+  called no `SetState`. A field's position now keeps what was typed, and the field shows it until the
+  page builds it again, when it shows what the page holds whether or not that value changed: the rule
+  the web settled in #1026, not the issue's "take the app's value only when it differs", which against
+  the tests left `ab!` after a rejected key and `123` over a field reset in the same frame as the
+  typing. The measure, the paint, the semantics, the caret and the phone keyboard's editing value read
+  the one text, and the position decides whether the page built the field, so a reader holding an
+  older frame's node cannot wipe what was typed. Review found that `TextInput`, rebuilding on its own
+  when the focus left, built the field from the value its parent had handed it before the typing, and
+  a form keeping the value without `SetState` lost it; `TextInput` now keeps what its field reported
+  until its parent configures it again, on both targets. A frame after a key typed into a field whose
+  form keeps the value without `SetState` went from 96,992 to 30,864 bytes and builds nothing
+  ([#996](https://github.com/eQuantic/equantic-ui/issues/996)). Proposed and archived through
+  OpenSpec (`openspec/specs/text-entry`, `openspec/specs/element-tree`).
+- **2026-11-09 · A Server Action is authorized by its page's rules**: a security fix in Server Actions,
+  tracked in a private advisory ([#1320](https://github.com/eQuantic/equantic-ui/issues/1320)), with
+  [#1290](https://github.com/eQuantic/equantic-ui/issues/1290) and
+  [#1291](https://github.com/eQuantic/equantic-ui/issues/1291) from the security review (#1265). A page and
+  a Server Action are decided by one rule (`RequestAuthorization`): the SDK's and ASP.NET Core's attributes,
+  their schemes, the app's fallback policy and the request as the resource. An action's id is its
+  component's CLR full name on both sides, and two methods under one id stop the app at start. The endpoint
+  takes JSON only, caps every body (`EQuantic:ServerActions:MaxRequestBodySize`), keeps its reasons in the
+  log, answers malformed arguments with 400, refuses an `UploadedFile` inside a value, and writes the
+  declared result. Proposed and archived through OpenSpec (`server-actions`).
+- **2026-11-09 · A string search says its comparison, and text is written as .NET writes it**: bugs under #849
+  ([#532](https://github.com/eQuantic/equantic-ui/issues/532),
+  [#533](https://github.com/eQuantic/equantic-ui/issues/533),
+  [#965](https://github.com/eQuantic/equantic-ui/issues/965),
+  [#729](https://github.com/eQuantic/equantic-ui/issues/729)). A break, Edgar's decision: `StartsWith`, `EndsWith`,
+  `IndexOf` and `LastIndexOf` of a string with no `StringComparison` search by the culture in .NET, which the browser
+  cannot, and fail the build now (EQ1004). A culture comparison that ignores case keeps widths and kana apart, each
+  form a primary difference after its other form, measured over the whole BMP: a small katakana sorts after the forms
+  of its large one. A number or a date held as an interface or a type parameter is written in the culture, as one
+  held as `object` is. And `px` writes what `TokenCss.Px` writes, which is a float's seven significant digits rounded,
+  not its shortest text as the issue supposed: `16777216f` writes `16777220`. Proved by the conformance suite on both
+  sides, 22 of the 33 cases of width, kana and text failing on main, and by a cross-pin of `px` on both sides.
+  Proposed and archived through OpenSpec (`transpiler-bcl`, `typography`).
+- **2026-11-09 · A test measures a component as Photon lays it out**: a new package,
+  `eQuantic.UI.Native.Testing`, the native half of `eQuantic.UI.Testing`. Its `PhotonTester` drives
+  a `PhotonHost` with no window and no GPU, as every shell drives one, frames recycled as a shell's
+  are, and answers each node's box and its text's lines (`Root`, `Layers`), copied from the frame
+  that measured them so a measurement a test holds stays true. `Find` reads Photon's own semantics
+  tree by the name a screen reader announces, the name T1 finds a control by on the web. Text is
+  measured by the engine's deterministic measurer and drawn as its placeholder bars, Flutter's test
+  font in another form, so a box a test pins on a Mac is the one CI measures on Linux; and
+  `ReadPixelsSrgb` paints a frame through the reference backend, which is how the package is held to
+  the goldens: the wave-2 gallery pumped through it matches `wave2-gallery-light.png`. Testers are
+  held to Photon's one UI thread a process: a tester pumped from a second thread while another is
+  mounted fails, as Flutter's tests share one binding. The package is on the native track by its
+  name, so it carries EQX0001 as the track does, and the layering pin now holds the web half to the
+  web realizer alone, so a web-only app's tests never meet the native track
+  ([#1246](https://github.com/eQuantic/equantic-ui/issues/1246)).
+- **2026-11-09 · An app tests a component without a browser**: a new package, `eQuantic.UI.Testing`,
+  which an ordinary xUnit, NUnit or MSTest project references. Its `ComponentTester` draws frames
+  through the vocabulary's own `BuildOwner`, a live one like Photon's, and lowers each through the
+  web realizer the server uses, so a stateful instance keeps its state across frames, `OnMount` runs
+  once, and the markup is the server's. A test acts on a control by the name a screen reader
+  announces (`Tap`, `EnterText`) and reads what is announced as `Announcement`s that speak
+  `SemanticRole`, never an ARIA string; `PumpPageAsync` loads a page's server data first, marking
+  only the position that loaded. Underneath, the web realizer gained `LowerFrame`, which lowers a
+  frame of a live tree from its positions (the first step of E4, its first frame the server's markup
+  byte for byte save hydration's unmeasured mark, its public form E4's to decide), the style sink
+  `HidesAt`, the element `VisitChildren`, and `ComponentElement.MarkNeedsBuild` made public, as
+  Flutter's is. Neither engine addition is a break: `Element`'s constructor is `private protected`,
+  so nothing outside the engine derives from it. The web suite's semantics tests read through the
+  package, and two of them got stronger in the move
+  ([#1245](https://github.com/eQuantic/equantic-ui/issues/1245)).
+- **2026-11-09 · An enum is held and combined at its underlying type's width**: two Bugs under #164
+  ([#551](https://github.com/eQuantic/equantic-ui/issues/551),
+  [#555](https://github.com/eQuantic/equantic-ui/issues/555)). A `long`- or `ulong`-backed enum was held
+  in the browser as a JavaScript number, the one 64-bit value the SDK held otherwise, so a member past
+  2^53 was a number that is not its value, in its casts, its text, its statics and on the wire; and an
+  enum's operators were JavaScript's own, in signed 32 bits, so a `uint` flag's high bit read negative
+  and a long's flags past bit 31 vanished. A 64-bit enum is a BigInt now, every writer of an enum's value
+  goes through its width (`EnumShape`), every conversion into or out of an enum is the numeric
+  conversion between the underlying types (`EnumConversion`), and every operator C# defines on an enum
+  computes on its values at that width (`EnumOperators`), `HasFlag`, `CompareTo` and a relational pattern
+  included. The server writes a 64-bit flags enum as its digits and a page's top-level enum field
+  through EqJson, where a flags field crossed by its members' names, and a relational pattern no longer
+  matches a null. Measured on main, 37 of the 54 conformance cases first fail there. Proposed and archived through OpenSpec (`transpiler-bcl`).
+- **2026-11-09 · An optimized image is cached once by its file**: a Bug from the security review (#1265),
+  [#1289](https://github.com/eQuantic/equantic-ui/issues/1289). The image optimizer's cache was keyed by the
+  url's spelling and any quality from 1 to 100, and bounded by age alone. It is keyed by the file the url
+  resolves to, a request's quality is rounded to one of `Qualities`, and the cache keeps at most
+  `MaxCacheSize` on disk, the oldest copies going first. Measured on main, the four new middleware tests
+  fail there. Proposed and archived through OpenSpec (`image-optimization`).
+- **2026-11-09 · eqc answers a comparison of runtime types and the argument guards as .NET does**: a task under
+  #1127 ([#1202](https://github.com/eQuantic/equantic-ui/issues/1202)), found measuring the element engine for the
+  runtime. `a.GetType() == b.GetType()`, Flutter's `canUpdate`, and every `ThrowIf` guard of the three argument
+  exceptions failed the build with EQ2004. A comparison of runtime types now answers through `$eq.types` wherever
+  the receiver's static type says the browser tells its runtime type apart (an exception, by the .NET type it
+  carries, and a class or a struct whose twin is a class of its own, by its prototype and the type arguments it
+  was built with, which a generic class is now marked with as a generic record is), and is refused where it
+  cannot (a number, a string, an array, `object`, an interface). The twelve guards go through `$eq.guard`, with
+  the parameter's name `CallerArgumentExpression` gives, read from the bound tree, the type's own equality or
+  order, and .NET's words with the values in the current culture, measured on .NET 10: a NaN is negative, a
+  negative zero is zero and negative, a null is `null` in an equality guard and nothing in an ordering one, and
+  an ordering guard calls `CompareTo` through a null value. Held by two conformance classes executed on both
+  sides, in the invariant culture and in pt-BR. Proposed and archived through OpenSpec (`transpiler-exceptions`,
+  `transpiler-classes`).
+- **2026-11-09 · An app declares its icon once and the SDK writes every favicon**: the site and
+  myartwork3d wrote their favicon links by hand, because the icon the SDK already rasterized could not
+  draw the app's own artwork (eqicon compiled `AppIcon.cs` alone, so `Box(...)` was the vocabulary's
+  type and `Vectors` did not exist), drew every vector as a placeholder box where no platform
+  rasterizer exists, Linux included, had one artwork where a brand has two, and answered `/favicon.ico`
+  with a 404. `IAppIcon.Build` takes the `AppIconUse` it is drawn for, the icon compiles with
+  the app's usings and its vector catalog, a rasterizer in plain C# draws its vectors on every machine,
+  and the web set writes `favicon.ico` from the small cut with its transparency. The server answers
+  `/favicon.ico` from the app's own file first, a referenced project's static web asset included, then
+  from the built one, and every page links it, so an app that wrote that link by hand drops its
+  `AddHeadTag`. A C# icon also builds on Windows now: eqicon referenced every `.dll` of the runtime's
+  folder, its native libraries included, and each was CS0009 there. The dashboard sample draws its icon from two
+  SVGs ([#1240](https://github.com/eQuantic/equantic-ui/issues/1240)). Proposed and archived through
+  OpenSpec (`openspec/specs/app-icon`, a new spec).
+- **2026-11-09 · The extension's tooling moves past the MSAL Node advisory**: Dependabot alert #87
+  (GHSA-xcx6-jx8p-x3h5, high) reached `@azure/msal-node` 5.5.0 in the VS Code extension's lockfile,
+  through `@vscode/vsce` and `@azure/identity` 4.13.1, and when the issue was filed no released
+  `@azure/identity` accepted the patched 7.1.0, so it waited rather than take an `overrides` entry over
+  a dependency's declared range. `@azure/identity` 4.14.1 (2026-10-29) asks for `^7.1.0`, and the
+  lockfile resolves it and `@azure/msal-node` 7.2.1 with nothing outside that package's tree moving.
+  `npm audit` went from two high advisories to none, and the extension still packages with its host
+  answering ([#1179](https://github.com/eQuantic/equantic-ui/issues/1179)). Proposed and archived
+  through OpenSpec, with no spec moved: the change is in the extension's lockfile alone.
+- **2026-11-09 · The extension's tooling moves past the qs advisory**: Dependabot alert #90
+  (GHSA-6pq8-jhm2-2vcw, medium) reached `qs` 6.15.3 in the VS Code extension's lockfile, through
+  `@vscode/vsce` and `typed-rest-client`, whose range already held the patched release. The lockfile
+  now resolves `qs` 6.17.1, with nothing else moving, and `npm audit` lists `qs` no more. The other
+  alert of the issue, `minimatch` below 11.0.1, waits for a release of vsce that accepts 11: 3.9.2
+  and 4.1.0 both ask for 10, and no 10.x release is patched
+  ([#1259](https://github.com/eQuantic/equantic-ui/issues/1259)). Proposed and archived through
+  OpenSpec, with no spec moved: the change is in the extension's lockfile alone.
+- **2026-11-09 · The served document writes each value once, and is never stored**: a security fix tracked
+  in [#1319](https://github.com/eQuantic/equantic-ui/issues/1319) and a Bug under #1174
+  ([#1288](https://github.com/eQuantic/equantic-ui/issues/1288)), both from the security review of #1265.
+  The shell's template engine filled its placeholders one variable after another over the whole document,
+  so text one variable wrote could be read again as template by the next. Every placeholder of the template
+  is now filled in one pass over the template alone, and what a variable writes is never read again. And the
+  document went with no `Cache-Control` while it carries the visitor's cookie choices and the page's state:
+  every answer of a page's route is now `no-store`, said once. Held by two Server test classes, each failing
+  before its fix. Proposed and archived through OpenSpec (`served-document`).
+- **2026-11-09 · The version-mark guard reads each release once, for every mark**: the guard asked
+  git once per mark, a pickaxe search over every ref, and CI's checkout fetches each ref at depth
+  one, so every search read about three hundred whole trees. 159 marks took 34 to 39 minutes on
+  CI's runners and then more than the hour CI gives a case, which failed both `test` jobs of every
+  pull request, and of main, after `0.2.0-preview.67`. It now compares each release with the one
+  before it and counts every mark's symbol in the same pass, 67 diffs in all, answering the first
+  release whose files hold it: six seconds on a laptop, the answer the old searches gave on CI's
+  checkout for all 154 searches, and the one they gave a full clone for all but a name that never
+  reached a release. CI fetches the release tags alone, and its hang timeout is fifteen minutes
+  again, where the slowest other case took 55 seconds
+  ([#999](https://github.com/eQuantic/equantic-ui/issues/999)). Proposed and archived through
+  OpenSpec, with no spec moved: the change is in the test suites and CI alone.
+- **2026-11-09 · A pressed fill is its surface's Pressed diff**: since #508 a pressed fill could be
+  said two ways, `Pressable.PressedBackground` and the surface's `Pressed` diff, and the first had
+  machinery of its own on each target: a custom property, a marker and two `!important` rules on the
+  web, and on Photon a fill the first box drawn under the control took, wherever that box was. The
+  components now say it the second way, on the box the handoff names, and the first way is gone
+  with its machinery. The order the `!important` held comes from the selector alone, the pressed
+  family's (0,4,0) over the focus's (0,3,0), the hover's (0,2,0) and the box's own (0,1,0), and a
+  test reads that specificity and fails when the family weakens. The two targets also disagreed on
+  WHERE three components filled: a pressed tab painted the 3dp strip under its label on Photon, and
+  the navigation bar and the rail filled the whole item on the web, where the handoff draws the
+  tab's cell and the pill; both targets now fill those, pinned by one test per target over the
+  same eight components. The selected destination's pill takes no pressed fill, where Photon
+  traded it for another colour while the finger stayed down, and neither does a selected list row.
+  A control's press and focus now stop at a control nested in it, on both targets and in a
+  `Simulated` picture: once the fill was a member of the diff, pressing a row filled every button
+  in it, and on the web a pressed button had always pressed its row too. A break:
+  `Pressable(box, …, pressedBackground: theme.Surface)` becomes `Pressable(box, …)` over a box
+  whose style says `Pressed = new StyleDiff { Background = theme.Surface }`, and
+  `PressedBackground = x` moves the same way
+  ([#616](https://github.com/eQuantic/equantic-ui/issues/616)). Proposed and archived through
+  OpenSpec, in `interaction-states`.
+- **2026-11-09 · The lockfiles Dependabot watches are the trees that run**: GitHub's dependency
+  graph reads `package-lock.json` and no `bun.lock`, so the runtime's tests installed from a
+  `bun.lock` that Dependabot never read, beside a `package-lock.json` mirror kept in step by hand
+  (#107 found it three majors behind), and the extension's Marketplace publish resolved its own
+  unpinned vsce tree, in the one job that holds the credential. `RuntimeLockfilesTests` now
+  compares the runtime's two lockfiles by resolved `name@version`, and both against the
+  manifest's ranges, and fails naming what differs: today they agree on 233 pairs over 228 names,
+  and a version moved in one alone, or a range moved in the manifest alone, fails. The publish
+  installs the extension's lockfile with `npm ci` and runs the vsce it pinned, and the stray root
+  `bun.lock`, which nothing read, is gone
+  ([#1180](https://github.com/eQuantic/equantic-ui/issues/1180)). Proposed and archived through
+  OpenSpec, with the requirement written into the working agreement's spec.
+- **2026-10-30 · A container sees through a component to what only it can place**: four Bugs under #166
+  ([#701](https://github.com/eQuantic/equantic-ui/issues/701), [#736](https://github.com/eQuantic/equantic-ui/issues/736),
+  [#738](https://github.com/eQuantic/equantic-ui/issues/738), [#1186](https://github.com/eQuantic/equantic-ui/issues/1186)). A component is what it builds, and a line or a grid
+  asked the component itself whether it was a Spacer, a Flexible or an AdaptiveNode, so the same tree laid out
+  differently with a component around a node: on Photon a built Spacer took no space, and on both targets an arm's
+  alignment and span were dropped. Photon now reads what a component built from the element its position already
+  holds, and on the web a container's rule waits for what the component builds, so nothing builds twice. A
+  bridge's theme and type scale are also the ambient ones for the length of its render, so a stateless component
+  under it hydrates in the colours the server drew. And a scroller fixed on a line's axis is no longer squeezed on
+  the web, its width a ceiling at the line on both targets. Proposed and archived through OpenSpec (`adaptive-layout`,
+  `flex-layout`, `hydration-contract`).
+- **2026-10-30 · A twin says the type C# declared**: a local function carries its declared return type (an async one, the promise of it), where
+  TypeScript inferred the derived type its body returned and a variable it initialized refused a sibling
+  ([#793](https://github.com/eQuantic/equantic-ui/issues/793)), and an object initializer's temporary is declared as the
+  type it holds, where `any` left a lambda subscribed to the local's event with nothing to infer from
+  ([#1106](https://github.com/eQuantic/equantic-ui/issues/1106)). Only the TypeScript changes, 24 transpiled components
+  of it, and the runtime's `tsc` reads them clean.
+- **2026-11-09 · An upload is bounded, and described by the server**: Bugs from the security review
+  (#1265), [#1287](https://github.com/eQuantic/equantic-ui/issues/1287) and
+  [#1293](https://github.com/eQuantic/equantic-ui/issues/1293). The uploads a server keeps are bounded per
+  owner and for the whole store, a finished one counted until it expires (`EQuantic:Uploads`), and the store
+  keeps tallies instead of counting every record on each creation. An upload's type is the one its
+  extension names, its name is one a file system takes as it is, a folder under the web root stops the app,
+  and the owner's cookie is `Secure` behind a proxy that ends TLS. Measured on main, the 18 new tests all
+  fail there. Proposed and archived through OpenSpec (`file-uploads`).
+- **2026-11-10 · A member named Component is that member**: a Bug on 1.0's critical path (#1127),
+  [#1299](https://github.com/eQuantic/equantic-ui/issues/1299). eqc read every bare `Component` its scope did
+  not bind as `this._component`, a field of the State classes the runtime no longer has, so the element
+  engine's property stayed null in the browser with no error, and an app's member of that name held two
+  values. The name is read by its symbol now, as every other name is. Measured on main, the new
+  conformance case fails there. Proposed and archived through OpenSpec (`transpiler-names`).
+- **2026-11-09 · An edit is timed from the save to the screen, on the web and on the desktop**: the
+  roadmap's bar says an edit reaches the screen in under a second, and nothing had ever measured it.
+  `scripts/measure-edit-to-view.cs` runs a sample under `dotnet watch`, changes a text literal of a
+  component on disk, and stops the clock when a browser or the window draws the new text, each part of
+  the path timed on its own clock: eqc reports its phases, and the Photon host reports the frame that
+  draws an edit. CI's samples job runs it last. Its first clean run measured a warm median of 329ms on
+  the desktop, held to the bar of a second, and 22.9s on the web, held to a ceiling of 45s that only
+  comes down as the slices of #900 make each part faster (#1274 to #1281). Measuring it found the
+  desktop sample restarted on every edit, since publishing trimmed turned .NET's startup hook off for
+  every build: the native SDK now keeps it on for the Debug build of a desktop head that is not a
+  publish ([#900](https://github.com/eQuantic/equantic-ui/issues/900),
+  [#1258](https://github.com/eQuantic/equantic-ui/issues/1258)). Proposed through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-09 · A new push to a pull request cancels the CI run it replaces**: `ci.yml` had no
+  `concurrency` block, so every push left the previous head's run going to the end, each holding three
+  macOS runners; that afternoon #1251 started six runs, and three other pull requests four each, while
+  every other pull request waited three to seven minutes for a macOS runner. A pull request's runs now
+  share a group keyed on its number and cancel the one in progress; a run on `main`, on a tag or by
+  hand gets a group of its own and is never cancelled
+  ([#1309](https://github.com/eQuantic/equantic-ui/issues/1309)). Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-09 · The run's longest path only packs, and macOS runs what only a Mac answers**:
+  `build-packages` set a pull request's wall time (18.2 of 24.0 minutes on run 42675312854) because it
+  ran the whole suite a third time on macOS, 13 minutes 38 seconds, the same projects Ubuntu and Windows
+  had run, for the facts only a Mac answers. It now builds, packs and checks, and a job of its own,
+  `test (macos-latest)`, runs beside it, whole and with the Apple workloads, the projects that reference
+  the Apple track or hold a test asking for macOS, derived by `scripts/macos-tests.sh` from the tests;
+  a project that runs no test fails. Ubuntu and Windows still run every project, and the ruleset
+  requires the new leg ([#1311](https://github.com/eQuantic/equantic-ui/issues/1311)). Proposed and
+  archived through OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-09 · Every script and style the shell writes carries the request's nonce**: a strict
+  Content-Security-Policy admits an inline element only by a nonce or a hash, and the shell gave its
+  own neither: the template's seven elements, the app's CSS, GTM's four scripts, a chart library's
+  CDN script and initializer, and every page's assets, the atomic sheet among them. Each request now
+  has one nonce of 128 random bits, stamped on every script and style the shell writes, chosen over
+  hashes by measure: a hash cannot admit a CDN script the SDK does not serve, and three of the
+  elements change with every response anyway. `HtmlShellOptions.HeadTags` holds `HtmlTag`s rendered
+  per request, and `AddHeadTag(string)` is gone, since text the shell did not build is text it
+  cannot stamp. Where an app wrote `AddHeadTag("<meta name=\"theme-color\" content=\"#3b82f6\">")` it
+  writes `AddHeadTag(HtmlTag.Meta("theme-color", "#3b82f6"))`, and a favicon needs no head tag at
+  all: the icon declared once as an `IAppIcon` writes every favicon link (#1240)
+  ([#1266](https://github.com/eQuantic/equantic-ui/issues/1266)). Proposed and archived through
+  OpenSpec, as the first requirement of `content-security`.
+- **2026-11-09 · The element engine is written in what eqc translates**: the first part of E3a.
+  `ChildSlots` reads a node's children by `NodeKind` in one switch, and a test that mounts one
+  instance of every concrete `VisualNode` through an owner keeps the guarantee the visitor gave; the
+  owner is handed how a component builds, so the engine no longer names the host-only
+  `ComponentBoundary`, whose `Owner()` and `StructuralOwner()` now make every owner (an app's test
+  that wrote `new BuildOwner()`, as the wiki's Capabilities page showed, writes `Owner()`); and the engine
+  goes through eqc with no diagnostic, which `ElementEngineTranspilesTests` holds while it stays
+  `[ServerOnly]`. Generated as the other engines are, its modules failed the runtime's `tsc`: six
+  emission defects of eqc's, one of them silent and reaching app code (a member named `Component`),
+  filed under the bug sweep (#1299, #1303 to #1307), and a browser component model that differs from
+  the one the engine drives, which is E3a-3 (#1301). Photon's frame is unchanged, allocation identical
+  to the byte in every scene ([#1127](https://github.com/eQuantic/equantic-ui/issues/1127)). Proposed
+  and archived through OpenSpec, adding three requirements to `element-tree`.
+- **2026-11-10 · A class's twin passes the runtime's type check as its C# compiles**: six shapes of ordinary C# wrote
+  TypeScript the runtime's strict `tsc` refused, and each is now typed, with the JavaScript unchanged. An abstract
+  method is declared in its class's twin ([#1304](https://github.com/eQuantic/equantic-ui/issues/1304)), a downcast
+  keeps its target's type and a class module imports the app types it names when its compile has no scan of the app
+  ([#1303](https://github.com/eQuantic/equantic-ui/issues/1303)), a constructor overload's parameters hold their
+  declared type ([#1305](https://github.com/eQuantic/equantic-ui/issues/1305)), a lambda stored in a static takes its
+  parameters' types from the delegate ([#1306](https://github.com/eQuantic/equantic-ui/issues/1306)), a value a
+  derived class evaluates before its base's constructor is declared as its member
+  ([#1307](https://github.com/eQuantic/equantic-ui/issues/1307)), and a primary constructor's null default is said
+  to be one ([#1347](https://github.com/eQuantic/equantic-ui/issues/1347)). Fixtures of each shape are checked by the
+  runtime's `tsc`. Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`).
+- **2026-11-09 · A web save goes straight to an eqc the server keeps running**: every save started a
+  new MSBuild, which evaluated the project and resolved its references before it started a new eqc,
+  measured at 6.8s of MSBuild on CI's runner before a module was written. The server now asks the
+  project's MSBuild once for a run, while the app starts, how to start eqc, and keeps it running:
+  `eqc --serve` reads `compile` on its standard input for each save and answers in one line, loading
+  the project's compilation again. The server owns the process: eqc ends with its input, a stop or a
+  compile past its limit kills it, and the next save starts it again. `--watch`, which compiled with
+  the semantic model it loaded at its start, gave way to it. Measured on the dashboard sample at a load
+  average of 80 to 100, the MSBuild part of a warm save went from seconds to 5 to 12ms, with one
+  document per save, hydrated ([#1276](https://github.com/eQuantic/equantic-ui/issues/1276)). Proposed
+  through OpenSpec (`openspec/specs/hot-reload`).
+- **2026-11-09 · A web save is rebuilt after the editor's burst, and none is dropped**: the server
+  waited a fixed 400ms after a save before it rebuilt, measured as 44% of the second an edit has to
+  reach the screen in, and dropped a save that came while a rebuild ran, so the browser stayed on the
+  edit before it. The wait is a 50ms quiet window that each change of a save restarts, on one timer
+  for the service's life, and a save during a rebuild runs one more rebuild when it ends, however many
+  came. Measured on the dashboard sample, the wait part went from 436 to 475ms to 91 to 97ms, and a test
+  counts two rebuilds for three saves where the old service ran one. The first of the web's
+  edit-to-view slices ([#1274](https://github.com/eQuantic/equantic-ui/issues/1274),
+  [#1262](https://github.com/eQuantic/equantic-ui/issues/1262)). Proposed through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-09 · A web save reloads the page once, into markup that holds the edit**: each save
+  reloaded the page twice. dotnet watch applied the edit to the server and refreshed the browser
+  itself, with the modules from before the edit, and the rebuild reloaded it again seconds later into
+  markup the boot could not trust, so it drew over it. The rebuild stream is now the page's one source
+  of reloads: the shell keeps dotnet watch's refresh script out of the page by the guard the script
+  keeps against connecting twice, and the stream names the server's run (a page that reconnects to
+  another run reloads), says when the modules are new and whether the server holds the edit, counted
+  through .NET's `MetadataUpdateHandler`, and carries a failed rebuild's errors to the development
+  overlay. The boot hydrates the markup and replays the page's fields after it. Measured on the
+  dashboard sample, one document per save where there were two, hydrated with no warning, and the
+  replay went from 98 to 229ms on CI to 37 to 42ms on a loaded machine. A test reads the guard out of
+  the SDK global.json selects, and the measurement fails a run that reloads twice
+  ([#1275](https://github.com/eQuantic/equantic-ui/issues/1275)). Proposed through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-09 · CI is ready for main to merge through GitHub's merge queue**: with two fronts merging
+  at once, every merge left every other green pull request behind, to merge `main` again and wait
+  about thirty minutes of CI before its turn, about two merges an hour. `ci.yml` now runs on
+  `merge_group`, every required job runs there and no publishing job does. The commit guard reads its
+  range from the event (`--event`), so a group's squash commits are read before they reach `main`,
+  where the workflow's old expression gave a group the last commit alone; and a group's docs guards
+  read master with the wiki branch of each pull request in the group merged onto it. Both self-tests
+  hold the merge group's shapes and fail on the old behaviour. The queue itself is turned on in ruleset
+  21198869 ([#1308](https://github.com/eQuantic/equantic-ui/issues/1308)). Proposed and archived
+  through OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-09 · CI restores NuGet packages from a cache keyed on their versions**: no job cached
+  `~/.nuget/packages`, so every job of every run downloaded its packages again. The test jobs,
+  `test (macos-latest)`, `build-packages` and `samples` now restore through one composite action from
+  a cache keyed on the system, the job and a hash of the lines that declare a package or a version, so
+  an edit to a project that declares none keeps the cache; there is no fallback key, so a miss restores
+  from nuget.org as before, and this repository's own `equantic.*` packages are never saved
+  ([#1312](https://github.com/eQuantic/equantic-ui/issues/1312)). Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-09 · Each system's tests run as three parallel jobs**: a `test` leg ran the eleven test
+  projects one after another, 13.4 minutes on Ubuntu and 15.1 on Windows on run 42675312854, and
+  Conformance.Tests alone took 5 minutes 32 seconds of Ubuntu's. Each system now runs `conformance`,
+  `web` and `rest` side by side, the projects found by `scripts/test-groups.sh`, so a new project lands
+  in `rest` without an edit, a group that finds none fails, and every red project is still named at
+  the end of its job. The ruleset requires the six jobs in place of the two legs
+  ([#1310](https://github.com/eQuantic/equantic-ui/issues/1310)). Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-09 · The Content-Security-Policy is a builder setting**: `ui.UseContentSecurityPolicy()`
+  writes the strict policy on every page, `script-src` by the request's nonce and `'strict-dynamic'`,
+  `object-src` and `base-uri` refused, framing and connections to the app's own origin, with
+  `X-Content-Type-Options: nosniff` and `Referrer-Policy` on every response. The app states only the
+  origins its own code connects to or is framed by, in C# (`AllowConnectionsTo`, `AllowFramingBy`)
+  and per environment in `EQuantic:ContentSecurityPolicy`, where report-only and the report URI live
+  too, and a source that is not one stops the app at start. The SDK adds what its features need:
+  `UseGtm` declares Google's hosts and hands its container the nonce, and under `dotnet watch`, whose
+  own script no nonce admits, the policy reports and refuses nothing. `style-src` waits for #1268
+  ([#1267](https://github.com/eQuantic/equantic-ui/issues/1267)). Proposed and archived through
+  OpenSpec, into `content-security`.
+- **2026-11-09 · The SDK's styles stay inside a strict policy**: the policy writes `style-src` by the
+  request's nonce and `style-src-attr 'unsafe-inline'`. The shell's stylesheet links carry the nonce
+  as its style elements do, and the runtime stamps the style elements it creates (`eq-atomic`,
+  `eq-faces`) before they enter the document. Measured in Chromium 152, an unstamped one is refused
+  and gets no sheet. Style attributes are admitted by their own directive: the dashboard's pages
+  carry 4 to 25 each (a pressable's pressed fill, a loop's endpoints, an editor's caret), per element
+  and often per frame, and server-rendered markup is styled before any script could write them
+  through the CSSOM. An injected style element is still refused, and the runtime's one
+  `setAttribute('style')` writes through `style.cssText`. ApexCharts, which writes its CSS in a style
+  element of its own, is handed the page's nonce
+  ([#1268](https://github.com/eQuantic/equantic-ui/issues/1268)). Proposed and archived through
+  OpenSpec, into `content-security`.
+- **2026-11-09 · A link writes an href only for a scheme it may carry**: no URL scheme was checked
+  anywhere, so a `Link`'s, a `TextRun`'s or a Markdown link's destination reached `href` with whatever
+  scheme it carried, in SSR and on the client. The web realizer and its
+  twin now write a destination only with no scheme or with `http`, `https`, `mailto` or `tel`, read as a
+  browser's URL parser reads it, and write the anchor with no `href` for any other
+  ([#1286](https://github.com/eQuantic/equantic-ui/issues/1286)). `RenderContext.ResolveDestination`
+  answers `string?`. Proposed and archived through OpenSpec (`openspec/specs/links`).
+- **2026-11-09 · A page offers a file it made for the person to save**: `IFileSaver` takes a name and
+  the content, as UTF-8 text or as bytes, derives the media type from the name, and answers what the
+  target honestly knows (`Offered`, `Saved`, `Cancelled`). The browser downloads it through a blob
+  and an anchor clicked inside the press; the macOS and Windows shells register one realization over
+  the save panel `IFileDialogs` already opens; the server render takes a page that needs one and
+  throws with the reason when it is called. The dashboard's new recovery codes screen offers its
+  codes as `recovery-codes.txt`, measured in Chromium. The phones save through their export picker,
+  left to #782 ([#1022](https://github.com/eQuantic/equantic-ui/issues/1022)). Proposed and archived
+  through OpenSpec, in `file-saving`.
+- **2026-11-09 · Nothing a style element holds can end the element**: the server wrote the atomic sheet,
+  the theme's sheet and an app's own styles into `<style>` as they came, so a value could end the element
+  it was written in. `StyleElementText` is now the one
+  writer of that text and writes every `</` as `\3c /`, which CSS reads as the same characters inside a
+  string or a `url()` ([#1295](https://github.com/eQuantic/equantic-ui/issues/1295)). Proposed and
+  archived through OpenSpec (`openspec/specs/document-theme`).
+- **2026-11-10 · The Wallet draws alike on every target**: recorded on the web, iOS, Android and
+  macOS, the same screens drew three ways. On the web a `SafeArea` hugged its content where Photon
+  gives it its child's size, so the cards page stood at 481px of 1100 and the rail stopped at its
+  last destination; it now takes the fill and the cap its child lowered to, through an adaptive
+  node's arms, in the C# lowering and its TypeScript twin
+  ([#1342](https://github.com/eQuantic/equantic-ui/issues/1342)). On Photon a `Stack` measured its
+  positioned children before it had a size, so a `SwipeableRow`'s action was a 40dp strip on a
+  78dp row; positioned children are now measured against the size the flow gave the stack
+  ([#1343](https://github.com/eQuantic/equantic-ui/issues/1343)). The three readers that decide
+  whether a node fills now read the vocabulary's layout transparency instead of lists kept by
+  hand, and a test fails when the browser's list leaves a wrapper out. Proving it on Android found
+  #1344: two layers sharing an edge on a fractional pixel bleed through each other there.
+- **2026-11-10 · eqc refuses an inline handler under the app's policy**: the SDK's generator reads
+  `UseContentSecurityPolicy` out of the app's source into `[assembly: ContentSecurityPolicy]`, and
+  eqc then refuses with EQ2115 every `HtmlElement.OnClientClick` and `OnLoad` and every constant
+  `DynamicElement.CustomAttributes` key that starts with `on`, which a strict policy refuses in the
+  browser wherever the markup was written. It reads every source of the build, the projects the app
+  references included, since a library never sees the app's `Program.cs`, and the message names the
+  C# handler to write instead. The escape hatch keeps the properties, and an app without the policy
+  builds as before ([#1269](https://github.com/eQuantic/equantic-ui/issues/1269)). Proposed and
+  archived through OpenSpec, into `content-security`.
+- **2026-10-29 · A pattern reads each member it tests once**: a bug under #849
+  ([#1150](https://github.com/eQuantic/equantic-ui/issues/1150)). A property pattern's member was read again at
+  every place the operation names it, each alternative, conjunct, binding, arm and section, so a getter that
+  counts its reads answered 21 where .NET answers 11 for `c is { Value: 2 or 1 }` and for a switch's arms over
+  `{ Value: … }`, and 41 for `c is { Corner: { X: 2 } or { Y: 2 } }`. `MatchParts`, which held what a
+  `Deconstruct` the app wrote hands back once per operation, now holds a member whose read runs the app's code
+  too, in a box the first test that reaches it fills, so a null is held as well; a field, an auto-property the
+  twin keeps under its own name and a property of the platform's are written in place, as they were. Proposed
+  and archived through OpenSpec (`transpiler-expressions`).
+- **2026-10-29 · A twin holds each member once along its chain**: three bugs under #849 and #1174
+  ([#1172](https://github.com/eQuantic/equantic-ui/issues/1172),
+  [#1173](https://github.com/eQuantic/equantic-ui/issues/1173),
+  [#1175](https://github.com/eQuantic/equantic-ui/issues/1175)). A partial property, indexer or event was written
+  twice, its defining half as a member of its own: a class held `level` on each instance over the accessors, so
+  `g.Level = 3` read back 3 where C# reads 6, a record's constructor ran the setter and its equality counted the
+  state twice, a partial indexer was refused as an overload of itself, and a partial event was written as a field.
+  Every emitter now writes the member from its implementing half. A static field beside a static member of its
+  name, the backing-field idiom `private static int count;` beside `public static int Count`, was refused, where an
+  instance field moves to a slot of its own: it moves to `count$` now, in every type eqc writes a twin of, past the
+  statics of its chain, a constant included. Along a class chain only two methods were compared, so a derived
+  `size()` beneath a base's `Size` passed the build and answered a function; every pair where one is not a method
+  is refused now with EQ1007, naming the base's file and line. Proved against main both ways: the 34 compiler tests
+  that ask for the change fail there, and so does the conformance test, by the refusal of the statics and, with
+  those set aside, by a partial property's setter that never ran. Proposed and archived through OpenSpec
+  (`transpiler-names`, `transpiler-classes`, `transpiler-interfaces`).
+- **2026-10-30 · A field shows what the page holds**: a Bug ([#1026](https://github.com/eQuantic/equantic-ui/issues/1026)).
+  The reconciler compared one tree with the last and never read the element, so a page that reset a field in the same
+  render as the typing held `""` both times, wrote nothing, and left the typed text showing over an empty field,
+  and a multiline field never showed a reset at all. eQuantic.Auth's sign-in met it on a refused code. A text control
+  with an `input` handler is now compared by its live value, as React's controlled rule does. Proposed and archived
+  through OpenSpec (`text-entry`).
+- **2026-10-30 · A package's page opens with its title**: nuget.org shows a readme's HTML as text, so every package's first
+  screen was tags. A package's readme now opens with `assets/package-head.md`, the same head in Markdown, and a test
+  holds the two heads to the same links, pictures and words
+  ([#882](https://github.com/eQuantic/equantic-ui/issues/882)). Proposed and archived through OpenSpec
+  (`openspec/specs/release-publishing`).
+- **2026-10-30 · What the server has reaches the browser, and no child holds it**: an app's runtime and modules are
+  compressed with no line of the developer's, where `AddUI` registered the providers and nothing applied them, 939,966
+  bytes of `runtime.js` on the blank template ([#1002](https://github.com/eQuantic/equantic-ui/issues/1002)). A theme's
+  code palette crosses with the rest of `IAppTheme` ([#936](https://github.com/eQuantic/equantic-ui/issues/936)). The
+  design host drains its renderer under one deadline, and the MSBuild hot reload asks how to start eqc no longer holds it
+  ([#997](https://github.com/eQuantic/equantic-ui/issues/997)). Proposed and archived through OpenSpec
+  (`openspec/specs/served-assets`, `openspec/specs/design-system`, `openspec/specs/hot-reload`).
+- **2026-10-31 · A module imports what it writes, by the name it writes**: three bugs under #565, #849 and #845
+  ([#824](https://github.com/eQuantic/equantic-ui/issues/824), [#890](https://github.com/eQuantic/equantic-ui/issues/890),
+  [#934](https://github.com/eQuantic/equantic-ui/issues/934)). A type named by a word JavaScript reserves, or by a
+  global the emitted code reads, is written under its name and a `$` (`function$`, `Math$`), its module too, as a
+  local of that name already was: `class function` went out as `export class function`, which no module parses,
+  and a file that called the solution's `Math` and `System.Math` wrote both as `Math`, under an import of the
+  class. The rule is the shared `TwinName`, with the reserved words and the globals beside it in `JsNames`, and
+  every site that introduces a twin writes the name it registers, a type read through its namespace and a local
+  that starts null among them, which named `Item` for `Cart.Item` too. A component's action keeps the id #1290
+  gave it, its CLR full name, whatever its twin is named. And a page that reads a string imports no `./Strings`:
+  the scan asks the symbol whether a class is a resx Designer, as the parser does, and a name inside a string is
+  no reference. Proposed and archived through OpenSpec (`module-imports`, `transpiler-names`).
+- **2026-10-31 · A resize keeps the keyboard on the sheet on the web**: a Bug ([#1092](https://github.com/eQuantic/equantic-ui/issues/1092)).
+  A spreadsheet's header grip is a `Draggable` the sheet steps aside for, and the browser moved the focus to the
+  page's body on the press's `mousedown`, so ⌘Z no longer reached the sheet and the resize could not be taken back.
+  The sheet's text door takes the keyboard on the grip's `pointerdown` and the `mousedown` is prevented, as on
+  Photon, where a press inside a sheet makes it the editing surface first. Proposed and archived through OpenSpec
+  (`spreadsheet`).
+- **2026-11-02 · A call evaluates its arguments as written, and an out argument shifts none**: a bug under #849
+  ([#1071](https://github.com/eQuantic/equantic-ui/issues/1071)). Three paths placed a call's arguments from its
+  syntax, an invocation, a vocabulary type's constructor with a twin of its own and a twin's constructor where no
+  bound tree answered, and passed named arguments in parameter order, so their effects ran in the signature's order
+  in the browser; and an invocation, which converts no `out` argument, paired the argument after one with the
+  value of the next. Each written argument is now placed by its index in the list written, and the arguments are
+  evaluated in the order written through temporaries ahead of the first one passed. Proved both sides executed in
+  `WrittenArgumentOrderConformanceTests`. Proposed and archived through OpenSpec (`transpiler-expressions`).
+- **2026-11-02 · eqc compiles what the C# compiler compiled, for the app and each referenced project**: two bugs
+  under #565 and #849 ([#828](https://github.com/eQuantic/equantic-ui/issues/828),
+  [#1003](https://github.com/eQuantic/equantic-ui/issues/1003)). eqc walked each project's directory and parsed
+  with no symbol, so `#if DEBUG` took the `#else` branch in the browser in both configurations, a file the project
+  removed became a module, a file it linked from outside was never read, and a Release build after a Debug one
+  read both configurations' generated usings. The web SDK now writes the app's `Compile` items and
+  `DefineConstants` into a list eqc reads with `--sources`, and asks each project eqc compiles for its own through
+  a target imported into that project for the question alone, with the global properties the ProjectReference
+  protocol hands it. eqc compiles, transpiles and scans from the list, each project's files parsed with its own
+  symbols. Measured on `samples/SharedLibrary` in Debug and Release. Proposed and archived through OpenSpec
+  (`referenced-projects`).
+- **2026-11-03 · A program a test just wrote starts once nothing holds it open for writing**: a bug under
+  #1174 ([#1206](https://github.com/eQuantic/equantic-ui/issues/1206)). Linux refuses to start a program that
+  is open for writing (ETXTBSY, "Text file busy"), and a process another test forks in that moment holds
+  the program a test just wrote until it execs: `ProgramArchiveTests` failed on PR #1194's CI on that race.
+  `ChildProcess`, the one way a test starts a process, tries the start again on that error alone, for ten
+  seconds at most. Proved both ways on GitHub's Linux runner (run 41626049947), where macOS answers no
+  such error: with the retry, `ChildProcessTests.AProgramHeldOpenForWriting_StartsOnceItIsLetGo` passed in
+  314 ms, and without it the start failed with "Text file busy".
+- **2026-11-09 · A component is a node in the browser too**: the runtime gains `UiComponent`, the C#
+  one's twin, between the web `Component` and the two kinds, carrying the node's kind at run time and
+  its members, held to the vocabulary's `VisualNode` by a type test `tsc` reads. A component without
+  state, which carried no kind on purpose and rendered itself through the lowering's mixing seam, now
+  takes the `component` arm one with state takes: the positional store, the server data its ordinal
+  names, the error boundary. No ordinal moves (a mixed page and a client navigation pinned, both
+  passing with the old routing put back), the boundary contains what it contained, and `HtmlElement`
+  stays outside, as in C#. The first part of E3a-3, which lets the element engine hand a component to
+  the position it builds ([#1301](https://github.com/eQuantic/equantic-ui/issues/1301)). Proposed and
+  archived through OpenSpec, adding a requirement to `element-tree` and one to `hydration-contract`.
+- **2026-11-09 · A finger's pan passes what a table cannot follow to the page around it**: the wheel
+  passed what a table could not take at its end to the scroller around it, and a finger did not. On
+  Photon the host armed nothing around a finger's candidate pan of a table, and on the web the viewport
+  took every pointer (`touch-action: none`), so a table filling the width of a page at its last row left
+  the page impossible to scroll with a finger, and a drag surface in a cell never got its drag. Both
+  targets now move the nearest scroller around the table on each axis by the finger's travel along it
+  less what the grid took, as a
+  nested scroll does on iOS and Android, carry a flick of it on, read the finger against where the pan
+  began so the page moving the table is no travel of the finger, and leave a press on a drag surface in a
+  cell to that surface ([#1007](https://github.com/eQuantic/equantic-ui/issues/1007)). Proposed and
+  archived through OpenSpec (`openspec/specs/table-viewport`).
+- **2026-11-09 · A table below the top of its page ends where the page's visible part ends**: a table
+  viewport asked to fill an axis with no bound took the whole visible extent of the scroller around it,
+  so one that starts below the top of that scroller ended, its horizontal scrollbar with it, below the
+  fold by however far down it starts, about 36 px on the dashboard's `/table` screen. It now takes what
+  the scroller shows from where it starts in the scroller's content, and the whole extent when what is
+  left is under half of it, on the web from the box the browser laid out and on Photon from where the
+  scroller placed it, measured again once when that moved and kept for the next frame. The development
+  log says which of the two it took ([#1006](https://github.com/eQuantic/equantic-ui/issues/1006)).
+  Proposed and archived through OpenSpec (`openspec/specs/table-viewport`).
+- **2026-11-09 · A served eqc keeps the project's compilation between saves**: the eqc the server
+  keeps running loaded the project's compilation from nothing on every compile, every reference read
+  and bound again. A build now starts from the compilation the one before it loaded and replaces in
+  place the trees whose text changed, so the trees keep a cold load's order, and anything a cold load
+  would read differently loads cold. A test holds a warm build to what a cold one writes after the same
+  edit. Measured on the dashboard sample with the same instrument, which now records the load average
+  of each run: eqc's part went from 4.2 to 7.9s (median 5.5s, load 35 to 38) to 3.1 to 5.3s (median
+  3.6s, load 27 to 31), and the total from a median of 5.7s to 3.8s
+  ([#1278](https://github.com/eQuantic/equantic-ui/issues/1278)). Proposed through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-09 · GTM consent follows every answer, and is kept where only the page's host can write it**:
+  a plain `UseGtm` now waits for the visitor's consent (`WithoutConsent()` says otherwise); a grant turns
+  on `analytics_storage` alone unless the app names more (`WithConsentGrants`); a denial after a grant
+  turns every Consent Mode signal back to `denied` on the page; over HTTPS the
+  answer is kept in `__Host-eq-consent`, which the browser, the server and the installer read alone there;
+  and the installer's scripts write configured names as JSON string literals
+  ([#1294](https://github.com/eQuantic/equantic-ui/issues/1294)). Proposed and archived through OpenSpec (`openspec/specs/consent`).
+- **2026-11-09 · One component announces alike on every target, and the tests say where it does not**:
+  `SemanticsParityTests` reads every public component beside the native suite (built with plausible
+  arguments), every `PressableRole`, and curated cases with real content and opened disclosures, on the
+  web through the component tester and on Photon through the host's semantics tree, and compares role,
+  name, value, the five states and order. Its first run found 165 differences: 95 were the tester's own
+  reading of the web, which now follows `aria-owns`, names a field by its title and placeholder, and reads
+  a live region as the vocabulary's group; the rest are six families of real differences, filed as #1328
+  to #1333 and written into a baseline that may only shrink, each entry citing its bug. It replaces
+  `AnnouncementParityTests`, whose cases it carries
+  ([#339](https://github.com/eQuantic/equantic-ui/issues/339)).
+- **2026-11-09 · Production streams rebuilds only when the app asks**: under `dotnet watch`, hot reload is
+  on in any environment but Production, which serves the relay only with `HotReload = true`
+  ([#1297](https://github.com/eQuantic/equantic-ui/issues/1297)). Proposed and archived through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-09 · Server events take requests from the app's origins, and bound their streams**: the
+  stream, a bind and a release now ask the origin rule the Server Actions and the uploads apply; a stream
+  lives at most `MaxConnectionLifetime` and binds its topics again, each authorized again, on the next one;
+  an instance holds at most `MaxConnections` streams; `ConfigureEndpoints` lets the app attach rate
+  limiting or CORS to the three endpoints; and what a backplane delivers is written only when a frame can
+  carry it ([#1292](https://github.com/eQuantic/equantic-ui/issues/1292)). Proposed and archived through
+  OpenSpec (`openspec/specs/server-events`).
+- **2026-11-09 · The security hardening review is written down**: `docs/SECURITY-REVIEW.md` reviews
+  the shell and what it writes, Server Actions, uploads, server events, the hot-reload relay, the
+  file-serving routes, the GTM installer, the image optimizer and the response headers on `main` at
+  `2d97110f1`, says what holds in each with the line that shows it, and files every finding as an
+  issue. Twelve are Bugs under #1174, #1286 to #1297. The two rated high, one in the shell and one in
+  Server Actions, were tracked in private security advisories until 0.2.0-preview.68 fixed them,
+  and are named by GHSA-222h-8rr5-gfrx and GHSA-f5p8-xvhw-4j43 (#1319, #1320)
+  ([#1265](https://github.com/eQuantic/equantic-ui/issues/1265)).
+- **2026-11-09 · The module route and the culture redirect answer right at their edges**: a module found in
+  the local directory is served with 200, a missing one is answered in plain text that names nothing
+  outside Development, and the redirect to a prefixed language writes its path encoded, where a path with
+  an accent answered 500 ([#1296](https://github.com/eQuantic/equantic-ui/issues/1296)). Proposed and
+  archived through OpenSpec (`openspec/specs/page-routes`).
+- **2026-11-10 · A primitive's Equals answers by its type, a pair writes its own text, and a task can be made already ended**:
+  bugs under #849 ([#904](https://github.com/eQuantic/equantic-ui/issues/904),
+  [#905](https://github.com/eQuantic/equantic-ui/issues/905), [#910](https://github.com/eQuantic/equantic-ui/issues/910),
+  [#956](https://github.com/eQuantic/equantic-ui/issues/956), [#957](https://github.com/eQuantic/equantic-ui/issues/957)).
+  `1.Equals((object)1.0)` answered True and a byte's or a decimal's `Equals` failed the build: a new strategy answers
+  every primitive's `Equals`, reading the other value's type before C# boxed it, and a value already held as `object`
+  stays the limit #552 names. A `KeyValuePair` wrote `1,a` where .NET writes `[1, a]`, through every route into text,
+  and `Task.FromException` and `Task.FromCanceled` failed the build. A reference tuple was already refused, and a test
+  says so now.
+- **2026-11-10 · A conflict a merge left in a page fails the docs guards**: a Bug under #1174
+  ([#1351](https://github.com/eQuantic/equantic-ui/issues/1351)). A merge of the wiki committed git's conflict
+  markers into `Upgrading.md` on master and every docs guard passed, since each reads what it is about and none
+  whether the page is whole. `ConflictMarkerTests` now reads every page of the wiki in its five languages and every
+  Markdown file git tracks here, and fails naming each marker's file and line; seven `=` count only where a title's
+  Setext underline cannot stand. Proved on the wiki's commit before its fix, which fails at `Upgrading.md`, and on a
+  conflict planted in `docs/README.md`. Proposed and archived through OpenSpec (`working-agreement`).
+- **2026-11-10 · A date reads and builds as .NET does**: bugs under #849
+  ([#807](https://github.com/eQuantic/equantic-ui/issues/807),
+  [#952](https://github.com/eQuantic/equantic-ui/issues/952)). The reader took the numeric forms a culture writes;
+  it reads a month's and a day's name now, in the culture's language and in English, two numbers, a clock alone as
+  today's, `GMT`, and numbers white space sets apart, in the order the culture's patterns give, so `Jan 5` is 2005 in
+  de-DE as in .NET; a word is read only where a word ends, as .NET's lexer reads it, and a time pattern's quoted word
+  after the clock, bg-BG's `ч.` in Windows' data. `new TimeOnly` keeps its microsecond and checks every part. Proved by the conformance suite on
+  both sides, 187 of 232 cases failing on main. A date in another calendar is read as a Gregorian one, which moved to
+  #1191. Proposed and archived through OpenSpec (`runtime-dates`).
+- **2026-11-10 · A descendant reacts to its control's state**: a hover inside an enabled `Pressable`
+  is now the control's, as its focus and its press already were, up to a control nested in it, so
+  the arrow of a button nudges with the pointer on its label; a box outside every control, or
+  inside a disabled one, still hovers itself. Measured first: every hover a component here states
+  inside a control sits on the control's own surface, so none changed where it applies, and the
+  parity fixture swapped one class per such box. `BoxStyle.Foreground` and `StyleDiff.Foreground`,
+  Flutter's `DefaultTextStyle` and `IconTheme`, hand a colour down to the text, icons, vectors and
+  spinners that name none, resolved for the box's state; a text with no colour writes none on the web and
+  inherits it, and the control's button inherits too. `Transform2D.FractionalTranslate`, Flutter's
+  `FractionalTranslation`, moves a box by fractions of its own size. In Chromium the equantic.tech
+  primary button built from the three draws its label in the surface's foreground in both themes
+  (contrast 7.91 and 7.55 at rest), its arrow 2px over and its band from -130% to its far side on
+  hover. A behaviour change: a `Hover` on a box inside a `Pressable` applies while the control is
+  hovered; a box that should react to its own pointer there is its own control
+  ([#614](https://github.com/eQuantic/equantic-ui/issues/614)). Proposed and archived through
+  OpenSpec, in `interaction-states`.
+- **2026-11-10 · Hot reload ends with its host, stopped or not**: a Bug under #1174
+  ([#1375](https://github.com/eQuantic/equantic-ui/issues/1375)). Hot reload was disposed only when the app stopped,
+  and disposing a host does not stop it, so a host disposed without being stopped kept watching its content root and
+  kept its compiler, whose working directory is that root: a save there still started a rebuild, and Windows refused
+  to remove the folder (#1366). A singleton the container disposes with the host's services now ends it too, and its
+  `Dispose` runs once.
+- **2026-11-10 · A face outside the theme is served at its identity, and a single-file app serves one it
+  names only as text**: a page wrote each face outside the theme's stylesheet at its content-addressed URL,
+  so every instance had to know which faces the deployment carries, and read it from the host's list of
+  assemblies and a walk through references. A single-file app's host lists none of the assemblies its
+  bundle carries, and a family that names its library only as text leaves no reference: measured with a
+  web app published as a single file, the page declared nothing and the identity answered 404. Such a face
+  is now named by its identity with the hash of its bytes (`/_equantic/fonts/<assembly>/<resource>?v=<hash>`),
+  which any instance answers by loading the library by its name, as Photon reads it, and the scan is gone
+  ([#1080](https://github.com/eQuantic/equantic-ui/issues/1080)). Proposed and archived through OpenSpec
+  (`openspec/specs/font-faces`).
+- **2026-11-10 · A hot-reload test stops its app before it removes the app's folder**: a Bug under #1174
+  ([#1366](https://github.com/eQuantic/equantic-ui/issues/1366)). `HotReloadDecisionTests` disposed its app
+  without stopping it, so hot reload, which is disposed when the app stops, kept its watchers on the content
+  root and the MSBuild the running compiler asks, whose working directory is that root, and Windows refused
+  to remove the folder: `test (windows-latest, rest)` went red now and then on pull requests that touch no
+  hot-reload code. The cases now stop their app before disposing it.
+- **2026-11-10 · A kept bun bundles every save, and writes what changed**: `ModuleBundler` keeps one
+  bun process between bundles, started by the first and handed every later one through a worker eqc
+  carries (`bun -e`), and a served eqc keeps one for the life of the server. Every entry point is still
+  bundled every time, with splitting, so the chunks the pages share stay valid; what changed is what is
+  written, a module, a chunk or a map only when its text changed (a map also when a map it composes with
+  did), and only the maps written are composed. Measured on the dashboard sample at one load, bun's own
+  work was the smallest part of the bundle: 30 to 44 ms inside a kept process, against 117 to 215 ms
+  started anew from eqc, and 74 to 159 ms more composing every map. A bundle with no maps is byte for
+  byte what bun's command line wrote, so a publish copies what it did
+  ([#1280](https://github.com/eQuantic/equantic-ui/issues/1280)).
+- **2026-11-10 · A production page loads no byte of the dev loop**: a Bug under #1174
+  ([#1359](https://github.com/eQuantic/equantic-ui/issues/1359)). The boot imported the error overlay and the
+  hot-reload state statically, about 30 KB of `src/dev/` in the runtime every page loads first, and only decided at
+  run time to use them. The runtime is now two bundles: `runtime.js`, with no module of `src/dev/`, and
+  `runtime.dev.js`, the same boot with the dev loop installed through one seam, and the server names the one a page
+  imports in its import map, the dev one in Development and under hot reload. A production page downloads 30,491
+  bytes less, 8,828 of gzip, and the served runtime's budget records it.
+- **2026-11-10 · A pull request's push holds no macOS runner**: GitHub Free runs five macOS jobs at
+  once, every push to a pull request held four of them, and on 2026-11-10 41 runs queued behind them
+  while nothing merged and the `v0.2.0-preview.68` tag run waited. The four macOS jobs now run in the
+  merge queue, on main, on tags and by hand, and a pull request's run reports them as skipped under
+  their check names. The macOS runtimes left the `build-platform-runtimes` matrix to be skipped
+  alone, with the legs' steps in a composite action
+  ([#1385](https://github.com/eQuantic/equantic-ui/issues/1385)). Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-10 · A web save is announced once, and says why it hydrates or draws over**: a Bug under #1174
+  ([#1373](https://github.com/eQuantic/equantic-ui/issues/1373)). The events of one save could straddle the start
+  of its rebuild, and the debounce asked for a second rebuild after the first had taken the save; with no save to
+  read a time from, it waited for an edit after it was asked, found none, and told the page to mount, so the page
+  the first rebuild had reloaded into hydrating markup reloaded again and drew over it, about once in four saves of
+  the `samples` job. A rebuild now answers only the saves made since the last one, an event for a path already gone no longer dates a save after its edit, and the server writes why each
+  rebuild hydrates or mounts; the edit-to-view measurement records the frames each document heard, what the reload
+  carried and whether the server rendered it, and names them when a save draws over. What it named last was itself:
+  the server's markup already holds the edit, so the text is on screen at parse, and the boot says whether it
+  hydrates only once the page's module arrives, which on CI's runners came after the measurement had read the
+  document. It now reads the boot's verdict once the boot gives one: with 400 ms of latency in the browser, the
+  old reading failed 4 saves of 4 that the boot hydrated, and the new one none.
+- **2026-11-10 · A served eqc compiles again only the files a save can have changed**: with the
+  compilation kept and a module written only when its text changed, a save still transpiled every file
+  of the app, 132 on the dashboard sample. After a save that changed bodies alone, the build now
+  compiles the files it changed, the files whose last compile read one of them, and the files whose
+  last compile failed, and takes every other file as the build before compiled it, its strings handed
+  to the catalogs again. A save that changes a declaration compiles every file. What a compile read is
+  recorded as it reads it: every path from a symbol to syntax in the compiler goes through one
+  accessor that notes the file, the two caches that keep an answer read from another file hand the
+  read on, and a guard fails on a read that does not pass there. Measured on the dashboard sample with
+  the same instrument: a save compiles 1 file of 132, eqc's part went from a median of 5.6s (load 56 to
+  64) to 0.34s, and the total from the save to the frame from 5.8s to 0.6s, every warm run under a
+  second, at a load average of 126 to 140
+  ([#1281](https://github.com/eQuantic/equantic-ui/issues/1281)). Proposed through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-10 · A sorted set walks its tree as .NET does**: a Bug under #1174
+  ([#766](https://github.com/eQuantic/equantic-ui/issues/766)). `SortedSet<T>.RemoveWhere` asked its
+  predicate in the set's order, where .NET asks it breadth first through its red-black tree, so a
+  predicate that keeps a record saw another order. The runtime's set held a sorted array; it holds .NET's
+  tree now (`utils/sorted-tree.ts`), built by the same insertion, removal, copy and construction from a
+  sorted array, and `new SortedSet<T>(collection)` takes .NET's path, sorting before it builds. Measured
+  on main, 13 of the 14 conformance cases first fail there. Proposed and archived through OpenSpec
+  (`runtime-collections`).
+- **2026-11-10 · A component's guarded store starts as C# starts it, and a ref argument's element is taken once**:
+  bugs under #1174. A component's property that keeps its store with `field` read undefined until something wrote
+  it, and now starts at its initializer or its type's zero
+  ([#1183](https://github.com/eQuantic/equantic-ui/issues/1183)). A `ref` argument counted from the end, and an
+  array's element counted from the start whose receiver or position runs code, is read and written back through one
+  receiver and position taken before the call, held in a temporary so an `await` among the arguments stays the
+  function's own: `Twice(ref Get()[^1])` ran `Get` twice, and `Twice(ref a[i++])` stepped twice
+  ([#1190](https://github.com/eQuantic/equantic-ui/issues/1190)). Proposed and archived through OpenSpec
+  (`transpiler-classes`, `transpiler-expressions`).
+- **2026-11-10 · A theme slot reaches a component in order**: what made a control look like itself
+  was written in the component or in `Sizing`, which no theme reached. `IAppTheme` gains its first
+  two component slots, `Controls` (the ladder) and `Button`, resolved in the plan's order (the
+  family's slot, the theme's `Controls`, then the default, at the context's density), and
+  `theme.With(…)` builds a theme from another with a slot laid over its own, member by member, and
+  every other member forwarded.
+  Every member of the theme now crosses to the browser, which found the code palette that never did
+  (#936). `PhotonTheme` fills its slots from the ladder itself, so every page renders as before
+  ([#1241](https://github.com/eQuantic/equantic-ui/issues/1241)). Proposed and archived through
+  OpenSpec (`openspec/specs/theme-slots`).
+- **2026-11-10 · A collection's negative count is refused with its value, and a value no enum member names
+  crosses as the browser holds it**: bugs under #1174. `Queue<T>`'s and `Stack<T>`'s capacity and the
+  `CopyTo` of a `LinkedList<T>` and a `HashSet<T>` throw through the guards' one writer, so `ActualValue` reaches
+  C# where it was null, measured first on .NET 10 to keep `List<T>`'s and `HashSet<T>`'s own capacity checks,
+  which carry none, as they are ([#1273](https://github.com/eQuantic/equantic-ui/issues/1273)). A non-flags
+  enum's value that no member names crossed from the server as its digits in a string, where the browser holds a
+  number or a BigInt, and the hydration spec now revives it, as a field, an element and a key
+  ([#1238](https://github.com/eQuantic/equantic-ui/issues/1238)). Proposed and archived through OpenSpec
+  (`runtime-collections`, `hydration-contract`).
+- **2026-11-10 · An array is the array it is**: bugs under #849 ([#711](https://github.com/eQuantic/equantic-ui/issues/711),
+  [#1159](https://github.com/eQuantic/equantic-ui/issues/1159)). A `T[]` behind `ICollection<T>` or `IList<T>` is marked at its conversion and
+  refuses a change of its size as .NET's does. A method's `params` parameter on a twin the build writes is one array, so an array handed whole
+  meets no argument cap and the callee holds the caller's array. A constructor's stays a rest parameter, which its overloads dispatch on (#1192).
+- **2026-11-10 · Contrast levels resolve beside the theme mode**: a person who turns their system's
+  contrast up gets PhotonTheme's More palette, one APCA level up and never below the WCAG 2 targets,
+  with nothing written by the app. `ColorToken.Resolve` takes a `ContrastLevel` beside the mode, the
+  web declares the theme's colour variables again under `prefers-contrast: more`, and Photon reads
+  Increase Contrast on macOS and iOS and the contrast level on Android 14. The handoff's eighteen
+  More values moved into `tokens.json`, pinned both ways, and the token and APCA gates run once per
+  level ([#340](https://github.com/eQuantic/equantic-ui/issues/340)). Proposed and archived through
+  OpenSpec (`openspec/specs/design-system`).
+- **2026-11-10 · eqc writes a module only when its text changed, and removes what it stopped
+  writing itself**: a compile rewrote every module, map and catalogue on every save, so every file's
+  time moved with nothing in it changed. Each is now written only when its text differs from the
+  file's. The SDK's prune of eqc's folder read a file older than the compile's start as one the
+  compile did not write, which no longer held, and never ran for the eqc a running app keeps. eqc
+  removes what it stopped producing itself, after it wrote the rest: the catalogues by the names it
+  wrote, the bundle's modules, chunks and maps by what bun wrote. A save that changes one constant
+  writes the one module that inlines it
+  ([#1279](https://github.com/eQuantic/equantic-ui/issues/1279)). Proposed through OpenSpec
+  (`openspec/specs/generated-files`).
+- **2026-11-10 · The strict policy is proven in a real browser**: the five slices of #306 before it
+  were each held by a unit test reading what the server wrote, and none asked a browser enforcing
+  the policy. The dashboard sample turns `UseContentSecurityPolicy()` on, and a Playwright fixture
+  loads every page it links to, by address and by navigation, failing on any
+  `securitypolicyviolation` with its directive and source. Its A/B, an inline script without the
+  nonce in the shell, failed it on every route
+  ([#1270](https://github.com/eQuantic/equantic-ui/issues/1270)). Proposed and archived through
+  OpenSpec (`openspec/specs/content-security`).
+- **2026-11-10 · The extension publishes with vsce 4, through trusted publishing**: `@vscode/vsce`
+  3.9.2 held `glob` 13.0.6, which GHSA-3g3m-2fjr-6pw4 reaches, and vsce 4.1.0 drops it. The tree went
+  from 324 packages to 171. The same release ships `vsce publish --oidc`, so `publish-extension` now
+  exchanges the job's token for a credential that lives fifteen minutes, and reads none of the four
+  secrets it took, one of them a token the Marketplace retires on 2026-12-01.
+  `check-publish-packages.sh` fails a workflow that brings one back
+  ([#1271](https://github.com/eQuantic/equantic-ui/issues/1271)). Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-10 · The served runtime's growth since #1219 is measured, pull request by pull request**: the runtime
+  went over its budget on `main` with no merge stopped by it
+  ([#1357](https://github.com/eQuantic/equantic-ui/issues/1357)), so each of the 45 first-parent commits from
+  #1219 to 0.2.0-preview.68 was bundled as `BundleRuntime` bundles it and measured as `ServedRuntimeBudgetTests`
+  measures it, the method checked against the test's own 324,551 bytes. Seventeen merges touched the runtime and
+  added 3,726 bytes of gzip in all, sixteen of them in proportion with what they delivered; #1338 crossed the
+  ceiling. The one out of proportion is #1283's 370 bytes of dev-only code, which every production page loads,
+  filed as [#1359](https://github.com/eQuantic/equantic-ui/issues/1359). The budget was recorded again by #1365.
+  The table is `docs/SERVED-RUNTIME-GROWTH.md`.
+- **2026-11-10 · The Wallet video lives in `promotion/`, with what makes it again**: the launch video
+  of the Wallet sample (iOS, Android, the web and macOS in one continuous camera move, 4:5 and 9:16,
+  with its own score) was made in EffectCraft and SoundCraft from recordings of the sample's tour
+  mode, and its projects and scripts lived in a git-ignored folder and in drafts outside the
+  repository. They move to `promotion/wallet-video/`: the motion project with every path relative to
+  itself, the four recordings at 30 fps, the device bodies and the generator that reproduces them
+  byte for byte, the score's session and the script that reproduces its notes, and the tools that
+  record, trim and measure. Its README is the recipe. Renders and raw recordings stay out of git
+  ([#1354](https://github.com/eQuantic/equantic-ui/issues/1354)).
+- **2026-11-11 · 0.2.0-preview.68 released** from `0efe00df`: two security fixes, published as
+  GHSA-222h-8rr5-gfrx and GHSA-f5p8-xvhw-4j43 (#1319, #1320), links and style elements that carry only
+  what they may (#1286, #1295), an app that declares its icon once (#1240), component tests without a
+  browser through `eQuantic.UI.Testing` (#1245, #1246), the Content-Security-Policy set in C# (#1266
+  to #1269), a page that offers a file to save (#1022), and a web save rebuilt by a running eqc (#1274
+  to #1276). Each break is on the Upgrading page. The tag's run was held by `test (windows-latest,
+  rest)`, which failed four attempts in a row on #1366, a test that deleted its folder while the
+  watcher still held it (fixed by #1374), and its macOS jobs waited hours behind 41 queued runs. The
+  packages the tag's own run built were pushed by `publish-release.yml` (run 43001436651), which wrote
+  the release page at 10:25Z, and the two advisories were published at 10:35Z with 0.2.0-preview.68 as
+  the patched version
+  *([v0.2.0-preview.68](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.68))*.
+- **2026-11-11 · A component rebuilds when a value it depends on changes, and nothing else does**:
+  E5's core on the element engine Photon runs. `InheritedComponent` hands its subtree a value, a
+  component reads the nearest one through `context.DependOn<T>()` (or `Find<T>()` once), and when a
+  parent's build places a value whose `UpdateShouldNotify` answers true, the components that read it
+  build again in the same frame, a stateful one hearing it first in `OnDependenciesChanged()`. Each
+  component position has a context of its own, which reads the frame's theme, density and type scale
+  from its owner and registers its readers, so a density switch on Photon builds what reads the
+  density instead of every component, and `InFlow` is read from the tree. `Navigator.Of(context)`
+  sends a destination to the host of the component's tree, and the static navigator goes. The web and
+  the server answer null until their element trees (#1395)
+  ([#1095](https://github.com/eQuantic/equantic-ui/issues/1095)). Proposed through OpenSpec
+  (`openspec/specs/element-tree`).
+- **2026-11-11 · A constructor's params parameter is the array it is**: a bug under #1174
+  ([#1192](https://github.com/eQuantic/equantic-ui/issues/1192)). A constructor's `params` stayed a rest parameter
+  after #1159 made a method's an array, so `new Bag(items)` spread the array past an engine's argument cap and the
+  constructor got a copy. The site packs what a call lists and passes an array whole as it is, from the bound tree,
+  and the twin counts the parameter as the one argument it is, which also lets a `params` constructor stand beside
+  another of the same count, refused with EQ1009 before. A type of the SDK's own keeps its rest parameter. Proposed
+  and archived through OpenSpec (`transpiler-bcl`, `transpiler-expressions`).
+- **2026-11-11 · A contributor takes an issue by assigning it, and the sessions leave it alone**: a
+  friend of the owner joins with write access, and the repository had been run by its owner and the
+  owner's agent sessions alone. Every issue starts assigned to the owner's account, which the
+  sessions work as, so the Workflow section of `CLAUDE.md` and `AGENTS.md` now says an issue assigned
+  to anyone else is that person's, and so is one labelled `good first issue`: no session starts it or
+  pushes to its branch. `CONTRIBUTING.md` says the same, installs the iOS and Android workloads the
+  whole solution needs (the guide had said the SDK alone was enough), says what to build on Linux and
+  Windows, where the iOS shell does not build, and states the `samples` job and the merge queue as
+  they are ([#1415](https://github.com/eQuantic/equantic-ui/issues/1415)).
+- **2026-11-11 · A merge group the queue discarded has its run cancelled**: the queue discards a group
+  when an entry ahead of it fails or leaves, and its run stayed queued. Its ref was unique, so the
+  CI's concurrency never cancelled it. At 18:58Z, 11 such runs waited beside the 5 live groups' runs
+  for the plan's 5 macOS runners, and #1378 timed out of the queue twice. Every merge group's run,
+  every push to main and a run by hand now cancel the merge-group runs whose ref the queue deleted and
+  whose commit is not on main, the sweeping run's own last
+  (`scripts/cancel-discarded-merge-groups.sh`, in the new `discarded-merge-groups` job). A live group
+  keeps its ref, a merged one is on main, and neither is touched; a lookup that fails any other way
+  cancels nothing. The sweep is not a required check, and the ruleset does not change
+  ([#1446](https://github.com/eQuantic/equantic-ui/issues/1446)). Proposed through OpenSpec, in
+  `working-agreement`.
+- **2026-11-11 · A downcast to a runtime node over a base the server keeps keeps its type**: a bug under #1174 on
+  the 1.0 critical path ([#1396](https://github.com/eQuantic/equantic-ui/issues/1396)). #1350 dropped a downcast's
+  type for a type kept on the server, and counted a class whose base is `[ServerOnly]` as one, which is right for an
+  app's class and wrong for a type of the runtime, which carries a twin of its own: `((Pressable)node).Child` was
+  written `node.child`, which `tsc` refused 24 times in the element engine's `ChildSlots`. A type of the runtime now
+  drops the cast only where it is itself `[ServerOnly]`. Proposed and archived through OpenSpec
+  (`transpiler-classes`).
+- **2026-11-11 · An array of an enum is typed as the enum crosses**: bugs under #849
+  ([#1064](https://github.com/eQuantic/equantic-ui/issues/1064), [#1065](https://github.com/eQuantic/equantic-ui/issues/1065)).
+  A field typed as an array of an enum named the enum's C# name, `static get notACellsCommand(): CodeCommand[]`,
+  which no module exports, so the runtime's `tsc` refused the library's twin: the swap to what an enum crosses as
+  looked inside a generic's arguments and never inside an array's element. It now does, at any depth, so
+  `TypeRole[]` is `TypeRoleValue[]` and an app enum's array `string[]`. A component's `ColorToken` field, which
+  #1142 already declares definitely assigned, is pinned as the issue asked. Proposed and archived through OpenSpec
+  (`transpiler-classes`).
+- **2026-11-11 · A generated shader names no machine**: `scripts/generate-shaders.sh` handed `slangc` the shader's
+  absolute path, so every `#line` of the committed `Sdf.metal` that names its source named the generating machine's
+  folder, a home folder included, and each regeneration elsewhere was a diff of path lines. The generator now runs
+  from the shader's folder and hands the source by its name, the outputs were regenerated by the script (the
+  SPIR-V byte for byte the same), and `GeneratedShaderPathTests` fails on a path only one machine has, in any
+  generated output ([#1416](https://github.com/eQuantic/equantic-ui/issues/1416)).
+- **2026-11-11 · A Paste an app binds to a key of its own pastes on the web**: a Bug under #601
+  ([#1028](https://github.com/eQuantic/equantic-ui/issues/1028)). The web reads the clipboard only later,
+  in the browser's paste event or through `navigator.clipboard.readText()`, so a Paste bound to any key the
+  browser does not paste on found nothing to read. `ITextClipboard` reads asynchronously now, as Flutter's
+  `Clipboard.getData` does (`ReadAsync` replaces `Read`), the code editor, the sheet and Photon's text field
+  paste what arrives, and on the web a paste key waits for the paste event while any other key reads through
+  the Clipboard API.
+- **2026-11-11 · A pressed destination previews its pill**: the navigation bar and the rail pressed the pill
+  into SurfaceSubtle, the colour B4 gives the hover ([#1254](https://github.com/eQuantic/equantic-ui/issues/1254)).
+  The pill of every destination but the selected one is now pressed into the selection's own pill at 40%, on the
+  web and on Photon, pinned by `PressedFillPlacementTests` and `PressedFillPlacementRealizerTests`. The hover the
+  handoff asks for is not added: a box's hover is the box's own, so the pill would light only under the pointer
+  and not across the destination ([#1456](https://github.com/eQuantic/equantic-ui/issues/1456)). The filter chip's
+  half is [#1460](https://github.com/eQuantic/equantic-ui/issues/1460): the handoff's frames draw the unselected
+  filter chip outlined, so its press is not fixed without its rest.
+- **2026-11-11 · A render's channels are handed to it**: the web's style, gradient and face sinks, the
+  expansion scope, the reported density and the link policy were six `AsyncLocal`s the server armed
+  around a render, which any code in the request's flow could read or overwrite. They are one
+  `RenderChannels` now, made for each prefetch round and each discovery and handed to
+  `MarkupHost.Lower`. The escape hatch's bridge, inside an `HtmlElement`'s `Render()`, which takes no
+  parameter, reads them where the server arms them around such a page, the one web channel left in the
+  flow. Every `AsyncLocal` the source keeps is named with its reason in a list that may only shrink, and
+  two requests drawn at once each write their own page. The SSR fixtures and the hydration payload are
+  unchanged ([#1404](https://github.com/eQuantic/equantic-ui/issues/1404), under
+  [#1094](https://github.com/eQuantic/equantic-ui/issues/1094)). Proposed and archived through
+  OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-11 · An app's Equals is always asked, and two delegates compare by target and method**: bugs under #849
+  ([#979](https://github.com/eQuantic/equantic-ui/issues/979),
+  [#980](https://github.com/eQuantic/equantic-ui/issues/980),
+  [#962](https://github.com/eQuantic/equantic-ui/issues/962),
+  [#959](https://github.com/eQuantic/equantic-ui/issues/959)) and under #565
+  ([#687](https://github.com/eQuantic/equantic-ui/issues/687)). A value compared with itself answered at a reference
+  check almost everywhere, so an `Equals` the app wrote never ran there; it runs every time .NET runs it, and only a
+  record's synthesized `Equals` keeps the check. Every route a comparison takes, a collection, a tuple, an anonymous
+  object and a contract, meets the server-only fence (EQ2010). A call through `IEquatable<U>` in generic code reaches
+  the method it binds. A generic record keeps its closed type where generic code builds it, at its zero and from the
+  wire. Two delegates over one target and method are one function, so `==` and `-=` find a handler made again.
+  Proved by the conformance suite on both sides. Proposed and archived through OpenSpec (`transpiler-expressions`,
+  `transpiler-records`, `client-boundary`).
+- **2026-11-11 · An app's own service reaches the browser from its registration in `Program.cs`**: a
+  component that took an app service through its constructor rendered on the server and on Photon and
+  threw at hydration, since the browser's container held only the SDK's capabilities and no API an app
+  writes could register anything there. eqc now reads the app's `AddSingleton`, `AddScoped` and
+  `AddTransient` registrations, its referenced projects' included, and every place browser code
+  resolves such a service provides the registered class, built as the container builds it, so the
+  first module to resolve it registers the one instance the others find. A registration crosses only
+  where the browser resolves its service, and one the browser cannot build is EQ2116 at the build. The
+  message a missing service throws names that API instead of a host that had none
+  ([#1335](https://github.com/eQuantic/equantic-ui/issues/1335)).
+- **2026-11-11 · An event declared with accessors lowers to them, and += composes a delegate**: a bug under #849
+  ([#746](https://github.com/eQuantic/equantic-ui/issues/746)). The emitter knew only field-like events: an event
+  declared with `add` and `remove` had no twin, and a subscription wrote a key of its name the accessors never read,
+  so a handler subscribed through an interface's explicit event was never raised (.NET 105, the browser 5). Such an
+  event is now two methods of its twin, `$add$` and `$remove$` with its name, a subscription calls what the event it
+  binds has, and the runtime chooses for an interface's, an abstract or a virtual one. Beneath it, `+=` on a delegate
+  field was emitted literally, so the field held the text of its handlers; it now composes the invocation list, as
+  on an event. Proposed and archived through OpenSpec (`transpiler-classes`).
+- **2026-11-11 · An initializer evaluates a call's arguments as written**: a bug under #849
+  ([#1201](https://github.com/eQuantic/equantic-ui/issues/1201)), left by #1071. A field's or a property's
+  initializer had nowhere to declare the temporaries that evaluate named arguments in the order written, so
+  `public string Value = Calls.Pair(b: Seq.Int(2), a: Seq.Int(1));` ran `Seq.Int(1)` first in the browser. An
+  initializer is now converted in a scope of its own, and the arrow that declared what it declares holds what it
+  binds too; C# never lets an initializer await, so the arrow costs nothing the other lowerings avoided it for. An
+  object initializer and a null-conditional in an initializer bind there as well, and seven twins of the runtime's
+  transpiled libraries changed with them, running alike. Proposed and archived through OpenSpec
+  (`transpiler-expressions`).
+- **2026-11-11 · Every shipped control is pinned at every variant, size and density**: the variant
+  matrix of #294's production-ready line. The components are derived from the build output, through a
+  catalog the semantics parity fixture (#339) now reads too. Each is drawn at every `Variant` and
+  `SizeVariant` it accepts (through its widest constructor, or a property an author sets) and at both
+  densities: 63 controls, more than 400 cells. Every cell is pinned three ways: the markup and the
+  atomic rules the web lowers, what a screen reader hears, and every box Photon lays out. The pins are
+  rewritten by `EQ_UPDATE_VARIANT_MATRIX=1`. The 105 cells that cannot exist are a baseline that may
+  only shrink, each with its reason: a control with no variant or no size, and `TextInput` at `Small`,
+  which it refuses. A new control joins with no edit to the test. To read the rules, `ComponentTester`
+  gained `Css`, the atomic stylesheet its frame is written against, which an app's tests can read too.
+  ([#1247](https://github.com/eQuantic/equantic-ui/issues/1247)). Proposed through OpenSpec, in
+  `component-testing`.
+- **2026-11-11 · A code surface is read as a field holding its text**: on the web a code surface's door
+  was an empty `textarea` and the text it drew was read as lines of their own, and on Photon the code
+  field carried no value, so its text was not read at all. The vocabulary now says what a reader hears a
+  code surface hold (`ICodeSurfaceModel.Reading`, a `TextReading`): the code engine answers the lines
+  around the caret, ten on each side, with the selection in them, and the formula bar and the name box
+  what they show. The web writes it as the door's content, keeps the door's value and selection in step
+  after each render (never during a composition) and hides what the surface draws, and Photon gives the
+  field the text as its value. The spreadsheet's door holds what the grid says now, as Photon's field
+  does ([#1333](https://github.com/eQuantic/equantic-ui/issues/1333)). Proposed and archived through
+  OpenSpec (`openspec/specs/screen-reader-parity`).
+- **2026-11-11 · A code block's problem of no width draws nothing**: the server measures every
+  column of a code block as 0 wide, so a problem's wave was a drawing of no width, which `Drawing`
+  refuses, and the dashboard sample's `/code` lost its server markup on every request.
+  `CodeBlock.Marks` now skips a mark of no width, the hint's dots aside, and the browser draws the
+  block again with its waves ([#1367](https://github.com/eQuantic/equantic-ui/issues/1367)).
+  Proposed and archived through OpenSpec (`openspec/specs/code-diagnostics`).
+- **2026-11-11 · An adaptive node switches at its own thresholds on every target**: the web gated an
+  `AdaptiveNode`'s arms with the node's own `MediumFrom` and `ExpandedFrom`, while Photon's layout and the
+  element tree resolved them by the window's size class, at the spec's 600 and 840 dp, so the dashboard's
+  payments page (`ExpandedFrom = 1024`) drew its grid on Photon between 840 and 1024 dp where the web
+  stacked it, and an arm the web showed could be one no element held. The element tree's owner is now
+  handed the window's width and Photon's layout reads it, both resolving the arm with `ResolveWidth`;
+  `AdaptiveNode.Resolve(WindowSizeClass)` and `LayoutContext.SizeClass` are gone. A test holds the element
+  tree, Photon and the web's gates to the same arm at 900 dp and at the six widths #735 measured, and five
+  of the seven fail with the size-class rule put back
+  ([#1465](https://github.com/eQuantic/equantic-ui/issues/1465),
+  [#735](https://github.com/eQuantic/equantic-ui/issues/735)). Proposed and archived through OpenSpec
+  (`openspec/specs/adaptive-layout`).
+- **2026-11-11 · Hydration gives the server's elements the browser's attributes and text**: a page
+  that decided an attribute from a capability's availability kept the server's answer for good. The
+  server resolves every capability to its absent realization, so a button gated on
+  `IFileSaver.IsAvailable` was served disabled, and hydration adopted the element as it was while
+  keeping the client's tree as the one the DOM reflected, so no later render ever corrected it. The
+  reconciler's `hydrate` now diffs each adopted element's attributes against the client's with the
+  render's own `updateAttributes`, keeps the framework's `data-eq-*` markers the client does not
+  name, and writes the client's text over a text node. Measured on the dashboard sample's
+  `/recovery-codes` in a browser: served `disabled`, enabled after hydration, and still disabled with
+  the old runtime ([#1302](https://github.com/eQuantic/equantic-ui/issues/1302)). Proposed and
+  archived through OpenSpec (`openspec/specs/hydration-contract`).
+- **2026-11-11 · The code engine asks again past a complete answer, and keeps a problem at a line's end**:
+  a complete answer was filtered for a word it never covered, so ⌃Space at the end of `Col` and Backspace
+  left out what the provider offers for `Co`. The completion now asks again, as the list opened, each
+  provider whose complete answer the word no longer extends
+  ([#1016](https://github.com/eQuantic/equantic-ui/issues/1016)). A problem of no width went with a line
+  written right after it, at the document's end by a move and anywhere by Enter at a missing semicolon. A
+  problem of no width now stays in front of an insertion that begins with a line break, while a snippet's stop,
+  a caret and a place to go back to still follow what is typed at them
+  ([#1059](https://github.com/eQuantic/equantic-ui/issues/1059)). A diagnostics test waited for its answer by
+  waiting for its queue to hold anything, and the queue already held the folding's first answer: it now
+  drains that first. A probe saw the answer's continuation come after the await in 1 of 300 runs, where
+  the old wait ended without it, and the fixed test passed 100 of 100 runs under load ([#1298](https://github.com/eQuantic/equantic-ui/issues/1298)).
+  Proposed and archived through OpenSpec (`openspec/specs/code-completion`, `openspec/specs/code-diagnostics`).
+- **2026-11-11 · The web reads a tooltip, a group and a field's message as Photon does**: three
+  differences the semantics parity fixture named. A closed tooltip, hidden with opacity alone, stayed
+  in the web's reading order ([#1329](https://github.com/eQuantic/equantic-ui/issues/1329)): its panel
+  now carries `visibility:hidden` at rest. A table view read as a group gave its cells band by band on
+  the web ([#1331](https://github.com/eQuantic/equantic-ui/issues/1331)): one owner now orders them row
+  by row, as Photon reads them. A field's message was written twice on the web and never announced on
+  Photon ([#1332](https://github.com/eQuantic/equantic-ui/issues/1332)): `TextInput` draws it in a
+  `LiveRegion`, and the web's description twin is hidden. The parity baseline is 23 entries shorter. Proposed
+  and archived through OpenSpec (`openspec/specs/screen-reader-parity`, `openspec/specs/table-viewport`).
+- **2026-11-11 · Navigation and collections read their theme slots, and the document's style is one**:
+  six slots join `IAppTheme`: `Navigation` (Tabs, BottomNavigation, NavigationRail, AppBar, Breadcrumb,
+  Pagination and PageIndicator), `List` (ListItem, List, Divider, Accordion and SwipeableRow), `Table`
+  (Table and DataTable), `Badge` (Badge, Avatar and EmptyState), `Calendar` (Calendar and DatePicker)
+  and `Markdown`. What each of the twenty components wrote that is look moved into its family's slot,
+  and `MarkdownStyle` became `MarkdownTheme`, which a document's own `Style` still comes ahead of, member
+  by member. `PhotonTheme` fills the six with what the components drew, so its pins are byte for byte.
+  A colour that is one of its roles it leaves null, the Button's outline and quiet fill included, so the
+  component reads the role itself and a theme that recolours the role recolours it. `MaterialTheme`
+  fills the four Material 3 specifies, so a page under it now draws an 80dp
+  navigation bar of 64 by 32 indicators, a 64dp top app bar, 56dp list items, a 6dp small badge and
+  40dp days. With E6a to E6c, every family of the plan's table has its slot, which is #938's
+  done-when ([#1244](https://github.com/eQuantic/equantic-ui/issues/1244)). Proposed and archived
+  through OpenSpec, in `theme-slots`.
+- **2026-11-11 · The surfaces, menus, notices, progress and cards read their theme slots**: E6c, the
+  third slice of the theme slots. `IAppTheme` gains `Modal` (Dialog, BottomSheet, Drawer), `Menu`
+  (Popover, Menu, Tooltip), `Notice` (Toast, Banner, CookieConsent), `Progress` (ProgressBar,
+  PullToRefresh, Skeleton) and `Card`, each a record with every member optional that holds what its
+  components wrote as constants. `PhotonTheme` fills them with the sizes its components always had and
+  `MaterialTheme` with Material 3's specifications, and they cross to the browser with the theme. A
+  colour one of the theme's roles already gives stays null in both themes, as E6b's rule has it: under
+  `PhotonTheme` the tooltip, the toast, the progress track, the skeleton, the filled card and the
+  sheet's handle read the role, so a theme that recolours `TextPrimary` or `SurfaceSubtle` recolours
+  them too. The
+  surfaces' slot is `Modal` rather than `Surface`, because the theme's JSON already writes the surface
+  colours under `surfaces`, and the browser would have read one over the other
+  ([#1243](https://github.com/eQuantic/equantic-ui/issues/1243)). Proposed through OpenSpec
+  (`openspec/specs/theme-slots`).
+- **2026-11-11 · The roadmap gives the pace by the priorities the board holds, and an issue is created
+  whole**: every session had moved to 1.0 and the bug sweep, and the plan still gave each epic the
+  share of the pace it delivered over the last four weeks, 18% for 1.0, which put 1.0 on 2026-12-03
+  against 2026-11-15 with the pace on it. A lane now ranks by the milestone of the issue it works
+  next, then by its epic's Priority, and the lanes that rank first take the whole pace; work under way
+  sits in the current sprint. The board had the Priority field and none of its thirteen epics used
+  it, so an issue is now created whole or not at all: `scripts/new-issue.py` refuses one with no type,
+  no parent under an epic or no points, or an epic with no priority, and a session's hook refuses the
+  other ways of creating one. The window of the pace was measured against 7 and 14 days and kept
+  ([#1429](https://github.com/eQuantic/equantic-ui/issues/1429),
+  [#1430](https://github.com/eQuantic/equantic-ui/issues/1430)).
+- **2026-11-11 · The browser keeps a node's state on its position**: the seven attributes the browser found a
+  node by after a render carried the node's lowering path, and what the after-passes remembered (a scroll
+  view's applied offset and honoured request, an `InView`'s observer and last report, a canvas's observer,
+  a table's last report, the code editor's last reveal) lived in module maps keyed by it or on the DOM
+  element the reconciler reuses, so a node that took another's place inherited it. Now the attributes carry
+  the integer id of the node's position, the state lives on the position and leaves with it, and the
+  engine takes its ids from a count every owner of a document shares (`ElementIds`), so two roots never
+  give one id twice ([#1454](https://github.com/eQuantic/equantic-ui/issues/1454), E3b-2 of
+  [#1128](https://github.com/eQuantic/equantic-ui/issues/1128)). Found on the way: eqc tests an interface
+  as a null check ([#1464](https://github.com/eQuantic/equantic-ui/issues/1464)). Proposed and archived
+  through OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-11 · The e2e suite passes on main again**: five of its thirteen cases failed unnoticed, since CI does
+  not run it (#286), and each was the stale side ([#1369](https://github.com/eQuantic/equantic-ui/issues/1369)).
+  The two passkeys cases staged their outage with a glob of the actions endpoint's path, which the culture
+  query the address has carried since #1194 never matched. The two identity cases compared the server markup with
+  the page after the density switch #688 brought in, which re-renders a first visit at the pointer's density by
+  design; they now let the density settle first. The Link case waited for hint copy #1072 rewrote, and now waits
+  for the sheet's grid. Thirteen of thirteen, against the dashboard in Chromium.
+- **2026-11-11 · The element engine runs in the browser**: the last slice of E3a. The engine written once
+  in C# leaves `[ServerOnly]`, and its modules are committed in the runtime beside the code editor's and
+  the spreadsheet's, pinned byte for byte and accepted by the runtime's `tsc`. Twelve cases the C#
+  engine is held to run again on the transpiled engine with the same components and steps, and the two
+  traces are equal: retention by type and key, keyed and unkeyed moves, a type change, the build order,
+  two siblings with one key, one instance at two positions, InFlow, and a frame value only its readers
+  rebuild for. The inherited value's position crosses too, and the runtime's context reads a position's
+  frame from its owner, as C#'s does since [#1412](https://github.com/eQuantic/equantic-ui/pull/1412).
+  They found two gaps, both
+  closed: the browser's `UiComponent` had no `AdoptConfig` default, and a library class extending a
+  sibling read its base off the runtime's aggregator before the barrel had loaded. The stateful
+  component's `Place` and `Leave` became `EnterPosition` and `LeavePosition`, which eqc refuses as an
+  app member's name. Nothing in the browser drives the engine yet; E3b does
+  ([#1301](https://github.com/eQuantic/equantic-ui/issues/1301), closing
+  [#1127](https://github.com/eQuantic/equantic-ui/issues/1127)). Proposed and archived through
+  OpenSpec, adding a requirement to `element-tree`.
+- **2026-11-11 · The form controls read their theme slots**: five slots join the control ladder and
+  the Button on `IAppTheme`: `IconButton`, `Input` (TextInput, SearchField, Select and TimePicker),
+  `SelectionControls` (Checkbox, RadioGroup, Switch and Slider), `Segmented` (SegmentedControl and
+  Stepper) and `Chip`, with `DensityPair` for the sizes a selection control varies by density alone.
+  What each control wrote that is look moved into its slot: sizes, paddings, gaps, border widths,
+  radii, elevations, the label's type and the colours it chose itself. A colour straight from
+  `Colors(variant)` stays there, and behaviour stays in the component. Each control reads its
+  family's slot, then the theme's `Controls`, then its own default, at `context.Density`.
+  `PhotonTheme` fills the slots with what the controls drew, so the pinned outputs under it are byte
+  for byte. `MaterialTheme` fills them from Material 3's specifications, so a page under it now draws
+  a 40dp icon button, a 56dp text field whose 1dp outline grows to 2dp, an 18dp checkbox, a 20dp
+  radio, a 52 by 32 switch, a 40dp segmented button and a 32dp chip. The plan's `Selection` slot is
+  `SelectionControls`, since `IAppTheme.Selection` is the colour of selected text, and the chip's
+  label is four plain members rather than a `TypeStyle`, since the configuration binder walks the
+  theme (#1398) ([#1242](https://github.com/eQuantic/equantic-ui/issues/1242)). Proposed and
+  archived through OpenSpec, in `theme-slots`.
+- **2026-11-11 · The pipeline runs what a change can affect, and a push to main cancels the run it
+  replaces**: since the merge queue, every merge is a push to main whose run repeats the suite the
+  queue had just run on the same tree, and on 2026-11-11 a merge group waited for macOS behind twelve
+  of those runs, eleven already superseded. A push to main now cancels the run of the push before it.
+  And a `changes` job classifies each pull request and merge group with `scripts/ci-changes.sh`: a
+  change to documents runs only the test groups that read documents (`web` and `rest`) and the
+  guards, a change to the VS Code extension only builds the extension, and anything else, or anything
+  the classifier cannot read, runs everything. The 18 required checks report under their names
+  whatever runs ([#1421](https://github.com/eQuantic/equantic-ui/issues/1421)).
+- **2026-11-11 · The principles that decide designs, and how a change is proved, are written in the
+  repository, and Copilot reviews with them**: a contributor besides the owner joined, and the rules
+  that decide designs here had been learned over months and kept in the owner's head and in the
+  private memory of the owner's agent sessions: some in `CLAUDE.md`, others in passing in audits and
+  plans, a few nowhere. `docs/PRINCIPLES.md` now states fourteen, each with the case it came from and
+  the test that holds it where one does, and `docs/PROVING.md` thirteen lessons on proof, from the A/B
+  both ways to .NET as the oracle. GitHub Copilot, whose review the ruleset requires on every pull
+  request, had no instructions; `.github/copilot-instructions.md` and four path-specific files (the
+  compiler, the web, the vocabulary and the native track) give it the same rules, each under the
+  4,000 characters its review reads, which `CopilotInstructionsTests` now holds along with each area
+  file's `applyTo`. `CLAUDE.md`, `CONTRIBUTING.md`, `docs/README.md` and the
+  OpenSpec proposal and task rules point to them
+  ([#1418](https://github.com/eQuantic/equantic-ui/issues/1418)).
+- **2026-11-11 · The server draws a write-once page through an owner for the request**: each
+  prefetch round was a page built anew, with the loaded fields written onto the fresh instance by
+  name. The request now keeps a structural `MarkupHost`, each round is a frame of one tree, and only
+  the positions that loaded build again, with the instance that loaded; a client navigation's
+  discovery runs the same rounds. The rounds are one
+  implementation the component tester runs too (`ServerDataRounds`), and `MarkupHost` replaces the
+  provisional `WebRealizer.LowerFrame`, writing hydration's unmeasured mark from a measurer that notes
+  which build asked. The SSR fixtures and the hydration payload are unchanged
+  ([#1403](https://github.com/eQuantic/equantic-ui/issues/1403), under
+  [#1094](https://github.com/eQuantic/equantic-ui/issues/1094)). Proposed and archived through
+  OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-11 · A Photon app's theme is chosen with UseTheme alone**: `PhotonOptions` held the theme,
+  and the configuration binder's generator walked it through every record the theme's slots hold, so a
+  slot with a `TypeStyle` member wrote code that did not compile in the Photon host. The theme leaves
+  the bound options, `UseTheme` keeps it, `PhotonApplication.Theme` carries it to the shells, and the
+  host no longer suppresses the binder's warnings
+  ([#1398](https://github.com/eQuantic/equantic-ui/issues/1398)). Proposed through OpenSpec
+  (`openspec/specs/design-system`).
+- **2026-11-12 · A branch is named when it is created, and a contributor can create an issue**: a Task under #160
+  ([#1498](https://github.com/eQuantic/equantic-ui/issues/1498)), split from #1493. A branch is `<type>/<slug>` and a
+  squash merge keeps no head ref, so a session's hook now refuses the creation of a branch of this repository named
+  otherwise, reading the line as the shell does and following `cd` and `-C` to the tree git runs in; a name that
+  exists, another repository and what it cannot read pass. Its self-test runs the hook itself in a repository made
+  for it, in CI. `scripts/new-issue.py` read the issue types from the organization, which answers null to an account
+  outside it, so a contributor's run stopped at a TypeError: it reads them from the repository. Proposed and archived
+  through OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-12 · A module that constructs the build context imports its class**: a Bug under #1174
+  ([#1475](https://github.com/eQuantic/equantic-ui/issues/1475)). eqc imported the build context under its
+  annotation's name, `BuildContext`, for every reference, so a module that constructed one wrote
+  `new ComponentContext(…)` with nothing to name, which `tsc` refused and the first build threw on. The
+  scanner asks the bound tree how each name is used: a construction or a static member imports the class,
+  `ComponentContext`, and an annotation the interface, as before. The element engine builds a context per
+  position since #1412, and crosses to the browser in #1405.
+- **2026-11-12 · A dependent inside a layer builds in the frame the layer opens**: a component that reads an
+  inherited value through DependOn built one frame late when the value sat inside an overlay's layer and changed in
+  the frame the layer was shown, because the realizer builds a layer after the frame's build phase and a dependent
+  marked then waited for the next frame ([#1413](https://github.com/eQuantic/equantic-ui/issues/1413)). It now builds
+  in the layer's BuildDeferred, by depth, before the layer is laid out, and no frame is asked for after it. Pinned in
+  InheritedComponentTests.
+- **2026-11-12 · A dirty element in the browser lowers its own subtree**: a nested component's `setState`
+  built only its own element, but the page then lowered all of itself and the reconciler read the whole
+  page. Each component's position now keeps what it lowered to and what it lowered with, and a render the
+  page's owners asked for lowers the components that built alone, does again what their parents did to
+  their root (refusing what it cannot say exactly), and patches only the DOM they drew. A component a
+  parent read or walked into is lowered with the nearest component above it, the page in the end. The DOM a
+  patch leaves is the DOM a whole lowering leaves ([#1455](https://github.com/eQuantic/equantic-ui/issues/1455),
+  E3b-3 of [#1128](https://github.com/eQuantic/equantic-ui/issues/1128)). Proposed and archived through
+  OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-12 · A for head's variable keeps the type C# declared**: a Bug under #1174
+  ([#1483](https://github.com/eQuantic/equantic-ui/issues/1483)). `for (Element? at = this; …; at = at.Parent)`
+  was written `let at = this`, which TypeScript types as the polymorphic `this` and then refuses the walk up to
+  the parent. The head's declarators are written as a local declaration writes them, and a declaration C# made
+  nullable, or one initialized with `this`, says its type though the initializer has the same one.
+- **2026-11-12 · A gesture on the web reads the space its surface's offset moves in**: three Bugs under #166
+  ([#1195](https://github.com/eQuantic/equantic-ui/issues/1195), [#1204](https://github.com/eQuantic/equantic-ui/issues/1204),
+  [#1492](https://github.com/eQuantic/equantic-ui/issues/1492)). The web read a drag and a dismiss on the screen, where
+  Photon reads them in the surface's own space since #734. Measured in Chromium 145: a horizontal track in a box turned
+  a quarter heard nothing along itself, a track turned by its own transform jumped to its end, a row under a parent at
+  `scale(2)` was drawn 80px away for a 40px move, and a sheet under the same scale was dismissed by 120px on the screen.
+  Both controllers now read every point through the inverse of the ancestors' transforms the press found, keep the
+  slop on the screen, and a normalized drag divides by its untransformed box. Photon's own case of a surface turned by
+  its own transform is pinned beside them. Proposed and archived through OpenSpec (`openspec/specs/gestures`,
+  `openspec/specs/transformed-surfaces`).
+- **2026-11-12 · A macOS window gives back what each frame was handed**: the macOS window runs its own
+  event loop, and nothing drained an autorelease pool around its turns, so every frame left its
+  drawable, its command buffer, its render pass descriptor and the GPU's render context behind for as
+  long as the window ran. With `OBJC_DEBUG_MISSING_POOLS=YES` the Objective-C runtime counted them: 122
+  of each after 122 frames, 482 after 482. Each turn now drains its own pool, and the camera's calls on a
+  pool thread bring one, through one `AutoreleasePool` in the Apple shell. `scripts/check-frame-pools.sh`
+  runs the desktop sample for 120 frames with the report on, in the macOS samples job, and fails when
+  the loop's thread, told apart as the one that reports the window, left a frame's drawable or render
+  pass descriptor behind: 244 over 122 frames on the loop without the pool, none with it. It also fails
+  on a run that presented fewer frames, that the runtime reported nothing of, or whose window no thread
+  reported. Found while measuring
+  [#1473](https://github.com/eQuantic/equantic-ui/issues/1473), whose freeze it does not cure: the
+  macOS runner stops answering during the first edits after the build with or without the pool, the
+  host's caches, Spotlight's indexing or the build's load let fall first. What #1473 gets here is the measurement saying how far an edit
+  it did not see drawn got, quoting dotnet watch and the app after the save
+  ([#1506](https://github.com/eQuantic/equantic-ui/issues/1506)). Proposed and archived through
+  OpenSpec, adding a requirement to `native-app-lifecycle` and one to `hot-reload`.
+- **2026-11-12 · A new key is made without a pass over the old list**: the element engine looked each keyed member up
+  in the old members' table and, when the table did not hold its key or held it for a member of another type, passed
+  over every old member for one it could never match, so a list whose keys, or whose members' types, all changed cost
+  a pass per member. Replacing 10,000 keys cost 2,457 ms on .NET against 2.4 ms to build them, and 2,726 ms against
+  1.3 ms on the transpiled engine. It now costs a few times the build, held by a ruler of the ratio on both engines,
+  and a new key inserted at the front, or every key replaced, is pinned on both sides to keep no other key's state,
+  as it already did
+  ([#1505](https://github.com/eQuantic/equantic-ui/issues/1505)). Proposed and archived through OpenSpec
+  (`openspec/specs/element-tree`).
+- **2026-11-12 · A save after eqc died never hangs**: a save that finds eqc dead releases it outside the compiler's
+  gate, where releasing it under the gate waited on the process's exit event while that event waited on the gate, and
+  the hot reload hung for good; CI met it as a Server suite that stopped for 15 minutes
+  ([#1491](https://github.com/eQuantic/equantic-ui/issues/1491)). Proposed and archived through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-12 · A script that creates an issue inside itself is refused like the command it hides**:
+  the session hook from #1430 read only the command line, so a local tool that called `gh issue create`
+  from a Python `subprocess` list got past it, and #1475 and #1477 were born without points. The hook
+  now reads the file of a script the command runs, and the scripts that file runs one level down, and
+  refuses one that creates an issue, as a line, as an argument list or through the GraphQL
+  `createIssue`. `scripts/new-issue.py` stays the one door, and a session that runs the old tool is
+  now told to use it (#1478).
+- **2026-11-12 · A table's cells are scoped by the table's place in the tree**: Bugs under #849
+  ([#1115](https://github.com/eQuantic/equantic-ui/issues/1115)) and #1174
+  ([#1426](https://github.com/eQuantic/equantic-ui/issues/1426)). On the web a table view's cells, and a
+  `Navigable` grid's, took ids scoped by the grid's label, hashed, so two spreadsheets on one page, two
+  unlabelled table views (a group's reading order owns its cells too since #1331) or two calendars of one
+  month wrote the same ids, and a reader in the second grid heard the first grid's values. The server's
+  lowering now follows the tree as the browser's does, by the segments of `LoweringPath`, and the scope is
+  the grid's path below its root, read past the step into what a component builds, which the browser takes
+  for a component inside a tree and not for a page it mounts as a root: the same on the server's first pass
+  and after hydration, as the dashboard's `/sheet` measures.
+- **2026-11-12 · A tree's error boundary is its own**: `ComponentBoundary`'s diagnostics, report and
+  tally were three `AsyncLocal`s, so two windows in one process shared one tally and a window that drew
+  a healthy screen was accused of what another one contained. The boundary is an instance now, one per
+  tree, and the tree's owner is made from it. The server keeps one for a request and hands it to the
+  request's host and each round's channels, a Photon host keeps its window's (`PhotonHost.Boundary`),
+  and every shell arms it with the app's report (`PhotonApplication.ArmBoundary`) and reads its tally
+  beside the frame summary. The SSR fixtures are unchanged
+  ([#1452](https://github.com/eQuantic/equantic-ui/issues/1452), under
+  [#1094](https://github.com/eQuantic/equantic-ui/issues/1094)). Proposed and archived through
+  OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-12 · A type test against an interface asks what the value's class declares**: a Bug under #1174
+  ([#1464](https://github.com/eQuantic/equantic-ui/issues/1464)). eqc wrote a test against an interface as
+  `x != null`, true for any value, so the element engine's `(state as IDisposable)?.Dispose()` called a
+  `dispose` no state had. The twin of every class, record, struct and component the compiler writes declares
+  the interfaces a test can ask for in `static $interfaces`, and the test reads it, as .NET answers off the type.
+  A test the browser cannot answer, an interface with type arguments, one a string, a number or an array
+  implements, or one of the visual vocabulary, is refused with EQ2015.
+- **2026-11-12 · A value crosses the wire whole**: bugs under #849 ([#590](https://github.com/eQuantic/equantic-ui/issues/590),
+  [#706](https://github.com/eQuantic/equantic-ui/issues/706), [#745](https://github.com/eQuantic/equantic-ui/issues/745)). A hydrated
+  record had no private state and equalled nothing built here: a record that declares a field is rebuilt through its primary constructor and
+  a struct from its zero, and the wire stays what `EqJson` writes, so a private field the server changed does not cross. A dictionary's
+  key hydrates as a value, a record's on its twin. A twin that holds more than the serializer writes hands `$eq.json` the list its static
+  type says, so fields no longer reach a server action.
+- **2026-11-12 · A value held as object keeps the type its answers depend on**: bugs under #849
+  ([#552](https://github.com/eQuantic/equantic-ui/issues/552),
+  [#742](https://github.com/eQuantic/equantic-ui/issues/742),
+  [#768](https://github.com/eQuantic/equantic-ui/issues/768),
+  [#954](https://github.com/eQuantic/equantic-ui/issues/954)). The browser holds an enum member as its key, a float
+  as a number, a list, an array and a tuple as one array, and an anonymous object as plain data, so a value boxed
+  into `object` was whatever it turned out to be: a member was a string of its name, a float printed a double's
+  digits, two lists compared by their items, and an anonymous object with a color's members was that color. Edgar
+  chose the box and the mark over documenting the four: an enum member and a float are boxed with their type
+  (`utils/box.ts`) at every boxing conversion `ValueFlow` sees, every unboxing asks the box, a list and an array
+  are marked as compared by reference where they go into `object`, and an anonymous object is marked where it is
+  made (`utils/marks.ts`). JSON writes the boxed value as before. An int and a double, a char and a string, a long
+  and a ulong held as `object` stay one kind each. Proved by the conformance suite on both sides. Proposed and
+  archived through OpenSpec (`transpiler-expressions`).
+- **2026-11-12 · An app's layout stays mounted across client navigations** (#1129, E3c of #1093):
+  `UseLayout<TLayout>()` declares, once in `Program.cs`, a component every page is rendered inside,
+  after Blazor's `DefaultLayout` and go_router's `ShellRoute`. The browser keeps one owner for the
+  document above the page and builds the layout once around a slot the page stands in, so a navigation
+  keeps the layout's instance and its state and replaces only the page, the old page unmounting before
+  the new one mounts. The server renders the same tree measured from the layout, so every position key
+  holds on both sides, and eqc reads the `UseLayout` call to bundle the layout as an entry module.
+  `Navigator.Of(context).Location` answers the page's path as the app writes it, without the language
+  segment, and the dashboard sample's frame moved out of its 22 screens into `ConsoleLayout`
+  *([#1129](https://github.com/eQuantic/equantic-ui/issues/1129))*.
+- **2026-11-12 · An unselected filter chip rests outlined**: B8's frames draw the unselected filter chip outlined,
+  and the chip rested it on the Input chip's SurfaceSubtle, so its press showed nothing
+  ([#1460](https://github.com/eQuantic/equantic-ui/issues/1460)). It now rests with a BorderStrong edge, no fill and
+  TextPrimary text, and hovers and presses on SurfaceSubtle. The Input chip's label is TextPrimary and its close
+  glyph TextMuted, as the frame draws them ([#1461](https://github.com/eQuantic/equantic-ui/issues/1461)). Pinned on
+  the web and on Photon. The selected chip's hover is left to [#1462](https://github.com/eQuantic/equantic-ui/issues/1462).
+- **2026-11-12 · Every twin writes an event's accessors, a record's, a struct's and a component's too**: a bug under #1174
+  ([#1445](https://github.com/eQuantic/equantic-ui/issues/1445)). Only a class's twin wrote the `$add$` and `$remove$`
+  methods of an event declared with `add` and `remove`; a record, a struct or a component that declared one lost
+  its accessors, so a subscription to it threw in the browser. The writer moved to the lowering every emitter
+  shares (`MethodLowering.EventAccessors`, beside `Indexer`), and the class, record, struct and component emitters
+  all call it, a component's on every path, an abstract base's and a primitive's included; the class path's output
+  did not change. An accessor marked `[ServerOnly]`, or `[ServerAction]` on a component's, is written into no twin,
+  and a client `+=` or `-=` that calls one is refused with EQ2010. `EventAccessorConformanceTests` runs each case and
+  the browser answers what .NET does. An interface's default event accessors (#1511) and an accessor registered as a
+  server action (#1512) stay open. Proposed and archived through OpenSpec (`transpiler-classes`).
+- **2026-11-12 · An undo and a redo of a step over several ranges bring every range back**: with B2 and
+  D4:D5 selected, Delete emptied the three cells as one step, and undo gave the values back but left D4:D5
+  alone selected ([#1100](https://github.com/eQuantic/equantic-ui/issues/1100)). An edit recorded the active
+  range alone, and undo and redo put the active cell at its anchor. It now records a `SheetSelection`, every
+  range with the active one last and the active cell, so Delete and Ctrl+Enter over several ranges undo
+  and redo with their ranges, and an active cell Tab walked inside its range comes back where it was, on
+  both targets and in the twin. A paste puts the active cell where it landed, as Excel does. Proposed and
+  archived through OpenSpec (`openspec/specs/spreadsheet`).
+- **2026-11-12 · A session can deliver through a registered pipeline of agents, as a pilot**: a Task under #160
+  ([#1493](https://github.com/eQuantic/equantic-ui/issues/1493)). The repository said what a delivery must satisfy and
+  nothing about how a session orchestrates one. A `pipeline` skill selects a pipeline by the kind of the change, runs
+  its stages with seven agents that each declare a model and an effort, holds a gate whose prover is never the
+  author, and ships as the Workflow says. Two adversarial agents reviewed the plan before it was written and changed
+  it: an area is a duty and not a pipeline, one writer in the tree, the prover alone. The owner's review made it a
+  pilot: it runs only when a person invokes it, one agent builds at a time, and each delivery records its time, its
+  tokens and the defects found after its pull request opened, so that adopting it is decided on three real issues
+  (#1504).
+  Proposed through OpenSpec, as the capability `session-pipelines`.
+- **2026-11-12 · A test of the code editor waits for an answer's effect, not for a queue that holds something**:
+  `CodeDiagnosticsTests.AnAnswerFromAnotherThread_IsCountedAndAppliedOnTheUiThread` failed a merge group again with
+  #1471's fix in place ([#1298](https://github.com/eQuantic/equantic-ui/issues/1298)). The UI dispatcher is static,
+  so a post another test leaves behind reaches this test's queue, ended its wait before the answer's own post, and
+  the drain ran without the answer. The test now drains until the editor stops checking, and a second test puts a
+  stray post in front of a late answer: with the old wait it failed 20 of 20 runs, with the new one it passes 20 of
+  20, and the original race passes 300 of 300 with and without a stray post, at a load of 105.
+- **2026-11-12 · The browser builds through the element engine**: the first slice of E3b. The browser's
+  components build through the engine's owners, one per root a render lowers, in place of the instance
+  store: the lowering lowers what each position built and keeps the instance each position keeps, a
+  nested component's `SetState` builds its own element and no other before the page lowers again, and
+  hydration builds the element tree before it walks the server's DOM. In the same pull request every arm
+  of an adaptive node became a position on the web, which draws them all behind its media gates, and a
+  composed component's server data is keyed by where it stands (`r{tree}/{type}@{slots}`) instead of
+  `Type#ordinal`, whose count the server and the browser made in two different orders once the browser
+  built through the engine; the engine records each position's slot for it
+  ([#1453](https://github.com/eQuantic/equantic-ui/issues/1453),
+  [#1477](https://github.com/eQuantic/equantic-ui/issues/1477)). The e2e suite in a real browser passed
+  15 of 15 before and after. Proposed and archived through OpenSpec, adding three requirements to
+  `element-tree` and modifying the server's.
+- **2026-11-12 · The web and the server read the theme, the route and InFlow from the tree**: a
+  component's `DependOn<T>()` and `Find<T>()` cross to the browser with the type they name, so an app's
+  inherited value is read there as on Photon and the server. The route is the frame's: a component reads
+  it from its context, its owner keeps the route's readers apart, and a navigation that keeps the page
+  type builds what read the route and nothing else, in the browser and on .NET. `RouteValues.Current`
+  goes, and a prefetch resolves the request's route from the services it is handed. `InFlow.Current`
+  goes, since a position answers from the tree. `new Theme(value, child)` hands a subtree another theme,
+  read by the components below it from `context.Theme`, and a message draws that subtree in it too.
+  Two ambient channels leave the list that may only shrink, and the SSR fixtures are unchanged
+  ([#1395](https://github.com/eQuantic/equantic-ui/issues/1395), under
+  [#937](https://github.com/eQuantic/equantic-ui/issues/937)). Proposed and archived through OpenSpec
+  (`openspec/specs/element-tree`).
+- **2026-11-13 · A local board shows every pipeline delivery in flight**: a Task under #1504
+  ([#1524](https://github.com/eQuantic/equantic-ui/issues/1524)), part of #1493. `board.py`, beside the `pipeline`
+  skill, serves on 127.0.0.1 a read-only page of every delivery's state in every worktree of the repository: its
+  stages, the agents working now, their tokens and time, and its reports. It reads Claude Code's session and
+  transcript files to tell who is working, and no value a request or a state carries is used as a path. The state
+  now records `session` and `measures.merged`. Its self-test runs in CI's `roadmap` job. Proposed and archived
+  through OpenSpec (`openspec/specs/session-pipelines`).
+- **2026-11-13 · A Select groups its options**: a `Select` took one flat list, so an app whose design
+  draws the choices under headings built the panel by hand. It now takes `groups`, each an
+  `OptionGroup(label, options)` drawn under its heading and announced as a labelled group on the web and on
+  Photon (email walks into a group and announces nothing), with one index across the groups in reading order; a new `Group` node carries the
+  label, and a `Select` wraps no group whose label is blank. A `Text` gains `ExcludeFromSemantics`, so the heading is read once. The constructor and the `UI.Select` factory widen (two `*REMOVED*` lines, no source change for a
+  call that passed options, index and `onChanged`). A choice that answers the app's own value rather than
+  its index is left out ([#1516](https://github.com/eQuantic/equantic-ui/issues/1516))
+  ([#677](https://github.com/eQuantic/equantic-ui/issues/677)). Proposed and archived through OpenSpec
+  (`openspec/specs/anchored-panels`, `openspec/specs/screen-reader-parity`).
+- **2026-11-13 · The pipeline runs deliveries side by side, and holds a gate's fix to its finding**: a Task under #160
+  ([#1526](https://github.com/eQuantic/equantic-ui/issues/1526)). The pilot (#1504) delivered a bug fix, a feature and
+  a documentation change through the skill and measured them. Each delivery now has a worktree of its own from
+  `origin/main`, where its agents work and its state lives, and every build of every delivery queues on one host lock
+  (`scripts/one-build-at-a-time.py`), so several run at once on one machine. In every delivery a fix of one round made
+  the next round's defect, so a fix now changes only what its finding names and later rounds review only their delta.
+  The architect's and the engineer's caps rise, a small fix goes to a fresh engineer when its author's context is
+  large, and shipping confirms that CI started and sorts every queue exit by its cause. Proposed and archived through
+  OpenSpec (`session-pipelines`).
+- **2026-11-13 · The roadmap's current state is written from what the tree measures**: `ROADMAP.md`'s
+  "Current State (honest)" section drops what the tree no longer holds (a measured edit-to-view
+  figure that moves with every pull request, and a test harness and a Content-Security-Policy
+  proof listed as missing), keeps the Element tree and the theme slots as open work under #898,
+  and names the security review and `eQuantic.UI.Testing` as what exists, each claim pointing at
+  the file or the issue that shows it
+  ([#1522](https://github.com/eQuantic/equantic-ui/issues/1522), the first item of
+  [#325](https://github.com/eQuantic/equantic-ui/issues/325)).
+- **2026-11-15 · A node asks for its menu**: `ContextTarget` wraps any node and hears a person ask for its menu,
+  by a secondary click (a Control-click on a Mac), a finger held still for 500 ms, or the menu key or Shift+F10
+  with the focus inside, the innermost target answering with the point in its own box. `Anchored.At` opens a
+  panel at that point, and `ContextMenu` is the composition over the `Menu`'s own panel, which both now draw from
+  one place. The browser's menu stays out only where a target answers; Photon's host counts the hold and takes the
+  keys, and the macOS, Windows, Android and iOS shells deliver the secondary click and the menu key
+  ([#1531](https://github.com/eQuantic/equantic-ui/issues/1531)). Proposed and archived through OpenSpec
+  (`openspec/specs/context-requests`).
+- **2026-11-15 · A list a pointer sorts, inside and across the lists of its group**: `Sortable` and
+  `SortableItem` put items in order by drag, a card inside its column and across the columns of a board, an
+  empty one included, reporting a `SortDrop` the app applies, the place while an item is carried, and asking
+  the app's guard first; a list that nests takes an item into another. On the web a mouse picks an item up
+  past 5 px and a finger after holding it still, a copy follows the pointer, the scroller under it scrolls
+  near its edge and Escape puts the item back; Photon draws the items and takes no drag yet (#1537). The web's
+  drags, `Draggable`'s, `DragDismiss`'s and this one, now run on one gesture core
+  ([#1535](https://github.com/eQuantic/equantic-ui/issues/1535)). Proposed and archived through OpenSpec
+  (`openspec/specs/sortable-lists`).
+- **2026-11-15 · Photon sorts a list as the web does**: the Photon host carries a `SortableItem` inside its
+  list and across the lists of its group, by a pointer and by the keyboard, with the web's rules: picked up
+  past 5 px or after a finger's hold, dimmed under a copy that follows the pointer and leans with its speed,
+  placed and reported the same way, the scroll view scrolling near its edge, the items out of sight counted.
+  Both targets run one arithmetic, `SortPlacement`, and the engine gained `Picture`, recorded commands with the
+  textures they draw. The PhotonDesktop gallery has a Board section; the steps are not spoken on Photon yet
+  ([#1537](https://github.com/eQuantic/equantic-ui/issues/1537)). Proposed and archived through OpenSpec
+  (`openspec/specs/sortable-lists`).
+- **2026-11-15 · A list the keyboard sorts, every step said**: an item of a `Sortable` is picked up by Space,
+  moved by the arrows along its list and across the lists of its group, dropped by Space or Enter and put
+  back by Escape, Tab or a press, through the same guard and reports a pointer's drag has; each step is said
+  through one polite live region from the SDK's strings, in the reader's language, the list named by
+  `Sortable.Label` ([#1536](https://github.com/eQuantic/equantic-ui/issues/1536)). Proposed and archived
+  through OpenSpec (`openspec/specs/sortable-lists`).
+- **2026-11-15 · A tree's test holds its load**: the TreeView browser test that expected a folder's loading item two
+  frames after the click raced its own loader, which resolved at once, and lost on loaded CI runners. It now holds
+  the load until it has seen the loading item, then lets it go and waits for the children
+  ([#1553](https://github.com/eQuantic/equantic-ui/issues/1553)).
+- **2026-11-15 · A tree the keyboard walks, and every target reads**: `TreeView` draws a hierarchy an app has
+  or loads, a folder's children loaded through an async loader the first time it opens, with a loading
+  item and one that loads again after a failure; it is walked by the WAI-ARIA tree pattern's keyboard,
+  type-ahead included, and reveals the path to a node. The vocabulary can state a tree for it:
+  `NavigableRole.Tree`, `PressableRole.TreeItem`, an item's `TreePlace` (.NET's own `Level`,
+  `PositionInSet` and `SizeOfSet`), `Navigable.OnTextSearch`, and `SemanticRole.Tree` and `TreeItem` on
+  every bridge ([#1529](https://github.com/eQuantic/equantic-ui/issues/1529),
+  [#1530](https://github.com/eQuantic/equantic-ui/issues/1530)). eqc writes a delegate of two or more
+  arguments as that many parameters. Proposed and archived through OpenSpec (`openspec/specs/tree-view`,
+  `openspec/specs/screen-reader-parity`).
+- **2026-11-16 · A component's constructor is plain JavaScript**: the twin of a component that takes its parameters
+  through its constructor writes them with no annotation when annotations are off, where it wrote `tag?: any` and
+  `size: any = 2` into the plain module and bun refused it
+  ([#1574](https://github.com/eQuantic/equantic-ui/issues/1574)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-expressions`).
+- **2026-11-16 · A patch render keeps the layers it does not draw**: a render the browser answered by lowering
+  again only the components that built ended the owner's frame as if it had drawn the whole page, so an open
+  overlay or anchored panel elsewhere had its components unmounted while its DOM stayed, dead, and a press inside
+  an open layer killed it the same way. A realizer now says which parts of the tree a frame drew
+  (`BuildOwner.DrewOnly`) and the frame judges only the layers among them; a press inside a layer lowers the page
+  whole, which shows the layer ([#1575](https://github.com/eQuantic/equantic-ui/issues/1575)). Proposed and
+  archived through OpenSpec (`openspec/specs/element-tree`).
+- **2026-11-16 · A query and a list walk as .NET's iterators walk**: two Bugs, under #565 and #845
+  ([#685](https://github.com/eQuantic/equantic-ui/issues/685), [#863](https://github.com/eQuantic/equantic-ui/issues/863)).
+  Every LINQ operator was an array method over a copy of its source, read whole when it was called, so a chain ran
+  each stage's callbacks before the next began, `Any` and `Take` ran every selector, and a query never saw an `Add`
+  made before its walk. A deferred operator now checks its arguments when called and answers a query the runtime
+  walks one element at a time, and an answering operator stops where it answers. A `List<T>` carries a version every
+  change .NET counts moves, so a `foreach`, a query and `List.ForEach` refuse a list changed under them with .NET's
+  `InvalidOperationException`, a list held as an interface it answers to included. The browser keeps that refusal
+  under every walk, as .NET in WebAssembly does; .NET on a server reads a list under a `Where` or a `Select` by a
+  span for `ToList`, `Count`, `First` and the other terminals it overrides, and those cases are listed with that
+  reason in `ListSpanDivergenceConformanceTests`. Measured on both sides by `LazyQueryConformanceTests` and
+  `ListVersionConformanceTests`. Proposed and archived through OpenSpec (`openspec/specs/transpiler-sequences`,
+  `openspec/specs/runtime-collections`).
+- **2026-11-16 · A save that is the first to see eqc dead never hangs**: a save asks the running eqc whether it
+  exited, and releases it, with the compiler's gate free. Asking it under the gate raised the process's exit event when
+  nothing had seen the exit yet, and that event waited on the gate while the save waited on the event, so the hang
+  #1496 meant to cure kept stopping the Server suite for 15 minutes on CI, and ejected a pull request from a merge group
+  ([#1491](https://github.com/eQuantic/equantic-ui/issues/1491)). Proposed and archived through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-16 · A subtree is heard as one, or not at all**: `MergeSemantics` makes its subtree one stop for a
+  reader, the first control in it named by everything the subtree says, or a group named the same way when it
+  holds no control, and a later control stays a stop of its own. `ExcludeSemantics` leaves its subtree out of
+  what a reader hears on every bridge, with `Excluding` to turn it off without changing the tree. The web hides
+  the merge's parts and names the stop by them with `aria-labelledby`, so the browser computes the name and it
+  follows the content, and Photon joins the stops into one node with the merge's bounds. The Flutter parity row
+  reads SAME ([#1567](https://github.com/eQuantic/equantic-ui/issues/1567)). Proposed and archived through
+  OpenSpec (`openspec/specs/screen-reader-parity`).
+- **2026-11-16 · A tree edits in place, and its row is the developer's**: F2, or the app's `TreeEditRequest`, puts a
+  field over a node's label with the label selected, and a request that creates puts a new item's field first under
+  a node. Enter or leaving the field hands the name to the app's task, during which the node is busy, and the tree
+  reads the changed folder again when it ends; Escape, an empty name or the same name cancel, and the keys give the
+  keyboard back to the tree. `MenuBuilder` opens a menu per node, `BusyKeys` dims what the app works on, and
+  `TreeReloadRequest` reads a folder again after a change of the app's own. `RowBuilder` builds a row's content and
+  `Style` lays the list family's `ListTheme`, which gains the tree's measures, over the theme's (#1545). Under it,
+  for any composite: the keyboard's menu request reaches the active item, a field's keys stay the field's,
+  `Navigable.FocusVersion` takes the keyboard back, and `TextEntry.SelectOnFocus` selects as it arrives
+  ([#1532](https://github.com/eQuantic/equantic-ui/issues/1532)). Proposed and archived through OpenSpec
+  (`openspec/specs/tree-view`, `openspec/specs/navigable-composites`).
+- **2026-11-16 · Any subtree hears the raw pointer**: `Listener` wraps any node and hears the pointer over it in
+  its own coordinates, Flutter's six callbacks (down, move, up, cancel, hover, scroll) with a `PointerEvent` that
+  carries the kind, the buttons (`PointerButtons`, Flutter's constants) and the keys held, a press followed to its
+  up or its cancel wherever it goes. `HitTestBehavior` says where it hears, Flutter's rule: `DeferToChild` where
+  its child draws or answers, `Opaque` anywhere in its box hiding the listeners behind it, `Translucent` anywhere
+  letting them hear too. The rule is written for the web, over the browser's own hit test, and for Photon, over
+  the frame's paint, and one fixture holds the cases both run. A listener only listens: what it holds still
+  presses and scrolls. The dashboard's `/files` screen resizes its tree by the gap beside it
+  ([#1562](https://github.com/eQuantic/equantic-ui/issues/1562)). Proposed and archived through OpenSpec
+  (`openspec/specs/raw-pointer`).
+- **2026-11-16 · Each change keeps its own API file, budget delta and citations**: three shared
+  places stopped making any two pull requests conflict (#1489). A change declares its public API in
+  `PublicAPI.Unshipped.<branch>.txt` beside each project, which the analyzer reads beside the
+  project's own file and `public-api.sh ship` folds, and the stable-version guard reads every one.
+  The served runtime's budget is the base a release folds plus a delta per change, saying what its
+  bytes bought, folded by `fold-runtime-budget.sh`. The audit's and the security review's 468 anchored
+  citations dropped their line number: a fenced one is found by its quote, exactly once, and a prose
+  one by its member. `check-release-folds.sh` runs both folds against stubs in CI. The unanchored
+  citation counter also stopped hiding the citation after another: the audit holds 345 such, not 292.
+- **2026-11-16 · Every component takes the developer's content, builders and style, and a guard holds it**: the
+  rule is written beside the product principle and as principle 15, and its design answers what #1545 left open:
+  content is a node with Flutter's slot names and a `string` converts to one, a repeated part has a builder while
+  a named part keeps its name as its accessible name, and the instance's style is its family's slot record, the
+  whole of it ([#1546](https://github.com/eQuantic/equantic-ui/issues/1546)). `CatalogCustomizationTests` names
+  every member of the catalog that carries text and every component without a style of its own, 173 entries on the
+  day it was written, in one file per family so the five family slices never share one, and the list only shrinks.
+  The content defaults every family's content needs are cut as
+  [#1577](https://github.com/eQuantic/equantic-ui/issues/1577). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-11-16 · Listing a device starts no tool of the SDK's**: the native SDK writes the Android icon just before
+  Android collects its resources, and only when it is out of date, and the queries fragment runs only when the assembly
+  changed. An InitialTarget wrote the icon in every invocation and the fragment ran on every deploy, so the workload's
+  device listing and deploy built and started eqicon, and on a source tree
+  `dotnet run --list-devices` and `--device` failed for want of `DOTNET_HOST_PATH`
+  ([#1135](https://github.com/eQuantic/equantic-ui/issues/1135)). Proposed and archived through OpenSpec
+  (`openspec/specs/app-icon`).
+- **2026-11-16 · The samples job stops on its own**: the `samples` job stops at 60 minutes, and its edit-to-view step
+  at 15, where three merge groups held a macOS runner an hour each, the step sitting until the runner died with no log
+  ([#1473](https://github.com/eQuantic/equantic-ui/issues/1473), which stays open for why the desktop edit is not drawn).
+  Proposed and archived through OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-17 · A sortable list says its steps in the words on its node, on the web and on Photon**: a `Sortable`
+  carries `SortAnnouncements`, the instructions and the seven steps of the keyboard's sort, each with numbered holes
+  that `SortWords.Fill` fills in one pass on both targets. `UI.Sortable` gives the SDK's words in the reader's culture
+  unless the app passes its own (`announcements:`), and a list built with none says nothing. The web reads them from
+  the list's element instead of the culture catalog, and Photon now speaks every step through the live region of the
+  list the item was picked up from: macOS and iOS post it, and Android reads it from the list's node, marked live
+  ([#1564](https://github.com/eQuantic/equantic-ui/issues/1564)). On Photon a focused item does not describe the keys
+  yet ([#1596](https://github.com/eQuantic/equantic-ui/issues/1596)). Proposed and archived through OpenSpec
+  (`openspec/specs/sortable-lists`).
+- **2026-11-17 · A tree moves its nodes by drag and by keyboard**: with `OnMoved`, a `TreeView` is a nesting
+  `Sortable` and each node row a `SortableItem`, so a pointer carries a node before, after or inside another, with a
+  line or a ring in `ListTheme.TreeDropColor` saying where, and a closed folder held under it opens after a pause. The
+  drop reaches the app as a `TreeMove` (the node, its new parent and the sibling it lands after); the tree refuses a
+  place inside a file or inside the node itself, and `CanMove` refuses more. While the app's task runs the node is
+  busy, and both parents are read again after. The keyboard moves the active node through the sortable's path, which
+  now starts from a composite's active item, steps through the places inside a nesting list's items
+  (`SortPlacement.KeyStep`, both targets), passes over refused places, and holds the app's chords while an item is
+  carried ([#1533](https://github.com/eQuantic/equantic-ui/issues/1533)). Proposed and archived through OpenSpec
+  (`openspec/specs/tree-view`, `openspec/specs/sortable-lists`).
+- **2026-11-18 · A table reorders its columns by dragging a heading and resizes one by its edge**: `DataTable` takes
+  `ColumnOrder`, the positions of its columns in the order they are drawn, and reports a new one to
+  `OnColumnsReordered` after a person drags a heading or moves it with the keyboard, the header row being a horizontal
+  `Sortable` that says each step in the SDK's words and draws a line where the column lands. It reports a column's new
+  width to `OnColumnResized` while a person drags its heading's edge or steps it with the arrows, for every column
+  whose track is a width, between its `MinWidth` and `MaxWidth`. The cells follow their column, the app keeps both,
+  and `DataTable` became a `StatefulComponent` to draw the landing. The handle is a separator a reader hears: a new
+  `AdjustableRole.Separator`, an `Adjustable.Axis` the web says as the orientation, and `SemanticRole.Splitter` on
+  Photon (AppKit's `AXSplitter`); and a `SortableItem` carries the `Name` the keyboard's steps say, so a heading is
+  said by its column rather than its press. The dashboard's payments table keeps its order and widths
+  ([#1538](https://github.com/eQuantic/equantic-ui/issues/1538)). Proposed and archived through OpenSpec
+  (`openspec/specs/data-table`).
+- **2026-11-18 · A tree's create-in-place test waits for the load it asserts**: the case that creates under a node waits
+  for the children's load to be asked for, then for the field, where it read the load as soon as it saw the field,
+  while the load starts on the scheduler's next turn and the field shows in the build that opened the node. On a
+  loaded machine the field came a frame first and the case failed
+  ([#1600](https://github.com/eQuantic/equantic-ui/issues/1600)).
+- **2026-11-18 · Edit-to-view is held to the bar on the desktop, and to the runner's spread over it
+  on the web**: with eqc compiling only what a save can have changed (#1364, #1380), the web's warm
+  median from a save to the frame ran 479 to 1053ms over six of main's samples jobs, under the bar of
+  a second on five; the desktop holds it near 200ms. The web's ceiling comes down from 35.5s to 1.5s,
+  the runner's spread over the bar, and within that spread the run says whether the median met the
+  bar instead of asking for the ceiling to come down
+  ([#900](https://github.com/eQuantic/equantic-ui/issues/900)).
+- **2026-11-16 · A type named like an enum's union is its own**: a module eqc writes names a vocabulary enum's union
+  `$DensityValue`, a `$` C# cannot spell, where it named it `DensityValue` and an app's `record DensityValue` was taken
+  for the union, imported from the runtime, and the page did not load
+  ([#1427](https://github.com/eQuantic/equantic-ui/issues/1427)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-18 · A drag on the web leaves no text selected**: every gesture on the web's gesture core, a sortable list,
+  a draggable and a sheet dismissed by dragging, clears the selection its press started once it arms and lets none
+  start until it ends, where a drag of a table's heading made of text left its words selected from the press to the
+  drop ([#1598](https://github.com/eQuantic/equantic-ui/issues/1598)). Proposed and archived through OpenSpec
+  (`openspec/specs/gestures`).
+- **2026-11-18 · The look of a carried item is the theme's and the list's**: `SortableTheme` is a new slot of the
+  theme (`IAppTheme.Sortable`, `With(sortable:)`), and `Sortable` takes `style`, laid over it member by member: the
+  opacity of the item in its place, the copy's opacity, the copy's shadow as a level of the theme's elevation scale and
+  the most the copy leans. Where neither says, the defaults are `SortPlacement`'s, written once with the arithmetic
+  both targets run (`SortPlacement.Look`), and the copy's shadow becomes the theme's level 4, the offset and blur it
+  had in the theme's own colour. The web's controller lays a list's own look, written on its element, over the
+  browser's theme when it lifts an item, and Photon resolves the same look when it lifts one
+  ([#1602](https://github.com/eQuantic/equantic-ui/issues/1602)). Proposed and archived through OpenSpec
+  (`openspec/specs/sortable-lists`).
+- **2026-11-19 · 0.2.0-preview.69 released** from `f357bbd7`: a web edit on screen at a warm median of
+  about half a second (#900), LINQ and `List<T>` answering as .NET's do (#685, #863), the browser and the
+  server on the element engine (#1093, #1094), a theme slot for every component family and a theme over a
+  subtree (#938, #1395), the raw pointer over any subtree and a subtree heard as one or not at all (#1562,
+  #1567), the tree, sortable lists, a table that reorders and resizes its columns and a context menu that
+  eQuantic Space asked for (#1510), and the per-change files the release folds (#1489), the first release
+  to fold them: 15 API files, 125 ledger entries and three runtime deltas, for a base of 371,091 bytes.
+  Each break is on the Upgrading page, four of them written by the release from the Shipped diff. The
+  tag's run published on its third attempt: `samples` hung 49 minutes in its edit-to-view step on the
+  first, and on the second the web's warm median measured 1,676 ms over the 1.5 s ceiling at a load
+  average of 46 to 78, where the same commit had passed on main. The run pushed 54 packages and wrote the
+  release page at 11:09Z, and an app restores at 0.2.0-preview.69 from nuget.org
+  ([#1622](https://github.com/eQuantic/equantic-ui/issues/1622),
+  *[v0.2.0-preview.69](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.69)*).
+- **2026-11-19 · A role-bearing wrapper's host is written by one helper on each producer**: `Progress`, `Adjustable`,
+  `LiveRegion` and `Group` each wrote their host's width contract by hand, `LowerGroup` a near-copy of
+  `LowerLiveRegion` and `lowerGroup` of `lowerLiveRegion`, and that contract had already diverged between the two
+  producers once. Each producer now writes the host of all six semantics wrappers (`Progress`, `Adjustable`, `LiveRegion`,
+  `Group`, `MergeSemantics`, `ExcludeSemantics`) through one helper, `SemanticsHost` and `semanticsHost`, which takes the
+  child, the role's attributes, the accessible name and whether the host takes the pointer, and hands the host back;
+  the wrappers call it, and `RoleBearingHostBoundsTests` and `role-host-bounds.spec.ts` hold every row with no pin
+  moving ([#1517](https://github.com/eQuantic/equantic-ui/issues/1517)). Proposed through OpenSpec
+  as the change `a-role-host-is-written-by-one-helper`.
+- **2026-11-19 · The Wallet video has a 16:9 cut**: `Wallet Agency 16x9` joins the 4:5 and 9:16 cuts in
+  `promotion/wallet-video/`, the same scene, timing and score framed for 1920x1080, for YouTube and an article's
+  embed. The 4:5 comps were duplicated at the new size, their layers moved by half the change, the camera's zoom
+  brought from 1500 to 1200 so the phones keep their height, and each precomp's anchor set to the new centre. It
+  was published as the first video of the eQuantic Labs channel
+  ([#1754](https://github.com/eQuantic/equantic-ui/issues/1754)).
+- **2026-11-20 · A box follows its header's scroll**: `BoxStyle.Scrolled` is what a box inside a `Pinned`
+  header looks like while that header is scrolled, so a header swaps what it shows as the page scrolls (a large
+  badge giving way to a small mark with the brand's name) with its boxes' own transitions and nothing rebuilt.
+  The nearest header decides, and a control's hover, focus and press are laid over the diff. On the web a rule
+  selects on the header's `data-eq-scrolled`, weighing between a box's resting class and its hover; on Photon the
+  header carries its state to its subtree. The dashboard's `/header` page is where a browser reads it
+  ([#1769](https://github.com/eQuantic/equantic-ui/issues/1769)).
+- **2026-11-20 · Typed values take typed inputs**: a `TextEntry` says what kind of value it takes (`Email`,
+  `Phone`, `Url`, `Number`, `Decimal`) and each target opens that keyboard and offers its autofill: `inputmode`
+  and `autocomplete` on the web, the keyboard and content type on iOS, the input type on Android. `TextInput`
+  and `FormInput` take the kind and a prefix and a suffix beside the text. `MoneyInput` takes an amount in a
+  currency's minor units and writes and reads it in the culture, the symbol where the culture puts its own and
+  the other decimal separator a phone's keypad may show read too; `NumberInput` takes a whole number with its
+  unit. A culture's `NumberFormatInfo` crosses to the browser, and `decimal.Truncate`, `Floor` and `Ceiling` with
+  it ([#1761](https://github.com/eQuantic/equantic-ui/issues/1761),
+  [#1764](https://github.com/eQuantic/equantic-ui/issues/1764),
+  [#1765](https://github.com/eQuantic/equantic-ui/issues/1765)).
+- **2026-11-21 · A tree drops a node at the depth the pointer picks**: a `Sortable` whose `Indent` is above 0 has
+  items with depths (`SortableItem.Depth`), an item carries the deeper items right after it, and a place between two
+  items reports in `SortDrop.Depth` the depth the carried item takes there, from the depth of the item after the place
+  to one deeper than the item before it. A pointer asks for one depth per `Indent` it travelled across, the keyboard's
+  cross arrows step it before moving to the neighbouring list, a refused depth gives way to the nearest one, shallower
+  first, and a reader hears the position among the items at that depth under their holder. `SortPlacement` holds the
+  arithmetic, which the browser's controller and the Photon host both run. `TreeView` gives its rows their depths, so a
+  node lands as the last child of an open folder or among the shallower rows after it, and the line follows the depth
+  ([#1594](https://github.com/eQuantic/equantic-ui/issues/1594)). Proposed and archived through OpenSpec
+  (`openspec/specs/sortable-lists`, `openspec/specs/tree-view`).
+- **2026-11-18 · A date is written and read in the calendar of its culture**: a Bug under #1174
+  ([#1191](https://github.com/eQuantic/equantic-ui/issues/1191)). th-TH counts the Thai Buddhist years, fa-IR the
+  Persian calendar's and ar-SA Um Al Qura's, and the browser wrote and read the Gregorian numbers under those
+  calendars' names: `15/1/2567` read as the year 2567. The culture's format data now carries its calendar, measured by
+  the server from .NET's own: a count of years ahead of the Gregorian one, or each month's shorter length and a bit a
+  year for each month whose length varies, so the Persian leap years .NET computes from the equinox arrive as .NET has
+  them. The writer writes a date's year, month, day and era in it and refuses a day it does not write in its own
+  words; the reader reads a date's numbers, this year and a year of two digits in it, and the ISO form in the
+  Gregorian calendar, as .NET does, and the era's name or abbreviation beside a date, as .NET reads it in every
+  culture, an era spelled as a designator being the designator; a designator beside a date with no clock is that
+  date's noon or midnight (`1/15/2024 PM`), where the browser refused it. A calendar of eras or of a thirteenth month is refused by the server rather than
+  written in Gregorian numbers. Measured on both sides by `CultureCalendarConformanceTests` in four cultures, and over
+  each calendar's whole range by `CalendarBridgeTests`. Proposed and archived through OpenSpec
+  (`openspec/specs/runtime-dates`).
+- **2026-11-19 · An issue the board adds at the same moment still gets its points**: `scripts/new-issue.py`
+  makes its add to Project 11 again when GitHub refuses it because the board's own workflow added the
+  issue at the same moment, and sets the status and the points on the item it answers, where it left the
+  issue without its points and said it was not whole (#1645, one of the 127 issues of the 3D epic). Adding
+  an issue the board holds answers its item, measured, so a second add is safe. A test runs the script
+  whole against a board in memory, in CI's `roadmap` job
+  ([#1752](https://github.com/eQuantic/equantic-ui/issues/1752)). Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-11-21 · 0.2.0-preview.70 released** from `45f25c9d6`: a field that says what it takes, with the
+  keyboard and the autofill made for it on every target, and `MoneyInput` and `NumberInput` reading an
+  amount or a count in the culture (#1761, #1764, #1765), a carried item that looks as the theme's
+  `SortableTheme` says (#1602), a tree that drops a node at the depth the pointer or the keyboard picks
+  (#1594), and a box inside a pinned header that follows its scrolled state (#1769). The release folded
+  nine API files, nine ledger entries and one runtime delta, for a base of 376,365 bytes, and each break is
+  on the Upgrading page. The tag's run published on its third attempt, `samples` failing both times in its
+  edit-to-view step where the same commit had passed on main: on the first it hung 45 minutes, and on the
+  second the native window did not draw an edit in 300 s, so one edit of six was measured, and the web's
+  warm median measured 1,518 ms over the 1.5 s ceiling (#1473). The run pushed 54 packages and wrote the
+  release page at 13:28Z, and an app restores at 0.2.0-preview.70 from nuget.org
+  ([#1772](https://github.com/eQuantic/equantic-ui/issues/1772),
+  *[v0.2.0-preview.70](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.70)*).
+- **2026-11-21 · A page carries only what it shows**: a real site's pages carried the whole app. Every
+  string: eqc now writes which strings each page reads through the modules it reaches, a catalog holds
+  only what browser code reads, and the server inlines a page's and its layout's strings, a navigation
+  bringing the next page's. Every arm of every adaptive node: a served page still carries them behind
+  their media gates and hydrates so, then the browser holds the one arm the window resolves, as Photon
+  does, at the same slot on every target, and renders again when the window crosses a threshold. And
+  the one thing a page should keep across a resize, it lost: `GlobalKey` carries a position, and every
+  stateful component below it, to another parent in the same build, Flutter's way, so the native
+  template's screen keeps its count when a phone turns to landscape and back
+  ([#1782](https://github.com/eQuantic/equantic-ui/issues/1782),
+  [#1783](https://github.com/eQuantic/equantic-ui/issues/1783),
+  [#797](https://github.com/eQuantic/equantic-ui/issues/797)). Proposed and archived through OpenSpec
+  (`openspec/specs/page-culture`, `element-tree`, `adaptive-layout`).
+- **2026-11-21 · A page hydrates in its tests**: a real site's pages passed every test of the server's HTML
+  and broke only once they hydrated, and the last of them said nothing even in development.
+  `HydrationAssert.PageAsync(factory, "/catalogue")`, in `eQuantic.UI.Testing`, serves the app on a port,
+  runs the page's scripts against the server's markup in happy-dom under the embedded bun the app was built
+  with, and fails naming an error the page reported, a text, an attribute or an element the browser drew
+  otherwise, or a page the router chose that the server did not draw; hydration now records what it wrote
+  over, and the browser says in development when its router and the server chose different pages, at load
+  and after a navigation. A site of pages alone, with no component of its own, failed its build on the
+  generated-sources prune, and builds
+  ([#1775](https://github.com/eQuantic/equantic-ui/issues/1775),
+  [#1778](https://github.com/eQuantic/equantic-ui/issues/1778)). Proposed and archived through OpenSpec
+  (`openspec/specs/component-testing`, `hydration-contract`, `page-routes`).
+- **2026-11-21 · Server code is known without a mark, and a component's helpers reach out**: a middleware,
+  an endpoint or a configuration reader no component names failed the build until it was marked
+  `[ServerOnly]`, and a `[GeneratedRegex]` failed it from inside the regex generator's file. A class, a
+  record, a static class or a generated type of the app's is now a module only when a component reaches
+  it through what it imports, the rule a referenced project's type already followed; the dashboard's
+  served JavaScript is byte for byte what it was. And a component's static helper read from another
+  namespace was CS0119, the factory's `global using static` winning over a file's `using`: the generator
+  aliases a component that declares statics, except where a file imports another type of its name
+  ([#1779](https://github.com/eQuantic/equantic-ui/issues/1779),
+  [#1781](https://github.com/eQuantic/equantic-ui/issues/1781)). Proposed and archived through OpenSpec
+  (`openspec/specs/client-boundary`, `component-factories`).
+- **2026-11-21 · The build refuses what an app met only in the browser**: a real site listed its
+  browser-only pitfalls and scanned its own sources for one of them. Measured on `main`, `string.Format`,
+  overloads and a `long` quotient were already refused or right; an `Icon` of 22 dp, a resx accessor read
+  into a static and a type named like the SDK's passed the build. EQ3106 now reads a constant against its
+  parameter's `[AllowedValues]` (the icon's four sizes), EQ3107 warns of a static read from a catalog,
+  both analyzers ship in the web and the native SDK, and EQ1005 refuses a module that names a type of
+  the app's and one of the SDK's under one name. And a stateful section a page hands what its prefetch
+  loads was drawn with the page's defaults, since the server kept the instance its first frame built:
+  while the data rounds run, only what loads keeps its instance now (`BuildOwner.KeepsInstance`)
+  ([#1776](https://github.com/eQuantic/equantic-ui/issues/1776),
+  [#1777](https://github.com/eQuantic/equantic-ui/issues/1777)). Proposed and archived through OpenSpec
+  (`openspec/specs/build-analyzers`, `transpiler-names`, `element-tree`).
+- **2026-11-21 · The components a real site worked around**: five gaps, each met in a browser. A picker
+  drawn again without the value it reported says so in development now (`DevelopmentNotices`, written to
+  the console by the development runtime and to the logger by a Photon app in Development), and
+  `LabelHidden` leaves a field's label out of the drawing for a form that lays its own.
+  `Image.FocalPoint` and `Image.Zoom` frame a photograph the way the site's `FramedImage` did, as
+  `object-position` and a scale around it on the web and the same arithmetic on Photon. A canvas whose
+  handlers follow a drag writes `touch-action: none`, so a finger's drag moves what they move instead of
+  scrolling the page, while a chart's hover leaves the scroll to the page. `Navigator.OpenAsync` and
+  `DownloadAsync` open what an action answered with from the handler that awaited it, and
+  `Link.OpensBeside` opens a destination in a new tab cut from the page
+  ([#1780](https://github.com/eQuantic/equantic-ui/issues/1780),
+  [#1785](https://github.com/eQuantic/equantic-ui/issues/1785),
+  [#1786](https://github.com/eQuantic/equantic-ui/issues/1786),
+  [#1787](https://github.com/eQuantic/equantic-ui/issues/1787),
+  [#941](https://github.com/eQuantic/equantic-ui/issues/941)). Proposed and archived through OpenSpec
+  (`openspec/specs/development-notices`, `image-framing`, `opening-addresses`, `links`, `raw-pointer`,
+  `text-entry`).
+- **2026-11-21 · The SDK writes what an app kept by hand**: a real site kept three things the SDK
+  already knew. Its catalogs' accessors: a neutral `.resx` with no Designer now gets its class from
+  MSBuild's own `GenerateResource`, beside a mirror of the `.resx` where eqc reads a catalog, and the
+  templates and samples drop their Designers with the same bytes in the browser. Its version, in two
+  places: the SDK compares its own version with `EQuanticUIVersion`, and a different one fails with
+  EQ4010 before the packages are restored. And `new` for a library's components: the components of a
+  referenced project get factories like the app's own, and a package's get none
+  ([#1784](https://github.com/eQuantic/equantic-ui/issues/1784),
+  [#1788](https://github.com/eQuantic/equantic-ui/issues/1788),
+  [#818](https://github.com/eQuantic/equantic-ui/issues/818)). Proposed and archived through OpenSpec
+  (`openspec/specs/resource-accessors`, `sdk-version`, `component-factories`).
+- **2026-11-09 · A dialog's Escape waits for the code editor or the spreadsheet in it**: a bug under #419
+  ([#1181](https://github.com/eQuantic/equantic-ui/issues/1181)). Inside a dismissible Dialog, BottomSheet or
+  Drawer, Escape on an open completion list closed the whole layer, and what was typed went with it; measured in
+  Chromium on the dashboard sample, where the same editor on the page closed only the list. Both targets asked
+  the page's bindings first, the web on the window in the capture phase and Photon's host before its code target,
+  so the editor and the sheet never heard an Escape a layer around them binds, though their keymaps claim it
+  while something is open. `ICodeSurfaceModel` and `ISheetSurfaceModel` now say whether Escape is theirs
+  (`ClaimsEscape`, answered without doing anything), the web's shortcut controller asks the focus before a
+  binding fires (`eq:takes-key-first`, which a text door answers from its model), and Photon's `KeyDown` asks its
+  code and sheet targets. An app's own chords still answer before a focused editor, and Android's back still
+  closes the layer over an edit. Proved with tests that failed first on both targets. Proposed
+  and archived through OpenSpec (`keyboard-shortcuts`).
+- **2026-11-09 · A modal layer holds the Tab walk on Photon**: a bug under #849
+  ([#1066](https://github.com/eQuantic/equantic-ui/issues/1066)). On Photon a dialog, a sheet or a drawer did not
+  hold the keyboard: Tab walked every focus stop of the frame in paint order, so from a dialog's last control it
+  landed on the page's button behind the scrim, where the web's focus trap cycles to the dialog's first. The
+  realizer's result now names the root of the topmost modal and open layer, and the host's focus walk visits only
+  the stops built under it and wraps among them: a menu opened in the dialog is part of the walk, a toast is not,
+  and a dialog with no control holds the keyboard with nothing behind it focused. The control that has the focus
+  still answers Tab first, and the `modal-focus` scenarios now run on Photon too. Proved with tests that failed
+  first. Proposed and archived through OpenSpec (`modal-focus`).
+- **2026-11-21 · An app with no Designer keeps its hot reload**: since the SDK writes a catalog's accessors
+  (#1784), every save under `dotnet watch` in an app whose `.resx` has no `Designer.cs` failed with CS0234
+  on the catalog's namespace, so no edit reached the server and the page drew over its markup:
+  `samples`' web "Edit to view" measured a warm median of about 5,050 ms against its 1,500 ms ceiling.
+  MSBuild writes the class inside `PrepareResources`, which `Compile` alone does not run, and dotnet
+  watch loads its compilation from a design-time build of `Compile`, as an editor does. Both SDKs now
+  run `PrepareResources` before `CoreCompile`; a design-time build of a plain project carries the class
+  in both, which it did in neither without the target, and the dashboard's warm median is 253 ms
+  ([#1801](https://github.com/eQuantic/equantic-ui/issues/1801)). Proposed and archived through
+  OpenSpec (`openspec/specs/resource-accessors`).
+- **2026-11-21 · A frame in the runtime's tests comes after the timers already due**: `test-runtime` failed
+  three of six runs that day in a TreeView reload test, waiting thirty frames for a load that had not
+  started. happy-dom runs a frame as an immediate, ahead of every timer, and a component's `Task.Yield`
+  is a 0 ms timer: measured, a 0 ms timer fired after about 3,700 immediates under the embedded bun and
+  about 76 under Node, so thirty frames bounded nothing whenever they held little work. The test
+  environment now draws a frame after a 0 ms timer, as a browser runs the timers due before it updates
+  the rendering, and its own spec fails when a frame outruns one. The wait that failed sees the load
+  within one frame of the reload, 20 runs of 20, where it missed 5 of 20 before
+  ([#1800](https://github.com/eQuantic/equantic-ui/issues/1800)).
+- **2026-11-21 · The shared-library sample's check follows the factory**: `samples` was red on main from
+  #1793 on, and on the tag `v0.2.0-preview.71`, whose run published nothing. The sample composes the
+  Common project's `Wordmark` with its factory since #818, so the page calls `AppUI.wordmark()` and the
+  app's factory module imports the component, and `check-shared-library-sample.sh` still asked the page
+  to import it. The check now asserts each link of that path, and a copy of the build's output with any
+  one of them removed fails, naming it. A pull request's run skips the macOS jobs, `samples` among them,
+  which is how the stale check reached main
+  ([#1798](https://github.com/eQuantic/equantic-ui/issues/1798)).
+- **2026-11-22 · 0.2.0-preview.71 released** from `d58f88d3f`: the SDK writing what an app kept by hand (a
+  catalog's accessors, its version stated once in `global.json`, and factories for a referenced project's
+  components, #1784, #1788, #818), a page carrying only what it shows (#1782, #1783, #797), a page's
+  hydration tested with `HydrationAssert` (#1775, #1778), and the build refusing what broke only in the
+  browser (#1776, #1777). The release folded seven API files, nine ledger entries and two runtime deltas,
+  for a base of 381,658 bytes, and each break is on the Upgrading page. The tag was first pushed on
+  `74d5dc6f8`, whose run published nothing: `samples` failed on a check #1793 had left stale (#1798), and
+  behind that check an app with no Designer had lost its hot reload (#1801), which the templates would
+  have shipped, while `test-runtime` failed half its runs on frames that outran the timers (#1800). #1799
+  fixed the three and the tag moved to its merge, whose run published 54 packages at 00:08Z on its first
+  attempt, and an app restores at 0.2.0-preview.71 from nuget.org
+  ([#1796](https://github.com/eQuantic/equantic-ui/issues/1796),
+  *[v0.2.0-preview.71](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.71)*).
+- **2026-11-22 · A closed dialog gives the focus back, and to the control in its opener's place when
+  the opener is gone**: the web's trap gave the focus back to the control that opened a dialog, and
+  gave up when that control had left the page, such as a row the dialog deleted. The focus then fell to
+  the body. Photon recorded no opener at all, and a modal layer neither took the focus when it opened
+  nor gave it back when it closed. On both targets now, a closed modal layer gives the focus to its
+  opener, or, when the opener is gone, to the control now at its place among those Tab reaches beneath
+  the layer. That is the next row's same control, or the last one, and inside a dialog that stays open,
+  never the page. Photon's layer also takes the focus when it opens, on `InitialFocus` or its first
+  stop, and keeps the ring as it was. A row that leaves only after the dialog closed, when a server
+  action answers, hands the focus to its place then, unless the user moved it, and of two dialogs
+  closing together the outermost's opener takes it, where the web took the top one's. A reader on r/csharp asked for this as a side-by-side demo.
+  `ModalFocusReturnTests` and `focus-trap.spec.ts` run the same rows: every case fails without the
+  change, and the deleted-row cases fail with a give-back that has no fallback. This pull request
+  carries the Tab walk of #1066 and the Escape of #1181, which waited on a branch since 10/11
+  ([#1811](https://github.com/eQuantic/equantic-ui/issues/1811)). Proposed and archived through
+  OpenSpec (`openspec/specs/modal-focus`).
+- **2026-11-22 · A page that imports a chunk for its side effects hydrates in its tests**: `HydrationAssert`
+  failed on 15 of a real site's 18 pages with `Cannot find module`, because its harness rewrote a side-effect
+  import into the path its plugin fetches only when a space followed `import`, and a minified bundle writes
+  `import"./chunk.js"`. The space is optional now. `tests/HydrationSite` gains the graph that makes the bundler
+  write one (a component two pages reach only through another), and its test asserts the import is in the
+  page's module ([#1804](https://github.com/eQuantic/equantic-ui/issues/1804)). Proposed and archived through
+  OpenSpec (`openspec/specs/component-testing`).
+- **2026-11-22 · A sum, an absolute value and a copied sign throw where .NET throws**: `Enumerable.Sum` over an
+  `int` or a `long` adds in a checked context whatever the context of the call, and `Abs` and `CopySign` of a
+  signed integer's `MinValue` throw, since its magnitude is no value of its type. The browser kept counting: a
+  sum answered 2147483648 for an int and a BigInt past 64 bits for a long, and an absolute value answered the
+  magnitude. An int's and a long's sum now add through the runtime's checked addition (`$eq.num.addInt`,
+  `$eq.num.addLong`), in the type the bound overload adds, and a signed integer's `Abs` and `CopySign` go through
+  the runtime, which throws with .NET's message. The cases also found a `long?` and a `decimal?` sum with a null
+  in it throwing a TypeError, now passed over, and `int.CopySign(0, -1)` answering `-0`. A real's sum stays an
+  inline reduce: a runtime loop measured five times slower on a million doubles, and the runtime's `checked`
+  two and a half times on ints and seven on longs, where the additions of their own cost nothing measurable
+  ([#1808](https://github.com/eQuantic/equantic-ui/issues/1808)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-sequences`, `openspec/specs/transpiler-bcl`).
+- **2026-11-22 · An int and a long wrap in the browser where .NET wraps them**: in C#'s default
+  context, which is unchecked, the transpiler wrapped an `int` or a `long` only inside an explicit
+  `unchecked`. `int.MaxValue + 1` on a variable answered 2147483648 in the browser, and a hash written
+  without `unchecked` answered another number than on the server. This was a documented divergence,
+  and a reader on r/csharp named it as the reason they kept integer-heavy C# on WASM. Every width now
+  wraps where C# wraps it: an int sum is `| 0`, a product is `Math.imul`, and a long goes through
+  `BigInt.asIntN`. A `checked` context still throws, and a constant the C# compiler folded is left as
+  written. A postfix step in a void lambda is written as the assignment. Proved by 26 conformance cases
+  on both sides (23 fail without the change; the other three are controls) and by the generated differential fold, which now
+  overflows an int and a long on purpose (8 of 8 batches fail without it). The served runtime grows
+  0.35% in gzip ([#1807](https://github.com/eQuantic/equantic-ui/issues/1807)). Proposed and archived
+  through OpenSpec (`openspec/specs/transpiler-expressions`).
+- **2026-11-22 · Every referenced project gets its components' factories**: only the first project of an
+  app's references got them since #818, and a page composing a component of any other failed with CS0103.
+  The SDK joined the names with `;` in a compiler-visible property, and an analyzer config ends a value
+  at `;` or `#`, so the generator read the first name alone; joined with `,`, a name holding `#` still
+  lost its factories. The names now go one a line in a file the compiler is handed with the additional
+  files, which a design-time build hands it too. A real build of the SDK's shipped target, with the
+  project holding the components second in the list, failed before the fix with the issue's CS0103 and
+  builds after it ([#1803](https://github.com/eQuantic/equantic-ui/issues/1803)). Proposed and archived
+  through OpenSpec (`openspec/specs/component-factories`).
+- **2026-11-22 · Uri's escaping is .NET's in the browser**: `Uri.EscapeDataString` was lowered to
+  `encodeURIComponent`, which keeps `! ' ( ) *`, so a WhatsApp link a real site built in a component changed once
+  its page hydrated. Measured on .NET 10, `EscapeUriString` keeps the `[` and `]` that `encodeURI` escapes, both
+  write a lone surrogate as U+FFFD where the browser threw, and `UnescapeDataString` leaves a malformed escape as
+  written where `decodeURIComponent` threw. The runtime escapes and unescapes as .NET does (`$eq.uri`), 33 cases
+  run on both sides, and the fixture site's share page hydrates with no difference
+  ([#1805](https://github.com/eQuantic/equantic-ui/issues/1805)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-bcl`).
+- **2026-11-22 · The Conformance host resolves each reference once, and fits a CI runner**: the
+  ubuntu Conformance job died mid-suite with every test green, its log saying "The runner has received
+  a shutdown signal", the way a GitHub runner goes when it runs out of memory, and on the release's
+  pull request it hung for 40 minutes. Measured locally, the suite's host reached a 22 GB working set
+  over a 1.2 GB managed heap, capping the heap changed nothing, and the memory fell only when a gen 2
+  collection let finalizers run. Each case's .NET side is a script, and scripting's own resolver read
+  the framework assemblies a compilation finds missing again for every script, into native buffers the
+  GC never saw. The evaluator now resolves through `ReferencesResolvedOnce`, which answers each
+  reference once per process: the whole suite (8,424 cases) runs in one host with a 2.8 GB peak, in 6
+  minutes where its six shards took about 17. `ScriptReferencesTests` holds the resolver to one read per
+  assembly, and fails with scripting's own, which read `System.Security.Claims` three times for three
+  scripts ([#1816](https://github.com/eQuantic/equantic-ui/issues/1816)).
+- **2026-11-16 · A component that builds itself is contained in a host too**: a component whose `Build` returns
+  itself, or a box around itself, took the server's process down with a stack overflow when a `MarkupHost` drew it,
+  and froze the browser's tab in a loop, where the lowering with no host contained it. The engine had contained the
+  chain at the boundary's bound; the lowering found a component by its instance alone and met the outermost position
+  of the chain at every step. Both lowerings now find a component inside the position whose build they lower, as
+  Photon's layout already walks positions, so the chain draws the boundary's surface once and its siblings are drawn
+  ([#1544](https://github.com/eQuantic/equantic-ui/issues/1544)). Proposed and archived through OpenSpec
+  (`openspec/specs/element-tree`).
+- **2026-11-17 · Content takes the look its component hands down, and a string is a node**: a box
+  could hand its text and icons a colour (`Foreground`) and nothing else, so a component that took
+  its content as a node could not say the label is a `Label`, one line, or the icon 16 dp, and a
+  bare string was no node. `BoxStyle.Content`, a `ContentStyle` (role, type, line limit, alignment,
+  icon size, merged member by member), is what a `Text` and an `Icon` take when they name none; their
+  role, line limit, alignment and size are optional and fall back to `BodyL`, no limit, start and
+  24, so existing trees draw as before. A `string` converts implicitly to a node, so
+  `Column(children: ["Title"])` works. A reader reads `text.Under(content)` and
+  `icon.SizeUnder(content)`, and Email refuses a line limit a box states
+  ([#1577](https://github.com/eQuantic/equantic-ui/issues/1577)). Proposed and archived through
+  OpenSpec (`openspec/specs/content-defaults`).
+- **2026-11-22 · 0.2.0-preview.72 released** from `a27703d6a`. It ships arithmetic that answers as .NET
+  does (an int and a long wrap in the default context, #1807, and a sum, `Abs` and `CopySign` throw
+  where .NET throws, #1808), `Uri`'s escaping (#1805), factories for every referenced project (#1803),
+  and a closed dialog that gives the focus back on the web and on Photon, or to the control in its
+  opener's place (#1811), with Photon's modal Tab walk (#1066) and a dialog's Escape (#1181). The
+  release folded five API files, thirteen ledger entries and one runtime delta, for a base of 385,917
+  bytes, and its one contract break, `ClaimsEscape` on two interfaces, is on the Upgrading page. Before
+  the tag, main's Conformance job died twice with every test green: its host reached 22 GB of native
+  memory on a 16 GB runner, and #1816 brought it to 2.8 GB. The tag's first run failed a hot reload
+  test that cancelled its page before the stream wrote its frame (#1818), and the rerun of its failed
+  jobs published 54 packages at 17:21Z. An app restores at 0.2.0-preview.72 from nuget.org
+  ([#1814](https://github.com/eQuantic/equantic-ui/issues/1814),
+  *[v0.2.0-preview.72](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.72)*).
+- **2026-11-22 · A hot reload test waits for the frame the stream writes**: the Windows runner of
+  the `v0.2.0-preview.72` tag's run failed `ARebuild_ThatEndsBeforeTheEditLands_WaitsForIt`, the page
+  having heard only the `server` frame, and the publish waited on a rerun of the failed jobs. The test
+  cancelled its page as soon as `Rebuild` returned, while the `rebuilt` frame is written after it by
+  the stream's own loop. It and `AnEventOfAPathAlreadyGone_DoesNotDateTheSaveAfterItsEdit`, which had
+  the same race, now wait for the frame with `UntilAsync` before they cancel, as the class's other
+  single-save tests do; the two that wait two seconds for a second announcement that must not come stay
+  as they are ([#1818](https://github.com/eQuantic/equantic-ui/issues/1818)).
+- **2026-11-22 · The mobile shells call the platform APIs current from their floor, and CA1422 fails their
+  build again**: eleven calls to APIs that a newer iOS or Android deprecates had been printing CA1422 under
+  an exemption both shells' csproj carried. iOS registers for the mode and contrast traits from 17; Android
+  writes the fused, high-accuracy request the deprecated `Criteria` calls stood for from 12, builds its
+  accessibility nodes and events with the API 30 constructors, and asks biometrics for the weak class it
+  always meant. Measured against main on the Android 16 emulator (location registrations, TalkBack's words
+  for every node, the biometric query and prompt) and the iOS 27 simulator (mode and contrast re-render),
+  with the same answers on both sides. A mixed check stays uncheckable on Android, because TalkBack 16 reads
+  a checkable partial node as "not checked"
+  ([#1592](https://github.com/eQuantic/equantic-ui/issues/1592)). Proposed and archived through OpenSpec
+  (`openspec/specs/native-platform-apis`, `device-location`, `device-biometrics`).
+- **2026-11-23 · A camera preview gets its stream in the render that shows it**: the browser attached the camera
+  streams at the end of a pass, before the render manager wrote the pass's tree, so a preview a render showed played
+  nothing until a later pass came. What the end of a pass does against the written document now runs at one moment,
+  the microtask after the write, the focus traps and the camera streams alike
+  ([#1830](https://github.com/eQuantic/equantic-ui/issues/1830)). Proposed and archived through OpenSpec
+  (`openspec/specs/device-camera`).
+- **2026-11-23 · A hand-written twin's config takes every member its C# class lets an initializer set**: a
+  transpiled initializer reaches a hand-written twin as its trailing config, and nothing compared that config with
+  the C# class, so a member it lacked was a TS2353 the runtime's `tsc` raised only once a component first set it.
+  `BoxStyleConfig` lacked `foreground` until a slice of #1606 met it. `VocabularyConfigShapeTests` now reads every
+  config the mirror's twins take, named or written in place, against its C# class both ways, with a baseline that
+  may only shrink; on main it found 183 members apart, 53 of them members a constructor also takes, which eqc
+  writes into the config when an initializer sets them (`new Image(src, 1, 2) { Label = "x" }`). The configs gain
+  `foreground`, a `VisualNodeConfig` and a `SingleChildNodeConfig` the node configs extend or intersect, and every
+  member their constructors take, all type-only. What eqc writes for eight such initializers joins the runtime's
+  fixtures, which its `tsc` checks
+  ([#1823](https://github.com/eQuantic/equantic-ui/issues/1823)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-23 · A decimal keeps its digits on the way to an integer, and Math over it answers**: two Bugs under #1587
+  ([#1766](https://github.com/eQuantic/equantic-ui/issues/1766), [#1767](https://github.com/eQuantic/equantic-ui/issues/1767)).
+  A decimal cast to an integer went through its double before it was cut, so a long past 2^53 lost its last digits
+  and `(int)0.99999999999999999m` was 1; it is now cut toward zero from the decimal's own digits and checked against
+  the type's range in .NET's words, for every integer type and a char, and `decimal.ToInt32` and its siblings with it.
+  `Math.Abs`, `Max`, `Min`, `Sign` and `Clamp` over a decimal went to JavaScript's `Math`, which read the runtime's
+  Decimal as NaN; the numeric table's decimal row answers them with the scale .NET keeps, `decimal`'s statics reach
+  it, `Clamp` refuses a minimum above its maximum, and a `Math` member over a decimal with no row fails the build.
+  Measured on both sides by `DecimalMathConformanceTests`. Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-bcl`).
+- **2026-11-23 · A component's dependency leaves no slot before its initializer**: a component whose
+  constructor takes a dependency, built with an object initializer, lost the initializer in the browser, and an
+  argument it omitted after the dependency arrived as `null`. `new Quark(_clock) { Size = 5 }` was
+  `new Quark(null, 'calm', { size: 5 })`. The call drops the dependency's argument, as the twin's signature drops
+  the parameter, but the defaults before the config were counted over the C# parameters, the dependency included.
+  One rule, `LeavesOut`, now says which parameters the twin keeps, and both the drop and the defaults read it
+  ([#1827](https://github.com/eQuantic/equantic-ui/issues/1827)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-23 · A dialog opened from a menu item gives the focus back to the menu's trigger**: a row's menu
+  offering Delete closed and opened its confirm in one pass, and Cancel gave the focus back to nothing. Two causes.
+  A menu's item took the focus on its press and left with its menu, so the confirm recorded no opener; the items now
+  leave the keyboard on the trigger, as the menu pattern keeps it there. And the browser reconciled its focus traps
+  before the render manager wrote the pass's tree, so a dialog a render opened took no focus and recorded no opener
+  until a later pass came, which also hit #1811's case; the traps now read the DOM the pass wrote
+  ([#1812](https://github.com/eQuantic/equantic-ui/issues/1812)). Proposed and archived through OpenSpec
+  (`openspec/specs/modal-focus`).
+- **2026-11-23 · A plain generic class, a record and a struct declare their type parameters**: only the component
+  path wrote a class's type parameters, so `GestureRecognizerFactoryWithHandlers<T>` named `T` in its members and
+  declared it nowhere, and the runtime's `tsc` refused it in the library (#1563). A generic record and struct had the
+  same gap, and a record's members named its own type without its closure. One list, `TwinTypeParameters`, is now read
+  by every kind of class, and a record names its own type by its closure. The class writer writes the list only in
+  TypeScript, so a generic component compiled to plain JavaScript, which was `class Listing<TItem> {`, parses
+  ([#1845](https://github.com/eQuantic/equantic-ui/issues/1845)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-23 · A host with no eqc says hot reload is off**: a server whose project is not built with eQuantic.UI.Sdk,
+  as a host serving the pages of a library it references is, says once that hot reload is off for it and asks MSBuild
+  no more, where its log opened with MSBuild's MSB4057 and "Build failed" and every save asked again and sent the page
+  an error ([#1757](https://github.com/eQuantic/equantic-ui/issues/1757)). Proposed and archived through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-23 · A modal layer in a hidden adaptive arm lets go of the keyboard**: the web mounts every arm of an
+  adaptive node and shows one, so a drawer left open in the compact arm kept its trap when the window widened, and
+  held the keyboard in a layer nobody could see. The browser's focus trap controller now asks the gates around a
+  layer when the Tab or the focus arrives, as the shortcut dispatcher asks them around a binding, and the topmost
+  layer on screen owns the keyboard ([#1185](https://github.com/eQuantic/equantic-ui/issues/1185)). Proposed and
+  archived through OpenSpec (`openspec/specs/modal-focus`).
+- **2026-11-23 · A month grid counts in its culture's calendar**: a Bug under #1587
+  ([#1617](https://github.com/eQuantic/equantic-ui/issues/1617)). `Calendar`, and the `DatePicker` that opens it,
+  laid out a Gregorian month and titled it with the culture's own calendar's month names, so January 2024 was
+  `دی 2024` in fa-IR, `محرم 2024` in ar-SA and `มกราคม 2024` in th-TH, whose calendar counts 2567. The vocabulary
+  gains `CultureCalendar`, beside `CalendarNames`: a day's year, month and day in the format culture's calendar,
+  its month's first day, and moves by months and years cut to the target month's last day, read from
+  `DateTimeFormatInfo.Calendar` in .NET and from the calendar the culture's data carries in the browser (#1191).
+  The grid counts its month, title, cells, announcements and moves through it, so in fa-IR January 17th 2024
+  opens `دی 1402`, from December 22nd to January 20th. `CalendarNames`' `Intl` fallback names the Gregorian
+  months, as a culture whose data did not travel counts them. Measured on both sides by
+  `CultureCalendarTwinTests` in four cultures. Proposed and archived through OpenSpec (`openspec/specs/month-grid`).
+- **2026-11-23 · A named argument beside an initializer keeps both**: a vocabulary record built with a named argument
+  and an object initializer, `new TextRun(code, Mono: true) { StyleOverride = … }`, passes the initializer in the
+  twin's config slot, where the defaults before it were counted from the arguments the syntax wrote, one went in
+  twice, and the initializer landed in a slot nothing reads, so the run drew in the sentence's size once the page
+  hydrated ([#1756](https://github.com/eQuantic/equantic-ui/issues/1756)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-23 · A text field a listbox hangs from is an editable combobox on Photon, and the option the
+  keyboard is on is announced from it**: the code editor's go-to field read as a plain text field on Photon,
+  where the web's text control is the combobox with the list's active option on it (#1083). It reaches the
+  tree as the new `SemanticRole.EditableComboBox`, `AXComboBox` and `android.widget.EditText` (Core-AAM's
+  pair), named by its label, valued by its text, saying whether its list is open. The row `ActiveIndex`
+  counts to is announced politely from the field as it changes, and again when the list opens or the
+  keyboard comes back to it; the anchored node keeps what it said, because the field's position keeps its
+  text. The testing reader hears the web's input as the same role, so the semantics parity fixture compares
+  the field open and closed. AppKit reads back "combo box". On Android the option is not heard yet: TalkBack
+  reads a change only from a live region's node
+  ([#1088](https://github.com/eQuantic/equantic-ui/issues/1088)). Proposed and archived through OpenSpec
+  (`openspec/specs/native-accessibility`).
+- **2026-11-23 · A type test against a type parameter is refused with EQ2016**: `x is T`, `x as T`, a type pattern
+  `T t` and a `catch (T e)` were answered as `x != null`, true for any value, so a factory of one recognizer said it
+  made every one. The browser carries no type arguments at run time: a closed construction is marked with them as
+  text, and "is a `T`" takes a subclass, which no text answers. The test is now a build error that names the
+  parameter and says what to write instead, documented here and on the wiki in every language
+  ([#1846](https://github.com/eQuantic/equantic-ui/issues/1846)); whether generic code carries its type arguments is
+  #755's question. Proposed and archived through OpenSpec (`openspec/specs/transpiler-expressions`).
+- **2026-11-23 · An HtmlElement subclass runs its constructor as C# does**: a class over `HtmlElement` that took
+  constructor parameters reached the browser without what its constructor does. `new Chip("a", 5).Says()` read
+  `a|5` in .NET and `|` in the browser. The primitive path's parser kept a constructor reader of its own that stored
+  no constructor's syntax, so no body ran, no parameter kept its default, every parameter landed on a member named
+  after it, and a primary constructor was not read at all. It now reads constructors through the component path's
+  `ParseConstructors`, and writes them through the writers the component branch uses. An expression-bodied
+  `Render()` and a field's initializer, measured beside it, stay with their own issues, #1540 and #1541
+  ([#1837](https://github.com/eQuantic/equantic-ui/issues/1837)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-23 · An ISO date that does not exist is refused in .NET's words**: a Bug under #1587
+  ([#1616](https://github.com/eQuantic/equantic-ui/issues/1616)). .NET reads the ISO form through to the end and checks
+  the date and the clock together, so `2024-02-30T10:00` is refused as a clock that does not exist is, naming the
+  culture's calendar; the browser checked the date before it saw the `T` and said the text was not recognized. The
+  reader now carries year-first numbers that name no date to the ISO clock and refuses them there, and keeps the plain
+  refusal for a malformed clock and for a day that does not exist outside the ISO form. A `T` before a clock is the
+  ISO form's only after three numbers with the year first, so `2024-02T10:00`, which the browser read as a date, is
+  refused as .NET refuses it, and a `T` a letter follows names an unknown word. An offset past fourteen hours
+  is checked last, after the date and the clock, as .NET checks it. Measured on both sides by
+  `IsoRefusalConformanceTests` in four cultures. Proposed and archived through OpenSpec (`openspec/specs/runtime-dates`).
+- **2026-11-23 · Photon names a combobox by its label**: Photon named a `Select`'s combobox by the option it showed,
+  or by its placeholder, where the web names it by its label and reads the option as its value, so a reader heard
+  the choice where the field's name belongs. Photon now reads it as the web does, and the eight entries of the
+  semantics parity baseline that waited on this are gone ([#1328](https://github.com/eQuantic/equantic-ui/issues/1328)).
+  Proposed and archived through OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-11-23 · Text runs right to left, and the web mirrors**: `TextDirection` and `Directionality` join the
+  vocabulary, and a component reads its direction from the nearest `Directionality` or, with none, from the UI
+  culture, on every target. The server writes the page's `dir` beside its `lang`, the culture data carries the
+  direction, and a culture switch in the browser sets it again, with .NET as the one source. The web writes every
+  start and end as logical CSS in both producers, so padding, positions, alignment and a shift toward the end mirror
+  with that one attribute; tables, sheets, code and diagrams read left to right. The dashboard sample gains Arabic,
+  and the Flutter parity row reads SAME for the web; Photon reads the direction and lays out left to right until
+  after 1.0 ([#1568](https://github.com/eQuantic/equantic-ui/issues/1568)). Proposed and archived through OpenSpec
+  (`openspec/specs/text-direction`).
+- **2026-11-23 · The owner's pull requests are approved by a workflow, and a contributor's still wait for the
+  owner**: since 2026-11-21 the `main` ruleset requires one approving review, so that a contributor's pull request
+  waits for the owner, and every session works as the owner's account, which GitHub never lets approve its own pull
+  request: the merge queue refused them all. `.github/workflows/approve-owner-pull-requests.yml` approves on
+  `pull_request_target`, as `main` holds it and running nothing of the pull request, only when the author and the
+  event's actor are the owner's account. The working agreement says who approves what
+  ([#1847](https://github.com/eQuantic/equantic-ui/issues/1847)). Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-11-23 · VoiceOver walks into a Photon window on the Mac, and hears where the keyboard is**: VoiceOver
+  stopped at the title bar, and the application's focused element was the window. Measured from outside with
+  the AX API on the PhotonDesktop sample, every read of the tree built new elements and released the ones
+  before (an element held across a second read answered `kAXErrorInvalidUIElement`), each element named a
+  parent the window did not list, and nothing answered the focused element. The macOS bridge now keeps one
+  element per node for as long as the node lives, told what the node says now; the content view is the
+  `AXGroup` the window lists; and its focused element is the element of the node with the keyboard, with
+  `NSAccessibilityFocusedUIElementChangedNotification` posted when the keyboard moves, which an observer
+  hears ([#1111](https://github.com/eQuantic/equantic-ui/issues/1111)). Proposed and archived through
+  OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-11-24 · A calendar's month is a grid with column headers on Photon, as on the web**: a `Calendar` and
+  the `DatePicker` that opens one were a grid named by the month on the web, its weekday captions column headers,
+  and a group of plain text on Photon, so a reader there lost the grid's rows and columns and the header that says
+  which weekday a day falls on. Photon's semantics walk reads a `Navigable` as the tree or grid it says it is, and
+  a grid's header row as column headers named by their words. The 32 semantics parity entries that waited on it
+  are gone; four about the order Photon reads an anchored panel in moved to #1868
+  ([#1330](https://github.com/eQuantic/equantic-ui/issues/1330)). Proposed and archived through OpenSpec
+  (`openspec/specs/native-accessibility`).
+- **2026-11-24 · A number's Clamp refuses a minimum above its maximum**: a Bug under #1587
+  ([#1824](https://github.com/eQuantic/equantic-ui/issues/1824)). `Math.Clamp` over a number other than a decimal
+  answered the maximum where .NET refuses a minimum above it (`Math.Clamp(2.0, 3.0, 1.0)` was 1), and the
+  `Math.min(Math.max(…))` it was written as turned a NaN bound into NaN and dropped a negative zero's sign. Every
+  number's `Clamp` and `ClampNative` now go to the runtime's `clamp` and `clampLong`, which refuse with .NET's
+  `ArgumentException`, the values written in the culture as their type writes them, and compare in .NET's order.
+  Measured on both sides by `NumberClampConformanceTests`. Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-bcl`).
+- **2026-11-24 · A runtime library's generic carries its type arguments**: a Bug under #1587
+  ([#1863](https://github.com/eQuantic/equantic-ui/issues/1863)), found by #1563. eqc marked a closed
+  construction with its type arguments only when the source declared its generic type, and an app reads the
+  framework from metadata, so `new GestureRecognizerFactoryWithHandlers<HoldThenDrag>(…)` crossed unmarked and
+  the browser took factories over different types for one runtime type. A generic the runtime library twins is
+  marked as one the source declares is; the BCL's collections and constructions whose type arguments are known
+  only at run time (#755) stay as they were. `RuntimeGenericClosureTests` reads a library from its image.
+  Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`).
+- **2026-11-24 · A conformance case's deadline counts its work, not the clock**: a Bug under #1587
+  ([#1850](https://github.com/eQuantic/equantic-ui/issues/1850)). The Persian walk of
+  `CultureCalendarConformanceTests` failed once in a whole Conformance run at a load over 100 and passed alone:
+  `JsExecutor.Run` gave Bun 20 seconds on the clock, and at a load of 160 over 14 cores a process gets about a
+  ninth of a core, so a walk of three seconds ran past it. `ChildProcess.Run` takes a deadline on work, the
+  process's own processor time, beside the clock's, and the conformance runner hands its timeout as work: a
+  translation that loops for ever is still killed, and a case a loaded machine slows is not. The walk, its
+  Bun paused for 25 seconds, passes with it and fails at 20 seconds without it.
+- **2026-11-24 · A date is read wherever .NET reads it**: three Bugs under #1587
+  ([#1841](https://github.com/eQuantic/equantic-ui/issues/1841),
+  [#1842](https://github.com/eQuantic/equantic-ui/issues/1842),
+  [#1843](https://github.com/eQuantic/equantic-ui/issues/1843)), found reviewing #1616. The browser read the ISO
+  form only where a text began, and now reads it after a designator, a clock or a zone, its clock in place of
+  theirs, as .NET does (`PM 2024-01-15T10:00` is 10:00); a zone may lead the text. A day's name is read once
+  anywhere between the parts and asked of the date last, after a clock that does not exist (`2024-01-15 10:00
+  Monday` reads), where the browser read one only beside the date. A numeric date with two numbers of three
+  digits or more, two years to .NET's lexer, is refused (`1/001/2024`). Measured on both sides by
+  `DateOrderConformanceTests` in six cultures. Proposed and archived through OpenSpec (`openspec/specs/runtime-dates`).
+- **2026-11-24 · A gesture of the app's own is recognized in C#, and competes for the pointer with the SDK's
+  own in one arena**: an app subclasses `GestureRecognizer`, Flutter's protocol and names (it hears the
+  pointers it allows, asks for one with `Resolve`, counts a deadline), and a `RawGestureDetector` hosts it
+  through a `GestureRecognizerFactoryWithHandlers<T>`, keeping it across rebuilds and making a new one when the
+  factory changes type. The arena and its router are written once in the vocabulary, run by Photon and run
+  transpiled in the browser, and one fixture holds both to the same answers; the press, the drags, the sort,
+  the context hold and the pans join it as members, keeping their own arming, so a screen with no detector
+  behaves as before. On Photon the arena is Flutter's whole, a scroll view's pan included. In the browser the
+  scroll is a member that wins by panning: measured in Chromium with real touch input, a hold of 600 ms kept
+  every `touchmove` cancelable and the list still, and a swipe at once fired `pointercancel` at 16 px. Each
+  pointer event now carries its time, `PointerEvent.TimeMs`. The dashboard's `/gestures` screen and its own
+  `HoldThenDrag` show it on both targets ([#1563](https://github.com/eQuantic/equantic-ui/issues/1563)).
+  Proposed and archived through OpenSpec (`openspec/specs/gesture-recognizers`).
+- **2026-11-24 · A month grid stops at its calendar's range**: a Bug under #1587
+  ([#1849](https://github.com/eQuantic/equantic-ui/issues/1849)). ar-SA's Um Al Qura calendar writes from April
+  30th 1900 to November 16th 2077, and the grid's chevron past its last month, and its keyboard's page and
+  section moves, asked a month the calendar refuses, so the press failed on both sides; at the Gregorian
+  calendar's own edges, the years 1 and 9999, the grid failed to build. `CultureCalendar` gains `FirstDay` and
+  `LastDay`, the grid stops there and counts its cells by day number, and the browser's calendars refuse a move
+  past their range in .NET's words: Um Al Qura's and the Persian calendar's year range and the Persian
+  calendar's last month, and a Gregorian or Thai date a `DateTime` cannot hold. Measured on both sides by
+  `CultureCalendarTwinTests`; `CalendarTests` drives the grid at each edge. Proposed and archived through
+  OpenSpec (`openspec/specs/month-grid`).
+- **2026-11-24 · A Server Action states how long the browser waits for it**: the browser abandoned every
+  action at 30 seconds, since eqc wrote each stub as `invoke('<id>', [args])` though the runtime has always
+  taken a `timeoutMs`, and a real site's action that took 99.6 s left its page waiting for good while the
+  server finished the work. `[ServerAction(TimeoutSeconds = 120)]` is read as a constant and handed to the
+  stub as `{ timeoutMs: 120000 }`; none, or 0, keeps the 30 seconds and the stub's shape, and a value below 0
+  or above 600 is refused at its line (EQ2017). Proved in `samples/DefaultUIDashboard`, where an action made
+  to take 35 s and marked 60 answered in a browser
+  ([#1881](https://github.com/eQuantic/equantic-ui/issues/1881)). Proposed and archived through OpenSpec
+  (`openspec/specs/server-actions`).
+- **2026-11-24 · A table pan's click guard leaves with its click or its table, and the runtime suite's teardown flake
+  is gone**: a pan on a table viewport armed a capturing click guard on the window and removed it 400 ms later on a
+  bare timer nothing cancelled. A spec torn down within those 400 ms had the timer fire against a window that had lost
+  its methods (`target.removeEventListener is not a function`), failing runs in which every file had passed; in an app
+  the guard outlived an unmounted table. The guard is the table's now: it goes, timer and listener, with the click it
+  stops, and at once when the table stops being watched, which every table is now, observed or not, and the runtime's
+  spec setup lets go of the tables each file leaves ([#1876](https://github.com/eQuantic/equantic-ui/issues/1876)).
+  Proposed and archived through OpenSpec (`openspec/specs/table-viewport`).
+- **2026-11-24 · A type parameter keeps its constraint and its casts in TypeScript**: since #1845 a generic class
+  declared its type parameters by their names alone, so a member read on a `T` constrained to a class was refused by the
+  runtime's `tsc`, and so was a call fed `(T)value`, written as the value alone. A type parameter constrained to a class
+  that has a twin is now declared `T extends` that class, the class imported, and a cast to a type parameter is asserted
+  `(value as T)`, in TypeScript only, wherever TypeScript has the parameter in scope (not in a generic local function's
+  arrow, nor in a static member). A class the server keeps, an interface and the other constraints leave the
+  parameter unconstrained, and no module's JavaScript changes
+  ([#1854](https://github.com/eQuantic/equantic-ui/issues/1854), [#1860](https://github.com/eQuantic/equantic-ui/issues/1860)).
+  Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`).
+- **2026-11-24 · A wiki branch merged and deleted while a merge group checks the wiki out is read from master**: a
+  merge group's run reads the wiki's master with the wiki branch of every pull request already on main whose branch
+  still waits, and the step after a pull request lands merges that branch into master and deletes it whenever the pull
+  request lands. `queue_checkout` listed the wiki's heads once and fetched each branch afterwards, so a branch deleted in
+  between failed its fetch, was reported as a branch that does not merge, and the queue dropped #1835. A branch whose
+  fetch fails is now looked up again: when it is gone, master is fetched again and merged, since it holds that branch's
+  pages, and only a branch the wiki still lists fails. The checkout's self-test stands a `git` in for the race
+  ([#1862](https://github.com/eQuantic/equantic-ui/issues/1862)). Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-11-24 · An anchored panel is read right after its anchor on Photon, and a dialog panel's stop is the
+  panel**: Photon's semantics walk read every overlay layer after the page, so an open menu, select, combobox list
+  or calendar came after whatever followed its anchor, and a dialog panel's stop was the whole layer, with the
+  scrim's dismiss button inside it. The walk now reads each anchored node's layer in place, after the anchor, as the
+  web lowers the panel and as Flutter attaches an `OverlayPortal`'s child to the portal, and a dialog panel's stop
+  is the panel, after the dismiss button. The four semantics parity entries of the open date picker are gone
+  ([#1868](https://github.com/eQuantic/equantic-ui/issues/1868)). Proposed and archived through OpenSpec
+  (`openspec/specs/native-accessibility`).
+- **2026-11-24 · An out var keeps its type, and an internal enum gets its union**: two of the runtime `tsc` errors
+  #1563 met. eqc declared an `out var` as `any`, so a list read through one walked `unknown` elements; it now declares
+  an `out var` of a named type, or a list of one, by its type in TypeScript, and writes a miss's null as `null!`
+  ([#1858](https://github.com/eQuantic/equantic-ui/issues/1858)). The generator of enum unions wrote them for public
+  enums only, while a twin imports the union of whatever enum it names; it now writes every top-level one, internal
+  ones included ([#1859](https://github.com/eQuantic/equantic-ui/issues/1859)). No module's JavaScript changed.
+  Proposed and archived through OpenSpec (`openspec/specs/transpiler-expression-variables`, `transpiler-classes`).
+- **2026-11-24 · A pager speaks the reader's language**: a Bug under #1587
+  ([#1874](https://github.com/eQuantic/equantic-ui/issues/1874)). `Pagination` wrote "Previous", "Next" and each
+  page's accessible name ("Page 3") in English in every culture. They come from `SdkStrings` now
+  (`PreviousPage`, `NextPage`, `PageNumbered`), in every culture the SDK ships, as every other label of the SDK
+  does. `PaginationTests` reads them in four cultures. Proposed and archived through OpenSpec
+  (`openspec/specs/sdk-strings`).
+- **2026-11-24 · The vertical arrows step a radio group and a tab strip forward on Photon, as on the web**: Photon's
+  host mapped ArrowUp to +1 for every `Adjustable`, so a vertical `RadioGroup` or `Tabs` strip stepped backwards,
+  where the web steps a tab list's and a radio group's vertical arrows in reading order. Both targets read one table
+  now, `AdjustableKeys`, beside `NavigableKeys`: left and right step back and forward, a slider's up raises its
+  value, a tab list's and a radio group's down is the next item. Right to left keeps the web's rule, which is
+  WAI-ARIA's ([#1873](https://github.com/eQuantic/equantic-ui/issues/1873)). Proposed and archived through OpenSpec
+  (`openspec/specs/adjustable-keyboard`).
+- **2026-11-25 · Uploads hold many files at once and several instances of an app**: a site's back office
+  lost 15 of 17 photographs a person picked on a phone. Twelve died at their creation: `FileUpload` started
+  every file at once, the server allows five unfinished uploads per person, and the browser read the 429
+  as a refusal. Three more were finished on one instance and refused by the instance their Server Action
+  reached, since the store kept the uploads in one instance's folder and memory. A page now sends three
+  files at a time, its first creation alone so a visitor's browser is named once (three sent together each
+  named a visitor of its own, and two were refused at their first part), and waits out a 429 that carries
+  `Retry-After`, which the server sets on the unfinished limit alone
+  ([#1885](https://github.com/eQuantic/equantic-ui/issues/1885)). Where the uploads are kept became the
+  app's choice: `IUploadStorage`, with `StoredUpload` as its record and `UseStorage<T>()` on `UseUploads`,
+  over which the tus engine, the binding of a Server Action, the limits and the expiry all read; the
+  folder stays the default, for one instance, and the server hands a storage only the ids it gives
+  ([#1886](https://github.com/eQuantic/equantic-ui/issues/1886)). Proposed and archived through OpenSpec
+  (`openspec/specs/file-uploads`).
+- **2026-11-26 · A box's inset highlight is drawn on Photon, the padding box's top row as on the web**:
+  `BoxStyle.InsetHighlight` documented both targets, and only the web drew it (an `inset 0 1px 0` box-shadow entry).
+  No native project read the member, so a box that set it had its highlight in the browser and none on Photon. Photon
+  now fills one dp row along the top of the box's padding box, past the border, clipped to its rounded corners, over
+  the background layers and under the border. A test pins the web's shadow entry and Photon's pixels on the same boxes
+  ([#1036](https://github.com/eQuantic/equantic-ui/issues/1036)). Proposed and archived through OpenSpec
+  (`openspec/specs/box-paint`).
+- **2026-11-26 · A collection's field and local keep their types in TypeScript**: a field of a queue was declared by a
+  `Queue<T>` its module never imported, and a local built with `new` lost its element type, so the runtime's `tsc`
+  refused a twin holding either. A field of every runtime collection class is now declared `any`, as a dictionary's was,
+  and the factories carry the type arguments of the type they build (`$eq.collections.queue<Shape>()`), for `new` and
+  for a collection expression, in a module written with type annotations, a type kept on the server as `any`
+  ([#1866](https://github.com/eQuantic/equantic-ui/issues/1866)). No module's JavaScript changed. Proposed and archived through OpenSpec (`openspec/specs/runtime-collections`).
+- **2026-11-26 · A component builds its child against the box its parent gives it**: the vocabulary
+  gains `BoxConstraints`, the room a box may take (Flutter's value by name and shape), and
+  `LayoutBuilder`, a node whose child is what its builder answers for the constraints its own box has;
+  `eQuantic.UI.Components` gains `ConstrainedBox`, which applies constraints an author holds. Until now
+  the window's size class was all the vocabulary answered, so a card three columns wide in a wide window
+  was as narrow as a phone and nothing could say so. On Photon the builder runs in the layout pass and
+  again only when the room or the node changes; on the web the server writes the box empty and the
+  browser builds the child after hydration, so nothing under a builder gets server data and a decision
+  that must render on the server stays with `AdaptiveNode`. Email refuses a `LayoutBuilder`. Everything
+  is added and nothing breaks, so there is no Upgrading entry
+  ([#1555](https://github.com/eQuantic/equantic-ui/issues/1555)). Proposed and archived through
+  OpenSpec (`openspec/specs/layout`).
+- **2026-11-26 · One rule says whether a class is a component, asked of the model**: eqc answered it in three places,
+  and only the parser's asked the semantic model (`IsUiComponent`). A construction site, deciding which arguments a
+  component's constructor leaves out for its dependencies, and the field-naming rule each walked the bases for the
+  names `StatelessComponent`, `StatefulComponent` and `UiComponent` in any namespace, where CLAUDE.md allows a name
+  heuristic only where the model cannot be asked. Both ask `IsUiComponent` now and their walks are gone. No module
+  moves: the pins, the constructor-injection tests and a regeneration that writes no file prove it
+  ([#1839](https://github.com/eQuantic/equantic-ui/issues/1839)).
+- **2026-11-26 · A static generic class keeps its statics per closed type**: the twin was one class for every type
+  argument, so `Cache<int>` and `Cache<string>` shared their statics and the second's static constructor never ran, and
+  TypeScript refused its static members for reading the class's type parameter. The runtime now keeps one object per
+  closed type (`$eq.statics(Cache, 'int')`), the class's static members read their statics through it, other code reaches
+  the closed type it names, and the twin declares no type parameters. A type argument known only at run time is refused
+  (EQ2018) ([#1855](https://github.com/eQuantic/equantic-ui/issues/1855)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-26 · A hold's, a drag's, a lost press's and a pan's click guards are one owned guard, and leave with their
+  click or their owner**: a finger's hold that opened a menu, an armed drag and a press that lost its gesture arena
+  each stopped the click their release ended in with a capturing guard that a bare timer removed (600 ms, 50 ms, and
+  50 ms from the arena's end, after the arena had left the map its reset walks), the shape #1876 found in the table
+  viewport's pan. One owned click guard (`dom/click-guard.ts`) now serves all four. It goes, timer and listener, with
+  the click it stops, at once when its owner lets go (the context controller, a gesture controller's delegate, the
+  arena's controller, a table), and otherwise after its time, so no timer of it fires after a spec's page is torn down
+  ([#1889](https://github.com/eQuantic/equantic-ui/issues/1889)). Proposed and archived through OpenSpec
+  (`openspec/specs/gestures`, `openspec/specs/context-requests`, `openspec/specs/gesture-recognizers`).
+- **2026-11-26 · A class module imports the runtime's helpers where it writes them**: since #1805 eqc wrote
+  `Uri.EscapeDataString(x)` as `$eq.uri.escapeData(x)` without registering the `$eq` import, and a class module took that
+  import only from the strategies that registered it. A static class whose one runtime call was the escape shipped a
+  module with no import: a real site's order pages loaded, then threw "$eq is not defined" once they hydrated. A class
+  module now imports `$eq` wherever its emitted text names it, as a record's and a component's already did
+  ([#1882](https://github.com/eQuantic/equantic-ui/issues/1882)). Proposed and archived through OpenSpec
+  (`openspec/specs/module-imports`).
+- **2026-11-26 · A save's edit to view is held by the work it does, and a loaded runner no longer fails it**: the
+  web's edit-to-view held the warm median of three saves to 1.5s, and on loaded macOS runners the median moved with
+  the load, 1509 and 1898ms on runs whose fastest saves were 1471 and 1074ms, dropping pull requests that never
+  touched hot reload from the merge queue. eqc now writes the work each compile did into `EQC_TIMINGS` (whether it
+  kept the compilation, the files it walked and compiled, the modules it wrote, the files and bytes bun wrote), and
+  the measurement holds a save to the most any warm save did, which no load moves: a save of one screen compiles 1
+  of 159 files, and one that recompiled them all fails at 159. The time is read on the fastest warm save, and a
+  `dotnet watch` that exits before the app answers is started once more, its exit named with its output, its code
+  and the load ([#1909](https://github.com/eQuantic/equantic-ui/issues/1909)). Proposed and archived through OpenSpec
+  (`openspec/specs/hot-reload`).
+- **2026-11-26 · A spreadsheet's alarms are held by the work they time, and a busy runner no longer fails them**: the
+  spreadsheet's three perf alarms read the mean of forty timed steps or keys, and a busy macOS runner measured a
+  scroll step at 21.6 ms against the 12 ms alarm, taking a pull request that touched no sheet out of the queue. As
+  the table's were (#1397), each is now held by the work counted (the cells a step builds, and the layout nodes its
+  frame walks, the same ones as the frame before it for a scroll step, a screenful for a key), beside the same
+  loose time alarm read on the fastest run. Under a CPU load on every core the scroll step's mean was 13.2 ms and its
+  fastest 3.9 ms. A step that rebuilt the window every time cost 4.4 ms at its fastest and fails the cell check
+  ([#1915](https://github.com/eQuantic/equantic-ui/issues/1915)).
+- **2026-11-26 · A still host asks for no frame while late work is posted around it, and the hot reload test says so
+  every time**: `HotReloadTests.AnAppliedEditWakesEveryLiveHost` failed once under a load near 300, reading a still
+  host's `NeedsRender` true before any edit was applied. A probe over the whole engine suite (#1239) named what could
+  set it: work an earlier test left running, posted to the thread that draws after its test ended, which marked every
+  live host's tree, and #1892 made a post the process's. A test now posts from another thread between a still host's
+  frame and the assertion, and fails as the run did when a post marks every host again
+  ([#1200](https://github.com/eQuantic/equantic-ui/issues/1200)).
+- **2026-11-26 · A table's scroll step is held by the work it does, and a busy runner no longer fails it**: the
+  table's perf alarm read the mean of forty timed steps on a shared runner, and a busy macOS runner averaged 22.9 ms
+  against the 12 ms alarm on a pull request that touched no table. The guard is now the work a step does, counted,
+  which no runner's load can move: the cells it builds, and the layout nodes its frame walks, the same ones as the
+  frame before it. A step that rebuilt the window every time cost 1.4 ms, far under the alarm, and fails the count. The
+  time alarm stays, loose, read on the fastest step, for the work per node and outside the tree that the counts cannot
+  see ([#1397](https://github.com/eQuantic/equantic-ui/issues/1397)).
+- **2026-11-26 · A type parameter constrained to an interface reads its members in TypeScript**: since #1854 a constraint
+  to a class with a twin was written `T extends` that class, but an interface has no twin, so a type parameter
+  constrained to one, the most common constrained generic in C#, stayed unconstrained and the runtime's `tsc` refused a
+  member read on it. Every in-source interface whose twin can be written now gets one, a module holding
+  `export interface` with each member's twin name and type beside a value of its name, and a constraint to it is written
+  `T extends` it, imported. A generic interface, one with a static, default, event or indexer member, one extending
+  another and one the server keeps get none and leave the constraint unconstrained. A value typed as an interface stays
+  `any`, and the runtime library gains the twins of seven of its own interfaces, which its barrel re-exports as types,
+  so the served runtime carries none of them
+  ([#1878](https://github.com/eQuantic/equantic-ui/issues/1878)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-26 · A fill's edges land on whole device pixels on Photon, so a layer behind no longer shows through a
+  shared edge**: two layers sharing an edge on a fractional device pixel each covered the same fraction of it, and
+  the one behind survived as a hairline, a red line under a closed swipeable row on an Android emulator at 2.625
+  device pixels a dp. A browser snaps a background's edges, and the web drew no line. `FillRRect` now snaps an
+  axis-aligned fill's edges to whole device pixels, half up, leaving turned fills, discs and corners as they were, and
+  `PushClip` snaps a clip the same way: the row draws both layers under its box's clip, and on the emulator the fill
+  snap alone left the line, which the clip snap took away. 76
+  goldens moved by their edge pixels only, each audited before it was regenerated
+  ([#1344](https://github.com/eQuantic/equantic-ui/issues/1344)). Proposed and archived through OpenSpec
+  (`openspec/specs/box-paint`).
+- **2026-11-26 · An `out var` keeps its type in every scope that declares one**: since #1858 an `out var` of a named
+  type was declared by its type in TypeScript only by the statements that put it in the enclosing block, and a loop's
+  condition, a `using`, a `catch` filter, a switch's sections and guards, a switch expression's arms, an initializer and
+  a constructor's base call still declared it `any`, so a list walked through it was refused by the runtime's `tsc`.
+  Each scope now types it from the expression that declares it, and a loop's head starts it as `undefined!`, since a
+  definite assignment is no part of that grammar. A `using` with no declaration holds its resource under one fixed
+  name, where a fresh `Guid` wrote another module on every compile
+  ([#1865](https://github.com/eQuantic/equantic-ui/issues/1865)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-expression-variables`).
+- **2026-11-26 · Each upload type has a file of its own, and main passes the one-type-per-file guard again**:
+  #1891 added `UploadPlace` at the end of `UploadStore.cs` and `UploadsStorageChoice` at the end of
+  `UploadsBuilder.cs`, two second top-level types the one-type-per-file baseline does not list, so
+  `OneTypePerFileTests` failed on main and every merge group built on it. Each type moved, unchanged, to a
+  file named for it; the baseline is untouched, since a new file never earns an entry
+  ([#1893](https://github.com/eQuantic/equantic-ui/issues/1893)). No behaviour changes.
+- **2026-11-26 · Every change that grows the served runtime records its delta, however small**: growth under the
+  budget's 1% margin passed unrecorded, so the first change past it was handed everyone's bytes, as #1913 was. A change
+  is now measured against the commit it is measured from, whose runtime the budget test builds as the Server does, and
+  a change that grows or shrinks it by any byte fails until it records what it moved. The record is that growth, the 1% stays as
+  the margin for noise, and a release's fold writes every delta as a row of `docs/SERVED-RUNTIME-GROWTH.md` with the
+  pull request that added it ([#1922](https://github.com/eQuantic/equantic-ui/issues/1922)). Proposed and archived
+  through OpenSpec (`openspec/specs/working-agreement`).
+- **2026-11-26 · Inputs and pickers take a style of their own, and builders for what they repeat**: the inputs
+  and pickers of the catalog had no `style`, so an app that wanted a field's radius or a calendar's cell size
+  rebuilt the component (#1608, the first half of #1548, under the catalog customization of #1580, after the
+  buttons' #1606 and the lists). Twelve components now take `style:`, mirrored by the `UI` factory and laid over the
+  theme's slot with the record's `Merge`, so a member the instance sets wins and a null one stays the theme's:
+  `InputTheme` for `TextInput`, `FormInput`, `SearchField`, `Select`, `FileUpload`, `TimePicker`, `DatePicker` and
+  `DateTimePicker`; `SegmentedTheme` for `SegmentedControl`, `Stepper` and `CultureSwitcher`; `CalendarTheme` for
+  `Calendar`. `DatePicker` and `DateTimePicker` also take `calendarStyle:` for the panel they open.
+  `FormInput` hands its style to the `TextInput` it draws, `DateTimePicker` hands `style` to its date and time
+  fields and `calendarStyle` to the date field's calendar, and `CultureSwitcher` hands its style to its segments.
+  `Select` takes `optionBuilder` and `SegmentedControl` takes `segmentBuilder`, each a `Func<int, VisualNode>`
+  (a `Select`'s index is flat across its groups): what it answers is drawn inside the part's chrome and the
+  option's or segment's text stays its accessible name. Nothing is removed in behaviour; the constructors and
+  factories widened and the old shapes went, as the preview rule says
+  ([#1608](https://github.com/eQuantic/equantic-ui/issues/1608)). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-11-26 · main's unrecorded served-runtime growth is recorded by who grew it**: `main` had grown 3,907 bytes
+  gzipped past the base and its deltas, from #1852's record to f79bec9da, without a change recording them, and
+  #1913, whose own growth is 106 bytes, met the ceiling. Measured at every first-parent merge as
+  `docs/SERVED-RUNTIME-GROWTH.md` builds its tables, the 3,907 are an entry of their own,
+  `main-growth-to-f79bec9da.json`, each merge's bytes in its row, rather than inside the delta of the change that met
+  the ceiling ([#1922](https://github.com/eQuantic/equantic-ui/issues/1922)).
+- **2026-11-26 · Photon fills an even-odd shape by its rule, as the web does**: `VectorShape.EvenOdd` reached the
+  web as `fill-rule="evenodd"` and no Photon rasterizer, so a ring or a lake inside a region was drawn full on Photon
+  and open on the web, and an even-odd input shape was painted over a hole it could not be pressed in (#674).
+  `IconGlyph` now carries the rule, and CoreGraphics, Direct2D, Android and the portable rasterizer fill by it, a
+  stroke staying a union. A drawing's shape hands its rule to its glyph, and an icon's path carries `fill-rule` on the
+  web from C# and from the runtime alike. `IconGlyph`'s constructor and `Deconstruct` take a sixth member, `EvenOdd`
+  ([#1210](https://github.com/eQuantic/equantic-ui/issues/1210)). Proposed and archived through OpenSpec
+  (`openspec/specs/vector-shapes`).
+- **2026-11-26 · Work posted to the thread that draws is the process's, and marks no host's tree**: a live region's
+  test read `NeedsRender` true where the region owed nothing, now and then. A probe on the host's outside wakes, over
+  the whole engine suite, named why. Every post to Photon's UI dispatcher marked every live host as changed, and an
+  editor's fold answer posted from its timer's thread (about 3,000 posts in a run) or a tree view's load (about 390)
+  told whichever test was running that its own tree had changed. In an app, the same post told every other window so,
+  and a host that read itself changed scheduled nothing for a live region it owed. A post now queues and marks no
+  host. The shells ask `PhotonHost.WantsFrame`: the host's own state, its own schedule, or work waiting for the thread
+  that draws. `PhotonDispatcher.WakeOnPost` is gone ([#1239](https://github.com/eQuantic/equantic-ui/issues/1239)).
+  Proposed and archived through OpenSpec (`openspec/specs/native-ui-dispatcher`).
+- **2026-11-26 · The emission shapes are one file each, read from their folder**: the shapes eqc's twins once failed the
+  runtime's `tsc` on were one inline source in `SharedComponentTranspilationTests` and one list of the modules' names
+  that kept them out of the runtime, and every pull request adding a shape appended to both, so the merge queue met the
+  conflict there three times. Each shape is now a file of its own under `tests/eQuantic.UI.Web.Tests/Fixtures/Shapes`,
+  read from the folder, and a module is an in-test proof when it comes from no library source, so a new shape is its own
+  new file. The committed modules and the runtime's `tsc` are unchanged byte for byte
+  ([#1906](https://github.com/eQuantic/equantic-ui/issues/1906)).
+- **2026-11-24 · A glyph turns, a drag, a sortable list and the arrow keys follow the direction the page
+  reads**: #1568 mirrored what the layout says, and what only the SDK knows still read left to right: a
+  back chevron pointed at the wrong edge in Arabic, a `Switch` dragged toward its end, the arrow keys of
+  a tab strip and a horizontal scroll offset all meant the physical side. `IconGlyph` gains
+  `MatchTextDirection` (Flutter's `IconData.matchTextDirection`), which the curated `ChevronLeft` and
+  `ChevronRight` set and the web draws with `scale: var(--eq-inline, 1) 1`; a horizontal drag, a
+  sortable list and a scroll offset are read toward the end and from the start; and
+  `NavigableKeys.Move` and `AdjustableKeys.Step` take the direction, so ArrowLeft steps to the next
+  item where the page reads right to left. A subtree under `Directionality(TextDirection.LeftToRight)`, and the code, table and
+  sheet hosts, keep the English reading. Photon binds physical as logical and stays outside 1.0.
+  `CatalogReadsNoDirectionTests` refuses a catalog component that picks a glyph from
+  `ComponentContext.TextDirection` ([#1569](https://github.com/eQuantic/equantic-ui/issues/1569)).
+  Proposed and archived through OpenSpec (`openspec/specs/text-direction`,
+  `openspec/specs/adjustable-keyboard`).
+- **2026-11-26 · A README capture that cannot be taken says why, at once**: `scripts/capture-readme.sh ios`
+  built the Wallet, launched it and then ended naming nothing. On a Mac with the repository on an external
+  volume the simulator's screenshot could not be written under `/Volumes`, and the `python3` had no Pillow,
+  and both were sent to `/dev/null`: the target ended with no line, or with "no capture there" after a
+  minute of retries. Pillow is now asked for before anything is built (`readme-captures.py ready`), only a
+  picture of nothing is waited out (it exits with its own code, 3), a check that refuses for another
+  reason and a screenshot that fails stop the target at once with their own words, and the simulator writes
+  its screenshot into the temporary directory, from where it is moved into the raw captures.
+  `scripts/check-capture-readme.sh` proves each case against stubs in CI
+  ([#1198](https://github.com/eQuantic/equantic-ui/issues/1198)). Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-11-27 · 0.2.0-preview.73 released** from `763be66ae`. It ships a box that hands the text and icons
+  inside it their look (#1577), text that runs right to left on the web (#1568), a `LayoutBuilder` that
+  builds its child against the room its parent gives it (#1555), an app's own gestures in the SDK's arena
+  (#1563), twelve inputs and pickers with a style of their own (#1608), uploads kept where `IUploadStorage`
+  says and sent three at a time (#1885, #1886), and a Server Action that states how long the browser waits
+  for it (#1881). The release folded 27 API files, sixty ledger entries and four runtime deltas, for a
+  base of 399,799 bytes, and its contract breaks are on the Upgrading page. The tag's first run, on
+  `7ae0c72a9`, failed two guards and published nothing: the served runtime's budget lost the release
+  commit's parent, because the tags were fetched one deep and a tag at HEAD cut its history to a root,
+  and a wiki mark dated `LayoutBuilder` to 0.2.0-preview.69. #1930 fixed both, and the tag moved to its
+  merge, whose run published 54 packages at 10:19Z. An app restores at 0.2.0-preview.73 from nuget.org
+  ([#1928](https://github.com/eQuantic/equantic-ui/issues/1928),
+  *[v0.2.0-preview.73](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.73)*).
+- **2026-11-27 · A Flexible takes what its hugging line leaves, and the Studio's search field stays in its cell**: on a
+  line its content sizes, Photon offered a Flexible's max-content probe the line's whole room, so a text entry between
+  its icon and its clear button took it all. The Studio's search field ran 88dp into the next grid column, whose stepper
+  took the press meant for the clear button. The probe is now offered what the line has left, and flexibles that
+  overrun it together shrink as a browser shrinks them, which puts the entry at 192dp, as the web lays it out
+  ([#1256](https://github.com/eQuantic/equantic-ui/issues/1256)). Proposed and archived through OpenSpec
+  (`openspec/specs/flex-layout`).
+- **2026-11-27 · A release commit keeps the parent its runtime budget is measured from**: a Bug under #1587
+  ([#1930](https://github.com/eQuantic/equantic-ui/issues/1930)). The `v0.2.0-preview.73` tag's run and main's run
+  on the same commit failed, and nothing was published. The served runtime's budget (#1922) measures a change
+  against the checkout's first parent, which CI checks out two commits deep. The jobs then fetched the release
+  tags one deep, and on a shallow clone a fetch sets each tip's history to its depth. A release commit is its own
+  tag's tip, so that fetch cut it to a root, where every commit no tag points at kept its parent. Both tag fetches
+  are now two deep. `ReleaseCheckoutTests` rebuilds that checkout, runs every tag fetch it reads in `ci.yml` and
+  refuses one that loses the parent: at one deep it failed, naming the command. The same runs found a wiki mark
+  that dated `LayoutBuilder` to 0.2.0-preview.69, the version in the tree when #1555 was written, which the
+  version-mark guard could tell only once the tag existed. It now says 0.2.0-preview.73 in every language.
+- **2026-11-27 · A select is named by its label, on the web and on Photon**: a `Select` had no way to be named, and a
+  combobox is never named from its content, so every select was announced with no name on every target (VoiceOver
+  said "pop up button, Lisbon"), which fails WCAG 4.1.2. `Select` takes a `label`, as `TextInput` does: drawn above the
+  field and left out of the reading, and handed to the trigger, so the field is a combobox named by it with the choice
+  as its value on both targets. `LabelHidden` keeps the name for a form that draws its own label. The dashboard
+  sample's select carries one ([#1838](https://github.com/eQuantic/equantic-ui/issues/1838)). Proposed and archived
+  through OpenSpec (`openspec/specs/screen-reader-parity`).
+- **2026-11-27 · An anchored panel stays inside the viewport, and a date picker's calendar hangs under its field's
+  end**: a date picker hung its calendar from the opener's start, so on a field that spans its column the calendar
+  left the viewport at every width, and the page scrolled sideways on a phone. It now hangs `BottomEnd`, and every
+  anchored panel its placement would put past the viewport's start or end edge comes back inside, 8dp from it: on
+  Photon once its layer is laid out, on the web by the runtime, which measures the panel CSS placed
+  ([#1933](https://github.com/eQuantic/equantic-ui/issues/1933)). Proposed and archived through OpenSpec
+  (`openspec/specs/anchored-panels`).
+- **2026-11-28 · A box's gradient on Photon runs along CSS's line and mixes its stops as the browser does**: Photon ran
+  a corner's gradient from corner to corner, where CSS's corner keywords turn the line until its middle passes through
+  the other two corners, and it mixed the stops straight, where a CSS gradient mixes them premultiplied. Measured in
+  Chromium 156 on a 400 by 240 box, black into white toward the bottom right reads 127 at the top-right corner, which
+  Photon put 73.5% of the way along. Red into transparent reads (255, 0, 0, 127) at its middle over nothing, where
+  Photon read (128, 0, 0, 128). `GradientLine.Across` places the box's and the text's line, and `Paint` names its
+  `GradientInterpolation`, which the CPU and the shader mix alike: premultiplied for the box's gradient, its glow and
+  the text's gradient, straight for an artwork's run, which is an SVG paint server on the web and mixes straight there
+  too. The skeleton's glint now fades without the grey band the straight mix drew
+  ([#1955](https://github.com/eQuantic/equantic-ui/issues/1955),
+  [#1956](https://github.com/eQuantic/equantic-ui/issues/1956)). Proposed and archived through OpenSpec
+  (`openspec/specs/box-paint`).
+- **2026-11-28 · A Photon window composites a group's opacity once and blurs a backdrop, as the goldens
+  always did**: the windows' paths, `MetalBackend.RenderToDrawable` and `VulkanSwapchain.Present`, opened
+  a pass of their own and encoded into it, skipping the phase that draws each layer into a target of its
+  own, so a group at half opacity read (216, 137, 137) where two of its children overlapped and (230, 188,
+  188) where one was, and a glass over sharp stripes kept their full contrast. The offscreen path the
+  goldens take was right, which is why none saw it. Every frame now takes one entry,
+  `RhiRenderer.Render(DisplayList, IRhiFrameTarget)`, whose frame target is the last pass: a render target
+  offscreen, the drawable on Metal, the acquired image on Vulkan. The per-command fallback and the two
+  `Encode` overloads are gone, `PopLayer` refuses a pop with no layer open, and the targets a frame draws
+  into come from a pool kept across frames, which a resize empties. They used to be created and disposed
+  in every frame, 20.7 MB a frame for one layer at 2880 by 1800. This unblocks #1938's fade on Photon
+  ([#1952](https://github.com/eQuantic/equantic-ui/issues/1952)). Proposed and archived through OpenSpec
+  (`openspec/specs/frame-passes`, `openspec/specs/renderer-textures`).
+- **2026-11-28 · A select's label of nothing but spaces names nothing, and the factory hides a label**: after #1838 a
+  `Select` labelled with spaces drew an empty line above its field and named its combobox with spaces, and `LabelHidden`
+  could be set only with `new`, while every tree is written with factories. A blank label is now no label on both
+  targets, `UI.Select` takes `labelHidden` as `UI.DatePicker` does, and the test of a hidden label checks that nothing is
+  drawn above the field, where it could not fail before ([#1988](https://github.com/eQuantic/equantic-ui/issues/1988)).
+  Proposed and archived through OpenSpec (`openspec/specs/screen-reader-parity`).
+- **2026-11-28 · A type a target-typed `new(...)` builds is imported**: a page that built a vocabulary record with a
+  target-typed `new(...)`, as an argument in its tree or an element of a collection expression, wrote the type by its name
+  and imported nothing, and hydrated into a `ReferenceError` while its server's HTML was right. Every construction that
+  writes a twin's name now registers the type for the module's import, from the runtime or from its sibling module
+  ([#1989](https://github.com/eQuantic/equantic-ui/issues/1989)). Proposed and archived through OpenSpec
+  (`openspec/specs/module-imports`).
+- **2026-11-28 · A box tiles a grid, a vector drawing or an image behind its content, with what CSS gives a page, on
+  Photon as on the web**: `BoxStyle.Pattern` took only a 1dp grid, so a brand's texture behind a surface could not be
+  written ([#1937](https://github.com/eQuantic/equantic-ui/issues/1937), the first slice of #1042).
+  `BoxStyle.Patterns` now holds a list from a closed set, `GridPattern`, and `DrawingPattern` and `ImagePattern` under
+  `ArtworkPattern`, with a visitor every realizer implements. The bar is the CSS backgrounds model: repetition per
+  axis, spaced and fitted, an anchor with an offset, a size in dp, a fraction or a fit, the area the tiles are placed
+  in and the one they are clipped to, a window attachment, and several layers.
+  The web writes each layer as a `background-image` entry, a drawing as an SVG data URL encoded by one table on both
+  sides. A layer that differs by mode or contrast picks its URL through custom-property toggles, set under the rules
+  that already pick `Image.DarkSource`'s artwork. Photon composites each tile once and draws each layer in one
+  `TiledTexture` command that samples it with repeat addressing, so no seam shows at any scale.
+  Measured in Chrome 157, Firefox 159 and iOS 27's Safari, the engines disagree on snapping. Chromium snaps neither the
+  period nor the phase, Gecko the phase, and WebKit both. So Photon keeps the exact geometry: a rounded 866 px period
+  would drift 2.25 px from Chromium by the tenth 330 dp tile at 2.625. All three paint `fixed` as `scroll` under a
+  transform, and iOS anchors it to the document.
+  The desk sample found a defect that the checks of the stylesheet's text passed: the contrast toggles' default came
+  after the query that flips them, and won. A test now reads the cascade's order. A grid in a bordered or rounded box
+  now starts and stops where the web's does ([#1939](https://github.com/eQuantic/equantic-ui/issues/1939)).
+  Two defects outside the slice were found and filed. Photon's `Image` ignores its `DarkSource`
+  ([#1945](https://github.com/eQuantic/equantic-ui/issues/1945)), and a Photon app gets no `Vectors` catalog from its
+  SVG assets ([#1946](https://github.com/eQuantic/equantic-ui/issues/1946)). Proposed and archived through OpenSpec
+  (`openspec/specs/box-paint`).
+- **2026-11-28 · A twin passes the runtime's strict tsc, for a function that reaches itself and a parameter nobody
+  reads**: a method or a local function that calls itself, directly or through another, crossed with its return left
+  to inference, which TypeScript cannot give a return that depends on the function itself (TS7023, TS7022). Such a
+  function now declares the return C# declares (`Recursion`, `MethodLowering.Returns`). A lambda, an anonymous method
+  and a local function kept a parameter their body never reads, which `noUnusedParameters` refused (TS6133): it now
+  takes an underscore in its place, by the one rule a method had (`UnreadParameters`), so two discards are `_` and `__`
+  where they were one name twice, and an anonymous method's parameters say their types
+  ([#1991](https://github.com/eQuantic/equantic-ui/issues/1991),
+  [#1992](https://github.com/eQuantic/equantic-ui/issues/1992)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-expressions`).
+- **2026-11-28 · The navigation family takes a style of its own and builders for what it repeats**: `Tabs`, `AppBar`,
+  `BottomNavigation`, `NavigationRail`, `Breadcrumb`, `Pagination` and `PageIndicator` take `style:`, a
+  `NavigationTheme` laid over the theme's with its `Merge`, as the inputs take `InputTheme`. `Tabs` takes
+  `tabBuilder`, the bottom bar and the rail take `destinationBuilder` and `Breadcrumb` takes `crumbBuilder`, each a
+  `Func<int, VisualNode>` over the part's index, drawn inside the component's own chrome with the part's text kept
+  as its accessible name. `Breadcrumb`, `Pagination` and `PageIndicator` gain the `UI` factories they lacked, which
+  shadow their types' names where the declarative surface is imported. Each widened constructor replaced its old
+  one, as a preview allows
+  ([#1610](https://github.com/eQuantic/equantic-ui/issues/1610), under
+  [#1549](https://github.com/eQuantic/equantic-ui/issues/1549)). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-11-28 · The build lock serves its waiters in the order they arrived**: `scripts/one-build-at-a-time.py`
+  retried a non-blocking `flock` every second, so the lock went to whichever waiter tried next, and on 2026-11-28 the
+  build of #1556 waited 2h21m while later arrivals took their turns. Each waiter now leaves a ticket beside the lock,
+  named by its arrival and locked while it waits, and only the oldest live ticket tries the lock; a dead waiter's
+  ticket is unlocked, so it is skipped and blocks nobody. The holder still inherits the lock. The self-test runs five
+  arrivals in order, which the old loop never did in four runs, and proves a killed waiter blocks no one
+  ([#1990](https://github.com/eQuantic/equantic-ui/issues/1990)). Proposed and archived through OpenSpec
+  (`openspec/specs/session-pipelines`).
+- **2026-11-29 · A Photon field whose value fails its validation says so to the platform's reader**: `TextEntry.Invalid`
+  reached the web only, as `aria-invalid`, so a screen reader on macOS or Android read an invalid field as if it were
+  fine. `SemanticNode` now carries `Invalid`, macOS serves it as `AXInvalid` through the attribute API and Android as the
+  node's content-invalid flag. UIKit has no invalid state in its public API, so on iOS VoiceOver hears the message the
+  field's live region announces. `eQuantic.UI.Testing`'s `Announcement` reads `aria-invalid`, and the parity suite
+  compares the state on both targets ([#1967](https://github.com/eQuantic/equantic-ui/issues/1967)). Proposed and
+  archived through OpenSpec (`openspec/specs/screen-reader-parity`).
+- **2026-11-29 · A text entry declares its typing to the parity fixture**: the web realizer's C# lowering of a
+  `TextEntry` declared no `input` handler while its TypeScript twin installs one, and the parity spec filtered `input`
+  out of an entry's events, so a twin that stopped wiring typing still passed. The server now declares an entry's
+  `input` with nothing to run when it takes text, the spec compares it, and the fixture holds a field that takes text
+  ([#1985](https://github.com/eQuantic/equantic-ui/issues/1985)). Proposed and archived through OpenSpec
+  (`openspec/specs/element-tree`).
+- **2026-11-29 · An initializer on a vocabulary class the runtime transpiles sets its members**: an app's object
+  initializer on a class of the vocabulary whose twin the runtime transpiles crossed as a configuration its
+  constructor drops, as `new BuildOwner(build) { HoldsEveryArm = true }` did. Only `[TwinIsTranspiled]` tells an app's
+  build a transpiled twin from a hand-written one, and only Forms carried it, though the runtime transpiles Elements,
+  Sorting and Gestures out of Primitives too: the test that holds the mark read a copy of the folder list that had
+  stayed at Forms. It reads the one list the runtime transpiles them by now, the three folders carry the mark, and a
+  base the runtime transpiles comes through the runtime to an app's class that extends it
+  ([#1993](https://github.com/eQuantic/equantic-ui/issues/1993)). Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-classes`).
+- **2026-11-24 · Buttons, selection controls and progress take a style of their own**: `Button`, `FormSubmit`,
+  `IconButton`, `Chip`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `ProgressBar`, `PullToRefresh` and `Skeleton`
+  take their family's slot record as `style:`, laid over the theme's slot member by member, on the web, in the
+  browser's twin and on Photon, and a `RadioGroup` draws its options with an `optionBuilder` while each option's
+  name stays its accessible name. Eleven `style` entries leave the catalog's guard
+  ([#1606](https://github.com/eQuantic/equantic-ui/issues/1606), the style and builders of
+  [#1547](https://github.com/eQuantic/equantic-ui/issues/1547)). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-11-27 · A component lays out its children with a layout written in C#**: a layout the vocabulary did not
+  have (a masonry grid, a radial menu) had no door, and `docs/FLUTTER-PARITY.md` listed `CustomMultiChildLayout` and
+  `CustomSingleChildLayout` as gaps (#1556, a block of the catalog's 1.0 under #191). `CustomMultiChildLayout`
+  takes its children as `LayoutId`s and a `MultiChildLayoutDelegate` the app writes in C#, with Flutter's steps:
+  `GetSize`, then `PerformLayout`, where `LayoutChild(id, constraints)` measures a child as the content of a box with
+  those bounds and answers its size and `PositionChild(id, offset)` places it; `HasChild` and `ShouldRelayout`, and
+  each child laid out exactly once, refused otherwise. A delegate may override `Layout` to size the node from its
+  children, which Flutter's cannot. `CustomSingleChildLayout` takes a `SingleChildLayoutDelegate` and is laid out as
+  a layout of one. The node takes its room as a `LayoutBuilder`'s box. Photon runs the delegate in its layout pass;
+  the browser runs the transpiled delegate after its own layout, with the children the server wrote hidden until it
+  places them, and again on every resize. Email refuses both nodes. The dashboard's layout page shows a masonry grid
+  and a radial menu ([#1556](https://github.com/eQuantic/equantic-ui/issues/1556)). Proposed and archived through
+  OpenSpec (`openspec/specs/layout`).
+- **2026-11-27 · A part names or describes its nearest dialog, group, region or field**: a Task under #1550
+  ([#1916](https://github.com/eQuantic/equantic-ui/issues/1916)). The family slices make a dialog's title, a field's
+  label and helper and a group's heading nodes, and every nameable took its name as a string, so a title that is a
+  component of the app's own named nothing. `LabelPart` and `DescriptionPart` mark the part that names, and the part
+  that describes, the nearest nameable they reach: a modal layer, a dialog panel, a group, a live region, a text
+  entry, a checkbox, a radio or a switch, over the string it carries. The web lists the parts' ids in
+  `aria-labelledby` or `aria-describedby`, on the server's lowering and the browser's alike, and Photon names and
+  describes the stop by the text under them, in `SemanticNode.Description`, which now carries a text entry's own
+  description too. A node holding two fields a part could name is refused on every target in one sentence, and a
+  field that names itself is never the one a title beside it names: such a title waits for the dialog or group around
+  it and names no control further on. A part inside a part is words of the outer one, read once, and a field in a
+  table's cell is named by its part as anywhere else. `SemanticsParityTests` reads the cases with
+  their descriptions on both targets, and the component-parity fixture holds the two web producers to one markup.
+- **2026-11-27 · A referenced project's type is reached where the module writes a reference to it**: a page
+  that showed the app's own `Order` and named a referenced project's `Order`, a class that reads a file, only in
+  a cast of a null, a `default`, a delegate's type, a constant in the old `is` form or a member of an enum nested
+  in it, failed at the referenced project's file, though the module writes nothing of that `Order`. The module's
+  `./Order` was mapped back by its name to every declaration the page's syntax names. Each writer of a twin's
+  name now records the symbol it wrote it for (`WrittenTwins`): a construction, an annotation, a class's base, a
+  static call or read, a reduced extension's home, a hydration spec, a union's cases, a constraint to an
+  interface's twin. Where every use of a name
+  in the module is a write on record, the import means those types alone; where a writer recorded nothing, it
+  means what it meant before, so an unrecorded writer costs precision and never a type the module writes.
+  `ImportsOnTheWalkTests` holds the imports still decided the old way in a baseline that may only shrink, and
+  fails on any twin a module writes and neither imports nor declares, which is how a target-typed `new(...)` of
+  the vocabulary reached the browser with no import (#1989)
+  ([#830](https://github.com/eQuantic/equantic-ui/issues/830)). Proposed and archived through OpenSpec
+  (`openspec/specs/referenced-projects`).
+- **2026-11-28 · A Server Action validates its arguments' DataAnnotations before it runs, and a form shows the
+  verdict on its fields**: an action's arguments reached the method unchecked, so an app validated by hand or not at
+  all, and a form heard no server verdict without code of the developer's
+  ([#1984](https://github.com/eQuantic/equantic-ui/issues/1984)). The endpoint now validates every deserialized
+  argument with .NET's DataAnnotations: a parameter's own attributes, every attribute and `IValidatableObject` of a
+  model, and, recursively, each property holding a model and each element of a collection, with a cycle ending the
+  walk and a depth of 32 bounding it. A graph that carries no rule is never read, so an action whose arguments have
+  no DataAnnotations runs as it did. A refusal is `400` `application/problem+json`, .NET's `HttpValidationProblemDetails` keyed by path
+  (`Address.PostalCode`, `Items[0].Name`), in the page's culture, and the action never runs. The browser throws
+  `ServerValidationException`, and `FormController.SubmitAsync` puts each message on the field its path names; an
+  error naming no field now goes into `SubmitError`, in `ApplyServerErrors` called by hand too, where it was dropped.
+  The walk is the SDK's own over `Validator`, because `Microsoft.Extensions.Validation`'s host API is experimental in
+  .NET 10 (ASP0029) and finds a type only from a minimal-API endpoint or a `[ValidatableType]`; the keys are its keys,
+  so the swap later changes no page. There is no opt-out: an action that must accept an invalid model takes a type
+  without the attributes. The dashboard's `FormScreen` shows it, with a rule only the server can answer. Proposed and
+  archived through OpenSpec (`openspec/specs/server-action-validation`).
+- **2026-11-29 · 0.2.0-preview.74 released** from `1ef67fc56`. It ships a box that tiles a grid, a vector
+  drawing or an image behind its content, on Photon too (#1950), an anchored panel and a date picker's
+  calendar that stay inside the viewport (#1944), a Photon window that composites its layers and blurs its
+  backdrops (#1965), Photon gradients that run as CSS draws them (#1996), navigation with a style of its own
+  and builders (#2000), and icons, drags and keys that follow the direction the page reads (#1921). The
+  release folded 14 API files, eighteen ledger entries and seven runtime deltas, for a base of 404,333
+  bytes, and its contract breaks are on the Upgrading page. The tag's first run failed one test on its macOS
+  job, a dispatcher test that passed on main's run of the same commit (#2016), and published nothing. A run
+  again of that job published 54 packages at 14:24Z. An app restores at 0.2.0-preview.74 from nuget.org
+  ([#2014](https://github.com/eQuantic/equantic-ui/issues/2014),
+  *[v0.2.0-preview.74](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.74)*).
+- **2026-11-29 · A calendar fits its column, a phone, and the app's week**: a calendar's header reads the culture's
+  short day names, .NET's `ShortestDayNames`, in every culture: pt-PT's abbreviated names were whole words cut to
+  "domi…" in a 44 dp column, and en-US now reads "Su", fr-FR "di", de-DE "So.". The server sends the table with the
+  culture's format data and the browser reads it verbatim; a culture switched while its data could not be fetched
+  reads `Intl`'s abbreviated names, pinned and documented. `Calendar`, `DatePicker` and `DateTimePicker` take
+  `firstDayOfWeek`, and a `DatePicker` opens its calendar in a `BottomSheet` in a compact window, on the web and on
+  Photon. A modal layer leaving with its exit motion on the web stops being a trap as it starts leaving, so a sheet,
+  a dialog or a drawer closed with Esc gives the focus back to its opener instead of the page's body ([#2019](https://github.com/eQuantic/equantic-ui/issues/2019),
+  [#2020](https://github.com/eQuantic/equantic-ui/issues/2020), under
+  [#202](https://github.com/eQuantic/equantic-ui/issues/202)). Proposed and archived through OpenSpec
+  (`openspec/specs/month-grid`).
+- **2026-11-29 · A cast of an enum value typed `any` passes the runtime's strict tsc**: a BCL enum such as
+  `DayOfWeek` has no union type in the runtime, so its value is typed `any`, and eqc read its number from an object
+  literal indexed by that value, `(({ 'sunday': 0, … })[day] ?? day)`, which the strict `tsc` refused (TS7053): the
+  calendar's `(int)day` on #2019's branch did not build, and neither did a hash of such a value. Where the module is
+  TypeScript the table is now written as an object any key indexes (`as Record<string, number>`), and the JavaScript
+  is the same as before. The calendar reads its week start as `(int)day` again, where #2029 went around the cast with a `switch`. A shape transpiled into the runtime's fixtures, and the calendar, fail the strict `tsc` without the change
+  ([#2025](https://github.com/eQuantic/equantic-ui/issues/2025)).
+- **2026-11-29 · A local inferred from this is its class**: a local C# infers from `this` (`var n = this`) crossed with
+  no type, so TypeScript typed it as the polymorphic `this` and the runtime's `tsc` refused another instance assigned to
+  it (TS2322), the next of a walk or a sibling, where #1483 had fixed a declared one. It crosses typed as the class, and
+  as the class or null only where a value assigned to it later may be null by C#'s flow state, so a closure that reads
+  it reads an instance ([#1995](https://github.com/eQuantic/equantic-ui/issues/1995)). Proposed and archived through
+  OpenSpec (`openspec/specs/transpiler-statements`).
+- **2026-11-29 · A Photon app gets the `Vectors` catalog of its SVG assets**: only `eQuantic.UI.Sdk` ran eqicon's
+  `vectors` command, so a screen that named `Vectors.DeskTile` compiled on the web and failed on Photon, and the
+  desktop sample's desk carried its two SVGs as text in C# and parsed them itself. `eQuantic.UI.Sdk.Native` now
+  carries the web SDK's two targets and their two properties, writes the same catalog from the same `Assets` folder
+  before the compile, and leaves the SVGs out of an Android package's assets, where nothing read them. eqicon
+  removes the catalog an earlier build wrote once no drawing is left, which on Photon, with no prune of stale
+  generated files, kept `Vectors.Mark` compiling after its file was gone. Each SDK ships
+  its own `Sdk.targets`, so a test compares the two definitions element for element. Without the change the desk
+  does not compile (`CS0103` on `Vectors`), and a consumer of the native SDK gets no catalog
+  ([#1946](https://github.com/eQuantic/equantic-ui/issues/1946)). Proposed and archived through OpenSpec
+  (`openspec/specs/vector-catalog`).
+- **2026-11-29 · Main is green again: a radio option's colour is expected as the atomizer writes it**: #1999 brought
+  the radio group's option builder with a test that expected the option's text colour as `TokenCss.Value` wrote it,
+  and #2013, which landed right after, writes a colour with a More pair behind the contrast toggles while a theme's
+  colour is still read through its variable with its Standard pair as the fallback. Each passed alone, and main's
+  web job failed on every system. The realizer writes what #2013 means, so the test was stale: it now reads the rule
+  from the atomizer's own map (`ThemeVarMap.Rewrite`), and fails on a realizer whose option text loses the theme's
+  variable, and with it the More pair, which the Standard pair alone would have let through
+  ([#2021](https://github.com/eQuantic/equantic-ui/issues/2021)).
+- **2026-11-29 · A recycled frame fills the region lists of the frame before last**: the pressed frame's allocation
+  guard read 34,849 bytes on the queue's Linux runner, over its 34,816 ceiling, where it had read 31,246 in October. A
+  bisection found two steps, #1211 (+1,344 bytes) and #1884 (+928), and every frame allocated its thirteen region lists
+  afresh, so a frame cost more each time a region grew. A host that recycles its frames now hands the frame before last
+  to the next one, which fills its lists, and the guard reads a steady frame, after the JIT's final tier, the least of
+  five batches: 28,312 bytes, under a ceiling of 31 KiB ([#2008](https://github.com/eQuantic/equantic-ui/issues/2008)).
+  Proposed and archived through OpenSpec (`openspec/specs/frame-passes`).
+- **2026-11-29 · A subtree fades along a gradient of any number of stops, on the web and on Photon, and Cura's azulejo
+  is written in C#**: a brand's surface that fades its texture out toward an edge could not be written
+  ([#1938](https://github.com/eQuantic/equantic-ui/issues/1938), the second slice of #1042). `OpacityMask(gradient,
+  child)` now fades any subtree along a `LinearOpacityGradient` (an angle, its line long enough to touch the corners) or
+  a `RadialOpacityGradient` (a centre in fractions of the box and a `RadialExtent`: fractions, dp or one of CSS's four
+  sizes), with `OpacityStops` of any number, fixed up as CSS Images 4 fixes them: an offset below an earlier one moves
+  up to it, repeated offsets make a hard step, and offsets outside 0..1 stay.
+  The web lowers it to one wrapper element carrying `mask-image`, written alike by the server and the runtime's twin.
+  Photon draws the subtree into the group layer `BeginLayer` already opens and composites it once through a new
+  shader entry, `opacity_mask_composite`, which reads the stops texel by texel from a 2D texture of a new data format,
+  `R32Float`, on Metal, Vulkan and the Reference backend, live windows included, and finds the stop at a pixel by a
+  binary search: a hundred thousand stops draw within the parity tolerance on all three, and a list longer than the
+  4096 × 2048 a texture every device holds is resampled by index, never refused. Every number of a mask is finite and
+  at most a million either way, refused naming its parameter on both sides, since a larger one was written on the web
+  as `Infinity%`, which drew the subtree unmasked. A mask and a pattern held in a page's state come back as the kind
+  they are, since each now names its kind (`GradientKind`, `PatternKind`) and the payload carries it, and on the web a
+  mask around a box that paints nothing no longer takes the presses meant for what lies under it in a `Stack`. A decoration that reaches past its
+  surface needed no new member, only pins on both targets. Cura's azulejo is written in C# on `/azulejo` and on
+  PhotonDesktop's Studio screen, and a new step of CI's samples job holds headless Chrome to the Reference backend's
+  goldens: the fade probe's alpha within 2/255, and the hero within 4/255 on 99% of its pixels.
+  The design was measured before it was fixed, in Chrome 157 and Firefox 159. The mask's geometry matched the analytic
+  opacity within 0.5 to 1/255, a hard stop was exact in both, which is why Photon reads its stops exactly rather than
+  from a filtered ramp, and a mask changed no hit test. The browsers blend sRGB-encoded values, where Photon blends in
+  linear light, so Cura's dark slabs are held by each target's own golden and fenced from the comparison.
+  The node was first called `Masked`, along a `Mask`. It takes WPF's word, `OpacityMask`, because in .NET a mask alone
+  is a field's input pattern, and `Mask` stays free for `MaskedInput` (#1966).
+  The Vulkan path was proved on Mesa's lavapipe under synchronization validation, in a throwaway run (46267248673)
+  whose masked layer, turned mask and live window passed with the validation clean. Fourteen mutations were each caught,
+  filtered stops among them, which soften a hard stop by up to 197/255.
+  Defects found and filed on the way: a Photon window drew no offscreen layer
+  ([#1952](https://github.com/eQuantic/equantic-ui/issues/1952), fixed by #1965); Photon blends translucency in linear
+  light ([#1953](https://github.com/eQuantic/equantic-ui/issues/1953)); on the web a `Positioned` past an unclipped
+  `Stack` paints over the stack's neighbours ([#1954](https://github.com/eQuantic/equantic-ui/issues/1954)); a Photon
+  diagonal gradient ran corner to corner and interpolated its stops straight
+  ([#1955](https://github.com/eQuantic/equantic-ui/issues/1955) and
+  [#1956](https://github.com/eQuantic/equantic-ui/issues/1956), fixed by #1996); and a page that built a vocabulary
+  record with a target-typed `new` hydrated into a `ReferenceError`
+  ([#1989](https://github.com/eQuantic/equantic-ui/issues/1989), fixed by #1998). Proposed and archived through
+  OpenSpec (`openspec/specs/box-paint`, `openspec/specs/layout`).
+- **2026-11-29 · An app token's More pair reaches the web**: an app's own `ColorToken` with a More pair stepped up on
+  Photon and never on the web, which wrote it with its Standard pair and flipped the contrast toggles only when a theme
+  token differed at More. A token with a More pair is now written with both pairs behind the toggles, on the server and in
+  the runtime's twin, and the stylesheet flips them under `prefers-contrast: more` whatever the theme states. A theme
+  colour is still read through its variable, so its class does not change. A text and a tile tinted by one app token
+  step up on both targets, measured in Chrome ([#1951](https://github.com/eQuantic/equantic-ui/issues/1951)). Proposed
+  and archived through OpenSpec (`openspec/specs/design-system`).
+- **2026-11-29 · The SDK's own code is written in C# 15, on .NET 10**: the projects directly in `src/` and `tests/`
+  compile with `Microsoft.Net.Compilers.Toolset` 5.9.0 from restore and `LangVersion` `preview`, with `global.json`,
+  the targets and CI unmoved, while the samples, the templates and `tools/` keep the .NET SDK's C# 14. The three
+  types C# 15 asks of the runtime are compiled in, internal, where a project sets `EqCSharp15Types`, and
+  `ContractSurfaceLanguageTests` fails on a union or a closed type an app could see in a contract assembly. The
+  server's subscription answer is a union, an upload's place a closed hierarchy, and the code engine's keymap drops a
+  flag for a labeled `continue`, held on both sides by a twin test
+  ([#2018](https://github.com/eQuantic/equantic-ui/issues/2018), under
+  [#160](https://github.com/eQuantic/equantic-ui/issues/160)). Proposed and archived through OpenSpec
+  (`openspec/specs/release-contract`).
+- **2026-11-29 · The twin's half of a theme colour reading its own variable has its test**: a runtime spec mirrors
+  `ContrastLevelStylesheetTests.ARoleWhosePairAnotherRoleShares_ReadsItsOwnVariable`, so the twin's half of #1951's
+  round-1 fix (the map matches a value whole first, and the colours written with a More pair first) fails a test when
+  it goes, as the C# half already did ([#2030](https://github.com/eQuantic/equantic-ui/issues/2030), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · A theme colour is rewritten once in a composite value**: the web's theme colour map, on the server and
+  in the runtime, reads a border, a shadow or a gradient once, start to end, so a colour's fallback is its own Standard
+  pair and never another role's variable written inside it. A theme whose plain role shares the Standard pair of a role
+  with a More pair wrote `var(--eq-color-border-strong, var(--eq-color-border, …))` inside a border; the atomizer's
+  shared fixture now pins that theme's composites on both sides
+  ([#2009](https://github.com/eQuantic/equantic-ui/issues/2009), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · A write on record is one the module makes, so a base's import is decided by its writes**: the record
+  of the twins a module writes (#830) counted writes the module never made, which kept their names on the walk.
+  A property's type was recorded where its getter or the compiler's accessors would be written, an auto-property's
+  included, which has none; and an `out var`'s type was recorded while its declaration was decided, though two
+  declarations of one name with different types are written `any`. Both record what is written now. The baseline of
+  imports decided by the walk shrinks from three lines to none (`EmittedFlex: EmittedShape`, `EmittedFramed:
+  EmittedShape`, `EmittedScopes: EmittedPointer`), and #1897's `FocusScopeNode: FocusNode` needs none
+  ([#2040](https://github.com/eQuantic/equantic-ui/issues/2040)).
+- **2026-11-30 · An image on Photon follows its dark artwork, and a decoded image is counted wide**: Photon draws an
+  `Image`'s `DarkSource` in dark mode and its `Source` otherwise, as the web does, and a mode switched with the window
+  open draws the other. A decoded image's RGBA bytes are counted once, by `RgbaImage.ByteCount`, in a type no product
+  overflows, and an image an array cannot hold is refused with its size before anything is allocated; the CoreGraphics
+  and WIC loaders, which counted in `int` and could decode short, ask it
+  ([#1945](https://github.com/eQuantic/equantic-ui/issues/1945), [#1949](https://github.com/eQuantic/equantic-ui/issues/1949),
+  under [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)). Proposed and archived through OpenSpec
+  (`openspec/specs/native-images`).
+- **2026-11-30 · An iOS field with no autofill hint keeps the app open**: the phone's keyboard on iOS closed the app
+  whenever it was configured for a field that asks no autofill (a plain, number or decimal field, an obscured one, a
+  code surface): it handed the .NET binding of `textContentType` a null the binding refuses to pass on, so the Wallet's
+  Detail screen, whose sheet puts the caret in its amount field, closed at launch. The session now says which autofill
+  a field asks, and none goes to UIKit as nil, its own default, through the setter's message. `check-ios-launch.sh`
+  launches the Detail screen too and fails when the app is gone before its frames
+  ([#2047](https://github.com/eQuantic/equantic-ui/issues/2047), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · The contrast e2e marks the page once it has hydrated**: `tests/e2e/tests/contrast.spec.ts` marked
+  the muted elements once `load` fired, and on a loaded machine the page hydrated after the marking. Hydration writes
+  each served element's attributes as the client's tree says them (#1302), so the marks went with them and the case
+  read back no colour at all: one case failed in each of two runs of the whole suite. The cases now wait for the
+  page's hydration record and the frames after it. With hydration held until the marking, main's spec fails and this
+  one passes ([#2037](https://github.com/eQuantic/equantic-ui/issues/2037), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · The hydration e2e reads the arm the window holds**: two cases of `tests/e2e/tests/ssr-hydration.spec.ts`
+  failed on main since #1794, which holds the one arm of an adaptive node the window resolves once a page has
+  hydrated, with its gate kept as the arm's box: they compared the hydrated page with the server's markup of every
+  arm. They now read the server's markup through that rule first, and fail on the commit before #1794, where the
+  browser kept every arm. The suite does not run in CI ([#2034](https://github.com/eQuantic/equantic-ui/issues/2034),
+  under [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · The runtime's twins carry both sides of a merge**: #2042 reached main with main's side of five
+  generated files that had conflicted when main was merged into it (`UI.ts`, `ChildSlots.ts`, their maps, and
+  `node-kinds.generated.ts`), so the browser's vocabulary missed the opacity mask while carrying #2041's parts. The five
+  are written again by their writers, never merged by hand, and the pins that compare them with those writers pass on
+  main again ([#2053](https://github.com/eQuantic/equantic-ui/issues/2053), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-11-30 · The browser's vocabulary carries the custom layouts**: #2046 reached main with main's side of five
+  generated files that had conflicted when main was merged into it (`UI.ts`, `ChildSlots.ts`, their maps, and
+  `node-kinds.generated.ts`), so the browser's vocabulary missed `CustomMultiChildLayout`, `CustomSingleChildLayout`
+  and `LayoutId` while carrying #2042's opacity mask. The five are written again by their writers over main, and the
+  pins that compare them with those writers pass again. The browser's `layerCore`, which decides whether a stack's
+  layer takes presses, now sees through `LabelPart`, `DescriptionPart` (#2041) and `LayoutId` as the C# one does,
+  which `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse` compares
+  ([#2056](https://github.com/eQuantic/equantic-ui/issues/2056), under
+  [#191](https://github.com/eQuantic/equantic-ui/issues/191)).
+- **2026-11-30 · Buttons, chips, checkboxes and radio groups take the developer's own content**: a Task under #1547
+  ([#1607](https://github.com/eQuantic/equantic-ui/issues/1607)). A button, a submit, a chip, a checkbox and a radio
+  group took what they show as a string. `Button`, `FormSubmit` and `Chip` now take a `child` node, `Checkbox` a
+  `title` node and `RadioGroup` a `title` node, each drawn in the look the control's box states (#1577), so a string
+  or a bare `Text` looks as it always did and a node of the app's own keeps its own look. A chip takes an `avatar`,
+  in whose place a selected filter chip draws its check, so it keeps its width when it toggles. A control is named by
+  the words of its content on both targets, so a child that is a component of the app's own still names it. A titled
+  checkbox is named by its title, a part inside it, so a heading beside a list of checkboxes names the group around
+  them, and a radio group is named by its heading through #1916's part, a radio group now being a nameable control in
+  that rule; a disabled one, one with no handler and one with no options are no group, and their heading stays text.
+  The `label` parameters and members of those five controls are gone, a preview break with one migration line each.
+- **2026-11-30 · Inputs and pickers take the developer's own content**: a field's title, helper and error are nodes
+  of the app's own, drawn in the look the field states for each, and the title names the entry while the helper or
+  the error describes it through #1916's parts, so a title that is a component of the app's own names the field by
+  the words it draws, on the web and on Photon. A field named in a cell of its own takes `semanticLabel`, a string
+  never drawn, and a hidden title with none is refused. A select's hint and an upload area's title and hint are
+  nodes, and `MoneyInput` and `NumberInput` take a style. The naming parts' claim is narrower on the three
+  producers: a control that names itself is claimed against the parts that name, and the description beside it
+  still describes it. A picker's drawn title does not name it yet
+  ([#2061](https://github.com/eQuantic/equantic-ui/issues/2061))
+  ([#1609](https://github.com/eQuantic/equantic-ui/issues/1609), under
+  [#1548](https://github.com/eQuantic/equantic-ui/issues/1548)).
+- **2026-12-01 · 0.2.0-preview.75 released** from `8aff86574`. It ships a subtree that fades along a gradient of
+  opacities, on the web and on Photon (#1938), the SDK's own code written in C# 15 on .NET 10 while its public
+  surface stays C# 14 (#2018), a calendar that heads its columns with the culture's short day names and starts its
+  week where the app says (#2019), buttons, selection controls and progress with a style of their own (#1606), Server
+  Actions that validate their arguments (#1984), parts that name what they stand beside (#1916), a component that
+  lays out its children in C# (#1556), and an iOS field that no longer closes the app when it takes focus (#2047).
+  The release folded 18 API files, twenty-four ledger entries and eleven runtime deltas, for a base of 410,386
+  bytes, and its contract breaks are on the Upgrading page. The tag's first run failed one guard on its three web
+  jobs: two wiki version marks still named an earlier release, and were corrected on the wiki. Its failed jobs were
+  run again and published 54 packages at 01:33Z. An app restores at 0.2.0-preview.75 from nuget.org
+  ([#2057](https://github.com/eQuantic/equantic-ui/issues/2057),
+  *[v0.2.0-preview.75](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.75)*).
+- **2026-12-01 · A mask engine answers what .NET's MaskedTextProvider answers**: the first of the five pull requests of
+  the masked field. `eQuantic.UI.Masking`, an assembly both SDKs deliver with its namespace in scope, holds the mask
+  engine, held to a corpus of 86 cases measured from .NET 10's real `MaskedTextProvider` and from winforms'
+  `MaskedTextBox` composites transcribed over it, pinned and regenerated only under `EQ_UPDATE_MASK_CORPUS=1`, and run
+  again under .NET and by its twin in the served bundle. `MaskFormatter` edits as `MaskedTextBox` edits, insert and
+  overwrite, Backspace and Delete over a literal, a paste fitted character by character, held to the real composites
+  over 2,000 seeded edits per corpus mask, and keeps an undo history `MaskedTextBox` does not have, cut when the page
+  writes the field. The vocabulary gains the hook: `ITextInputFormatter`, `TextEdit`, `TextEditKind`, `TextCommand`
+  and `TextEntry.Formatter`, which `TextInput` and `FormInput` hand on, and `TextEditingValue` moves to
+  `eQuantic.UI.Primitives`. eqc carries a culture's `DateSeparator` and `TimeSeparator`, which were EQ2004. No host
+  asks the formatter yet: the web's and Photon's halves follow
+  ([#1966](https://github.com/eQuantic/equantic-ui/issues/1966), #1968 to #1974). Proposed and archived through
+  OpenSpec (`openspec/specs/mask-engine`).
+- **2026-12-01 · A picker is named by its drawn title**: a combobox, the trigger a listbox hangs from, joins #1916's
+  nameable controls on the server's lowering, the browser's and Photon's semantics, so a `TimePicker`'s title, and a
+  `DateTimePicker`'s time title, name the picker by the words they draw, an app's own component included, where the
+  SDK's "Choose a time" named it and an app had to repeat the title in `semanticLabel`. `Select` takes `title:` and
+  `semanticLabel:` where it took `label:`, and `TitleHidden` where it took `LabelHidden`, refused with no name, and
+  its title is read where it stands as a field's is
+  ([#2061](https://github.com/eQuantic/equantic-ui/issues/2061), under
+  [#1548](https://github.com/eQuantic/equantic-ui/issues/1548)).
+- **2026-12-02 · Lists and tables take a style of their own, and a table builders for its headings and cells**: a Task
+  under #1551 ([#1614](https://github.com/eQuantic/equantic-ui/issues/1614)). `Accordion`, `Divider`, `List`,
+  `ListDetail`, `ListItem` and `SwipeableRow` take a `ListTheme`, `Card` a `CardTheme`, and `Table` and `DataTable` a
+  `TableTheme`, each laid over the theme's slot with the record's `Merge`. A `List` and a `ListDetail` hold what the
+  developer built, so they lay their style over the theme's list slot for their subtree through a `Theme`, the first
+  component of the SDK to place one, and a row's own style still wins. `Table` takes a header and a cell builder, and
+  `DataTable` a header builder, which draw the content while the table keeps its chrome and a column's name stays the
+  name its sort press is read by. `TableView` has no look of its own and keeps none. Placing a `Theme` showed two
+  bugs no component had reached, fixed in the same pull request: a tree drawn once built the components under one
+  with the outer theme ([#2081](https://github.com/eQuantic/equantic-ui/issues/2081)), and now draws with the
+  subtree's theme, as a frame does; and a call to `theme.With(…)` crossed to the browser as a member its theme does
+  not have ([#2082](https://github.com/eQuantic/equantic-ui/issues/2082)), so `AppThemeExtensions` is the runtime's.
+- **2026-12-04 · A framed page and the page that frames it speak to each other**: `WebFrame` was isolated with
+  no way back, so an editor framing the site it edits could not hear which text was tapped nor tell the frame to
+  read its texts again. The frame gains `OnMessage`, which hears the document it loaded from that address's
+  origin alone, and `Post`, a `FramePost` it sends once per version to that origin; the framed page takes
+  `IFrameHost` (`IsFramed`, `Post`, `Subscribe`), which talks only to the origins the app allows with
+  `AllowFrameHostOrigins` or `EQuantic:FrameHost:AllowedOrigins`, and is inert outside a frame and on the server.
+  Those origins alone may frame the app's pages, besides its own, with the Content-Security-Policy on (its
+  `frame-ancestors`) or off (`frame-ancestors 'self'` and the frame hosts on every page), so a page that shows
+  editing controls when framed cannot be framed by another site. A value that is not an origin stops the app at
+  start, the wildcard, `null` and a second directive among them, and so does a plain `http` one outside
+  Development unless its host is the loopback. A frame that talks without `SameOrigin`, or to a document handed
+  over whole, has no origin a message could be traced to, and both realizers refuse it, naming the fix, rather
+  than give it a channel that hears nothing. A message is two strings in one tagged JSON
+  string. A frame now takes the pointer, as a scroll view does: it inherited the `pointer-events: none` of
+  the column around it, and a press inside a framed page went to the page behind it. Measured in Chromium with
+  the sample framing itself under the machine's other name, both ways and with every other origin dropped
+  ([#2078](https://github.com/eQuantic/equantic-ui/issues/2078), under
+  [#898](https://github.com/eQuantic/equantic-ui/issues/898)). Proposed and archived through OpenSpec
+  (`openspec/specs/embedded-documents`).
+- **2026-11-30 · A primary constructor's parameter a method reads in a local's initializer is held**: eqc reads
+  which parameters a class's instances hold from the members that read them outside an initializer, and it skipped
+  every initializer under a member, a method's locals included. A parameter read only there was taken for the
+  constructor's, the twin never stored it, and #1556's masonry sample laid out every column at a width of `NaN` in the
+  browser. Only a property's own initializer is skipped now. Three conformance cases diverge from .NET on main and
+  answer as .NET does with the fix ([#2033](https://github.com/eQuantic/equantic-ui/issues/2033)).
+- **2026-12-01 · A test that waits decides on an event, never on the clock**: three tests that failed under load
+  now decide on something the code under test does. The transpiled engine's keyed-list guard counts the comparisons
+  a replacement makes, where it timed it against the build (#1505's guard). The case that cancels a frame between
+  its timer turn and its drawing cancels at the moment the test environment announces, where it relied on two 0 ms
+  timers falling in the same turn (#1800's guard). The dispatcher's wake test reads its own work and what its host
+  owes, where it asked whether the process's queue was empty, which an earlier test's late work can refill at any
+  moment: it held the 0.2.0-preview.74 tag's publish back once
+  ([#2050](https://github.com/eQuantic/equantic-ui/issues/2050),
+  [#2016](https://github.com/eQuantic/equantic-ui/issues/2016), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-12-05 · A list row, an accordion section and a revealed action take the developer's own content**: a Task under
+  #1551 ([#1615](https://github.com/eQuantic/equantic-ui/issues/1615)). `ListItem`'s title and subtitle, `AccordionItem`'s
+  title and `SwipeableRow`'s revealed action are nodes, each drawn in the look its component states on the box around
+  it, so a string or a bare `Text` draws as it did. The action's `actionLabel` is `actionTitle`, since a label is the
+  accessible name in this vocabulary. The row, the header and the action state no `Label`, so both targets name each
+  by the words of its content, and a pressable row is read by its title and its subtitle together, as Flutter's
+  `ListTile` merges them.
+- **2026-11-29 · Dialogs, menus and notices take a style of their own**: `Avatar`, `Badge`, `EmptyState`, `Banner`,
+  `Toast`, `CookieConsent`, `Dialog`, `BottomSheet`, `Drawer`, `Menu`, `ContextMenu`, `Popover` and `Tooltip` take
+  their family's slot record as `style:`, laid over the theme's slot member by member, on the web, in the browser's
+  twin and on Photon, and a `Menu` or a `ContextMenu` draws its items with an `itemBuilder` while each item's label
+  stays its accessible name. `UI.Menu`, `UI.Popover` and `UI.BottomSheet` are new. Thirteen `style` entries leave
+  the catalog's guard
+  ([#1612](https://github.com/eQuantic/equantic-ui/issues/1612), the style and builders of
+  [#1550](https://github.com/eQuantic/equantic-ui/issues/1550)). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-12-05 · 0.2.0-preview.76 released** from `76a0a653f`. It ships a field's title, helper and error as content (#1609),
+  a picker named by its drawn title (#2061), buttons, chips, checkboxes and radio groups that take the developer's
+  own content (#1607), a mask engine that answers what .NET's MaskedTextProvider answers and a text entry's
+  formatter (#1966), lists and tables with a style of their own (#1614) and with the developer's own content
+  (#1615), a framed page and the page that frames it speaking to each other, with a frame now pressed inside a row
+  or a column (#2078), and two fixes (#2088, #2090). The release folded the per-change API files, ten ledger entries
+  and seven runtime deltas, for a base of 421,473 bytes, and its contract breaks are on the Upgrading page. Its first
+  turn in the merge queue ended in a conflict with #2089, which merged meanwhile, so the release merged main and
+  folded #2089 too. The tag's run was green on its first attempt and published 55 packages at 16:22Z. An app
+  restores at 0.2.0-preview.76 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2080](https://github.com/eQuantic/equantic-ui/issues/2080),
+  *[v0.2.0-preview.76](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.76)*).
+- **2026-12-05 · A mask held in a page's state comes back as it was built**: the dashboard's kept mask read "Changed
+  on the way" in Chromium, on main too. A get-only member crosses as data when the widest constructor is handed it,
+  and `OpacityGradient.Stops` was matched to its own `private protected` constructor, which the reference assembly an
+  app's build hands eqc does not keep, so a mask's stops crossed as the doubles of the wire's text. A member is now
+  matched to the widest public constructor of the type being built, as System.Text.Json matches it, and a test holds
+  every vocabulary type described alike from its reference assembly and its implementation
+  ([#2073](https://github.com/eQuantic/equantic-ui/issues/2073)). Proposed and archived through OpenSpec
+  (`openspec/specs/hydration-contract`).
+- **2026-12-05 · A page that frames another hydrates in a test, and the server draws a sized frame as the browser
+  does**: `HydrationAssert` failed every page that drew a `WebFrame`, because happy-dom wrote its refusal to load the
+  frame's page into the page's own console. The harness now lets it load, and since a child frame may not navigate,
+  the frame gets a window at its address with an empty document and nothing is fetched. The same page then showed
+  that the server wrote a frame's size as a fixed or filling one only, without the `flex-shrink: 0` and the
+  `calc(100vh - …)` the browser writes: the server now writes them too
+  ([#2097](https://github.com/eQuantic/equantic-ui/issues/2097), under
+  [#898](https://github.com/eQuantic/equantic-ui/issues/898)).
+- **2026-12-05 · An off-screen layer takes no target**: on Photon a group layer nothing of which reaches the surface,
+  a group opacity, a backdrop's or an opacity mask below the fold, takes no target and composites nothing, on the GPU
+  renderer and on the Reference alike. A display list answers whether a layer reaches a surface
+  (`DisplayList.LayerMeetsSurface`), conservatively, from each command's shape under its transform, its stroke, its
+  shadow's blur and its clip. A layer across the edge composites as before, and no pixel changes: a golden scene of
+  layers across and past the edge, drawn with none skipped, is reproduced exactly on all three backends
+  ([#2038](https://github.com/eQuantic/equantic-ui/issues/2038), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-12-05 · The catalog guard sees a member that takes only a glyph where content belongs**: a Task under #1545
+  ([#2001](https://github.com/eQuantic/equantic-ui/issues/2001)). `CatalogCustomizationTests` named text and missing
+  styles, and a member typed as a glyph, where Flutter takes whatever the developer builds, passed it unseen:
+  `AppBar.Actions` and `NavItem.Icon` were two. It now measures a `glyph` kind beside `text`, an `Icons`, an
+  `IconGlyph`, an `Icon` node or an `IconButton` in any shape a member can take, by the same walk text is measured
+  by. It found fourteen on main, each listed with its reason: seven name a new Task,
+  [#2091](https://github.com/eQuantic/equantic-ui/issues/2091), four the family slices that already promise them
+  (#1611, #1613), and three are kept, the defaults an item's or a row's builder replaces and the glyph a tree draws
+  beside a new item's name field.
+- **2026-12-05 · 0.2.0-preview.77 released** from `028f174cd`. It ships dialogs, menus and notices with a style of their
+  own and a menu's item builder (#1612), a page that frames another hydrated in a test with the server sizing a frame
+  as the browser does (#2097), a mask held in a page's state that comes back as it was built (#2073), and the catalog
+  guard that sees a member taking only a glyph where content belongs (#2001). The release folded two per-change API
+  files, the one #2090 left after the last release included, six ledger entries and one runtime delta, for a base of
+  421,762 bytes, and its contract breaks are on the Upgrading page. Its first turn in the merge queue ended when a
+  macOS runner could not load `actions/checkout`, and its second when the run of the group the first turn discarded
+  was cancelled: both runs share the group's branch name, so the cancel took the release out of the queue too. The
+  third turn merged it. The tag's run was green on its first attempt and published 55 packages at 22:07Z. An app
+  restores at 0.2.0-preview.77 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2101](https://github.com/eQuantic/equantic-ui/issues/2101),
+  *[v0.2.0-preview.77](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.77)*).
+- **2026-12-05 · A number or decimal field can say it takes a sign, so every phone's keyboard offers the minus**: a
+  Task under #190 ([#2077](https://github.com/eQuantic/equantic-ui/issues/2077)). `TextEntryKind` had `Number` and
+  `Decimal`, and every target opened a keyboard with no minus for both, so an iPhone could not type a negative value
+  in a `NumberInput` or a `MoneyInput` whose `min` allowed one: francinebolos-web's loan reviews take a Euribor that
+  stayed below zero from 2015 to 2022. Two kinds join the enum, `SignedNumber` and `SignedDecimal`, Flutter's
+  `numberWithOptions(signed: true)`, and both inputs take them by themselves when their `min` is below zero. iOS opens
+  `NumbersAndPunctuation`, as Flutter's embedder does, Android adds `NumberFlagSigned`, and the web asks for the text
+  keyboard, `inputmode="text"`, since no `inputmode` opens an iPhone pad with a minus. An unsigned field keeps its pad.
+- **2026-12-05 · An upload's refusal says why in the page's language**: a Bug under #206
+  ([#2026](https://github.com/eQuantic/equantic-ui/issues/2026)). A European Portuguese back office read each
+  refused photograph's row say "Only .jpg, .jpeg, .png, .webp files are accepted here.", beside an area the SDK
+  already spoke Portuguese in, and the size in bytes where the area's hint said megabytes: `UploadPolicy.RefusalOf`
+  wrote both refusals as English sentences. It answers the rule now, an `UploadRefusal` (`Format` or `Size`),
+  `Upload.Refusal` names it on a failed upload, and the words are `SdkStrings.UploadRefused` in English, European
+  and Brazilian Portuguese and Spanish, with the formats and the size named as the hint names them. The row says
+  them, and the server answers a refused file with the same words under the request's culture, which the page names
+  in the creation's address as a Server Action's call does: the Server references `Components` for them, an edge
+  `docs/ARCHITECTURE-AUDIT.md` records. The protocol's engine no longer holds the largest policy's size, which
+  refused a file past it in its own English before the policy was asked. A refused upload's `Error` is null, since
+  it has no words of its own.
+- **2026-12-05 · A page is hydrated in a test as a browser holding cookies sees it**: a Task under #898
+  ([#2102](https://github.com/eQuantic/equantic-ui/issues/2102)). `HydrationAssert` asked for the page with no cookie
+  and kept none across a redirect, so a page drawn for a cookie could only be hydrated in its anonymous form: a real
+  site's pages, marked for an editor behind a preview link that turns a ticket into two cookies, passed their rows
+  vacuously. `HydrationOptions.Cookies` now names the cookies the browser holds; the harness follows each redirect
+  itself with a jar that keeps what each answer sets, Path and Max-Age honoured, and gives the window's own jar every
+  cookie before the page's scripts run, `HttpOnly` kept, so the page's server actions carry them; a Secure cookie
+  reaches them on the loopback, as a browser sends it there, one named `__Host-` or `__Secure-` too. Proved both ways: with the harness as it was, and with
+  cookies sent on the page's request alone, the page drawn for a cookie and the one a redirect leads to fail, the
+  second saying its server action heard nothing.
+- **2026-12-06 · 0.2.0-preview.78 released** from `2d753b1b7`. It ships a page hydrated in a test as a browser holding
+  cookies sees it, the ones a redirect sets included (#2102), an upload's refusal said in the page's language, on the
+  page and from the server (#2026), and a number or decimal field that takes a sign, so every phone's keyboard offers
+  the minus (#2077). The release folded three per-change API files, four ledger entries and two runtime deltas, for a
+  base of 421,881 bytes, and its one contract break, `UploadPolicy.RefusalOf` answering the rule a file breaks, is on
+  the Upgrading page, which the release wrote since none of the three had. It merged on its first turn in the queue.
+  The tag's run was green on its first attempt and published 55 packages at 03:05Z. An app restores at
+  0.2.0-preview.78 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2109](https://github.com/eQuantic/equantic-ui/issues/2109),
+  *[v0.2.0-preview.78](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.78)*).
+- **2026-12-06 · A block dragged freely over a grid lands where it is dropped, by pointer, touch and keyboard, on the
+  web and on Photon**: a User Story under #1534 ([#2117](https://github.com/eQuantic/equantic-ui/issues/2117)), in three
+  slices ([#2118](https://github.com/eQuantic/equantic-ui/issues/2118),
+  [#2119](https://github.com/eQuantic/equantic-ui/issues/2119), [#2120](https://github.com/eQuantic/equantic-ui/issues/2120)).
+  A scheduler's week could not move an event to another time and another day in C#: `Draggable` follows one axis,
+  `Sortable` places by index and `DropTarget` takes files. `DropZone` and `DragItem` now say it: a zone reports a
+  `ZoneDrop`, the item, the zone it left, the zone it lands in and the place of the block's top-start corner in the
+  zone's coordinates, snapped to the zone's `Step` and kept inside it, with the pointer beside it; its guard is asked
+  first and its hover is reported once a step. A mouse picks a block up past 5 px and a finger after a hold, so a tap
+  still opens it; the keyboard carries it by the steps and across to the next zone of its group, each step said in the
+  app's words (`Describes`). Photon carries it the same way, by one arithmetic both targets run (`ZonePlacement`), and
+  the console's `/week` and the Photon studio's Week section move their events. On the web a carried item, a sortable
+  list's too, now stays dimmed while the app builds again at each place it is told of: the build had been writing the
+  dimming away at the first report since #1535. And a keyboard carry dropped by Enter or put back leaves the next Space
+  to its button, a sortable list's carry too: it had been holding off the next Space's release anywhere on the page since
+  #1536. Proposed and archived through OpenSpec (`openspec/specs/drop-zones`).
+- **2026-12-06 · A field that takes a negative value always opens the minus, and a value field is never autocorrected
+  on the web**: a Bug under #190 ([#2115](https://github.com/eQuantic/equantic-ui/issues/2115)), found in the review of
+  #2077. `NumberInput` and `MoneyInput` took a sign only below a negative `min`, yet with no `min` they hand on a
+  negative value, and one bounded only by a negative `max` takes nothing else, so on an iPhone both opened a pad that
+  could not type what they accept. They now keep the pad only when their `min` is zero or more. **The keyboard of a
+  field with no `min` changes**: a phone opens one with the minus, the web the text keyboard; a field that is never
+  negative says `min: 0`. And the web now writes `autocorrect="off"` beside `spellcheck` and `autocapitalize` for every
+  kind but `Text`, so Safari stops autocorrecting a value and offering words over its keyboard, as Photon already did.
+- **2026-12-07 · A box anchored at both edges of a stack spans them on Photon, as it does on the web**: a positioned
+  child that does not fill, anchored at the start and the end, takes the room between them as the web's block takes
+  its anchor's width, so the studio's week draws its hour lines and a full outline where an event would land. The
+  stretch is a block's: a pressable or a link stops it, the height is not stretched, and a shifted child keeps its
+  own width, as the web's `fit-content` wrapper keeps it
+  ([#2125](https://github.com/eQuantic/equantic-ui/issues/2125), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)). Proposed and archived through OpenSpec
+  (`openspec/specs/layout`).
+- **2026-11-15 · Every accessor and indexer reaches its twin, and an accessor is never a server action**: a
+  default interface event was dropped in silence where a default property and method crossed
+  ([#1511](https://github.com/eQuantic/equantic-ui/issues/1511)), the server registered an accessor
+  marked `[ServerAction]` and the twin wrote or dropped it in silence, a `[ServerOnly]` accessor of a
+  property or an indexer crossed with its server code, and a subscription through an interface that
+  fulfils a server-only accessor reached the browser
+  ([#1512](https://github.com/eQuantic/equantic-ui/issues/1512)), and an indexer or a computed property
+  of an abstract base or a primitive component, and its ordered statics, were never written
+  ([#1513](https://github.com/eQuantic/equantic-ui/issues/1513)). One dispatch, `DefaultMemberWriter`,
+  now writes the defaults of a class and of a record, the component's members are written on every path,
+  the server skips every accessor (`IsSpecialName`), and EQ2019 refuses a `[ServerAction]` on any
+  accessor and a `[ServerOnly]` on a property's or an indexer's. Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-interfaces`, `openspec/specs/client-boundary`).
+- **2026-12-01 · A sliver protocol runs a scroll view, and a list is its first sliver**: `CustomScrollView` lays its
+  slivers out in order from its scroll view's offset and viewport, each handed a `SliverConstraints` and answering a
+  `SliverGeometry`, and each builds only what it shows with the cache extent around it, so a list after a list in one
+  scroll view builds its own window. `SliverList` takes its items' extent fixed or from an extent builder, and finds
+  its window by arithmetic. An app writes its own sliver by deriving from `Sliver`. `ListView` is a scroll view of one
+  list. The protocol runs in the build pass, where the catalog's windowed lists already ran, and the `RenderSliver`
+  row of the parity table reads SAME with that difference
+  ([#2065](https://github.com/eQuantic/equantic-ui/issues/2065), the first slice of
+  [#1557](https://github.com/eQuantic/equantic-ui/issues/1557)).
+- **2026-12-05 · Dialogs, notices, the empty state, the tooltip, the avatar and the consent card take the developer's own content**: a
+  Task under #1550 ([#1613](https://github.com/eQuantic/equantic-ui/issues/1613)), the content half of the family
+  whose style half is #1612. A dialog's title, content and actions, a banner's title and content, a toast's content
+  and action, an empty state's icon, title and body, a tooltip's message, an avatar's child and the consent card's five
+  texts were `string`s, and the empty state's icon an `Icon` whose glyph alone travelled. They are nodes, drawn in the
+  look each component always gave its text, and a node that names its own look keeps it. The names follow #1580's
+  decision 1: `Dialog.Body`, `Banner.Body`, `EmptyState.Body` and `Toast.Message` are `Content`, `DialogAction.Label` is `Child`,
+  `Toast.ActionLabel` is `Action`, `Tooltip.Text` is `Message`, `Avatar.Initials` is `Child`, and the consent card's
+  texts move from `init` members into the constructor. A dialog's title names it through a `LabelPart` that names
+  only the dialog (`LabelPart.NamesContainer`, Flutter's `Semantics(namesRoute: true)`), so a title that is a
+  component still names it and a field in the content never takes it. A tooltip's description follows the words of
+  its lowered panel, so two tooltips whose messages are components describe their own anchors. An avatar draws its
+  child whole, and one whose child is not a string takes the palette's first tint unless it is given a `name`. The
+  family's seventeen content entries left the catalog guard's baseline. Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`); the wiki's Components and Analytics pages in five languages and the
+  Upgrading page in two carry it.
+- **2026-12-07 · 0.2.0-preview.79 released** from `7e7bf0ed8`. It ships a block dragged freely over a grid that lands
+  where it is dropped, by pointer, touch and keyboard, on the web and on Photon, `DropZone` and `DragItem` (#2117), a
+  field that takes a negative value always opening the minus, with a value field never autocorrected on the web
+  (#2115), and a box anchored at both edges of a stack spanning them on Photon as on the web (#2125). The release folded
+  two per-change API files, four ledger entries and two runtime deltas, for a base of 424,700 bytes, and its breaks,
+  `DropZone` and `DragItem` in scope in every file and a number field with no `min` opening the minus, are on the
+  Upgrading page, which the release wrote since none of the three had. Its merge queue runs could not finish: two
+  failed to start on an error of GitHub's, and two lost a macOS job no runner took, so the owner merged it. The tag's
+  run lost its macOS tests and samples the same way, passed when they ran again, and published 55 packages at 22:00Z.
+  An app restores at 0.2.0-preview.79 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2128](https://github.com/eQuantic/equantic-ui/issues/2128),
+  *[v0.2.0-preview.79](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.79)*).
+- **2026-12-07 · A shortcut's focus scope is a factory argument, and every factory knob is held**: `Shortcut`'s
+  `focusScoped` and `enabled` are constructor arguments its factory mirrors, where a screen set them in an
+  initializer, against the rule that trees are written with factories. The factory contract's test now fails on an
+  init-only knob a factory's type takes that its factory does not reach, the gap that let this one through; the 161
+  knobs it measured when it arrived are a baseline that may only shrink, drained by
+  [#2122](https://github.com/eQuantic/equantic-ui/issues/2122)
+  ([#2074](https://github.com/eQuantic/equantic-ui/issues/2074), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)).
+- **2026-12-07 · A part takes a name of its own, as Flutter's Semantics(label:)**: a Task under #1545
+  ([#1935](https://github.com/eQuantic/equantic-ui/issues/1935)). A composite with no words of its own, a glyph and a
+  decoration a builder draws for a breadcrumb's current crumb, could be merged or excluded and never named. `Semantics`
+  names it: one stop, a picture named by its `Label`, with nothing it draws heard besides, on a `role="img"` host on the
+  web, since an `aria-label` on a generic element is read by no one, and as an image stop on Photon. An empty label
+  names nothing. Proving it inside a merge found that the web's merge reading walked into every element holding
+  something hidden, so a part named by its author over a decorative glyph lost its name there; an element named by its
+  author is now one part whatever it hides, in the realizer and the browser's twin. A control named by its content that
+  holds a labelled graphic is read differently by the browser than by Photon and the harness, an older gap filed as
+  [#2096](https://github.com/eQuantic/equantic-ui/issues/2096).
+- **2026-12-07 · Narrator reads a Photon window on Windows, through UI Automation over the one semantics tree**: a
+  User Story under #307 ([#310](https://github.com/eQuantic/equantic-ui/issues/310)). The Windows shell landed with
+  the semantics tree built and nothing on Windows reading it. The window now answers `WM_GETOBJECT` with a fragment
+  root whose children are the tree's nodes, one element per node kept by its id, with a control type pinned beside
+  AppKit's, UIKit's and Android's words in `NativeRole` (`UiaControlType`, the words Chromium's Windows provider
+  gives the same roles) and the patterns its state gives it: a check is Toggle and never Invoke beside it, a radio and
+  a pick are SelectionItem, a tab carries no Invoke, a field is Value, a slider RangeValue, a disclosure
+  ExpandCollapse and a table's cell a GridItem, so a reader is never handed two ways to press one thing. Focus moves,
+  each pattern's new state and the live regions (`UiaRaiseNotificationEvent`, assertive as the most important) are
+  raised after the frame that changed them, and only once a reader has asked and still listens; a position that comes
+  to hold another kind of node is another element, as on the Mac. The providers are .NET's own `ComWrappers` over
+  vtables laid in the Win32 metadata's order, answering on the window's thread so a reader never races a frame. That
+  thread had never been a single-threaded apartment: .NET puts a `Main` that declares none in the multithreaded one,
+  so the shell's own request for one was refused, and UI Automation would have stayed off in every real app. The
+  `Main` the native SDK writes now says `[STAThread]`, as WinForms' and WPF's do, and a window whose thread is still
+  not one says UI Automation is off rather than answer from another thread. `PhotonHost.LandOn` focuses a stop
+  without pressing it, which `SetFocus` needs. The pattern and property rules are tested on every OS, each against
+  its most plausible wrong rule; `UiaClientTests` asks UI Automation itself, on Windows, what it reads in a real
+  window. Narrator heard by a person on the wallet sample's desktop head is still owed. Proposed and archived through
+  OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-12-07 · Photon blends translucency in sRGB-encoded values, as the web does**: every target Photon drew into
+  was `*_sRGB`, so the hardware blended in linear light and a translucent paint came out lighter than on the web: white
+  at half alpha over black read 188 on the Reference backend, Metal and Vulkan, where Chromium 156 reads 128. Every
+  target, layer and window is 8-bit UNORM now and the shaders write encoded, premultiplied colours, so the hardware
+  blends as the browsers and Flutter do. An image keeps its sRGB view and its look, filtered in linear light and encoded
+  before it blends. Text keeps its weight: a glyph's coverage takes Skia's mask gamma with the contrast at zero, so
+  its edges blend where the linear blend put them, within 2/255 on Material's surfaces, while an icon blends as an SVG.
+  #1938's dark slabs join the cross-target golden. `PremultipliedColor` replaces `LinearColor` on the experimental
+  native surface ([#1953](https://github.com/eQuantic/equantic-ui/issues/1953)). Proposed and archived through
+  OpenSpec (`openspec/specs/blend-space`).
+- **2026-12-08 · A Photon stop is described as the web describes it, and a sortable item's and a block's say their
+  keys**: #1916 gave Photon's semantics tree a `Description`, the `aria-describedby` of the tree, but no shell handed it
+  to its platform, so VoiceOver and TalkBack said nothing of a field's helper or error, and the keys of a sortable item
+  or of a zone's block, which the web appends to the focused control's description, were nowhere. The macOS bridge now
+  sets it as the element's `accessibilityHelp`, where WebKit puts `aria-describedby`, iOS as its `accessibilityHint`,
+  and Android as a text field's hint after its label and any other node's tooltip from API 28
+  ([#1920](https://github.com/eQuantic/equantic-ui/issues/1920)). The semantics walk describes every keyboard stop
+  inside an enabled `SortableItem` with its list's instructions, and inside an enabled `DragItem` of an enabled
+  `DropZone` with its zone's, after what describes it already; a field keeps its own keys and is not described
+  ([#1596](https://github.com/eQuantic/equantic-ui/issues/1596)). A first draft added a `SemanticNode.Hint` for the
+  keys, and gave it up once `Description` landed: the web says the keys through the same channel. Proposed and
+  archived through OpenSpec (`openspec/specs/screen-reader-parity`, `sortable-lists`, `drop-zones`).
+- **2026-12-09 · A build a test starts keeps every project's outputs out of the checkout**: a Bug under #2069
+  ([#2011](https://github.com/eQuantic/equantic-ui/issues/2011)). The merge queue's macOS job once read the reference
+  assembly of `src/eQuantic.UI.Primitives` while another build was still writing it (`CS0009`). The binary logs of 20
+  local rounds under load showed why: `ReleaseContractTests` built a probe against `src/eQuantic.UI.Native.Engine`,
+  which compiled the engine and the vocabulary into the checkout's own `obj` and `bin`, in the same second as another
+  test's build, and nothing kept two of them from writing the same files. Every `dotnet` a test starts now runs with a
+  recorder MSBuild imports into each project it builds, reading from the project's own evaluation where it keeps its
+  outputs, and `ChildProcess.Dotnet` fails when one of them lies inside the checkout, naming the project and the path.
+  It failed eleven cases on the tree before the fix. Those cases now hand the build `-p:ArtifactsPath=` with a folder of
+  their own. The same job's failure on a test's own temporary projects is not explained by this and is kept as
+  [#2094](https://github.com/eQuantic/equantic-ui/issues/2094). Proposed and archived through OpenSpec, with no
+  requirement of the product moving.
+- **2026-12-09 · A Photon window on Windows takes the files a person drops on it and chooses**: the Windows half of a
+  Task under #1212 ([#1216](https://github.com/eQuantic/equantic-ui/issues/1216)). On Photon a page that took files in
+  a browser took none: `IFilePicker` resolved to `null`, and a `DropTarget` drew its child behind a door `EmitVisitor`
+  left open. The door is closed for every shell: each `DropTarget` is registered where it was drawn (`DropRegion`), and
+  `PhotonHost` answers `DragFilesOver`, `DragFilesLeft` and `DropFiles` by the rules the browser's half keeps (every
+  target under the files is over them, the innermost takes the drop, a disabled one refuses it and nothing around it
+  takes it). On Windows the window registers an OLE `IDropTarget` (through `ComWrappers`, as the UI Automation bridge
+  does) that hands the host the CF_HDROP paths of a drag from the file manager, and `IFilePicker` is answered by
+  `DialogFilePicker` over the native open dialog, each file a `PathPickedFile` that reads its content when asked,
+  typed as Windows types its extension and never exposing its path. Proved through the real `IDropTarget` with a shell
+  data object, and by the desktop sample on Windows 11, where OLE took the window's target. macOS stays open on #1216.
+- **2026-12-09 · On Windows a link that arrives while the app runs is no longer its launch link**: the Windows half of a
+  Bug under #196 ([#874](https://github.com/eQuantic/equantic-ui/issues/874)). `WindowsPhotonRunner` only OFFERED the
+  launch URL to the deep-link relay, and a relay that is only offered URLs takes the first it sees for the launch, so an
+  app started from its icon answered `IDeepLinks.Launch` with a link that a second instance forwarded through
+  `WM_COPYDATA` an hour later. The runner now tells the relay what the start came with, the URL among its arguments or
+  nothing (`DeepLinkRelay.StartedWith`, as the phones do since #777), through `WindowsDeepLinks.Start`, which also keeps
+  the forward to a running instance first. An app started by a link still answers it, and a later link is still heard.
+  The Mac half stays open on #874: its shell calls `finishLaunching` by hand and runs its own loop, and which side of
+  that line the launch AppleEvent lands on is to be measured on a Mac before the shell says `StartedWith`.
+- **2026-12-09 · A pinned header is above the rows under it on Photon**: a pinned header painted under the rows
+  scrolled below it and lost its presses to them, because Photon painted a surface's children in child order and a
+  header is the first. A node's children are now emitted in paint order, its pinned ones after the rest and its
+  floating ones after those, as the web's sticky header sits at z-index 100 and floating chrome at 110; measured in a
+  browser with the same tree, the header is on top. Its focus stops, shortcuts and live regions keep their place in
+  the document, so Tab, a chord's precedence and the order a reader hears two changes in do not move
+  ([#2160](https://github.com/eQuantic/equantic-ui/issues/2160), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)).
+- **2026-12-09 · A declaration's class is never named as an adaptive gate's**: `height:38px` hashed to `vc191n`,
+  and the browser read `eq-vc191n` as a compact gate's name, so a `Pressable`'s content was lifted in the browser
+  and not on the server, and the page failed to hydrate as served. Both atomizers now write a hash that starts
+  `vc`, `vm` or `vx` after an underscore (`eq-_vc191n`), and the runtime reads a class as a gate only when it is a
+  gate's name as the producers spell one ([#2133](https://github.com/eQuantic/equantic-ui/issues/2133)).
+  Proposed and archived through OpenSpec (`openspec/specs/adaptive-layout`).
+- **2026-12-09 · CI installs the mobile workloads from one pinned set**: a Bug under #2069
+  ([#2151](https://github.com/eQuantic/equantic-ui/issues/2151)). The macOS jobs installed the iOS and Android workloads
+  with no version, so the newest set of the SDK's band arrived under an unchanged tree: 10.0.405.1 replaced 10.0.404
+  (`microsoft.net.sdk.ios` 27.2.10029 for 27.2.10000) and every macOS samples build failed the iOS simulator head's code
+  signing, which stopped the merge queue. The three installs now take `--version` from `EQ_WORKLOAD_SET`, written once at
+  the top of `ci.yml`. global.json's `workloadVersion` was measured and left out: it fails every build on a machine
+  without exactly that set installed (MSB4242). The newer set's failure is kept as
+  [#2152](https://github.com/eQuantic/equantic-ui/issues/2152). Proposed and archived through OpenSpec, with no
+  requirement of the product moving.
+- **2026-12-09 · DirectWrite ends a cut line in a trailing ellipsis, inside the width it measures**: a Feature under
+  #159 ([#170](https://github.com/eQuantic/equantic-ui/issues/170)). The last of four targets: a `Text` cut to its
+  `MaxLines` on a Photon window on Windows ended where the wrap stopped, with no mark, while CoreText, Android and the
+  web drew one, and `TruncationContractTests` carried DirectWrite as withholding. The last line a cut block shows is
+  now laid out again from where it starts to the end of its paragraph, on one line, and DirectWrite's own trimming
+  (`SetTrimming`, character granularity, with the ellipsis sign `CreateEllipsisTrimmingSign` makes in the line's
+  face) cuts it at a character and puts the mark inside the box; `Measure` and `Rasterize` take that line from one
+  helper, so the width measured and the glyphs drawn are one line. The first thing DirectWrite offered, trimming the
+  wrapped block by its height, was measured and refused: it sets the mark after the last whole word (133.09 in a 160
+  box, where the rebuilt line runs to 148.24), which the contract's assertions could not tell from a truncation, so a
+  DirectWrite case now asks that the text before the mark runs past the wrap. A line that ends its paragraph is not
+  cut and draws no mark, as the stand-in measurer stops at a hard break, and the paragraph after it is no longer
+  drawn into it. The withholding case and the roster's flag are gone, and the raster case reads the ink on every
+  rasterizer. Pixel goldens of truncated text on Windows move once. Proposed and archived through OpenSpec
+  (`openspec/specs/text-measurement`).
+- **2026-12-09 · Windows sets a shipped variable face at the weight on its axis**: the Windows half of a Feature
+  ([#1061](https://github.com/eQuantic/equantic-ui/issues/1061)). A variable file a theme ships was drawn by DirectWrite
+  at its default instance for every weight, where the web and, since #1101, the Apple shell set each weight on its
+  `wght` axis. `DirectWriteTextService` now sets the axis of a variable file's text format
+  (`IDWriteTextFormat3::SetFontAxisValues`) at the weight asked, clamped to the file's range, and the Windows tests
+  read the Mac's table of widths along the axis. Measured on Windows 11: without the axis five of six weights drew
+  at the default; asked for the file's own instance or for the weight, the widths and the coverage are the same once
+  the axis is set, so nothing more is asked of DirectWrite. Android's half stays open on #1061.
+- **2026-12-09 · Navigation takes the developer's own content**: an `AppBar` took a string as its title and at most
+  three `IconButton`s as its actions, and a `NavItem` took one of the twenty-five curated `Icons`, so no icon pack's
+  glyph, avatar or logo could sit in a bar or a destination. `AppBar`'s title, leading and actions are now nodes, with
+  no cap on the actions, and `NavItem`'s `Icon` and `SelectedIcon` are nodes; the bar and the rail hand the content the
+  ink and the icon size they used to stamp on their own glyphs. The title stays the screen's level-1 heading through its
+  box: the bar wraps it in `MergeSemantics(title, headingLevel: 1)`, a parameter `MergeSemantics` gains, which the web
+  writes as an `h1` for a title that is phrasing content and as a `div` with `role="heading"` for one that holds a
+  box, and Photon writes as a heading stop. `NavigationRail` takes `leading` in its constructor. No conversion to a node
+  is kept beside the old shapes, so `Icons.Mail` becomes `Icon(Icons.Mail)` at every `NavItem`
+  ([#1611](https://github.com/eQuantic/equantic-ui/issues/1611), of #1549), and the catalog guard's navigation baseline
+  loses the `glyph` entries #2001 listed for it. The route-naming half of Flutter's `namesRoute` is #2003. Proposed and
+  archived through OpenSpec (`openspec/specs/catalog-customization`, `openspec/specs/screen-reader-parity`).
+- **2026-12-09 · The build lock ends with its command**: a Bug under #160
+  ([#1570](https://github.com/eQuantic/equantic-ui/issues/1570)). `scripts/one-build-at-a-time.py` handed the locked file
+  to the command it ran, so the compiler server and the reusable MSBuild nodes a build leaves running inherited it and
+  kept the lock after the build had ended, under parent 1, until someone killed them: six to eight builds of the
+  sessions stalled behind one on 2026-12-02, 2026-12-05 and 2026-12-07. The wrapper now runs a holder that keeps the
+  locked file for exactly the command's run and starts the command with every other descriptor closed. Measured with a
+  real `dotnet build` and neither `MSBUILDDISABLENODEREUSE` nor `UseSharedCompilation=false`: on main's wrapper `lsof`
+  named a node with parent 1 holding the lock once the build had ended, and on the fixed one nothing did, the node still
+  running. The self-test's new case, a command that leaves a detached process behind, fails on main's wrapper. Proposed
+  and archived through OpenSpec (`openspec/specs/session-pipelines`).
+- **2026-12-09 · A calendar names its days from one CLDR, the same on every host**: a Bug under #202
+  ([#2032](https://github.com/eQuantic/equantic-ui/issues/2032)). #2019 headed a calendar's columns with .NET's
+  `ShortestDayNames`, which is the host's table: CLDR's short width on macOS and Linux and its narrow width on Windows,
+  so an app served from Windows, and a Photon app there, headed its days with single letters ("S M T W T F S", "D S T
+  Q Q S S") where Linux read "Su Mo Tu" and "dom. seg. ter.". The SDK now carries CLDR 49.0.0's short day names
+  (`CldrDayNames`, 307 locales, the gregorian format context .NET's ICU path reads), written by
+  `scripts/generate-day-names.cs` from npm's `cldr-dates-full` and `cldr-core` pinned by version and sha512, and
+  `CalendarNames.DayNamesShortFor(CultureInfo)`, the one new member, looks a culture up by its name and its parents;
+  zh-TW, which CLDR files as zh-Hant-TW, is listed by its likely script. The server's format data sends the same names,
+  so the browser follows, and the host-split test attribute and its Windows case are gone. Proved on Windows: with the
+  host's names six header cases fail, and without the zh-TW entry its case fails. Proposed and archived through
+  OpenSpec (`openspec/specs/month-grid`).
+- **2026-12-10 · A test reads git's output as the UTF-8 git writes, on Windows too**: a Bug under #2069
+  ([#2172](https://github.com/eQuantic/equantic-ui/issues/2172)). On a Windows host five cases of `CodeDiffSourceTests`
+  and `CodePatchTests` failed: `ChildProcess.Run`, handed no encoding, read git's output in the console's code page
+  (437), so a file's "—" arrived as "ΓÇö", and the cases that diff what git showed them read the patch mangled twice.
+  CI's Windows job skips those cases, its checkout too shallow to hold the commits they read. `ChildProcess.Git` now runs
+  git with both streams read as UTF-8, every one of the fourteen git calls in the suites goes through it, and
+  `ChildProcessTests` fails on a test that runs git any other way. `scripts/roadmap_board.py` stopped on the same host
+  for the same reason, reading `gh` in cp1252, and now reads `gh` and `git` as UTF-8. Proposed and archived through
+  OpenSpec, with no requirement of the product moving.
+- **2026-12-10 · The Slang toolchain resolves on Windows and Linux x86_64, not on a Mac alone**: a Task under #1649
+  ([#2173](https://github.com/eQuantic/equantic-ui/issues/2173)). `scripts/slang-toolchain.sh` pinned the macOS arm64
+  archive alone, so `./scripts/generate-shaders.sh` stopped on Windows ("unsupported OS") and on Linux x86_64 ("No
+  pinned SHA-256"). It now pins both by SHA-256, each equal to the digest GitHub lists, reads Git for Windows' bash as
+  `windows` and runs `slangc.exe` there. Windows' `slangc` writes the Metal text with CRLF, so the generator writes it
+  as LF. Run on a Windows 11 host, the generator downloaded, verified and extracted the
+  compiler and wrote `Sdf.metal` byte for byte, as Ubuntu 24.04 did; a wrong pin was refused. The Linux and Windows
+  `slangc` write the same bytes, and number the vertex stage's `VertexIndex` and `BaseVertex` the other way from the Mac's, so two SPIR-V modules come out with two ids swapped and
+  the same program: the committed files are kept, and `CLAUDE.md` says to commit them only with a shader change.
+  Proposed and archived through OpenSpec, with no requirement of the product moving.
+- **2026-12-10 · 0.2.0-preview.80 released** from `f10e964e5`. It ships the twenty-one pull requests merged since .79:
+  dialogs, notices, the empty state, the avatar, the tooltip and navigation taking the developer's own content
+  (#2104, #2157), a scroll view of slivers with `ListView` rebuilt on them (#2154), a part named by its author with
+  `Semantics` (#2162), a shortcut's knobs as factory arguments (#2155), every accessor and indexer reaching its twin
+  (#1572), and Narrator, dropped and picked files, a variable face's weight and a trailing ellipsis on Windows
+  (#2126, #2170, #2169, #2165). The release folded fifteen per-change API files, twenty-two ledger entries and six
+  runtime deltas, for a base of 426,283 bytes, and wrote the Upgrading lines three of the breaks lacked. Its tag run
+  lost `test (macos-latest)` to GitHub's macOS pool three times and `build-packages` twice, each "not acquired by
+  Runner", and its fourth attempt passed every macOS job and stopped at the Windows template gate on
+  "unzip: command not found", after every web shape had built and published. The owner chose to finish it with
+  `Publish a release` from that run's own packages: 55 pushed at 17:02Z, and the release page written. #2185 then
+  took three of a tag's six macOS jobs off the Mac, made a job no runner took run again on its own, and has the
+  gate read the runtime with 7-Zip where unzip is missing. An app restores at 0.2.0-preview.80 from nuget.org,
+  measured on a fresh app and an empty package cache at 17:56Z
+  ([#2178](https://github.com/eQuantic/equantic-ui/issues/2178),
+  *[v0.2.0-preview.80](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.80)*).
+- **2026-12-10 · A spreadsheet cell holds the value it means**: slice 5 of the spreadsheet's plan, a sub-issue of
+  the epic #981 ([#987](https://github.com/eQuantic/equantic-ui/issues/987)). Every cell was a string, so `1234567`
+  stood on the left, `7,01` on a pt-BR page was a word, a long text was cut with an ellipsis and the fill handle
+  only tiled. A cell now keeps its input and, beside it, the value it means (`SheetValue`: a number, text, a boolean,
+  a date or an error), read once when the input is written, in the app's culture by .NET's own rules and Excel's
+  grouping (`1,000` is a thousand and `7,01` is text in en-US), with the culture's words for true and false and Excel's
+  seven error codes. `SheetDocument` answers `GetValue`, takes `SetValue` and reads through `Reader`, and
+  `ISheetCalculator` is the seam the formulas of #989 plug into; without one `=7*6` is text. A cell draws by its
+  value's kind, a long text runs over the empty cells after it and a number too wide shows `###`; the fill handle
+  continues a series, fills down to the data beside it on a double-click and clears what it leaves when dragged back;
+  an entry offers its column's own text; the status bar counts a number or a date by its value. The engine and its
+  twin read every input alike in en-US, pt-BR, de-DE and fr-FR. Filed on the way: `EdgeInsets.Horizontal` and
+  `Vertical` cross to the browser as `undefined`
+  ([#2202](https://github.com/eQuantic/equantic-ui/issues/2202)). Proposed and archived through OpenSpec
+  (`openspec/specs/spreadsheet`).
+- **2026-12-10 · A component hears when the app is shown, hidden, paused and resumed**: `IAppLifecycle` reports
+  where the app stands, as Flutter's five `AppLifecycleState`s, and `AppLifecycleRelay` walks every state between
+  two reports, from `Detached` straight into the state reported, where Flutter says `resumed` first. The web reads
+  the page's visibility, focus, freeze and back-forward cache; Windows the window shown, minimized, activated and
+  destroyed; Android the activity's callbacks; server rendering answers `Resumed`. Measured on a real window
+  minimized and restored, on an Android 15 emulator (home, back to the app, back out) and in a browser, where the
+  dashboard's clock stops while the page is out of view. The macOS and iOS shells do not report yet
+  ([#1566](https://github.com/eQuantic/equantic-ui/issues/1566)). Proposed and archived through OpenSpec
+  (`openspec/specs/app-lifecycle`).
+- **2026-12-10 · A code surface says it is invalid, and a Go To that names nothing says so**: a sub-issue of the
+  spreadsheet's epic #981 ([#1078](https://github.com/eQuantic/equantic-ui/issues/1078)). A `CodeSurface` carries
+  `Invalid` and `Description` with a text entry's meaning: on the web its door takes `aria-invalid` and an
+  `aria-describedby` to a hidden twin of the description, there from the first paint, on the server's first pass
+  and in the runtime alike, and on Photon its code field carries both, which every shell already says (AppKit's
+  `AXInvalid` and help, Android's content-invalid flag, UIKit's hint, UI Automation's validity and help text). When
+  Enter in the name box names nothing, the box is invalid, described by the page's words for it
+  (`SdkStrings.InvalidReference`, in English, Portuguese and Spanish), and shows them in a balloon under itself,
+  over the grid: an anchored panel open always, whose polite live region exists before its words, so they are
+  announced once on both targets. The text a code surface holds reached both targets with #1333; where the caret
+  stands in it on Photon is [#2180](https://github.com/eQuantic/equantic-ui/issues/2180). Proposed and archived
+  through OpenSpec (`openspec/specs/screen-reader-parity`, `spreadsheet`).
+- **2026-12-10 · A picture that moves packs as its still, and main's README guard passes again**: a Bug under #2069
+  ([#2200](https://github.com/eQuantic/equantic-ui/issues/2200)). #2193 put `hero.gif`, the same C# components on the
+  web, native desktop, iPhone and Android, at the top of the README in place of `web-dashboard.png`, and main failed
+  `ReadmeCapturesTests` on every system: the GIF had no record, and a picture moved. The README is every package's
+  readme on nuget.org, which gives an animated image no control to stop it (WCAG 2.2.2), and GitHub gives one, so the
+  owner kept the GIF on GitHub. A picture is now still, or a GIF whose record in `captures.json` names its still, the
+  PNG of the same name, which `WritePackageReadme` writes in its place in every package's readme and
+  `scripts/check-package-readme.cs` expects there. `hero.png` is a frame of each of the GIF's four parts, two by two.
+  `web-dashboard.png`, no longer shown, left the folder, its record and the capture script. The guard fails with the
+  still taken out of the record and with a still that moves. Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-12-10 · A release asks macOS only for what it builds, and a job no runner took runs again**: a Task under
+  #160 ([#2184](https://github.com/eQuantic/equantic-ui/issues/2184)). `0.2.0-preview.80`'s tag run (48576014993)
+  published nothing: GitHub's macOS arm64 pool never placed `test (macos-latest)` or `build-packages` on a runner,
+  and main's push run of the same commit (48575871151) lost its three macOS jobs the same way. A job the pool cannot
+  place is cancelled, not queued, so each of the six macOS jobs the tag asked for was one more it could lose. On a
+  tag, `test (macos-latest)` and `samples` now run on Linux and read the proof of their commit's run on main, in
+  the merge queue or by hand on a branch (`scripts/commit-proof.sh`), waiting while it runs and failing loudly when
+  there is none or it ended without the job; `publish-nuget` runs on Linux, as `Publish a release` does. A tag now
+  takes three macOS runners. A new workflow reruns the failed jobs of a push's run or a run by hand only when every
+  failed one carries the not-acquired annotation, nothing published, the attempt is below 4 and a run on main is
+  of main's head (`scripts/rerun-starved-jobs.sh`). Both scripts prove every path against a stub of `gh` on every
+  pull request, 17 and 19 cases, and taking out any one of their 23 decisions fails them; read against the real
+  runs, the reader names 48575871151's cancelled job and the helper refuses it because main moved on. The same tag
+  run's Windows template gate then stopped on "unzip: command not found" after every web shape had built and
+  published, since some `windows-latest` images no longer carry unzip in their bash; the gate reads the Server
+  package's runtime with the image's 7-Zip where unzip is missing, and on `windows-latest` both read the same
+  1,735,683 bytes. Proposed and archived through OpenSpec (`openspec/specs/release-publishing`,
+  `openspec/specs/working-agreement`).
+- **2026-12-10 · A glyph's weight is held on Vulkan to the precision its blend unit works at**:
+  `AGlyphKeepsItsWeightTests` failed on Vulkan on an NVIDIA GeForce GTX 1070 (3 levels from the linear blend where
+  the bound is 2). Read level by level, the GPU rounds the premultiplied source to 8 bits before it blends, as
+  Vulkan allows for a fixed-point attachment: it matches that rounding at 224 of 256 levels and misses exactly
+  where it predicts. Vulkan is held to the bound plus that one level; the Reference and Metal keep theirs
+  ([#2189](https://github.com/eQuantic/equantic-ui/issues/2189)). Proposed and archived through OpenSpec.
+- **2026-12-10 · The public API script declares and retires on Windows, and fails on what it cannot place**:
+  under Git for Windows' bash, `scripts/public-api.sh update` compared the build's `C:\...` paths with its
+  own `/c/...` root. It declared nothing and said it succeeded, and it deleted a retired shipped entry from
+  `PublicAPI.Shipped.txt` instead of writing its `*REMOVED*` line, so the break was lost to the release notes.
+  Both parsers now convert the path, a retirement is told by the file's name, and an entry no declaration file
+  can take fails the run, measured against a planted member and a planted shipped entry
+  ([#2186](https://github.com/eQuantic/equantic-ui/issues/2186)). Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-12-10 · The served runtime names its locals short and keeps every class's and function's name**: a Task
+  under #2194 ([#2195](https://github.com/eQuantic/equantic-ui/issues/2195)). Every page downloads the served runtime
+  before its own module, and the Server's `BundleRuntime` minified its syntax and whitespace but not its identifiers,
+  so every local kept the long name it has in the TypeScript. Both bundles, `runtime.js` and `runtime.dev.js`, are now
+  built with `--minify-identifiers --keep-names`: what nothing reads by name is renamed short, and every class and
+  function keeps the `name` a component's identity, the hydration registry and a stack trace read. The served runtime
+  went from 1,736,798 to 1,300,896 bytes, from 425,490 to 363,999 gzipped (60,888 less at the budget's level) and from
+  336,820 to 292,751 with brotli, with no source changed. The Conformance suite, which runs every case on the served
+  runtime, passes whole (8,766), and so do the Server's tests (752).
+- **2026-12-10 · The browser's lowering is a strategy per node kind, and a kind only some pages show is registered by its node's class**: a Task under #2194 ([#2197](https://github.com/eQuantic/equantic-ui/issues/2197)). `shared/lowering.ts` was one module of 7,095 lines and 224 functions whose `lowerNodeKind` switched on the node's kind (64 arms) and again in `settleParts`, so a kind added to the vocabulary edited a switch and every page carried the lowering of every kind. It is `shared/lowering/` now, `walk.ts` (the walk, which finds a strategy through `registry.ts`), `styles.ts`, a module per family named after the C# partial file it mirrors, and `strategies.ts`, whose `STRATEGIES` is typed `satisfies { [K in NodeKind]: TableEntry<K> }`, so a kind with no entry is a `tsc` error naming it, as `assertNever` was. An entry is a `LoweringStrategy` (`lower`, and `settle` for the nine kinds the naming walk speaks of) or `deferredTo(owner)`: sixteen kinds (the code and sheet surfaces, the table viewport and its cell, a sortable and its item, a drop zone and its item, a canvas, a web frame, a camera preview, a listener, a raw gesture detector, a layout builder and the two custom layouts) have their classes moved from `vocabulary.ts` to modules of their own (`code-surface-node.ts` and its siblings), each importing its lowering, which registers itself, so the core lowering imports none of them. A deferred kind lowered before its owner loaded throws, naming the kind and the module that registers it, and draws nothing. `NodeKindTsGenerator` writes `NODE_KINDS` and derives `NodeKind` from it, and `lowering-strategies.spec.ts` walks it, loads each owner alone and reads the import graph: no core module reaches a deferred lowering, each of those has its owner for its only importer, and the folder has no cycle. The DOM did not move by a byte (`component-parity.spec.ts` kept its fixture, no pin moved); nothing leaves `runtime.js` yet, since the factory surface and the runtime's barrel still import every owner, which is #2196's. Proposed and archived through OpenSpec (`openspec/specs/web-lowering`). Two bugs the secondary review found in the moved code, already on main, are fixed in the same change, since neither moves the DOM: a closed anchored panel with motion no longer holds an Escape binding that took Escape from an open panel before it ([#2215](https://github.com/eQuantic/equantic-ui/issues/2215)), and only the latest render of a code or sheet surface writes its text and caret into the assistive door ([#2216](https://github.com/eQuantic/equantic-ui/issues/2216)); and three more in the same lowering, found by the review's second round, are fixed the same way: a finger's press on a code surface reaches the model once, not again by the compatibility `mousedown` that follows its release in the next render, and a release on a note, the completion list or a pressable inside the surface is no release of the code under it ([#2217](https://github.com/eQuantic/equantic-ui/issues/2217)); a gradient declared in a container that went away is declared again in the one adopted after it ([#2218](https://github.com/eQuantic/equantic-ui/issues/2218)); and an entry that selects on focus selects all when Tab returns after a press made while it held the focus ([#2219](https://github.com/eQuantic/equantic-ui/issues/2219)).
+- **2026-12-10 · The working agreement says how a wiki page is written for the documentation site**: a Task under
+  #160 ([#2181](https://github.com/eQuantic/equantic-ui/issues/2181)). The site at ui.equantic.tech reads the wiki's
+  version marks, its Changelog and its sidebar, and the agreement named none of them, so the sessions that write the
+  wiki at each release kept the shape they knew: Components' "A style of your own for lists, cards and tables" reached
+  the wiki with no mark and failed the site's snippet guard on a site built from 0.2.0-preview.75, it and the sections
+  for the inputs (.73) and the navigation (.74) opened with an italic summary where the mark belongs, Uploads' "Drawing
+  your own" was rewritten in place for .78's `UploadRefusal` with no mark, and the releases from .76 to .80 wrote
+  Upgrading alone while the Changelog stopped at .75, because Version Management names Upgrading and no Changelog.
+  "Documentation and the ledger", in `CLAUDE.md` and `AGENTS.md` alike, now says that what a release brings carries the
+  mark of the release it ships in, which no italic summary replaces, and a later change is a marked subsection that
+  leaves the older text as it was, that a tagged release adds its entry to the English Changelog with the summary of
+  its annotated tag, that the sidebar keeps the reader's journey, and that a guide page says what the current release
+  does. Version Management, the pull request template and `openspec/config.yaml` follow. Proposed and archived through
+  OpenSpec (`openspec/specs/working-agreement`).
+- **2026-12-10 · A tiled texture's horizontal seams draw on an NVIDIA GTX 1070 as the Reference draws them**: a Bug
+  under #203 ([#2175](https://github.com/eQuantic/equantic-ui/issues/2175)). On that GPU (driver 560.94, Windows 11)
+  the Vulkan backend drew the two pixel rows after every horizontal seam of the golden scenes' 4-by-3 tile wrong, and
+  never a vertical seam. The filter's upper row there is texel row -1, which `tileIndex` wrapped with
+  `((index % size) + size) % size`; SPIR-V defines `OpSRem` of a negative dividend, and the driver answered it wrongly
+  for the height of 3. Rebuilt on that machine (#2173), a form that still took the remainder of -1 failed the same way,
+  and one that takes the remainder of a non-negative index only passes all 30 Vulkan parity scenes. Proposed and
+  archived through OpenSpec, with no requirement of the product moving.
+- **2026-12-11 · The runtime is a set of modules, and the code editor's family is one of them**: a Task under #2196
+  (the second of its four changes, under #2194 and #898). `runtime.js` is now the core. The Server's `BundleRuntime`
+  runs `eqc runtime-set`, one bun build with splitting of the core, the dev runtime, the modules the library's
+  `modules.generated.json` leaves out of the barrel (the code engine and the components built on it) and the module that
+  owns the code surface's lowering, and writes `runtime.modules.json` from the bundler's exports. eqc imports a name
+  from the module that exports it (`@equantic/runtime/<Entry>`), and a twin the manifest lacks is EQ0003. The server
+  serves the set at `/_equantic/runtime/<set hash>/`, one URL per module whatever the app's build, so a hot reload
+  evaluates an owner module once per document and `registerLowering` stays strict. The SDK and the package carry the
+  folder, and the VS Code preview follows the import map's prefix to it. Proposed and archived through OpenSpec.
+- **2026-12-11 · The component library leaves the core**: a Task under #2196 (the third of its four changes, under #2194
+  and #898). `runtime.js` is now what `boot.ts` reaches and nothing else of the SDK's transpiled library: the generated
+  barrel `shared/components/index.ts` is gone, `runtime-exports.ts` re-exports no twin but the element classes that extend
+  `Element` (a base and its derived classes import each other), and every other component, engine and deferred owner
+  module is a module of the runtime's set that a page imports where it reaches it. Two guards read the bundler's
+  metafile, `EveryTwinInTheCoreIsImportedByTheCore` and `NoModuleIsInTwoOutputs`, and the served runtime's budget came
+  down to the core. Every route of the dashboard loads fewer bytes on first load than before the first change.
+- **2026-12-11 · The document preloads its page's module graph**: the last of the four changes of #2196 (under #2194 and
+  #898). eqc's bundle worker reads each output's static imports with bun's own parser, and eqc writes
+  `wwwroot/_equantic/modules.graph.json`: for each page and the layout, the app's modules it reaches and, through the
+  set's graph the manifest now carries (`imports`), every module of the runtime's set behind them. The server writes one
+  `<link rel="modulepreload">` per module of the core's closure (the dev runtime's where the dev loop runs) and of the
+  page's and the layout's graph, with the page's nonce, after the import map, each by the URL the page then imports it
+  by. A first load fetches its graph in one round, each module once, by its link; the bytes a page downloads did not move.
+- **2026-12-11 · A benchmark anyone can rerun puts eQuantic.UI beside Blazor's two interactive modes**: a Feature under #2194
+  ([#2241](https://github.com/eQuantic/equantic-ui/issues/2241)). `benchmarks/` holds BenchBoard three times with the same routes,
+  data and element ids (eQuantic.UI built from the tree, a Blazor Web App on Interactive Server and one on Interactive
+  WebAssembly, both from the template of the pinned SDK with prerendering on), one YARP proxy in front of them over TLS and
+  HTTP/2 with no compression of its own, and a C# harness on Playwright and the Chrome DevTools Protocol. The harness checks
+  that the three leave the same DOM at every step before it measures and fails the run when they do not, counts the total
+  page on the wire with each response's `Content-Encoding`, times the first working click, FCP and LCP, the click latencies,
+  the browser's heap and the server's memory per session, shuffles the framework order every round, and keeps every round's
+  raw JSON, failures included. `REPORT.md` and the README's benchmark section are written by its report writer and hold the
+  placeholder `‹pending›` until the first published run, which comes after #2196 and is measured with #2240; a test fails if
+  the committed files are not the writer's output. A change that touches only `benchmarks/` no longer pays for the build,
+  the conformance suite, the Mac jobs or the samples. Proposed and archived through OpenSpec (`openspec/specs/benchmarks`).
+- **2026-12-11 · A Photon app publishes with Native AOT on Windows, and CI holds its warnings and its image**: a Task under
+  #307 ([#2204](https://github.com/eQuantic/equantic-ui/issues/2204)), the first row of the native track's Native AOT
+  matrix that the owner promised in Discussion #1518. `dotnet publish -p:PublishAot=true` failed at restore on every
+  host (NETSDK1207, on the two netstandard2.0 projects an app builds with, which no edge's `GlobalPropertiesToRemove`
+  reaches), so no Photon app had ever been published with it; the two projects declare the property local and false now.
+  The `aot-windows` job publishes `samples/PhotonDesktop` for `win-x64` on `windows-latest`, counts its `IL2xxx` and `IL3xxx`
+  warnings per code and per source against a baseline that may only shrink (none today: the publish reports none), and
+  runs the image with 120 frames: it presented them through the Reference backend, built its 124 accessibility elements and
+  exited 0, and the check reads what it printed, never only its exit code. A warning planted in the sample failed the job
+  naming `IL2026` and `IL3050` at its file, and the image built from that code crashed, which the image check reported. Not covered
+  yet: macOS, iOS, Android and Linux.
+- **2026-12-11 · A reader hears where a field's caret stands, on Windows first**: `SemanticNode` carries a field's
+  selection (a code surface's `Reading`, the edited field's caret), and the Windows bridge offers UI Automation's text
+  pattern: the document, the selection, ranges that move by grapheme, word, line and document, a range's Select, and
+  the text events Narrator reads a caret's move from. A real UI Automation client drives every new slot against a
+  Photon window. A password field's value, which every shell had handed a reader as the secret, is now the dots it
+  draws. Android, macOS and iOS follow under [#2180](https://github.com/eQuantic/equantic-ui/issues/2180).
+  Proposed and archived through OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-12-11 · A reader is told a field is a password's, on Windows and Android**: `SemanticNode.Obscured` carries
+  `TextEntry.Obscure`. UI Automation answers `IsPassword`, watched so a field whose dots are shown tells Narrator, and
+  Android sets the node's password state, read as `password="true"` in the emulator's accessibility dump. macOS and
+  iOS follow under [#2256](https://github.com/eQuantic/equantic-ui/issues/2256). Proposed and archived through
+  OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-12-11 · A save keeps what a referenced project compiled.** Every save of any page of an app that referenced a
+  project or a source package compiled again each referenced type a module imports, about 870 ms of a 957 ms save over
+  the formula package. A warm build keeps those compiles as it keeps the app's own, and a change to the container's
+  registrations compiles everything again, which also closes a stale `services.provide` after a lifetime edited inside
+  a method. The dashboard's `/sheet` calculates again, and its fastest warm save is 463 ms against a ceiling of 1500
+  ([#2224](https://github.com/eQuantic/equantic-ui/issues/2224)).
+- **2026-12-11 · A sheet calculates its formulas, in a package an app opts into**: the first pull request of slice 7 of
+  the spreadsheet's plan, a sub-issue of the epic #981
+  ([#989](https://github.com/eQuantic/equantic-ui/issues/989)), closing 7a
+  ([#2207](https://github.com/eQuantic/equantic-ui/issues/2207)) and 7b
+  ([#2208](https://github.com/eQuantic/equantic-ui/issues/2208)). A package that packs its sources with an
+  `EqSourceLibrary.marker` is compiled by each app's build as a referenced project is, and eqc decides what the
+  runtime provides by a type's assembly, not by its namespace, so `eQuantic.UI.Sheet.Formulas` reaches the browser
+  while `runtime.js` stays byte for byte the same. An app opts in with the package reference and
+  `new SheetController(calculator: new FormulaCalculator())`. The engine reads Excel's grammar and precedence
+  (`=-2^2` is 4), computes the first tier of 42 functions, recalculates only what follows a change, once per step and
+  with no recursion, holds a circular reference at 0 and names it in the status bar. A formula is stored in Excel's
+  form and shown in the culture's (`=SUM(1,5;2)` in pt-BR). An app adds its own function in C#. A chain of 100 000
+  cells recalculates in 62 ms in .NET and 215 ms in the browser, against budgets of 100 and 400. `ISheetCalculator`
+  widens and its old members go (`Bind`, `Evaluate(cell, document)`, `Dependents` over a set, `Circular`, `Store`,
+  `Display`, `Holder`; `Shift`, `Relocate`, `Move` and `Assist` are declared for the slices after this one), and
+  `SheetController` takes the calculator. Excel's own answers for the fixture wait for the saved workbook. Fixed in
+  the same change: four edge cases of the typed values
+  ([#2214](https://github.com/eQuantic/equantic-ui/issues/2214)), a bare type as a switch statement's case that was
+  compiled to an equality, silently ([#2222](https://github.com/eQuantic/equantic-ui/issues/2222)), and
+  `string.CompareOrdinal`'s five-argument overload, which the build refused
+  ([#2223](https://github.com/eQuantic/equantic-ui/issues/2223)). Proposed and archived through OpenSpec
+  (`openspec/specs/spreadsheet-formulas`).
+- **2026-12-11 · A static class that holds no state crosses as functions, and a page imports the factories it calls**: the first
+  of four changes under #2196 ([#2196](https://github.com/eQuantic/equantic-ui/issues/2196), under #2194 and the 1.0 epic
+  #898). A static class with no static field, property, event, static constructor or type parameter is written as one module
+  per method and per `const`, exporting `Class$member` (`UI$button`), and every call, method group, extension call and bare
+  constant read the bound tree shows imports the function it names. The rule reaches the SDK's 25 such classes (`UI`,
+  `ChartsUI`, `SpreadsheetsUI` and the engines' helpers among them), the app's generated `AppUI`, a referenced project's and
+  the app's own, and is read from the class's symbol, from an assembly's metadata too, where a reference shows public members
+  only. On the dashboard sample every page's first load went from four modules to three (the `/azulejo` page from six to three),
+  and no chunk imports every app component; the served runtime grew by 1,867 bytes raw and 770 gzip, one header and one barrel
+  line for each function, until the module set of the next change takes the library out of it. Proposed and archived through
+  OpenSpec, with the runtime's budget recorded.
+- **2026-12-11 · Main green again after #2206.** `SheetSummaryTests`' whole-sheet test wrote `1,5` into 100 000 cells
+  in the culture the test host ran in, and since a cell's value is read when it is written (#987), CI's invariant
+  culture read it as text; it had passed on a Mac whose culture reads a comma as the decimal point. The cells are
+  now written in pt-BR, proved both ways with the host's culture set to the invariant one
+  ([#2220](https://github.com/eQuantic/equantic-ui/issues/2220)).
+- **2026-12-11 · A number being typed is written once**: a Task under #208
+  ([#2198](https://github.com/eQuantic/equantic-ui/issues/2198)), second pull request. `MoneyInput` and `NumberInput` each
+  kept a buffer of what the reader had typed, the rule for when it is a number the field takes, its complaint, the rule for
+  when a parent's rebuild keeps it and the settling on focus. They are now one internal `NumberEntry`, and each component
+  says only how its number is read, written, exemplified and named in a message. The pair goes from 21 repeated windows to
+  17 in `repeated-code.baseline.txt`, and the baseline says what the 17 are: the declaration, assignment and adoption of the
+  same eight `TextInput` settings, which cannot be written once without a public base type. `DatePicker` and
+  `DateTimePicker` stay at 3 windows, with their reason: constructor assignments and five declared settings, no behaviour.
+  Behaviour is unchanged on the web and on Photon. Proposed and archived through OpenSpec with no spec delta.
+- **2026-12-11 · Android sets a shipped variable face at the weight on its axis**: the paint now carries the
+  file's `wght` variation, clamped to the file's range, and the typeface is asked for its own weight so minikin
+  lays no fake bold over the instance. Measured on an Android 15 emulator against the table the Mac and Windows are
+  held to: every weight measured 1.000 em before, and 0.5, 0.835, 1, 1.1, 1.3 and 1.5 em after, at 170 dp. With
+  this, every shell and the web set the axis ([#1061](https://github.com/eQuantic/equantic-ui/issues/1061)).
+  Proposed and archived through OpenSpec (`openspec/specs/font-faces`).
+- **2026-12-11 · CoreText stops a cut line at its paragraph's end**: a Bug ([#2174](https://github.com/eQuantic/equantic-ui/issues/2174)),
+  found by the review of #2165. A block cut to its lines on the Mac rebuilt its last line to the end of the content so
+  CoreText could mark it, and a line that ended its paragraph at a hard break ran the next paragraph into it:
+  `Text("short\nsecond", maxLines: 1)` drew "shortsec…" where the web, Android and Windows draw "short". The line that
+  ends its paragraph is now drawn as the layout gave it, a cut line is rebuilt to its own paragraph's end, and
+  `TruncationContractTests` holds both on the macOS job as it holds DirectWrite on Windows.
+- **2026-12-11 · One concept is written once, and an instrument fails the second copy**: a Task under #208
+  ([#2198](https://github.com/eQuantic/equantic-ui/issues/2198)). A copy-paste detector over windows of six consecutive
+  lines of code (blank lines, comments and imports left out) found 842 windows repeated in 137 pairs of files across the
+  runtime's hand-written TypeScript and the C# the transpiled twins come from. `NoRepeatedCodeTests` now holds it: it
+  finds the windows again on every run, compares the pairs of files with `repeated-code.baseline.txt`, and fails a pair
+  that is new or has grown naming both places by file and line, while the baseline may only shrink and its regenerator
+  writes a removal and refuses a copy. The first pull request made three of the runtime's pairs one implementation each:
+  `index.ts` is `export *` of the aggregator `shared/runtime-exports.ts` plus the names a page's own code reaches beyond it
+  (64 windows), a node's configuration type is derived from its wire shape in `nodes.ts` (33), and the sortable list and
+  the drop zone share `dom/carry.ts`, the controller, the pointer carry and the keyboard carry (66), which also takes
+  2,173 bytes gzipped off the served runtime, recorded as a delta of its own. The C# pairs
+  (`MoneyInput` and `NumberInput`, `DatePicker` and `DateTimePicker`, the spreadsheet's `FormulaBar`, `StatusBar` and
+  `Spreadsheet`) stay in the baseline for the second pull request. Proposed and archived through OpenSpec
+  (`openspec/specs/working-agreement`).
+- **2026-12-11 · A formula's references follow the grid**: 7c of the spreadsheet's slice 7
+  ([#2209](https://github.com/eQuantic/equantic-ui/issues/2209), of
+  [#989](https://github.com/eQuantic/equantic-ui/issues/989)). Rows and columns inserted or deleted move every
+  reference past the band, widen or shrink a range and write `#REF!` into the text of a reference wholly inside a
+  deleted band, and an undo gives each formula's text and value back exactly from the snapshots the edit records. A
+  fill, Ctrl+Enter and a paste of what the sheet copied write each formula with its relative references moved by the
+  distance from its source, anchored ones held and `#REF!` off the grid, never as a series; a paste from elsewhere is
+  written as typed, and a copy puts on the clipboard what the cells show. `SheetController.MoveRange` moves a range in
+  one undo step, with no gesture bound to it until #986. Measured by the spec's eleven scenarios in .NET and by seven
+  operation scripts run in .NET and in the browser's twin in `en-US`, `pt-BR`, `de-DE` and `fr-FR`. The sheet's repeated
+  code is folded in the same pull request
+  ([#2239](https://github.com/eQuantic/equantic-ui/issues/2239)). Proposed and archived through OpenSpec
+  (`openspec/specs/spreadsheet-formulas`).
+- **2026-12-11 · TalkBack hears where a field's caret stands, and what was typed**: Android's half of
+  [#2180](https://github.com/eQuantic/equantic-ui/issues/2180). A field's node carries its selection and says it is
+  editable, and after each frame a field reports the text-changed and selection-changed events Android's own edit
+  field reports. `FieldEdits.Between` finds where the text changed without splitting a surrogate pair, and a code
+  field's window of lines, which slides as its caret moves, is told as edited only when the change ends at the caret
+  (the rest of the slide is [#2262](https://github.com/eQuantic/equantic-ui/issues/2262)).
+  `uiautomator events` on an API 35 emulator read the tap, the typed letter and two caret moves, and nothing
+  without the change. Proposed and archived through OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-12-11 · The Mac and the iPhone report where the app is, as every other target does**: `IAppLifecycle`
+  resolves on macOS and iOS ([#1566](https://github.com/eQuantic/equantic-ui/issues/1566)), so a component that stops
+  its clock at `Hidden` stops it under a minimized Mac window and in a phone's background. The iOS scene delegate
+  reports the scene's own callbacks and only the scene that connected last may speak, as only the front activity does
+  on Android; the Mac window reads the application's activation and hiding with the window's miniaturizing and
+  occlusion together, says nothing before the window first appears and nothing after it closed. Measured on an iOS 27
+  simulator (home: `Inactive`, `Hidden`, `Paused`; back: `Hidden`, `Inactive`, `Resumed`) and on a real Mac window
+  driven by the system's own calls, which also found that the window's loop ended whenever its application was
+  hidden or the window minimized, taking the process with it. The `WidgetsBindingObserver` row of the parity audit
+  reads SAME. Proposed and archived through OpenSpec (`openspec/specs/app-lifecycle`).
+- **2026-12-11 · Main green again after #2231.** The two build cost tests the formula engine brought held a build's
+  time to twice what the machine that recorded it measured, and a shared runner is about three times slower: a save of
+  the formula package's page read 1396 ms against twice 654 on `ubuntu-latest`. The work stays held exactly, and the
+  time to an order of magnitude above its record, the perf harness's rule for a time read on any machine, which still
+  fails a build ten times slower than its record ([#2237](https://github.com/eQuantic/equantic-ui/issues/2237)).
+- **2026-12-11 · Main's samples job green again after #2231.** The dashboard's `/sheet` had referenced the formula
+  package, and a package eqc compiles from its sources costs every save of any page its compile (#2224): the fastest
+  warm save of the dashboard read 2044 ms, then 4367 ms, on the macOS runner, against a budget of 1500. The dashboard
+  stops referencing the package until #2224 lands, its `/sheet` holding values as before, and a warm save reads
+  311 ms again; the Studio's gallery keeps calculating ([#2249](https://github.com/eQuantic/equantic-ui/issues/2249)).
+- **2026-12-11 · The Mac's real-window test asks Finder off the main thread, and a timeout says what the child wrote**: a
+  Bug under #2069 ([#2234](https://github.com/eQuantic/equantic-ui/issues/2234)). The real-window lifecycle test of #2232
+  timed out on its first GitHub macOS runner while its twin, which takes the same steps, passed in 4 s. Its window host
+  ran `open -b com.apple.finder` inside the lifecycle listener, on the main thread, and the likely cause is a Finder that
+  had to start first holding the window's loop still past the deadline: the twin ran second, and main's next run passed
+  the same test. `ChildProcess.Run` killed it and said nothing of how far it got, so nothing measured which step stalled.
+  Finder is asked off the main thread now, and a child killed at its deadline is reported with the last lines it wrote.
+- **2026-12-11 · The Mac's real-window test takes the front it is given**: a Bug under #2069
+  ([#2244](https://github.com/eQuantic/equantic-ui/issues/2244)). After the unhide, the test's host waited for the app
+  to be `Resumed`, and a GitHub runner's session never gives the test process the front: the run stopped at `Inactive`
+  and timed out, which #2234's timeout output showed. A settled `Inactive`, two seconds with no `Resumed`, now ends
+  the run from behind another application, which is what putting Finder in front proved. Three rounds on a runner
+  passed.
+- **2026-12-11 · The runtime check finds boot by its export**: a Bug under #2069
+  ([#2229](https://github.com/eQuantic/equantic-ui/issues/2229)). #2199 shortened the served runtime's locals, so `boot`
+  is declared under a short name and exported as `boot`, and the two CI checks that looked for `function boot` failed
+  `build-packages` on every run of main from 17f6821ec on. A pull request's own run skips that job, which is how the
+  change went green. Both checks look for the export now.
+- **2026-12-11 · The shared-library sample's check reads the factory as functions**: #2242 made the app's generated
+  factory cross as one module per method, and `check-shared-library-sample.sh` still asserted `AppUI.wordmark()` and an
+  `AppUI.ts`. The `samples` job runs on macOS, only in the merge queue, and #2242 left the queue before its run
+  ended, so every later pull request failed there. The check now asserts `AppUI$wordmark` and its module, and reads a
+  project's path with either separator, so it runs on Windows too. Each assertion was shown to fail on a copy of the
+  sample with its link taken away ([#2257](https://github.com/eQuantic/equantic-ui/issues/2257)).
+- **2026-12-12 · The runtime, the pages and the AOT row measured again, from one tree**: every step that moved the
+  served runtime since 0.2.0-preview.80 built again at its own merge and at the commit before it, each with its own
+  bun arguments or its own eqc, and its core (`runtime.js` and its static chunks since #2260) measured raw, `gzip -9`
+  and `brotli -q 11`: 1,735,683, 425,369 and 336,697 bytes at .80, 574,475, 179,689 and 155,027 at `b0bda507e`. The
+  dashboard sample's pages measured again with `scripts/measure-page-downloads.py` in Release and Production agree
+  with #2196's tables on 30 of 32 routes byte for byte raw; `/sheet` and `/table` grew with #2267, which merged after
+  the last slice was measured. Blazor's `blazor.web.js` from the SDK `global.json` selects (10.0.9) is 200,538, 54,980
+  and 47,537; the 246,229 #2194 recorded was .NET 11.0.0's file. The Native AOT row and the app lifecycle on every
+  target are read from CI's run of `main`. Written in `docs/SERVED-RUNTIME-GROWTH.md` with the method, in the wiki's
+  Performance, Runtime and Build Flow pages in five languages, and on the site
+  ([#2240](https://github.com/eQuantic/equantic-ui/issues/2240)).
 
 ## Retired documents
 

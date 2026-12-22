@@ -42,22 +42,63 @@ public static class NodeKindTsGenerator
     /// </summary>
     public const string Seam = "component";
 
+    /// <summary>
+    /// The ABSTRACT families whose kind every subclass shares, because the family seals it: the
+    /// expansion seam's <c>UiComponent</c>, and <c>InheritedComponent</c>, a value for a subtree that an
+    /// app subclasses. No scan of concrete types reaches them, so they are listed, after the concrete
+    /// kinds and in this order; <c>NodeKindTsGeneratorTests</c> fails on an abstract family that seals a
+    /// kind and is missing here, and on a kind here that the family does not declare.
+    /// </summary>
+    public static readonly IReadOnlyList<(Type Family, string Kind)> Families =
+    [
+        (typeof(UiComponent), Seam),
+        (typeof(InheritedComponent), "inherited"),
+    ];
+
     public static string Generate()
     {
         var ts = new CodeWriter();
         ts.AppendLine("/**");
         ts.AppendLine(" * GENERATED — do not edit. Every wire kind the C# vocabulary declares");
-        ts.AppendLine(" * (eQuantic.UI.Primitives, VisualNode.NodeKind), plus the expansion seam.");
+        ts.AppendLine(" * (eQuantic.UI.Primitives, VisualNode.NodeKind), plus the abstract families' kinds.");
         ts.AppendLine(" * Regenerate: EQ_UPDATE_NODE_KINDS_TS=1 dotnet test eQuantic.UI.Web.Tests");
         ts.AppendLine(" * (NodeKindTsGeneratorTests pins this file byte-for-byte against the generator).");
         ts.AppendLine(" *");
-        ts.AppendLine(" * This union is what makes the browser's dispatch exhaustive: `lowerNodeKind`");
-        ts.AppendLine(" * ends in assertNever, so a kind added here with no case is a build error.");
+        ts.AppendLine(" * This union is what makes the browser's dispatch exhaustive: the lowering table is typed");
+        ts.AppendLine(" * over it, so a kind added here with no strategy or owner is a build error. The list is what a");
+        ts.AppendLine(" * test can walk, because the union is erased at run time; the union is derived from it, so the");
+        ts.AppendLine(" * two cannot disagree.");
         ts.AppendLine(" */");
         ts.AppendLine();
-        TsUnion.Write(ts, "NodeKind", Kinds());
+        WriteList(ts, "NODE_KINDS", Kinds());
+        ts.AppendLine();
+        ts.AppendLine("export type NodeKind = (typeof NODE_KINDS)[number];");
 
         return ts.ToString();
+    }
+
+    /// <summary>
+    /// Writes <c>export const Name = ['a', 'b'] as const;</c>, wrapped at the column <see cref="TsUnion"/> wraps at:
+    /// the list the suite walks, which the union is derived from.
+    /// </summary>
+    private static void WriteList(CodeWriter ts, string name, IEnumerable<string> members)
+    {
+        const int width = 100;
+        ts.AppendLine($"export const {name} = [");
+        var line = new System.Text.StringBuilder("  "); // LINE ONLY
+        foreach (var member in members.Select(member => $"'{member}',"))
+        {
+            var piece = line.Length == 2 ? member : $" {member}";
+            if (line.Length + piece.Length > width)
+            {
+                ts.AppendLine(line.ToString());
+                line = new System.Text.StringBuilder("  " + member); // LINE ONLY
+                continue;
+            }
+            line.Append(piece);
+        }
+        ts.AppendLine(line.ToString());
+        ts.AppendLine("] as const;");
     }
 
     /// <summary>
@@ -105,11 +146,11 @@ public static class NodeKindTsGenerator
                 + "AND written as a case in the browser's lowering, and the two must match exactly: "
                 + $"{string.Join(", ", unwritable)}");
 
-        var stolen = all.Where(d => d.Kind == Seam).Select(d => d.Node).ToList();
+        var stolen = all.Where(d => Families.Any(family => family.Kind == d.Kind)).Select(d => d.Node).ToList();
         if (stolen.Count > 0)
             throw new InvalidOperationException(
-                $"\"{Seam}\" is UiComponent's kind — the expansion seam — and belongs to no concrete "
-                + $"node: {string.Join(", ", stolen)}");
+                "A kind an abstract family seals for every subclass (\"" + string.Join("\", \"", Families.Select(family => family.Kind))
+                + $"\") belongs to no concrete node: {string.Join(", ", stolen)}");
 
         var shared = all.GroupBy(d => d.Kind, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
@@ -122,7 +163,7 @@ public static class NodeKindTsGenerator
 
         return all.Select(d => d.Kind)
             .OrderBy(kind => kind, StringComparer.Ordinal)
-            .Append(Seam)
+            .Concat(Families.Select(family => family.Kind))
             .ToList();
     }
 
@@ -135,11 +176,16 @@ public static class NodeKindTsGenerator
     public static IEnumerable<(string Node, string Kind)> Declared() =>
         Vocabulary().Select(node => (node.Name, Kind: WireKind(node)));
 
-    /// <summary>The vocabulary, asked of the assembly rather than listed.</summary>
+    /// <summary>
+    /// The vocabulary, asked of the assembly rather than listed: every concrete node that declares a kind
+    /// of its own. A concrete member of a family (<see cref="Theme"/>, an <see cref="InheritedComponent"/>)
+    /// takes the kind the family seals, so it is the family's and is not one of these.
+    /// </summary>
     public static IEnumerable<Type> Vocabulary() =>
         typeof(VisualNode).Assembly.GetExportedTypes()
             .Where(type => type is { IsAbstract: false, IsPublic: true }
-                && typeof(VisualNode).IsAssignableFrom(type))
+                && typeof(VisualNode).IsAssignableFrom(type)
+                && !Families.Any(family => family.Family.IsAssignableFrom(type)))
             .OrderBy(type => type.Name, StringComparer.Ordinal);
 
     /// <summary>

@@ -7,11 +7,43 @@
  */
 
 import { round as dotnetRound } from '../utils/dotnet-math';
+import { exception } from '../utils/exceptions';
+import { single as singleText } from '../utils/real-text';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
+import type {
+  BadgeTheme,
+  ButtonTheme,
+  CalendarTheme,
+  CardTheme,
+  ChipTheme,
+  ControlsTheme,
+  IconButtonTheme,
+  InputTheme,
+  ListTheme,
+  MarkdownTheme,
+  MenuTheme,
+  ModalTheme,
+  NavigationTheme,
+  NoticeTheme,
+  ProgressTheme,
+  SegmentedTheme,
+  SelectionControlsTheme,
+  SortableTheme,
+  TableTheme,
+} from './theme-slots';
 import { hashesByValue } from '../utils/hash';
-import { FontWeightNumbers, type FontWeightValue } from './enums.generated';
+import { hydrate, type HydratableConstructor } from '../utils/hydrate';
+import {
+  FontWeightNumbers,
+  type ContrastLevelValue,
+  type FontWeightValue,
+  type PointerKindValue,
+  type PointerPhaseValue,
+  type TextEditKindValue,
+  type ThemeModeValue,
+} from './enums.generated';
 
 /**
  * Companion of the C# `Color` struct — the statics transpiled code references. The surface must
@@ -66,16 +98,60 @@ export const StyleChannels = {
 export class ColorToken {
   readonly light: ColorValue;
   readonly dark: ColorValue;
+  /**
+   * The legs the token STATES at `ContrastLevel.More` (C#'s `_moreLight` and `_moreDark`): null while the leg is
+   * the Standard one, so a token stated with More equal to Standard and one stated without it are the same value,
+   * and equality reads the token, never how it was written. A reader asks {@link moreLight}, {@link moreDark} and
+   * {@link differsAtMore}, which answer as C# does, and never these.
+   */
+  private readonly statedMoreLight: ColorValue | null;
+  private readonly statedMoreDark: ColorValue | null;
 
-  constructor(light: ColorValue, dark: ColorValue = light) {
+  /**
+   * The members a token revived from the wire is built from, through this constructor (`utils/hydrate.ts`): the
+   * server writes the More legs only where the token steps up, and adopting them as keys would land on the
+   * accessors that answer them, which take nothing.
+   */
+  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark'];
+
+  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue | null, moreDark?: ColorValue | null) {
     this.light = light;
     this.dark = dark;
+    this.statedMoreLight = moreLight && !sameColor(moreLight, light) ? moreLight : null;
+    this.statedMoreDark = moreDark && !sameColor(moreDark, dark) ? moreDark : null;
+  }
+
+  /** C# `MoreLight`: the light leg at `ContrastLevel.More`, {@link light} unless the token states another. */
+  get moreLight(): ColorValue {
+    return this.statedMoreLight ?? this.light;
+  }
+
+  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`, {@link dark} unless the token states another. */
+  get moreDark(): ColorValue {
+    return this.statedMoreDark ?? this.dark;
+  }
+
+  /** C# `DiffersAtMore`: whether either More leg differs from its Standard one, the tokens the web switches under
+   * `prefers-contrast: more`. */
+  get differsAtMore(): boolean {
+    return this.statedMoreLight !== null || this.statedMoreDark !== null;
+  }
+
+  /** C# `Resolve(mode, contrast)`: the leg of that mode at that contrast level. */
+  resolve(mode: ThemeModeValue, contrast: ContrastLevelValue): ColorValue {
+    if (mode === 'dark') return contrast === 'more' ? this.moreDark : this.dark;
+    return contrast === 'more' ? this.moreLight : this.light;
+  }
+
+  /** C# twin: this token with its legs at `ContrastLevel.More`. */
+  withMore(light: ColorValue, dark: ColorValue): ColorToken {
+    return new ColorToken(this.light, this.dark, light, dark);
   }
 
   /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
     const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
-    return new ColorToken(scale(this.light), scale(this.dark));
+    return new ColorToken(scale(this.light), scale(this.dark), scale(this.moreLight), scale(this.moreDark));
   }
 
   /** Per-leg channel midpoint — the §10 hover derivation, byte-exact with C# `ColorToken.MidpointWith`. */
@@ -83,8 +159,33 @@ export class ColorToken {
     return new ColorToken(
       Color.midpointWith(this.light, other.light),
       Color.midpointWith(this.dark, other.dark),
+      Color.midpointWith(this.moreLight, other.moreLight),
+      Color.midpointWith(this.moreDark, other.moreDark),
     );
   }
+
+  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flag. */
+  toString(): string {
+    const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
+    return (
+      `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
+      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'} }`
+    );
+  }
+
+  /**
+   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, and its
+   * More legs only where it steps up. Its own keys are how it is kept, which no reader on either side knows.
+   */
+  toJSON(): { light: ColorValue; dark: ColorValue; moreLight?: ColorValue; moreDark?: ColorValue } {
+    return this.differsAtMore
+      ? { light: this.light, dark: this.dark, moreLight: this.moreLight, moreDark: this.moreDark }
+      : { light: this.light, dark: this.dark };
+  }
+}
+
+function sameColor(a: ColorValue, b: ColorValue): boolean {
+  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 }
 
 export class SizeValue {
@@ -117,7 +218,16 @@ export class SizeValue {
     return new SizeValue('windowMinus', inset);
   }
 
-  /** C#'s implicit float→SizeValue: numbers appearing where a size is expected become Fixed. */
+  /**
+   * C#'s `implicit operator SizeValue(float dp)`, which eqc calls wherever a number lands in code it writes: a
+   * component it transpiles holds what it is handed, and normalizes nothing (#2425). A number handed straight to a
+   * node twin passes through instead, and the twin normalizes it with `from`.
+   */
+  static fromFloat(dp: number): SizeValue {
+    return SizeValue.fixed(dp);
+  }
+
+  /** A size as a node twin receives it: a number (C#'s implicit float→SizeValue), a size, or nothing. */
   static from(value: SizeValue | number | undefined | null): SizeValue | undefined {
     if (value === undefined || value === null) return undefined;
     return typeof value === 'number' ? SizeValue.fixed(value) : value;
@@ -219,6 +329,60 @@ export class Point {
   }
 }
 
+/**
+ * Mirror of the C# `ContextRequest` (#1531): a person asked for the menu of a `ContextTarget`, at a point of its
+ * box, or with none when the keyboard asked.
+ */
+export class ContextRequest {
+  readonly at: Point | null;
+
+  constructor(at: Point | null = null) {
+    this.at = at;
+  }
+}
+
+/**
+ * Mirror of the C# `PointerEvent` record (#1562): what a `Listener` hears of a pointer, in its own coordinates. The
+ * DOM's own `PointerEvent` is a different thing, and this one shadows it only where it is imported.
+ */
+export class PointerEvent {
+  readonly phase: PointerPhaseValue;
+  readonly position: Point;
+  /** How far the pointer moved since its previous event (#1664): zero on a down, an up, a cancel and a scroll. */
+  readonly delta: Point;
+  readonly kind: PointerKindValue;
+  /** The C# `[Flags] PointerButtons`, numeric: Flutter's constants, which are also the DOM's `buttons` bits. */
+  readonly buttons: number;
+  /** The C# `[Flags] KeyModifiers`, numeric. */
+  readonly modifiers: number;
+  readonly pointer: number;
+  readonly scrollDelta: Point;
+  /** When the platform saw it, in milliseconds on a monotonic clock (#1563): the DOM event's `timeStamp`. */
+  readonly timeMs: number;
+
+  constructor(
+    phase: PointerPhaseValue,
+    position: Point,
+    delta: Point,
+    kind: PointerKindValue,
+    buttons: number,
+    modifiers: number,
+    pointer: number,
+    scrollDelta: Point,
+    timeMs: number,
+  ) {
+    this.phase = phase;
+    this.position = position;
+    this.delta = delta;
+    this.kind = kind;
+    this.buttons = buttons;
+    this.modifiers = modifiers;
+    this.pointer = pointer;
+    this.scrollDelta = scrollDelta;
+    this.timeMs = timeMs;
+  }
+}
+
 /** Mirror of the C# `Size`. */
 export class Size {
   readonly width: number;
@@ -313,7 +477,132 @@ export class Rect {
   }
 }
 
-/** Mirror of the C# `Transform2D` — components applied translate → rotate → scale, center-anchored. */
+/**
+ * Mirror of the C# `BoxConstraints`: the room a box may take, a minimum and a maximum on each axis, an
+ * unbounded maximum being `Infinity`. What a `LayoutBuilder`'s builder is handed in the browser, and what
+ * the transpiled `ConstrainedBox` applies. Single precision throughout, as every number of its subject is
+ * a C# `float`; its answers are cross-pinned with .NET's by the primitive values fixture.
+ */
+export class BoxConstraints {
+  /** No limit on either axis. */
+  static readonly unbounded = new BoxConstraints();
+
+  readonly minWidth: number;
+  readonly maxWidth: number;
+  readonly minHeight: number;
+  readonly maxHeight: number;
+
+  constructor(minWidth = 0, maxWidth = Infinity, minHeight = 0, maxHeight = Infinity) {
+    const [minW, maxW, minH, maxH] = [f(minWidth), f(maxWidth), f(minHeight), f(maxHeight)];
+    refuseBounds(minW, maxW, 'minWidth', 'maxWidth');
+    refuseBounds(minH, maxH, 'minHeight', 'maxHeight');
+    this.minWidth = minW;
+    this.maxWidth = maxW;
+    this.minHeight = minH;
+    this.maxHeight = maxH;
+  }
+
+  static tight(size: Size): BoxConstraints {
+    return new BoxConstraints(size.width, size.width, size.height, size.height);
+  }
+
+  static loose(size: Size): BoxConstraints {
+    return new BoxConstraints(0, size.width, 0, size.height);
+  }
+
+  get isTight(): boolean {
+    return this.minWidth >= this.maxWidth && this.minHeight >= this.maxHeight;
+  }
+
+  get hasBoundedWidth(): boolean {
+    return this.maxWidth < Infinity;
+  }
+
+  get hasBoundedHeight(): boolean {
+    return this.maxHeight < Infinity;
+  }
+
+  get biggest(): Size {
+    return new Size(this.maxWidth, this.maxHeight);
+  }
+
+  get smallest(): Size {
+    return new Size(this.minWidth, this.minHeight);
+  }
+
+  constrain(size: Size): Size {
+    return new Size(
+      clampBound(size.width, this.minWidth, this.maxWidth),
+      clampBound(size.height, this.minHeight, this.maxHeight),
+    );
+  }
+
+  enforce(parent: BoxConstraints): BoxConstraints {
+    // As the C# method refuses it, before it reads a bound.
+    if (parent == null)
+      throw exception(
+        'System.ArgumentNullException',
+        "Value cannot be null. (Parameter 'parent')",
+      );
+    return new BoxConstraints(
+      clampBound(this.minWidth, parent.minWidth, parent.maxWidth),
+      clampBound(this.maxWidth, parent.minWidth, parent.maxWidth),
+      clampBound(this.minHeight, parent.minHeight, parent.maxHeight),
+      clampBound(this.maxHeight, parent.minHeight, parent.maxHeight),
+    );
+  }
+
+  loosen(): BoxConstraints {
+    return new BoxConstraints(0, this.maxWidth, 0, this.maxHeight);
+  }
+
+  deflate(insets: EdgeInsets): BoxConstraints {
+    // The C# reads `insets.Horizontal`, a float add, so the sum is rounded before it is taken away.
+    const horizontal = f(f(insets.start) + f(insets.end));
+    const vertical = f(f(insets.top) + f(insets.bottom));
+    const minWidth = Math.max(0, f(this.minWidth - horizontal));
+    const minHeight = Math.max(0, f(this.minHeight - vertical));
+    return new BoxConstraints(
+      minWidth,
+      Math.max(minWidth, f(this.maxWidth - horizontal)),
+      minHeight,
+      Math.max(minHeight, f(this.maxHeight - vertical)),
+    );
+  }
+
+  /** The C# record's value equality, which `==` on two of them reads. */
+  equals(other: BoxConstraints | null | undefined): boolean {
+    return (
+      other != null &&
+      other.minWidth === this.minWidth &&
+      other.maxWidth === this.maxWidth &&
+      other.minHeight === this.minHeight &&
+      other.maxHeight === this.maxHeight
+    );
+  }
+}
+
+/** Flutter's `num.clamp`, as the C# writes it: never throws, the ranges being valid by construction. */
+function clampBound(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/** As the C# constructor refuses a bound, in its order and with its message. */
+function refuseBounds(min: number, max: number, minName: string, maxName: string): void {
+  if (Number.isNaN(min) || !Number.isFinite(min) || min < 0)
+    throw exception(
+      'System.ArgumentOutOfRangeException',
+      `A minimum is a finite number of points, zero or more. (Parameter '${minName}')\nActual value was ${singleText(min)}.`,
+    );
+  if (Number.isNaN(max) || max < min)
+    throw exception(
+      'System.ArgumentOutOfRangeException',
+      `A maximum is a number of points no smaller than its minimum. (Parameter '${maxName}')\nActual value was ${singleText(max)}.`,
+    );
+}
+
+/** Mirror of the C# `Transform2D` — components applied translate → rotate → scale, center-anchored.
+ * The translation is units plus fractions of the box's own size (#614). */
 export class Transform2D {
   constructor(
     readonly translateX = 0,
@@ -321,10 +610,15 @@ export class Transform2D {
     readonly rotationDegrees = 0,
     readonly scaleX = 1,
     readonly scaleY = 1,
+    readonly translateFractionX = 0,
+    readonly translateFractionY = 0,
   ) {}
 
   static translate(x: number, y = 0): Transform2D {
     return new Transform2D(x, y);
+  }
+  static fractionalTranslate(x: number, y = 0): Transform2D {
+    return new Transform2D(0, 0, 0, 1, 1, x, y);
   }
   static rotate(degrees: number): Transform2D {
     return new Transform2D(0, 0, degrees);
@@ -334,10 +628,13 @@ export class Transform2D {
   }
 
   withTranslate(x: number, y = 0): Transform2D {
-    return new Transform2D(x, y, this.rotationDegrees, this.scaleX, this.scaleY);
+    return new Transform2D(x, y, this.rotationDegrees, this.scaleX, this.scaleY, this.translateFractionX, this.translateFractionY);
+  }
+  withFractionalTranslate(x: number, y = 0): Transform2D {
+    return new Transform2D(this.translateX, this.translateY, this.rotationDegrees, this.scaleX, this.scaleY, x, y);
   }
   withRotate(degrees: number): Transform2D {
-    return new Transform2D(this.translateX, this.translateY, degrees, this.scaleX, this.scaleY);
+    return new Transform2D(this.translateX, this.translateY, degrees, this.scaleX, this.scaleY, this.translateFractionX, this.translateFractionY);
   }
   withScale(uniform: number): Transform2D {
     return new Transform2D(
@@ -346,6 +643,8 @@ export class Transform2D {
       this.rotationDegrees,
       uniform,
       uniform,
+      this.translateFractionX,
+      this.translateFractionY,
     );
   }
 }
@@ -557,6 +856,107 @@ export interface ShadowSpec {
 }
 
 /**
+ * One record of a theme's values: the record itself, once it is one, and before that the payload the server wrote
+ * for it under its type's full name, which the first read revives with the record's twin. Shared by every set laid
+ * over the one the bridge built, so a payload is revived once whichever layer reads it.
+ */
+interface ThemeValue {
+  readonly name?: string;
+  record?: object;
+  readonly payload?: unknown;
+}
+
+/**
+ * C# `ThemeValues` twin: the records a theme carries beyond the members every theme answers, one of each type, in
+ * the order given (#2464). Built by an app's code with `of` and laid over with `with`, as in C#; and by the theme
+ * bridge from the JSON the server wrote, where a record is a payload under its type's full name until a read names
+ * its twin. `get(name, Twin)` is the read eqc lowers `Values.Get<T>()` to, with the record's full name and its
+ * twin, since a type argument does not reach JavaScript; `AppThemeExtensions.value` is `Value<T>()`.
+ */
+export class ThemeValues {
+  private constructor(private readonly entries: readonly ThemeValue[]) {}
+
+  /** C# `ThemeValues.None`: the set with no record. */
+  static readonly none: ThemeValues = new ThemeValues([]);
+
+  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
+  static of(...records: object[]): ThemeValues {
+    refuse(records);
+    return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
+  }
+
+  /** The set the theme bridge writes: each payload under its type's full name, revived on its first read. */
+  static fromPayloads(payloads: Readonly<Record<string, unknown>>): ThemeValues {
+    const entries = Object.keys(payloads).map((name) => ({ name, payload: payloads[name] }));
+    return entries.length === 0 ? ThemeValues.none : new ThemeValues(entries);
+  }
+
+  /** C# `All`: every record in the order given, a payload no read has revived yet as the server wrote it. */
+  get all(): readonly unknown[] {
+    return this.entries.map((entry) => entry.record ?? entry.payload);
+  }
+
+  /**
+   * C# `Get<T>()`: the record whose twin is `Twin`, or the payload written under `name` revived by it, kept so a
+   * second read answers the same instance; null when the set holds neither. A record found by its own class, as C#
+   * finds it by its own type; the last one answers, which is the one a subtree laid over a payload never read.
+   */
+  get(name: string, Twin: HydratableConstructor): object | null {
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i];
+      if (entry.record !== undefined) {
+        if (entry.record.constructor === Twin) return entry.record;
+        continue;
+      }
+      if (entry.name === name) {
+        entry.record = hydrate(entry.payload, Twin) as object;
+        return entry.record;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
+   * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
+   */
+  with(...records: object[]): ThemeValues {
+    refuse(records);
+    if (records.length === 0) return this;
+    const laid = [...this.entries];
+    for (const record of records) {
+      const at = laid.findIndex((entry) => entry.record !== undefined && entry.record.constructor === record.constructor);
+      if (at >= 0) laid[at] = { record };
+      else laid.push({ record });
+    }
+    return new ThemeValues(laid);
+  }
+}
+
+/** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
+function refuse(records: readonly unknown[]): void {
+  const seen = new Set<unknown>();
+  records.forEach((record, i) => {
+    if (record == null)
+      throw exception('System.ArgumentException', `A theme's value is a record, and the one at position ${i} is null. (Parameter 'records')`);
+    if (typeof record !== 'object')
+      throw exception(
+        'System.ArgumentException',
+        `A theme's value is a record of reference type, and ${typeof record} is a value type: declare it as a record class, so a subtree can lay its own over it. (Parameter 'records')`,
+      );
+    const type = (record as object).constructor;
+    if (seen.has(type)) {
+      const name = (type as { name?: string }).name ?? 'the record';
+      throw exception(
+        'System.ArgumentException',
+        `A theme carries one ${name}, and ${name} was given twice: a record is keyed by its type. (Parameter 'records')`,
+      );
+    }
+    seen.add(type);
+  });
+}
+
+/**
  * The theme contract transpiled components read through `context.theme` — the camelCase mirror of
  * `eQuantic.UI.Primitives.IAppTheme`. Variants/roles arrive as camelCase member-name strings (the
  * enum lowering). The values live in `design-system.generated.ts` — never hand-written.
@@ -587,8 +987,48 @@ export interface AppTheme {
   scrollbarTrack: ColorToken;
   /** The colours a chart draws DATA with (C# `IAppTheme.Data`): series, sequential, diverging, other, status. */
   data: DataPalette;
+  /** The records the theme carries beyond these members (C# `IAppTheme.Values`), `ThemeValues.none` for none. */
+  values: ThemeValues;
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
+  /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */
+  controls?: ControlsTheme | null;
+  /** The Button's slot (C# `IAppTheme.Button`), absent or null for its own defaults. */
+  button?: ButtonTheme | null;
+  /** The IconButton's slot (C# `IAppTheme.IconButton`), absent or null for its own defaults. */
+  iconButton?: IconButtonTheme | null;
+  /** The fields' slot (C# `IAppTheme.Input`), absent or null for their own defaults. */
+  input?: InputTheme | null;
+  /** The selection controls' slot (C# `IAppTheme.SelectionControls`), absent or null for their own defaults. */
+  selectionControls?: SelectionControlsTheme | null;
+  /** The segmented controls' slot (C# `IAppTheme.Segmented`), absent or null for their own defaults. */
+  segmented?: SegmentedTheme | null;
+  /** The Chip's slot (C# `IAppTheme.Chip`), absent or null for its own defaults. */
+  chip?: ChipTheme | null;
+  /** The modal surfaces' slot: Dialog, BottomSheet and Drawer (C# `IAppTheme.Modal`). */
+  modal?: ModalTheme | null;
+  /** The menus' slot: Popover, Menu and Tooltip (C# `IAppTheme.Menu`). */
+  menu?: MenuTheme | null;
+  /** The notices' slot: Toast, Banner and CookieConsent (C# `IAppTheme.Notice`). */
+  notice?: NoticeTheme | null;
+  /** The progress slot: ProgressBar, PullToRefresh and Skeleton (C# `IAppTheme.Progress`). */
+  progress?: ProgressTheme | null;
+  /** The Card's slot (C# `IAppTheme.Card`). */
+  card?: CardTheme | null;
+  /** The navigation family's slot (C# `IAppTheme.Navigation`), absent or null for each component's own defaults. */
+  navigation?: NavigationTheme | null;
+  /** The list family's slot (C# `IAppTheme.List`), absent or null for each component's own defaults. */
+  list?: ListTheme | null;
+  /** The table family's slot (C# `IAppTheme.Table`), absent or null for each component's own defaults. */
+  table?: TableTheme | null;
+  /** The badge family's slot (C# `IAppTheme.Badge`), absent or null for each component's own defaults. */
+  badge?: BadgeTheme | null;
+  /** The calendar family's slot (C# `IAppTheme.Calendar`), absent or null for each component's own defaults. */
+  calendar?: CalendarTheme | null;
+  /** The rendered document's slot (C# `IAppTheme.Markdown`), absent or null for each component's own defaults. */
+  markdown?: MarkdownTheme | null;
+  /** The look of an item carried in a sortable list (#1602); null, `SortPlacement`'s defaults. */
+  sortable?: SortableTheme | null;
   disabledOpacity: number;
   /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
@@ -738,6 +1178,129 @@ export class TableRange {
   }
 }
 
+/** Mirror of the C# `SortDrop` (#1535): where a carried item lands, the item's id, the list it left and the
+ * one it lands in, and its position there counted without it; `into` names the item it lands inside, in a
+ * list that nests. */
+export class SortDrop {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly index: number;
+  readonly into: string | null = null;
+  /** The depth the carried item takes, in a list whose items have depths (C# `SortDrop.Depth`, #1594). */
+  readonly depth: number | null = null;
+
+  constructor(
+    item = '',
+    from = '',
+    to = '',
+    index = 0,
+    // The positional four too: an initializer that sets one reaches the config (#1823).
+    config?: { item?: string; from?: string; to?: string; index?: number; into?: string | null; depth?: number | null },
+  ) {
+    this.item = item;
+    this.from = from;
+    this.to = to;
+    this.index = index;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `SortAnnouncements` (#1564): what a reader hears while a sortable list's item is sorted by the
+ * keyboard, the instructions and each step's words with their numbered holes (`SortWords.fill` fills them). */
+export class SortAnnouncements {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly movedInto: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly droppedInto: string;
+  readonly putBack: string;
+
+  constructor(
+    instructions = '',
+    pickedUp = '',
+    moved = '',
+    movedInto = '',
+    refused = '',
+    dropped = '',
+    droppedInto = '',
+    putBack = '',
+  ) {
+    this.instructions = instructions;
+    this.pickedUp = pickedUp;
+    this.moved = moved;
+    this.movedInto = movedInto;
+    this.refused = refused;
+    this.dropped = dropped;
+    this.droppedInto = droppedInto;
+    this.putBack = putBack;
+  }
+}
+
+/** Mirror of the C# `ZoneDrop` (#2117): where an item carried over a zone lands, the item's id, the zone it left and
+ * the one it lands in, and where in it: its top-start corner from the zone's top and reading start, snapped to the
+ * zone's steps (`position`), and the pointer, unsnapped (`pointer`). */
+export class ZoneDrop {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly position: Point;
+  /** The pointer in the zone's coordinates, unsnapped; under the keyboard, the item's centre (C# `ZoneDrop.Pointer`). */
+  readonly pointer: Point = Point.zero;
+
+  constructor(
+    item = '',
+    from = '',
+    to = '',
+    position: Point = Point.zero,
+    // The positional four too: an initializer that sets one reaches the config (#1823).
+    config?: { item?: string; from?: string; to?: string; position?: Point; pointer?: Point },
+  ) {
+    this.item = item;
+    this.from = from;
+    this.to = to;
+    this.position = position;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `ZoneAnnouncements` (#2117): what a reader hears while an item is carried over a zone by the
+ * keyboard, the instructions and each step's words with their numbered holes (`SortWords.fill` fills them). */
+export class ZoneAnnouncements {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly putBack: string;
+
+  constructor(instructions = '', pickedUp = '', moved = '', refused = '', dropped = '', putBack = '') {
+    this.instructions = instructions;
+    this.pickedUp = pickedUp;
+    this.moved = moved;
+    this.refused = refused;
+    this.dropped = dropped;
+    this.putBack = putBack;
+  }
+}
+
+/** Mirror of the C# `TreePlace`: where one item of a tree stands, its level and its position among its
+ * siblings of how many, all from one. Built bare it is the struct's default, three zeros
+ * (`[ZeroConstructs]`). */
+export class TreePlace {
+  readonly level: number;
+  readonly positionInSet: number;
+  readonly sizeOfSet: number;
+
+  constructor(level = 0, positionInSet = 0, sizeOfSet = 0) {
+    this.level = level;
+    this.positionInSet = positionInSet;
+    this.sizeOfSet = sizeOfSet;
+  }
+}
+
 /** Mirror of the C# `TableScrollRequest`: an offset to go to or a range to reveal, honoured once per
  * version. */
 export class TableScrollRequest {
@@ -745,9 +1308,82 @@ export class TableScrollRequest {
   readonly offset: TableOffset | null = null;
   readonly reveal: TableRange | null = null;
 
-  constructor(version = 0, config?: { offset?: TableOffset | null; reveal?: TableRange | null }) {
+  constructor(version = 0, config?: { version?: number; offset?: TableOffset | null; reveal?: TableRange | null }) {
     this.version = version;
     if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `TextReading` (#1333): the text a screen reader hears a surface hold as its field's
+ * value, and the selection in it, its anchor and its focus, in UTF-16 code units of that text. A code
+ * surface's model answers one, and the door writes it. */
+export class TextReading {
+  readonly text: string;
+  readonly anchor: number;
+  readonly focus: number;
+
+  constructor(text = '', anchor = 0, focus = 0) {
+    this.text = text;
+    this.anchor = anchor;
+    this.focus = focus;
+  }
+}
+
+/**
+ * Mirror of the C# `TextEditingValue` (#1966): a text field's state, its text, its selection (the end that stays and
+ * the caret) and the composition in it, Flutter's names. A text entry's formatter answers one after each edit.
+ */
+export class TextEditingValue {
+  readonly text: string;
+  readonly selectionBase: number;
+  readonly selectionExtent: number;
+  readonly composingStart: number;
+  readonly composingEnd: number;
+
+  constructor(text = '', selectionBase = 0, selectionExtent = 0, composingStart = -1, composingEnd = -1) {
+    this.text = text;
+    this.selectionBase = selectionBase;
+    this.selectionExtent = selectionExtent;
+    this.composingStart = composingStart;
+    this.composingEnd = composingEnd;
+  }
+
+  /** The selection's low end. */
+  get selectionStart(): number {
+    return Math.min(this.selectionBase, this.selectionExtent);
+  }
+
+  /** The selection's high end; equal to `selectionStart` for a caret. */
+  get selectionEnd(): number {
+    return Math.max(this.selectionBase, this.selectionExtent);
+  }
+
+  /** Whether a composition is marked: a range with something in it, inside the text. */
+  get hasComposing(): boolean {
+    return this.composingStart >= 0 && this.composingEnd > this.composingStart && this.composingEnd <= this.text.length;
+  }
+
+  /** The text with the caret at `caret` and nothing composed. */
+  static collapsed(text: string, caret: number): TextEditingValue {
+    return new TextEditingValue(text, caret, caret);
+  }
+}
+
+/**
+ * Mirror of the C# `TextEdit` (#1966): an edit a host hands a text entry's formatter before it lands, the range of
+ * the text it replaces, what it puts there, and how it was made (`TextEditKind`).
+ */
+export class TextEdit {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly kind: TextEditKindValue;
+
+  constructor(start = 0, end = 0, text = '', kind: TextEditKindValue = 'typed') {
+    this.start = start;
+    this.end = end;
+    this.text = text;
+    this.kind = kind;
   }
 }
 
@@ -756,9 +1392,37 @@ export class ScrollRequest {
   readonly version: number;
   readonly offset: number = 0;
 
-  constructor(version = 0, config?: { offset?: number }) {
+  constructor(version = 0, config?: { version?: number; offset?: number }) {
     this.version = version;
     if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `FrameMessage` (#2078): one message between a page and the page it frames, what it
+ * is about, what it carries, and the origin the browser stamped on it. */
+export class FrameMessage {
+  readonly kind: string;
+  readonly data: string;
+  readonly origin: string;
+
+  constructor(kind = '', data = '', origin = '') {
+    this.kind = kind;
+    this.data = data;
+    this.origin = origin;
+  }
+}
+
+/** Mirror of the C# `FramePost` (#2078): a message a page posts to the document in a frame, sent once
+ * per version. */
+export class FramePost {
+  readonly version: number;
+  readonly kind: string;
+  readonly data: string;
+
+  constructor(version = 0, kind = '', data = '') {
+    this.version = version;
+    this.kind = kind;
+    this.data = data;
   }
 }
 
@@ -766,16 +1430,29 @@ export class ScrollRequest {
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
 hashesByValue(
   ColorToken,
+  ContextRequest,
+  PointerEvent,
+  SortAnnouncements,
+  SortDrop,
+  ZoneAnnouncements,
+  ZoneDrop,
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextReading,
+  TextEditingValue,
+  TextEdit,
+  TreePlace,
   ScrollRequest,
+  FrameMessage,
+  FramePost,
   SizeValue,
   WebContent,
   EdgeInsets,
   Point,
   Size,
   Rect,
+  BoxConstraints,
   Transform2D,
   CornerRadii,
   TypeStyle,

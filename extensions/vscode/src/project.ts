@@ -12,8 +12,10 @@ export interface ProjectLayout {
   refsFile: string;
   /** Where the source generators wrote, for the configuration these references came from. */
   generatedDir: string;
-  /** The browser runtime the compiled module imports from. */
+  /** The browser runtime the compiled module imports from: the core of the runtime's set, whose folder holds the rest. */
   runtimePath: string;
+  /** The runtime's manifest, beside it: which module of the set each name a page imports comes from (#2196). */
+  runtimeModules: string;
   /** web · native · unknown — what this project builds FOR, which is not what the preview renders
    * WITH (always the web realizer, of the same abstract tree). */
   target: ProjectTarget;
@@ -108,11 +110,11 @@ export function resolveLayout(filePath: string, runtimeOverride: string, bundled
   // The project's own runtime wins — it matches the project's SDK version exactly. The bundled one
   // exists for projects that legitimately have none: a NATIVE project has no wwwroot, and its preview
   // still mounts the same abstract tree through the web realizer.
-  const own = path.join(dir, 'wwwroot', '_equantic', 'runtime.js');
+  const own = path.join(dir, 'wwwroot', '_equantic', 'runtime', 'runtime.js');
   const runtimePath = runtimeOverride || (fs.existsSync(own) ? own : bundledRuntime);
   if (!fs.existsSync(runtimePath)) {
     throw new ProjectNotReady(target === 'web'
-      ? `The browser runtime is missing at ${own}. Build the project once so the SDK copies runtime.js into wwwroot/_equantic, or set equanticUI.runtimePath.`
+      ? `The browser runtime is missing at ${own}. Build the project once so the SDK copies the runtime's set into wwwroot/_equantic/runtime, or set equanticUI.runtimePath.`
       : `The bundled browser runtime is missing at ${runtimePath} — reinstall the extension, or set equanticUI.runtimePath.`);
   }
 
@@ -121,6 +123,7 @@ export function resolveLayout(filePath: string, runtimeOverride: string, bundled
     refsFile: path.join(intermediate, 'equantic.refs.txt'),
     generatedDir: path.join(intermediate, 'generated'),
     runtimePath,
+    runtimeModules: path.join(path.dirname(runtimePath), 'runtime.modules.json'),
     target,
   };
 }

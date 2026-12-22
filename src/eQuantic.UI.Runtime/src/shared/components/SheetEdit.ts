@@ -1,4 +1,8 @@
-import { SheetCellSnapshot, SheetEditKindValue, SheetRange } from "../runtime-exports";
+import { $SheetEditKindValue } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellSnapshot } from "./SheetCellSnapshot";
+import { SheetRange } from "./SheetRange";
+import { SheetSelection } from "./SheetSelection";
 
 export class SheetEdit {
     constructor() {
@@ -10,11 +14,11 @@ export class SheetEdit {
         this.removed = [];
         this.oldSize = 0;
         this.newSize = 0;
-        this.selectionBefore = SheetRange.$zero();
-        this.selectionAfter = SheetRange.$zero();
+        this.selectionBefore = new SheetSelection(new SheetRange(new CellRef(0, 0)));
+        this.selectionAfter = new SheetSelection(new SheetRange(new CellRef(0, 0)));
     }
 
-    kind!: SheetEditKindValue;
+    kind!: $SheetEditKindValue;
     before!: SheetCellSnapshot[];
     after!: SheetCellSnapshot[];
     at!: number;
@@ -22,8 +26,8 @@ export class SheetEdit {
     removed!: SheetCellSnapshot[];
     oldSize!: number;
     newSize!: number;
-    selectionBefore!: SheetRange;
-    selectionAfter!: SheetRange;
+    selectionBefore!: SheetSelection;
+    selectionAfter!: SheetSelection;
 
     toString(): string {
         return 'eQuantic.UI.Sheet.SheetEdit';

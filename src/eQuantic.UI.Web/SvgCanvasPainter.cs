@@ -35,8 +35,10 @@ internal sealed class SvgCanvasPainter(float width, float height) : ICanvasPaint
     /// The token as CSS, NOT resolved to a mode: `light-dark(...)` lets the browser answer, so a
     /// canvas's colours follow the theme the way every other colour on this target does. Photon
     /// resolves the mode itself because it has no cascade to defer to.
+    /// <para>Fence: its Standard pair only. These are presentation attributes, which take no
+    /// <c>var()</c>, so the contrast toggles an app's token steps up through (#1951) cannot reach them.</para>
     /// </summary>
-    private static string Ink(ColorToken color) => TokenCss.Value(color);
+    private static string Ink(ColorToken color) => TokenCss.ValueAt(color, ContrastLevel.Standard);
 
     private static IComponent Shape(string tag, Dictionary<string, string> attributes) =>
         new RealizedElement(tag) { RawAttributes = attributes };

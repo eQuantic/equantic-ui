@@ -11,11 +11,16 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Badge : StatelessComponent
 {
-    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive)
+    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive, BadgeTheme? style = null,
+        bool neutral = false, bool dot = false, bool ring = false)
     {
+        Neutral = neutral;
+        Dot = dot;
+        Ring = ring;
         Count = count;
         Max = max;
         Variant = variant;
+        Style = style;
     }
 
     public int Count { get; init; }
@@ -23,16 +28,17 @@ public sealed class Badge : StatelessComponent
     public Variant Variant { get; init; }
 
     /// <summary>Neutral passive-count styling (SurfaceSubtle pair) instead of a variant pair.</summary>
-    public bool Neutral { get; init; }
+    public bool Neutral { get; }
 
     /// <summary>The 8dp presence dot — no count.</summary>
-    public bool Dot { get; init; }
+    public bool Dot { get; }
 
     /// <summary>The 2dp Surface ring the spec requires when the badge overlays content
     /// (attach via Stack + Positioned(top: −4, end: −4)).</summary>
-    public bool Ring { get; init; }
+    public bool Ring { get; }
 
-    public static Badge AsDot(Variant variant = Variant.Destructive) => new(0, 99, variant) { Dot = true };
+    public static Badge AsDot(Variant variant = Variant.Destructive, string? key = null) =>
+        new(0, 99, variant, dot: true) { Key = key };
 
     /// <summary>
     /// The badge OVERLAY of spec B7: the count pins to the content's top-end corner, ringed so it
@@ -43,46 +49,60 @@ public sealed class Badge : StatelessComponent
     {
         var stack = new Stack();
         stack.Add(content);
-        stack.Add(new Positioned(new Badge(count) { Ring = true }, top: -4, end: -8));
+        stack.Add(new Positioned(new Badge(count, ring: true), top: -4, end: -8));
         return stack;
     }
+
+    /// <summary>
+    /// This badge's own style, member by member ahead of the theme's <see cref="IAppTheme.Badge"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public BadgeTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var fill = Neutral ? theme.SurfaceSubtle : theme.Colors(Variant).Base;
-        var textColor = Neutral ? theme.TextSecondary : theme.Colors(Variant).OnBase;
+        // The badge's own style over the theme's Badge slot, then the component's own (§3.10). A ring grows
+        // the badge on every side, so a ringed size is the plain one plus the ring twice.
+        var slot = BadgeTheme.Merge(theme.Badge, Style);
+        var fill = Neutral ? slot?.NeutralFill ?? theme.SurfaceSubtle : theme.Colors(Variant).Base;
+        var textColor = Neutral ? slot?.NeutralColor ?? theme.TextSecondary : theme.Colors(Variant).OnBase;
+        var ring = Ring ? slot?.RingWidth ?? 2f : 0f;
+        var ringColor = slot?.RingColor ?? theme.Surface;
 
         if (Dot)
         {
+            var dot = (slot?.DotSize ?? 8) + ring * 2;
             return new Box(new BoxStyle
             {
-                Width = Ring ? 12 : 8,
-                Height = Ring ? 12 : 8,
+                Width = dot,
+                Height = dot,
                 Background = fill,
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-                BorderWidth = Ring ? 2f : 0f,
-                BorderColor = theme.Surface,
+                BorderWidth = ring,
+                BorderColor = ringColor,
             });
         }
 
         var label = Count > Max ? $"{Max}+" : $"{Count}";
         var text = new Text(label, TypeRole.Caption, textColor, maxLines: 1)
         {
-            StyleOverride = new TypeStyle(10, 12, FontWeight.Bold, 0, 1.3f),
+            StyleOverride = new TypeStyle(slot?.CountLabelSize ?? 10, slot?.CountLabelLineHeight ?? 12,
+                slot?.CountLabelWeight ?? FontWeight.Bold, 0, 1.3f),
         };
 
         var content = text.Centered();
+        var height = (slot?.CountHeight ?? 16) + ring * 2;
 
         return new Box(new BoxStyle
         {
-            Height = Ring ? 20 : 16,
-            MinWidth = Ring ? 20 : 16,
-            Padding = EdgeInsets.Symmetric(Space.S1, 0),
+            Height = height,
+            MinWidth = height,
+            Padding = EdgeInsets.Symmetric(slot?.CountPaddingX ?? Space.S1, 0),
             Background = fill,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            BorderWidth = Ring ? 2f : 0f,
-            BorderColor = theme.Surface,
+            BorderWidth = ring,
+            BorderColor = ringColor,
         }, content);
     }
 }

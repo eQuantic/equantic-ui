@@ -37,7 +37,8 @@ if [ -z "$projects" ]; then
     fail "the SDK wrote no equantic.projects.txt for the sample, so the compiler was handed no referenced project"
 else
     for project in SharedLibrary.Common SharedLibrary.Domain SharedLibrary.Theme; do
-        grep -q "/$project/$project.csproj\$" "$projects" \
+        # Either separator: the SDK writes the path as the OS spells it, and Windows spells it with `\`.
+        grep -qE "[/\\]$project[/\\]$project\.csproj\$" "$projects" \
             || fail "$projects does not list $project, a project the app references"
     done
     # Two lines a project, the assembly MSBuild resolved for it and then its project file, so a path
@@ -82,10 +83,22 @@ fi
 for type in Palette Cursor Wordmark Receipt Money Imprint Typeface; do
     [ -f "$modules/$type.ts" ] || fail "no module was written for $type, a type of a referenced project the page uses"
 done
-for type in Palette Cursor Wordmark Receipt Imprint Typeface; do
+for type in Palette Cursor Receipt Imprint Typeface; do
     grep -q "^import { $type } from \"./$type\";" "$modules/HomePage.ts" \
         || fail "HomePage.ts does not import $type, which it names"
 done
+# Wordmark, the Common project's component, is composed through its FACTORY, as a component of the
+# app's own is (#818). The factory holds no state, so it crosses as functions, one module each (#2196):
+# the page imports AppUI$wordmark and calls it, and that function's module is the one that imports the
+# component. Each link is asserted, so a page that named Wordmark without its module, or a factory
+# module that built it without importing it, fails here rather than in a browser (#1798).
+factory='AppUI$wordmark'
+grep -qxF "import { $factory } from \"./$factory\";" "$modules/HomePage.ts" \
+    || fail "HomePage.ts does not import $factory, the app's factory function it calls for Wordmark"
+grep -qF "$factory()" "$modules/HomePage.ts" \
+    || fail "HomePage.ts does not compose Wordmark through its factory, $factory()"
+grep -q "^import { Wordmark } from \"./Wordmark\";" "$modules/$factory.ts" 2>/dev/null \
+    || fail "$factory.ts does not import Wordmark, the referenced project's component its factory builds"
 grep -q "^import { Money } from \"./Money\";" "$modules/Receipt.ts" 2>/dev/null \
     || fail "Receipt.ts does not import Money, the record of the project it references"
 

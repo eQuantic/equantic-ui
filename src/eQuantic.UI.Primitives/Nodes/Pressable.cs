@@ -18,12 +18,6 @@ public sealed class Pressable : SingleChildNode
     public Action? OnPressed { get; init; }
     public bool Disabled { get; init; }
 
-    /// <summary>Pressed-state fill (spec §01: pressed is a REAL token swap on the same rrect — never
-    /// an overlay). Framework-applied: web = generated `:active` CSS driven by a per-element custom
-    /// property; native = the realizer swaps the first descendant Box fill while the press is held.
-    /// Null = no pressed visual.</summary>
-    public ColorToken? PressedBackground { get; init; }
-
     /// <summary>Accessible name (role: button). Required when the child carries no text.</summary>
     public string? Label { get; init; }
 
@@ -82,6 +76,14 @@ public sealed class Pressable : SingleChildNode
     /// the semantics tree carries no checked bit yet; the role joins its expansion.
     /// </summary>
     public PressableRole Role { get; init; }
+
+    /// <summary>
+    /// Where a <see cref="PressableRole.TreeItem"/> stands in its tree: its level, its position among
+    /// its siblings and their count, all from one. The web lowers them to <c>aria-level</c>,
+    /// <c>aria-posinset</c> and <c>aria-setsize</c>, Photon to the item's semantics. Null states nothing,
+    /// and every other role ignores it: ARIA admits a level on a tree item and not on a button.
+    /// </summary>
+    public TreePlace? TreePlace { get; init; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

@@ -12,6 +12,9 @@ public readonly record struct CellRef(int Row, int Col) : IComparable<CellRef>
 {
     public const int MaxCols = 16384;
 
+    /// <summary>The last row of Excel's grid is this one less: 1 048 576 rows, as a formula can address them.</summary>
+    internal const int MaxRows = 1_048_576;
+
     public long Key => (long)Row * MaxCols + Col;
 
     public static CellRef FromKey(long key) => new((int)(key / MaxCols), (int)(key % MaxCols));

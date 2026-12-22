@@ -120,6 +120,47 @@ public class CodeSignatureHelpTests : IDisposable
         provider.Asked[0].Context.IsRetrigger.Should().BeFalse();
     }
 
+    /// <summary>An accepted entry that ends in a trigger character asks as that character typed would: VS Code's
+    /// function completions carry <c>editor.action.triggerParameterHints</c> for it, and Excel shows the hint as soon
+    /// as Tab writes <c>SUM(</c> (#989).</summary>
+    [Fact]
+    public void AnAcceptedEntryEndingInATrigger_OpensThePanel_AsTheTypedCharacterWould()
+    {
+        var provider = ColumnOnly();
+        var editor = Editor("var c = ", provider);
+        editor.Completion.Providers.Add(new ListCompletionProvider(new CodeCompletionItem("Column")
+        {
+            InsertText = "Column(",
+        }));
+        Type(editor, "Col");
+        editor.Completion.IsOpen.Should().BeTrue();
+
+        editor.Completion.Accept().Should().BeTrue();
+
+        editor.Document.Text.Should().Be("var c = Column(");
+        editor.SignatureHelp.IsOpen.Should().BeTrue();
+        editor.SignatureHelp.ActiveParameter.Should().Be(0);
+        provider.Asked.Should().ContainSingle();
+        provider.Asked[0].Context.Trigger.Should().Be(CodeSignatureTrigger.Character);
+        provider.Asked[0].Context.Character.Should().Be('(');
+    }
+
+    /// <summary>An accepted entry that ends in no trigger character asks for nothing.</summary>
+    [Fact]
+    public void AnAcceptedEntryEndingInNoTrigger_AsksNothing()
+    {
+        var provider = ColumnOnly();
+        var editor = Editor("var c = ", provider);
+        editor.Completion.Providers.Add(new ListCompletionProvider(new CodeCompletionItem("Column")));
+        Type(editor, "Col");
+
+        editor.Completion.Accept().Should().BeTrue();
+
+        editor.Document.Text.Should().Be("var c = Column");
+        editor.SignatureHelp.IsOpen.Should().BeFalse();
+        provider.Asked.Should().BeEmpty();
+    }
+
     [Fact]
     public void CommandShiftSpace_AsksAtTheCaret()
     {

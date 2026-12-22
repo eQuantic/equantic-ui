@@ -1,4 +1,18 @@
-import { $eq, BarChartLayout, Box, BoxStyle, BuildContext, Button, Canvas, CanvasPointer, CategoryAxis, ChartSeries, Column, CornerRadii, DataColumn, DataRow, DataTable, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SdkStrings, SizeValue, Stack, StatefulComponent, Text, UiComponent, ValueAxis, ValueTicks, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, CanvasPointer, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
+import { BarChartLayout$solve } from "./BarChartLayout$solve";
+import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
+import { BarChartLayout$ticks } from "./BarChartLayout$ticks";
+import { Button } from "./Button";
+import { CategoryAxis } from "./CategoryAxis";
+import { ChartSeries } from "./ChartSeries";
+import { DataColumn } from "./DataColumn";
+import { DataRow } from "./DataRow";
+import { DataTable } from "./DataTable";
+import { SdkStrings } from "./SdkStrings";
+import { ValueAxis } from "./ValueAxis";
+import { ValueTicks } from "./ValueTicks";
+import { Canvas } from "../canvas-node";
 
 export class BarChart extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Charts.BarChart';
@@ -66,29 +80,29 @@ export class BarChart extends StatefulComponent {
 
     static table(series: ChartSeries[], categories: CategoryAxis, values: ValueAxis, theme: any) {
         let columns: DataColumn[] = [];
-        columns.push(new DataColumn(categories.title ?? '', GridTrack.flex(2)));
-        for (const s of series) columns.push(new DataColumn(s.name, GridTrack.flex(1), 'end'));
+        $eq.collections.listAdd(columns, new DataColumn(categories.title ?? '', GridTrack.flex(2)));
+        for (const s of $eq.collections.sequenceWalk(series)) $eq.collections.listAdd(columns, new DataColumn(s.name, GridTrack.flex(1), 'end'));
         let rows: DataRow[] = [];
-        for (let c = 0; c < $eq.collections.count(categories.categories); c++) {
+        for (let c = 0; c < $eq.collections.count(categories.categories); c = c + 1 | 0) {
             let cells: VisualNode[] = [];
-            cells.push(new Text($eq.collections.item(categories.categories, c), 'bodyM', theme.textPrimary, 1));
-            for (const s of series) {
-                cells.push(new Text(values.label(s.at(c)), 'bodyM', theme.textPrimary, 1, 'end', false, true));
+            $eq.collections.listAdd(cells, new Text($eq.collections.item(categories.categories, c), 'bodyM', theme.textPrimary, 1));
+            for (const s of $eq.collections.sequenceWalk(series)) {
+                $eq.collections.listAdd(cells, new Text(values.label(s.at(c)), 'bodyM', theme.textPrimary, 1, 'end', false, true));
             }
-            rows.push(new DataRow($eq.collections.item(categories.categories, c), cells));
+            $eq.collections.listAdd(rows, new DataRow($eq.collections.item(categories.categories, c), cells));
         }
         return new DataTable(columns, rows);
     }
 
     static hidden(count: number) {
         let hidden: boolean[] = [];
-        for (let i = 0; i < count; i++) hidden.push(false);
+        for (let i = 0; i < count; i = i + 1 | 0) $eq.collections.listAdd(hidden, false);
         return hidden;
     }
 
     visible() {
         let visible: boolean[] = [];
-        for (let i = 0; i < this._hidden.length; i++) visible.push(!this._hidden[i]);
+        for (let i = 0; i < this._hidden.length; i = i + 1 | 0) $eq.collections.listAdd(visible, !this._hidden[i]);
         return visible;
     }
 
@@ -98,7 +112,7 @@ export class BarChart extends StatefulComponent {
 
     legend(theme: any) {
         let row = new Row(12, 'start', 'center', true, 4);
-        for (let i = 0; i < $eq.collections.count(this._series); i++) {
+        for (let i = 0; i < $eq.collections.count(this._series); i = i + 1 | 0) {
             let index = i;
             let hidden = this._hidden[i];
             let swatch = new Box(new BoxStyle({ width: SizeValue.fixed(12), height: SizeValue.fixed(12), background: hidden ? theme.border : this.seriesColor(theme, i), cornerRadius: new CornerRadii(2) }));
@@ -112,16 +126,16 @@ export class BarChart extends StatefulComponent {
 
     isolate(index: number) {
         let isolated = !this._hidden[index];
-        for (let i = 0; i < this._hidden.length; i++) {
+        for (let i = 0; i < this._hidden.length; i = i + 1 | 0) {
             if (i !== index && !this._hidden[i]) isolated = false;
         }
-        for (let i = 0; i < this._hidden.length; i++) this._hidden[i] = !isolated && i !== index;
+        for (let i = 0; i < this._hidden.length; i = i + 1 | 0) $eq.collections.listSet(this._hidden, i, !isolated && i !== index);
         this._hover = -1;
     }
 
     static valueBandWidth(axis: ValueAxis, ticks: ValueTicks) {
         let longest = 0;
-        for (let i = 0; i < ticks.count; i++) {
+        for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             let length = axis.label(ticks.at(i)).length;
             if (length > longest) longest = length;
         }
@@ -131,7 +145,7 @@ export class BarChart extends StatefulComponent {
     plot(context: BuildContext) {
         let theme = context.theme;
         let vertical = this._orientation === 'vertical';
-        let canvas = new Canvas(this.draw.bind(this), SizeValue.fill, SizeValue.fill, { label: this._title, onPointerMove: this.pointer.bind(this), onPointerLeave: () => {
+        let canvas = new Canvas($eq.delegates.bound(this, this.draw), SizeValue.fill, SizeValue.fill, { label: this._title, onPointerMove: $eq.delegates.bound(this, this.pointer).bind(this), onPointerLeave: () => {
             if (this._hover >= 0) this.setState(() => this._hover = -1);
         } });
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._plotHeight) });
@@ -142,7 +156,7 @@ export class BarChart extends StatefulComponent {
         let plotRow = new Row(0, 'start', 'stretch');
         let axisRow = new Row(0, 'start', 'start');
         if (vertical) {
-            let ticks = BarChartLayout.ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
+            let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
             let band = BarChart.valueBandWidth(this._values, ticks);
             plotRow.add(this.valueLabelsBeside(context, ticks, band));
             plotRow.add(new Flexible(stack));
@@ -164,8 +178,8 @@ export class BarChart extends StatefulComponent {
         let theme = context.theme;
         let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(band), height: SizeValue.fixed(this._plotHeight) });
-        for (let i = 0; i < ticks.count; i++) {
-            let y = Math.fround(this._plotHeight - BarChartLayout.tickOffset(ticks, i, this._plotHeight));
+        for (let i = 0; i < ticks.count; i = i + 1 | 0) {
+            let y = Math.fround(this._plotHeight - BarChartLayout$tickOffset(ticks, i, this._plotHeight));
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(band - 4)) }), new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, 'end', false, true));
             stack.add(new Positioned(label, Math.fround(y - Math.fround(lineHeight / 2)), null, null, 0));
         }
@@ -174,7 +188,7 @@ export class BarChart extends StatefulComponent {
 
     categoryLabelsBelow(theme: any) {
         let row = new Row();
-        for (const name of this._categories.categories) {
+        for (const name of $eq.collections.sequenceWalk(this._categories.categories)) {
             row.add(new Flexible(new Text(name, 'caption', theme.textMuted, 1, 'center')));
         }
         return row;
@@ -186,7 +200,7 @@ export class BarChart extends StatefulComponent {
         let slot = count === 0 ? this._plotHeight : Math.fround(this._plotHeight / Math.fround(count));
         let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(BarChart.categoryAxisWidth), height: SizeValue.fixed(this._plotHeight) });
-        for (let c = 0; c < count; c++) {
+        for (let c = 0; c < count; c = c + 1 | 0) {
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(BarChart.categoryAxisWidth - 8)) }), new Text($eq.collections.item(this._categories.categories, c), 'caption', theme.textMuted, 1, 'end'));
             stack.add(new Positioned(label, Math.fround(Math.fround(Math.fround(Math.fround(c) * slot) + Math.fround(slot / 2)) - Math.fround(lineHeight / 2)), null, null, 0));
         }
@@ -194,10 +208,10 @@ export class BarChart extends StatefulComponent {
     }
 
     valueLabelsBelow(theme: any) {
-        let ticks = BarChartLayout.ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
+        let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
         let row = new Row(0, 'spaceBetween');
-        for (let i = 0; i < ticks.count; i++) {
-            row.add(new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, 'start', false, true));
+        for (let i = 0; i < ticks.count; i = i + 1 | 0) {
+            row.add(new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, null, false, true));
         }
         return row;
     }
@@ -215,14 +229,14 @@ export class BarChart extends StatefulComponent {
         let theme = this._theme;
         if (theme == null) return;
         let vertical = this._orientation === 'vertical';
-        let geometry = BarChartLayout.solve(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._orientation, this._values, p.size.width, p.size.height);
+        let geometry = BarChartLayout$solve(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._orientation, this._values, p.size.width, p.size.height);
         this._geometry = geometry;
-        for (let i = 0; i < geometry.ticks.count; i++) {
+        for (let i = 0; i < geometry.ticks.count; i = i + 1 | 0) {
             let at = geometry.tickPosition(i);
             if (vertical) p.line(new Point(0, at), new Point(p.size.width, at), theme.border, 1); else p.line(new Point(at, 0), new Point(at, p.size.height), theme.border, 1);
         }
         if (vertical) p.line(new Point(0, geometry.baseline), new Point(p.size.width, geometry.baseline), theme.borderStrong, 1); else p.line(new Point(geometry.baseline, 0), new Point(geometry.baseline, p.size.height), theme.borderStrong, 1);
-        for (let i = 0; i < $eq.collections.count(geometry.bars); i++) {
+        for (let i = 0; i < $eq.collections.count(geometry.bars); i = i + 1 | 0) {
             let b = $eq.collections.item(geometry.bars, i);
             if (b.box.isEmpty) continue;
             let color = this.seriesColor(theme, b.series);
@@ -246,7 +260,7 @@ export class BarChart extends StatefulComponent {
     pointer(pointer: CanvasPointer) {
         let geometry = this._geometry;
         if (geometry == null) return;
-        let hit = BarChartLayout.hitTest(geometry, pointer.x, pointer.y);
+        let hit = BarChartLayout$hitTest(geometry, pointer.x, pointer.y);
         if (hit < 0 && this._hover < 0) return;
         this.setState(() => {
             this._hover = hit;
@@ -264,7 +278,7 @@ export class BarChart extends StatefulComponent {
         card.add(new Text($eq.collections.item(this._categories.categories, bar.category), 'caption', theme.textMuted, 1));
         let line = new Row(8, 'start', 'center');
         line.add(new Box(new BoxStyle({ width: SizeValue.fixed(8), height: SizeValue.fixed(8), background: this.seriesColor(theme, bar.series), cornerRadius: new CornerRadii(2) })));
-        line.add(new Text(this._values.label(series.at(bar.category)), 'label', theme.textPrimary, 1, 'start', false, true));
+        line.add(new Text(this._values.label(series.at(bar.category)), 'label', theme.textPrimary, 1, null, false, true));
         line.add(new Text(series.name, 'caption', theme.textSecondary, 1));
         card.add(line);
         let box = new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4) }), card);
@@ -275,7 +289,7 @@ export class BarChart extends StatefulComponent {
 
     footer() {
         let row = new Row(0, 'end');
-        row.add(new Button(this._table ? SdkStrings.showAsChart : SdkStrings.showAsTable, 'ghost', 'small', () => this.setState(() => this._table = !this._table)));
+        row.add(new Button(VisualNode.fromString(this._table ? SdkStrings.showAsChart : SdkStrings.showAsTable), 'ghost', 'small', () => this.setState(() => this._table = !this._table)));
         return row;
     }
 }

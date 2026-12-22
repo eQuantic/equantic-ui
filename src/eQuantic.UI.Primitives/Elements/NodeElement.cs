@@ -11,7 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// when they have one, wherever it moved, and by index when they do not.
 /// </para>
 /// </summary>
-[ServerOnly]
+[TwinIsTranspiled]
 public sealed class NodeElement : Element
 {
     private List<Element?> _children = new();
@@ -30,6 +30,16 @@ public sealed class NodeElement : Element
 
     /// <inheritdoc />
     public override Element? ChildAt(int slot) => (uint)slot < (uint)_children.Count ? _children[slot] : null;
+
+    /// <inheritdoc />
+    public override void VisitChildren(Action<Element> visitor)
+    {
+        for (var slot = 0; slot < _children.Count; slot++)
+        {
+            var child = _children[slot];
+            if (child is not null) visitor(child);
+        }
+    }
 
     /// <summary>
     /// What the realizer drawing this position keeps for its node between frames: a scroll view's
@@ -71,22 +81,23 @@ public sealed class NodeElement : Element
     {
         if (_deferred < 0)
             throw new InvalidOperationException(
-                $"A {Configuration.GetType().Name} has no slot the realizer shows.");
+                $"A '{Configuration.NodeKind}' node has no slot the realizer shows.");
 
-        Owner.EnterBuild();
+        Owner.EnterLayer(this);
         try
         {
-            var shown = UpdateChild(ChildAt(_deferred), configuration, Owner.RebuildingAll)!;
+            var shown = UpdateChild(ChildAt(_deferred), configuration, _deferred, Owner.RebuildingAll)!;
             _children[_deferred] = shown;
             _shownInFrame = Owner.Frame;
             // What a SetState marked under the slot builds now, with the configuration the layer
-            // shows; the dirty list left it for this moment (BuildOwner.BuildDeferred).
+            // shows, and so does what a value changed in the layer marked; the dirty list left it for
+            // this moment (BuildOwner.BuildDeferred).
             Owner.BuildDeferred(this);
             return shown;
         }
         finally
         {
-            Owner.ExitBuild();
+            Owner.ExitLayer();
         }
     }
 
@@ -121,7 +132,7 @@ public sealed class NodeElement : Element
 
     private void UpdateChildren(bool force)
     {
-        var slots = ChildSlots.Of(Configuration, Owner.SizeClass);
+        var slots = ChildSlots.Of(Configuration, Owner.WindowWidth, Owner.HoldsEveryArm);
         _deferred = slots.Deferred;
         if (slots.IsList && AnyKey(slots))
         {
@@ -131,17 +142,46 @@ public sealed class NodeElement : Element
 
         var count = slots.Count;
         while (_children.Count < count) _children.Add(null);
+        if (!Owner.HoldsEveryArm && Configuration is AdaptiveNode) CarryTheArmAcross(slots);
         for (var slot = 0; slot < count; slot++)
         {
             // Left as it is: the realizer builds it when it shows it (see ShowDeferred).
             if (slot == _deferred) continue;
-            _children[slot] = UpdateChild(_children[slot], slots[slot], force);
+            _children[slot] = UpdateChild(_children[slot], slots[slot], slot, force);
         }
 
         for (var slot = _children.Count - 1; slot >= count; slot--)
         {
             if (_children[slot] is { } gone) Owner.Deactivate(gone);
             _children.RemoveAt(slot);
+        }
+    }
+
+    /// <summary>
+    /// The arm a window crossing a threshold shows, where the realizer holds one: the position of the arm
+    /// it showed moves to the new arm's slot when it can take the new arm's node (the same type and key),
+    /// as Photon kept it when it held every arm at one slot, and what that arm keeps comes with it. An arm
+    /// of another type starts again, unless what it holds carries a <see cref="GlobalKey"/> (#797).
+    /// </summary>
+    private void CarryTheArmAcross(NodeSlots slots)
+    {
+        var shown = -1;
+        for (var slot = 0; slot < slots.Count; slot++)
+            if (slots[slot] is not null) shown = slot;
+        if (shown < 0 || _children[shown] is not null) return;
+
+        var from = -1;
+        for (var slot = 0; slot < _children.Count; slot++)
+        {
+            if (_children[slot] is null) continue;
+            if (from >= 0) return;
+            from = slot;
+        }
+
+        if (from >= 0 && Owner.CanUpdate(_children[from]!.Configuration, slots[shown]!))
+        {
+            _children[shown] = _children[from];
+            _children[from] = null;
         }
     }
 
@@ -166,9 +206,10 @@ public sealed class NodeElement : Element
         var stamp = Owner.NextStamp();
         var byKey = Owner.KeyScratch;
         byKey.Clear();
+        var repeated = false;
         foreach (var old in _children)
         {
-            if (old?.Configuration.Key is { Length: > 0 } key) byKey.TryAdd(key, old);
+            if (old?.Configuration.Key is { Length: > 0 } key && !byKey.TryAdd(key, old)) repeated = true;
         }
 
         var next = _spare ??= new List<Element?>();
@@ -180,13 +221,19 @@ public sealed class NodeElement : Element
             Element? claimed = null;
             if (node.Key is { Length: > 0 } key)
             {
-                claimed = byKey.TryGetValue(key, out var keyed) && keyed.MatchStamp != stamp
-                                                                && CanUpdate(keyed.Configuration, node)
-                    ? keyed
-                    : NextUnclaimed(node, stamp);
+                // Only an old member with the same key can be taken (CanUpdate compares the keys), so a
+                // key the table does not hold is made below, and the pass over the old list runs only
+                // when a key repeats there: a window whose keys, or whose members' types, all changed
+                // passed over every old member once per new one (#1505).
+                if (byKey.TryGetValue(key, out var keyed))
+                {
+                    claimed = keyed.MatchStamp != stamp && Owner.CanUpdate(keyed.Configuration, node) ? keyed
+                        : repeated ? NextUnclaimed(node, stamp)
+                        : null;
+                }
             }
             else if (i < _children.Count && _children[i] is { } indexed && indexed.Configuration.Key is not { Length: > 0 }
-                     && indexed.MatchStamp != stamp && CanUpdate(indexed.Configuration, node))
+                     && indexed.MatchStamp != stamp && Owner.CanUpdate(indexed.Configuration, node))
             {
                 claimed = indexed;
             }
@@ -206,8 +253,12 @@ public sealed class NodeElement : Element
         for (var i = 0; i < count; i++)
         {
             var node = slots[i]!;
-            if (_children[i] is { } kept) kept.Update(node, force);
-            else _children[i] = Inflate(node);
+            if (_children[i] is { } kept)
+            {
+                kept.Slot = i;
+                kept.Update(node, force);
+            }
+            else _children[i] = Inflate(node, i);
         }
     }
 
@@ -215,14 +266,16 @@ public sealed class NodeElement : Element
     /// The first old member <paramref name="node"/> can take that nothing claimed yet, in order: what a
     /// key shared by two siblings falls back to, since the table holds one member per key. Siblings
     /// that repeat a key are matched first to first and second to second, so each keeps its state
-    /// across a rebuild instead of the second being made again every time. Only reached when the
-    /// table's member was taken or is of another type, which a list without repeated keys never is.
+    /// across a rebuild instead of the second being made again every time. Only reached for a key the
+    /// table holds, when a key repeats in the old list and the table's member was taken or is of
+    /// another type, and it answers only a member with that same key, which
+    /// <see cref="BuildOwner.CanUpdate"/> compares.
     /// </summary>
     private Element? NextUnclaimed(VisualNode node, int stamp)
     {
         foreach (var old in _children)
         {
-            if (old is not null && old.MatchStamp != stamp && CanUpdate(old.Configuration, node)) return old;
+            if (old is not null && old.MatchStamp != stamp && Owner.CanUpdate(old.Configuration, node)) return old;
         }
 
         return null;
@@ -233,6 +286,23 @@ public sealed class NodeElement : Element
         var state = State;
         State = null;
         (state as IDisposable)?.Dispose();
+    }
+
+    internal override void ForgetChild(Element child)
+    {
+        for (var slot = 0; slot < _children.Count; slot++)
+        {
+            if (ReferenceEquals(_children[slot], child)) _children[slot] = null;
+        }
+    }
+
+    internal override void FillForgotten()
+    {
+        var slots = ChildSlots.Of(Configuration, Owner.WindowWidth, Owner.HoldsEveryArm);
+        for (var slot = 0; slot < slots.Count && slot < _children.Count; slot++)
+        {
+            if (slot != _deferred && _children[slot] is null && slots[slot] is { } node) _children[slot] = Inflate(node, slot);
+        }
     }
 
     private protected override void DeactivateChildren()

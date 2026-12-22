@@ -46,6 +46,14 @@ public interface ICodeSurfaceModel
     int FocusVersion { get; }
 
     /// <summary>
+    /// What a screen reader hears the surface hold, and where its caret stands in it (#1333): the field's
+    /// value on every target, so a reader hears the field and its text as one thing rather than an empty
+    /// field beside lines it draws. A realizer writes it where its platform reads a field's value, and
+    /// reads no copy of the drawn text beside it.
+    /// </summary>
+    TextReading Reading { get; }
+
+    /// <summary>
     /// A key the platform reported, by NAME ("ArrowLeft", "Enter", "Tab", "z"). Answers whether the
     /// editor CLAIMED it: false leaves the key to whatever is around the editor — Escape to the
     /// dialog it sits in, Tab to the form once Escape has released it. The
@@ -106,4 +114,15 @@ public interface ICodeSurfaceModel
     /// the code takes no pointer on any target, so no drawn box can say it.
     /// </summary>
     PointerCursor CursorAt(Point position);
+
+    /// <summary>
+    /// Whether Escape pressed now would be the editor's: <see cref="HandleKey"/> would claim it, because
+    /// something of the editor's own closes on it (a completion list, a card, a snippet being walked, a
+    /// second caret). A host asks before a binding of Escape around the editor fires, and leaves the key
+    /// to the editor when it answers true, so a dialog stays open while the editor has something nearer
+    /// the keyboard to close, as Flutter dismisses a route only for an Escape nothing under it took
+    /// (#1181). False when Escape would only release the Tab trap: the key is then the dialog's. It
+    /// answers without doing anything.
+    /// </summary>
+    bool ClaimsEscape(KeyboardConvention convention);
 }

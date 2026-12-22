@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -14,20 +15,42 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class BottomSheet : StatelessComponent
 {
-    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
+    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, string? label = null,
+        ModalTheme? style = null)
     {
         Content = content;
         OnDismiss = onDismiss;
         Dismissible = dismissible;
+        Label = label;
+        Style = style;
     }
 
     public VisualNode Content { get; init; }
     public Action? OnDismiss { get; init; }
     public bool Dismissible { get; init; }
 
+    /// <summary>The sheet's accessible NAME, what a screen reader says on entry before reading the
+    /// content: a sheet with none is announced as just "dialog" (<see cref="Overlay.Label"/>). A date
+    /// picker's sheet says "Choose date" (#2019).</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The sheet's fill, where a component that opens one carries a fill of its own: a date picker's
+    /// <see cref="CalendarTheme.PanelFill"/> fills the sheet its calendar rises in on a phone, as it fills the
+    /// panel on a desk (#2020). Null is the theme's surface.</summary>
+    internal ColorToken? Fill { get; init; }
+
+    /// <summary>
+    /// This sheet's own style, member by member ahead of the theme's <see cref="IAppTheme.Modal"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ModalTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
+        // This surface's own style over the surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = ModalTheme.Merge(theme.Modal, Style);
 
         var scrim = new Pressable(new Box(new BoxStyle
         {
@@ -40,26 +63,26 @@ public sealed class BottomSheet : StatelessComponent
             Label = SdkStrings.Dismiss,
         };
 
-        var body = new Column(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
+        var body = new Column(gap: slot?.BottomSheetGap ?? Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         // The drag handle — an affordance today, the drag-to-dismiss grip when gestures land.
         var handleRow = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
         handleRow.Add(new Box(new BoxStyle
         {
-            Width = 32, Height = 4,
-            Background = theme.BorderStrong,
+            Width = slot?.HandleWidth ?? 32, Height = slot?.HandleHeight ?? 4,
+            Background = slot?.HandleColor ?? theme.BorderStrong,
             CornerRadius = new CornerRadii(Radius.Full),
         }));
         body.Add(handleRow);
         body.Add(Content);
 
-        var radius = theme.Shape(ShapeScale.ExtraLarge);
+        var radius = theme.Shape(slot?.BottomSheetShape ?? ShapeScale.ExtraLarge);
         var sheet = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Background = theme.Surface,
+            Background = Fill ?? theme.Surface,
             CornerRadius = new CornerRadii(radius, radius, 0, 0),
-            Elevation = 4,
-            Padding = new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
+            Elevation = slot?.BottomSheetElevation ?? 4,
+            Padding = slot?.BottomSheetPadding ?? new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
         }, body);
 
         // ASKED TO DRAW IN THE FLOW: the sheet is the sheet; the scrim, the viewport-tall anchor
@@ -87,7 +110,7 @@ public sealed class BottomSheet : StatelessComponent
         // Shortcut rather than taught to each realizer: the node already exists on web and native,
         // and its "last registered wins" dispatch IS the stacking rule — a sheet opened over a
         // dialog takes the key, and closes first.
-        var layer = new Overlay(layers);
+        var layer = new Overlay(layers, label: Label);
         return Dismissible && OnDismiss is { } escape ? new Shortcut(layer, KeyChord.Escape, escape) : layer;
     }
 }

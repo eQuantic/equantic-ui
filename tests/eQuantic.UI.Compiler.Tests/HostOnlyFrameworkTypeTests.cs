@@ -95,11 +95,14 @@ public class HostOnlyFrameworkTypeTests
             "that remedy is for a type nobody decided about; this one was decided");
     }
 
-    [Fact]
-    public void TheBoundaryTally_IsFencedTheSameWay()
+    /// <summary>The boundary is a tree's own since #1452, so a client reaches its tally through an
+    /// instance: the call and the read are refused all the same.</summary>
+    [Theory]
+    [InlineData("new ComponentBoundary().ClearContained();")]
+    [InlineData("var contained = new ComponentBoundary().Contained;")]
+    public void TheBoundaryTally_IsFencedTheSameWay(string statement)
     {
-        Diagnostics("ComponentBoundary.ClearContained();")
-            .Should().Contain(d => d.Code == "EQ2010");
+        Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010");
     }
 
     /// <summary>
@@ -111,7 +114,6 @@ public class HostOnlyFrameworkTypeTests
     /// </summary>
     [Theory]
     [InlineData("var seen = FaceResolution.Unresolved;")]
-    [InlineData("var contained = ComponentBoundary.Contained;")]
     public void AStaticPropertyRead_IsNamingItJustAsMuch(string statement)
     {
         Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010");
@@ -180,42 +182,44 @@ public class HostOnlyFrameworkTypeTests
 
     /// <summary>
     /// An EXTENSION on a host-only home, which the fence did not count: the reduced call and its
-    /// method group. Both name the HOME in C# (<c>curve.Ease(t)</c> is
-    /// <c>CurveEvaluator.Ease(curve, t)</c>), and the receiver is only its first argument, so the
-    /// question "what was this reached through" asked about the wrong type: the receiver crosses,
-    /// and the call was waved on. The home has no export to go to, so the call stayed on the
-    /// receiver as <c>curve.ease(t)</c>, built with no diagnostic and threw in the browser (#518).
+    /// method group. Both name the HOME in C# (<c>style.WithThemeFace(theme)</c> is
+    /// <c>EffectiveTypeStyle.WithThemeFace(style, theme)</c>), and the receiver is only its first
+    /// argument, so the question "what was this reached through" asked about the wrong type: the
+    /// receiver crosses, and the call was waved on. The home has no export to go to, so the call
+    /// stayed on the receiver, built with no diagnostic and threw in the browser. It was found on
+    /// <c>curve.Ease(t)</c>, which stayed <c>curve.ease(t)</c> while <c>CurveEvaluator</c> was host-only
+    /// (#518): it crosses since #1559, and the case below holds what it does now.
     /// <para>
-    /// A curve's reduced GROUP is not here because C# refuses it (CS1113: an extension on a value
-    /// type makes no delegate), so the group that names this home is the qualified one. The last
-    /// three rows are the same hole under the homes fenced before it, a reduced group among them: a
+    /// The rows are the hole under the homes fenced before it, a reduced group among them: a
     /// <c>TypeStyle</c> and a <c>Text</c> cross, and <c>EffectiveTypeStyle</c> does not.
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData("var eased = Curve.Standard.Ease(0.5f);")]
-    [InlineData("var eased = ((Curve?)Curve.Standard)?.Ease(0.5f);")]
-    [InlineData("var eased = CurveEvaluator.Ease(Curve.Standard, 0.5f);")]
-    [InlineData("Func<Curve, float, float> ease = CurveEvaluator.Ease;")]
     [InlineData("var face = ((IAppTheme)null!).Type(TypeRole.BodyM).WithThemeFace((IAppTheme)null!);")]
-    [InlineData("var style = new Text(\"hi\").Resolve((IAppTheme)null!);")]
-    [InlineData("Func<IAppTheme, TypeStyle> resolve = new Text(\"hi\").Resolve;")]
+    [InlineData("var style = new Text(\"hi\").Resolve((IAppTheme)null!, (IAppTheme)null!, null);")]
+    [InlineData("Func<IAppTheme, IAppTheme, ContentStyle?, TypeStyle> resolve = new Text(\"hi\").Resolve;")]
     public void AnExtensionOnAHostOnlyHome_IsNamingTheHome(string statement)
     {
         Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010" && d.Message.Contains("HOST ONLY"));
     }
 
     /// <summary>
-    /// …and the record the evaluator reads still crosses: the browser holds a curve as its data, and
-    /// a web transition hands it to CSS, which evaluates it.
+    /// The curve crosses, and since #1559 so does its evaluator: an animated value eases in the browser
+    /// as it does on Photon, so the runtime ships <c>CurveEvaluator</c>'s functions, and every way of
+    /// naming one builds, the reduced call and the qualified group included. A curve's reduced GROUP
+    /// is not here because C# refuses it (CS1113: an extension on a value type makes no delegate).
     /// </summary>
     [Theory]
     [InlineData("var x1 = Curve.Standard.X1;")]
     [InlineData("var made = new Curve(0.2f, 0.9f, 0.3f, 1.25f);")]
     [InlineData("var spec = new TransitionSpec(StyleChannels.Colors) { Easing = Curve.Decelerate };")]
-    public void TheCurveTheEvaluatorReads_StillCrosses(string statement)
+    [InlineData("var eased = Curve.Standard.Ease(0.5f);")]
+    [InlineData("var eased = ((Curve?)Curve.Standard)?.Ease(0.5f);")]
+    [InlineData("var eased = CurveEvaluator.Ease(Curve.Standard, 0.5f);")]
+    [InlineData("Func<Curve, float, float> ease = CurveEvaluator.Ease;")]
+    public void TheCurveAndItsEvaluator_Cross(string statement)
     {
-        Diagnostics(statement).Should().BeEmpty("only the evaluator stays on the host, never the curve");
+        Diagnostics(statement).Should().BeEmpty("the runtime ships the curve and the functions that evaluate it");
     }
 
     /// <summary>

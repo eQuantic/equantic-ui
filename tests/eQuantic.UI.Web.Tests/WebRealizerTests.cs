@@ -36,13 +36,14 @@ public class WebRealizerTests
         var node = Render(box);
         node.Tag.Should().Be("div");
         var style = node.Attributes["style"]!;
-        style.Should().Contain("box-sizing: border-box", "Photon borders are inside — border-box is the parity contract");
+        node.Attributes["class"].Should().Be("eq-box",
+            "Photon borders are inside — border-box is the parity contract, stated by the layout box's class (#2283)");
         style.Should().Contain("width: 120px");
         style.Should().Contain("height: 40px");
         style.Should().Contain("padding: 0 16px 0 16px");
-        style.Should().Contain("background-color: light-dark(#0050a0, #76baff)");
+        style.Should().Contain("background-color: var(--eq-on-more, light-dark(#0050a0, #76baff)) var(--eq-on-std, light-dark(#0050a0, #aed5fe))");
         style.Should().Contain("border-radius: 10px");
-        style.Should().Contain("border: 1px solid light-dark(#c9ced6, #4c5664)");
+        style.Should().Contain("border: 1px solid var(--eq-on-more, light-dark(#c9ced6, #4c5664)) var(--eq-on-std, light-dark(#6d7178, #768190))");
     }
 
     [Fact]
@@ -63,11 +64,13 @@ public class WebRealizerTests
 
         Render(box).Attributes["style"].Should().Be(
             "flex-shrink: 0; width: 120px; height: 40px; padding: 0 16px 0 16px; " +
-            "background-color: light-dark(#0050a0, #76baff); " +
-            "border: 1px solid light-dark(#c9ced6, #4c5664); border-radius: 10px; " +
-            // A box that PAINTS is a hit target and says so, because a transparent row above it
-            // now carries `pointer-events: none` and that inherits (Flutter's hitTestSelf rule).
-            "pointer-events: auto; box-sizing: border-box");
+            "background-color: var(--eq-on-more, light-dark(#0050a0, #76baff)) var(--eq-on-std, light-dark(#0050a0, #aed5fe)); " +
+            "border: 1px solid var(--eq-on-more, light-dark(#c9ced6, #4c5664)) var(--eq-on-std, light-dark(#6d7178, #768190)); border-radius: 10px");
+        // A box that PAINTS is a hit target and says so, because a transparent row above it carries
+        // `pointer-events: none` and that inherits (Flutter's hitTestSelf rule); and its borders draw inside
+        // its bounds. Both by the class every layout box carries, stated once in the theme's stylesheet (#2283).
+        Render(box).Attributes["class"].Should().Be("eq-box");
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-box { box-sizing: border-box; pointer-events: auto; }");
     }
 
     /// <summary>
@@ -131,7 +134,7 @@ public class WebRealizerTests
     [Fact]
     public void ItalicText_StatesTheSlant()
     {
-        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM) { Italic = true })
+        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM, italic: true))
             .Attributes["style"]!;
 
         style.Should().Contain("font-style: italic");
@@ -146,16 +149,13 @@ public class WebRealizerTests
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
         var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
-        var text = new Primitives.Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var text = new Primitives.Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("plain "),
                 new TextRun("emphasis") { Italic = true },
                 new TextRun(" and "),
                 new TextRun("code", Mono: true) { StyleOverride = code },
-            ],
-        };
+            ]);
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");
@@ -281,10 +281,13 @@ public class WebRealizerTests
 
         node.Tag.Should().Be("button");
         node.Attributes["aria-label"].Should().Be("Go");
-        var style = node.Attributes["style"]!;
-        style.Should().Contain("background: none");
-        style.Should().Contain("border: none");
-        style.Should().Contain("cursor: pointer");
+        // The button's reset is the class every pressable carries, stated once in the theme's stylesheet, and the
+        // pointer an enabled one's (#2283): none of it is the element's own style any more.
+        node.Attributes["class"].Should().Be("eq-pressable eq-press");
+        node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
+        var sheet = ThemeStylesheet.Generate(Theme);
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
         fired.Should().BeTrue("OnPressed wires to OnClick");
@@ -314,7 +317,7 @@ public class WebRealizerTests
         boxStyle.Should().Contain("height: 40px", "Medium height from the spec A12 table");
         boxStyle.Should().Contain("min-width: 64px");
         boxStyle.Should().Contain("border-radius: 10px");
-        boxStyle.Should().Contain("background-color: light-dark(#0050a0, #76baff)");
+        boxStyle.Should().Contain("background-color: var(--eq-on-more, light-dark(#0050a0, #76baff)) var(--eq-on-std, light-dark(#0050a0, #aed5fe))");
         boxStyle.Should().Contain("padding: 0 16px 0 16px");
 
         var label = box.Children[0].Children[0];

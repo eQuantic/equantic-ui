@@ -56,10 +56,15 @@ public class LabelledNodesReachSemanticsTests
         ["Drawing"] = label => new Drawing(new VectorDrawing(0, 0, 24, 24, []), 24, 24) { Label = label },
         ["CameraPreview"] = label => new CameraPreview(null, 120, 80) { Label = label },
         ["Navigable"] = label => new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)]) { Label = label },
-        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM)) { Label = label },
+        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM), label: label),
         ["LiveRegion"] = label => new LiveRegion(new Text("region", TypeRole.BodyM)) { Label = label },
+        ["Group"] = label => new Group(new Text("group", TypeRole.BodyM)) { Label = label },
+        ["Sortable"] = label => new Sortable(new Text("list", TypeRole.BodyM), "list", _ => { }) { Label = label },
+        ["DropZone"] = label => new DropZone(new Text("zone", TypeRole.BodyM), "zone", _ => { }) { Label = label },
         ["Adjustable"] = label => new Adjustable(new Text("x", TypeRole.BodyM), _ => { }) { Label = label },
         ["Progress"] = label => new Progress(new Text("bar", TypeRole.BodyM)) { Label = label },
+        // A part named by its author is a picture, a leaf that passes over what it holds (#1935).
+        ["Semantics"] = label => new Semantics(new Text("part", TypeRole.BodyM)) { Label = label },
         // Real surfaces with minimal controllers. These two were a `Text` standing in for them —
         // a sample that builds the WRONG TYPE proves nothing and, worse, let
         // `EveryLabelledNode_IsAccountedFor` report complete coverage over a hole. Both are cheap to
@@ -68,7 +73,7 @@ public class LabelledNodesReachSemanticsTests
             new CodeEditorController("x")) { Label = label },
         ["SheetSurface"] = label => new SheetSurface(new Text("sheet", TypeRole.BodyM),
             new SheetController(rows: 2, cols: 2)) { Label = label },
-        ["TextEntry"] = label => new TextEntry("value") { Label = label },
+        ["TextEntry"] = label => new TextEntry("value", label: label),
         ["TableViewport"] = label => new TableViewport(new eQuantic.UI.Components.UniformTableSpans(2, 20),
             new eQuantic.UI.Components.UniformTableSpans(2, 60), new eQuantic.UI.Components.TableScroll())
         {
@@ -86,18 +91,19 @@ public class LabelledNodesReachSemanticsTests
     /// only to shrink; it reached zero, so what is worth writing down is no longer who is silent but
     /// what a container has to do.
     /// </summary>
-    private static readonly string[] LabelledContainers = ["LiveRegion", "Navigable", "Overlay", "TableViewport"];
+    private static readonly string[] LabelledContainers = ["DropZone", "Group", "LiveRegion", "Navigable", "Overlay", "Sortable", "TableViewport"];
 
     /// <summary>
     /// The roles a reader walks INTO. <see cref="SemanticRole.Group"/> was the only one until #500
     /// and #501 gave a container its own words: a modal <see cref="Overlay"/> is a dialog now, and a
-    /// tab strip and a radio group say which they are. Each keeps walking exactly as a group does,
-    /// which is what the theory below holds them to.
+    /// tab strip and a radio group say which they are, and a <see cref="Navigable"/> is the grid or the
+    /// tree it says it is (#1330). Each keeps walking exactly as a group does, which is what the theory
+    /// below holds them to.
     /// </summary>
     private static readonly SemanticRole[] ContainerRoles =
     [
         SemanticRole.Group, SemanticRole.TabBar, SemanticRole.RadioGroup,
-        SemanticRole.Dialog, SemanticRole.AlertDialog,
+        SemanticRole.Dialog, SemanticRole.AlertDialog, SemanticRole.Grid, SemanticRole.Tree,
     ];
 
     /// <summary>
@@ -244,7 +250,7 @@ public class LabelledNodesReachSemanticsTests
         dialog.Add(new Text("dialog title", TypeRole.BodyM));
         var page = new Column(gap: 0);
         page.Add(new Text("before", TypeRole.BodyM));
-        page.Add(new Overlay(dialog) { Label = "Confirm" });
+        page.Add(new Overlay(dialog, label: "Confirm"));
         page.Add(new Text("after", TypeRole.BodyM));
 
         var semantics = Describe(page);
@@ -282,7 +288,7 @@ public class LabelledNodesReachSemanticsTests
 
     private static IReadOnlyList<SemanticNode> Describe(VisualNode node)
     {
-        var host = new PhotonHost(node, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }

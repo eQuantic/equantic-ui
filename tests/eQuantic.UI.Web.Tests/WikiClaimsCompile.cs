@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +20,7 @@ public class WikiClaimsCompile
         [ServerOnly]
         public async Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
             => _doc = await services.GetRequiredService<IDocs>()
-                .FindAsync(RouteValues.Current.Param("slug"), cancellationToken);
+                .FindAsync(services.GetRequiredService<RouteValues>().Param("slug"), cancellationToken);
 
         public override VisualNode Build(ComponentContext context)
         {
@@ -85,7 +86,7 @@ public class WikiClaimsCompile
     {
         public override VisualNode Build(ComponentContext context) =>
             photos.IsAvailable
-                ? Button(label: "Choose a picture", onPressed: () => { })
+                ? Button(child: "Choose a picture", onPressed: () => { })
                 : Text("No library here", TypeRole.BodyM);
     }
 
@@ -118,6 +119,217 @@ public class WikiClaimsCompile
         _ = WebFrame(WebContent.Url("https://checkout.example.com/pay"), "Payment",
             sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin | WebSandbox.Forms | WebSandbox.Popups
                 | WebSandbox.Payment);
+    }
+
+    /// <summary>Components, "CustomScrollView and SliverList" (#2065): two lists in one scroll view, one of
+    /// a fixed extent and one of an extent by item, and an app's own sliver.</summary>
+    [Fact]
+    public void TheScrollViewOfSlivers_Compiles()
+    {
+        VisualNode RowFor(int i) => Text($"Row {i}");
+        VisualNode SectionFor(int i) => Text($"Section {i}");
+
+        _ = CustomScrollView(
+            slivers:
+            [
+                new SliverList(count: 5_000, itemBuilder: i => RowFor(i), itemExtent: 44),
+                new SliverList(count: 800, itemBuilder: i => SectionFor(i),
+                    itemExtentBuilder: i => i % 10 == 0 ? 64 : 40),
+                new Banner(),
+            ],
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cacheExtent: 250);
+    }
+
+    private sealed class Banner : Sliver
+    {
+        private const float Extent = 120;
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            new(ScrollExtent: Extent,
+                PaintExtent: Math.Clamp(Extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
+                FirstBuilt: 0, LastBuilt: 0);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(Extent) }, Text("Welcome"));
+    }
+
+    private sealed record Species(string Name);
+
+    private sealed record Family(string Name, IReadOnlyList<Species> Species);
+
+    /// <summary>Components, "Headers that pin and collapse" (#1558): the developer's code of the proposal, an app bar
+    /// that collapses into its toolbar over a cover and a section per family, its header pinned under the bar; and the
+    /// header that collapses on its own, a flexible space in each of its modes, and what each refuses where it is
+    /// written.</summary>
+    [Fact]
+    public void TheHeadersThatPinAndCollapse_Compile()
+    {
+        VisualNode SectionTitle(string name) => Text(name, TypeRole.Label);
+        VisualNode SpeciesRow(Species species) => Text(species.Name, TypeRole.BodyM);
+        IReadOnlyList<Family> families = [new("Herons", [new("Grey heron"), new("Purple heron")])];
+
+        _ = CustomScrollView(slivers:
+        [
+            new SliverAppBar(
+                title: "Field guide",
+                actions: [IconButton(Icon(Icons.Search), "Search")],
+                flexibleSpace: new FlexibleSpaceBar(background: Image("/guide/cover.jpg", width: 1200, height: 400)),
+                expandedHeight: 200,
+                pinned: true),
+            .. families.Select(family => new SliverMainAxisGroup(
+            [
+                new SliverPersistentHeader(SectionTitle(family.Name), maxExtent: 40, pinned: true),
+                new SliverList(family.Species.Count, i => SpeciesRow(family.Species[i]), itemExtent: 56),
+            ])),
+        ]);
+
+        // A header that collapses by itself, and one that scrolls away once collapsed.
+        var theme = PhotonTheme.Instance;
+        _ = new SliverPersistentHeader(
+            Box(new BoxStyle { Background = theme.Surface, Collapsed = new StyleDiff { Elevation = 2 } }, SectionTitle("Herons")),
+            maxExtent: 96, minExtent: 48, pinned: true);
+        _ = new SliverPersistentHeader(SectionTitle("Herons"), maxExtent: 96, minExtent: 48);
+
+        // The flexible space in each of its modes, and the scale of the title while the bar is expanded.
+        foreach (var mode in new[] { CollapseMode.Parallax, CollapseMode.Pin, CollapseMode.None })
+            _ = new SliverAppBar(Text("Field guide"), flexibleSpace: new FlexibleSpaceBar(
+                background: Image("/guide/cover.jpg", width: 1200, height: 400), collapseMode: mode, expandedTitleScale: 2),
+                expandedHeight: 200);
+        _ = new SliverAppBar(Text("Field guide"), leading: IconButton(Icon(Icons.ChevronLeft), "Back"),
+            style: new NavigationTheme { AppBarHeight = 64 });
+
+        // What each refuses where it is written.
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverPersistentHeader(Text("x"), maxExtent: 40, minExtent: 56));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new FlexibleSpaceBar(expandedTitleScale: 0.5f));
+    }
+
+    /// <summary>Components, "An app's own sliver", and Upgrading's "The sliver protocol takes a context" (#1558): a
+    /// sliver that reads the theme beside its constraints, and one that holds others and hands the context down.</summary>
+    private sealed class ThemedBanner : Sliver
+    {
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            new(ScrollExtent: 120,
+                PaintExtent: Math.Clamp(120 - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
+                FirstBuilt: 0, LastBuilt: 0);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(120), Background = context.Theme.Surface },
+                Text("Welcome"));
+    }
+
+    private sealed class Framed(Sliver inner) : Sliver
+    {
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            inner.Layout(constraints, context);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Box(new BoxStyle { Padding = EdgeInsets.All(8) }, inner.Build(constraints, context));
+    }
+
+    [Fact]
+    public void AnOwnSliverThatReadsItsContext_Compiles()
+    {
+        var context = new SliverContext(PhotonTheme.Instance);
+        var constraints = new SliverConstraints(ScrollOffset: 0, Overlap: 56, RemainingPaintExtent: 600,
+            RemainingCacheExtent: 850, ViewportExtent: 600, CacheExtent: 250);
+        var geometry = new Framed(new ThemedBanner()).Layout(constraints, context);
+        _ = new SliverGeometry(120, 120, 0, 0, MaxScrollObstructionExtent: 56);
+        _ = geometry.Inner;
+        _ = new Framed(new ThemedBanner()).Build(constraints, context);
+    }
+
+    /// <summary>Styling, "A box that follows its header's collapse" (#1558): a look declared for a collapsed header, the
+    /// header that publishes it, and the two members a collapse refuses.</summary>
+    [Fact]
+    public void TheCollapsedLook_Compiles()
+    {
+        var theme = PhotonTheme.Instance;
+        var cover = Text("cover", TypeRole.Display);
+        _ = new Pinned(
+            Box(new BoxStyle
+            {
+                Height = SizeValue.Fixed(200),
+                Background = theme.Surface,
+                Collapsed = new StyleDiff { Elevation = 2 },
+            }, Box(new BoxStyle
+            {
+                Collapsed = new StyleDiff { Opacity = 0, Transform = Transform2D.Translate(0, 108) },
+            }, cover)),
+            offset: 0)
+        {
+            CollapseExtent = 144,
+        };
+
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Gradient = default(LinearGradient) } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
+    }
+
+    /// <summary>Upgrading, "AppBar.Scrolled is gone" (#1558): a bar that followed the scroll by a flag now follows its
+    /// header, and a bar that collapses is a sliver.</summary>
+    [Fact]
+    public void TheAppBarThatFollowsItsHeader_Compiles()
+    {
+        _ = Pinned(AppBar(Text("Inbox")));                                  // was new AppBar("Inbox") { Scrolled = scrolled }
+        _ = new SliverAppBar(title: Text("Inbox"), pinned: true);
+    }
+
+    // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
+    // which text was tapped there, and tells the frame to read its texts again after a save.
+    private sealed class SiteEditor : Primitives.StatefulComponent
+    {
+        private FramePost? _refresh;
+        private string _editing = "";
+
+        private void Selected(FrameMessage message)
+        {
+            if (message.Kind == "select") SetState(() => _editing = message.Data);   // "text:Home_Title"
+        }
+
+        private void Saved() => SetState(() =>
+            _refresh = new FramePost((_refresh?.Version ?? 0) + 1, "refresh", _editing));
+
+        public override VisualNode Build(ComponentContext context) =>
+            WebFrame(WebContent.Url("https://site.example.com/?preview=ticket"), "The site",
+                sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                onMessage: Selected, post: _refresh);
+    }
+
+    // The framed page's side: the same channel through the capability, read in OnMount.
+    private sealed class EditableHome(IFrameHost host) : Primitives.StatefulComponent
+    {
+        private IDisposable? _messages;
+        private bool _editing;
+        private int _reads;
+
+        protected override void OnMount()
+        {
+            _messages = host.Subscribe(message =>
+            {
+                if (message.Kind == "refresh") SetState(() => _reads++);
+            });
+            SetState(() => _editing = host.IsFramed);
+        }
+
+        protected override void OnUnmount() => _messages?.Dispose();
+
+        private void Tapped(string key) => host.Post("select", $"text:{key}");
+
+        public override VisualNode Build(ComponentContext context) =>
+            _editing ? Button("Edit the title", onPressed: () => Tapped("Home_Title")) : Text("Home", TypeRole.Heading);
+    }
+
+    /// <summary>Components, "Talking to the framed page" (#2078): both sides, and the origins the app
+    /// allows in Program.cs.</summary>
+    [Fact]
+    public void TheFrameChannel_Compiles()
+    {
+        _ = new SiteEditor();
+        _ = new EditableHome(null!);
+        _ = (Func<eQuantic.UI.Server.UIOptions, eQuantic.UI.Server.UIOptions>)(ui =>
+            ui.AllowFrameHostOrigins("https://backoffice.example.com"));
     }
 
     /// <summary>TableView (#982): Excel's sheet behind a pinned header row and column, a mark, and a
@@ -285,6 +497,25 @@ public class WikiClaimsCompile
         _ = Primitives.Pinned.ScrolledThreshold;
         _ = Primitives.Pinned.ScrolledBase;
 
+        // Styling, "What is inside a header that scrolls" (preview.70): a large badge that gives way to
+        // a small mark with the name once the page scrolls, both inside the one link.
+        var badge = Text("F", TypeRole.Display);
+        var markAndName = Text("Francine", TypeRole.Label);
+        var glide = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, Motion.BaseMs);
+        _ = Pinned(Link("/", Stack(Alignment.CenterStart, children: [
+            Box(new BoxStyle
+            {
+                Transition = glide,
+                Scrolled = new StyleDiff { Opacity = 0, Transform = Transform2D.Scale(0.6f) },
+            }, badge),
+            Box(new BoxStyle
+            {
+                Opacity = 0,
+                Transition = glide,
+                Scrolled = new StyleDiff { Opacity = 1 },
+            }, markAndName),
+        ]), label: "Home"));
+
         // WriteOnceComponents, "A weight of zero takes no share" (preview.61, #680): a picture that
         // starts at 540 and never grows, beside text that takes the rest.
         var story = new Row(gap: Space.S6) { Wrap = true, Width = SizeValue.Fill };
@@ -304,6 +535,252 @@ public class WikiClaimsCompile
         public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public override VisualNode Build(ComponentContext context) => Text("queue", TypeRole.BodyM);
+    }
+
+    /// <summary>Components, "A subtree is heard as one, or not at all" (preview.69, #1567): a switch heard as
+    /// its row, and the initials an avatar draws, which a reader passes over.</summary>
+    private sealed class SubtreeReadingPage : Primitives.StatefulComponent
+    {
+        private bool _on;
+
+        private void Toggle() => SetState(() => _on = !_on);
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            MergeSemantics(Row(children: [Text("Wi-Fi"), Switch(_on, Toggle)])),
+            Row(children: [ExcludeSemantics(Avatar("JD")), Text("Jane Doe")]),
+        ]);
+    }
+
+    /// <summary>Components, "A part names or describes what it stands beside" (preview.74, #1916): a dialog named
+    /// by a title of its own, described by its message, and a field named and described by the lines beside it.</summary>
+    private sealed class NamingPartsPage : Primitives.StatefulComponent
+    {
+        private string _email = "";
+
+        private void SetEmail(string value) => SetState(() => _email = value);
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Overlay(Column(children:
+            [
+                LabelPart(Row(children: [Icon(Icons.Warning), "Delete file?"])),
+                DescriptionPart("It cannot be undone."),
+            ])),
+            Column(children: [LabelPart("Email"), TextEntry(_email, SetEmail), DescriptionPart("We never share it.")]),
+        ]);
+    }
+
+    /// <summary>Components, "A part takes a name of its own" (preview.80, #1935): a rating drawn as glyphs, and an
+    /// avatar with its status, each one picture named by its author.</summary>
+    private sealed class NamedPartPage : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Semantics(Row(children: [Icon(Icons.Heart), Icon(Icons.Heart), Icon(Icons.Heart)]), "Rated 3 of 5"),
+            Semantics(Row(children: [Avatar("JD"), Icon(Icons.CheckCircle)]), "Jane Doe, online"),
+        ]);
+    }
+
+    /// <summary>Components, "ContextTarget and ContextMenu: a menu asked for anywhere" (preview.69, #1531): a
+    /// file's card with its menu, and the blocks it is made of for a panel of another look.</summary>
+    private sealed class FileMenuPage : Primitives.StatefulComponent
+    {
+        private sealed record File(string Name);
+
+        private readonly File file = new("README.md");
+        private Point? _at;
+        private bool _open;
+
+        private static VisualNode FileCard(File file) => Text(file.Name, TypeRole.BodyM);
+
+        private static void Run(File file, int index) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            ContextMenu(
+                FileCard(file),
+                [new MenuItem("Rename"), new MenuItem("Delete") { Destructive = true }],
+                index => Run(file, index));
+
+        /// <summary>The blocks under it: a target under an anchored panel opened at the request's point.</summary>
+        public VisualNode OwnPanel(VisualNode panel) =>
+            new Anchored(ContextTarget(FileCard(file), request => SetState(() => (_at, _open) = (request.At, true))), panel,
+                at: _at,
+                open: _open,
+                onDismiss: () => SetState(() => _open = false));
+    }
+
+    /// <summary>Components, "Sortable: lists a pointer puts in order" (preview.69, #1535): a board's column.</summary>
+    private sealed class BoardColumnPage : Primitives.StatefulComponent
+    {
+        private readonly List<(string Id, string Title)> _cards = [("c1", "Draw the tree")];
+        private SortDrop? _landing;
+
+        private void Move(string item, string to, int index) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            Sortable(
+                Column(gap: Space.S2, children: [.. _cards.Select(card => SortableItem(Text(card.Title, TypeRole.BodyM), card.Id))]),
+                id: "todo",
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Index)),
+                group: "board",
+                onHovered: drop => SetState(() => _landing = drop),
+                accepts: drop => !drop.Item.StartsWith("locked", StringComparison.Ordinal));
+    }
+
+    /// <summary>Components, "Sortable", the words are the list's (#1564): a column that says the keyboard's steps
+    /// in the app's own words.</summary>
+    private sealed class OwnWordsColumnPage : Primitives.StatefulComponent
+    {
+        private readonly List<(string Id, string Title)> _cards = [("c1", "Draw the tree")];
+
+        private void Move(string item, string to, int index) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            Sortable(
+                Column(gap: Space.S2, children: [.. _cards.Select(card => SortableItem(Text(card.Title, TypeRole.BodyM), card.Id))]),
+                id: "todo",
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Index)),
+                label: "To do",
+                announcements: new SortAnnouncements(
+                    Instructions: "Space picks the card up, the arrows move it, Space drops it.",
+                    PickedUp: "{0} lifted from {3}.",
+                    Moved: "{0}: slot {1} of {2}.",
+                    MovedInto: "{0} on top of {1}.",
+                    Refused: "{0} cannot go there.",
+                    Dropped: "{0} placed in {3}, slot {1}.",
+                    DroppedInto: "{0} placed on {1}.",
+                    PutBack: "{0} is back where it was."));
+    }
+
+    /// <summary>Components, "DropZone: a block lands where it is dropped" (#2117): a day of a week whose events move to
+    /// another time and another day, each step said in the app's words.</summary>
+    private sealed class WeekDayPage : Primitives.StatefulComponent
+    {
+        private sealed record Event(string Id, string Title, float Top);
+        private sealed record Day(string Id, string Name, List<Event> Events);
+
+        private readonly Day day = new("monday", "Monday", [new("dentist", "Dentist", 48)]);
+        private ZoneDrop? _landing;
+
+        private static VisualNode EventCard(Event e) => Text(e.Title, TypeRole.Caption);
+        private static string TimeAt(float y) => y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        private void Move(string item, string to, float top) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            DropZone(
+                Stack(height: 480, children: [.. day.Events.Select(e => Positioned(DragItem(EventCard(e), e.Id, name: e.Title), top: e.Top, start: 0))]),
+                id: day.Id,
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Position.Y)),
+                group: "week",
+                step: new Size(0, 24),
+                onHovered: drop => SetState(() => _landing = drop),
+                accepts: drop => drop.To != "sunday",
+                describes: drop => $"{drop.To}, {TimeAt(drop.Position.Y)}",
+                label: day.Name);
+    }
+
+    /// <summary>Components, "DataTable: columns a person orders and sizes" (#1538): a table whose page keeps the
+    /// order a person leaves its columns in and the widths they give them.</summary>
+    private sealed class OrderedColumnsPage : Primitives.StatefulComponent
+    {
+        private readonly DataColumn[] _columns = [new("Name", GridTrack.Flex()), new("Size", GridTrack.Fixed(120))];
+        private IReadOnlyList<int>? _order;
+
+        public override VisualNode Build(ComponentContext context) =>
+            new DataTable(_columns, [])
+            {
+                ColumnOrder = _order,
+                OnColumnsReordered = order => SetState(() => _order = order),
+                OnColumnResized = (column, width) => SetState(() =>
+                    _columns[column] = _columns[column] with { Track = GridTrack.Fixed(width) }),
+            };
+    }
+
+    /// <summary>Components, "Sortable", the look is the theme's (#1602): a theme's look of a carried card, and a
+    /// column's own laid over it.</summary>
+    private sealed class StyledColumnPage : Primitives.StatefulComponent
+    {
+        private readonly List<(string Id, string Title)> _cards = [("c1", "Draw the tree")];
+
+        private void Move(string item, string to, int index) { }
+
+        internal static eQuantic.UI.Server.UIOptions Configure(eQuantic.UI.Server.UIOptions ui) =>
+            ui.UseTheme(PhotonTheme.Instance.With(sortable: new SortableTheme { CopyElevation = 5, MaxLean = 6 }));
+
+        public override VisualNode Build(ComponentContext context) =>
+            Sortable(
+                Column(gap: Space.S2, children: [.. _cards.Select(card => SortableItem(Text(card.Title, TypeRole.BodyM), card.Id))]),
+                id: "done",
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Index)),
+                style: new SortableTheme { LiftedOpacity = 0.25f, MaxLean = 0 });
+    }
+
+    /// <summary>Components, "Sortable", depths (#1594): an outline whose rows have depths, and the depth a drop lands
+    /// at.</summary>
+    private sealed class OutlinePage : Primitives.StatefulComponent
+    {
+        private sealed record OutlineRow(string Id, string Title, int Depth);
+
+        private readonly List<OutlineRow> rows = [new("intro", "Introduction", 0), new("why", "Why", 1)];
+
+        private static VisualNode Line(OutlineRow row) => Text(row.Title, TypeRole.BodyM);
+
+        private void Move(string item, int index, int? depth) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            Sortable(
+                Column(children: [.. rows.Select(row => SortableItem(Line(row), row.Id, depth: row.Depth))]),
+                id: "outline",
+                onDropped: drop => SetState(() => Move(drop.Item, drop.Index, drop.Depth)),
+                nests: true,
+                indent: 24);
+    }
+
+    /// <summary>Components, "TreeView: a tree the keyboard walks" (preview.69, #1530): a repository's
+    /// files, the top folder from the server and every folder below it loaded as it opens.</summary>
+    private sealed class FilesPage : Primitives.StatefulComponent
+    {
+        private sealed record Entry(string Path, string Name, bool IsDirectory);
+
+        private readonly List<Entry> Top = [];
+        private string? _open;
+
+        private Task<List<Entry>> ListFolder(string path) => Task.FromResult(new List<Entry>());
+
+        private TreeNode Node(Entry entry) => new(entry.Path, entry.Name)
+        {
+            Icon = entry.IsDirectory ? Icons.Menu : Icons.Copy,
+            IsLeaf = !entry.IsDirectory,
+        };
+
+        public override VisualNode Build(ComponentContext context) =>
+            TreeView(
+                roots: Top.Select(entry => new TreeNode(entry.Path, entry.Name)
+                {
+                    Icon = entry.IsDirectory ? Icons.Menu : Icons.Copy,
+                    IsLeaf = !entry.IsDirectory,
+                }).ToList(),
+                selectedKey: _open,
+                onPressed: node => SetState(() => _open = node.Key),
+                loadChildren: async folder => (await ListFolder(folder.Key)).Select(Node).ToList(),
+                label: "Repository",
+                height: SizeValue.Fill);
+
+        /// <summary>The vocabulary under it, for a composite of an app's own.</summary>
+        public static VisualNode OwnComposite() =>
+            new Navigable(_ => { }, [
+                new Pressable(Text("src", TypeRole.BodyM), () => { })
+                {
+                    Role = PressableRole.TreeItem,
+                    Expanded = false,
+                    TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
+                },
+            ])
+            {
+                Role = NavigableRole.Tree,
+                OnTextSearch = _ => { },
+            };
     }
 
     /// <summary>
@@ -476,6 +953,42 @@ public class WikiClaimsCompile
         }
     }
 
+    // Capabilities.md, "Saving a file the page made" (#1022): codes made in the page, offered as a file.
+    private sealed class RecoveryCodes(IFileSaver? saver, ITextClipboard? clipboard) : Primitives.StatefulComponent
+    {
+        private const string Codes = "7KQ2-M9XD\nP4TN-8WCE\nH6JB-2RZF\n";
+        private string _said = "";
+
+        public override VisualNode Build(ComponentContext context) =>
+            Column(gap: Space.S3, children: [
+                Text(Codes, TypeRole.BodyL),
+                Row(gap: Space.S3, children: [
+                    Button("Download .txt", onPressed: () => _ = Download()),
+                    Button("Copy all", Variant.Outline, onPressed: () => clipboard?.Write(Codes)),
+                ]),
+                Text(_said, TypeRole.BodyM),
+            ]);
+
+        private async Task Download()
+        {
+            if (saver is null) return;
+            var outcome = await saver.SaveTextAsync("recovery-codes.txt", Codes);
+            SetState(() => _said = outcome == FileSaveOutcome.Cancelled ? "Nothing was saved." : "Saved.");
+        }
+    }
+
+    // Styling.md, "A colour the text inside inherits" (#614): a label and its arrow brighten together.
+    private static Pressable ReadTheDocs(IAppTheme theme, Action open) =>
+        Pressable(Box(new BoxStyle
+        {
+            Background = theme.Surface,
+            Foreground = theme.TextSecondary,
+            Hover = new StyleDiff { Foreground = theme.TextPrimary },
+        }, Row(gap: Space.S2, children: [
+            Text("Read the docs", TypeRole.Label),
+            Icon(Icons.ChevronRight, 16),
+        ])), onPressed: open);
+
     // Uploads.md (#1215): the policy the page and the server both read, a page that takes files with
     // FileUpload and receives them in its Server Action, and a component drawn over IUploads.
     private static class Uploads
@@ -522,7 +1035,9 @@ public class WikiClaimsCompile
         public override VisualNode Build(ComponentContext context) => _upload switch
         {
             null => Button("Send a model", onPressed: () => _ = Choose()),
-            { State: UploadState.Failed } failed => Text(failed.Error ?? "", TypeRole.BodyM),
+            { State: UploadState.Failed } failed => Text(failed.Refusal is { } refusal
+                ? SdkStrings.UploadRefused(failed.Policy, refusal)
+                : failed.Error ?? "", TypeRole.BodyM),
             { State: UploadState.Completed } => Text("Sent", TypeRole.BodyM),
             var sending => ProgressBar((float)sending.Sent / sending.Size, label: "Sending the model"),
         };
@@ -537,4 +1052,130 @@ public class WikiClaimsCompile
             SetState(() => _upload = upload);
         }
     }
+
+    /// <summary>ServerIntegration's UseLayout: a layout takes the page as its one constructor
+    /// parameter, keeps its own state, and reads the location the page is shown at.</summary>
+    private sealed class ConsoleLayout(VisualNode body) : Primitives.StatefulComponent
+    {
+        private bool _navOpen;
+
+        public override VisualNode Build(ComponentContext context) =>
+            Column(children: [
+                Button(_navOpen ? "Close menu" : "Menu", Variant.Secondary,
+                    onPressed: () => SetState(() => _navOpen = !_navOpen)),
+                Text($"You are at {Navigator.Of(context).Location}", TypeRole.Label),
+                body,
+            ]);
+    }
+
+    /// <summary>The declaration ServerIntegration shows, which refuses a layout that cannot take the page.</summary>
+    private static void DeclaresTheLayout(eQuantic.UI.Server.UIOptions options) => options.UseLayout<ConsoleLayout>();
+
+    /// <summary>DesignSystem's "A component's own style", Components' "A radio group's options take a
+    /// builder", and Upgrading's calls that name what moved (#1606).</summary>
+    private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
+        IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
+        Column(children: [
+            Button("Delete", Variant.Outline, style: new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }),
+            Checkbox(accepted, onChanged, "I agree",
+                style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
+            RadioGroup(plans, selected, onPicked,
+                optionBuilder: i => Row(gap: Space.S2, children: [Text(plans[i]), Text(prices[i], TypeRole.Caption)])),
+            Switch(on, onChanged, label: "Dark mode"),
+            Slider(value, onSlid, min: 0, max: 10),
+            ProgressBar(value, Variant.Primary, label: "Uploading"),
+            Checkbox(on, onChanged, "Remember me", disabled: true),
+        ]);
+
+    /// <summary>DesignSystem's "A component's own style" for dialogs, Components' "A menu's items take a builder",
+    /// and Upgrading's call that names what moved (#1612).</summary>
+    private static VisualNode DialogStyleAndItemBuilder(DialogAction[] actions, VisualNode trigger, VisualNode child,
+        IReadOnlyList<MenuItem> items, IReadOnlyList<string> shortcuts, Action<int> onSelect) =>
+        Column(children: [
+            Dialog("Delete the report?", "It goes for good.", actions, style: new ModalTheme { DialogMaxWidth = 480 }),
+            Menu(trigger, items, onSelect,
+                itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
+            ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
+    /// <summary>Components' "A button's, a field's or an action's icon is the app's own node", and Upgrading's calls for
+    /// it (#2091).</summary>
+    private static VisualNode GlyphSlotsTakeTheAppsNode(Action create, Action toggle, string phone, Action<string> onChanged,
+        VisualNode row, Action archive) =>
+        Column(children: [
+            Button("New invoice", onPressed: create, leading: Icon(Icons.Plus)),
+            IconButton(Icon(Icons.Heart), "Favourite", onPressed: toggle, selectedIcon: Icon(Icons.HeartFilled)),
+            TextInput(phone, onChanged, "Phone", leading: Row(gap: 4, children: [Text("+55")])),
+            TextInput(phone, onChanged, "Email", leading: Icon(Icons.Mail)),
+            CultureSwitcher([new CultureOption("en", "English")], icon: Icon(Icons.Search)),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
+        ]);
+
+    /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
+    /// names what moved (#1615).</summary>
+    private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
+        Column(children: [
+            ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
+            new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
+        ]);
+
+    /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>
+    private static VisualNode ListsCardsAndTablesOwnStyles(IReadOnlyList<ListItem> rows, ColorToken brand, VisualNode body,
+        IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> cells, IReadOnlyList<DataColumn> dataColumns,
+        IReadOnlyList<DataRow> dataRows) =>
+        Column(children: [
+            ListItem("Inbox", "3 new", style: new ListTheme { ItemHeight = 60 }),
+            new List(rows, style: new ListTheme { DividerColor = brand }),
+            Card(body, CardKind.Outlined, style: new CardTheme { BorderWidth = 2 }),
+            new Table(columns, cells, cellBuilder: (r, c) => c == 1 ? Icon(Icons.Check) : Text(cells[r][c])),
+            new DataTable(dataColumns, dataRows,
+                headerBuilder: i => Row(gap: 4, children: [Icon(Icons.Info), Text(dataColumns[i].Header)])),
+            new DataTable(dataColumns, dataRows, headerBuilder: i => Text(dataColumns[i].Header)),
+        ]);
+
+    /// <summary>Components' "A button, a chip or a check shows the app's own content", and Upgrading's calls that name
+    /// what moved (#1607).</summary>
+    private static VisualNode TheDevelopersOwnContent(bool on, Action onChanged, IReadOnlyList<string> plans,
+        int selected, Action<int> onPicked, Action create, Action toggle) =>
+        Column(children: [
+            Button(Row(gap: Space.S2, children: [Icon(Icons.Plus), Text("New invoice")]), onPressed: create),
+            Chip("Ana", onPressed: toggle, avatar: Icon(Icons.Person)),
+            RadioGroup(plans, selected, onPicked, title: Row(gap: Space.S1, children: [Icon(Icons.Info), Text("Plan")])),
+            Button(child: "Pay"),
+            Chip(child: "Income"),
+            Checkbox(on, onChanged, title: "Remember me"),
+            RadioGroup(plans, selected, onPicked, title: "Plan"),
+        ]);
+
+    /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
+    /// glyph that turns with the direction, and a glyph of the app's own that says it points somewhere.</summary>
+    private sealed class BackLink(string snippet) : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var back = Icons.ChevronLeft;
+            var own = new IconGlyph("back", "M15 6l-6 6 6 6", IconGlyphStyle.Stroke, MatchTextDirection: true);
+            return Column(children: [
+                Icon(back, 16),
+                Icon(own, 16),
+                Directionality(TextDirection.LeftToRight, new CodeBlock(snippet, "csharp")),
+            ]);
+        }
+    }
+    /// <summary>WriteOnceComponents' "A value that animates: AnimatedBuilder" (#1559): a ring drawn from a value on its
+    /// way to the progress, over a canvas.</summary>
+    private static VisualNode ARingThatFollowsItsProgress(double progress) =>
+        AnimatedBuilder(progress, shown => Row(gap: Space.S3, cross: CrossAlign.Center, children: [
+            Canvas(painter => DrawRing(painter, shown), width: 96, height: 96),
+            Text($"{(int)(shown * 100)}%", TypeRole.Title),
+        ]), motion: Motion.Enter, from: 0);
+
+    private static void DrawRing(ICanvasPainter painter, double shown)
+    {
+        var center = new Point(48, 48);
+        var start = -(float)Math.PI / 2;
+        painter.FillAnnularSector(center, 36, 46, start, start + (2 * (float)Math.PI * (float)shown), new ColorToken(Color.FromRgb(0x10, 0x90, 0xF0)));
+    }
+
 }

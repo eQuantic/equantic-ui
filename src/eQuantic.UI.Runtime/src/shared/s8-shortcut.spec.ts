@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { lowerVisualNode } from './lowering';
-import { commitShortcuts, activeShortcuts, chordOf, resetShortcuts } from '../dom/shortcuts';
+import { commitShortcuts, activeShortcuts, chordOf, resetShortcuts, TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { Reconciler } from '../dom/reconciler';
 import { photonTheme } from './design-system.generated';
 import type { LoweringContext } from './lowering';
 import type { AdaptiveNodeValue, AnchoredNode, VisualNodeValue } from './nodes';
+import { AdaptiveNode, Shortcut } from './vocabulary';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 const marker = (): VisualNodeValue =>
@@ -40,6 +41,17 @@ describe('S8 shortcuts (C# cross-pin)', () => {
     // Layout-transparent: the CHILD is what lowered — no wrapper element.
     expect(node.tag).toBe('div');
     expect(node.attributes['data-eq-shortcut']).toBe('command+k');
+  });
+
+  it("the vocabulary's Shortcut takes its focus scope and enabled as arguments, as the C# constructor does (#2074)", () => {
+    const chord = { key: 'Escape' } as never;
+    const given = new Shortcut(marker() as never, chord, () => {}, true, false);
+    expect(given.focusScoped).toBe(true);
+    expect(given.enabled).toBe(false);
+
+    const left = new Shortcut(marker() as never, chord, () => {});
+    expect(left.focusScoped).toBe(false);
+    expect(left.enabled).toBe(true);
   });
 
   it('modifiers serialize in the fixed C# order', () => {
@@ -103,8 +115,15 @@ describe('S8 shortcuts inside adaptive arms', () => {
 
   const find = (onPressed: () => void) => shortcut({ key: 'f', modifiers: 4 }, onPressed);
 
+  /** An adaptive node as transpiled code makes one: the element engine asks it for the arm it holds. */
   function adaptive(arms: Omit<AdaptiveNodeValue, 'nodeKind'>): VisualNodeValue {
-    return { nodeKind: 'adaptive', ...arms } as unknown as VisualNodeValue;
+    const { compact, medium, expanded, ...thresholds } = arms;
+    return new AdaptiveNode(
+      compact as never,
+      (medium ?? null) as never,
+      (expanded ?? null) as never,
+      thresholds,
+    ) as unknown as VisualNodeValue;
   }
 
   /** ⌘F through the window, as a person presses it; the event says whether anyone claimed it. */
@@ -366,6 +385,62 @@ describe('S8 nested shortcuts', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
 
       expect(fired).toEqual(['inner']);
+    } finally {
+      parent.remove();
+    }
+  });
+});
+
+/**
+ * A binding waits for the focus that takes its key first (#1181; C# twin: PhotonHost.KeyDown, which asks
+ * the code or sheet surface the keyboard is in before it fires a binding of Escape). The focus is asked
+ * with an event of the runtime's own, which it cancels to keep the key: a dialog's Escape then reaches the
+ * element's own keydown, and the dialog stays open.
+ */
+describe('S8 shortcuts the focus takes first', () => {
+  beforeEach(() => resetShortcuts());
+
+  it('fires only when the focus does not take the key first', () => {
+    const fired: string[] = [];
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    try {
+      let takes = true;
+      const field = {
+        nodeKind: 'pressable',
+        child: marker(),
+        onPressed: () => {},
+        label: 'field',
+      } as unknown as VisualNodeValue;
+      const dialog = {
+        nodeKind: 'shortcut',
+        child: { nodeKind: 'column', children: [field] },
+        chord: { key: 'Escape' },
+        onPressed: () => fired.push('dialog'),
+      } as unknown as VisualNodeValue;
+      new Reconciler().reconcile(parent, null, lowerVisualNode(dialog, ctx));
+      commitShortcuts();
+      const focus = parent.querySelector<HTMLElement>('[aria-label="field"]')!;
+      focus.addEventListener(TAKES_KEY_FIRST, (asked) => {
+        if (takes) asked.preventDefault();
+      });
+      const heard: boolean[] = [];
+      focus.addEventListener('keydown', (event) => heard.push(event.defaultPrevented));
+      focus.focus();
+      const escape = () => {
+        const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        focus.dispatchEvent(event);
+        return event;
+      };
+
+      expect(escape().defaultPrevented, 'a key the focus takes is not cancelled for it').toBe(false);
+      expect(fired, 'the dialog waits for the focus').toEqual([]);
+      expect(heard, "the focus's own keydown hears the key").toEqual([false]);
+
+      takes = false;
+      expect(escape().defaultPrevented).toBe(true);
+      expect(fired, 'a key the focus lets go is the binding').toEqual(['dialog']);
+      expect(heard, 'cancelled on its way down, by the binding').toEqual([false, true]);
     } finally {
       parent.remove();
     }

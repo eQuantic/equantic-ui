@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -16,16 +18,28 @@ namespace eQuantic.UI.Components;
 public sealed class SegmentedControl : StatelessComponent
 {
     public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
-        Action<int>? onChanged = null)
+        Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null)
     {
         Segments = segments;
         SelectedIndex = selectedIndex;
         OnChanged = onChanged;
+        Style = style;
+        SegmentBuilder = segmentBuilder;
     }
 
     public IReadOnlyList<string> Segments { get; init; }
     public int SelectedIndex { get; init; }
     public Action<int>? OnChanged { get; init; }
+
+    /// <summary>This control's own look, laid over the theme's <see cref="IAppTheme.Segmented"/> slot with
+    /// <see cref="SegmentedTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public SegmentedTheme? Style { get; init; }
+
+    /// <summary>
+    /// Draws a segment's CONTENT, by its index in <see cref="Segments"/>. The control keeps the chrome (the
+    /// thumb, the track, the press), and the segment's text stays its accessible name. Null draws the text.
+    /// </summary>
+    public Func<int, VisualNode>? SegmentBuilder { get; init; }
 
     public SizeVariant Size { get; init; } = SizeVariant.Medium;
     public bool Disabled { get; init; }
@@ -36,9 +50,12 @@ public sealed class SegmentedControl : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var height = Sizing.Height(Size, context.Density);
-        var inset = 3f;                                   // the track's lip around the thumb
-        var trackRadius = Sizing.Radius(Size);
+        // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
+        var slot = SegmentedTheme.Merge(theme.Segmented, Style);
+        var ladder = slot?.Controls;
+        var height = ControlMetrics.Height(context, Size, ladder);
+        var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
+        var trackRadius = ControlMetrics.Radius(context, Size, ladder);
 
         // A Hug track cannot distribute flex, so the inner row and the segments hug with it —
         // Fill inside Hug collapses to nothing, taking the whole control with it.
@@ -62,21 +79,27 @@ public sealed class SegmentedControl : StatelessComponent
                 Main = MainAlign.Center,
                 Cross = CrossAlign.Center,
             };
-            label.Add(new Text(Segments[index], TypeRole.Label,
-                selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
-            {
-                StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
-                Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
-            });
+            // The developer's content, when they drew it; the segment's text otherwise.
+            if (SegmentBuilder is { } builder)
+                label.Add(builder(index));
+            else
+                label.Add(new Text(Segments[index], TypeRole.Label,
+                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
+                    transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
+                {
+                    StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
+                });
 
             var segment = new Box(new BoxStyle
             {
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
                 Height = SizeValue.Fill,
-                Padding = Stretch ? default : EdgeInsets.Symmetric(Sizing.PaddingX(Size, context.Density), 0),
-                Background = selected ? theme.Surface : null,
+                Padding = Stretch ? default : EdgeInsets.Symmetric(ControlMetrics.PaddingX(context, Size, ladder), 0),
+                Background = selected ? slot?.ThumbFill ?? theme.Surface : null,
+                // The colour the segment's text takes, handed to a builder's content that names none.
+                Foreground = selected ? theme.TextPrimary : theme.TextSecondary,
                 CornerRadius = new CornerRadii(trackRadius - inset),
-                Elevation = selected ? 1 : 0,
+                Elevation = selected ? slot?.ThumbElevation ?? 1 : 0,
                 Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
             }, label);
 
@@ -96,8 +119,10 @@ public sealed class SegmentedControl : StatelessComponent
             Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
             Height = height,
             Padding = EdgeInsets.All(inset),
-            Background = theme.SurfaceSubtle,
+            Background = slot?.TrackFill ?? theme.SurfaceSubtle,
             CornerRadius = new CornerRadii(trackRadius),
+            BorderWidth = slot?.TrackBorderWidth ?? 0f,
+            BorderColor = slot?.TrackBorderColor ?? theme.BorderStrong,
             Opacity = Disabled ? theme.DisabledOpacity : 1f,
         }, row);
 

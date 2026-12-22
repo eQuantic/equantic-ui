@@ -172,6 +172,41 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("NameBox", Culture)!; }
         }
 
+        internal static string InvalidReference
+        {
+            get { return ResourceManager.GetString("InvalidReference", Culture)!; }
+        }
+
+        internal static string FormulaProblemMisplaced
+        {
+            get { return ResourceManager.GetString("FormulaProblemMisplaced", Culture)!; }
+        }
+
+        internal static string FormulaProblemParentheses
+        {
+            get { return ResourceManager.GetString("FormulaProblemParentheses", Culture)!; }
+        }
+
+        internal static string FormulaProblemText
+        {
+            get { return ResourceManager.GetString("FormulaProblemText", Culture)!; }
+        }
+
+        internal static string FormulaProblemSize
+        {
+            get { return ResourceManager.GetString("FormulaProblemSize", Culture)!; }
+        }
+
+        internal static string SheetTrue
+        {
+            get { return ResourceManager.GetString("SheetTrue", Culture)!; }
+        }
+
+        internal static string SheetFalse
+        {
+            get { return ResourceManager.GetString("SheetFalse", Culture)!; }
+        }
+
         internal static string RangeSize
         {
             get { return ResourceManager.GetString("RangeSize", Culture)!; }
@@ -227,6 +262,11 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("StatusCount", Culture)!; }
         }
 
+        internal static string StatusCircular
+        {
+            get { return ResourceManager.GetString("StatusCircular", Culture)!; }
+        }
+
         internal static string AddToSelection
         {
             get { return ResourceManager.GetString("AddToSelection", Culture)!; }
@@ -235,6 +275,16 @@ namespace eQuantic.UI.Components
         internal static string Back
         {
             get { return ResourceManager.GetString("Back", Culture)!; }
+        }
+
+        internal static string SelectAllRows
+        {
+            get { return ResourceManager.GetString("SelectAllRows", Culture)!; }
+        }
+
+        internal static string SelectRow
+        {
+            get { return ResourceManager.GetString("SelectRow", Culture)!; }
         }
 
         internal static string NothingSelected
@@ -262,6 +312,21 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("NextMonth", Culture)!; }
         }
 
+        internal static string PreviousPage
+        {
+            get { return ResourceManager.GetString("PreviousPage", Culture)!; }
+        }
+
+        internal static string NextPage
+        {
+            get { return ResourceManager.GetString("NextPage", Culture)!; }
+        }
+
+        internal static string PageNumbered
+        {
+            get { return ResourceManager.GetString("PageNumbered", Culture)!; }
+        }
+
         internal static string Today
         {
             get { return ResourceManager.GetString("Today", Culture)!; }
@@ -276,6 +341,11 @@ namespace eQuantic.UI.Components
         internal static string ChooseTime
         {
             get { return ResourceManager.GetString("ChooseTime", Culture)!; }
+        }
+
+        internal static string SelectHint
+        {
+            get { return ResourceManager.GetString("SelectHint", Culture)!; }
         }
 
         internal static string DateFormatLetters
@@ -462,6 +532,91 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("UploadAcceptsAny", Culture)!; }
         }
 
+        internal static string SortInstructions
+        {
+            get { return ResourceManager.GetString("SortInstructions", Culture)!; }
+        }
+
+        internal static string SortPickedUp
+        {
+            get { return ResourceManager.GetString("SortPickedUp", Culture)!; }
+        }
+
+        internal static string SortMoved
+        {
+            get { return ResourceManager.GetString("SortMoved", Culture)!; }
+        }
+
+        internal static string SortRefused
+        {
+            get { return ResourceManager.GetString("SortRefused", Culture)!; }
+        }
+
+        internal static string SortDropped
+        {
+            get { return ResourceManager.GetString("SortDropped", Culture)!; }
+        }
+
+        internal static string SortMovedInto
+        {
+            get { return ResourceManager.GetString("SortMovedInto", Culture)!; }
+        }
+
+        internal static string SortDroppedInto
+        {
+            get { return ResourceManager.GetString("SortDroppedInto", Culture)!; }
+        }
+
+        internal static string SortCancelled
+        {
+            get { return ResourceManager.GetString("SortCancelled", Culture)!; }
+        }
+
+        internal static string ZoneInstructions
+        {
+            get { return ResourceManager.GetString("ZoneInstructions", Culture)!; }
+        }
+
+        internal static string ZonePickedUp
+        {
+            get { return ResourceManager.GetString("ZonePickedUp", Culture)!; }
+        }
+
+        internal static string ZoneMoved
+        {
+            get { return ResourceManager.GetString("ZoneMoved", Culture)!; }
+        }
+
+        internal static string ZoneRefused
+        {
+            get { return ResourceManager.GetString("ZoneRefused", Culture)!; }
+        }
+
+        internal static string ZoneDropped
+        {
+            get { return ResourceManager.GetString("ZoneDropped", Culture)!; }
+        }
+
+        internal static string ZoneCancelled
+        {
+            get { return ResourceManager.GetString("ZoneCancelled", Culture)!; }
+        }
+
+        internal static string TreeLoading
+        {
+            get { return ResourceManager.GetString("TreeLoading", Culture)!; }
+        }
+
+        internal static string TreeLoadFailed
+        {
+            get { return ResourceManager.GetString("TreeLoadFailed", Culture)!; }
+        }
+
+        internal static string TreeItemName
+        {
+            get { return ResourceManager.GetString("TreeItemName", Culture)!; }
+        }
+
         internal static string UploadWaiting
         {
             get { return ResourceManager.GetString("UploadWaiting", Culture)!; }
@@ -516,5 +671,65 @@ namespace eQuantic.UI.Components
         {
             get { return ResourceManager.GetString("UploadAnnounceFailed", Culture)!; }
         }
-}
+
+        internal static string UploadRefusedFormat
+        {
+            get { return ResourceManager.GetString("UploadRefusedFormat", Culture)!; }
+        }
+
+        internal static string UploadRefusedSize
+        {
+            get { return ResourceManager.GetString("UploadRefusedSize", Culture)!; }
+        }
+
+        internal static string SortByColumn
+        {
+            get { return ResourceManager.GetString("SortByColumn", Culture)!; }
+        }
+
+        internal static string ResizeColumn
+        {
+            get { return ResourceManager.GetString("ResizeColumn", Culture)!; }
+        }
+
+        internal static string TableColumns
+        {
+            get { return ResourceManager.GetString("TableColumns", Culture)!; }
+        }
+
+        internal static string AmountExpected
+        {
+            get { return ResourceManager.GetString("AmountExpected", Culture)!; }
+        }
+
+        internal static string WholeNumberExpected
+        {
+            get { return ResourceManager.GetString("WholeNumberExpected", Culture)!; }
+        }
+
+        internal static string ValueBetween
+        {
+            get { return ResourceManager.GetString("ValueBetween", Culture)!; }
+        }
+
+        internal static string ValueAtLeast
+        {
+            get { return ResourceManager.GetString("ValueAtLeast", Culture)!; }
+        }
+
+        internal static string ValueAtMost
+        {
+            get { return ResourceManager.GetString("ValueAtMost", Culture)!; }
+        }
+
+        internal static string NamedWithAffixes
+        {
+            get { return ResourceManager.GetString("NamedWithAffixes", Culture)!; }
+        }
+
+        internal static string ValueWithUnit
+        {
+            get { return ResourceManager.GetString("ValueWithUnit", Culture)!; }
+        }
+    }
 }

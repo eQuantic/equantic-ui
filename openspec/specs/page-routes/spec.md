@@ -72,13 +72,21 @@ policy SHALL get 403, and the page's `IServerPrefetch` SHALL NOT run for a refus
 
 A client navigation (`X-EQ-Navigate`) into a page the visitor may not open SHALL be answered 401 when
 the visitor is not signed in and 403 when they lack the policy, marked with `X-EQ-Navigate`, and the
-router SHALL load the route in full instead of rendering the page.
+router SHALL load the route in full instead of rendering the page. An app that calls `AddUI` more than once SHALL
+get the same answers.
 
 #### Scenario: An anonymous navigation
 
 - **WHEN** an anonymous visitor follows a link into a page that requires authorization
 - **THEN** the navigation's request is answered 401 with the header, and the router loads the route in
   full, which the server challenges
+
+#### Scenario: An app that calls AddUI twice
+
+- **WHEN** an app calls `AddUI` twice, with or without an authorization result handler of its own registered before the
+  first call or between the two
+- **THEN** its result handler resolves, and a refused client navigation is answered 401 or 403 with the header, while
+  every other refusal goes to the app's handler when it has one
 
 ### Requirement: The SDK's own code serves under a fallback policy
 
@@ -126,3 +134,53 @@ placeholder, in every environment.
 
 - **WHEN** an app in production registers a 500 page, and a visitor asks for a page marked `DisableSsr`
 - **THEN** the answer is 200 with the page's placeholder, and the 500 page is not drawn
+
+### Requirement: The module route answers what it finds and echoes nothing it did not
+
+`/_equantic/{name}.js` SHALL serve a module it finds under the web root or in the local directory with
+200 and the JavaScript type, and SHALL answer a missing one with 404 in plain text that names the request
+only in the Development environment.
+
+#### Scenario: A module in the local directory
+
+- **WHEN** a module exists only in the local directory's `wwwroot/_equantic`
+- **THEN** it is served with 200 and the JavaScript type
+
+#### Scenario: A missing module in Production
+
+- **WHEN** a module that does not exist is asked for in Production
+- **THEN** the answer is 404 and its body does not hold the name asked for
+
+### Requirement: The redirect to a prefixed language writes its path encoded
+
+The redirect that takes a bare URL to its prefixed language SHALL write the path as a URL writes it.
+
+#### Scenario: A path with an accent
+
+- **WHEN** a reader in a prefixed language asks for a bare path holding a non-ASCII character
+- **THEN** the answer is 302 to the prefixed path, percent-encoded
+
+### Requirement: The browser's router and the server choose the same page
+
+The browser SHALL compare the page the server drew for a URL (the document's configuration, and a client
+navigation's payload, which SHALL name it as `page`) with the page its router resolves for that URL, at load and
+after each client navigation. In development a different page SHALL be an error in the console naming both,
+the path, and the documentation; production SHALL say nothing. A router that resolves no page SHALL disagree
+with nothing.
+
+#### Scenario: A host that rewrites a path
+
+- **WHEN** a host rewrites `/promo` to `/catalogue` on the server, the route table gives `/promo` to `PromoPage`,
+  and the page is loaded in development
+- **THEN** the console says "the server drew CataloguePage, the router chose PromoPage for /promo" with the
+  link to the documentation
+
+#### Scenario: The same host in production
+
+- **WHEN** the same page is loaded in production
+- **THEN** the console says nothing, and the first load's record still names both pages
+
+#### Scenario: A navigation's payload
+
+- **WHEN** a client navigation asks for `/probe`
+- **THEN** its payload names the page the server resolved, by its module's name

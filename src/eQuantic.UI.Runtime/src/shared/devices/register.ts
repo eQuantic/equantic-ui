@@ -3,11 +3,13 @@ import { WebAppStorage } from './app-storage';
 import { WebBiometrics } from './biometrics';
 import { WebCamera } from './camera';
 import { WebLocation } from './location';
+import { WebMaps } from './maps';
 import { WebMotionSensor } from './motion-sensor';
 import { WebNetworkStatus } from './network-status';
 import { WebPasskeys } from './passkeys';
 import { WebPhotoLibrary } from './photo-library';
 import { WebFilePicker } from './file-picker';
+import { WebFileSaver } from './file-saver';
 import { WebUploads } from './uploads';
 import { WebTextClipboard } from './text-clipboard';
 import { WebCultureController } from './culture-controller';
@@ -18,6 +20,8 @@ import { WebClock } from './clock';
 import { WebFrameTicker } from './frame-ticker';
 import { WebThemeController } from './theme-controller';
 import { WebServerEvents } from './server-events';
+import { WebFrameHost } from './frame-host';
+import { WebAppLifecycle } from './app-lifecycle';
 
 /**
  * Registers what a BROWSER can do, under the same names the C# interfaces have.
@@ -33,6 +37,8 @@ export function registerDeviceCapabilities(): void {
   services.registerSingleton('IPhotoLibrary', () => new WebPhotoLibrary());
   // Any file, through the same input the photo library opens, answered as PickedFiles.
   services.registerSingleton('IFilePicker', () => new WebFilePicker());
+  // Its other half: a file the page made, handed to the person as a download from the press (#1022).
+  services.registerSingleton('IFileSaver', () => new WebFileSaver());
   // What a page does with the files it was handed: sends them to its own server, in parts it can
   // resume, under a policy the server accepts.
   services.registerSingleton('IUploads', () => new WebUploads());
@@ -42,7 +48,11 @@ export function registerDeviceCapabilities(): void {
   // What a browser CAN do for a sign-in: a passkey, over Web Authentication. Registered everywhere,
   // and it reports itself unavailable outside a secure context, for the same reason as above.
   services.registerSingleton('IPasskeys', () => new WebPasskeys());
+  // A place in the person's map is a shell's to open; a page here links to a map with an anchor (#916).
+  services.registerSingleton('IMaps', () => new WebMaps());
   services.registerSingleton('INetworkStatus', () => new WebNetworkStatus());
+  // Whether the page is in front, in view, out of view or frozen, from the document and the window (#1566).
+  services.registerSingleton('IAppLifecycle', () => new WebAppLifecycle());
   services.registerSingleton('IMotionSensor', () => new WebMotionSensor());
   services.registerSingleton('ILocation', () => new WebLocation());
   services.registerSingleton('ICamera', () => new WebCamera());
@@ -75,4 +85,7 @@ export function registerDeviceCapabilities(): void {
   // What the server publishes: one stream for the whole page, opened by the first subscription, so
   // a page that subscribes to nothing never connects.
   services.registerSingleton('IServerEvents', () => new WebServerEvents());
+  // The page that frames this one, over postMessage, to and from the origins the server allowed alone.
+  // Registered everywhere: outside a frame it is inert, and a page that takes one still receives one.
+  services.registerSingleton('IFrameHost', () => new WebFrameHost());
 }

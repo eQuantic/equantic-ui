@@ -4,8 +4,11 @@
  * Mounting IS the subscription: every lowering pass re-declares the bindings that are live, so an
  * unmounted subtree's chord simply stops being registered — app code never adds or removes
  * listeners. One capture-phase keydown listener serves the whole page; a matching chord gets
- * `preventDefault()` so ⌘K never reaches the browser's own search.
+ * `preventDefault()` so ⌘K never reaches the browser's own search. Before it fires, the focus is asked
+ * whether it takes the key first (see {@link TAKES_KEY_FIRST}).
  */
+
+import { openRecord } from '../shared/lowered-records';
 
 export interface ShortcutBinding {
   /** The wire chord (`command+shift+k`) — the C# WebRealizer.ChordId twin. */
@@ -18,6 +21,11 @@ export interface ShortcutBinding {
    * the keypress, because a resize flips it without a render.
    */
   live?: () => boolean;
+  /**
+   * The component lowering that declared it (`lowered-records.ts`), set as it is declared: a render
+   * that lowers some components alone replaces the bindings they declared and keeps the rest (#1455).
+   */
+  within?: object | null;
 }
 
 /** Bindings declared by the pass currently being lowered. */
@@ -27,6 +35,24 @@ const claimed = new WeakSet<Event>();
 /** Bindings the last COMPLETED pass declared — what the listener dispatches to. */
 let active: ShortcutBinding[] = [];
 let installed = false;
+
+/**
+ * The question a binding puts to the focus before it fires (#1181), as an event of the runtime's own on the
+ * element the key is for: an element that cancels it keeps the key, which then goes on to the element's own
+ * keydown as if no binding matched. A text door keeps Escape while its model would claim it, so a dialog's
+ * Escape waits while the code editor or the sheet in it has something nearer the keyboard to close, as
+ * Flutter dismisses a route only for an Escape nothing under the focus took (C# twin: PhotonHost.KeyDown,
+ * which asks its code and sheet targets). Every other element lets the question pass, and the binding
+ * answers first, as it always has: an app's ⌘K is the app's.
+ */
+export const TAKES_KEY_FIRST = 'eq:takes-key-first';
+
+/** Whether the element a key is for takes it before the binding that matched it (see {@link TAKES_KEY_FIRST}). */
+function focusTakesFirst(event: KeyboardEvent): boolean {
+  const focus = event.target;
+  if (typeof Element === 'undefined' || !(focus instanceof Element)) return false;
+  return !focus.dispatchEvent(new CustomEvent<KeyboardEvent>(TAKES_KEY_FIRST, { cancelable: true, detail: event }));
+}
 
 /**
  * Where a binding declared now would be listed. A `Shortcut` asks before its child lowers and
@@ -41,17 +67,64 @@ export function shortcutMark(): number {
 /** Called by `lowerShortcut` for each live binding, at the place it took with {@link shortcutMark}
  * (the end of the list by default). */
 export function declareShortcut(binding: ShortcutBinding, at = pending.length): void {
+  binding.within = openRecord();
   pending.splice(Math.min(at, pending.length), 0, binding);
   install();
 }
 
 /**
+ * Which of the components a pass lowered alone declared a binding: one of them, or undefined for a
+ * binding none of them declared (#1455).
+ */
+export type ShortcutDeclarer = (binding: ShortcutBinding) => object | undefined;
+
+/**
  * Promotes the pass's declarations. Called when a lowering pass finishes: bindings from subtrees
  * that were NOT re-lowered drop out, which is how unmounting unsubscribes.
  */
-export function commitShortcuts(): void {
-  active = pending;
+export function commitShortcuts(declaredBy?: ShortcutDeclarer): void {
+  if (!declaredBy) {
+    active = pending;
+    pending = [];
+    return;
+  }
+  // A pass that lowered some components alone (#1455): the bindings EACH of them declared before give
+  // way to the ones it declared now, in the place its own held, and every other binding stays. A whole
+  // pass lists a component's bindings together, where its subtree lowered, so each component is put
+  // back in its own place: two put back at the first one's place would move the bindings between them
+  // after both, and the later binding is the one a keystroke reaches first.
+  const declared = new Map<object, ShortcutBinding[]>();
+  for (const binding of pending) {
+    const declarer = declaredBy(binding);
+    if (declarer) declared.set(declarer, [...(declared.get(declarer) ?? []), binding]);
+  }
+  const listed: ShortcutBinding[] = [];
+  const placed = new Set<object>();
+  for (const binding of active) {
+    const declarer = declaredBy(binding);
+    if (!declarer) listed.push(binding);
+    else if (!placed.has(declarer)) {
+      placed.add(declarer);
+      listed.push(...(declared.get(declarer) ?? []));
+    }
+  }
+  // A component that had no binding before has no place in the list for one it declares now: only a
+  // whole pass can say where it goes, so the caller asked first (`partialCommitIsExact`) and renders
+  // whole when it cannot.
+  active = listed;
   pending = [];
+}
+
+/**
+ * Whether a partial commit (`commitShortcuts(declaredBy)`) would list the bindings where a whole pass
+ * lists them: it would, unless one of the components lowered again declares bindings now and had none
+ * before, since there is no place of its own to put them in.
+ */
+export function partialCommitIsExact(declaredBy: ShortcutDeclarer): boolean {
+  return pending.every((binding) => {
+    const declarer = declaredBy(binding);
+    return declarer !== undefined && active.some((old) => declaredBy(old) === declarer);
+  });
 }
 
 /** Test seam: the bindings a keydown would currently reach. */
@@ -83,13 +156,32 @@ function candidates(event: KeyboardEvent): string[] {
   return out;
 }
 
+/** How many gestures own the keyboard right now: while one does, no chord fires. */
+let holds = 0;
+
+/**
+ * Holds every chord off while a gesture owns the keyboard (an item carried by a sortable, #1533), and answers how
+ * to let them go again, once. The C# twin asks the carry first and stops there (PhotonHost.KeyDown, #1537): a
+ * carried item's Enter drops it and its Escape puts it back, and neither reaches an app's chord, a tree's Enter or
+ * a dialog's Escape.
+ */
+export function holdShortcuts(): () => void {
+  holds++;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    holds--;
+  };
+}
+
 function install(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   window.addEventListener(
     'keydown',
     (event: KeyboardEvent) => {
-      if (active.length === 0) return;
+      if (active.length === 0 || holds > 0) return;
       const spellings = candidates(event);
       let handled = false;
       // A LIFO walk: the last binding listed wins the chord, among the ones on screen: of two
@@ -100,6 +192,8 @@ function install(): void {
         const binding = active[i];
         if (!spellings.includes(binding.chord)) continue;
         if (binding.live && !binding.live()) continue;
+        // A key the focus takes first is no binding's (a text door's Escape, #1181).
+        if (focusTakesFirst(event)) return;
         handled = true;
         binding.handler();
         break;
@@ -127,4 +221,5 @@ export function claimedByShortcut(event: Event): boolean {
 export function resetShortcuts(): void {
   pending = [];
   active = [];
+  holds = 0;
 }

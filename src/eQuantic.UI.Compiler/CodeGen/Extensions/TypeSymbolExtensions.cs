@@ -76,7 +76,7 @@ public static class TypeSymbolExtensions
     /// <c>Math</c> over the browser's own (found by Copilot's second review of #705).
     /// <para>
     /// A vocabulary type marked <c>[ServerOnly]</c> has none either, though its namespace routes to the
-    /// runtime: the runtime exports no twin of it, which is what the mark says (<c>CurveEvaluator</c>,
+    /// runtime: the runtime exports no twin of it, which is what the mark says (<c>LayoutTransparency</c>,
     /// <c>Matrix2D</c>). Every caller is answered the same way, the construction path included.
     /// </para>
     /// </summary>
@@ -99,29 +99,37 @@ public static class TypeSymbolExtensions
     /// it, joined by <c>$</c> (<c>Cart$Item</c>, <c>A$B$C</c>, #584), which no C# type can take, so a
     /// nested type's twin never meets a top-level type's. Generic arguments are erased
     /// (<c>Box&lt;T&gt;.Node</c> is <c>Box$Node</c>). Its module is named the same, so a reference
-    /// imports it as it imports any type's. A top-level type's is its own name.
+    /// imports it as it imports any type's. A top-level type's is its own name, after a <c>$</c> when
+    /// that name is a word JavaScript reserves or a global the emitted code reads (<c>function$</c>,
+    /// <c>Math$</c>, #934, #890), for a type whose twin eqc writes: a type of .NET's or of the vocabulary
+    /// is called what it is called.
     /// </summary>
     internal static string TwinTypeName(this INamedTypeSymbol type) =>
-        eQuantic.UI.TwinName.OfNested(type.ContainingType?.TwinTypeName(), type.Name);
+        type.ContainingType is null && !Strategies.Expressions.ObjectCreationStrategy.TwinIsWritten(type)
+            ? type.Name
+            : eQuantic.UI.TwinName.OfNested(type.ContainingType?.TwinTypeName(), type.Name);
 
-    /// <summary>The twin name of a class, record or struct declared inside another type whose twin eqc
-    /// writes (in the source, or in a namespace it transpiles whole), which differs from the name it is
-    /// written with (<see cref="TwinTypeName(INamedTypeSymbol)"/>); null for any other type, whose name a
-    /// reference keeps.</summary>
-    internal static string? NestedTwinName(this INamedTypeSymbol type) =>
-        type is { ContainingType: not null, TypeKind: TypeKind.Class or TypeKind.Struct }
+    /// <summary>The twin name of a class, record or struct whose twin eqc writes (in the source, or in a
+    /// namespace it transpiles whole) under a name other than the one C# gives it
+    /// (<see cref="TwinTypeName(INamedTypeSymbol)"/>): one declared inside another type (#584), or one
+    /// named by a word JavaScript reserves or a global the emitted code reads (#934, #890). Null for any
+    /// other type, whose name a reference keeps.</summary>
+    internal static string? RenamedTwin(this INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class or TypeKind.Struct }
+        // The name first, which answers for nearly every top-level type without reading its symbol.
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
+            || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
             : null;
 
     /// <summary>
-    /// The name a REFERENCE to a type writes, and imports: a nested type's twin where eqc writes it
-    /// (<see cref="NestedTwinName"/>), and the type's own name otherwise, which is what a top-level type's
+    /// The name a REFERENCE to a type writes, and imports: its twin's where eqc writes it under another
+    /// name (<see cref="RenamedTwin"/>), and the type's own name otherwise, which is what a top-level type's
     /// twin and a hand-written twin of the runtime are called (a nested vocabulary type keeps its simple
     /// name there). Registering one name and calling another imported nothing the call named.
     /// </summary>
-    internal static string TwinReference(this INamedTypeSymbol type) => type.NestedTwinName() ?? type.Name;
+    internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? type.Name;
 
     /// <summary>
     /// True when the type derives (transitively) from a framework component/state base. Walking the base
@@ -403,10 +411,13 @@ public static class TypeSymbolExtensions
     /// <summary>
     /// Registers a type name the conversion INTRODUCED into the output (the source never names the
     /// extension home — the call is written on the receiver), in the bucket its namespace decides,
-    /// so the import scanner can see it. Same routing the static-call path uses.
+    /// so the import scanner can see it. Same routing the static-call path uses. It is a write of the
+    /// type, and recorded as one, by its symbol, which says what the module's import of the name means
+    /// (#830).
     /// </summary>
     public static void RegisterIntroduced(this INamedTypeSymbol home, ConversionContext context)
     {
+        context.WrittenTwins.Wrote(home);
         if (home.IsRuntimeProvided())
             context.UsedRuntimeTypes.Add(home.TwinReference());
         else
@@ -423,13 +434,21 @@ public static class TypeSymbolExtensions
     /// web adapter <c>VisualNodeComponent</c>".
     /// </para>
     /// <para>
+    /// The namespace answers only for a type whose ASSEMBLY the runtime can carry
+    /// (<see cref="RuntimeCarriesTheAssemblyOf"/>): a namespace says where a type is declared, and any assembly
+    /// can declare one in <c>eQuantic.UI.Sheet.*</c>. A package of write-once C# whose namespace starts like the
+    /// engine's, <c>eQuantic.UI.Sheet.Formulas</c>, was imported from <c>@equantic/runtime</c>, which has no such
+    /// export, and the page did not load.
+    /// </para>
+    /// <para>
     /// This answers WHERE AN IMPORT COMES FROM, and it is deliberately not the question the
     /// extension-home lowering asks. That one is "does the runtime export a home under this name",
-    /// which only the attribute can answer: the namespace is too broad, because
-    /// <c>eQuantic.UI.Primitives</c> also holds types the runtime exports no twin for
-    /// (<c>CurveEvaluator</c>). Collapsing the two into this predicate sent that type's extension
-    /// home again — measured, and caught by the case written for it, before the type was marked
-    /// host-only and its extension refused ahead of either question (#518).
+    /// which only the attributes can answer (<c>[RuntimeProvided]</c>, <c>[TwinIsTranspiled]</c>): the
+    /// namespace is too broad, because <c>eQuantic.UI.Primitives</c> also holds types the runtime exports
+    /// no twin for (<c>LayoutTransparency</c>). Collapsing the two into this predicate sent such a type's
+    /// extension home: measured on <c>CurveEvaluator</c>, and caught by the case written for it, before
+    /// that type was marked host-only and its extension refused ahead of either question (#518). It
+    /// crosses since #1559, as functions, and goes home by the second attribute.
     /// </para>
     /// <para>
     /// What the attribute half fixes HERE is the other direction: a home the attribute marks,
@@ -440,8 +459,7 @@ public static class TypeSymbolExtensions
     /// </para>
     /// </summary>
     public static bool IsRuntimeProvided(this INamedTypeSymbol type) =>
-        Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(
-            type.ContainingNamespace?.ToDisplayString() ?? string.Empty)
+        type.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.RuntimeNamespaces)
         // By its name as written too, where the attribute binds to an error type (a compilation that
         // does not reference it), as PlainClassModule reads [ServerOnly].
         || type.GetAttributes().Any(a => a.AttributeClass?.Name is "RuntimeProvidedAttribute" or "RuntimeProvided")
@@ -450,6 +468,62 @@ public static class TypeSymbolExtensions
         // (`CodeBlock$CodeMetrics`). Where the owner said so by the attribute, the reference imported
         // a sibling module nothing writes (found by Copilot's third review of #654).
         || type.ContainingType?.IsRuntimeProvided() == true;
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three
+    /// engines, whose enums cross as string unions and whose records are built and copied the vocabulary's
+    /// way (<see cref="Services.RuntimeProvidedTypeScanner.VocabularyNamespaces"/>), declared by an assembly the
+    /// runtime carries. Asked of the symbol, as <see cref="IsRuntimeProvided"/> is.
+    /// </summary>
+    public static bool IsVocabulary(this ITypeSymbol? type) =>
+        type is INamedTypeSymbol named && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.VocabularyNamespaces);
+
+    /// <summary>
+    /// Whether the twin of <paramref name="type"/> in the runtime is one eqc WRITES: the runtime's types but
+    /// the visual vocabulary's, many of whose twins are written by hand. The two engines, the component
+    /// library and the charts are transpiled whole, so each class and struct in them is a real JavaScript
+    /// class built by this compiler's rules (a struct zero-constructs, a class answers <c>instanceof</c>),
+    /// and a rule that holds for an emitted twin is a guess about a hand-written one.
+    /// </summary>
+    public static bool IsTranspiledRuntime(this ITypeSymbol? type) =>
+        type is INamedTypeSymbol named
+        && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.RuntimeNamespaces)
+        && !named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.HandWrittenNamespaces);
+
+    /// <summary>Whether <paramref name="type"/> is declared in one of <paramref name="roots"/> or a namespace
+    /// nested inside one, never merely in a longer name that starts the same way, by an assembly the runtime
+    /// can carry.</summary>
+    private static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
+    {
+        // The namespace first, which answers no for nearly every type without reading its assembly.
+        var space = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
+        foreach (var root in roots)
+            if (space == root || space.StartsWith(root + ".", StringComparison.Ordinal))
+                return RuntimeCarriesTheAssemblyOf(type);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the assembly <paramref name="type"/> is declared by is one the runtime can carry: the assembly
+    /// decides, ahead of any namespace.
+    /// <list type="bullet">
+    /// <item>A type read from METADATA is the runtime's when the runtime carries its assembly
+    /// (<see cref="Services.RuntimeProvidedTypeScanner.RuntimeAssemblies"/>), and nothing else's: a package
+    /// of the app's own compiled elsewhere may name its namespaces as it likes.</item>
+    /// <item>A type declared in SOURCE is the runtime's own sources, which the app's build parses beside
+    /// the app's (the component libraries), unless its assembly is one the build compiled APART from its
+    /// source: a project the app references, or a package that carries its sources with a marker. Such an
+    /// assembly says so (<see cref="Services.ProjectCompilations.SourceLibraryKey"/>) and is the app's,
+    /// whatever its namespaces are called.</item>
+    /// </list>
+    /// </summary>
+    private static bool RuntimeCarriesTheAssemblyOf(INamedTypeSymbol type)
+    {
+        if (type.ContainingAssembly is not { } assembly) return false;
+        return type.Locations.Any(location => location.IsInSource)
+            ? !Services.ProjectCompilations.IsCompiledApart(assembly)
+            : Services.RuntimeProvidedTypeScanner.RuntimeAssemblies.Contains(assembly.Name);
+    }
 
     /// <summary>
     /// A vocabulary value type whose browser twin is its data alone, as <c>[TwinIsData]</c> declares

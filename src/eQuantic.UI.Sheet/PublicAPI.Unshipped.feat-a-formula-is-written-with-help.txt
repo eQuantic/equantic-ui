@@ -1,0 +1,13 @@
+#nullable enable
+eQuantic.UI.Sheet.SheetEditMode.Point = 2 -> eQuantic.UI.Sheet.SheetEditMode
+eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, eQuantic.UI.Code.CodeRange selection) -> (string! Text, eQuantic.UI.Code.CodeRange Selection)
+eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, eQuantic.UI.Code.CodePosition caret) -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
+eQuantic.UI.Sheet.SheetController.EntryReferences.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
+eQuantic.UI.Sheet.SheetController.Pointed.get -> eQuantic.UI.Sheet.SheetRange?
+eQuantic.UI.Sheet.ISheetEntryAssist.CallStart(string! text, eQuantic.UI.Code.CodePosition caret) -> eQuantic.UI.Code.CodePosition?
+eQuantic.UI.Sheet.SheetController.EntryCallStart.get -> eQuantic.UI.Code.CodePosition?
+*REMOVED*eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, int offset) -> (string! Text, int Caret)
+*REMOVED*eQuantic.UI.Sheet.ISheetEntryAssist.Language.get -> eQuantic.UI.Code.ICodeLanguage!
+*REMOVED*eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, int offset) -> eQuantic.UI.Code.CodeRange?
+*REMOVED*eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text, eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!

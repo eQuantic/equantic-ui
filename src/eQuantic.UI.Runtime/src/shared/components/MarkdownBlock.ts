@@ -1,4 +1,7 @@
-import { MarkdownCell, MarkdownListItem, MarkdownRow, MarkdownRun } from "../runtime-exports";
+import { MarkdownCell } from "./MarkdownCell";
+import { MarkdownListItem } from "./MarkdownListItem";
+import { MarkdownRow } from "./MarkdownRow";
+import { MarkdownRun } from "./MarkdownRun";
 
 export class MarkdownBlock {
     constructor() {

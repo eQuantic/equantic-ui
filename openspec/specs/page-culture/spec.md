@@ -10,19 +10,34 @@ culture installed is in.
 
 ### Requirement: The format culture travels with every page
 
-The server SHALL write the request's format culture on every page it renders
-(`window.__EQ_CULTURE__.format`): the number symbols, separators, group sizes, digits and patterns, and
-the date patterns, separators, era, first day of the week and names the browser reads, from .NET's own
-`NumberFormatInfo` and `DateTimeFormatInfo`, whether or not the app has a string to translate. Boot SHALL
-install it before hydration. A culture switch with no reload SHALL fetch the same document for the
-culture it switches to from `/_equantic/culture/{name}.json`, and a name .NET does not know SHALL be
-not found.
+The server SHALL hand every page it renders the request's format culture: the number symbols, separators, group sizes,
+digits and patterns, and the date patterns, separators, era, first day of the week and names the browser reads, from
+.NET's own `NumberFormatInfo` and `DateTimeFormatInfo`, whether or not the app has a string to translate. A named
+culture's data SHALL travel in the file the shell links for it, which sets `window.__EQ_CULTURE_FORMAT__` to the
+culture's name and format, and `window.__EQ_CULTURE__` SHALL name the culture and carry no `format`. A request culture
+whose data is not the data .NET ships under its name (one the app changed, a user override) SHALL link no file, and its
+data SHALL travel in `__EQ_CULTURE__.format`, as the server formatted with it. Boot SHALL install
+the data before hydration when its name is the page's format culture. The invariant culture's format, which the runtime
+boots in and installs for a format culture with no name, SHALL be neither written nor linked. A culture switch with no
+reload SHALL fetch the same data for the culture it switches to from `/_equantic/culture/{name}.json`, and a name .NET
+does not know SHALL be not found.
 
 #### Scenario: An app with no string catalog
 
 - **WHEN** a page renders in pt-BR for an app that has no `.resx`
-- **THEN** `__EQ_CULTURE__` carries pt-BR's format data, and the hydrated page writes `1,5` where the
-  server wrote `1,5`
+- **THEN** the page links pt-BR's culture file, `__EQ_CULTURE__` carries no `format`, and the hydrated page writes
+  `1,5` where the server wrote `1,5`
+
+#### Scenario: A culture the app changed
+
+- **WHEN** a page renders in a pt-BR culture whose currency symbol the app set to `BRL`
+- **THEN** the page links no culture file, and `__EQ_CULTURE__.format` carries `BRL`
+
+#### Scenario: The invariant culture
+
+- **WHEN** a page renders in the invariant culture
+- **THEN** `__EQ_CULTURE__` names an empty format culture and carries no `format`, no culture file is linked, and the
+  hydrated page writes `1,234.50` where the server wrote it
 
 #### Scenario: A culture switch
 
@@ -98,3 +113,36 @@ answer for itself.
 
 - **WHEN** an app with no catalog switches culture
 - **THEN** the browser asks for no catalog, and the formats still follow the switch
+
+### Requirement: A page ships the strings its modules read
+
+The build SHALL write, beside the catalogues, which catalogue strings each page and the layout read through
+the modules they reach (`page-strings.json`), following the factory surface only through the factories a
+module calls, and naming the catalogues it ships to every page (the SDK's own). A catalogue SHALL hold only
+the strings a module the browser reaches reads. The server SHALL inline, in a document, the strings of its
+page and its layout and every catalogue shipped whole, and a navigation's payload SHALL carry the next
+page's. A page the index does not name SHALL get the whole catalogue. A key the browser was not handed
+SHALL be fetched with the rest of its catalogue before it is reported missing.
+
+#### Scenario: A back office's string on the shop's page
+
+- **WHEN** an app's home page reads `Strings.Cakes` and places a component that reads `Strings.Fresh`, and
+  its admin page reads `Strings.Orders`
+- **THEN** the index names `Strings/Cakes` and `Strings/Fresh` for the home page and `Strings/Orders` for the
+  admin page, and the home page's document carries no `Strings/Orders`
+
+#### Scenario: A component composed through the factory surface
+
+- **WHEN** the home page calls `AppUI.Badge()`, and the surface also holds `AppUI.Report()`, whose component
+  reads `Strings.Orders`
+- **THEN** the home page's strings are `Strings/Cakes` and `Strings/Fresh`
+
+#### Scenario: A string only server code reads
+
+- **WHEN** a service no component names reads `Strings.Receipt`
+- **THEN** no catalogue the browser receives holds `Strings/Receipt`
+
+#### Scenario: A page the index does not know
+
+- **WHEN** the server serves a page the index does not name
+- **THEN** its document carries every string of the catalogue

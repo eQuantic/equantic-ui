@@ -1,4 +1,11 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeDefinitionKindValue, CodeDocument, CodeEditorController, CodeLocation, CodePosition, CodeRange, ProviderRequest, UiThread } from "../runtime-exports";
+import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeDefinitions {
     constructor(editor: CodeEditorController) {
@@ -12,7 +19,7 @@ export class CodeDefinitions {
         this.changed = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.clearLink());
-        editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, this.selected.bind(this));
+        editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
 
     _editor!: CodeEditorController;
@@ -32,17 +39,17 @@ export class CodeDefinitions {
         if (!selection.isEmpty) this.clearLink();
     }
 
-    async requestAsync(position: CodePosition, kind: CodeDefinitionKindValue, cancellation: CancellationToken) {
+    async requestAsync(position: CodePosition, kind: $CodeDefinitionKindValue, cancellation: CancellationToken) {
         let document = this._editor.document;
-        let asked = [];
-        for (const provider of this.providers) asked.push(this.askOne(provider, document, position, kind, cancellation));
-        let answers = [];
-        for (const one of asked) answers.push(await one);
+        let asked: any[] = [];
+        for (const provider of $eq.collections.sequenceWalk(this.providers)) $eq.collections.listAdd(asked, this.askOne(provider, document, position, kind, cancellation));
+        let answers: any[] = [];
+        for (const one of $eq.collections.listWalk(asked)) $eq.collections.listAdd(answers, await one);
         cancellation.throwIfCancellationRequested();
         return CodeLocation.joined(answers);
     }
 
-    async askOne(provider: any, document: CodeDocument, position: CodePosition, kind: CodeDefinitionKindValue, cancellation: CancellationToken) {
+    async askOne(provider: any, document: CodeDocument, position: CodePosition, kind: $CodeDefinitionKindValue, cancellation: CancellationToken) {
         try {
             return await provider.definitionsAsync(document, position, kind, cancellation);
         } catch ($e: any) {
@@ -50,7 +57,7 @@ export class CodeDefinitions {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }
@@ -87,7 +94,7 @@ export class CodeDefinitions {
                 throw $e;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._generation || $eq.collections.count(places) === 0) return;
             this._link = word;
             this.changed?.();
@@ -100,8 +107,8 @@ export class CodeDefinitions {
     }
 
     clearLink() {
-        this._generation++;
-        ProviderRequest.cancel(this._request, this.failed);
+        this._generation = this._generation + 1 | 0;
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         this._asked = null;
         if (this._link == null) return;

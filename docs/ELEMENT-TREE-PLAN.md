@@ -39,14 +39,14 @@ A component, or the state of a node, is found by a string, and each target spell
 | Where | The string | Formed by |
 |---|---|---|
 | Photon | a path, `r/0/2/[key]`, and a component's identity `"{path}#{type}#{key}"` | `LayoutEngine.ChildPath`, `LaidOutChildren.PathOf`, `ComponentInstanceStore.Reconcile` |
-| Server (SSR) | `Type#ordinal`, the ordinal counted per type in depth-first order | `ComponentExpansionScope.Enter`, `ComponentIdentity.Key` |
+| Server (SSR) | `Type#ordinal`, the ordinal counted per type in depth-first order (until #1477, which names a composed component by its position) | `ComponentExpansionScope.Enter`, `ComponentIdentity.Key` |
 | Browser | `path#type#key` again, with a new root (`r0`, `r1`…) at every stateless boundary | `ComponentInstanceStore` in `instance-store.ts`, `lowerVisualNode` |
 | DOM | `(tag, key, child index)` among siblings | the reconciler |
 
 None of them is parsed; each is compared or looked up. Photon builds a child path at 24 places,
 uses a path as a store key at 9 more in layout and 25 at paint, and scans the frame's regions by
 string equality on 29 lines of `PhotonHost`, whose one parser (`IsAncestorPath`) decides focus
-within. The browser's `lowering.ts` builds a path at 36 places and keys something by it at 17, of
+within. The browser's `lowering/` builds a path at 36 places and keys something by it at 17, of
 seven kinds: retention, DOM attributes, module maps read after the commit, the code editor's caret,
 element ids, the focus scope and one reconciler key. The server has no path at all: its components
 are named by type and order.
@@ -237,8 +237,8 @@ beyond a component) builds on.
 | Today | Becomes | Why it moves, or why it stays |
 |---|---|---|
 | `CapabilityScope` (`AsyncLocal`, set per request on the server, once per app on Photon) | the root element's services, overridable by a subtree | a capability is resolved from a position; the server's middleware outside the tree keeps the channel for server actions |
-| `RouteValues.Current` (`AsyncLocal`) | an inherited route at the page root | a navigation rebuilds only its dependents |
-| `InFlow.Current` (`AsyncLocal`, saved and restored around a child) | an inherited value set by the interaction wrapper's element | it is a subtree value, which is what an inherited component is |
+| `RouteValues.Current` (`AsyncLocal`) | the frame's route, read through the owner, which keeps its readers apart (E5b, #1395) | a navigation rebuilds only its dependents |
+| `InFlow.Current` (`AsyncLocal`, saved and restored around a child) | an inherited value set by the interaction wrapper's element (#1412; the ambient went in E5b, #1395) | it is a subtree value, which is what an inherited component is |
 | `ComponentBoundary` diagnostics, report and tally (three `AsyncLocal`s) | the owner's (3.6) | they belong to one tree, not to an async flow |
 | `FaceResolution` (`AsyncLocal`) | stays | it is the text services' diagnostic, outside the tree |
 | `Navigator.Handler` (public static, "the last host wins") | `Navigator.Of(context).Go(destination)`, the host found from the root | two windows in one process each navigate their own |
@@ -256,7 +256,9 @@ Each tree has one owner, after Flutter's `BuildOwner`: the dirty list, the build
 pass's unmount-then-mount order, the error boundary's report and tally, the dispatcher, and the
 diagnostics. A Photon host owns one per window, the server one per request, the browser one per
 document and one per island (`VisualNodeComponent`), and an email render one per message. The
-browser's is the document's and not the page's, so it outlives a client navigation.
+browser's is the document's and not the page's, so it outlives a client navigation. A component test
+owns one per `ComponentTester` (#1245), LIVE like Photon's rather than structural like the server's,
+because a test draws one frame after another and drives input the way a browser does.
 
 ### 3.7 Per target
 
@@ -275,15 +277,15 @@ browser's is the document's and not the page's, so it outlives a client navigati
   the path attributes become element state and element ids.
 
   A client navigation changes the page's type, and by the rule of 3.1 that replaces the page's
-  element with everything the page built. The samples build their frame inside each page today
-  (`ConsoleShell.Frame(…)` in every screen's `Build`, the sidebar's open state a field of each page),
-  so for them a navigation stays what it is now: the DOM is patched position by position, and no
-  instance survives. What survives a navigation is what sits ABOVE the page. *How does Flutter solve
-  it?* go_router's `ShellRoute`: the shell is a route of its own, and the pages are its child. Here the
-  app declares its shell once, in `Program.cs`, as a component with a slot the router fills with the
-  page; the shell's element and its instance stay mounted across navigations, the page's element is
-  replaced under it, and the old page unmounts before the new one mounts. E3 moves the dashboard
-  sample's frame there, which is its proof.
+  element with everything the page built. The dashboard built its frame inside each page until E3
+  (every screen's `Build` called the frame, and the sidebar's open state was a field of each page),
+  so a navigation patched its DOM position by position, and no instance survived. What survives a
+  navigation is what sits ABOVE the page. *How does Flutter solve it?* go_router's `ShellRoute`: the
+  shell is a route of its own, and the pages are its child. Here the app declares its shell once, in
+  `Program.cs`, as a component with a slot the router fills with the page; the shell's element and its
+  instance stay mounted across navigations, the page's element is replaced under it, and the old page
+  unmounts before the new one mounts. E3 moved the dashboard sample's frame there, `ConsoleLayout`
+  (#1129), which is its proof.
 - **Email.** A message mounts a tree once, structurally, lowers it and discards it.
 
 ### 3.8 The strings that stay, at the seams
@@ -291,9 +293,14 @@ browser's is the document's and not the page's, so it outlives a client navigati
 Some identities cross a boundary, and a boundary needs a string. They stay, computed from the
 element when crossing and never used as an address inside a tree:
 
-- the hydration payload's key, `Type#ordinal`, which the server and the browser already agree on;
+- the hydration payload's key, which was `Type#ordinal` while both sides counted in the order their
+  lowering met a component. Once the browser builds through the engine it has to hand the data over
+  before a component builds, and the build order and the lowering order part at an adaptive node's arms
+  and at a deferred layer, so a component the page composes is named by its position (#1477):
+  `r{tree}/{type}@{slots}`, the slots read off the element (`Element.SlotsBelow`), the same chain the
+  capture below keys by. A page's own component keeps `Type#0`;
 - hot reload's capture, which can now carry every stateful element's fields instead of the page
-  root's alone. Not under `Type#ordinal`: the hydration key holds because the server and the browser
+  root's alone. Not under the hydration key: its bare slots hold because the server and the browser
   render the same tree, and an edit is exactly what changes the tree between a capture and its
   replay, so an inserted component or two keyed siblings that swapped would hand one component
   another's fields. The capture keys each element by its position as a chain from the root, every
@@ -360,12 +367,14 @@ the rule `Sizing` states.
 At every step a value that varies by density is read at `context.Density`, so a slot never bypasses
 the compact layout the fallback would have given.
 
-The precedent is already in the tree three times: `Text.StyleOverride ?? theme.Type(role)`, a code
-decoration's colour or its kind's, and `Markdown.Style ?? new MarkdownStyle()`.
+The precedent was already in the tree three times: `Text.StyleOverride ?? theme.Type(role)`, a code
+decoration's colour or its kind's, and a Markdown's own `Style` ahead of its defaults, which E6d made
+the `Markdown` slot's first step.
 
 **A subtree.** `Theme(theme, child)` overrides the theme below it, and `theme.With(button: …)` builds
-the override from the current theme with one slot replaced. `With` is the SDK's, a member that
-forwards every other member, defaults included. The decorators apps write today forward the
+the override from the current theme with a slot laid over its own, member by member, so naming one
+value keeps every other the design system set. `With` is the SDK's, a member that forwards every
+other member, defaults included. The decorators apps write today forward the
 abstract members and leave the defaults to the interface: one wrapped around `MaterialTheme` would
 lose its slots.
 
@@ -383,11 +392,11 @@ proves it.
 | `Button` | Button, and the Buttons that Dialog, Banner, Pagination and the forms build |
 | `IconButton` | IconButton |
 | `Input` | TextInput, SearchField, Select, TimePicker |
-| `Selection` | Checkbox, RadioGroup, Switch, Slider |
+| `SelectionControls` | Checkbox, RadioGroup, Switch, Slider (not `Selection`, which is the colour of selected text) |
 | `Segmented` | SegmentedControl, Stepper |
 | `Chip` | Chip |
 | `Navigation` | Tabs, BottomNavigation, NavigationRail, AppBar, Breadcrumb, Pagination, PageIndicator |
-| `Surface` | Dialog, BottomSheet, Drawer |
+| `Modal` | Dialog, BottomSheet, Drawer (not `Surface`, which `IAppTheme` already names as a colour and the theme's JSON already writes as `surfaces`) |
 | `Menu` | Popover, Menu, Tooltip |
 | `Notice` | Toast, Banner, CookieConsent |
 | `Progress` | ProgressBar, PullToRefresh, Skeleton |
@@ -396,9 +405,11 @@ proves it.
 | `Table` | Table, DataTable |
 | `Badge` | Badge, Avatar, EmptyState |
 | `Calendar` | Calendar, DatePicker |
+| `Markdown` | Markdown |
 
-The code editor, the document and the charts already have theirs (`Code`, `MarkdownStyle`, `Data`),
-and E6 brings them under the same rules: `MarkdownStyle` becomes a slot, and all three cross.
+The code editor, the document and the charts already had theirs (`Code`, `MarkdownStyle`, `Data`),
+and E6 brings them under the same rules: `MarkdownStyle` became the `Markdown` slot, a
+`MarkdownTheme` that a document's own `Style` still comes ahead of, and all three cross.
 
 ### 3.11 What an app sees
 
@@ -409,8 +420,8 @@ and E6 brings them under the same rules: `MarkdownStyle` becomes a slot, and all
   `Navigator.Of(context)`, and a shell declared once in `Program.cs` (3.7).
 - **Gone from the public surface:** `ComponentInstanceStore`, `NotifyMounted`, `NotifyUnmounted`
   and `StateInvalidated` (the host's, never the app's), the constructor of `ComponentContext`,
-  `Navigator.Handler` and the static `Navigator.Go`, and the setters of `UiDispatcher.Current` and
-  `RouteValues.Current`. Nothing in `samples/` calls any of them.
+  `Navigator.Handler` and the static `Navigator.Go`, the setter of `UiDispatcher.Current`, and
+  `RouteValues.Current` and `InFlow.Current` (E5b, #1395). Nothing in `samples/` calls any of them.
 
 The preview's rule applies: each goes in the pull request that replaces it, and each is a
 `*REMOVED*` line in the release's notes.
@@ -503,18 +514,206 @@ the parity rows it closes flip.
    and the browser matches by index until E3 drives it with the same engine. And Android's virtual
    view id stays the node's index in the frame's semantic list, which leads to its id, until the
    provider makes it stable.
+
+   **The field followed** (#996, `openspec/changes/archive/2026-11-09-a-photon-field-keeps-what-was-typed`): a field's
+   position keeps what was typed (`FieldText`), and the field shows it until the page builds it again,
+   when it shows what the page holds, whether or not that value changed. That is the rule the web
+   settled in #1026, not "take the app's value only when it differs", which left typed digits over a
+   field its page had reset. A key now builds what the field's handler marked and nothing else; the
+   rebuild of every component stays for a code surface's or a spreadsheet's handler that calls no
+   `SetState`. Measured with recycled frames: a frame after a key typed into a field whose form keeps
+   the value without `SetState`, above the stateful dashboard, 96,992 to 30,864 bytes.
 3. **E3, the browser.** The runtime's stores, module maps and path attributes move onto the
    transpiled engine; hydration builds the element tree; the shell an app declares in `Program.cs`
    stays mounted across client navigations, and the dashboard sample moves its frame into it. Proof:
    the runtime's own suites, the hydration contract, the sidebar's state across a navigation, and a
    page that still builds its own frame patching as it does today.
+
+   **E3a, the engine into the runtime (#1127), split in two.** Its first part landed
+   (`openspec/changes/archive/2026-11-09-the-element-engine-is-written-in-what-eqc-translates`): the
+   engine is written in what eqc translates, and a test holds it there.
+   - `ChildSlots` is one switch over `NodeKind` with a typed read per arm, not a visitor. The
+     guarantee the visitor gave moved to a test that mounts one instance of every concrete
+     `VisualNode` through an owner, so a kind with no arm fails by name.
+   - The owner is handed how a component builds, as Flutter's is handed `onBuildScheduled`, and
+     `ComponentBoundary.Owner()` hands it the boundary every .NET target builds through: the first
+     step of 3.6, and the engine no longer names a host-only class. It is the one signature an app
+     meets, against section 4's promise: a test that mounted a component through `new BuildOwner()`
+     makes the owner with `ComponentBoundary.Owner()`, because an owner with no build is not one a
+     test can be handed.
+   - With the visitor gone a fifth refusal showed, `Array.Empty<T>()`, and the arm is written
+     without it.
+
+   Then the modules eqc wrote failed the runtime's `tsc`, which no slice had foreseen: six emission
+   defects of eqc's, one silent (a member named `Component` read bare was written `this._component`,
+   so a read from outside the class saw its default), filed under the bug sweep (#1299, #1303 to
+   #1307); and a browser component model that differs from the one the engine drives (a component is
+   no `VisualNode` there, and its stateful component has no `MountedAt`, `Place` or `Leave`). The
+   engine stays `[ServerOnly]` until E3a-3 (#1301) brings the browser's component to it, and
+   `ElementEngineTranspilesTests` passes the engine through eqc meanwhile, so nothing written into
+   it can go unseen. Photon's frame, main against the change: allocation identical to the byte in
+   every scene of the perf harness, the dense scene's realize p50 within noise.
+
+   E3a-3 starts with a slice of its own, because it changes how the browser builds every component
+   without state: **a component is a node in the browser too**
+   (`openspec/changes/archive/2026-11-10-a-component-is-a-node-in-the-browser`). The engine's position
+   for a component is a node, and in the browser only a stateful component carried
+   `nodeKind = 'component'`; a stateless one carried none on purpose and rendered itself through the
+   lowering's mixing seam. The runtime gains `UiComponent` between the web `Component` and the two
+   kinds, its kind at run time and the node's members held to `VisualNode` by a type test, and a
+   stateless component takes the `component` arm a stateful one takes. `HtmlElement` stays outside,
+   as in C#. No server-data ordinal moves, measured on a mixed page and on a client navigation with
+   the old routing put back, and the boundary contains what it contained.
+
+   Then **the engine runs in the browser**
+   (`openspec/changes/archive/2026-11-11-the-element-engine-runs-in-the-browser`), which closes E3a. The
+   engine leaves `[ServerOnly]`, its modules are pinned beside the other engines' and accepted by the
+   runtime's `tsc`, and twelve of `ElementTreeTests`' cases run on .NET and on the transpiled engine with
+   equal traces. They found what the browser's components lacked: C#'s empty `AdoptConfig` default, and
+   the position a stateful instance is mounted at, whose `Place` and `Leave` became `EnterPosition` and
+   `LeavePosition` because a JavaScript class has one namespace and two library components already had a
+   private `Place`. A library module that extends a sibling now imports the base from its module, since
+   the runtime's aggregator defines a re-export only once the barrel has loaded. eqc met one more
+   emission defect on the way (#1396, a downcast to a type whose member is inherited), fixed by the bug
+   sweep. The inherited value (#1412) landed first, so its position crosses with the rest, and the
+   runtime's context gained what C#'s did there: a context made for a position reads the theme, density
+   and type scale from its owner's frame and registers the position as their reader, and answers InFlow
+   from the tree. The twelfth case holds it: a frame with another density builds what read it and nothing
+   else. A construction of the context met #1475 in eqc's imports, fixed by the bug sweep. The served
+   runtime grows by the engine's modules, recorded in its budget.
+
+   **E3b, the browser builds through the engine (#1128), split in three.** Its first slice, **the browser
+   builds through the element engine** (#1453,
+   `openspec/changes/archive/2026-11-12-the-browser-builds-through-the-element-engine`), replaces the browser's
+   `ComponentInstanceStore` with the engine's owners, one per root a render lowers, kept by the page:
+   the lowering lowers what each position built, a nested `SetState` marks its own element and the owner
+   builds that element alone, mounting and unmounting come from each owner's `EndFrame`, and hydration
+   builds the element tree before it walks the server's DOM. It met what the plan had not foreseen
+   about server data, and took it in the same pull request (#1477): once the browser builds through the
+   engine it has to hand a component its data before it builds, so it could only count `Type#ordinal`
+   in build order while the server counted as its lowering met a component, and the two orders part at
+   an adaptive node's arms and at a deferred layer. So every arm of an adaptive node is a position on
+   the web, which draws them all behind its gates (`BuildOwner(…, holdsEveryArm)`, and no window size
+   class or width decides an arm there; since #1783 the browser holds every arm only until the page has
+   hydrated, then the one its window resolves, at the same slot), and a composed component's data is keyed by where it stands,
+   `r{tree}/{type}@{slots}`, read off the element on both sides (`Element.Slot`, `SlotsBelow`,
+   `BuildOwner.Building`); 3.8 says why. eqc met one more emission defect on the way (#1483, a `for`
+   head's declared type), fixed by the bug sweep. E3b-2 (#1454) moves the path attributes and the
+   per-commit maps onto elements, and E3b-3 (#1455) relowers a dirty element's subtree alone.
+
+   **E3b-2, the browser keeps a node's state on its position** (#1454,
+   `openspec/changes/archive/2026-11-13-the-browser-keys-its-state-by-element`). The seven attributes
+   that carried a node's lowering path, and the ids and keys formed from one, carry the integer id of
+   the node's position. What the after-passes remembered between passes lives on the position's state,
+   as Photon keeps it (`node-states.ts`, the twin of `NodeStates`): the scroll, table, in-view and
+   canvas passes, and the code editor's last reveal, which a module map nobody cleared held before. The
+   state records the DOM element it adopted, since the reconciler matches a DOM element by tag and
+   place and can hand it to another node, and a node handed one starts at its own offset. It lets go of
+   its observers when its position leaves the tree. The engine takes its ids from a count it can be
+   handed (`ElementIds`), and the browser hands one to every owner of the document, so two roots never
+   give one id twice. The path the lowering threads stays for one reader, the cell ids of a table and a
+   grid, which cross to the server as a string (3.8). eqc met one more emission defect on the way (#1464,
+   an interface tested as a null check), fixed by the bug sweep. The served runtime stays inside its
+   budget.
+
+   **E3b-3, a dirty element in the browser lowers its own subtree** (#1455,
+   `openspec/changes/archive/2026-11-13-a-dirty-element-relowers-its-own-subtree`). After E3b-1 a nested
+   `SetState` built its own element alone, but the page then lowered all of itself and the reconciler
+   read the whole page. Now each component's position keeps what it lowered to and what it lowered with
+   (`lowered-records.ts`): its root as its own lowering left it, the same root as the page drew it, its
+   inputs and the record above it. A render the page's owners asked for builds the marked positions,
+   lowers each component that built alone, does again what its parents did to its root, and patches only
+   the DOM that root drew (`RenderManager.patch`). What a parent did is read off the two roots and
+   replayed only where the replay gives back the drawn root exactly. A component a parent read or walked
+   into (a shortcut's marker, a box sized from its child, an anchored menu's numbered rows) is lowered with
+   the nearest record above it that nothing reached into, the page in the end, which lowers whole as
+   before. The shortcuts a patch lowered again give way to the ones they declare now, and every other
+   binding stays. The DOM a patch leaves is the DOM a whole lowering leaves, which every spec of the slice
+   compares. The served runtime grows by the records and the replay, recorded in its budget.
 4. **E4, the server.** An owner per request; a prefetch rebuilds its subtree; the five Web channels
    and the Primitives ones the tree owns move to the owner. Proof: the SSR fixtures unchanged, and a
    prefetch round that keeps a component's instance.
+
+   **Started by the component tester** (#1245), which needed the realizer half first:
+   - `WebRealizer.LowerFrame` lowers a frame of a live tree from its positions: a component from what
+     its position built, a layer shown in its deferred slot before it lowers, an adaptive arm the
+     element does not hold lowered as a tree drawn once. Its first frame is `Lower`'s markup byte for
+     byte on every component parity case at every size class, save hydration's unmeasured mark,
+     which counts what each component's build asked the measurer and so belongs to the owner: E4
+     attributes it from a measurer the request owner keeps. The frame is a field of the lowering,
+     not a channel. Its public form is provisional, and E4 decides it.
+   - In a frame, the expansion scope is handed the instance a position keeps, so a discovery round
+     asks the instance the next frame draws.
+   - `Element.VisitChildren` walks a tree from outside the engine, and `ComponentElement.MarkNeedsBuild`
+     is public: the tester's prefetch marks the position that loaded and only that subtree builds,
+     this section's rule. Rebuilding everything instead loses a stateless component's data, and a
+     test fails on it.
+
+   What remained E4's: the owner per request, the channels moving onto it, and the mark's
+   attribution. It is split in two, E4a (#1403) and E4b (#1404).
+
+   **E4a, the server draws a write-once page through an owner for the request**
+   (`openspec/changes/archive/2026-11-11-the-server-draws-a-page-through-an-owner-for-the-request`):
+   - The server keeps a structural `MarkupHost` for the request, and each prefetch round is a frame
+     of one tree: a component that loaded has its position marked, only that subtree builds again,
+     and the instance that loaded is the one drawn. The rounds are `ServerDataRounds`, which the
+     component tester runs too, so the two cannot drift.
+   - `MarkupHost` replaces the provisional `WebRealizer.LowerFrame`. Its components build through
+     the boundary with a fontless measurer that notes which build asked
+     (`ComponentBoundary.BuildAtDepth` is public for it), so a frame writes hydration's unmeasured
+     mark on the elements a tree drawn once does, and the parity fixture compares the first frame
+     whole.
+   - A client navigation's discovery runs the same rounds through the same kind of host, so E5b
+     can take the route off the async flow without leaving a navigation behind it.
+   - An escape-hatch page makes its write-once bridges anew on every render, so they have no
+     position to keep an owner at, and stay trees drawn once with what loaded put back by name.
+     E5b owes them a route of their own (noted on #1395).
+   - The server cannot see the window, so its tree resolves an adaptive node for `Expanded`: the
+     markup is the same for every class, and the class decides only which arm keeps its instances
+     between rounds.
+
+   **E4b, a request's render channels live on its owner** (#1404,
+   `openspec/changes/archive/2026-11-11-a-requests-render-channels-live-on-its-owner`):
+   - The web's five channels and the reported density are one `RenderChannels` a render is handed:
+     the server makes one for each prefetch round and each discovery, and `MarkupHost.Lower` hands it
+     to the lowering visitor. The six `AsyncLocal`s go.
+   - The escape hatch's bridge is the one reader of an ambient: an `HtmlElement`'s `Render()` takes
+     no parameter, so the server arms the round's channels around such a page
+     (`RenderChannels.BridgeWith`) and the bridge reads them there.
+   - `AmbientChannelsTests` names every `AsyncLocal` the source keeps with its reason, and the list
+     may only shrink.
+
+   **E4c, a tree's error boundary is its own** (#1452,
+   `openspec/changes/archive/2026-11-12-a-trees-error-boundary-lives-on-its-owner`):
+   - `ComponentBoundary` is an instance, one per tree, and the tree's owner is made from it: its
+     diagnostics, report and tally are the tree's. The expansion walk keeps its thread-static depth,
+     and the email's walk keeps `Enter`, which has no boundary.
+   - The server keeps one for a request and hands it to the request's `MarkupHost` and each round's
+     `RenderChannels`. A Photon host keeps its window's (`PhotonHost.Boundary`), which every shell
+     arms with the app's report (`PhotonApplication.ArmBoundary`) and reads beside its frame summary.
 5. **E5, inherited components.** `InheritedComponent`, `DependOn`, `Find`,
    `OnDependenciesChanged`, dependency-driven rebuild, `Theme`, the route and `InFlow` as inherited
    components, `Navigator.Of`. Proof: a change rebuilds its dependents and nothing else, on both
    targets.
+
+   **E5b, the web and the server inherit the theme, the route and InFlow** (#1395,
+   `openspec/changes/the-web-and-the-server-inherit-the-theme-route-and-inflow`):
+   - `DependOn<T>()` and `Find<T>()` cross to the browser with `T`'s twin as their argument, and the
+     runtime's position looks the type up with `instanceof`.
+   - The route is the frame's: `ComponentContext` takes it, a position reads it through its owner,
+     which keeps the route's readers apart from the frame's, and a navigation within one page type
+     rebuilds what read the route and nothing else, on .NET and in the browser.
+     `RouteValues.Current` goes: the server registers the request's route in its services
+     (`AddRequestRoute`) for code outside the tree, a prefetch among it, and an escape-hatch page's
+     bridges are drawn with the round's route (`RenderChannels.Route`), which E4a left owed.
+   - `InFlow.Current` goes: a position answers from the tree, and the web visitor hands a component
+     it expands without a position the wrapper's flag in a context of its own.
+   - `new Theme(value, child)` is the vocabulary's inherited theme, and `context.Theme` reads the nearest
+     one above, or the frame's. A message draws a `Theme`'s child in the theme it holds, in both its
+     alternatives, since the email walk has no positions to look it up from. A colour a realizer
+     picks for a node by itself (a field's text, a caret, an elevation's shadow) still reads the
+     frame's theme on the web, the server and Photon, so the server's markup and the browser's
+     lowering agree; following the nearest `Theme` there is owed (noted on #1395).
 6. **E6, the theme slots.** Section 3.10, on the inherited theme of E5.
 
 E1 to E5 are [#937](https://github.com/eQuantic/equantic-ui/issues/937), and E6 is
@@ -538,7 +737,9 @@ E1 to E4 change no public signature an app calls; E5 and E6 add to it.
 
 ## 6. Not in this plan
 
-- `GlobalKey`, the element that moves between parents. Nothing needs it yet.
+- ~~`GlobalKey`, the element that moves between parents.~~ Landed outside the plan (#797), when an
+  adaptive node's two arms needed one screen: a keyed position that leaves is parked for the build, and
+  one that still stands elsewhere is taken from its parent, as Flutter's `_retakeInactiveElement` does.
 - `InheritedModel`'s aspects, a dependency on part of a value. The first inherited components are
   small enough that rebuilding all their dependents costs nothing worth the API.
 - `FocusManager` and the rest of `PhotonHost`'s split (the audit's step 11): the element tree makes

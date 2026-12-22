@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { lowerVisualNode, tokenValue } from './lowering';
-import { hashDeclaration } from './style-atomizer';
+import { atomicClass } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { StyleChannels } from './value-types';
 import type { LoweringContext } from './lowering';
@@ -10,7 +10,7 @@ const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
 /** The atomic class the C# sink would hash for a `transition:<value>` declaration. */
 function transitionClass(value: string): string {
-  return `eq-${hashDeclaration(`transition:${value}`)}`;
+  return atomicClass(`transition:${value}`);
 }
 
 function classesOf(node: { attributes: Record<string, string | undefined> }): string[] {
@@ -142,7 +142,7 @@ describe('S6 transitions (C# cross-pin)', () => {
       `linear-gradient(to bottom right, ${v('surface', photonTheme.surface)},` +
       ` ${v('surface-subtle', photonTheme.surfaceSubtle)} 40%,` +
       ` ${v('background', photonTheme.background)})`;
-    expect(classesOf(node)).toContain(`eq-${hashDeclaration(`background-image:${value}`)}`);
+    expect(classesOf(node)).toContain(atomicClass(`background-image:${value}`));
   });
 });
 
@@ -159,10 +159,10 @@ describe('anchored motion (C# cross-pin)', () => {
       attributes: Record<string, string | undefined>;
     };
     const classes = classesOf(panel);
-    expect(classes).toContain(`eq-${hashDeclaration('opacity:0')}`);
-    expect(classes).toContain(`eq-${hashDeclaration('visibility:hidden')}`);
-    expect(classes).toContain(`eq-${hashDeclaration('pointer-events:none')}`);
-    expect(classes).toContain(`eq-${hashDeclaration('transform:translateY(-8px)')}`);
+    expect(classes).toContain(atomicClass('opacity:0'));
+    expect(classes).toContain(atomicClass('visibility:hidden'));
+    expect(classes).toContain(atomicClass('pointer-events:none'));
+    expect(classes).toContain(atomicClass('transform:translateY(-8px)'));
     expect(classes).toContain(
       transitionClass(
         'opacity 300ms cubic-bezier(0.2, 0, 0, 1), transform 300ms cubic-bezier(0.2, 0, 0, 1), ' +
@@ -181,8 +181,8 @@ describe('anchored motion (C# cross-pin)', () => {
       attributes: Record<string, string | undefined>;
     };
     const classes = classesOf(panel);
-    expect(classes).not.toContain(`eq-${hashDeclaration('opacity:0')}`);
-    expect(classes).not.toContain(`eq-${hashDeclaration('visibility:hidden')}`);
+    expect(classes).not.toContain(atomicClass('opacity:0'));
+    expect(classes).not.toContain(atomicClass('visibility:hidden'));
     expect(classes).toContain(
       transitionClass(
         'opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1), ' +
@@ -206,8 +206,8 @@ describe('anchored motion (C# cross-pin)', () => {
     expect(classesOf(anchor)).toContain('eq-anchor-above');
     const scrim = host.children[1] as { attributes: Record<string, string | undefined> };
     const classes = classesOf(scrim);
-    expect(classes).toContain(`eq-${hashDeclaration('opacity:0')}`);
-    expect(classes).toContain(`eq-${hashDeclaration('visibility:hidden')}`);
+    expect(classes).toContain(atomicClass('opacity:0'));
+    expect(classes).toContain(atomicClass('visibility:hidden'));
     expect(classes).toContain(
       transitionClass(
         'opacity 300ms cubic-bezier(0.2, 0, 0, 1), visibility 300ms cubic-bezier(0.2, 0, 0, 1)',

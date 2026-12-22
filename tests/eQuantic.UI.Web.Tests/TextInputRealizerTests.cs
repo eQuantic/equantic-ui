@@ -35,10 +35,8 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_LowersToARealChromelessInput_InsideTheStableFieldShell()
     {
-        var node = Render(new TextEntry("ana@equantic")
-        {
-            Placeholder = "you@company.com",
-        });
+        var node = Render(new TextEntry("ana@equantic",
+            placeholder: "you@company.com"));
 
         // The .eq-field shell is STABLE: input first, the sr-only description twin second — the
         // twin exists (empty) even without a description, so an error appearing later swaps
@@ -67,22 +65,23 @@ public class TextInputRealizerTests
         var description = node.Children[1];
         description.Tag.Should().Be("span");
         description.Attributes["class"].Should().Be("eq-desc");
-        description.Attributes["aria-live"].Should().Be("polite");
+        description.Attributes["hidden"].Should().Be("", "the twin is the field's description, no line of the page (#1332)");
+        description.Attributes.Should().NotContainKey("aria-live", "the component's message line is the live region");
         description.Attributes.Should().NotContainKey("id", "no description was authored");
         input.Attributes.Should().NotContainKey("aria-describedby");
     }
 
     [Fact]
-    public void TextEntry_Description_IsAssociated_AndAnnouncesSwaps()
+    public void TextEntry_Description_IsAssociated_AndHiddenFromThePage()
     {
-        var node = Render(new TextEntry("") { Description = "We never share it." });
+        var node = Render(new TextEntry("", description: "We never share it."));
 
         var input = Find(node, n => n.Tag == "input")!;
         var description = Find(node, n => n.Tag == "span")!;
         var id = description.Attributes["id"];
         id.Should().StartWith("eq-desc-");
         input.Attributes["aria-describedby"].Should().Be(id);
-        description.Attributes["aria-live"].Should().Be("polite");
+        description.Attributes["hidden"].Should().Be("", "aria-describedby reads an element it names however hidden");
         SpanText(description).Should().Be("We never share it.");
         input.Attributes.Should().NotContainKey("aria-invalid", "a described field is not thereby invalid");
     }
@@ -90,7 +89,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_Invalid_IsAState_NeverWordedIntoTheName()
     {
-        var node = Render(new TextEntry("nope") { Label = "Email", Invalid = true });
+        var node = Render(new TextEntry("nope", label: "Email", invalid: true));
 
         var input = Find(node, n => n.Tag == "input")!;
         input.Attributes["aria-invalid"].Should().Be("true");
@@ -102,11 +101,9 @@ public class TextInputRealizerTests
     {
         // A message box is the same primitive with a line count — and a textarea's value is its
         // CONTENT (there is no value attribute), which is what SSR has to write for hydration.
-        var node = Render(new TextEntry("Tell us about the project")
-        {
-            Lines = 5,
-            Placeholder = "Describe your request…",
-        });
+        var node = Render(new TextEntry("Tell us about the project",
+            lines: 5,
+            placeholder: "Describe your request…"));
 
         var textarea = node.Children[0];
         textarea.Tag.Should().Be("textarea");
@@ -120,10 +117,10 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_Obscure_And_Disabled_MapToInputSemantics()
     {
-        var password = Find(Render(new TextEntry("secret") { Obscure = true }), n => n.Tag == "input")!;
+        var password = Find(Render(new TextEntry("secret", obscure: true)), n => n.Tag == "input")!;
         password.Attributes["type"].Should().Be("password");
 
-        var disabled = Find(Render(new TextEntry("") { Disabled = true }), n => n.Tag == "input")!;
+        var disabled = Find(Render(new TextEntry("", disabled: true)), n => n.Tag == "input")!;
         disabled.Attributes.Should().ContainKey("disabled");
     }
 
@@ -135,16 +132,18 @@ public class TextInputRealizerTests
             "the container shows focus — the input itself is chrome-less");
         css.Should().Contain("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }",
             "an entry's placeholder is the document's, in the theme's Placeholder (#1038)");
-        css.Should().Contain(".eq-desc, .eq-announcement { position: absolute;",
-            "the description twin and a surface's announcement are clipped, not display:none — hidden " +
-            "targets read for describedby but only a rendered one announces as a live region (#1081)");
+        css.Should().Contain(".eq-announcement { position: absolute;",
+            "a surface's announcement is clipped, not display:none: only a rendered region announces " +
+            "as a live region (#1081)");
+        css.Should().NotContain(".eq-desc",
+            "the description twin is hidden, no line of the page and no live region (#1332)");
     }
 
     [Fact]
     public void TextInput_AtRest_CarriesTheB9Frame()
     {
-        var node = Render(new TextInput("", label: "Email", placeholder: "you@company.com",
-            helper: "We never share it.", leading: Icons.Mail));
+        var node = Render(new TextInput("", title: "Email", placeholder: "you@company.com",
+            helper: "We never share it.", leading: new Icon(Icons.Mail)));
 
         var container = Find(node, n =>
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("border:"))!;
@@ -166,45 +165,54 @@ public class TextInputRealizerTests
     [Fact]
     public void TextInput_Error_SwapsBorderAndCaptionToDestructive_KeepingTheLine()
     {
-        var node = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var node = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         var destructive = TokenCss.Value(Theme.Colors(Variant.Destructive).Base);
         var container = Find(node, n =>
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("border:"))!;
         container.Attributes["style"].Should().Contain($"border: 1px solid {destructive}");
 
-        // Two spans now carry the error text — the VISIBLE caption and the entry's sr-only twin.
-        // The visible one is the one wearing the destructive color.
-        var caption = Find(node, n =>
-            n.Tag == "span" && SpanText(n) == "Enter a valid email address."
-            && n.Attributes.GetValueOrDefault("class") != "eq-desc")!;
-        caption.Attributes["style"].Should().Contain($"color: {destructive}");
+        // The line below states its colour on the box around its content (#1609), so a bare string and a node of the
+        // app's own both draw in it: the destructive one, inside the line's live region.
+        var line = Find(node, n => n.Attributes.GetValueOrDefault("role") == "status")!;
+        var coloured = Find(line, n => n.Attributes.TryGetValue("style", out var style) && style!.Contains("color:"))!;
+        coloured.Attributes["style"].Should().Contain($"color: {destructive}");
+        TextOf(coloured).Should().Be("Enter a valid email address.");
     }
+
+    /// <summary>The words a node holds, as a reader reads the element an ARIA id list points at.</summary>
+    private static string TextOf(HtmlNode node) =>
+        node.Tag == "#text" ? node.TextContent ?? "" : string.Concat(node.Children.Select(TextOf));
+
+    /// <summary>The words the elements an ARIA id list of <paramref name="target"/> names hold, joined by a space.</summary>
+    private static string Referenced(HtmlNode tree, HtmlNode target, string attribute) =>
+        string.Join(" ", target.Attributes[attribute]!.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => TextOf(Find(tree, n => n.Attributes.GetValueOrDefault("id") == id)!)));
 
     [Fact]
     public void TextInput_NamesItsInput_AndWiresTheErrorAsInvalidPlusDescription()
     {
-        var node = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var node = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         var input = Find(node, n => n.Tag == "input")!;
-        input.Attributes["aria-label"].Should().Be("Email",
-            "the visible label is a sibling span the input cannot reference — the entry restates it");
+        // The title names the entry through its part, and the line below describes it through its own (#1609): the
+        // words a reader hears are the drawn ones, which a title of the app's own would be too.
+        input.Attributes.Should().NotContainKey("aria-label");
+        Referenced(node, input, "aria-labelledby").Should().Be("Email");
         input.Attributes["aria-invalid"].Should().Be("true");
-
-        var descriptionId = input.Attributes["aria-describedby"];
-        var description = Find(node, n =>
-            n.Tag == "span" && n.Attributes.GetValueOrDefault("id") == descriptionId)!;
-        description.Should().NotBeNull();
-        description.Attributes["class"].Should().Be("eq-desc");
-        description.Attributes["aria-live"].Should().Be("polite");
-        SpanText(description).Should().Be("Enter a valid email address.",
+        Referenced(node, input, "aria-describedby").Should().Be("Enter a valid email address.",
             "what the screen reader hears is exactly what the sighted user reads");
+
+        // The visible line is the live region, and the one copy a reader walking the page meets (#1332).
+        var line = Find(node, n => n.Attributes.GetValueOrDefault("role") == "status")!;
+        line.Attributes["aria-live"].Should().Be("polite");
+        SpanText(Find(line, n => n.Tag == "span")!).Should().Be("Enter a valid email address.");
     }
 
     [Fact]
     public void TextInput_Helper_IsDescribed_WithoutClaimingInvalid()
     {
-        var node = Render(new TextInput("", label: "Email", helper: "We never share it."));
+        var node = Render(new TextInput("", title: "Email", helper: "We never share it."));
 
         var input = Find(node, n => n.Tag == "input")!;
         input.Attributes.Should().ContainKey("aria-describedby");

@@ -54,6 +54,96 @@
         measuring against it announces the samples too, since they do not live under src. The branch
         comes out of .git/HEAD rather than from running git, so it costs a file read.
     -->
+    <!--
+        One version, stated once (#1788). global.json's msbuild-sdks pins this SDK, and the SDK pins its
+        packages to its own version (Sdk.props). A project that sets EQuanticUIVersion to another
+        restored packages of one version under an SDK of the other, which built and then failed in odd
+        ways, so it fails here, before the packages are collected for a restore and before a build.
+    -->
+    <Target Name="EQuanticRequireOneVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild"
+        Condition="'$(_EQuanticSdkVersion)' != '' AND '$(EQuanticUIVersion)' != '$(_EQuanticSdkVersion)'">
+        <Error Code="EQ4010"
+            Text="This project builds with eQuantic.UI.Sdk $(_EQuanticSdkVersion), the version global.json pins, and sets EQuanticUIVersion to $(EQuanticUIVersion). The SDK ships with its packages at its own version and reads it itself: remove EQuanticUIVersion, and change the version in global.json alone." />
+    </Target>
+
+    <!--
+        A catalog's typed accessors are the build's to write (#1784): a site kept a script that wrote
+        each Strings.Designer.cs from its neutral .resx, and a CI step that failed when the committed
+        file differed, which it did over a stray blank line. MSBuild's own GenerateResource writes
+        them, from the StronglyTyped* metadata set here, in the shape Visual Studio's
+        ResXFileCodeGenerator writes (one internal class with a static ResourceManager and Culture,
+        and one static string per key), which is the shape eqc turns into lookups in the browser
+        (ResourceShape). Its namespace is the project's root namespace and the .resx's folder, as
+        Visual Studio names it, and its ResourceManager's base name is the manifest name MSBuild gave
+        the resource, so the satellite assemblies answer it even where MSBuild named the resource
+        without its folder (a project built through a symbolic link to its folder). The class lands in the
+        compiler's generated tree, where eqc reads generated sources.
+        eqc reads a catalog's .resx and its cultures BESIDE the file that declares the class (ResxFiles),
+        so the generated tree mirrors the project's folders: Resources/Strings.resx gets
+        generated/eQuantic.UI.Resources/Resources/Strings.Designer.cs, with copies of Strings.resx and
+        its cultures beside it, refreshed before eqc runs, a hot reload's compile included.
+
+        A culture's .resx gets nothing: the neutral one carries the keys. A neutral .resx with a
+        Designer.cs beside it keeps it, so an app that has one changes nothing, and so does one whose
+        project already set the StronglyTyped* metadata itself. Neither does a .resx read the
+        ASP.NET Core way through IStringLocalizer: one named by a dotted path (Views.Home.Index.resx),
+        which no class can be named after, or one beside the marker class it is named for
+        (SharedResource.cs beside SharedResource.resx). A key added while a hot reload runs gets its
+        accessor at the next build: the reload's compile runs eqc, not the resources.
+    -->
+    <Target Name="EQuanticResourceAccessors" AfterTargets="CreateManifestResourceNames" BeforeTargets="CoreResGen"
+            DependsOnTargets="_EQuanticMirrorResources" Condition="'@(EmbeddedResource)' != ''">
+        <PropertyGroup>
+            <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <EmbeddedResource Update="@(EmbeddedResource)"
+                Condition="'%(Extension)' == '.resx' AND '%(EmbeddedResource.WithCulture)' != 'true'
+                           AND '%(EmbeddedResource.StronglyTypedLanguage)' == '' AND '%(EmbeddedResource.GenerateResource)' != 'false'
+                           AND !Exists('%(RootDir)%(Directory)%(Filename).Designer.cs')
+                           AND !Exists('%(RootDir)%(Directory)%(Filename).cs')
+                           AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^[A-Za-z_][A-Za-z0-9_]*$'))
+                           AND !$([System.IO.Path]::IsPathRooted('%(RelativeDir)')) AND !$([System.String]::Copy('%(RelativeDir)').StartsWith('..'))"
+                StronglyTypedLanguage="C#"
+                StronglyTypedClassName="%(Filename)"
+                StronglyTypedNamespace="$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace('$(RootNamespace)/%(RelativeDir)', '[/\\]+', '.')), '[^\w.]', '_')), '\.$', ''))"
+                StronglyTypedManifestPrefix="$([System.Text.RegularExpressions.Regex]::Replace('%(ManifestResourceName)', '\.[^.]+$', ''))"
+                StronglyTypedFileName="$(_EqAccessorsDir)%(RelativeDir)%(Filename).Designer.cs" />
+        </ItemGroup>
+        <!-- The folder exists: _EQuanticMirrorResources copied the .resx into it before CoreResGen. -->
+    </Target>
+
+    <!--
+        The accessors are in the compilation of a build that runs Compile alone (#1801). MSBuild's
+        CoreResGen writes them and adds them to Compile, inside PrepareResources, which a build runs
+        before Compile and CompileDependsOn does not name. dotnet watch loads the compilation it applies
+        an edit to from a design-time build of Compile alone, as an editor does, so that compilation
+        had no accessor class: every save failed with CS0234 on the catalog's namespace, no edit reached
+        the server, and the page drew over its markup. A Designer.cs beside the .resx was a source file,
+        which every loader sees. A build has run PrepareResources by then, so this asks nothing of it.
+    -->
+    <Target Name="EQuanticResourceAccessorsCompiled" BeforeTargets="CoreCompile" DependsOnTargets="PrepareResources"
+            Condition="'@(EmbeddedResource)' != ''" />
+
+    <!-- The copies eqc reads beside a generated accessor class (EQuanticResourceAccessors): every .resx
+         under the project, mirrored into the generated tree, skipped when unchanged. -->
+    <Target Name="_EQuanticMirrorResources" BeforeTargets="CoreResGen;CompileEQuanticUI"
+            Condition="'@(EmbeddedResource)' != ''">
+        <PropertyGroup>
+            <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <!-- Mirrored by the path the project names them by, which is relative for every .resx the
+                 project's own folders hold. One named outside them gets no mirror and no accessors. -->
+            <_EqMirroredResx Include="@(EmbeddedResource)"
+                Condition="'%(Extension)' == '.resx' AND !$([System.IO.Path]::IsPathRooted('%(RelativeDir)')) AND !$([System.String]::Copy('%(RelativeDir)').StartsWith('..'))" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_EqMirroredResx)" DestinationFiles="@(_EqMirroredResx->'$(_EqAccessorsDir)%(RelativeDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+    </Target>
+
     <Target Name="EQuanticAnnounceDevSource" BeforeTargets="Build"
             Condition="'$(IsEQuanticDevMode)' == 'true'
                        AND !$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)').StartsWith($([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(_DevRootDir)..'))))))">
@@ -185,8 +275,9 @@
         </UnpackProgram>
     </Target>
 
+    <!-- Returns the path, for a test project's HydrationAssert to run the same bun (eQuantic.UI.Testing, #1775). -->
     <Target Name="ResolveBunPath" BeforeTargets="CompileEQuanticUI"
-        DependsOnTargets="EnsureBunExtracted">
+        DependsOnTargets="EnsureBunExtracted" Returns="$(BunPath)">
         <PropertyGroup Condition="'$(BunPath)' != ''">
             <BunPath>$(BunPath.Trim())</BunPath>
         </PropertyGroup>
@@ -280,6 +371,11 @@
         </PropertyGroup>
         <ItemGroup Condition="'$(_EQuanticCompileRan)' == 'true'">
             <_EQuanticGeneratedFile Include="$(CompilerGeneratedFilesOutputPath)/**/*.cs" Exclude="@(Compile)" />
+        </ItemGroup>
+        <!-- Apart, and only over files that exist: a condition that batches over an empty item list is still
+             evaluated once, with empty metadata, and an app no generator wrote a file for failed its build
+             on GetLastWriteTime('') (an app of pages alone, #1775's fixture site). -->
+        <ItemGroup Condition="'@(_EQuanticGeneratedFile)' != ''">
             <_EQuanticStaleGeneratedFile Include="@(_EQuanticGeneratedFile)"
                 Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').ToUniversalTime().Ticks) &lt; $(_EQuanticStaleBeforeTicks)" />
         </ItemGroup>
@@ -297,8 +393,43 @@
         file), then eqc itself. They were one target, and the middle one is where a value of the
         project reached a shell (#836): it is a target of its own so a test runs it as it ships.
     -->
+    <!--
+        A component of a referenced project is composed like the app's own (#818): `Wordmark()`, not
+        `new Wordmark()`. The factory surface's generator sees a referenced project only as metadata,
+        and a package's components must not get factories (eqc compiles a referenced PROJECT from its
+        source, #624, and has no source for a package), so it is told which assemblies came from
+        projects: the ones eqc compiles from source, without the SDK's own projects and icon packs
+        (_EQuanticCompilerInputs keeps the same set). The names go one a line in a file the compiler
+        is handed with the additional files, which the generator finds by its name, and never in a
+        compiler-visible property: an analyzer config ends a value at ';' or '#', so the list joined
+        with ';' reached the generator as its first name alone (#1803). Written before the compiler's
+        inputs are, a design-time build included, which is where an editor's compilation comes from.
+    -->
+    <Target Name="_EQuanticFactoryReferences" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun"
+            DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences"
+            Condition="'$(EQuanticGenerateFactorySurface)' != 'false'">
+        <PropertyGroup>
+            <_EqFactorySdkRoot Condition="'$(IsEQuanticDevMode)' == 'true'">$([System.IO.Path]::GetFullPath('$(_DevRootDir)'))</_EqFactorySdkRoot>
+        </PropertyGroup>
+        <ItemGroup>
+            <_EqFactoryProjectAssembly Include="@(ReferencePathWithRefAssemblies)"
+                Condition="'%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != ''
+                           And !Exists('$([System.IO.Path]::GetDirectoryName(%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)))/EQuanticIconPack.marker')
+                           And ('$(_EqFactorySdkRoot)' == '' Or !$([System.String]::Copy('%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)').StartsWith('$(_EqFactorySdkRoot)')))" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqFactoryProjectsFile>$(IntermediateOutputPath)equantic.factory-projects.txt</_EqFactoryProjectsFile>
+        </PropertyGroup>
+        <WriteLinesToFile Condition="'@(_EqFactoryProjectAssembly)' != ''" File="$(_EqFactoryProjectsFile)"
+                          Lines="@(_EqFactoryProjectAssembly->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup Condition="'@(_EqFactoryProjectAssembly)' != ''">
+            <AdditionalFiles Include="$(_EqFactoryProjectsFile)" />
+            <FileWrites Include="$(_EqFactoryProjectsFile)" />
+        </ItemGroup>
+    </Target>
+
     <Target Name="_EQuanticCompilerInputs"
-        DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences;GenerateGlobalUsings"
+        DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences;AddImplicitDefineConstants;GenerateGlobalUsings"
         Condition="'$(EnableEQuanticUICompilation)' == 'true'">
         <PropertyGroup>
             <!-- Standard components source files are packaged in eQuantic.UI.Components package -->
@@ -335,6 +466,16 @@
         <Error
             Text="eQuantic.UI: Standard components not found. Ensure the eQuantic.UI.Components package (version $(EQuanticUIVersion)) is installed."
             Condition="'$(_StandardComponentsDir)' == '' Or !Exists('$(_StandardComponentsDir)')" />
+        <PropertyGroup>
+            <!-- The runtime's set, where the Server package ships it (tools/runtime/), or beside a source tree where the
+                 Server's build wrote it (wwwroot/runtime/): its manifest tells eqc which module of the set each name the
+                 runtime provides is imported from (#2196). -->
+            <_RuntimeSetDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSetDir>
+            <_RuntimeSetDir
+                Condition="'$(_RuntimeSetDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.modules.json')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSetDir>
+        </PropertyGroup>
+        <Error Condition="'$(_RuntimeSetDir)' == '' Or !Exists('$(_RuntimeSetDir)/runtime.modules.json')"
+            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'." />
 
         <Message Text="eQuantic.UI: Compiling components..." Importance="high" />
         <MakeDir Directories="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)" />
@@ -395,7 +536,15 @@
              nothing. Two kinds are left out because they are read another way: the SDK's own
              projects, which an app beside the source tree references in place of packages and whose
              types the runtime provides, and an icon pack, whose constants are inlined where they are
-             used (the marker above). -->
+             used (the marker above).
+
+             A PACKAGE OF WRITE-ONCE C# is the third kind, and is kept (#2207). It declares itself as an icon
+             pack does, with a marker at the root of its tools/source, EqSourceLibrary.marker: its own
+             statement that its C# reaches the browser, and what its compiler compiled (the Compile items and
+             the DefineConstants, written by its pack). The marker stands in the list for the project file a
+             package has none of. Beside the source tree, one of the SDK's own projects whose directory holds
+             that marker is kept too, where every other project under the root is left to the runtime: the
+             package is compiled with the app, and the runtime is the same with it and without it. -->
         <PropertyGroup>
             <_EqSdkSourceRoot Condition="'$(IsEQuanticDevMode)' == 'true'">$([System.IO.Path]::GetFullPath('$(_DevRootDir)'))</_EqSdkSourceRoot>
             <_EqcProjectsFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)equantic.projects.txt</_EqcProjectsFile>
@@ -408,8 +557,68 @@
             <!-- Keyed by the project FILE from here on, so its own directory can be asked of it. -->
             <_EqcReferencedProject Include="@(_EqcProjectAssembly->'%(MSBuildSourceProjectFile)')" />
             <_EqcProject Include="@(_EqcReferencedProject)"
-                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or Exists('%(RootDir)%(Directory)EqSourceLibrary.marker') Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+            <!-- A package that carries its sources: <pkg>/lib/<tfm>/X.dll (or ref/) → <pkg>/tools/source/EqSourceLibrary.marker,
+                 found as an icon pack is, from the assembly MSBuild resolved. A project's assembly never is one. -->
+            <_EqcSourcePackage Include="@(ReferencePathWithRefAssemblies)"
+                Condition="'%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' == '' And Exists('%(ReferencePathWithRefAssemblies.RootDir)%(ReferencePathWithRefAssemblies.Directory)../../tools/source/EqSourceLibrary.marker')">
+                <EqAssembly>%(FullPath)</EqAssembly>
+                <EqMarker>$([System.IO.Path]::GetFullPath('%(RootDir)%(Directory)../../tools/source/EqSourceLibrary.marker'))</EqMarker>
+            </_EqcSourcePackage>
+            <_EqcProject Include="@(_EqcSourcePackage->'%(EqMarker)')" />
         </ItemGroup>
+
+        <!--
+            WHAT THE C# COMPILER COMPILED (#828, #1003): for the app and for each project above, its
+            Compile items and its DefineConstants, the implicit ones of the target framework among them.
+            eqc walked each directory and parsed with no symbol: a file a project removes became a module,
+            a file it links from outside its directory was never read, `#if DEBUG` took the branch neither
+            configuration builds, and a Release build after a Debug one read both configurations' global
+            usings. The app's are at hand here. A referenced project's are its own, so it is asked, with
+            the global properties the ProjectReference protocol hands it and a file imported for that
+            question alone (EQuanticProjectSources.targets): nothing else of it runs. Asked only of the
+            projects eqc compiles from source, keyed by the path the protocol knows them by.
+        -->
+        <PropertyGroup>
+            <_EqcSourcesFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)equantic.sources.txt</_EqcSourcesFile>
+        </PropertyGroup>
+        <ItemGroup>
+            <_EqcSourcesLine Remove="@(_EqcSourcesLine)" />
+            <_EqcAppCompile Remove="@(_EqcAppCompile)" />
+            <_EqcAppCompile Include="@(Compile)" Condition="'%(Compile.Extension)' == '.cs'" />
+            <!-- The app's own source is what eqc writes modules for: what its folder holds outside obj, and
+                 what it links from outside. What its build generated under obj and C# a package hands it are
+                 compiled and never a module of the app, as the walk, which entered neither, had it. -->
+            <_EqcAppOwn Remove="@(_EqcAppOwn)" />
+            <_EqcAppOwn Include="@(_EqcAppCompile)"
+                Condition="'%(_EqcAppCompile.NuGetPackageId)' == '' And !$([System.String]::Copy('%(_EqcAppCompile.FullPath)').StartsWith('$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))'))" />
+            <_EqcAppCompiledOnly Remove="@(_EqcAppCompiledOnly)" />
+            <_EqcAppCompiledOnly Include="@(_EqcAppCompile)" Exclude="@(_EqcAppOwn)" />
+            <_EqcSourcesLine Include="app" Value="app: $(MSBuildProjectFullPath)" />
+            <_EqcSourcesLine Include="app-symbols" Value="symbols: $(DefineConstants)" />
+            <_EqcSourcesLine Include="@(_EqcAppOwn)">
+                <Value>%(_EqcAppOwn.FullPath)</Value>
+            </_EqcSourcesLine>
+            <_EqcSourcesLine Include="@(_EqcAppCompiledOnly)">
+                <Value>compiled: %(_EqcAppCompiledOnly.FullPath)</Value>
+            </_EqcSourcesLine>
+            <_EqcReferenceByPath Remove="@(_EqcReferenceByPath)" />
+            <_EqcReferenceByPath Include="@(_MSBuildProjectReferenceExistent->'%(FullPath)')" />
+            <_EqcReferenceNotCompiled Remove="@(_EqcReferenceNotCompiled)" />
+            <_EqcReferenceNotCompiled Include="@(_EqcReferenceByPath)" Exclude="@(_EqcProject)" />
+            <_EqcSourcesProject Remove="@(_EqcSourcesProject)" />
+            <_EqcSourcesProject Include="@(_EqcReferenceByPath)" Exclude="@(_EqcReferenceNotCompiled)" />
+        </ItemGroup>
+        <MSBuild Projects="@(_EqcSourcesProject)"
+            Targets="EQuanticProjectSources"
+            Properties="%(_EqcSourcesProject.SetConfiguration);%(_EqcSourcesProject.SetPlatform);%(_EqcSourcesProject.SetTargetFramework);CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)EQuanticProjectSources.targets"
+            RemoveProperties="%(_EqcSourcesProject.GlobalPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)"
+            Condition="'@(_EqcSourcesProject)' != ''">
+            <Output TaskParameter="TargetOutputs" ItemName="_EqcSourcesLine" />
+        </MSBuild>
+        <WriteLinesToFile File="$(_EqcSourcesFile)"
+            Lines="@(_EqcSourcesLine->'%(Value)')"
+            Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
     <!--
@@ -459,6 +668,11 @@
                  project's InternalsVisibleTo opens its internal types to this name and to no other. -->
             <_EqcArgument Include="assembly-name" Value="--assembly-name" Condition="'$(AssemblyName)' != ''" />
             <_EqcArgument Include="assembly-name-value" Value="$(AssemblyName)" Condition="'$(AssemblyName)' != ''" />
+            <!-- What the C# compiler compiled, for the app and each project above (#828). -->
+            <_EqcArgument Include="sources-list" Value="--sources" Condition="'$(_EqcSourcesFile)' != ''" />
+            <_EqcArgument Include="sources-list-file" Value="$(_EqcSourcesFile)" Condition="'$(_EqcSourcesFile)' != ''" />
+            <_EqcArgument Include="runtime-modules" Value="--runtime-modules" Condition="'$(_RuntimeSetDir)' != ''" />
+            <_EqcArgument Include="runtime-modules-file" Value="$(_RuntimeSetDir)/runtime.modules.json" Condition="'$(_RuntimeSetDir)' != ''" />
             <_EqcArgument Include="ref-sources" Value="--ref-sources" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <_EqcArgument Include="ref-sources-file" Value="$(_EqcRefSourcesFile)" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <!-- The generated tree for THIS configuration. eqc cannot infer it: a project built Debug
@@ -488,34 +702,14 @@
     </Target>
 
     <!--
-        A module, a map, a chunk or a culture's catalog eqc STOPS writing is removed by the compile that
-        stopped writing it: a removed or renamed component, a shared chunk bun renamed, a culture taken
-        out, the maps a Release build does not write. Removed AFTER eqc has written, never before: the
-        compile takes seconds, and a folder emptied first served a 404 for every module in between,
-        which is where dotnet watch's own refresh of the browser landed on every edit (#627). Measured
-        on the dashboard sample, a compile rewrites every file it writes, the unchanged ones included,
-        so a file older than its start is one it did not write. "Stale" is two seconds before the start,
-        as in the prune of generated sources above: a file system that stores whole seconds can then
-        only keep a stale file one compile longer, never delete one the compile just wrote. The runtime
-        is not eqc's: CopyEQuanticRuntime writes it, and keeps its source's time when it is unchanged.
+        A module, a map, a chunk or a culture's catalog eqc STOPS writing is removed by eqc itself, by
+        the compile that stopped writing it, AFTER it wrote the rest: the compile takes seconds, and a
+        folder emptied first served a 404 for every module in between (#627). eqc decides by what the
+        compile produced, the catalogs it named and the files the bundle wrote, never by a file's time:
+        a file whose text did not change is not written again (#1279), and the eqc a running app keeps
+        compiles with no MSBuild around it (#1276). The runtime is not eqc's: CopyEQuanticRuntime
+        writes it.
     -->
-    <Target Name="_EQuanticMarkOutputStart" BeforeTargets="CompileEQuanticUI"
-            Condition="'$(EnableEQuanticUICompilation)' == 'true'">
-        <PropertyGroup>
-            <_EQuanticOutputStaleBeforeTicks>$([System.DateTime]::UtcNow.AddSeconds(-2).Ticks)</_EQuanticOutputStaleBeforeTicks>
-        </PropertyGroup>
-    </Target>
-
-    <Target Name="_EQuanticPruneStaleOutput" AfterTargets="CompileEQuanticUI"
-            Condition="'$(EnableEQuanticUICompilation)' == 'true' And '$(_EQuanticOutputStaleBeforeTicks)' != ''">
-        <ItemGroup>
-            <_EQuanticOutputFile Include="$(EQuanticOutputPath)*.js;$(EQuanticOutputPath)*.js.map;$(EQuanticOutputPath)strings/*.json"
-                Exclude="$(EQuanticOutputPath)runtime.js" />
-            <_EQuanticStaleOutputFile Include="@(_EQuanticOutputFile)"
-                Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').ToUniversalTime().Ticks) &lt; $(_EQuanticOutputStaleBeforeTicks)" />
-        </ItemGroup>
-        <Delete Files="@(_EQuanticStaleOutputFile)" />
-    </Target>
 
     <!--
         No map from eqc's output reaches a publish, whatever EQuanticSourceMaps says (#352). The maps
@@ -536,30 +730,33 @@
     </Target>
 
     <!--
-        The runtime beside the app's modules, for the tools that load them outside a server (the VS
-        Code preview reads wwwroot/_equantic/runtime.js). A running app never reads this copy: the
-        Server answers /_equantic/runtime.js with the bundle it embeds, ahead of the static files.
-        So the copy is THAT bundle, byte for byte: from the Server package, or beside a source tree
-        from the Server project's own build output. It used to come from a separate runtime package
-        holding a library build without `boot` (#335), which no page could have started from.
+        The runtime's set beside the app's modules, for the tools that load them outside a server (the VS Code
+        preview reads wwwroot/_equantic/runtime/runtime.js and maps `@equantic/runtime/` to that folder). A running
+        app never reads this copy: the Server answers /_equantic/runtime/<set hash>/ with the set it embeds, ahead of
+        the static files. So the copy is THAT set, byte for byte: from the Server package, or beside a source tree
+        from the Server project's own build output (#2196). The flat runtime.js an earlier SDK copied here is removed.
     -->
     <Target Name="CopyEQuanticRuntime" AfterTargets="CompileEQuanticUI"
         Condition="'$(EnableEQuanticUICompilation)' == 'true'">
         <PropertyGroup>
-            <_RuntimeSourcePath Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime/runtime.js</_RuntimeSourcePath>
-            <_RuntimeSourcePath
-                Condition="'$(_RuntimeSourcePath)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime.js')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime.js</_RuntimeSourcePath>
-            <_RuntimeDestPath>$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime.js</_RuntimeDestPath>
+            <_RuntimeSourceDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSourceDir>
+            <_RuntimeSourceDir
+                Condition="'$(_RuntimeSourceDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.js')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSourceDir>
+            <_RuntimeDestDir>$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime/</_RuntimeDestDir>
         </PropertyGroup>
 
         <Error
-            Text="eQuantic.UI: the served runtime was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/runtime.js; try 'dotnet restore --force'."
-            Condition="'$(_RuntimeSourcePath)' == '' Or !Exists('$(_RuntimeSourcePath)')" />
+            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'."
+            Condition="'$(_RuntimeSourceDir)' == '' Or !Exists('$(_RuntimeSourceDir)/runtime.js')" />
 
-        <Copy SourceFiles="$(_RuntimeSourcePath)" DestinationFiles="$(_RuntimeDestPath)" SkipUnchangedFiles="true" />
-        <!-- The base stylesheet an earlier SDK copied here and no page linked (#335): a file its writer
-             stopped producing goes with it, as a generator's leftovers do, instead of being served. -->
-        <Delete Files="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)equantic.css" />
+        <ItemGroup>
+            <_RuntimeSetFile Include="$(_RuntimeSourceDir)/**/*" Exclude="$(_RuntimeSourceDir)/**/*.map;$(_RuntimeSourceDir)/runtime.meta.json" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_RuntimeSetFile)" DestinationFiles="@(_RuntimeSetFile->'$(_RuntimeDestDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <!-- The base stylesheet an earlier SDK copied here and no page linked (#335), and the runtime it copied flat
+             before the set had a folder of its own: a file its writer stopped producing goes with it, as a generator's
+             leftovers do, instead of being served. -->
+        <Delete Files="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)equantic.css;$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime.js" />
     </Target>
 
     <PropertyGroup>
@@ -604,9 +801,10 @@
 
     <!--
         The app icon, from the same source the device SDK uses: `Assets/AppIcon.png` (artwork a
-        designer made) or `Assets/AppIcon.cs` (an IAppIcon the engine draws). A browser asks for the
-        sizes up front and for a manifest describing them, so those are written into wwwroot and the
-        shell links them — an app states its icon ONCE and it appears wherever it belongs.
+        designer made) or `Assets/AppIcon.cs` (an IAppIcon the engine draws, with a small cut for the
+        tab when its brand has one). A browser asks for the sizes up front, for a manifest describing
+        them and for /favicon.ico, so those are written into wwwroot and the server links and answers
+        them — an app states its icon ONCE and it appears wherever it belongs.
         The property names are shared with eQuantic.UI.Sdk.Native on purpose.
     -->
     <PropertyGroup>
@@ -635,6 +833,8 @@
 
         It lands under the compiler's own generated tree, which is where eqc already looks (the
         generated-sources flag), so the same drawing reaches C#, the transpiler and both realizers.
+        eQuantic.UI.Sdk.Native carries the same properties and the same two targets below, which a
+        test compares (#1946): a change here is made there too.
     -->
     <PropertyGroup>
         <EQuanticVectorsFile Condition="'$(EQuanticVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EQuanticVectorsFile>
@@ -756,6 +956,11 @@
     <Target Name="EQuanticGoogleFonts" BeforeTargets="AssignTargetPaths" DependsOnTargets="AddImplicitDefineConstants">
         <ItemGroup>
             <_EqGoogleFontCandidate Include="@(Compile)" Condition="Exists('%(Compile.FullPath)')" />
+        </ItemGroup>
+        <!-- Read only when there is a candidate: a condition batched over an empty list still runs once, with
+             empty metadata, and the read then named no file and stopped a project with no source on MSB4184
+             (#2519). -->
+        <ItemGroup Condition="'@(_EqGoogleFontCandidate)' != ''">
             <_EqGoogleFontSource Include="@(_EqGoogleFontCandidate)"
                 Condition="$([System.IO.File]::ReadAllText('%(_EqGoogleFontCandidate.FullPath)').Contains('GoogleFont'))" />
         </ItemGroup>
@@ -831,13 +1036,41 @@
         </ItemGroup>
     </Target>
 
-    <Target Name="EQuanticWebAppIcon" BeforeTargets="Build"
+    <!--
+        What an icon written in C# compiles with besides its own file (#1240), since it is a file of
+        the app and is written like one: the app's `Using` items, so `Box(...)` is the factory there as
+        it is everywhere else, and the app's vector catalog, so the icon draws the brand from the SVG
+        under Assets. eqicon keeps the usings the vocabulary resolves and drops the rest (a web host's
+        ASP.NET namespaces), so the whole list goes over. Each using is spelled as a directive is after
+        its keyword. The same target lives in eQuantic.UI.Sdk.Native, which hands the catalog to the icon
+        of every head too (#2010) and asks for it first, since a head draws its icon before the compile.
+    -->
+    <Target Name="_EQuanticAppIconInputs">
+        <ItemGroup>
+            <_EqIconUsing Include="@(Using)" Spelling="%(Using.Identity)" />
+            <_EqIconUsing Condition="'%(_EqIconUsing.Static)' == 'true'">
+                <Spelling>static %(Identity)</Spelling>
+            </_EqIconUsing>
+            <_EqIconUsing Condition="'%(_EqIconUsing.Alias)' != ''">
+                <Spelling>%(_EqIconUsing.Alias) = %(Identity)</Spelling>
+            </_EqIconUsing>
+            <_EqAppIconInput Include="using" Option="--using" Value="%(_EqIconUsing.Spelling)"
+                Condition="'%(_EqIconUsing.Spelling)' != ''" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqAppIconSources>$(EQuanticAppIconSource)</_EqAppIconSources>
+            <_EqAppIconSources Condition="$(EQuanticAppIconSource.EndsWith('.cs')) AND Exists('$(EQuanticVectorsFile)')">$(EQuanticAppIconSource);$(EQuanticVectorsFile)</_EqAppIconSources>
+        </PropertyGroup>
+    </Target>
+
+    <Target Name="EQuanticWebAppIcon" BeforeTargets="Build" DependsOnTargets="_EQuanticAppIconInputs"
         Condition="'$(EQuanticAppIconSource)' != ''">
         <ItemGroup>
             <_EqWebIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqWebIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqWebIconArgument Include="source" Option="--source" Value="$(_EqAppIconSources)" />
             <_EqWebIconArgument Include="icons" Option="--web" Value="$(MSBuildProjectDirectory)/wwwroot/_equantic/icons" />
             <_EqWebIconArgument Include="title" Option="--app" Value="$(ApplicationTitle)" />
+            <_EqWebIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqWebIconArgument)" StandardOutputImportance="normal" />
     </Target>

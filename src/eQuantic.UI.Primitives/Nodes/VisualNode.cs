@@ -15,12 +15,25 @@ public abstract class VisualNode
     /// here is an open door that no test can shut afterwards, because the subtype would live in
     /// somebody else's tree.
     /// <para>
-    /// The ONE seam apps use is <see cref="UiComponent"/>, whose constructor stays <c>protected</c>
-    /// on purpose: an app's components are unbounded, which is exactly why the visitor answers
-    /// "a component" once and asks it to build.
+    /// The TWO seams apps use are <see cref="UiComponent"/> and <see cref="InheritedComponent"/>, whose
+    /// constructors stay <c>protected</c> on purpose: an app's components and the values it hands a
+    /// subtree are unbounded, which is exactly why the visitor answers each of them once, asking a
+    /// component to build and an inherited value for its child.
     /// </para>
     /// </summary>
     private protected VisualNode() { }
+
+    /// <summary>
+    /// A <c>string</c> is a node: the <see cref="Text"/> of it, naming nothing, so it is drawn in the look the box
+    /// around it states (<see cref="BoxStyle.Content"/>, #1577) and <c>Button("Save")</c> reads as it always did
+    /// once a component takes its content as a node. It crosses to the runtime twin's <c>VisualNode.fromString</c>.
+    /// <para>
+    /// A null string is no node, never a <see cref="Text"/> of nothing: an optional slot fed from a <c>string?</c>
+    /// (<c>subtitle: item.Description</c>) stays empty when the string is, as it would with <c>null</c> written.
+    /// </para>
+    /// </summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(text))]
+    public static implicit operator VisualNode?(string? text) => text is null ? null : new Text(text);
 
     /// <summary>
     /// Hands this node to a visitor's method for its own type — the vocabulary's dispatch, and the
@@ -43,6 +56,10 @@ public abstract class VisualNode
 
     /// <summary>Reconciler identity across rebuilds (keyed diffing) — same contract as the web SDK.</summary>
     public string? Key { get; init; }
+
+    /// <summary>The identity this node keeps wherever it is placed (#797): moved under another parent in
+    /// one build, its position goes with it, and what it holds (<see cref="Primitives.GlobalKey"/>).</summary>
+    public GlobalKey? GlobalKey { get; init; }
 
     /// <summary>
     /// A named place in the screen that a link can reach — <c>Link("#features", …)</c> arrives at

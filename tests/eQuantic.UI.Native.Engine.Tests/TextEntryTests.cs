@@ -21,7 +21,7 @@ public class TextEntryTests
     private static (RealizeResult Frame, DrawCommand[] Commands) Render(VisualNode root, float w = 260, float h = 200)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, w, h, Theme, ThemeMode.Light, builder);
+        var frame = PhotonRealizer.Realize(root, w, h, Theme, TestSettings.Light, builder);
         return (frame, builder.Build().Commands.ToArray());
     }
 
@@ -39,28 +39,28 @@ public class TextEntryTests
     public void TextEntry_RendersValueBar_OrMutedPlaceholderBar()
     {
         var (_, withValue) = Render(new TextEntry("ana@equantic"));
-        var (_, empty) = Render(new TextEntry("") { Placeholder = "you@company.com" });
+        var (_, empty) = Render(new TextEntry("", placeholder: "you@company.com"));
 
         var valueBar = withValue.Single(c => c.Kind == DrawCommandKind.FillRRect);
         var placeholderBar = empty.Single(c => c.Kind == DrawCommandKind.FillRRect);
 
         valueBar.Paint.Color.Should().Be(
-            Theme.TextPrimary.Resolve(ThemeMode.Light).WithOpacity(0.30f),
+            Theme.TextPrimary.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f),
             "a typed value reads as primary text");
         placeholderBar.Paint.Color.Should().Be(
-            Theme.TextMuted.Resolve(ThemeMode.Light).WithOpacity(0.30f),
+            Theme.TextMuted.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f),
             "the placeholder reads as muted text (spec: TextMuted, never the label)");
     }
 
     [Fact]
     public void TextInput_Container_FollowsTheB9Frame()
     {
-        var (frame, commands) = Render(new TextInput("", label: "Email", placeholder: "you@company.com"));
+        var (frame, commands) = Render(new TextInput("", title: "Email", placeholder: "you@company.com"));
 
         // Column(5): [ Column(6): [label, container], caption ] — container = the bordered stroke.
         var stroke = commands.Single(c => c.Kind == DrawCommandKind.StrokeRRect);
         stroke.StrokeWidth.Should().Be(1);
-        stroke.Paint.Color.Should().Be(Theme.BorderStrong.Resolve(ThemeMode.Light));
+        stroke.Paint.Color.Should().Be(Theme.BorderStrong.Resolve(ThemeMode.Light, ContrastLevel.Standard));
 
         // Label (Label role) + reserved caption line always present: total height is stable.
         var labelLine = Theme.Type(TypeRole.Label).LineHeight;
@@ -72,14 +72,14 @@ public class TextEntryTests
     [Fact]
     public void TextInput_ErrorState_SwapsToDestructive_WithoutShiftingLayout()
     {
-        var (okFrame, _) = Render(new TextInput("", label: "Email", helper: "We never share it."));
-        var (errFrame, errCommands) = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var (okFrame, _) = Render(new TextInput("", title: "Email", helper: "We never share it."));
+        var (errFrame, errCommands) = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         errFrame.Root.Bounds.Height.Should().Be(okFrame.Root.Bounds.Height,
             "the helper line is always reserved — error swaps never shift the form (spec B9)");
 
         var stroke = errCommands.Single(c => c.Kind == DrawCommandKind.StrokeRRect);
-        stroke.Paint.Color.Should().Be(Theme.Colors(Variant.Destructive).Base.Resolve(ThemeMode.Light));
+        stroke.Paint.Color.Should().Be(Theme.Colors(Variant.Destructive).Base.Resolve(ThemeMode.Light, ContrastLevel.Standard));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class TextEntryTests
         var pill = withQuery.First(c => c.Kind == DrawCommandKind.FillRRect);
         pill.Shape.Rect.Height.Should().Be(40);
         pill.Shape.Radii.TopLeft.Should().Be(20, "Radius.Full normalizes to height/2 on a 40dp pill");
-        pill.Paint.Color.Should().Be(Theme.SurfaceSubtle.Resolve(ThemeMode.Light));
+        pill.Paint.Color.Should().Be(Theme.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class TextEntryTests
     {
         string? changed = null;
         var host = new PhotonHost(new SearchField("rio", value => changed = value),
-            Theme, ThemeMode.Light, 260, 40);
+            Theme, TestSettings.Light, 260, 40);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var clear = frame.HitRegions.Single();
@@ -126,15 +126,15 @@ public class TextEntryTests
     public void TextInputForms_Golden(ThemeMode mode, string golden)
     {
         var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S2) };
-        column.Add(new TextInput("ana@equantic", label: "Email", leading: Icons.Mail,
+        column.Add(new TextInput("ana@equantic", title: "Email", leading: new Icon(Icons.Mail),
             helper: "We never share it."));
-        column.Add(new TextInput("", label: "Company", placeholder: "eQuantic",
+        column.Add(new TextInput("", title: "Company", placeholder: "eQuantic",
             error: "Required."));
         column.Add(new SearchField("rio"));
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(280, 260);
-        var host = new PhotonHost(column, PhotonTheme.Instance, mode, 280, 260);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.In(mode), 280, 260);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

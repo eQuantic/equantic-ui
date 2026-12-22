@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
@@ -19,8 +21,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class CodeDiff : StatefulComponent
 {
-    /// <summary>How much of a changed word's ink shows over its line's wash.</summary>
-    public const float WordAlpha = 0.3f;
+    /// <summary>
+    /// How much of a changed word's ink shows over its line's wash. The word's text is the theme's primary text (#2435),
+    /// and at 0.2 it reads at 4.85:1 or more in every bundled theme, light and dark, at either contrast. At 0.3 the light
+    /// green of a Material theme's dark mode lifted the wash until the text read at 4.01:1.
+    /// </summary>
+    public const float WordAlpha = 0.2f;
 
     private CodeEditorController? _original;
     private CodeEditorController? _modified;
@@ -280,11 +286,12 @@ public sealed class CodeDiff : StatefulComponent
             Highlighter = modified.Highlighter,
             Rows = layout.Modified,
             Decorations = MarksOf(source, true, modifiedLines.First, modifiedLines.Last, added.Subtle,
-                added.Base.WithOpacity(WordAlpha), modified.Composition),
+                added.Base.WithOpacity(WordAlpha), theme.TextPrimary, modified.Composition),
             FillerDocument = inline ? original.Document : null,
             FillerHighlighter = inline ? original.Highlighter : null,
             FillerDecorations = inline
-                ? MarksOf(source, false, fillerLines.First, fillerLines.Last, removed.Subtle, removed.Base.WithOpacity(WordAlpha), null)
+                ? MarksOf(source, false, fillerLines.First, fillerLines.Last, removed.Subtle, removed.Base.WithOpacity(WordAlpha),
+                    theme.TextPrimary, null)
                 : [],
             FillerColor = filler,
             OnPlaceholderPressed = line => SetState(() => OpenFoldOf(line, true)),
@@ -336,7 +343,7 @@ public sealed class CodeDiff : StatefulComponent
                 Highlighter = original.Highlighter,
                 Rows = layout.Original,
                 Decorations = MarksOf(source, false, originalLines.First, originalLines.Last, removed.Subtle,
-                    removed.Base.WithOpacity(WordAlpha), null),
+                    removed.Base.WithOpacity(WordAlpha), theme.TextPrimary, null),
                 FillerColor = filler,
                 OnPlaceholderPressed = line => SetState(() => OpenFoldOf(line, false)),
                 Standalone = false,
@@ -422,18 +429,24 @@ public sealed class CodeDiff : StatefulComponent
         // The ways from one change to the next: JetBrains' F7 and VS Code's Alt+F5, and back with Shift.
         // This diff's own, answered while the keyboard is in it: of two diffs on one page, the one in
         // use steps (page-wide, the last one mounted did, wherever the keyboard was).
-        VisualNode shortcuts = new Shortcut(whole, new KeyChord("F7"), () => StepTo(true)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F7", KeyModifiers.Shift), () => StepTo(false)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt), () => StepTo(true)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt | KeyModifiers.Shift), () => StepTo(false)) { FocusScoped = true };
+        VisualNode shortcuts = new Shortcut(whole, new KeyChord("F7"), () => StepTo(true), focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F7", KeyModifiers.Shift), () => StepTo(false),
+            focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt), () => StepTo(true),
+            focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt | KeyModifiers.Shift),
+            () => StepTo(false), focusScoped: true);
 
         var capped = bounded && MaxHeight > 0;
-        return new Box(new BoxStyle
+        // Code reads left to right in every language, and the gutters, the two sides and their horizontal
+        // scrolls stand where the grid measured them, from the left: the one code view #1568 left unfenced
+        // (#1569). The surfaces' own hosts already say so; the rows and scrolls around them did not.
+        return new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = Height,
             MaxHeight = capped ? SizeValue.Fixed(MaxHeight) : SizeValue.Hug,
-        }, shortcuts);
+        }, shortcuts));
     }
 
     /// <summary>
@@ -533,12 +546,14 @@ public sealed class CodeDiff : StatefulComponent
     }
 
     /// <summary>
-    /// The marks of one side on the lines from <paramref name="first"/> to <paramref name="last"/>:
-    /// a wash across every line a change added (or removed), and a stronger one over the words that
-    /// changed inside it. The modified side's also underline an input method's composition.
+    /// The marks of one side: a wash under each changed line, and a stronger one under each word that changed in it,
+    /// whose text is drawn in <paramref name="wordInk"/>. The syntax colours are chosen to read on the code's own
+    /// surface, and on a changed word's wash in every theme only the primary text colour does (#2435): inside a
+    /// changed word the change is what there is to read. The modified side's also underline an input method's
+    /// composition.
     /// </summary>
     private static List<CodeDecoration> MarksOf(CodeDiffSource source, bool modifiedSide, int first, int last,
-        ColorToken line, ColorToken word, CodeRange? composition)
+        ColorToken line, ColorToken word, ColorToken wordInk, CodeRange? composition)
     {
         var marks = new List<CodeDecoration>();
         var document = modifiedSide ? source.Modified : source.Original;
@@ -551,7 +566,7 @@ public sealed class CodeDiff : StatefulComponent
             marks.Add(new CodeDecoration(new CodeRange(new CodePosition(start, 0),
                 new CodePosition(end, document.Line(end).Length)), CodeDecorationKind.Line) { Color = line });
             foreach (var inner in change.Inner)
-                marks.Add(new CodeDecoration(modifiedSide ? inner.Modified : inner.Original) { Color = word });
+                marks.Add(new CodeDecoration(modifiedSide ? inner.Modified : inner.Original) { Color = word, Ink = wordInk });
         }
         if (composition is { } composing) marks.Add(new CodeDecoration(composing, CodeDecorationKind.Underline));
         return marks;

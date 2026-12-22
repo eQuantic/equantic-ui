@@ -30,6 +30,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.Drop(eQuantic.UI.Primitives.Element! at) -> void
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.Release(eQuantic.UI.Primitives.Element! at, float timeMs, float restOffset = 0) -> void
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.Resolve(eQuantic.UI.Primitives.Element? at, float timeMs, float restOffset = 0) -> float
+[EQX0001]eQuantic.UI.Native.Framework.FieldText
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Background = 17 -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Border = 18 -> eQuantic.UI.Native.Framework.GlideChannel
@@ -99,8 +100,6 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.ReducedMotion.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SafeAreaInsets.get -> eQuantic.UI.Primitives.EdgeInsets
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SafeAreaInsets.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SizeClass.get -> eQuantic.UI.Primitives.WindowSizeClass
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SizeClass.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.init -> void
@@ -117,6 +116,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Element.get -> eQuantic.UI.Primitives.Element?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.GetEnumerator() -> System.Collections.Generic.List<eQuantic.UI.Native.Framework.LayoutNode!>.Enumerator
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.LayoutNode(eQuantic.UI.Primitives.VisualNode! source) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Offset(float dx, float dy) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Parent.get -> eQuantic.UI.Native.Framework.LayoutNode?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Presence.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollRange.get -> float
@@ -137,6 +137,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.MeasuredLine.Width.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.MeasuredLine.Width.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.NodeStates
+[EQX0001]eQuantic.UI.Native.Framework.PortableIconRasterizer
+[EQX0001]eQuantic.UI.Native.Framework.PortableIconRasterizer.PortableIconRasterizer() -> void
+[EQX0001]eQuantic.UI.Native.Framework.PortableIconRasterizer.Rasterize(eQuantic.UI.Primitives.IconGlyph glyph, float widthDp, float heightDp, float scale) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ActiveExits(float timeMs, bool reducedMotion) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.PresenceClock.ExitFrame>!
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.AnyActive.get -> bool
@@ -258,16 +261,19 @@
 [EQX0001]static eQuantic.UI.Native.Framework.AxisConstraint.Of(float max) -> eQuantic.UI.Native.Framework.AxisConstraint
 [EQX0001]static eQuantic.UI.Native.Framework.AxisConstraint.operator !=(eQuantic.UI.Native.Framework.AxisConstraint left, eQuantic.UI.Native.Framework.AxisConstraint right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.AxisConstraint.operator ==(eQuantic.UI.Native.Framework.AxisConstraint left, eQuantic.UI.Native.Framework.AxisConstraint right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.FieldText.Of(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.TextEntry! entry) -> string!
+[EQX0001]static eQuantic.UI.Native.Framework.FieldText.Typed(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.TextEntry! entry, string! text) -> void
 [EQX0001]static eQuantic.UI.Native.Framework.LayoutConstraints.Of(float maxWidth, float maxHeight) -> eQuantic.UI.Native.Framework.LayoutConstraints
 [EQX0001]static eQuantic.UI.Native.Framework.LayoutConstraints.operator !=(eQuantic.UI.Native.Framework.LayoutConstraints left, eQuantic.UI.Native.Framework.LayoutConstraints right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.LayoutConstraints.operator ==(eQuantic.UI.Native.Framework.LayoutConstraints left, eQuantic.UI.Native.Framework.LayoutConstraints right) -> bool
-[EQX0001]static eQuantic.UI.Native.Framework.LayoutEngine.Layout(eQuantic.UI.Primitives.VisualNode! root, float viewportWidth, float viewportHeight, eQuantic.UI.Native.Framework.LayoutContext! context, eQuantic.UI.Native.Framework.StretchKind rootStretch = eQuantic.UI.Native.Framework.StretchKind.None, eQuantic.UI.Primitives.Element? rootElement = null) -> eQuantic.UI.Native.Framework.LayoutNode!
+[EQX0001]static eQuantic.UI.Native.Framework.LayoutEngine.Layout(eQuantic.UI.Primitives.VisualNode! root, float viewportWidth, float viewportHeight, eQuantic.UI.Native.Framework.LayoutContext! context, eQuantic.UI.Native.Framework.StretchKind rootStretch = eQuantic.UI.Native.Framework.StretchKind.None, eQuantic.UI.Primitives.Element? rootElement = null, eQuantic.UI.Primitives.ContentStyle? around = null) -> eQuantic.UI.Native.Framework.LayoutNode!
 [EQX0001]static eQuantic.UI.Native.Framework.MeasuredLine.operator !=(eQuantic.UI.Native.Framework.MeasuredLine left, eQuantic.UI.Native.Framework.MeasuredLine right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.MeasuredLine.operator ==(eQuantic.UI.Native.Framework.MeasuredLine left, eQuantic.UI.Native.Framework.MeasuredLine right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.NodeStates.Find<T>(eQuantic.UI.Primitives.Element? at) -> T?
 [EQX0001]static eQuantic.UI.Native.Framework.NodeStates.For<T>(eQuantic.UI.Primitives.Element? at) -> T?
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator !=(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator ==(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.ByteCount(ulong width, ulong height) -> int
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator !=(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator ==(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.OffsetOf(eQuantic.UI.Primitives.Element? at) -> float?

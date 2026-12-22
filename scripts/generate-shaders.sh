@@ -12,11 +12,19 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/slang-toolchain.sh"
 eq_slang_resolve
 SLANGC="${EQ_SLANGC:?the Slang toolchain could not be resolved}"
-SRC="$ROOT/src/eQuantic.UI.Native.Engine/Shaders/Sdf.slang"
-OUT="$ROOT/src/eQuantic.UI.Native.Engine/Shaders/Generated"
+SHADERS="$ROOT/src/eQuantic.UI.Native.Engine/Shaders"
+OUT="$SHADERS/Generated"
+# slangc is run from the shader's folder and handed the source by its name: every #line it writes names
+# the file as it was handed, so an absolute path named the machine that generated it, home folder
+# included (#1416). GeneratedShaderPathTests fails on a path only one machine has.
+SRC="Sdf.slang"
+cd "$SHADERS"
 
 mkdir -p "$OUT"
 "$SLANGC" "$SRC" -target metal -o "$OUT/Sdf.metal"
+# Windows' slangc writes the Metal text with CRLF, and the committed file is LF (git keeps *.metal as
+# binary, so nothing normalizes it on the way in). Written here as LF, the same bytes on every host (#2173).
+tr -d '\r' < "$OUT/Sdf.metal" > "$OUT/Sdf.metal.lf" && mv "$OUT/Sdf.metal.lf" "$OUT/Sdf.metal"
 "$SLANGC" "$SRC" -target spirv -o "$OUT/Sdf.spv"
 
 # SINGLE-ENTRY SPIR-V per stage for the Vulkan backend. Multi-entry modules are the rarity that
@@ -27,7 +35,8 @@ mkdir -p "$OUT"
 mkdir -p "$OUT/spirv"
 for entry in fullscreen_vertex:vertex sdf_fragment:fragment textured_fragment:fragment \
              textured_rgba_fragment:fragment layer_composite:fragment \
-             blur_down:fragment blur_up:fragment; do
+             blur_down:fragment blur_up:fragment tiled_rgba_fragment:fragment \
+             opacity_mask_composite:fragment; do
   name="${entry%%:*}"; stage="${entry##*:}"
   "$SLANGC" "$SRC" -target spirv -entry "$name" -stage "$stage" -o "$OUT/spirv/$name.spv"
 done

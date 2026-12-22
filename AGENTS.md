@@ -25,18 +25,26 @@ and issues, even where the file around it is in Portuguese. Never a code comment
 ### Every change starts from an issue on the board
 
 The board is the [eQuantic UI project](https://github.com/orgs/eQuantic/projects/11). Before the
-branch, find the issue the change serves. If there is none, create it as a SUB-ISSUE of the epic or
-feature it belongs to, with the right type (Epic, Feature, User Story, Task or Bug), and add it to
-the board. Its status moves with the work, in the same step as git: In progress when the branch
-starts, In review when the pull request opens, Done when it merges. A sub-issue and a type are set
-through GraphQL (`addSubIssue`, `updateIssueIssueType`), and the board status through
-`updateProjectV2ItemFieldValue`.
+branch, find the issue the change serves. If there is none, create it with `scripts/new-issue.py`, as
+a SUB-ISSUE of the epic or feature it belongs to, with the right type (Epic, Feature, User Story, Task
+or Bug): the script creates an issue whole or not at all, puts it on the board and reads it back, and
+a session's hook refuses every other way of creating one (#1430). Its status moves with the work, in
+the same step as git: In progress when the branch starts, In review when the pull request opens, Done
+when it merges, through GraphQL (`updateProjectV2ItemFieldValue`).
 
 A new issue carries its points in the board's Estimate field: 1, 2, 3, 5, 8 or 13, given against
-what was delivered before it, and an issue bigger than 13 is a parent split into slices. Whenever the
+what was delivered before it, and an issue bigger than 13 is a parent split into slices. An epic
+carries its Priority instead (Urgent, High, Medium or Low), which is how the plan gives its lane the
+pace: a milestone's work first, then the highest priority (#1429). Whenever the
 work moves (an issue starts, a pull request merges), `python3 scripts/roadmap.py` reports the board's
 real dates and the forecast of the rest, each milestone's included, and `--apply` writes them to the
 board; `docs/ROADMAP-FORECAST.md` is the method.
+
+An issue is taken by assigning it. Every issue starts assigned to the owner's account, which every
+session works as, so one assigned to anyone else is that person's, and so is one labelled
+`good first issue`, which is kept for a person's first step: no session starts it, and no session
+pushes to a branch of its. A contributor takes an issue by assigning it to themselves and moving it
+to In progress, and an issue already In progress is someone's, whoever it is assigned to.
 
 ### Branches
 
@@ -124,18 +132,37 @@ is not the owner's.
    after the third in any case: a defect found later is still fixed and proved, and anything else
    is sorted as in any round, without asking for another. When the account's GitHub credits are
    exhausted and Copilot cannot review, skip this step.
-4. **Squash-merge on green CI, composing nothing.** The ruleset requires thirteen of the CI's jobs
-   and a branch up to date with `main` (#287), so when `main` moved after the CI ran, merge `main`
-   into the pull request first: CI runs again, and it costs no Copilot round. Then
-   `gh pr merge <n> --squash` takes the repository's squash default, the pull request's title and
-   its commits' messages, so the commit's subject IS the title that was already read and its body is
-   what the `commit-messages` job read on the pull request. If a message is composed
-   anyway, it goes in a file and `./scripts/check-commit-messages.sh --file <file>` reads it before
-   the merge. Last, merge the pull request's wiki branch, when it has one, into the wiki's master
-   (see Documentation below): main and the wiki move in the same step, and the next pull request's
-   guards read both.
+4. **Squash-merge on green CI, composing nothing.** The ruleset requires the CI's jobs (the list is
+   the `working-agreement` spec's) on a run that saw the `main` the pull request lands on (#287). Once ruleset 21198869 merges
+   through GitHub's merge queue (#1308), a reviewed, green pull request enters the queue through the
+   GraphQL mutation `enqueuePullRequest(input: {pullRequestId: "<the pull request's node id>"})`,
+   which answers its position: `gh pr merge <n>` asks for auto-merge, which this repository refuses
+   ("Auto merge is not allowed for this repository"). The queue runs CI on it together with every
+   pull request ahead of it, merges it
+   with a squash when that run is green, and nobody merges `main` into a pull request only to bring
+   it up to date. The ruleset also requires one approving review, so that a contributor's pull
+   request waits for the owner's: the owner's own pull requests, every session's included, are
+   approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
+   `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
+   every commit are the owner's account. A pull request's own run skips the four macOS jobs, which hold the scarcest
+   runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
+   (#1385), and a pull request that changes the Apple track asks for them on its branch first with
+   `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
+   pull request first (CI runs again, and it costs no Copilot round), then `gh pr merge <n> --squash`.
+   Either way the squash takes the repository's default, the pull request's title and its commits'
+   messages, so the commit's subject IS the title that was already read and its body is what the
+   `commit-messages` job read on the pull request, and reads again in the queue's run before it
+   reaches `main`. If a message is composed anyway, it goes in a file and
+   `./scripts/check-commit-messages.sh --file <file>` reads it before the merge. Last, once the pull
+   request is on `main`, merge its wiki branch, when it has one, into the wiki's master (see
+   Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
+   branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355).
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -157,20 +184,115 @@ same pull request. The wiki reads in five languages, English at its root and Por
 French and German at `locale/<culture>/<Page>-<culture>.md`, and a wiki page changes in every one of
 them it is written in, a new page in all five, in one commit on a branch of the wiki repository named
 exactly like the pull request's own branch. CI checks that branch out for the
-docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is checked against the
+docs guards when it exists (`scripts/checkout-wiki.sh`), on the pull request's run and on a run
+dispatched on its branch, so the pull request is checked against the
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
+The Upgrading pages merge with git's union driver, which the wiki's `.gitattributes` names, so two
+wiki branches that each add an entry under the next release's heading merge without a conflict
+(#2401): an entry is a block of its own, a bullet appended to the release's "What got simpler" and
+a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
+rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
+git's default style a union shares the blank line two entries end with. What a union keeps that
+nobody wrote, a release's heading twice, a line both branches edited kept twice, or the bullet of a
+release's second entry under its first entry's text, fails `WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
 `EQ_WIKI_DIR` at a worktree of it (`git -C ../equantic-ui.wiki worktree add <dir> <branch>`).
+
+The wiki is also the documentation site, [ui.equantic.tech](https://ui.equantic.tech), which
+`eQuantic/equantic-ui-web` builds from the wiki and one release of the SDK, and the site reads more
+of a page than its prose. So a page is written the way the site reads it (#2181):
+
+- **What a release brings carries its version mark**, on the line under its heading:
+  `*Since **0.2.0-preview.N***  <!-- eq:since 0.2.0-preview.N symbol="…" src="…" -->`, where N is
+  the release it ships in, the one after the version `Directory.Build.props` holds, moved up when a
+  release goes out before the pull request merges. The wiki's Home, under "For contributors", says
+  how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
+  and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
+  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  its own mark, and the older section's text and example stay as they were: a reader who pins an
+  older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
+  from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
+  that uses a new API fails it. Components' "A style of your own for lists, cards and tables"
+  reached the wiki with no mark and failed that guard on a site built from 0.2.0-preview.75, and
+  Uploads' "Drawing your own" was rewritten in place for 0.2.0-preview.78's `UploadRefusal`, so a
+  reader who pinned .77 read an example .77 does not compile. An italic summary under the heading
+  does not stand in for the mark: Components' "A style of your own" sections for the inputs (.73),
+  the navigation (.74) and the lists, cards and tables (.76) each carried one in its place.
+- **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**
+  when it is tagged. The Changelog is written in English alone, and the site shows that page under
+  every language's sidebar. The entry goes above the previous release's, newest first, in the shape
+  every entry shares: the heading `## 0.2.0-preview.N`; a line with the date in italics,
+  `*Month D, YYYY*`, a "What to change" link to `Upgrading#to-020-previewN` and a "Full notes" link
+  to the release's page, `releases/tag/v0.2.0-preview.N`, joined by ` · `; then the summary the
+  release is published with, the first paragraph of the annotated tag's message after its version
+  line. The page's `<!-- eq:releases -->` makes each heading the mark of
+  its own section, and the site's version menu lists the headings.
+  [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) keeps its
+  `## To 0.2.0-preview.N`, in every language it is written in, for what the release asks of an
+  app's code, and neither page stands in for the other. The site's tests fail when the Changelog
+  has no entry for the release the site is built from (`ChangelogPageTests`), and the releases from
+  .76 to .80 wrote Upgrading alone: the Changelog stopped at .75.
+- **The sidebar follows the reader's journey.** `_Sidebar.md` is the site's navigation, and its
+  sections come in the order a reader needs them: Start here (Home, Getting Started, Tutorial),
+  Building screens, Pages and the server (Where Your Code Runs, Routes and Navigation, Server
+  Integration, Security, Signing In, …), Testing, debugging and deploying, How it works, Reference,
+  Other targets, Internals, and Releases (Changelog, Upgrading, Roadmap). A new page goes into the
+  section whose reader needs it, in all five sidebars, beside every translation of the page, and a
+  page no sidebar lists is filed under "More" on the site. Home's "Where to start" is the core
+  reading order, and a page joins it only when every reader needs it, at the step where they do.
+- **A guide page says what the current release does.** What a release used to do, until which
+  release, what it no longer does: that history goes to Upgrading and the Changelog. A feature keeps
+  the one mark of the release it arrived in, and a later change to it is the marked subsection the
+  first rule asks for.
+- **A section goes on the page of its kind.** Components holds the component model, a base of the
+  app's own and the catalog. What the components share is on four pages beside it, each in the five
+  languages: Interaction and Accessibility (`Interaction`: the interaction contract, the keyboard,
+  focus, what a screen reader hears, the content a component takes in place of a string,
+  `ContextMenu`, `Listener` and `RawGestureDetector`), Fields and Styles (`FieldsAndStyles`: a field
+  for each kind of value, a style of the app's own and the builders for what repeats, the
+  navigation's own content), Lists and Data (`ListsAndData`: `ListView`, `CustomScrollView`,
+  `TreeView`, `Spreadsheet`, `Sortable`, `DropZone` and `DataTable`), and Layout, Links and Overlays
+  (`LayoutLinksAndOverlays`: `Positioned`, the repeating grid, what is on screen, links, overlays and
+  `WebFrame`). Code Editor and Photon say what an app writes, and how each draws is on Code Editor
+  Internals (`CodeEditorInternals`) and Photon Engine Internals (`PhotonInternals`). A wiki branch
+  cut before a page was split (wiki `3ae92e6` for Code Editor and Photon, `3809ed9` for Components)
+  that changes a section which moved conflicts where it rebases on master: its change goes, whole
+  and in every language, on the page its section moved to (#2289).
+
+The company's site, [equantic.tech](https://equantic.tech), says what eQuantic.UI is too, and is
+itself an app built on a release of it. Its repository, `eQuantic/equantic-web`, is private and sits
+beside this one at `../equantic-web`. Its `/ui` page, the framework's line in its menu, products and
+search, the frontend section of its install page, its tutorials, its code samples and its Auth
+product's hosted screens describe the framework or show code written against it, in five languages,
+and that code is text nothing compiles: when this was written, the counter on `/code-samples` still
+built its tree with `new`, where an app writes factories. No release here moves that site, and
+nothing here fails when a sentence there stops being true (#2539). So a pull request that changes
+what the framework does or what an app writes to use it, a capability, a target, a public name, a
+setting, a template, a command, searches that site's `src/` on its `origin/main` for what it
+changes, and its body says what it found: the site's pull request that corrects it, opened beside
+this one, or that the site says nothing it changes. A sentence the change makes false is corrected
+at once, so the site never says what the framework no longer does. What the site can show only once
+the change is on nuget.org, an example of a new API or a capability to announce, goes into the
+site's bump to that release, which follows every release in a pull request of the site's own
+(`global.json` and `Directory.Build.props` together). The site's `UiCopyTests` lists the keys that
+describe the framework and holds them to carrying no number: a count, a size or a version is a link
+to ui.equantic.tech, never a copy.
+
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
 GitHub performs reads no `.gitattributes` that could resolve it (#892). A release folds the files
 into the chronology (`./scripts/fold-ledger.sh`), and `LedgerTests` fails on a file that is not one
-dated entry and on a chronology no fold wrote.
+dated entry and on a chronology no fold wrote. Two more files had that shape and take that cure
+(#1489): a change declares its public API in `PublicAPI.Unshipped.<branch>.txt` beside each project,
+the file `./scripts/public-api.sh update` writes, and a change that grows or shrinks the served runtime,
+however little, writes its own delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/` (#1922), and
+a release folds both. A third rewrote itself whenever a cited line moved: a citation in the audits
+names the file and the code, never the line, and `DocsIndexTests` finds the code.
 
 The pictures in the root `README.md` are captures of the samples, and a picture is taken again when
 the screen it shows changes. `assets/readme/captures.json` names the files each picture's screen is

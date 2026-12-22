@@ -18,7 +18,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class CodeDiffComponentTests
 {
     private static PhotonHost Host(VisualNode root, float width = 900, float height = 700) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height) { TextRasterizer = new FixedWidthRasterizer() };
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height) { TextRasterizer = new FixedWidthRasterizer() };
 
     private static RealizeResult Settle(PhotonHost host)
     {
@@ -255,9 +255,12 @@ public class CodeDiffComponentTests
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
-            var frame = Settle(Host(new CodeDiff("a", "b", "plaintext")));
+            var host = Host(new CodeDiff("a", "b", "plaintext"));
+            Settle(host);
 
-            frame.HitRegions.Select(region => region.Node.Label).Should().Contain(["Próxima alteração", "Alteração anterior", "Mostrar em linha"]);
+            // Read as a screen reader reads them: the text button is named by its words, which a pressable
+            // that states no label carries only in the semantics (#1607).
+            host.Semantics().Select(stop => stop.Label).Should().Contain(["Próxima alteração", "Alteração anterior", "Mostrar em linha"]);
         }
         finally
         {

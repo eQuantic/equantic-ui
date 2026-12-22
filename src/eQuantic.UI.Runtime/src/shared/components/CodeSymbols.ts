@@ -1,4 +1,8 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeSymbol, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeSymbol } from "./CodeSymbol";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeSymbols {
     constructor(editor: CodeEditorController) {
@@ -14,10 +18,10 @@ export class CodeSymbols {
 
     async requestAsync(cancellation: CancellationToken) {
         let document = this._editor.document;
-        let asked = [];
-        for (const provider of this.providers) asked.push(this.askOne(provider, document, cancellation));
+        let asked: any[] = [];
+        for (const provider of $eq.collections.sequenceWalk(this.providers)) $eq.collections.listAdd(asked, this.askOne(provider, document, cancellation));
         let answer: CodeSymbol[] = [];
-        for (const one of asked) $eq.collections.addRange(answer, await one);
+        for (const one of $eq.collections.listWalk(asked)) $eq.collections.addRange(answer, await one);
         cancellation.throwIfCancellationRequested();
         return answer;
     }
@@ -30,7 +34,7 @@ export class CodeSymbols {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }

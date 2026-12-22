@@ -7,7 +7,9 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// What it takes to CALL a factory and the constructor it mirrors: plausible arguments for a
 /// mirrored prefix, the value an omitted argument really carries, and a value distinguishable from
-/// it. <see cref="UiFactoryConformanceTests"/> asks the questions; this answers "with what".
+/// it. <c>UiFactoryConformanceTests</c> asks the questions; this answers "with what". The native
+/// suite links this file too, to build every component for the semantics parity fixture (#339), so
+/// it names the tests of one project in words rather than a reference the other cannot resolve.
 ///
 /// <para>
 /// It lives in a type of its own because it is machinery rather than a rule — the tests beside it
@@ -47,6 +49,12 @@ internal static class FactoryArguments
                 && nullability.Create(parameter).WriteState == NullabilityState.Nullable)
                 continue;
 
+            if (parameter.Member.DeclaringType is { } owner
+                && Checked.TryGetValue((owner.Name, parameter.Name!), out var check))
+            {
+                arguments[i] = check();
+                continue;
+            }
             if (!TryMake(parameter.ParameterType, depth, out var made))
             {
                 why = $"nothing plausible to pass for `{parameter.Name}` "
@@ -74,6 +82,23 @@ internal static class FactoryArguments
         typeof(IList<>), typeof(ICollection<>),
     ];
 
+    /// <summary>
+    /// An argument a constructor checks beyond its type, by the type that declares it and the parameter's name: the
+    /// value the type gives (a zero size, no destinations, no action) is one each of these refuses. Their factories
+    /// had no tail until every factory took a key (#2500), so nothing called them with what this builds before.
+    /// </summary>
+    private static readonly Dictionary<(string Type, string Parameter), Func<object>> Checked = new()
+    {
+        [("Vector", "size")] = () => 24f,
+        [("Drawing", "width")] = () => SizeValue.Fill,
+        [("BottomNavigation", "items")] = () => Destinations(3),
+        [("NavigationRail", "items")] = () => Destinations(3),
+        [("Dialog", "actions")] = () => new eQuantic.UI.Components.DialogAction[] { new(new Text("x")) },
+    };
+
+    private static eQuantic.UI.Components.NavItem[] Destinations(int count) =>
+        Enumerable.Range(0, count).Select(at => new eQuantic.UI.Components.NavItem(new Text("x"), $"x{at}")).ToArray();
+
     private static bool TryMake(Type type, int depth, out object? value)
     {
         value = null;
@@ -94,12 +119,24 @@ internal static class FactoryArguments
         // engine's controller is the one every such surface is built with.
         if (type == typeof(ICodeSurfaceModel)) { value = new eQuantic.UI.Code.CodeEditorController("x"); return true; }
         if (type == typeof(ISheetSurfaceModel)) { value = new eQuantic.UI.Sheet.SheetController(); return true; }
+        // A text entry's formatter is an interface in the vocabulary and a class in the mask engine; a mask is the one
+        // the SDK ships, and each is a new instance, so a varied argument is told apart from the first (#1974).
+        if (type == typeof(ITextInputFormatter)) { value = new eQuantic.UI.Masking.MaskFormatter("0"); return true; }
         // A table viewport's axes and its scroll are interfaces in the vocabulary and classes in the
         // components: a uniform axis and a fresh scroll are what every TableView builds one with.
         if (type == typeof(TableSpans)) { value = new eQuantic.UI.Components.UniformTableSpans(10, 20); return true; }
         if (type == typeof(ITableScrollModel)) { value = new eQuantic.UI.Components.TableScroll(); return true; }
+        // A theme is an interface the vocabulary implements; one laid over its own is a new instance each
+        // time, so a varied argument is told apart from the first.
+        if (type == typeof(IAppTheme)) { value = PhotonTheme.Instance.With(); return true; }
         // A policy refuses a largest size of zero, which is what a long defaults to.
         if (type == typeof(UploadPolicy)) { value = new UploadPolicy("x", [], 1); return true; }
+        // A layout's delegate is a class the app derives (#1556): one that keeps the defaults is a delegate.
+        if (type == typeof(MultiChildLayoutDelegate)) { value = new DefaultMultiChildLayout(); return true; }
+        if (type == typeof(SingleChildLayoutDelegate)) { value = new DefaultSingleChildLayout(); return true; }
+        // A mask is a closed set whose kinds hold what a gradient needs: one stop, fully opaque, is the plainest
+        // one every kind accepts (#1938).
+        if (type == typeof(OpacityGradient)) { value = new LinearOpacityGradient(90, [new OpacityStop(0, 1)]); return true; }
         if (type.IsAbstract || type.IsInterface) return false;
 
         foreach (var ctor in type.GetConstructors().OrderBy(c => c.GetParameters().Length))
@@ -183,6 +220,15 @@ internal static class FactoryArguments
             return true;
         }
 
+        // A mask is told apart by being another kind: a linear one becomes a radial one, and the reverse.
+        if (type == typeof(OpacityGradient))
+        {
+            value = from is LinearOpacityGradient
+                ? new RadialOpacityGradient(new Point(0.5f, 0.5f), default, [new OpacityStop(0, 1)])
+                : new LinearOpacityGradient(90, [new OpacityStop(0, 1)]);
+            return true;
+        }
+
         // An abstract slot already holding a value takes another instance of the leaf it is built
         // with: a node, a model, an axis. A class without value equality is told apart by being new.
         if (type.IsAbstract || type.IsInterface)
@@ -212,4 +258,8 @@ internal static class FactoryArguments
         }
         return false;
     }
+
+    private sealed class DefaultMultiChildLayout : MultiChildLayoutDelegate;
+
+    private sealed class DefaultSingleChildLayout : SingleChildLayoutDelegate;
 }

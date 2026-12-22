@@ -113,24 +113,46 @@ internal sealed class PressScope
     /// <summary>The surface an <see cref="Primitives.InView"/> is measured against.</summary>
     public Rect Surface { get; set; }
 
+    /// <summary>The window, the surface of fixed chrome: what a floating <see cref="Primitives.Pinned"/> shows is
+    /// measured against it, whatever scrollers it is written in (#2161).</summary>
+    public Rect Window { get; init; }
+
+    /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
+    /// <see cref="Fixed"/> chrome follows it.</summary>
+    public int EmitDepth { get; set; }
+
+    /// <summary>The fixed chrome kept for the end of this layer (#2161), in the order it was written; null while
+    /// there is none.</summary>
+    public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
+
     /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
 
-    public ColorToken? PendingFill { get; set; }
     public bool PendingFocusRing { get; set; }
 
     /// <summary>
     /// True while the subtree of the PRESSED control is drawn, set by its <see cref="Pressable"/>
     /// and restored after, the way a <see cref="Simulated"/> node sets its states: a press is the
-    /// control's, and every box inside it shows its <c>Pressed</c> diff (#508). The web twin is
-    /// <c>.eq-pressable:active .cls</c>.
+    /// control's, and every box inside it shows its <c>Pressed</c> diff (#508), up to a control
+    /// nested in it, which sets its own (#616). The web twin is the pressed family's selector.
     /// </summary>
     public bool InPressedControl { get; set; }
 
     /// <summary>True while the subtree of the FOCUSED control is drawn — its boxes show their
     /// <c>Focus</c> diff, as <see cref="InPressedControl"/>'s show their press.</summary>
     public bool InFocusedControl { get; set; }
+
+    /// <summary>Whether the nearest control around the box being drawn is hovered: null outside
+    /// every control and inside a disabled one, where a box's hover is its own; true or false inside
+    /// an enabled one, whose hover its boxes take (#614), up to a control nested in it, which sets
+    /// its own.</summary>
+    public bool? ControlHovered { get; set; }
+
+    /// <summary>True while an enabled control's subtree is drawn under a <see cref="Simulated"/>
+    /// node: a control nested in it is another control, and the picture's press and focus stop at
+    /// it, as the real ones do (#616). A <see cref="Simulated"/> node starts it over.</summary>
+    public bool InControl { get; set; }
 
     /// <summary>True while a DISABLED control's subtree is drawn: its boxes show no focus and no
     /// press, pictured or real, whatever control around it is in that state (#508). The web twin
@@ -144,4 +166,22 @@ internal sealed class PressScope
     /// does not scroll on Photon. The web twin is the header's <c>data-eq-scrolled</c>.
     /// </summary>
     public bool SurfaceScrolled { get; set; }
+
+    /// <summary>
+    /// True while the subtree of a SCROLLED pinned header is drawn: its boxes show their
+    /// <c>Scrolled</c> diff (#1769). Set by the header's visit from <see cref="SurfaceScrolled"/> and
+    /// restored after, so the NEAREST header decides, a nested one setting its own for its subtree.
+    /// The web twin is the header-scrolled family's selector.
+    /// </summary>
+    public bool InScrolledHeader { get; set; }
+
+    /// <summary>
+    /// How far the nearest COLLAPSING header around the subtree being drawn has collapsed, 0 to 1, or null where none is
+    /// around it: the boxes in it blend into their <see cref="BoxStyle.Collapsed"/> look by it (#1558). Set by a header's visit
+    /// from the fraction layout published for it (<see cref="LayoutNode.CollapseFraction"/>) and restored after. A header
+    /// that collapses nothing publishes none and leaves the one around it in force, so the NEAREST COLLAPSING header decides,
+    /// where <see cref="InScrolledHeader"/> is the nearest header's. The web twin is the <c>--eq-collapse</c> a collapsing
+    /// header writes, which a box inherits.
+    /// </summary>
+    public float? CollapseFraction { get; set; }
 }

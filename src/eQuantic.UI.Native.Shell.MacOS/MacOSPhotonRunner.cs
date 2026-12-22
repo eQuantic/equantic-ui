@@ -57,16 +57,23 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         }
         var window = new PhotonWindow(options.Title, options.Width, options.Height,
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight,
-            options.SmoothScroll);
+            options.SmoothScroll)
+        {
+            // The same relay the container hands a component as IAppLifecycle (#1566).
+            Lifecycle = MacOSAppLifecycle.Relay,
+        };
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.
         var themeController = app.Services.GetService(typeof(IThemeController)) as PhotonThemeController;
         // Null MEANS follow the system, which is what the option has always documented and what
         // iOS and Android have always done. This shell answered Light regardless, so a Mac in dark
         // mode opened every Photon app light.
-        window.Run(app.Root(), options.Theme, options.Mode ?? SystemMode(), options.MaxFrames,
-            themeController, cultureController);
-        ReportFrames($"frames presented: {window.FramesPresented}", app);
+        // The window's error boundary (#1452), armed with the app's report and read for the summary.
+        var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
+        app.ArmBoundary(boundary);
+        window.Run(app.Root(), app.Theme, options.Mode ?? MacSystemSettings.Read().Mode, options.MaxFrames,
+            themeController, cultureController, boundary);
+        ReportFrames($"frames presented: {window.FramesPresented}", app, boundary);
     }
 
     /// <summary>
@@ -75,9 +82,10 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
     /// count — sides with the box. So the names go on the line everyone reads, and StrictRender
     /// decides whether the exit code says so too.
     /// </summary>
-    private static void ReportFrames(string summary, PhotonApplication app)
+    private static void ReportFrames(string summary, PhotonApplication app,
+        eQuantic.UI.Primitives.ComponentBoundary boundary)
     {
-        var contained = eQuantic.UI.Primitives.ComponentBoundary.Contained;
+        var contained = boundary.Contained;
         var missing = eQuantic.UI.Primitives.FaceResolution.Unresolved;
         if (contained.Count > 0) summary += $" — CONTAINED: {string.Join(", ", contained)}";
         // A face the machine does not have is the other thing only the pixels used to say, and it
@@ -92,10 +100,6 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         if (app.Options.StrictRender) Environment.ExitCode = contained.Count > 0 ? 1 : 0;
     }
 
-    /// <summary>What the machine is set to, falling back to light when it cannot be read — the
-    /// same fallback this shell used to apply unconditionally.</summary>
-    private static ThemeMode SystemMode() => Shell.Apple.AppleAppearance.Resolve() ?? ThemeMode.Light;
-
     /// <summary>
     /// Headless: the SAME tree, laid out with the SAME CoreText metrics, rasterized by the
     /// reference backend to a PNG — what a CI screenshot step or a fidelity pass against a
@@ -106,7 +110,8 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         AppKit.LoadFrameworks();
         var options = app.Options;
         var textService = new Shell.Apple.CoreTextService();
-        var mode = options.Mode ?? SystemMode();
+        var system = MacSystemSettings.Read();
+        var mode = options.Mode ?? system.Mode;
         // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
         // attaching it. Without this the app's OWN theme switch falls back to its default while the
         // frame renders in the resolved mode — a screenshot whose controls misreport the state it
@@ -116,14 +121,17 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // seeding is the whole of it.
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
-        var host = new Components.PhotonHost(app.Root(), options.Theme,
-            mode, options.Width, options.Height, textService)
+        // The picture is of what this Mac would show (#499): the window's read of the four, with the mode
+        // the frame draws in laid over it, so a Mac at Increase Contrast or Reduce Motion is drawn so.
+        var host = new Components.PhotonHost(app.Root(), app.Theme,
+            system with { Mode = mode }, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = new Shell.Apple.CoreGraphicsImageLoader(),
             IconRasterizer = new Shell.Apple.CoreGraphicsIconRasterizer(),
             Density = Density.Compact,
         };
+        app.ArmBoundary(host.Boundary);
 
         var width = (int)options.Width;
         var height = (int)options.Height;
@@ -142,6 +150,6 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         File.WriteAllBytes(path, Engine.PngCodec.Encode(width, height, pixels));
         // The headless path needs this MORE than the windowed one, not less: a CI screenshot step
         // is exactly where nobody is looking at the picture.
-        ReportFrames($"screenshot: {path}", app);
+        ReportFrames($"screenshot: {path}", app, host.Boundary);
     }
 }

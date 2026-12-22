@@ -11,11 +11,14 @@ import { effectiveStyle, hashDeclaration } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
-import { lowerVisualNode, tokenValue } from './lowering';
+import { lowerVisualNode } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
+import { UI$textInput } from './components/UI$textInput';
 
 setPhotonTheme(photonTheme);
 
@@ -38,18 +41,18 @@ const entryParts = (host: HtmlNode) => ({
 
 describe('text entry primitive (C# cross-pin)', () => {
   it('the accessible name is the Label, never the placeholder', () => {
-    const entry = new TextEntry('', null, { label: 'Recipient', placeholder: 'name@host' });
+    const entry = new TextEntry('', null, 'Recipient', 'name@host');
     const { input } = entryParts(lower(entry) as HtmlNode);
     expect(input.attributes['aria-label']).toBe('Recipient');
 
-    const hintOnly = new TextEntry('', null, { placeholder: 'Search' });
+    const hintOnly = new TextEntry('', null, null, 'Search');
     const { input: bare } = entryParts(lower(hintOnly) as HtmlNode);
     expect(bare.attributes['aria-label']).toBeUndefined();
     expect(bare.attributes['placeholder']).toBe('Search');
   });
 
   it('lowers to the real chrome-less input inside the stable field shell', () => {
-    const node = lower(new TextEntry('ana@equantic', null, { placeholder: 'you@company.com' }));
+    const node = lower(new TextEntry('ana@equantic', null, null, 'you@company.com'));
 
     expect(node.tag).toBe('div');
     expect(node.attributes['class']).toMatch(/^eq-field(?: |$)/);
@@ -65,7 +68,7 @@ describe('text entry primitive (C# cross-pin)', () => {
       // No `font-family` here on purpose: the UA's own font for a form control is overridden by
       // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut the
       // ROLE in. It used to be inline, and inline won.
-      `background: none; border: none; color: ${tokenValue(photonTheme.textPrimary)}; ` +
+      `background: none; border: none; color: ${standardTokenValue(photonTheme.textPrimary)}; ` +
         `padding: 0; pointer-events: auto; width: 100%`,
     );
 
@@ -73,13 +76,15 @@ describe('text entry primitive (C# cross-pin)', () => {
     // changes attributes instead of replacing the <input> and dropping focus.
     expect(description.tag).toBe('span');
     expect(description.attributes['class']).toMatch(/^eq-desc(?: |$)/);
-    expect(description.attributes['aria-live']).toBe('polite');
+    // Hidden, and no live region: the component's own message line is that (#1332).
+    expect(description.attributes['hidden']).toBe('');
+    expect(description.attributes['aria-live']).toBeUndefined();
     expect(description.attributes['id']).toBeUndefined();
     expect(input.attributes['aria-describedby']).toBeUndefined();
   });
 
-  it('a description is associated by hashed id and announces politely (C# twin byte-for-byte)', () => {
-    const node = lower(new TextEntry('', null, { description: 'We never share it.' }));
+  it('a description is associated by hashed id, hidden from the page (C# twin byte-for-byte)', () => {
+    const node = lower(new TextEntry('', null, null, null, false, false, 'We never share it.'));
     const { input, description } = entryParts(node as HtmlNode);
 
     const id = `eq-desc-${hashDeclaration('We never share it.')}`;
@@ -90,7 +95,7 @@ describe('text entry primitive (C# cross-pin)', () => {
   });
 
   it('invalid is a state, never worded into the name', () => {
-    const node = lower(new TextEntry('nope', null, { label: 'Email', invalid: true }));
+    const node = lower(new TextEntry('nope', null, 'Email', null, false, false, null, true));
     const { input } = entryParts(node as HtmlNode);
     expect(input.attributes['aria-invalid']).toBe('true');
     expect(input.attributes['aria-label']).toBe('Email');
@@ -98,10 +103,24 @@ describe('text entry primitive (C# cross-pin)', () => {
 
   it('several lines lower to a textarea carrying the value as content', () => {
     const node = lower(
-      new TextEntry('Tell us about the project', null, {
-        lines: 5,
-        placeholder: 'Describe your request\u2026',
-      }),
+      new TextEntry(
+        'Tell us about the project',
+        null,
+        null,
+        'Describe your request\u2026',
+        false,
+        false,
+        null,
+        false,
+        null,
+        null,
+        'text',
+        null,
+        'bodyL',
+        false,
+        false,
+        5,
+      ),
     );
 
     const { input: textarea } = entryParts(node as HtmlNode);
@@ -114,15 +133,75 @@ describe('text entry primitive (C# cross-pin)', () => {
 
   it('obscure maps to type=password; disabled drops the handlers', () => {
     const { input: password } = entryParts(
-      lower(new TextEntry('secret', null, { obscure: true })) as HtmlNode,
+      lower(new TextEntry('secret', null, null, null, false, true)) as HtmlNode,
     );
     expect(password.attributes['type']).toBe('password');
 
     const { input: disabled } = entryParts(
-      lower(new TextEntry('x', () => {}, { disabled: true })) as HtmlNode,
+      lower(new TextEntry('x', () => {}, null, null, true)) as HtmlNode,
     );
     expect(disabled.attributes['disabled']).toBe('');
     expect(Object.keys(disabled.events)).toHaveLength(0);
+  });
+
+  // C# twin: TextEntryKindRealizerTests — each kind's keyboard, autofill and that a value is no prose (#1761).
+  it.each([
+    ['email', 'text', 'email', 'email'],
+    ['phone', 'tel', 'tel', 'tel'],
+    ['url', 'text', 'url', 'url'],
+    ['number', 'text', 'numeric', undefined],
+    ['decimal', 'text', 'decimal', undefined],
+    // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+    ['signedNumber', 'text', 'text', undefined],
+    ['signedDecimal', 'text', 'text', undefined],
+  ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
+    const { input } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, kind)) as HtmlNode);
+    expect(input.attributes['type']).toBe(type);
+    expect(input.attributes['inputmode']).toBe(mode);
+    expect(input.attributes['autocomplete']).toBe(autofill);
+    expect(input.attributes['spellcheck']).toBe('false');
+    expect(input.attributes['autocapitalize']).toBe('none');
+    // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+    expect(input.attributes['autocorrect']).toBe('off');
+  });
+
+  it('a text entry says nothing of a kind, an obscured number keeps the digits, and a multi-line one is prose', () => {
+    const { input: text } = entryParts(lower(new TextEntry('hello')) as HtmlNode);
+    expect(Object.keys(text.attributes)).not.toContain('inputmode');
+    expect(Object.keys(text.attributes)).not.toContain('spellcheck');
+    expect(Object.keys(text.attributes)).not.toContain('autocorrect');
+
+    const { input: pin } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'number')) as HtmlNode);
+    expect(pin.attributes['type']).toBe('password');
+    expect(pin.attributes['inputmode']).toBe('numeric');
+    const { input: phone } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'phone')) as HtmlNode);
+    expect(phone.attributes['autocomplete']).toBeUndefined();
+
+    const { input: area } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', false, false, 3)) as HtmlNode);
+    expect(area.tag).toBe('textarea');
+    expect(Object.keys(area.attributes)).not.toContain('inputmode');
+  });
+});
+
+describe('an autofocused entry of a kind (#1761)', () => {
+  // The reason the kind is the keyboard's and never the type's: `type="email"` refuses the selection API the
+  // client places an autofocused entry's caret with. Measured here on the element the browser makes.
+  it('puts its caret at the end without throwing', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    class Host extends StatefulComponent {
+      override build(): never {
+        return new TextEntry('a@b', () => {}, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', true) as never;
+      }
+    }
+    new Host().mount(container);
+    await nextFrame();
+    const input = container.querySelector('input')!;
+    expect(input.selectionStart).toBe(3);
+    const email = document.createElement('input');
+    email.type = 'email';
+    expect(() => email.setSelectionRange(0, 0)).toThrow();
+    container.remove();
   });
 });
 
@@ -136,13 +215,177 @@ class FormHost extends StatefulComponent {
       new TextInput(
         this.email,
         (value: string) => this.setState(() => (this.email = value)),
-        'Email',
+        new Text('Email'),
       ) as never,
     );
     column.add(new Text(`echo:${this.email}`, 'caption'));
     return column as never;
   }
 }
+
+/** A sign-in's code field: it answers a submit by clearing itself, as a refused code does (#1026). */
+class CodeHost extends StatefulComponent {
+  code = '';
+
+  constructor(private readonly lines: number) {
+    super();
+  }
+
+  override build(): never {
+    return new TextEntry(
+      this.code,
+      (value: string) => this.setState(() => (this.code = value)),
+      null,
+      null,
+      false,
+      false,
+      null,
+      false,
+      () => this.setState(() => (this.code = '')),
+      null,
+      'text',
+      null,
+      'bodyL',
+      false,
+      false,
+      this.lines,
+    ) as never;
+  }
+}
+
+/** A field with no handler: nothing owns its value but the person typing in it. */
+class UncontrolledHost extends StatefulComponent {
+  private ticks = 0;
+
+  tick(): void {
+    this.setState(() => this.ticks++);
+  }
+
+  override build(): never {
+    return new TextEntry('') as never;
+  }
+}
+
+describe('an entry that selects on focus (#2219)', () => {
+  /** The entry's handlers, run against a real input the way the browser delivers focus, a press and a blur. */
+  const entryOf = (knobs: { selectOnFocus?: boolean; onFocusChanged?: (focused: boolean) => void }) => {
+    const entry = new TextEntry(
+      'rename me',
+      null,
+      null,
+      null,
+      false,
+      false,
+      null,
+      false,
+      null,
+      knobs.onFocusChanged ?? null,
+      'text',
+      null,
+      'bodyL',
+      false,
+      knobs.selectOnFocus ?? false,
+    );
+    const { input: lowered } = entryParts(lower(entry) as HtmlNode);
+    const element = document.createElement('input');
+    element.value = 'rename me';
+    const fire = (type: string) =>
+      (lowered.events[type] as unknown as ((event: unknown) => void) | undefined)?.({ type, target: element });
+    return { element, fire, lowered };
+  };
+
+  it('selects all when the keyboard brings the focus back after a press made while it was held', () => {
+    const { element, fire } = entryOf({ selectOnFocus: true });
+
+    // A press inside an entry that already holds the focus: no `focus` follows it.
+    fire('pointerdown');
+    // The focus leaves, and Tab brings it back with no render between.
+    fire('blur');
+    element.setSelectionRange(3, 3);
+    fire('focus');
+
+    expect([element.selectionStart, element.selectionEnd]).toEqual([0, 'rename me'.length]);
+  });
+
+  it('keeps the caret where a press put it when the press is what brought the focus', () => {
+    const { element, fire } = entryOf({ selectOnFocus: true });
+
+    fire('pointerdown');
+    element.setSelectionRange(3, 3);
+    fire('focus');
+
+    expect([element.selectionStart, element.selectionEnd]).toEqual([3, 3]);
+  });
+
+  it('hears the focus leave only when the page asked to', () => {
+    const heard: boolean[] = [];
+    const { fire } = entryOf({ selectOnFocus: true, onFocusChanged: (focused: boolean) => heard.push(focused) });
+    fire('focus');
+    fire('blur');
+    expect(heard).toEqual([true, false]);
+
+    const silent = entryOf({ selectOnFocus: true });
+    expect(silent.lowered.events['blur']).toBeDefined();
+    expect(() => silent.fire('blur')).not.toThrow();
+  });
+});
+
+describe('A field shows what the page holds (#1026)', () => {
+  const type = (control: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
+    control.value = text;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const enter = (control: Element): void => {
+    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  };
+
+  it('a reset in the same render as the typing clears what was typed', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new CodeHost(1).mount(container);
+
+    const input = container.querySelector('input')!;
+    type(input, '123456');
+    enter(input); // before the next frame: both land in one render, and the page held '' twice
+
+    await nextFrame();
+    expect(container.querySelector('input')!.value).toBe('');
+
+    container.remove();
+  });
+
+  it('a multiline field clears too, whose value is no attribute at all', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new CodeHost(3).mount(container);
+
+    const area = container.querySelector('textarea')!;
+    type(area, 'line one');
+    await nextFrame();
+    expect(container.querySelector('textarea')!.value).toBe('line one');
+
+    enter(area);
+    await nextFrame();
+    expect(container.querySelector('textarea')!.value).toBe('');
+
+    container.remove();
+  });
+
+  it('a field with no handler keeps what the person typed through a render', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const host = new UncontrolledHost();
+    host.mount(container);
+
+    const input = container.querySelector('input')!;
+    input.value = 'mine';
+    host.tick();
+    await nextFrame();
+
+    expect(container.querySelector('input')!.value).toBe('mine');
+    container.remove();
+  });
+});
 
 describe('TextInput end to end (transpiled component, controlled loop)', () => {
   it('typing drives onChanged → app rebuild → retained instance adopts the fresh value', async () => {
@@ -179,8 +422,8 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
       });
     const containerDiv = () =>
       [...container.querySelectorAll('div')].find((d) => liveStyle(d).includes('border:'))!;
-    const primary = tokenValue(photonTheme.colors('primary').base);
-    const strong = tokenValue(photonTheme.borderStrong);
+    const primary = standardTokenValue(photonTheme.colors('primary').base);
+    const strong = standardTokenValue(photonTheme.borderStrong);
 
     expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
     expect(liveStyle(containerDiv())).toContain('padding: 0 14px 0 14px');
@@ -245,5 +488,39 @@ describe('SearchField end to end (transpiled component)', () => {
     expect(container.textContent).toContain('|s:1');
 
     container.remove();
+  });
+});
+
+describe('a text input hands its formatter to its entry (#1974)', () => {
+  /** Every node of a built tree, through each field that holds a node or a list of them. */
+  const walk = (node: unknown, found: unknown[] = []): unknown[] => {
+    if (node === null || typeof node !== 'object') return found;
+    found.push(node);
+    for (const value of Object.values(node as Record<string, unknown>)) {
+      if (Array.isArray(value)) value.forEach((item) => walk(item, found));
+      else if (value !== null && typeof value === 'object' && 'nodeKind' in (value as object)) walk(value, found);
+    }
+    return found;
+  };
+  const entryOf = (input: TextInput) =>
+    walk(input.build({ theme: photonTheme, typeScale: 1 } as never)).find((node) => node instanceof TextEntry) as TextEntry;
+  const formatter = () => ({
+    format: (current: unknown) => current,
+    command: () => null,
+    prose: false,
+    overwriting: false,
+    isLiteral: () => false,
+  });
+
+  it('on its first build and on a parent\'s second, as the C# TextInputTests do', () => {
+    const first = formatter();
+    const second = formatter();
+    // Through the factory a page calls, which hands the formatter on as the C# one does.
+    const field = (formatter: unknown) =>
+      UI$textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, false, false, false, null, formatter);
+    const kept = field(first);
+    expect(entryOf(kept).formatter).toBe(first);
+    kept.adoptConfig(field(second));
+    expect(entryOf(kept).formatter).toBe(second);
   });
 });

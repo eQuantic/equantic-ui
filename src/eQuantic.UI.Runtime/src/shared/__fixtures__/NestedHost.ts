@@ -1,4 +1,5 @@
-import { $eq, BuildContext, Button, Column, StatefulComponent } from "@equantic/runtime";
+import { $eq, BuildContext, Column, StatefulComponent, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 import { NestedChild } from "./NestedChild";
 
 export class NestedHost extends StatefulComponent {
@@ -7,7 +8,7 @@ export class NestedHost extends StatefulComponent {
 
     build(_context: BuildContext) {
         let column = new Column(8);
-        column.add(new Button('Bump', 'primary', 'medium', () => this.setState(() => this._generation++)));
+        column.add(new Button(VisualNode.fromString('Bump'), 'primary', 'medium', () => this.setState(() => this._generation = this._generation + 1 | 0)));
         column.add(new NestedChild(`g${$eq.text.format(this._generation, null, undefined, undefined, 'int32')}`));
         return column;
     }

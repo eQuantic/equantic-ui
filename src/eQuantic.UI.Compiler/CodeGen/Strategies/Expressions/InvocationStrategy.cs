@@ -31,41 +31,80 @@ public class InvocationStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
-        var call = ConvertCall(invocation, context);
-
         var byReference = ByReferenceArguments(invocation, context);
-        if (byReference.Count == 0) return call;
         // Only a method the compiler EMITS returns the object this unwraps. A framework method with
         // an `out` either has a strategy of its own (higher priority, never reaching here) or is
         // already reported as untranslatable.
-        if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol method
-            || !method.Locations.Any(location => location.IsInSource))
-            return call;
+        var unwraps = byReference.Count > 0
+            && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method
+            && method.Locations.Any(location => location.IsInSource);
 
-        // A target counted from the end is held before the call, as C# evaluates it: what it reads is a
-        // template no value can be assigned to, and the receiver would run again after the call.
+        // A `ref` target counted from the end is read by the call and written back after it, through
+        // ONE receiver and ONE position, as C# evaluates them: held in a temporary the enclosing
+        // function declares, before the call, and read through it in the argument. Read again in its
+        // own place, `Twice(ref Get()[^1])` ran `Get` twice (#1190). A temporary, not a function
+        // around the call, so an `await` among the arguments stays the enclosing function's own.
+        var throughTemporary = new Dictionary<ArgumentSyntax, (string Name, JsExpr Held)>();
+        if (unwraps && context.Temporaries.CanBind)
+        {
+            foreach (var entry in byReference)
+            {
+                if (entry.IsOut || entry.Held is null) continue;
+                var name = context.Temporaries.Fresh();
+                context.Temporaries.Bind(name);
+                throughTemporary[entry.Argument] = (name, entry.Held);
+            }
+        }
+        var call = ConvertCall(invocation, context,
+            throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name))));
+
+        // A generic method builds its record where the type arguments are only known at run time, and the value
+        // comes back unmarked to the code that knows them: the call's own type closes it (#687).
+        if (context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { OriginalDefinition.ReturnType: var open } bound
+            && ObjectCreationStrategy.ContainsTypeParameter(open)
+            && ObjectCreationStrategy.ClosureOf(bound.ReturnType) is { } typeArguments)
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            call = JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
+        }
+
+        if (!unwraps) return call;
+
+        // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
+        // is a template no value can be assigned to, and the receiver would run again after the call.
         var parts = new List<JsExpr>();
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
             .Select(entry =>
             {
+                if (throughTemporary.TryGetValue(entry.Argument, out var held))
+                    return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
                 if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}, ";
                 parts.Add(entry.Held);
                 return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
             })
             .ToList();
         string Unwrapped(string result) => $"($o => ({string.Concat(assignments)}$o.$))({result})";
+        // Each temporary takes its receiver and position first, in the order the arguments are written.
+        var holds = throughTemporary.Values.Select(held =>
+        {
+            parts.Add(held.Held);
+            return $"{held.Name} = {{{parts.Count - 1}}}, ";
+        }).ToList();
         if (parts.Count == 0) return JsExpr.Callish(Unwrapped(JsExprWriter.Write(call)));
         parts.Add(call);
-        return JsExpr.Template(Unwrapped("{" + (parts.Count - 1) + "}"), parts);
+        var unwrapped = Unwrapped("{" + (parts.Count - 1) + "}");
+        return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", parts);
     }
 
     /// <summary>Each `out`/`ref` argument: what it assigns to, and the field of the result object it
     /// takes that from (the callee's parameter name). `out _` discards, so it has no target.</summary>
-    private static List<(string Target, string Field, bool IsOut, JsExpr? Held)> ByReferenceArguments(
+    private static List<(ArgumentSyntax Argument, string Target, string Field, bool IsOut, JsExpr? Held)> ByReferenceArguments(
         InvocationExpressionSyntax invocation, ConversionContext context)
     {
-        var result = new List<(string, string, bool, JsExpr?)>();
+        var result = new List<(ArgumentSyntax, string, string, bool, JsExpr?)>();
+        // The arguments held before the call, which are taken there in the order they are written.
+        var heldBefore = new HashSet<int>();
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         var arguments = invocation.ArgumentList.Arguments;
         for (var index = 0; index < arguments.Count; index++)
@@ -89,12 +128,17 @@ public class InvocationStrategy : IExpressionIrStrategy
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
             var held = Place.HeldFor(argument.Expression, context);
-            if (held is not null && !HeldInItsPlace(invocation, index, context))
+            if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
             {
                 context.Unhandled(argument, "out or ref argument counted from the end, after an argument or a receiver that "
                     + "runs code: its element is taken before the call. Assign the element after the call");
             }
-            result.Add((target, field, isOut, held));
+            // An array's element counted from the start whose receiver or position runs code is held the same
+            // way where holding it keeps C#'s order: read again for the write-back, `ref Get()[0]` ran `Get`
+            // twice and `ref a[i++]` stepped twice and wrote the next element (#1190).
+            held ??= HeldInItsPlace(invocation, index, heldBefore, context) ? HeldElement(argument.Expression, context) : null;
+            if (held is not null) heldBefore.Add(index);
+            result.Add((argument, target, field, isOut, held));
         }
         return result;
     }
@@ -102,29 +146,60 @@ public class InvocationStrategy : IExpressionIrStrategy
     /// <summary>
     /// Whether holding the element of the argument at <paramref name="index"/> before the call takes it
     /// where C# takes it, after the call's receiver and the arguments written before it. It does when
-    /// those run no code, and when the element's own receiver and offset run none either or nothing they
-    /// run can reach them: a name read ahead of a call could be changed by it. A property runs code.
+    /// those run no code, or are held before the call themselves (<paramref name="heldBefore"/>), and when
+    /// the element's own receiver and offset run none either or nothing they run can reach them: a name
+    /// read ahead of a call could be changed by it. A property runs code.
     /// </summary>
-    private static bool HeldInItsPlace(InvocationExpressionSyntax invocation, int index, ConversionContext context)
+    private static bool HeldInItsPlace(InvocationExpressionSyntax invocation, int index, IReadOnlySet<int> heldBefore,
+        ConversionContext context)
     {
-        bool Reads(ExpressionSyntax expression) => expression switch
-        {
-            ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax => true,
-            IdentifierNameSyntax name => context.SemanticHelper.GetSymbol(name) is not IPropertySymbol,
-            MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && Reads(member.Expression),
-            PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => Reads(hat.Operand),
-            ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access => Reads(access.Expression) && Reads(key.Expression),
-            ParenthesizedExpressionSyntax parenthesized => Reads(parenthesized.Expression),
-            _ => false,
-        };
+        bool Reads(ExpressionSyntax expression) => InvocationStrategy.Reads(expression, context);
         static bool Fixed(ExpressionSyntax expression) => expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax;
 
-        var before = invocation.ArgumentList.Arguments.Take(index).Select(argument => argument.Expression).ToList();
+        // An argument held before the call is taken there, before this one, as C# takes it: it reorders nothing.
+        var before = invocation.ArgumentList.Arguments.Take(index)
+            .Where((_, position) => !heldBefore.Contains(position))
+            .Select(argument => argument.Expression).ToList();
         if (invocation.Expression is MemberAccessExpressionSyntax call) before.Insert(0, call.Expression);
         return before.All(Reads) && (Reads(invocation.ArgumentList.Arguments[index].Expression) || before.All(Fixed));
     }
 
-    private JsExpr ConvertCall(InvocationExpressionSyntax invocation, ConversionContext context)
+    /// <summary>Whether reading <paramref name="expression"/> runs no code: a local, a field, <c>this</c>, a
+    /// literal, and an element or a position made of those. A property runs code.</summary>
+    private static bool Reads(ExpressionSyntax expression, ConversionContext context) => expression switch
+    {
+        ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax => true,
+        IdentifierNameSyntax name => context.SemanticHelper.GetSymbol(name) is not IPropertySymbol,
+        MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && Reads(member.Expression, context),
+        PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => Reads(hat.Operand, context),
+        ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access => Reads(access.Expression, context) && Reads(key.Expression, context),
+        ParenthesizedExpressionSyntax parenthesized => Reads(parenthesized.Expression, context),
+        _ => false,
+    };
+
+    /// <summary>
+    /// The receiver and the position of an array's element counted from the start, as one value taken before
+    /// the call (<c>[receiver, position]</c>, which <see cref="Place.ThroughHeld"/> reads and writes through),
+    /// where either runs code; null where both are plain reads, which read again name the same element.
+    /// </summary>
+    private static JsExpr? HeldElement(ExpressionSyntax target, ConversionContext context)
+    {
+        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        if (target is not ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access
+            || key.Expression is PrefixUnaryExpressionSyntax hat && hat.IsKind(SyntaxKind.IndexExpression)
+            || context.SemanticHelper.GetType(access.Expression) is not IArrayTypeSymbol { Rank: 1 }
+            || context.SemanticHelper.GetType(key.Expression)?.SpecialType != SpecialType.System_Int32
+            || Reads(access.Expression, context) && Reads(key.Expression, context))
+            return null;
+        return JsExpr.Array([context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(key.Expression)]);
+    }
+
+    /// <param name="invocation">The call.</param>
+    /// <param name="context">The conversion's context.</param>
+    /// <param name="replaced">An argument whose value is already held, by what reads it instead of its
+    /// own conversion: a `ref` place read through its temporary.</param>
+    private JsExpr ConvertCall(InvocationExpressionSyntax invocation, ConversionContext context,
+        IReadOnlyDictionary<ArgumentSyntax, JsExpr> replaced)
     {
         var methodExpression = invocation.Expression;
         var methodName = methodExpression.ToString();
@@ -147,19 +222,23 @@ public class InvocationStrategy : IExpressionIrStrategy
 
         // 1. Resolve Arguments — as IR, so the writer fences each for argument position and the
         // author's redundant parentheses around one go the way they go everywhere else.
-        var argsList = new List<JsExpr>();
+        // Each written argument by its index in the list written, an `out` one as nothing: `out` is not
+        // passed IN, it comes back in the result object. `ref` is read before it is written, so it stays
+        // an argument as well as a field of the result.
+        var written = new List<JsExpr>();
         foreach (var arg in invocation.ArgumentList.Arguments)
         {
-            // `out` is not passed IN — it comes back in the result object. `ref` is read before it
-            // is written, so it stays an argument as well as a field of the result.
-            if (arg.RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword)) continue;
-            // A `params` parameter is a REST parameter on the other side, so the two C# call forms
+            // A `params` parameter that is a REST parameter on the other side makes the two C# call forms
             // diverge: `Count("a", "b")` already lines up, and a collection handed whole,
-            // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert).
-            argsList.Add(arg.Expression is DeclarationExpressionSyntax declaration
-                ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
-                : BoundArguments.Convert(arg, context));
+            // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert). One that
+            // is the array it is takes the first form packed, below (BoundArguments.Packed).
+            written.Add(arg.RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword) ? JsExpr.Identifier("undefined")
+                : replaced.TryGetValue(arg, out var held) ? held
+                : arg.Expression is DeclarationExpressionSyntax declaration
+                    ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
+                    : BoundArguments.Convert(arg, context));
         }
+        var argsList = written.Where((_, index) => !invocation.ArgumentList.Arguments[index].RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword)).ToList();
 
         // NAMED arguments bind by NAME in C# but JS only has positions: reorder into the
         // signature's slots, filling skipped parameters from their defaults — otherwise
@@ -167,24 +246,35 @@ public class InvocationStrategy : IExpressionIrStrategy
         // icon and the wrong size, found on the header CTA).
         // A positional argument's place is its LIST position (`Column(gap: Space.S3, [children])`),
         // and the elements a call lists for a params parameter all go to that one (BoundArguments.InPlaces).
+        // An `out` parameter takes no place: the twin's signature has none for it. Each argument is
+        // evaluated in the order it is written, as C# evaluates it (#1071).
         if (symbol != null && invocation.ArgumentList.Arguments.Any(a => a.NameColon != null))
         {
-            var places = BoundArguments.InPlaces(invocation.ArgumentList.Arguments, argsList, symbol);
+            var places = BoundArguments.InPlaces(invocation.ArgumentList.Arguments, symbol);
             var lastSet = Array.FindLastIndex(places, place => place != null);
-            argsList = new List<JsExpr>();
+            var slots = new List<(int Written, JsExpr? Own)>();
             for (var i = 0; i <= lastSet; i++)
             {
-                if (places[i] is { } supplied) argsList.AddRange(supplied);
-                else argsList.Add(JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(symbol.Parameters[i], context)));
+                if (symbol.Parameters[i].RefKind == RefKind.Out) continue;
+                if (places[i] is { } supplied) slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
+                else slots.Add((-1, JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(symbol.Parameters[i], context))));
             }
+            argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, replaced.Keys.ToHashSet(), context);
         }
-        var argIrs = argsList;
+        var argIrs = BoundArguments.Packed(invocation, argsList, symbol, context);
         // The same arguments as text, for the template branches that splice them.
         var args = string.Join(", ", argIrs.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
 
         // 4. General Method Call (Fallback)
         if (methodExpression is MemberAccessExpressionSyntax genAccess)
         {
+            // A method of a static class that crosses as functions is the call of its function (#2196), which the
+            // class it was written on is not part of: nothing of the class is named, so nothing of it is imported.
+            if (symbol is { ReducedFrom: null } && symbol.HasFunction(context))
+            {
+                ReportIfUntranslatable(symbol, methodName, invocation, context);
+                return JsExpr.Call(symbol.Reach(context), argIrs);
+            }
             var callerIr = context.Converter.ConvertIr(genAccess.Expression);
             var caller = JsExprWriter.WriteIn(callerIr, JsPrecedence.Call);
 
@@ -284,6 +374,8 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return JsExpr.Literal("undefined");
             // A nested type whose owner never crosses has no twin to call (EQ2010).
             if (declaring.ReportIfKeptOut(invocation, context)) return JsExpr.Literal("undefined");
+            // A method of a static class that crosses as functions is its function (#2196).
+            if (symbol.Function(context) is { } function) return JsExpr.Call(function, argIrs);
             // One name for the import and the call (#584): a nested type's twin, or the name a top-level
             // type and a hand-written runtime twin keep. From the runtime where the SYMBOL says so, its
             // owners included: read from the namespace alone, a nested type of a [RuntimeProvided] owner
@@ -293,8 +385,10 @@ public class InvocationStrategy : IExpressionIrStrategy
                 context.UsedRuntimeTypes.Add(declaring.TwinReference());
             else
                 context.UsedAppTypes.Add(declaring.TwinReference());
-            // By the name the bound method holds on its twin (#563).
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(declaring.TwinReference()), TwinMethodName.Of(symbol, methodName)), argIrs);
+            // By the name the bound method holds on its twin (#563), on its closed type's statics where the
+            // class keeps them per closure (#1855).
+            var home = ClosedStatics.Home(declaring, invocation, context) ?? StaticHome(declaring, context);
+            return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 
         // STANDALONE factory calls (no semantic model — the playground's mode): nothing can RESOLVE
@@ -309,8 +403,10 @@ public class InvocationStrategy : IExpressionIrStrategy
             && HasFactoryUsingStatic(invocation)
             && !EnclosingTypeDeclares(invocation, methodName))
         {
-            context.UsedRuntimeTypes.Add("UI");
-            return JsExpr.Call(JsExpr.Identifier("UI." + methodName.ToCamelCase()), argIrs);
+            // The SDK's factory class crosses as one function per factory (#2196): the function this call reaches.
+            var factory = TwinName.OfNested("UI", methodName.ToCamelCase());
+            context.UsedRuntimeTypes.Add(factory);
+            return JsExpr.Call(JsExpr.Identifier(factory), argIrs);
         }
 
         // Use semantic resolution if available. Local functions are NOT members of `this` even
@@ -382,11 +478,15 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ? JsExpr.Call(JsExpr.Member(receiver, methodName.ToCamelCase()), arguments)
                 : null;
         }
+        // The home of a reduced extension that crosses as functions has no class to call it on: the function takes
+        // the receiver first (#2196).
+        if (symbol?.ReducedFrom is { } reduced && reduced.HasFunction(context))
+            return JsExpr.Call(reduced.Reach(context), extension.TakesReceiver ? [receiver, .. arguments] : arguments);
         var caller = JsExprWriter.WriteIn(receiver, JsPrecedence.Call);
         var args = string.Join(", ", arguments.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
         var homeArgs = !extension.TakesReceiver ? args
             : string.IsNullOrEmpty(args) ? caller : $"{caller}, {args}";
-        return JsExpr.Callish($"{extension.Home.Name}.{methodName.ToCamelCase()}({homeArgs})");
+        return JsExpr.Callish($"{extension.Home.TwinReference()}.{methodName.ToCamelCase()}({homeArgs})");
     }
 
     /// <summary>
@@ -422,22 +522,23 @@ public class InvocationStrategy : IExpressionIrStrategy
             //
             // The namespace alone is not enough to decide it. `eQuantic.UI.Primitives` routes
             // to the runtime IMPLICITLY, and the namespace holds types the runtime deliberately
-            // does not export — `CurveEvaluator` among them, the cubic-bezier solver a page
-            // never asks for because a web transition is a CSS timing function. Sending its
-            // `Ease` home would import a name the bundle has no export for, which fails the
-            // whole module at load rather than at the call. A home the vocabulary keeps on the
-            // host says so with [ServerOnly] and is refused below; any other home without the
-            // attribute keeps the reduced form it always had.
+            // does not export: `LayoutTransparency` among them, the question a realizer asks of
+            // a wrapper and a page never does. Sending its member home would import a name the
+            // bundle has no export for, which fails the whole module at load rather than at the
+            // call. A home the vocabulary keeps on the host says so with [ServerOnly] and is
+            // refused below. A home the runtime exports says so with an attribute and goes home.
+            // Any other home keeps the reduced form it always had.
             var declaredHere = symbol.ContainingType.Locations.Any(location => location.IsInSource);
 
             // A HOST-ONLY home is named by the reduced call as surely as by a qualified one:
-            // `curve.Ease(t)` IS `CurveEvaluator.Ease(curve, t)`, and the receiver is its first
-            // argument, not a type the member was reached through. So the fence asks about the
-            // home's own static, with no receiver to look through: asked with the receiver, a
-            // `Curve`, a `TypeStyle` or a `Text`, it saw a type that crosses and waved the call
-            // on. This was the way of naming a host-only symbol the fence did not count, and the
-            // call stayed on the receiver as `curve.ease(t)`, built with no diagnostic and threw
-            // in the browser (#518). A method group goes where a call goes, so it is refused here
+            // `wrapper.IsLayoutTransparent()` IS `LayoutTransparency.IsLayoutTransparent(wrapper)`,
+            // and the receiver is its first argument, not a type the member was reached through.
+            // So the fence asks about the home's own static, with no receiver to look through:
+            // asked with the receiver, a `Curve`, a `TypeStyle` or a `Text`, it saw a type that
+            // crosses and waved the call on. This was the way of naming a host-only symbol the
+            // fence did not count, and `curve.Ease(t)`, while its home was host-only, stayed on
+            // the receiver as `curve.ease(t)`, built with no diagnostic and threw in the
+            // browser (#518). A method group goes where a call goes, so it is refused here
             // too. It is asked FIRST, and on its own, so the verdict below still stands for every
             // home it lets through: `client.GetFromJsonAsync(url)` is HTTP networking (EQ2103),
             // where it was told as an extension with no translation (#816).
@@ -464,20 +565,28 @@ public class InvocationStrategy : IExpressionIrStrategy
                         : "Use an instance member, or add a strategy for it."));
             }
             // A FRAMEWORK home the runtime does not EXPORT keeps the reduced form it always
-            // had, and only the ATTRIBUTE can answer that. The namespace cannot: `CurveEvaluator`
-            // sits in `eQuantic.UI.Primitives` and the runtime exports no twin for it, so
-            // asking `IsRuntimeProvided()` here — which is the broader namespace-or-attribute
-            // rule the IMPORT routing uses — sent its `Ease` home again and imported a name the
-            // bundle has not. Measured, before `CurveEvaluator` was marked host-only and refused
-            // above: the case written for it failed on `import { Curve, CurveEvaluator }`.
+            // had, and only an ATTRIBUTE can answer that. Two say the runtime exports it:
+            // [RuntimeProvided], a twin the runtime holds under the home's own name, and
+            // [TwinIsTranspiled], a twin transpiled from the home's C# with the runtime, which for
+            // a static class that crosses as functions is one function per method
+            // (`CurveEvaluator$ease`, which a simulation and a page reach alike, #1559). Asked
+            // without the second, `curve.Ease(t)` stayed `curve.ease(t)` once its home crossed: a
+            // twin that failed tsc, and a page that would throw at the call. The namespace cannot
+            // answer it: `LayoutTransparency` sits in `eQuantic.UI.Primitives` and the runtime
+            // exports no twin for it, so asking `IsRuntimeProvided()` here, which is the broader
+            // namespace-or-attribute rule the IMPORT routing uses, sent such a home's member home
+            // and imported a name the bundle has not. Measured on `CurveEvaluator` before it was
+            // marked host-only (#518): the case written for it failed on
+            // `import { Curve, CurveEvaluator }`.
             //
             // The two questions are genuinely different, which is why the predicates are. This
             // one is "does the runtime export a home under this name", answered by the
-            // attribute's own contract. `RegisterIntroduced` answers "given that we emitted a
+            // attributes' own contracts. `RegisterIntroduced` answers "given that we emitted a
             // qualified call, where does its import come from", and there the namespace counts
             // too — a home the attribute marks must reach `UsedRuntimeTypes` whatever namespace
             // it lives in, which is the half that was missing.
-            else if (!declaredHere && !symbol.ContainingType.GetAttributes()
+            else if (!declaredHere && !symbol.ContainingType.TwinIsTranspiled()
+                     && !symbol.ContainingType.GetAttributes()
                          .Any(a => a.AttributeClass?.Name == "RuntimeProvidedAttribute"))
             {
                 return null;
@@ -634,4 +743,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             : "";
 
     public int Priority => 1; // Lowest priority (fallback)
+
+    /// <summary>The class a static call is written on, recorded as a write of it (#830).</summary>
+    private static JsExpr StaticHome(INamedTypeSymbol declaring, ConversionContext context)
+    {
+        context.WrittenTwins.Wrote(declaring);
+        return JsExpr.Identifier(declaring.TwinReference());
+    }
 }

@@ -109,6 +109,17 @@ public class FlutterParityPinTests
     private static string WebRealizerSource() => ProjectSource("eQuantic.UI.Web", atLeast: 11,
         because: "the realizer is many files; a probe that found one or none would assert about nothing");
 
+    /// <summary>A module of the runtime's TypeScript, which the row about the browser's lowering reads, since the
+    /// browser's half of the realizer is not an assembly this suite can load.</summary>
+    private static string RuntimeModule(string relativePath)
+    {
+        var here = new DirectoryInfo(AppContext.BaseDirectory);
+        while (here is not null && !Directory.Exists(Path.Combine(here.FullName, "src", "eQuantic.UI.Runtime")))
+            here = here.Parent;
+        here.Should().NotBeNull("the probe reads the runtime's source, so it has to find the tree");
+        return File.ReadAllText(Path.Combine(here!.FullName, "src", "eQuantic.UI.Runtime", "src", relativePath));
+    }
+
     /// <summary>Every <c>.cs</c> of one project under <c>src/</c>, in a stable order.</summary>
     private static string ProjectSource(string project, int atLeast, string because)
     {
@@ -133,6 +144,12 @@ public class FlutterParityPinTests
     /// </summary>
     private static readonly Lazy<string> IosShellCode = new(() => WithoutComments(
         ProjectSource("eQuantic.UI.Native.Shell.iOS", atLeast: 5,
+            because: "the shell is several files; a probe that found one would assert about little")));
+
+    /// <summary>The macOS shell's CODE, comments stripped and read once, for the same reason: its notifications are
+    /// named in strings, which a probe of the public surface cannot see.</summary>
+    private static readonly Lazy<string> MacShellCode = new(() => WithoutComments(
+        ProjectSource("eQuantic.UI.Native.Shell.MacOS", atLeast: 5,
             because: "the shell is several files; a probe that found one would assert about little")));
 
     /// <summary>The Android shell's CODE, comments stripped and read once, for the same reason.</summary>
@@ -206,6 +223,9 @@ public class FlutterParityPinTests
     private static bool EveryOneChildNodeIsA(string baseType) => Find(baseType) is { } shape
         && typeof(VisualNode).Assembly.GetExportedTypes()
             .Where(t => t is { IsAbstract: false } && typeof(VisualNode).IsAssignableFrom(t))
+            // A Theme holds a required child too, and is no wrapper: it is a value for a subtree,
+            // which the visitor answers once as its family, InheritedComponent, as it does a component.
+            .Where(t => !typeof(InheritedComponent).IsAssignableFrom(t))
             .Where(WrapsOneRequiredChild)
             .All(shape.IsAssignableFrom);
 
@@ -228,11 +248,58 @@ public class FlutterParityPinTests
             && HasMember("BuildOwner", "Build") && Nothing("BuildContext"),
         ["RenderObject"] = () => HasMember("LayoutNode", "Parent"),
         ["parentData"] = () => !HasMember("LayoutNode", "ParentData") && HasMember("LayoutNode", "Bounds"),
-        ["RenderSliver"] = () => Has("ListView") && Nothing("Sliver", "SliverList"),
+        // The contract is Flutter's, run in the scroll view's build: the geometry names what a sliver builds (#2065).
+        ["RenderSliver"] = () => HasMember("Sliver", "Layout") && HasMember("Sliver", "Build")
+            && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "RemainingCacheExtent")
+            && HasMember("SliverConstraints", "CacheExtent")
+            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt")
+            // Flutter's overlap and obstruction, and the context a sliver reads beside its constraints (#1558).
+            && HasMember("SliverConstraints", "Overlap") && HasMember("SliverGeometry", "MaxScrollObstructionExtent")
+            && HasMember("SliverContext", "Theme"),
+        ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
+        // PARTIAL: an extent the app states, never one a child measures.
+        ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
+        // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
+        // the shrink offset to find (#1558).
+        ["SliverPersistentHeader"] = () => Find("SliverPersistentHeader") is { } header && Find("Sliver")!.IsAssignableFrom(header)
+            && HasMember("SliverPersistentHeader", "MaxExtent") && HasMember("SliverPersistentHeader", "MinExtent")
+            && HasMember("SliverPersistentHeader", "Pinned")
+            && HasMember("BoxStyle", "Collapsed") && HasMember("Pinned", "CollapseExtent")
+            && Nothing("SliverPersistentHeaderDelegate"),
+        // PARTIAL: the collapse is there, floating and snap are not (#2158, #2159).
+        ["SliverAppBar"] = () => Find("SliverAppBar") is { } bar && Find("Sliver")!.IsAssignableFrom(bar)
+            && HasMember("SliverAppBar", "ExpandedHeight") && HasMember("SliverAppBar", "Pinned")
+            && HasMember("SliverAppBar", "FlexibleSpace") && HasMember("SliverAppBar", "Title")
+            && HasMember("FlexibleSpaceBar", "Background") && HasMember("FlexibleSpaceBar", "CollapseMode")
+            && HasMember("FlexibleSpaceBar", "ExpandedTitleScale")
+            && Has("CollapseMode") && Enum.GetNames(Find("CollapseMode")!).SequenceEqual(["Parallax", "Pin", "None"])
+            && !HasMember("SliverAppBar", "Floating") && !HasMember("SliverAppBar", "Snap"),
+        ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
+            && HasMember("SliverMainAxisGroup", "Slivers"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
+        ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
+            && HasMember("Sortable", "OnHovered") && HasMember("Sortable", "Group") && Has("SortableItem")
+            && HasMember("SortDrop", "Into") && HasMember("Sortable", "Indent") && HasMember("SortDrop", "Depth"),
+        // A block carried over a free surface lands in the zone's own coordinates, snapped to its steps (#2117).
+        ["Draggable<T>"] = () => HasMember("DropZone", "OnDropped") && HasMember("DropZone", "Accepts")
+            && HasMember("DropZone", "OnHovered") && HasMember("DropZone", "Step") && HasMember("DropZone", "Describes")
+            && Has("DragItem") && HasMember("ZoneDrop", "Position") && HasMember("ZoneDrop", "Pointer"),
+        // The table composes the vocabulary's nodes to move and size its columns, which Flutter's leaves to the app.
+        ["DataTable"] = () => HasMember("DataTable", "ColumnOrder") && HasMember("DataTable", "OnColumnsReordered")
+            && HasMember("DataTable", "OnColumnResized") && HasMember("DataColumn", "MinWidth")
+            && HasMember("DataColumn", "MaxWidth") && HasMember("SortableItem", "Name"),
+        ["TreeSliver"] = () => HasMember("TreeView", "LoadChildren") && HasMember("TreeView", "OnToggled")
+            && HasMember("TreeNode", "Children") && HasMember("Pressable", "TreePlace")
+            && HasMember("Navigable", "OnTextSearch"),
         ["TableViewport"] = () => HasMember("TableViewport", "PinnedRows") && HasMember("TableViewport", "PinnedColumns")
-            && Has("ITableScrollModel") && Has("TableScroll") && Nothing("Sliver", "TwoDimensionalScrollView"),
+            && Has("ITableScrollModel") && Has("TableScroll") && Nothing("TwoDimensionalScrollView"),
+        // PARTIAL: the lowering of a node arrives with its class module, but as a table keyed by the kind, since the
+        // vocabulary stays target-neutral and so holds no lowering of its own.
+        ["RenderObjectWidget.createRenderObject"] = () => !HasMember("VisualNode", "CreateRenderObject")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
+            && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
         // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
@@ -246,21 +313,34 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 24 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
         ["Constraints go down,"] = () => Has("LayoutContext"),
-        ["BoxConstraints"] = () => Nothing("BoxConstraints", "Constraints"),
+        // The author's value, Flutter's shape, in the vocabulary's own assembly where a realizer that has
+        // never heard of Photon can hand one over; the engine's record stays the engine's.
+        ["BoxConstraints"] = () => typeof(BoxConstraints).Assembly == typeof(VisualNode).Assembly
+            && HasMember("BoxConstraints", "Enforce") && HasMember("BoxConstraints", "Loosen")
+            && HasMember("BoxConstraints", "Deflate") && HasMember("BoxConstraints", "IsTight"),
         // Geometry is the vocabulary's own, which is the whole claim: the three types ship in the
         // SAME assembly as VisualNode, so a realizer that has never heard of Photon can spell a box.
         // Asserted by ASSEMBLY rather than by name — `Has` would pass on a second copy declared
         // anywhere in the surface, and a second copy is the defect this row exists to have ended.
         ["Rect"] = () => new[] { typeof(Rect), typeof(Point), typeof(Size) }
             .All(t => t.Assembly == typeof(VisualNode).Assembly),
-        ["LayoutBuilder"] = () => Nothing("LayoutBuilder", "SizeBuilder") && Has("AdaptiveNode"),
-        ["CustomMultiChildLayout"] = () => Nothing("MultiChildLayoutDelegate", "LayoutDelegate"),
-        ["CustomSingleChildLayout"] = () => Nothing("SingleChildLayoutDelegate"),
+        // A node of the vocabulary whose child is what its builder answers for the author's value, and the
+        // box that applies a value an author holds.
+        ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly
+            && typeof(LayoutBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<BoxConstraints, VisualNode>)
+            && Has("ConstrainedBox"),
+        // The nodes and the delegates an app derives, with Flutter's steps (#1556).
+        ["CustomMultiChildLayout"] = () => Has("CustomMultiChildLayout") && Has("LayoutId")
+            && HasMember("MultiChildLayoutDelegate", "PerformLayout") && HasMember("MultiChildLayoutDelegate", "LayoutChild")
+            && HasMember("MultiChildLayoutDelegate", "PositionChild"),
+        ["CustomSingleChildLayout"] = () => Has("CustomSingleChildLayout")
+            && HasMember("SingleChildLayoutDelegate", "GetConstraintsForChild")
+            && HasMember("SingleChildLayoutDelegate", "GetPositionForChild"),
         ["RenderBox"] = () => Nothing("RenderBox"),
         // The painter's own extent is a `Size` now, not two floats — the shape Flutter hands a
         // CustomPainter. The probe named `Width`, so it had to be revisited when that went.
@@ -275,6 +355,11 @@ public class FlutterParityPinTests
         ["SliverGridDelegateWithMaxCrossAxisExtent"] = () => HasMember("GridTrack", "AutoFill")
             && HasMember("GridTrack", "Repeats"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
+        ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
+            && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
+            && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
+            && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
             && HasMember("BoxStyle", "Pressed")
             && HasMember("StyleDiff", "Shadows") && HasMember("StyleDiff", "Transform"),
@@ -294,18 +379,31 @@ public class FlutterParityPinTests
         ["Tween"] = () => Nothing("Tween", "ColorTween"),
         ["Curves"] = () => Has("Curve") && HasMember("Motion", "FastMs"),
         ["AnimatedContainer"] = () => Has("TransitionSpec"),
-        ["AnimatedBuilder"] = () => Nothing("AnimatedBuilder", "AnimatedWidget"),
+        // The declarative answer (#1559): a node holding the target, run by a value written once, and no widget to
+        // subclass and no controller to drive.
+        ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
+            && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
+            && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
-        ["SpringSimulation"] = () => Has("SpringSpec") && Nothing("FrictionSimulation"),
+        ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
+            && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 
         // 5 — gestures and focus
-        ["Listener"] = () => HasMember("Canvas", "OnPointerDown"),
-        ["HitTestBehavior"] = () => Nothing("HitTestBehavior"),
-        ["GestureArena"] = () => Nothing("GestureArena", "GestureRecognizer"),
+        // A wrapper over any node, with Flutter's six callbacks and the behaviour that says where it hears (#1562).
+        ["Listener"] = () => HasMember("Listener", "OnPointerDown") && HasMember("Listener", "OnPointerScroll")
+            && Has("PointerEvent"),
+        ["HitTestBehavior"] = () => Has("HitTestBehavior") && HasMember("Listener", "Behavior"),
+        // One arena, written once and transpiled, and the recognizer an app subclasses (#1563).
+        ["GestureArena"] = () => Has("GestureArena") && Has("GestureRouter") && Has("IGestureArenaMember"),
         ["GestureDetector"] = () => Has("Pressable") && Has("Draggable") && Has("Hoverable")
             && Has("Adjustable") && Has("Navigable"),
-        ["RawGestureDetector"] = () => Nothing("RawGestureDetector"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Nothing("FocusNode", "FocusScope"),
+        ["RawGestureDetector"] = () => Has("RawGestureDetector") && Has("GestureRecognizer") && Has("GestureArena")
+            && HasMember("RawGestureDetector", "Gestures"),
+        ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
+            && HasMember("Anchored", "At") && Has("ContextMenu"),
+        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
+            && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.
         ["InkWell.canRequestFocus"] = () => HasMember("Pressable", "CanRequestFocus")
             && WebRealizerCode().Contains("CanRequestFocus"),
@@ -367,17 +465,62 @@ public class FlutterParityPinTests
             && HasMember("SheetSurface", "Announcement")
             && IosShellCode.Value.Contains("SpeechAttributeQueueAnnouncement", StringComparison.Ordinal)
             && AndroidShellCode.Value.Contains("LiveRegion", StringComparison.Ordinal),
-        ["MergeSemantics"] = () => Nothing("MergeSemantics", "ExcludeSemantics"),
+        ["MergeSemantics"] = () => Has("MergeSemantics") && Has("ExcludeSemantics")
+            && WebRealizerCode().Contains("\"aria-labelledby\"", StringComparison.Ordinal),
+        // The two parts, the description a stop carries for them, and the web's ids listed on the nameable (#1916).
+        ["Semantics(namesRoute: true)"] = () => Has("LabelPart") && Has("DescriptionPart")
+            && HasMember("SemanticNode", "Description")
+            && WebRealizerCode().Contains("\"aria-describedby\"", StringComparison.Ordinal),
+        // A part named by its author: the node, and the web's lowering of it to the role that takes the name it writes
+        // (#1935). The lowering is named, since the img role alone is already the graphics'.
+        ["Semantics(label:)"] = () => Has("Semantics") && HasMember("Semantics", "Label")
+            && WebRealizerCode().Contains("HtmlElement LowerSemantics(Semantics part)", StringComparison.Ordinal)
+            && WebRealizerCode().Contains("{ [\"role\"] = \"img\" }", StringComparison.Ordinal),
         ["Localizations"] = () => Has("ICultureController") && Nothing("LocalizationsDelegate"),
-        ["TextDirection.ltr/rtl"] = () => Nothing("TextDirection"),
+        // The enum, the inherited node that sets it for a subtree, and the context member that reads it;
+        // the web's half (the shell's dir, the logical CSS) is held by the Web and Server suites (#1568).
+        ["TextDirection.ltr/rtl"] = () => Has("TextDirection") && Has("Directionality")
+            && HasMember("ComponentContext", "TextDirection"),
+        // The glyph's flag, which the web turns under right to left (#1569); Photon draws it unmirrored.
+        ["IconData.matchTextDirection"] = () => HasMember("IconGlyph", "MatchTextDirection"),
+        // DIFFERENT: the records a theme answers, keyed by type, read typed (#2464).
+        ["ThemeExtension<T>"] = () => HasMember("IAppTheme", "Values") && HasMember("ThemeValues", "Get")
+            && HasMember("ThemeValues", "Of") && HasMember("AppThemeExtensions", "Value"),
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
+        // One record states the person's settings, every member required, and one flag stands for the two Flutter has (#499).
+        ["MediaQueryData"] = () => HasMember("SystemSettings", "Mode") && HasMember("SystemSettings", "Contrast")
+            && HasMember("SystemSettings", "ReducedMotion") && HasMember("SystemSettings", "TypeScale")
+            && HasMember("ComponentContext", "ReducedMotion") && Nothing("MediaQueryData"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
+        ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
+            && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+        ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
+            && Has("MoneyInput") && Has("NumberInput"),
 
         // 10 — lifecycle and windows
-        ["WidgetsBindingObserver"] = () => Nothing("WidgetsBindingObserver", "AppLifecycleState"),
+        // The vocabulary and its walk, reported by every shell (#1566): the Windows window, the Android activity, the
+        // iOS scene and the macOS application with its window. The web's twin is held to the walk by
+        // app-lifecycle.spec.ts. The two Apple shells are read as code, since the iOS one cannot be loaded here and the
+        // macOS one names its notifications in strings: what each reports into, and the callbacks that tell it.
+        ["WidgetsBindingObserver"] = () => Has("IAppLifecycle") && HasMember("AppLifecycleRelay", "StepsBetween")
+            && typeof(eQuantic.UI.Native.Shell.Windows.PhotonWindow).GetProperty("Lifecycle") is not null
+            && AndroidShellCode.Value.Contains("AndroidAppLifecycle.Relay.Report", StringComparison.Ordinal)
+            && IosShellCode.Value.Contains("IAppLifecycle>(_ => IosAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[] { "Connected(", "BecameActive(", "WillResignActive(", "EnteredBackground(", "WillEnterForeground(", "Disconnected(" }
+                .All(callback => IosShellCode.Value.Contains("IosAppLifecycle.Scenes." + callback, StringComparison.Ordinal))
+            && typeof(eQuantic.UI.Native.Shell.MacOS.PhotonWindow).GetProperty("Lifecycle") is not null
+            && MacShellCode.Value.Contains("IAppLifecycle>(_ => MacOSAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[]
+            {
+                "NSApplicationDidBecomeActiveNotification", "NSApplicationDidResignActiveNotification",
+                "NSApplicationDidHideNotification", "NSApplicationDidUnhideNotification",
+                "NSWindowDidMiniaturizeNotification", "NSWindowDidDeminiaturizeNotification",
+                "NSWindowDidChangeOcclusionStateNotification",
+                "NSApplicationWillTerminateNotification",
+            }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
-        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
+        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",
             "RendererBinding", "WidgetsBinding"),
         ["View"] = () => Has("WindowChrome"),

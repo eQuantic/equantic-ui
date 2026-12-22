@@ -22,8 +22,8 @@ public class DragDismissTests
 
     /// <summary>A gesture's position, kept by an owner as a host keeps it: where its drag lives.</summary>
     private static Element Surface() =>
-        BuildOwner.Structural().Build(new DragDismiss(new Box(new BoxStyle()), () => { }),
-            new ComponentContext(PhotonTheme.Instance), WindowSizeClass.Compact, rebuildAll: true);
+        new ComponentBoundary().StructuralOwner().Build(new DragDismiss(new Box(new BoxStyle()), () => { }),
+            new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true);
 
     [Fact]
     public void Clock_FollowsRaw_GlidesBackOnRelease_AndDropsOnDismiss()
@@ -92,7 +92,7 @@ public class DragDismissTests
     private static (PhotonHost Host, SheetPage Page, RealizeResult Frame) SettledSheet(ThemeMode mode = ThemeMode.Light)
     {
         var page = new SheetPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         return (host, page, frame);
@@ -115,11 +115,16 @@ public class DragDismissTests
         return false;
     }
 
+    /// <summary>The sheet's button, found as a screen reader finds it: by the words its child names it with,
+    /// which a button that states no label carries only in the semantics (#1607).</summary>
+    private static SemanticNode Act(PhotonHost host) =>
+        host.Semantics().Single(stop => stop.Role == SemanticRole.Button && stop.Label == "Act");
+
     [Fact]
     public void TapInsideTheSheet_WithoutTravel_StillPresses()
     {
-        var (host, page, frame) = SettledSheet();
-        var button = frame.HitRegions.Single(r => r.Node.Label == "Act");
+        var (host, page, _) = SettledSheet();
+        var button = Act(host);
 
         host.PressDown(button.Bounds.Center.X, button.Bounds.Center.Y);
         host.PressUp(button.Bounds.Center.X, button.Bounds.Center.Y);
@@ -131,8 +136,8 @@ public class DragDismissTests
     [Fact]
     public void DragPastSlop_FollowsThePointer_AndCancelsThePress()
     {
-        var (host, page, frame) = SettledSheet();
-        var button = frame.HitRegions.Single(r => r.Node.Label == "Act");
+        var (host, page, _) = SettledSheet();
+        var button = Act(host);
         var x = button.Bounds.Center.X;
         var y = button.Bounds.Center.Y;
 

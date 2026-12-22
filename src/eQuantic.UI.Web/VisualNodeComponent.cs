@@ -10,35 +10,27 @@ namespace eQuantic.UI.Web;
 /// <see cref="WebRealizer"/> (SSR); client-side the transpiled call resolves to the runtime's mirror
 /// class, which lowers with the ambient theme — the two productions are the hydration-parity pair
 /// the cross-pinned suites guarantee. The DOM stays MODE-FREE (light-dark()), so SSR needs no theme
-/// mode — only the token source, defaulting to <see cref="PhotonTheme.Instance"/>.
+/// mode — only the token source: the bridge's own theme, else the document's in a render the server
+/// armed, as the browser's mirror reads the page's, else <see cref="PhotonTheme.Instance"/>.
+/// <para>
+/// A bridge drawn in a theme of its own is a themed subtree, as Photon draws a frame in its theme (#2300): where
+/// its faces differ from the document's, its root carries their face scope and its text is set in them. Drawn on
+/// its own, outside a render the server armed, there is no document to compare with: it writes no scope, and its
+/// text is set in the faces of the page it is placed in.
+/// </para>
 /// </summary>
 [Primitives.RuntimeProvided]
 public sealed class VisualNodeComponent : HtmlElement
 {
-    private static readonly AsyncLocal<Density?> _ambientDensity = new();
-
-    private readonly IAppTheme _theme;
+    /// <summary>The bridge's own theme, or null for one drawn in the document's (#2300).</summary>
+    private readonly IAppTheme? _theme;
     private readonly float _typeScale;
 
     public VisualNodeComponent(VisualNode node, IAppTheme? theme = null, float typeScale = 1f)
     {
         Node = node;
-        _theme = theme ?? PhotonTheme.Instance;
+        _theme = theme;
         _typeScale = typeScale;
-    }
-
-    /// <summary>
-    /// The render-scoped density: the SSR pipeline arms the request's around a page render (#623), the
-    /// density the browser reported, so EVERY bridge in the tree is built at it, the page's root and one
-    /// an escape-hatch page composes itself alike, and the page's configuration says the same density
-    /// hydration lowers at. Null outside an SSR render, which builds Comfortable. It is the only way
-    /// in: the browser's twin lowers at the runtime's own density, so a density a page passed to one
-    /// bridge would be honoured by the server and dropped by the browser (found by Copilot on #688).
-    /// </summary>
-    public static Density? AmbientDensity
-    {
-        get => _ambientDensity.Value;
-        set => _ambientDensity.Value = value;
     }
 
     /// <summary>The wrapped abstract subtree — hosts unwrap it (e.g. the SSR pipeline probing the
@@ -47,12 +39,22 @@ public sealed class VisualNodeComponent : HtmlElement
 
     /// <summary>The atomic rules this component's markup references (docs/STYLE-SEMANTICS-PLAN.md §2)
     /// — populated by <see cref="Render"/>; the SSR pipeline injects it as a style tag so the client
-    /// hydrates against the exact rules the markup names. When the SSR pipeline armed an ambient
-    /// sink (<see cref="StyleSink.Ambient"/>), rules flow there instead — one rule set per PAGE,
-    /// shared by every bridge the page composes.</summary>
+    /// hydrates against the exact rules the markup names. Inside a render the SSR pipeline armed
+    /// (<see cref="RenderChannels.Bridge"/>), rules flow to the render's sink instead — one rule set per
+    /// PAGE, shared by every bridge the page composes.</summary>
     public StyleSink Styles { get; } = new();
 
-    public override HtmlNode Render() =>
-        WebRealizer.Lower(Node, _theme, _typeScale, StyleSink.Ambient ?? Styles,
-            AmbientDensity ?? Density.Comfortable).Render();
+    public override HtmlNode Render()
+    {
+        // An escape-hatch page renders this from inside an HtmlElement's Render(), which takes no
+        // parameter, so the render's channels are found where the server armed them (#1404).
+        if (RenderChannels.Bridge is not { } channels)
+            return WebRealizer.Lower(Node, _theme ?? PhotonTheme.Instance, _typeScale, Styles).Render();
+
+        // With no theme of its own, the bridge is drawn in the document's, as the browser draws it in the page's, and
+        // a section inside it is compared with the document's faces. With one, it is a themed subtree, as Photon draws
+        // it in its frame's theme: where its faces differ from the document's, its root carries their scope (#2300).
+        return MarkupHost.DrawOnce(Node, _theme ?? channels.Theme ?? PhotonTheme.Instance, _typeScale, channels,
+            channels.Theme).Render();
+    }
 }

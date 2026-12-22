@@ -14,7 +14,7 @@ public class ElementTreeTests
 
     private static Element Frame(BuildOwner owner, VisualNode root, bool rebuildAll = true)
     {
-        var element = owner.Build(root, Context, WindowSizeClass.Compact, rebuildAll);
+        var element = owner.Build(root, Context, 400f, rebuildAll);
         owner.EndFrame();
         return element;
     }
@@ -66,10 +66,29 @@ public class ElementTreeTests
     private static Counter CounterAt(Element root, int index) =>
         (Counter)((ComponentElement)root.ChildAt(0)!.ChildAt(index)!).Component;
 
+    /// <summary>
+    /// The engine names no host's boundary (3.9): every component it builds goes through the build its
+    /// owner was handed, at the depth the tree reads, so the browser can hand it a build of its own.
+    /// </summary>
+    [Fact]
+    public void AnOwnerBuildsEveryComponentThroughTheBuildItWasHanded()
+    {
+        var builds = new List<(string Type, int Depth)>();
+        var owner = new BuildOwner((component, context, depth) =>
+        {
+            builds.Add((component.GetType().Name, depth));
+            return component.Build(context);
+        });
+
+        Frame(owner, new Page(["a", "b"]));
+
+        builds.Should().Equal(("Page", 0), ("Counter", 1), ("Counter", 1));
+    }
+
     [Fact]
     public void AParentRebuilds_TheChildKeepsItsStateAndTakesItsNewLabel()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["first"]);
         var root = Frame(owner, page);
         var counter = CounterAt(root, 0);
@@ -89,7 +108,7 @@ public class ElementTreeTests
     [Fact]
     public void KeyedRowsSwap_EachKeepsItsOwnState()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["a", "b"]) { Keyed = true };
         var root = Frame(owner, page);
         var a = CounterAt(root, 0);
@@ -105,11 +124,61 @@ public class ElementTreeTests
         b.Count.Should().Be(0);
     }
 
+    /// <summary>
+    /// A key the old list does not hold is a member of its own: it takes no other key's position, so
+    /// the key that stayed keeps its state wherever it moved, and the new one starts from nothing, as
+    /// Flutter's <c>updateChildren</c> inflates a keyed child with no old match (#1505).
+    /// </summary>
+    [Fact]
+    public void AKeyInsertedAtTheFront_TakesNoOtherKeysPosition()
+    {
+        var owner = new ComponentBoundary().Owner();
+        var page = new Page(["a", "b"]) { Keyed = true };
+        var root = Frame(owner, page);
+        var a = CounterAt(root, 0);
+        var b = CounterAt(root, 1);
+        a.Press();
+        b.Press();
+        b.Press();
+
+        page.Show("c", "a");
+        Frame(owner, page, rebuildAll: false);
+
+        var c = CounterAt(root, 0);
+        c.Should().NotBeSameAs(a).And.NotBeSameAs(b, "a key the old list did not hold takes no other key's member");
+        c.Count.Should().Be(0);
+        c.Label.Should().Be("c");
+        CounterAt(root, 1).Should().BeSameAs(a, "the key that stayed kept its member as it moved");
+        a.Count.Should().Be(1);
+    }
+
+    /// <summary>Every key replaced, as a table window that moves a page replaces its cells': every
+    /// member is new, and none carries the state of the one that stood at its index.</summary>
+    [Fact]
+    public void EveryKeyReplaced_EveryMemberStartsAgain()
+    {
+        var owner = new ComponentBoundary().Owner();
+        var page = new Page(["a", "b"]) { Keyed = true };
+        var root = Frame(owner, page);
+        var a = CounterAt(root, 0);
+        var b = CounterAt(root, 1);
+        a.Press();
+        b.Press();
+
+        page.Show("c", "d");
+        Frame(owner, page, rebuildAll: false);
+
+        CounterAt(root, 0).Should().NotBeSameAs(a).And.NotBeSameAs(b);
+        CounterAt(root, 1).Should().NotBeSameAs(a).And.NotBeSameAs(b);
+        CounterAt(root, 0).Count.Should().Be(0);
+        CounterAt(root, 1).Count.Should().Be(0);
+    }
+
     /// <summary>The unkeyed rule, which is the index's: the state stays where it was, whatever moved.</summary>
     [Fact]
     public void UnkeyedRowsSwap_TheStateStaysAtItsIndex()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["a", "b"]);
         var root = Frame(owner, page);
         CounterAt(root, 0).Press();
@@ -134,7 +203,7 @@ public class ElementTreeTests
     [Fact]
     public void ATypeChangesAtAPosition_TheStateStartsAgain()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var swapping = new Swapping();
         var root = Frame(owner, swapping);
         var first = (Counter)((ComponentElement)root.ChildAt(0)!).Component;
@@ -154,7 +223,7 @@ public class ElementTreeTests
     public void TwoMarkedPositions_TheAncestorBuildsFirst_AndEachBuildsOnce()
     {
         var builds = new List<string>();
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["row"], builds);
         var root = Frame(owner, page);
         var counter = CounterAt(root, 0);
@@ -171,7 +240,7 @@ public class ElementTreeTests
     [Fact]
     public void AFrameNothingMarked_BuildsNothing()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["a", "b"]);
         var root = Frame(owner, page);
         var (a, b) = (CounterAt(root, 0), CounterAt(root, 1));
@@ -186,7 +255,7 @@ public class ElementTreeTests
     [Fact]
     public void OneComponentChanges_OnlyItBuilds()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["a", "b"]);
         var root = Frame(owner, page);
         var (a, b) = (CounterAt(root, 0), CounterAt(root, 1));
@@ -202,7 +271,7 @@ public class ElementTreeTests
     [Fact]
     public void RebuildingAll_BuildsEveryComponentOnce()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var page = new Page(["a", "b"]);
         var root = Frame(owner, page);
         var (a, b) = (CounterAt(root, 0), CounterAt(root, 1));
@@ -218,7 +287,7 @@ public class ElementTreeTests
     [Fact]
     public void ASetState_AsksForOneFrame()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var requests = 0;
         owner.BuildRequested += () => requests++;
         var root = Frame(owner, new Page(["a"]));
@@ -233,7 +302,7 @@ public class ElementTreeTests
     [Fact]
     public void EverySetState_IsCounted_EvenOnAPositionAlreadyWaiting()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var root = Frame(owner, new Page(["a"]));
         var before = owner.Marks;
 
@@ -263,7 +332,7 @@ public class ElementTreeTests
     [Fact]
     public void ASetStateWhileBuilding_WaitsForTheNextFrame()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var requests = 0;
         owner.BuildRequested += () => requests++;
         var component = new SettingWhileBuilding();
@@ -289,8 +358,8 @@ public class ElementTreeTests
     [Fact]
     public void AComponentThatBuildsItself_IsContainedAtTheBound()
     {
-        ComponentBoundary.ClearContained();
-        var root = Frame(BuildOwner.Structural(), new BuildsItself());
+        var boundary = new ComponentBoundary();
+        var root = Frame(boundary.StructuralOwner(), new BuildsItself());
 
         var components = 0;
         Element position = root;
@@ -302,8 +371,7 @@ public class ElementTreeTests
 
         components.Should().Be(65);
         position.Configuration.Should().BeOfType<Box>("what takes its place is the boundary's surface");
-        ComponentBoundary.Contained.Should().Contain(nameof(BuildsItself));
-        ComponentBoundary.ClearContained();
+        boundary.Contained.Should().Contain(nameof(BuildsItself));
     }
 
     private sealed class Tracked(List<string> log) : StatefulComponent
@@ -319,23 +387,146 @@ public class ElementTreeTests
     public void ADeferredSlot_BuildsWhenShown_AndLeavesWhenNot()
     {
         var log = new List<string>();
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var overlay = new Overlay(new Tracked(log));
         var column = new Column();
         column.Add(overlay);
 
-        var root = owner.Build(column, Context, WindowSizeClass.Compact, rebuildAll: true);
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
         var holder = (NodeElement)root.ChildAt(0)!;
         holder.ChildAt(0).Should().BeNull("the build phase leaves the slot to the realizer");
         holder.ShowDeferred(overlay.Child);
         owner.EndFrame();
         log.Should().Equal("mounted");
 
-        owner.Build(column, Context, WindowSizeClass.Compact, rebuildAll: false);
+        owner.Build(column, Context, 400f, rebuildAll: false);
         owner.EndFrame();
 
         log.Should().Equal("mounted", "unmounted");
         holder.ChildAt(0).Should().BeNull();
+    }
+
+    /// <summary>A component that holds an overlay over <paramref name="layer"/>.</summary>
+    private sealed class Opener(VisualNode layer) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => new Overlay(layer);
+    }
+
+    /// <summary>
+    /// A frame whose realizer drew only parts of the tree, the web's patch render, keeps a layer it did
+    /// not draw, which the page still shows, and a frame that drew nothing keeps every layer. Only a frame
+    /// that drew the whole tree, saying nothing, takes out a layer it did not show (#1575).
+    /// </summary>
+    [Fact]
+    public void ADeferredSlotOutsideWhatAFrameDrew_KeepsItsLayer()
+    {
+        var log = new List<string>();
+        var owner = new ComponentBoundary().Owner();
+        var counter = new Counter("a");
+        var overlay = new Overlay(new Tracked(log));
+        var column = new Column();
+        column.Add(counter);
+        column.Add(overlay);
+
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
+        var holder = (NodeElement)root.ChildAt(1)!;
+        holder.ShowDeferred(overlay.Child);
+        owner.EndFrame();
+        log.Should().Equal("mounted");
+
+        counter.Press();
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.DrewOnly([root.ChildAt(0)!]);
+        owner.EndFrame();
+        log.Should().Equal(["mounted"], "the counter's part was drawn again, the overlay's was not");
+
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.DrewOnly([]);
+        owner.EndFrame();
+        log.Should().Equal(["mounted"], "a frame that drew nothing judged no layer");
+        holder.ChildAt(0).Should().NotBeNull();
+
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.EndFrame();
+        log.Should().Equal(["mounted", "unmounted"], "a frame that drew the whole tree did not show it");
+    }
+
+    /// <summary>What a realizer drew is said of one frame: a frame that never reached its end hands
+    /// nothing to the next, which drew the whole tree and takes out the layer it did not show.</summary>
+    [Fact]
+    public void WhatAFrameDrew_IsForgottenWhenTheNextFrameBegins()
+    {
+        var log = new List<string>();
+        var owner = new ComponentBoundary().Owner();
+        var counter = new Counter("a");
+        var overlay = new Overlay(new Tracked(log));
+        var column = new Column();
+        column.Add(counter);
+        column.Add(overlay);
+
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
+        ((NodeElement)root.ChildAt(1)!).ShowDeferred(overlay.Child);
+        owner.EndFrame();
+
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.DrewOnly([root.ChildAt(0)!]);
+
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.EndFrame();
+
+        log.Should().Equal("mounted", "unmounted");
+    }
+
+    /// <summary>A layer inside what a frame drew is judged as a whole frame judges it: one the frame did
+    /// not show has closed, and leaves (#1575).</summary>
+    [Fact]
+    public void ADeferredSlotInsideWhatAFrameDrew_LeavesWhenItIsNotShown()
+    {
+        var log = new List<string>();
+        var owner = new ComponentBoundary().Owner();
+        var layer = new Tracked(log);
+        var column = new Column();
+        column.Add(new Opener(layer));
+
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
+        var opener = root.ChildAt(0)!;
+        var holder = (NodeElement)opener.ChildAt(0)!;
+        holder.ShowDeferred(layer);
+        owner.EndFrame();
+        log.Should().Equal("mounted");
+
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.DrewOnly([opener]);
+        owner.EndFrame();
+
+        log.Should().Equal("mounted", "unmounted");
+    }
+
+    /// <summary>A position marked inside a layer waits for the layer to be shown, and the owner says so,
+    /// for a realizer that draws only parts of the tree and would never show it (#1575).</summary>
+    [Fact]
+    public void APositionMarkedInsideALayer_WaitsForIt_UntilTheLayerIsShown()
+    {
+        var owner = new ComponentBoundary().Owner();
+        var inner = new Counter("inner");
+        var overlay = new Overlay(inner);
+        var column = new Column();
+        column.Add(overlay);
+
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
+        var holder = (NodeElement)root.ChildAt(0)!;
+        holder.ShowDeferred(overlay.Child);
+        owner.EndFrame();
+        owner.WaitsForALayer.Should().BeFalse();
+
+        inner.Press();
+        owner.Build(column, Context, 400f, rebuildAll: false);
+        owner.WaitsForALayer.Should().BeTrue("the press is inside a layer the build phase does not reach");
+
+        holder.ShowDeferred(overlay.Child);
+        owner.WaitsForALayer.Should().BeFalse("showing the layer built it");
+        inner.Count.Should().Be(1);
+        owner.EndFrame();
     }
 
     private sealed class Logged(string label, List<string> log) : StatefulComponent
@@ -377,7 +568,7 @@ public class ElementTreeTests
     {
         var log = new List<string>();
         var parent = new TwinKeys(log);
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var column = Frame(owner, parent).ChildAt(0)!;
         var second = (Logged)((ComponentElement)column.ChildAt(1)!).Component;
         ((ComponentElement)column.ChildAt(0)!).Component.Should().NotBeSameAs(second);
@@ -406,7 +597,7 @@ public class ElementTreeTests
         var both = new Column();
         both.Add(shared);
         both.Add(shared);
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var root = Frame(owner, both);
 
         shared.Press();
@@ -424,7 +615,7 @@ public class ElementTreeTests
     {
         var log = new List<string>();
         var shared = new Tracked(log);
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         Frame(owner, Placed(shared, shared));
 
         Frame(owner, leavesFirst == 0 ? Placed(new Text("gone", TypeRole.BodyM), shared)
@@ -493,7 +684,7 @@ public class ElementTreeTests
     [Fact]
     public void AMarkedChildItsMarkedParentRebuilds_BuildsOnceAFrame()
     {
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var parent = new Holding("first");
         Frame(owner, parent);
         var child = parent.First!;
@@ -515,7 +706,7 @@ public class ElementTreeTests
     [Fact]
     public void AStructuralTree_AsksForNoFrame()
     {
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var requests = 0;
         owner.BuildRequested += () => requests++;
         var root = Frame(owner, new Page(["a"]));
@@ -550,7 +741,7 @@ public class ElementTreeTests
         var column = new Column();
         column.Add(new InFlow(reader));
         column.Add(new ReadsInFlow(outside));
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var root = Frame(owner, column);
 
         ((ReadsInFlow)((ComponentElement)root.ChildAt(0)!.ChildAt(0)!).Component).Touch();
@@ -558,7 +749,6 @@ public class ElementTreeTests
 
         inside.Should().Equal(true, true);
         outside.Should().Equal(false);
-        InFlow.Current.Should().BeFalse("the intent is put back after the build");
     }
 
     // ---- what a target keeps for a node (#975) ---------------------------------------------------
@@ -575,7 +765,7 @@ public class ElementTreeTests
     public void ANodesState_StaysWhileItsPositionDoes()
     {
         var log = new List<string>();
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var position = (NodeElement)Frame(owner, Keyed("a"));
         var kept = new Kept(log, "a");
         position.State = kept;
@@ -590,7 +780,7 @@ public class ElementTreeTests
     public void ANodesState_IsReleasedOnce_WhenAnotherKeyOrTypeTakesItsPlace()
     {
         var log = new List<string>();
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var first = (NodeElement)Frame(owner, Keyed("a"));
         first.State = new Kept(log, "a");
 
@@ -608,7 +798,7 @@ public class ElementTreeTests
     public void ASubtreesStates_AreReleasedChildrenFirst()
     {
         var log = new List<string>();
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var column = new Column();
         column.Add(new Box(new BoxStyle(), new Box(new BoxStyle())));
         var root = (NodeElement)Frame(owner, column);
@@ -628,19 +818,19 @@ public class ElementTreeTests
     public void ANodesState_IsReleased_WhenItsLayerIsNotShown_OrTheTreeComesDown()
     {
         var log = new List<string>();
-        var owner = new BuildOwner();
+        var owner = new ComponentBoundary().Owner();
         var overlay = new Overlay(new Box(new BoxStyle()));
         var column = new Column();
         column.Add(overlay);
         column.Add(new Box(new BoxStyle()));
 
-        var root = owner.Build(column, Context, WindowSizeClass.Compact, rebuildAll: true);
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
         var holder = (NodeElement)root.ChildAt(0)!;
         ((NodeElement)holder.ShowDeferred(overlay.Child)).State = new Kept(log, "layer");
         ((NodeElement)root.ChildAt(1)!).State = new Kept(log, "page");
         owner.EndFrame();
 
-        owner.Build(column, Context, WindowSizeClass.Compact, rebuildAll: false);
+        owner.Build(column, Context, 400f, rebuildAll: false);
         owner.EndFrame();
         log.Should().Equal(new[] { "layer" }, "a frame that does not show the layer takes what it held out");
 
@@ -661,7 +851,7 @@ public class ElementTreeTests
     [Fact]
     public void EveryPosition_HasAnIdOfItsOwn()
     {
-        var root = Frame(BuildOwner.Structural(), new Page(["a", "b", "c"]));
+        var root = Frame(new ComponentBoundary().StructuralOwner(), new Page(["a", "b", "c"]));
 
         var ids = Everything(root).Select(element => element.Id).ToList();
         ids.Should().HaveCount(8, "the page, its column, three counters and their three texts");
@@ -671,7 +861,7 @@ public class ElementTreeTests
     [Fact]
     public void APosition_KeepsItsId_WhileItHoldsItsNode()
     {
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var page = new Page(["a", "b"]) { Keyed = true };
         var root = Frame(owner, page);
         var b = root.ChildAt(0)!.ChildAt(1)!;
@@ -687,7 +877,7 @@ public class ElementTreeTests
     [Fact]
     public void ANodeAtAnothersPlace_TakesANewId()
     {
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var first = Frame(owner, Keyed("a"));
         var second = Frame(owner, Keyed("b"));
         var third = Frame(owner, new Text("c", TypeRole.BodyM));
@@ -697,10 +887,31 @@ public class ElementTreeTests
             "an id is never handed on, so a host holding the old one finds nothing rather than the newcomer");
     }
 
+    /// <summary>
+    /// A host that keeps several trees and names their nodes in one space hands each owner the same
+    /// count (the browser: a tree per root a page lowers, whose attributes carry an element's id), and
+    /// no two positions of those trees share an id. An owner handed none counts alone, as before.
+    /// </summary>
+    [Fact]
+    public void TreesHandedOneCount_NeverGiveTwoPositionsTheSameId()
+    {
+        var ids = new ElementIds();
+        Func<UiComponent, ComponentContext, int, VisualNode> build = (component, context, _) => component.Build(context);
+        var live = Frame(new BuildOwner(build, ids: ids), new Page(["a", "b"]));
+        var structural = Frame(BuildOwner.Structural(build, ids: ids), new Page(["c"]));
+        var part = ((NodeElement)Frame(BuildOwner.Structural(build, ids: ids), Keyed("d"))).PartId(0);
+
+        Everything(live).Concat(Everything(structural)).Select(element => element.Id).Append(part)
+            .Should().OnlyHaveUniqueItems("the trees take their ids, parts included, from one count");
+
+        var alone = Frame(BuildOwner.Structural(build), new Page(["e"]));
+        alone.Id.Should().Be(1, "an owner handed no count counts its own from one");
+    }
+
     [Fact]
     public void APart_KeepsItsId_WhileItsPositionLives()
     {
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var paragraph = (NodeElement)Frame(owner, Keyed("a"));
         var second = paragraph.PartId(1);
         var first = paragraph.PartId(0);

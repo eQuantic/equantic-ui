@@ -4,11 +4,43 @@ import {
   adaptiveGateOpen,
   adaptiveGateRules,
   effectiveStyle,
+  isAdaptiveGate,
   resetAtomizerForTests,
 } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
+import { StatelessComponent } from '../core/component';
+import type { HtmlNode } from '../core/types';
+import { AdaptiveNode, Box, BoxStyle } from './vocabulary';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
+
+/** A write-once stateless twin: a component, which the element engine builds where it stands. */
+class BuildsIt extends StatelessComponent {
+  constructor(private readonly built: VisualNodeValue) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return this.built;
+  }
+}
+
+const styles = (node: HtmlNode): string[] => [effectiveStyle(node), ...node.children.flatMap(styles)];
+
+/**
+ * An adaptive node as transpiled code makes one, from the fields a literal would carry: the element
+ * engine asks the node itself for the arm a size class resolves (`resolve`), which a literal cannot
+ * answer, and the lowering then draws every arm as before.
+ */
+const adaptive = (fields: Record<string, unknown>): VisualNodeValue =>
+  Object.assign(
+    new AdaptiveNode(
+      fields.compact as never,
+      (fields.medium ?? null) as never,
+      (fields.expanded ?? null) as never,
+    ),
+    fields,
+  ) as unknown as VisualNodeValue;
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 const marker = (): VisualNodeValue =>
@@ -23,12 +55,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
 
   it('three variants gate as compact/medium/expanded, rules land in the registry', () => {
     const node = lowerVisualNode(
-      {
-        nodeKind: 'adaptive',
+      adaptive({
         compact: marker(),
         medium: marker(),
         expanded: marker(),
-      } as unknown as VisualNodeValue,
+      }) as unknown as VisualNodeValue,
       ctx,
     );
     expect(node.children).toHaveLength(3);
@@ -45,7 +76,7 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
 
   it('compact+expanded: compact serves the medium range (fallback parity with native)', () => {
     const node = lowerVisualNode(
-      { nodeKind: 'adaptive', compact: marker(), expanded: marker() } as unknown as VisualNodeValue,
+      adaptive({ compact: marker(), expanded: marker() }) as unknown as VisualNodeValue,
       ctx,
     );
     expect(node.children).toHaveLength(2);
@@ -56,12 +87,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     // The handoff header swaps nav↔hamburger at 1024 — gating at 840 is what let the nav overlap
     // the logo on tablets.
     const node = lowerVisualNode(
-      {
-        nodeKind: 'adaptive',
+      adaptive({
         compact: marker(),
         expanded: marker(),
         expandedFrom: 1024,
-      } as unknown as VisualNodeValue,
+      }) as unknown as VisualNodeValue,
       ctx,
     );
     expect(node.children[0].attributes['class']).toBe('eq-vc1024');
@@ -74,7 +104,7 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
 
   it('a lone compact is not gated', () => {
     const node = lowerVisualNode(
-      { nodeKind: 'adaptive', compact: marker() } as unknown as VisualNodeValue,
+      adaptive({ compact: marker() }) as unknown as VisualNodeValue,
       ctx,
     );
     expect(node.attributes['class'] ?? '').not.toContain('eq-v');
@@ -85,13 +115,12 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     // `.7037`, which cannot be one, so the browser dropped every rule of the gate and each arm
     // showed at every width. The SAME literals S6AdaptiveRealizerTests pins on the server.
     const node = lowerVisualNode(
-      {
-        nodeKind: 'adaptive',
+      adaptive({
         compact: marker(),
         medium: marker(),
         expanded: marker(),
         expandedFrom: Math.fround(703.7037),
-      } as unknown as VisualNodeValue,
+      }) as unknown as VisualNodeValue,
       ctx,
     );
     const gates = node.children.map((gate) => gate.attributes['class']);
@@ -113,12 +142,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     // The value arrives as the C# float it was authored as (eqc writes a float constant through
     // Math.fround), and both producers spell that single's exact value.
     const node = lowerVisualNode(
-      {
-        nodeKind: 'adaptive',
+      adaptive({
         compact: marker(),
         expanded: marker(),
         expandedFrom: Math.fround(from),
-      } as unknown as VisualNodeValue,
+      }) as unknown as VisualNodeValue,
       ctx,
     );
     expect(node.children[1].attributes['class']).toBe(gate);
@@ -131,12 +159,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     const fixed = (length: number) =>
       ({ nodeKind: 'spacer', flex: 0, fixedLength: length }) as unknown as VisualNodeValue;
     const arms = () =>
-      ({
-        nodeKind: 'adaptive',
+      (adaptive({
         compact: fixed(24),
         expanded: fixed(64),
         expandedFrom: 980,
-      }) as unknown as VisualNodeValue;
+      })) as unknown as VisualNodeValue;
     const flex = (nodeKind: string, children: VisualNodeValue[]) =>
       ({
         nodeKind,
@@ -171,12 +198,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
       align: 'topStart',
       children: [
         sized(400, 300),
-        {
-          nodeKind: 'adaptive',
+        adaptive({
           compact: { nodeKind: 'box', style: {} },
           expanded: { nodeKind: 'positioned', child: sized(32, 32), top: 0, end: 0 },
           expandedFrom: 980,
-        },
+        }),
       ],
     } as unknown as VisualNodeValue;
 
@@ -185,7 +211,7 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     expect(effectiveStyle(layer)).toBe('display: contents');
     expect(effectiveStyle(layer.children[0].children[0])).toContain('grid-area: 1 / 1');
     expect(effectiveStyle(layer.children[1].children[0])).toBe(
-      'position: absolute; right: 0; top: 0; z-index: 2',
+      'inset-inline-end: 0; position: absolute; top: 0; z-index: 2',
     );
   });
 
@@ -206,12 +232,11 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
       main: 'start',
       cross: 'start',
       children: [
-        {
-          nodeKind: 'adaptive',
+        adaptive({
           alignSelf: 'center',
           compact: marker(),
           expanded: sized({ alignSelf: 'end' }),
-        },
+        }),
       ],
     } as unknown as VisualNodeValue;
     const grid = {
@@ -222,7 +247,7 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
       ],
       gap: 0,
       children: [
-        { nodeKind: 'adaptive', gridSpan: 2, compact: marker(), expanded: sized({ gridSpan: 2 }) },
+        adaptive({ gridSpan: 2, compact: marker(), expanded: sized({ gridSpan: 2 }) }),
       ],
     } as unknown as VisualNodeValue;
 
@@ -233,6 +258,65 @@ describe('S6 adaptive lowering (C# cross-pin)', () => {
     expect(effectiveStyle(line[0].children[0])).not.toContain('align-self');
     expect(effectiveStyle(cells[1].children[0])).toContain('grid-column: span 2');
     expect(effectiveStyle(cells[0].children[0])).not.toContain('grid-column');
+  });
+
+  // The SAME arms S6AdaptiveRealizerTests pins on the server, out of a component (#738): through one
+  // component and through two, the arms a component builds are placed by the line or grid it stands in.
+  it('a line and a grid see through a component to the arms it builds', () => {
+    const sized = (extra: Record<string, unknown>) =>
+      ({
+        nodeKind: 'box',
+        style: { width: { kind: 'fixed', value: 10 }, height: { kind: 'fixed', value: 10 } },
+        ...extra,
+      }) as unknown as VisualNodeValue;
+    const marker = () => ({ nodeKind: 'box', style: {} }) as unknown as VisualNodeValue;
+    const builds = (built: VisualNodeValue) => new BuildsIt(built) as unknown as VisualNodeValue;
+    const twinArms = () => {
+      const expanded = new Box(new BoxStyle({ width: 10, height: 10 }));
+      expanded.alignSelf = 'end';
+      return new AdaptiveNode(new Box(new BoxStyle({})), null, expanded) as unknown as VisualNodeValue;
+    };
+    const arms = (extra: Record<string, unknown>) =>
+      (adaptive({ compact: marker(), expanded: sized(extra) })) as unknown as VisualNodeValue;
+    const row = (child: VisualNodeValue) =>
+      ({ nodeKind: 'row', gap: 0, main: 'start', cross: 'start', children: [child] }) as unknown as VisualNodeValue;
+    const grid = {
+      nodeKind: 'grid',
+      columns: [
+        { kind: 'fill', value: 1 },
+        { kind: 'fill', value: 1 },
+      ],
+      gap: 0,
+      children: [builds(arms({ gridSpan: 2 }))],
+    } as unknown as VisualNodeValue;
+
+    const twin = new BuildsIt(twinArms()) as unknown as VisualNodeValue;
+    for (const child of [builds(builds(arms({ alignSelf: 'end' }))), twin]) {
+      const line = lowerVisualNode(row(child), ctx).children[0].children;
+      expect(effectiveStyle(line[1].children[0])).toContain('align-self: flex-end');
+    }
+    const cells = lowerVisualNode(grid, ctx).children[0].children;
+    expect(effectiveStyle(cells[1].children[0])).toContain('grid-column: span 2');
+  });
+
+  it('the rule stops at the first node that is neither a component nor the arms', () => {
+    const inner = {
+      nodeKind: 'box',
+      style: { width: { kind: 'fixed', value: 10 } },
+      child: adaptive({
+        compact: { nodeKind: 'box', style: {} },
+        expanded: { nodeKind: 'box', style: {}, alignSelf: 'end' },
+      }),
+    } as unknown as VisualNodeValue;
+    const row = {
+      nodeKind: 'row',
+      gap: 0,
+      main: 'start',
+      cross: 'start',
+      children: [new BuildsIt(inner)],
+    } as unknown as VisualNodeValue;
+
+    expect(styles(lowerVisualNode(row, ctx)).join(';')).not.toContain('align-self');
   });
 
   it('the rules are the C# AdaptiveGates.Css blobs, byte for byte', () => {
@@ -296,5 +380,51 @@ describe('S6 which arm is on screen', () => {
   it('a name that is not a gate hides nothing', () => {
     at(700);
     expect(adaptiveGateOpen('eq-something-else')).toBe(true);
+  });
+
+  it('a class that only starts as a gate does is no gate, and hides nothing (#2133)', () => {
+    at(700);
+    // An atomic class's hash can spell the start of a gate's name (`height:38px` is `vc191n`). Read as
+    // a middle or expanded gate, its threshold was NaN, matched no width and took the element away.
+    for (const name of [
+      'eq-vc191n',
+      'eq-vx191n',
+      'eq-vm1a',
+      'eq-vc0600',
+      'eq-vc703_70',
+      'eq-vx600-840',
+      'eq-vc',
+    ]) {
+      expect(isAdaptiveGate(name), name).toBe(false);
+      expect(adaptiveGateRules(name), name).toEqual([]);
+      expect(adaptiveGateOpen(name), name).toBe(true);
+    }
+    for (const name of ['eq-vc600', 'eq-vm600-840', 'eq-vm600', 'eq-vx840', 'eq-vc703_7037']) {
+      expect(isAdaptiveGate(name), name).toBe(true);
+    }
+  });
+});
+
+/**
+ * The twin of the C# `AdaptiveNode.ResolveWidth` (#1465): the arm for a window's width at the node's own
+ * thresholds, which the element tree the browser builds holds, missing arms falling back toward compact.
+ */
+describe('resolveWidth', () => {
+  const compact = new Box();
+  const medium = new Box();
+  const expanded = new Box();
+
+  it('picks the arm at the node own thresholds', () => {
+    const node = new AdaptiveNode(compact, medium, expanded, { mediumFrom: 720, expandedFrom: 1100 });
+    expect(node.resolveWidth(650)).toBe(compact);
+    expect(node.resolveWidth(720)).toBe(medium);
+    expect(node.resolveWidth(1099)).toBe(medium);
+    expect(node.resolveWidth(1100)).toBe(expanded);
+  });
+
+  it('falls back toward compact where an arm is missing', () => {
+    const node = new AdaptiveNode(compact, null, expanded, { expandedFrom: 1024 });
+    expect(node.resolveWidth(900)).toBe(compact);
+    expect(node.resolveWidth(1024)).toBe(expanded);
   });
 });

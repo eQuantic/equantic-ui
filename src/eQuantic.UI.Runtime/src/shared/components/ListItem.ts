@@ -1,8 +1,9 @@
-import { Avatar, Box, BoxStyle, BuildContext, Column, EdgeInsets, Flexible, Icon, Pressable, Row, SizeValue, Sizing, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { Avatar } from "./Avatar";
 
 export class ListItem extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListItem';
-    declare title: string;
+    declare title: VisualNode;
     declare subtitle: any;
     declare onPressed: (() => void) | null;
     declare disabled: boolean;
@@ -11,20 +12,14 @@ export class ListItem extends StatelessComponent {
     declare trailing: any;
     declare selected: boolean;
     declare subtitleLines: number;
+    declare style: any;
 
-    get minHeight() {
-        return this.subtitle == null ? 52 : this.subtitleLines >= 2 ? 88 : 68;
-    }
-
-    get contentInset() {
-        return this.leading == null ? 16 : Math.fround(Math.fround(16 + ListItem.slotWidth(this.leading, this.leadingWidth)) + 12);
-    }
-
-    constructor(title?: any, subtitle: any = null, onPressed: any = null, props?: any) {
+    constructor(title?: any, subtitle: any = null, onPressed: any = null, style: any = null, props?: any) {
         super();
         if (title !== undefined) this.title = title;
         if (subtitle !== undefined) this.subtitle = subtitle;
         if (onPressed !== undefined) this.onPressed = onPressed;
+        if (style !== undefined) this.style = style;
         if (this.disabled === undefined) this.disabled = false;
         if (this.leadingWidth === undefined) this.leadingWidth = 24;
         if (this.selected === undefined) this.selected = false;
@@ -32,27 +27,42 @@ export class ListItem extends StatelessComponent {
         this.title = title;
         this.subtitle = subtitle;
         this.onPressed = onPressed;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let content = new Column(2);
-        content.add(new Text(this.title, 'bodyM', theme.textPrimary, 1, 'start', false, false, null, 0, { styleOverride: new TypeStyle(15, 20, 'medium', 0, Math.fround(1.3)) }));
+        let slot = ListTheme.merge(theme.list, this.style);
+        let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
+        let content = new Column(slot?.textGap ?? 2);
+        content.add(new Box(new BoxStyle({ foreground: slot?.titleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'bodyM', type: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, Math.fround(1.3)), maxLines: 1 }) }), this.title));
         let subtitle: any; 
-        if ((subtitle = this.subtitle) != null) content.add(new Text(subtitle, 'caption', theme.textSecondary, this.subtitleLines >= 2 ? 2 : 1));
-        let row = new Row(12, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(16, 8) });
+        if ((subtitle = this.subtitle) != null) {
+            content.add(new Box(new BoxStyle({ foreground: slot?.subtitleColor ?? theme.textSecondary, content: new ContentStyle({ role: 'caption', maxLines: this.subtitleLines >= 2 ? 2 : 1 }) }), subtitle));
+        }
+        let row = new Row(slot?.itemGap ?? 12, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.itemPaddingX ?? 16, slot?.itemPaddingY ?? 8) });
         let leading: any; 
         if ((leading = this.leading) != null) row.add(leading);
         row.add(new Flexible(content));
         let trailing: any; 
         if ((trailing = this.trailing) != null) row.add(trailing);
-        let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight, background: this.selected ? theme.colors('primary').subtle : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row);
-        return this.onPressed == null ? body : new Pressable(body, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.title, pressedBackground: theme.surfaceSubtle, role: this.selected ? 'destination' : 'button', selected: this.selected ? true : null });
+        let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight(slot), background: this.selected ? theme.colors('primary').subtle : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }), pressed: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }) }), row);
+        return this.onPressed == null ? body : new Pressable(body, this.disabled ? null : this.onPressed, { disabled: this.disabled, role: this.selected ? 'destination' : 'button', selected: this.selected ? true : null });
     }
 
-    static slotWidth(leading: VisualNode, declared: number) {
-        return (() => { const $s = leading; if ($s instanceof Icon) { const icon = $s; return icon.size; } if ($s instanceof Avatar) { const avatar = $s; return Sizing.avatar(avatar.size); } return declared; })();
+    minHeight(slot: any) {
+        return this.subtitle == null ? slot?.itemHeight ?? 52 : this.subtitleLines >= 2 ? slot?.threeLineItemHeight ?? 88 : slot?.twoLineItemHeight ?? 68;
+    }
+
+    contentInset(theme: any) {
+        let slot = ListTheme.merge(theme.list, this.style);
+        let padding = slot?.itemPaddingX ?? 16;
+        return this.leading == null ? padding : Math.fround(Math.fround(padding + ListItem.slotWidth(this.leading, this.leadingWidth, theme)) + (slot?.itemGap ?? 12));
+    }
+
+    static slotWidth(leading: VisualNode, declared: number, theme: any) {
+        return (() => { const $s = leading; if ($s instanceof Icon) { const icon = $s; return icon.size ?? 24; } if ($s instanceof Avatar) { const avatar = $s; return avatar.sideIn(theme); } return declared; })();
     }
 }
 

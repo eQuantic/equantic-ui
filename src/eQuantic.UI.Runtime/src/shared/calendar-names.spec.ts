@@ -78,12 +78,36 @@ describe('calendar names (C# CalendarNamesFixtureTests cross-pin)', () => {
     expect(CalendarNames.firstDayOfWeek).toBe(6);
   });
 
+  it('heads a pt-PT column with the server’s short names, never its abbreviated whole words (#2019)', () => {
+    // pt-PT abbreviates Sunday as "domingo", which a 44 dp column cut to "domi…". The server sends
+    // both tables, and the header reads the short one, verbatim.
+    const ptPT = calendarFormat(fixture['pt-PT']);
+    installCulture('pt-PT', 'pt-PT', {}, {
+      ...ptPT,
+      dateTimeFormat: {
+        ...ptPT.dateTimeFormat,
+        abbreviatedDayNames: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'],
+      },
+    });
+    expect(CalendarNames.dayNamesShort).toEqual(['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.']);
+  });
+
+  it('with no data, the header reads Intl’s abbreviated width where the server sends the short one (#2019)', () => {
+    // The ONE answer the fallback gives differently, and the reason is Intl's: its `weekday` option
+    // has the abbreviated width and the narrow one, and not CLDR's short width the server sends. It
+    // happens only on a switch whose catalog could not be fetched (no network, a server down).
+    installCulture('en-US', 'en-US', {}, calendarFormat(fixture['en-US']));
+    expect(CalendarNames.dayNamesShort[0]).toBe('Su');
+    installCulture('en-US', 'en-US', {});
+    expect(CalendarNames.dayNamesShort[0]).toBe('Sun');
+  });
+
   it('with nothing installed, a calendar is the invariant culture’s, as a date is', () => {
     // A page with no culture installed is in the invariant culture (#471), and a calendar says what
     // a date's names say: the host's locale named the days of a calendar while the formatter wrote
     // the invariant culture's names beside it.
     installCulture('', '', {});
-    expect(CalendarNames.dayNamesShort[0]).toBe('Sun');
+    expect(CalendarNames.dayNamesShort[0]).toBe('Su');
     expect(CalendarNames.monthNames[0]).toBe('January');
     expect(CalendarNames.firstDayOfWeek).toBe(0);
     expect(CalendarNames.shortDatePattern).toBe('MM/dd/yyyy');

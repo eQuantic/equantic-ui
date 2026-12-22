@@ -20,10 +20,13 @@ internal sealed class TusBrowser(HttpClient client, string? user = null, string?
     /// <summary>The <c>Set-Cookie</c> the server answered the last creation with, as written.</summary>
     public string? LastSetCookie { get; set; }
 
+    /// <summary>Creates an upload as the page's runtime does. A <c>culture</c> is the page's, which the runtime
+    /// names in the creation's address as it names it to a Server Action (#2026); null names none.</summary>
     public async Task<HttpResponseMessage> CreateAsync(long length, string? policy, string? fileName,
-        string? fileType = "model/stl", bool deferLength = false, string? concatenation = null)
+        string? fileType = "model/stl", bool deferLength = false, string? concatenation = null, string? culture = null)
     {
-        var request = Request(HttpMethod.Post, Endpoint);
+        var request = Request(HttpMethod.Post,
+            culture is null ? Endpoint : $"{Endpoint}?culture={culture}&ui-culture={culture}");
         if (deferLength) request.Headers.Add("Upload-Defer-Length", "1");
         else request.Headers.Add("Upload-Length", length.ToString());
         if (concatenation is not null) request.Headers.Add("Upload-Concat", concatenation);
@@ -86,7 +89,7 @@ internal sealed class TusBrowser(HttpClient client, string? user = null, string?
     {
         var request = Request(HttpMethod.Post, "/api/_equantic/actions");
         request.Content = new StringContent(
-            JsonSerializer.Serialize(new { actionId = $"UploadReceivingActions/{action}", arguments = new[] { argument } }),
+            JsonSerializer.Serialize(new { actionId = $"{typeof(UploadReceivingActions).FullName}/{action}", arguments = new[] { argument } }),
             Encoding.UTF8, "application/json");
         using var response = await client.SendAsync(request);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;

@@ -334,3 +334,108 @@ constructor SHALL be the queue's or the stack's capacity, as `new(capacity)` mak
 
 - **WHEN** browser-side code runs `LinkedList<int> l = []; l.AddLast(1); l.AddFirst(0);` and joins it
 - **THEN** it reads "0,1", as in .NET
+
+### Requirement: A collection's negative count is refused with its value
+
+Where .NET refuses a negative count with `ArgumentOutOfRangeException.ThrowIfNegative` (`Queue<T>`'s and `Stack<T>`'s capacity in the constructor, `EnsureCapacity` and `TrimExcess`, `LinkedList<T>.CopyTo`'s index, `HashSet<T>.CopyTo`'s index and count), the runtime SHALL throw the same exception with its `ParamName`, its `ActualValue` and its message, the value written as the current culture writes an `int`.
+
+#### Scenario: A queue built with a negative capacity
+
+- **WHEN** `new Queue<int>(-1)` runs and the exception is caught
+- **THEN** its `ParamName` is `capacity`, its `ActualValue` is -1 and its message says so, as in .NET; `ActualValue` was null
+
+#### Scenario: In a culture with its own minus sign
+
+- **WHEN** `new Queue<int>(-1)` runs in sv-SE
+- **THEN** the message and `ActualValue`'s text write the value with sv-SE's minus sign, as .NET does
+
+### Requirement: A sorted set holds .NET's red-black tree
+
+The runtime's `SortedSet` SHALL hold its elements in the red-black tree .NET's `SortedSet<T>` holds them
+in, built by the same steps: an `Add` and a `Remove` as .NET's top-down insertion and removal, a
+construction from a sequence and a merging set operation as .NET's construction from a sorted array, and
+a copy of a sorted set of the same comparer as .NET's copy of its tree. `RemoveWhere` SHALL ask its
+predicate in the breadth-first order of that tree, a view's from the root of its range, and
+`new SortedSet<T>(collection)` SHALL keep, of elements its comparer finds equal, the one .NET's sort puts
+first.
+
+#### Scenario: The order RemoveWhere asks in
+
+- **WHEN** browser-side code records each element `RemoveWhere` asks of `new SortedSet<int> { 1, 2, 3, 4, 5, 6, 7 }`
+- **THEN** the record is `2,1,4,3,6,5,7`, as in .NET, where it was `1,2,3,4,5,6,7`
+
+#### Scenario: A set built from a list
+
+- **WHEN** browser-side code records each element `RemoveWhere` asks of `new SortedSet<int>(new List<int> { 5, 3, 8, 1, 4, 7, 9, 2, 6, 3 })`
+- **THEN** the record is the breadth-first order of the tree .NET builds from the sorted array, as in .NET
+
+### Requirement: A walk over a List<T> ends when the list changes
+
+A `List<T>` SHALL carry a version that every change .NET counts moves: `Add`, `Insert`, a `Remove`
+that finds its item, `RemoveAt`, an `AddRange`, `InsertRange`, `RemoveRange` or `RemoveAll` that
+changes something, `Clear`, `Sort`, `Reverse`, and an element written through the indexer, which
+SHALL check its index. A `foreach` over the list, a query over it and `List.ForEach` SHALL compare it
+at every step and after the last, and SHALL throw .NET's `InvalidOperationException` once it moved.
+
+#### Scenario: A loop that adds to its list
+
+- **WHEN** a `foreach` over a `List<int>` adds to the list in its body
+- **THEN** the next step throws `InvalidOperationException` with "Collection was modified; enumeration operation may not execute."
+
+#### Scenario: A change .NET does not count
+
+- **WHEN** the body calls `l.Remove(42)` for an absent item, or `l.AddRange(new int[0])`
+- **THEN** the loop runs to its end, as .NET's does
+
+#### Scenario: An element written through the indexer
+
+- **WHEN** the body writes `l[0] = l[0]`, the same value
+- **THEN** the next step throws, as .NET's does, while a `T[]`'s element written during its walk ends nothing
+
+#### Scenario: An index outside the list
+
+- **WHEN** `l[1] = 5` runs over `new List<int> { 1 }`
+- **THEN** it throws .NET's `ArgumentOutOfRangeException`, where the array grew
+
+#### Scenario: A list held as an interface it answers to
+
+- **WHEN** a `foreach` walks `IEnumerable<int> e = l` (or an `IList<int>`, an `IReadOnlyList<int>`) and its body adds to `l`
+- **THEN** the next step throws `InvalidOperationException`, as .NET's list enumerator does through every face, while a set or an array held so walks as it is
+
+### Requirement: A collection crosses to TypeScript as a type its module can name
+
+eqc SHALL declare a field of a queue, a stack, a linked list, a linked list's node, a sorted set or a priority queue as
+`any` in TypeScript, as it declares a field of a dictionary, and a field of a set as `Set<T>`, so that no module names a
+collection type it does not import. Every construction of one of the runtime's collections, with `new` or by a
+collection expression, SHALL hand the runtime's factory the type arguments of the type it builds wherever the module is
+written with type annotations, each named as a local's type is named, `any` for a type parameter, for a type the build
+keeps on the server (never EQ2010, since the position writes nothing of it) or for a type no module names, and `T | null`
+for a nullable reference, so a local built by one keeps its element type. A module written without type annotations is
+JavaScript, and SHALL carry none.
+
+#### Scenario: A field of each collection passes tsc
+
+- **WHEN** a class holds a field of a queue, a stack, a linked list, a sorted set and a set of an app's type
+- **THEN** its module declares each field by a type it can name, and the runtime's `tsc` takes the module
+
+#### Scenario: A local keeps its element type
+
+- **WHEN** a method builds `var waiting = new Queue<Shape>()` and takes from it with `waiting.TryDequeue(out _next)`
+  into a field of type `Shape?`
+- **THEN** the module writes `$eq.collections.queue<Shape>()`, and the runtime's `tsc` takes the take into the field
+
+#### Scenario: A type argument no module names
+
+- **WHEN** a method builds a `Stack<T>` of its own type parameter, a `Queue<Shape?>` and a `Dictionary<DateTime, decimal>`
+- **THEN** the factories read `stack<any>()`, `queue<Shape | null>()` and `dictionary<DateTime, Decimal>(…)`, the module
+  imports `DateTime` and `Decimal` from the runtime, and the runtime's `tsc` takes it
+
+#### Scenario: A type the build keeps on the server
+
+- **WHEN** a component holds a `Queue<Ledger>` and a `Dictionary<string, Ledger>` of a `[ServerOnly]` class
+- **THEN** the build reports nothing, and the module names nothing of `Ledger`
+
+#### Scenario: A module without type annotations
+
+- **WHEN** a module is written without type annotations
+- **THEN** its factories carry no type arguments, and it parses as JavaScript

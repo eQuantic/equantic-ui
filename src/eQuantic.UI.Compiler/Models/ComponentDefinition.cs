@@ -134,6 +134,11 @@ public class ComponentDefinition
     /// types ride in <see cref="ValueTypeSyntax"/>'s parameter list.</summary>
     public bool IsUnionType { get; set; }
 
+    /// <summary>An interface whose twin can be written (<see cref="CodeGen.InterfaceTwin"/>), emitted as a module holding
+    /// <c>export interface</c> that a type parameter's constraint can name (#1878); its declaration rides in
+    /// <see cref="ValueTypeSyntax"/>.</summary>
+    public bool IsInterfaceTwin { get; set; }
+
     /// <summary>
     /// The record/struct declaration syntax, when <see cref="IsRecordType"/> is true.
     /// </summary>
@@ -145,6 +150,22 @@ public class ComponentDefinition
     /// holds the declaration.
     /// </summary>
     public bool IsStaticHelper { get; set; }
+
+    /// <summary>
+    /// One member of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>, #2196): a
+    /// method or a constant, a module of its own named <c>Class$member</c>. <see cref="ValueTypeSyntax"/> holds
+    /// the class that declares it, which says what type the module is of, and <see cref="FunctionSyntax"/> the
+    /// member, which is all the module writes.
+    /// </summary>
+    public bool IsStaticFunction { get; set; }
+
+    /// <summary>The method (<c>MethodDeclarationSyntax</c>) or the constant (<c>VariableDeclaratorSyntax</c>) a
+    /// <see cref="IsStaticFunction"/> module is written from.</summary>
+    public Microsoft.CodeAnalysis.SyntaxNode? FunctionSyntax { get; set; }
+
+    /// <summary>Whether this is the first module of its class, which holds the checks of the whole class (EQ1007 and
+    /// the like): a class's checks are said once, where each of its modules would say them again.</summary>
+    public bool ChecksItsClass { get; set; }
 
     /// <summary>
     /// A plain class the app declares — not a record, not static, not a component. It emits as its
@@ -225,6 +246,16 @@ public class ServerActionInfo
     public List<ParameterDefinition> Parameters { get; set; } = new();
     public bool IsAsync { get; set; }
     public Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax? SyntaxNode { get; set; }
+
+    /// <summary>
+    /// The seconds the browser waits for the action, as <c>[ServerAction(TimeoutSeconds = …)]</c> states
+    /// them, or null where it states none and the runtime's default holds. A value the build could not
+    /// read as a constant is null too, and <see cref="TimeoutArgument"/> still names it.
+    /// </summary>
+    public int? TimeoutSeconds { get; set; }
+
+    /// <summary>The <c>TimeoutSeconds = …</c> argument as it is written, where the action states one.</summary>
+    public Microsoft.CodeAnalysis.CSharp.Syntax.AttributeArgumentSyntax? TimeoutArgument { get; set; }
 }
 
 /// <summary>
@@ -241,6 +272,10 @@ public class StateField
     /// <summary>True for <c>static</c>/<c>const</c> fields — emitted as a <c>static</c> class member and
     /// referenced as <c>ClassName.field</c> rather than <c>this.field</c>.</summary>
     public bool IsStatic { get; set; }
+    /// <summary>The name the twin holds the field under (<c>FieldSlotExtensions.TwinSlot</c>): a static's
+    /// moves to <c>name$</c> a case apart from a static member of its name (#1175), and an instance
+    /// field's never moves, its name being the one the server hydrates.</summary>
+    public string Slot { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -327,6 +362,13 @@ public class ParameterDefinition
     /// <summary>The interface's own name — the key both sides agree on, since a C# type does not
     /// exist at run time in the browser but its name does.</summary>
     public string? ServiceKey { get; set; }
+
+    /// <summary>The interface itself, when the model knew it: what tells an app's own service from the
+    /// SDK's, whose implementation the runtime provides (#1335).</summary>
+    internal Microsoft.CodeAnalysis.ITypeSymbol? ServiceType { get; set; }
+
+    /// <summary>The parameter as written, where a diagnostic about it points.</summary>
+    internal Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax? Node { get; set; }
 }
 
 

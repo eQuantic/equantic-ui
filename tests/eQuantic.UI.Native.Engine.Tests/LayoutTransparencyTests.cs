@@ -60,13 +60,31 @@ public class LayoutTransparencyTests
         new DragDismiss(c),
         new Draggable(c),
         new DropTarget(c, _ => { }),
+        new ContextTarget(c, _ => { }),
+        new Listener(c),
+        new RawGestureDetector(c, []),
+        new Focus(c),
+        new FocusScope(c),
+        new Sortable(c, "list", _ => { }),
+        new SortableItem(c, "item"),
+        new DropZone(c, "zone", _ => { }),
+        new DragItem(c, "item"),
         new Flexible(c),
         new Hoverable(c, _ => { }),
         new InFlow(c),
         new InView(c, _ => { }),
+        new LayoutId("x", c),
+        new CustomSingleChildLayout(new PlacedAtOrigin(), c),
         new Link("#", c),
         new LiveRegion(c),
+        new Group(c),
+        new MergeSemantics(c),
+        new ExcludeSemantics(c),
+        new LabelPart(c),
+        new DescriptionPart(c),
+        new Semantics(c) { Label = "x" },
         new LoopMotion(c, LoopEffect.SlideX, 0, 1, 100),
+        new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), c),
         new Overlay(c),
         new Pinned(c),
         new Positioned(c, top: 0),
@@ -100,17 +118,41 @@ public class LayoutTransparencyTests
     }
 
     /// <summary>
-    /// The statement itself. Three wrappers are not transparent, and each is named with what it
+    /// The statement itself. Five wrappers are not transparent, and each is named with what it
     /// establishes that its child cannot speak for. Pinned as a SET so neither side can grow
-    /// quietly: a fourth exception has to be argued for here.
+    /// quietly: a sixth exception has to be argued for here.
     /// </summary>
     [Fact]
-    public void ExactlyFourWrappers_CarryGeometryOfTheirOwn()
+    public void ExactlyFiveWrappers_CarryGeometryOfTheirOwn()
     {
         Wrappers(new Text("x")).Where(w => !w.IsLayoutTransparent()).Select(w => w.GetType().Name)
-            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell"],
+            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell", "CustomSingleChildLayout"],
                 "a scroller has its own viewport, an Overlay takes no space in the flow, a "
-                + "Positioned is a contract with a Stack, and a table cell one with its viewport");
+                + "Positioned is a contract with a Stack, a table cell one with its viewport, and a "
+                + "custom layout of one takes its room as a builder does and places its child where its delegate says");
+    }
+
+    /// <summary>
+    /// A transparent wrapper passes its child's FILL through, to the parent that has to know: a
+    /// Stack placing a positioned child that fills spans it between its anchors. The reader that
+    /// answers it kept a list of wrappers by hand, and the list had left a SafeArea out, the one
+    /// wrapper a page and a rail usually sit in.
+    /// </summary>
+    [Fact]
+    public void ATransparentWrapper_PassesItsChildsFill_ToAPositionedSpan()
+    {
+        var hugged = new List<string>();
+        foreach (var wrapper in Transparent(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })))
+        {
+            // Anchored at the top only, 30dp down: a fill spans to the opposite edge, 60dp, where a
+            // child the stack does not see filling takes the whole room it was offered, 90.
+            var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(90) };
+            stack.Add(new Positioned(wrapper, top: 30, end: 0));
+            var laid = LayoutEngine.Layout(stack, 400, 400, Ctx);
+            if (laid.Children[0].Bounds.Height != 60) hugged.Add($"{wrapper.GetType().Name} ({laid.Children[0].Bounds.Height})");
+        }
+
+        hugged.Should().BeEmpty("every wrapper the vocabulary calls transparent takes its child's size, a fill included");
     }
 
     /// <summary>
@@ -173,18 +215,21 @@ public class LayoutTransparencyTests
     /// to argue the defect did not exist.
     /// </para>
     /// <para>
-    /// THESE FIVE AND NOT THE VOCABULARY, which is measured rather than assumed: the other
+    /// THESE SIX AND NOT THE VOCABULARY, which is measured rather than assumed: the other
     /// transparent wrappers all answer 600 here, and that is not the same defect. They emit no host
     /// of their own — the child's element is what reaches the parent, so the child IS the box and
     /// the stretch is its to take — or they have geometry of their own on purpose (`SafeArea` pads,
-    /// `Pinned` sticks, `Flexible` is a flex item). The five below put an ELEMENT between parent and
+    /// `Pinned` sticks, `Flexible` is a flex item). The eleven below put an ELEMENT between parent and
     /// child and give it a width, so what crosses them is theirs to answer for.
     /// </para>
     /// <para>
     /// <see cref="LiveRegion"/> is the fifth, and it was added to this list one review LATE:
     /// `MeasureVisitor.Visit(LiveRegion)` cited this test by name and this test did not know about
     /// the node, so removing its `Constraints.Inline()` left 63 tests green. A comment naming its
-    /// own guard is worth nothing until the guard is asked.
+    /// own guard is worth nothing until the guard is asked. <see cref="Group"/> is the sixth, added
+    /// with the node, <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
+    /// eighth, added with theirs, <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
+    /// (#1916), and <see cref="Semantics"/> the eleventh (#1935).
     /// </para>
     /// </summary>
     [Fact]
@@ -204,6 +249,12 @@ public class LayoutTransparencyTests
             new Adjustable(HuggingRow(), _ => { }),
             new Progress(HuggingRow()),
             new LiveRegion(HuggingRow()),
+            new Group(HuggingRow()) { Label = "Shipping" },
+            new MergeSemantics(HuggingRow()),
+            new ExcludeSemantics(HuggingRow()),
+            new LabelPart(HuggingRow()),
+            new DescriptionPart(HuggingRow()),
+            new Semantics(HuggingRow()) { Label = "x" },
         ];
 
         var crossed = new List<string>();
@@ -276,11 +327,9 @@ public class LayoutTransparencyTests
         // The cut used to be built by hand from `ctx.Measurer`, on a node rebuilt from PlainContent:
         // a paragraph of runs went in and a flat string came out, losing every run's colour, face
         // and link destination. Now it re-measures through the same pass, so the runs survive it.
-        var rich = new Text("placeholder")
-        {
-            Spans = [new TextRun("a very long "), new TextRun("emphasised"),
-                     new TextRun(" description that cannot possibly fit")],
-        };
+        var rich = new Text("placeholder",
+            spans: [new TextRun("a very long "), new TextRun("emphasised"),
+                     new TextRun(" description that cannot possibly fit")]);
 
         var alone = LayoutEngine.Layout(rich, 400, 300, Ctx);
         alone.TextRuns.Should().NotBeNullOrEmpty("a rich paragraph is laid out as runs");
@@ -334,9 +383,8 @@ public class LayoutTransparencyTests
                 400, 300, Ctx).Children[0].Bounds.Width;
 
         // One word fills the line and the next overflows, so the drop loop has nothing to take.
-        var rich = new Text("placeholder")
+        var rich = new Text("placeholder", spans: [new TextRun("alphabet"), new TextRun(" zzzzzzzzzzzzzzzz")])
         {
-            Spans = [new TextRun("alphabet"), new TextRun(" zzzzzzzzzzzzzzzz")],
             MaxLines = 1,
         };
         var plain = new Text(content, TypeRole.BodyL) { MaxLines = 1 };
@@ -368,7 +416,7 @@ public class LayoutTransparencyTests
         kept.Length.Should().BeLessThan("alphabet".Length, "and a real one at this width");
 
         float Measure(string t) => Ctx.Measurer
-            .Measure(t, new Text(t, TypeRole.BodyL).Resolve(Ctx.Theme), Ctx.TypeScale,
+            .Measure(t, new Text(t, TypeRole.BodyL).Resolve(Ctx.Theme, Ctx.Theme, around: null), Ctx.TypeScale,
                 float.PositiveInfinity, 1).Width;
 
         (Measure("alphabet"[..(kept.Length + 1)]) + mark.Width).Should().BeGreaterThan(room + 0.01f,
@@ -412,10 +460,7 @@ public class LayoutTransparencyTests
             LayoutEngine.Layout(new Box(new BoxStyle { Width = SizeValue.Fixed(room) }, text),
                 400, 300, Ctx).Children[0].Bounds.Width;
 
-        var rich = new Text("placeholder")
-        {
-            Spans = [new TextRun("alpha beta"), new TextRun(" gamma delta")],
-        };
+        var rich = new Text("placeholder", spans: [new TextRun("alpha beta"), new TextRun(" gamma delta")]);
         rich.PlainContent.Should().Be(content,
             "the two have to be the same paragraph for the comparison to mean anything");
 
@@ -438,7 +483,7 @@ public class LayoutTransparencyTests
 
         foreach (var content in new[] { "alpha", "alpha beta", "alpha beta gamma delta", " alpha", "  alpha beta" })
         {
-            var rich = Unbounded(new Text("x") { Spans = [new TextRun(content)] });
+            var rich = Unbounded(new Text("x", spans: [new TextRun(content)]));
             var plain = Unbounded(new Text(content, TypeRole.BodyL));
             rich.Should().BeApproximately(plain, 0.01f, $"\"{content}\" is one sentence on either path");
         }
@@ -472,7 +517,7 @@ public class LayoutTransparencyTests
         WidthIn(Plain(content), room).Should().BeApproximately(Unbounded(Plain(firstLine)), 0.01f,
             "the plain paragraph breaks after its first line, and drops the space the break falls on");
 
-        var rich = new Text("x") { Spans = [.. runs.Split('|').Select(run => new TextRun(run))] };
+        var rich = new Text("x", spans: [.. runs.Split('|').Select(run => new TextRun(run))]);
         WidthIn(rich, room).Should().BeApproximately(WidthIn(Plain(content), room), 0.01f,
             $"\"{content}\" breaks in the same place on either path, and charges the same spaces");
     }
@@ -497,14 +542,11 @@ public class LayoutTransparencyTests
     {
         // Run 1 fits whole and is a mono link. Run 2's first word is what overflows, so the style
         // in hand at the wrap decision is run 2's — and the space between them is run 2's too.
-        var rich = new Text("placeholder")
-        {
-            Spans =
-            [
+        var rich = new Text("placeholder",
+            spans: [
                 new TextRun("alpha", Mono: true) { Destination = "https://example.test" },
                 new TextRun(" deltaepsilonzetaeta"),
-            ],
-        };
+            ]);
 
         var row = new Row(gap: 8) { Width = SizeValue.Fixed(190) };
         row.Add(FixedBox(120, 20));
@@ -644,4 +686,6 @@ public class LayoutTransparencyTests
         column.Children[0].Text!.Lines.Count.Should().BeGreaterThan(1,
             "the text is in a Column, not directly under the wrapper the row is cutting");
     }
+
+    private sealed class PlacedAtOrigin : SingleChildLayoutDelegate;
 }

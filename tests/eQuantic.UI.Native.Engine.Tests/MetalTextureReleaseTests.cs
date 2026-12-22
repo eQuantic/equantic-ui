@@ -67,7 +67,7 @@ public class MetalTextureReleaseTests
     }
 
     private static void Unwaited(MetalBackend backend, IntPtr target) =>
-        backend.RenderToDrawable(FrameWithANewRaster(), target, MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
+        backend.RenderToDrawable(FrameWithANewRaster(), target, MetalDevice.PixelFormatRgba8Unorm, drawable: IntPtr.Zero);
 
     private static DisplayList FrameWithANewRaster()
     {

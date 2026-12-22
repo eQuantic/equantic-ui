@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using eQuantic.UI.Primitives;
@@ -159,6 +160,15 @@ public static class SdkStrings
     /// <summary>The calendar's step-forward affordance.</summary>
     public static string NextMonth => SdkResources.NextMonth;
 
+    // Pagination: the steps either side of the page list, and how a page announces itself (#1874).
+    public static string PreviousPage => SdkResources.PreviousPage;
+    public static string NextPage => SdkResources.NextPage;
+
+    /// <summary>A page's accessible name: "Page 3". The culture is named, as <see cref="LineNumbered"/>
+    /// says why.</summary>
+    public static string PageNumbered(int page) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.PageNumbered, page);
+
     /// <summary>What today's cell is called beyond its date — the ring is paint, this is the word.</summary>
     public static string Today => SdkResources.Today;
 
@@ -167,6 +177,39 @@ public static class SdkStrings
 
     /// <summary>A time picker's accessible name when the app supplies none.</summary>
     public static string ChooseTime => SdkResources.ChooseTime;
+
+    /// <summary>What a select's closed field shows before a choice, when the app hands no hint.</summary>
+    public static string SelectHint => SdkResources.SelectHint;
+
+    // MoneyInput and NumberInput: what the field wants, when what was typed is not it.
+
+    /// <summary>What a money field says of text that is no amount, with one written as the field writes it.</summary>
+    public static string AmountExpected(string example) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.AmountExpected, example);
+
+    /// <summary>What a number field says of text that is no whole number, with one as the field writes it.</summary>
+    public static string WholeNumberExpected(string example) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.WholeNumberExpected, example);
+
+    /// <summary>What a field says of a value outside its range, its bounds written as the field writes them.</summary>
+    public static string ValueBetween(string least, string most) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueBetween, least, most);
+
+    /// <summary>What a field with only a least value says of one under it.</summary>
+    public static string ValueAtLeast(string least) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueAtLeast, least);
+
+    /// <summary>What a field with only a greatest value says of one over it.</summary>
+    public static string ValueAtMost(string most) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueAtMost, most);
+
+    /// <summary>A field's accessible name with what is drawn beside its text: <c>Price (€)</c>.</summary>
+    public static string NamedWithAffixes(string label, string affixes) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.NamedWithAffixes, label, affixes);
+
+    /// <summary>A number with its unit, in the language's order: <c>30 days</c>.</summary>
+    public static string ValueWithUnit(string number, string unit) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueWithUnit, number, unit);
 
     /// <summary>
     /// What shape the typed row expects: <c>MM/DD/YYYY</c> in the United States,
@@ -238,6 +281,30 @@ public static class SdkStrings
     /// <summary>The name box's accessible name.</summary>
     public static string NameBox => SdkResources.NameBox;
 
+    /// <summary>What the name box says when Go To names nothing in the grid, as Excel's "Reference isn't valid"
+    /// (#1078).</summary>
+    public static string InvalidReference => SdkResources.InvalidReference;
+
+    /// <summary>What a cell's entry says when its formula has something missing or out of place: the entry stays open
+    /// and is marked invalid with these words (#989).</summary>
+    public static string FormulaProblemMisplaced => SdkResources.FormulaProblemMisplaced;
+
+    /// <summary>What a cell's entry says when the parentheses of its formula do not match.</summary>
+    public static string FormulaProblemParentheses => SdkResources.FormulaProblemParentheses;
+
+    /// <summary>What a cell's entry says when a text in its formula is never closed.</summary>
+    public static string FormulaProblemText => SdkResources.FormulaProblemText;
+
+    /// <summary>What a cell's entry says when its formula is longer or nested deeper than Excel allows.</summary>
+    public static string FormulaProblemSize => SdkResources.FormulaProblemSize;
+
+    /// <summary>The word a spreadsheet cell reads as true and shows for it, Excel's in the app's language ("TRUE",
+    /// "VERDADEIRO") (#987).</summary>
+    public static string SheetTrue => SdkResources.SheetTrue;
+
+    /// <summary>The word a spreadsheet cell reads as false and shows for it ("FALSE", "FALSO").</summary>
+    public static string SheetFalse => SdkResources.SheetFalse;
+
     /// <summary>The size of the range a drag is drawing, as the name box shows it while it lasts: rows by
     /// columns, in the letters Excel uses in the app's language ("5R x 3C").</summary>
     public static string RangeSize(int rows, int columns) =>
@@ -269,8 +336,18 @@ public static class SdkStrings
     /// <summary>The status bar's count of the cells in use selected.</summary>
     public static string Count(int count) => string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCount, count);
 
+    /// <summary>What the status bar says, and the sheet announces once, when a cell is on a circular reference: the
+    /// address of one cell of the cycle.</summary>
+    public static string CircularReference(string address) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCircular, address);
+
     /// <summary>What the status bar says while Excel's add mode (Shift+F8) is on.</summary>
     public static string AddToSelection => SdkResources.AddToSelection;
+
+    // A data table's selection checkboxes (#2432): the header's, and each row's by its place among the rows.
+    public static string SelectAllRows => SdkResources.SelectAllRows;
+
+    public static string SelectRow(int row) => string.Format(CultureInfo.CurrentCulture, SdkResources.SelectRow, row);
 
     // ListDetail's compact pane: going back to the list, and the wide pane with nothing chosen.
     public static string Back => SdkResources.Back;
@@ -293,6 +370,50 @@ public static class SdkStrings
     /// <summary>What an upload area without formats accepts: "Any file, up to 250 MB".</summary>
     public static string UploadAcceptsAny(string size) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.UploadAcceptsAny, size);
+
+    // TreeView — the item that stands under a node while its children load, and the one that stands
+    // there when the load failed, whose press tries again (#1530).
+    public static string TreeLoading => SdkResources.TreeLoading;
+    public static string TreeLoadFailed => SdkResources.TreeLoadFailed;
+
+    /// <summary>The name a tree's rename or new-item field is read by.</summary>
+    public static string TreeItemName => SdkResources.TreeItemName;
+
+    // DataTable — the name a heading that sorts is read by, the name of a column's resize handle, and
+    // the name of the header row a person reorders the columns in (#1538).
+
+    /// <summary>A heading that sorts: "Sort by Amount".</summary>
+    public static string SortByColumn(string column) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.SortByColumn, column);
+
+    /// <summary>A column's resize handle: "Resize Amount".</summary>
+    public static string ResizeColumn(string column) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ResizeColumn, column);
+
+    /// <summary>The header row whose columns a person reorders, as the keyboard's steps name it.</summary>
+    public static string TableColumns => SdkResources.TableColumns;
+
+    /// <summary>What a reader hears while a sortable list's item is sorted by the keyboard, in the reader's
+    /// culture: the words <c>UI.Sortable</c> gives a list when the app gives none (#1564).</summary>
+    public static SortAnnouncements Sorting => new(
+        SdkResources.SortInstructions,
+        SdkResources.SortPickedUp,
+        SdkResources.SortMoved,
+        SdkResources.SortMovedInto,
+        SdkResources.SortRefused,
+        SdkResources.SortDropped,
+        SdkResources.SortDroppedInto,
+        SdkResources.SortCancelled);
+
+    /// <summary>What a reader hears while an item is carried over a zone by the keyboard, in the reader's culture: the
+    /// words <c>UI.DropZone</c> gives a zone when the app gives none (#2117).</summary>
+    public static ZoneAnnouncements Zones => new(
+        SdkResources.ZoneInstructions,
+        SdkResources.ZonePickedUp,
+        SdkResources.ZoneMoved,
+        SdkResources.ZoneRefused,
+        SdkResources.ZoneDropped,
+        SdkResources.ZoneCancelled);
 
     public static string UploadWaiting => SdkResources.UploadWaiting;
 
@@ -318,4 +439,61 @@ public static class SdkStrings
     /// <summary>What an upload area announces when a file did not arrive, with why.</summary>
     public static string UploadAnnounceFailed(string fileName, string reason) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.UploadAnnounceFailed, fileName, reason);
+
+    /// <summary>
+    /// Why <paramref name="policy"/> refuses a file, in the page's culture: the formats it takes, named as
+    /// the area's hint names them ("Only STL, OBJ files are accepted here."), or its largest size, in the
+    /// hint's unit ("The file is larger than the 250 MB accepted here."). An upload area's row says it, and
+    /// the server answers a refused file with the same words, in the culture the page names to it (#2026).
+    /// </summary>
+    public static string UploadRefused(UploadPolicy policy, UploadRefusal refusal) =>
+        refusal == UploadRefusal.Size
+            ? UploadRefusedSize(UploadSize(policy.MaxSize))
+            : UploadRefusedFormat(UploadFormats(policy));
+
+    /// <summary>A format refused: "Only STL, OBJ files are accepted here."</summary>
+    public static string UploadRefusedFormat(string formats) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedFormat, formats);
+
+    /// <summary>A size refused: "The file is larger than the 250 MB accepted here."</summary>
+    public static string UploadRefusedSize(string size) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedSize, size);
+
+    /// <summary>The formats a policy takes, as an upload area names them: "STL, OBJ", each once, empty for
+    /// a policy that takes any file.</summary>
+    internal static string UploadFormats(UploadPolicy policy)
+    {
+        var formats = new List<string>();
+        foreach (var filter in policy.Filters)
+        {
+            foreach (var extension in filter.Extensions)
+            {
+                var format = extension.TrimStart('.').ToUpperInvariant();
+                if (format.Length > 0 && !formats.Contains(format)) formats.Add(format);
+            }
+        }
+
+        return string.Join(", ", formats);
+    }
+
+    /// <summary>A size as a person reads it, in the page's culture: "512 B", "3.2 MB".</summary>
+    internal static string UploadSize(long bytes)
+    {
+        if (bytes < 1024) return bytes.ToString(CultureInfo.CurrentCulture) + " B";
+        var value = bytes / 1024.0;
+        var unit = "KB";
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "MB";
+        }
+
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "GB";
+        }
+
+        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + unit;
+    }
 }

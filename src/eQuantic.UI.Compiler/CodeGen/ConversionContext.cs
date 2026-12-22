@@ -83,6 +83,13 @@ public class ConversionContext
     /// </summary>
     internal Services.ResourceCatalogIds? ResourceIds { get; set; }
 
+    /// <summary>
+    /// What the app registered in its container, which a resolution in the browser repeats
+    /// (<see cref="BrowserServices"/>). None for a host that read no registration. It describes the
+    /// host and survives <see cref="Reset"/>.
+    /// </summary>
+    internal Services.ServiceRegistrations AppServices { get; set; } = Services.ServiceRegistrations.None;
+
     /// <summary>The catalogue id a read of <paramref name="resourceClass"/> is written with, which
     /// the catalogs are keyed by.</summary>
     internal string CatalogIdOf(INamedTypeSymbol resourceClass) =>
@@ -174,6 +181,10 @@ public class ConversionContext
     /// the syntax-walking import collector cannot see them. The emitter unions these into the
     /// per-module import set.</summary>
     public HashSet<string> UsedAppTypes { get; } = new();
+
+    /// <summary>Each type of the source whose twin a writer wrote into the module, once per write (#830):
+    /// what the module's <c>./Order</c> means, said by whoever wrote it.</summary>
+    internal WrittenTwins WrittenTwins { get; } = new();
 
     /// <summary>
     /// RUNTIME-PROVIDED names the conversion introduced into the output — same problem as
@@ -305,6 +316,7 @@ public class ConversionContext
         SemanticHelper.ClearSynthetics();
         UsedHelpers.Clear();
         UsedAppTypes.Clear();
+        WrittenTwins.Clear();
         UsedRuntimeTypes.Clear();
         _cache.Clear();
         Temporaries.Reset();

@@ -219,8 +219,8 @@ export class Sidecar {
     return promise;
   }
 
-  initialize(projectDir: string, refsFile: string, generatedDir: string): Promise<InitializeResult> {
-    return this.send('initialize', { projectDir, refsFile, generatedDir });
+  initialize(projectDir: string, refsFile: string, generatedDir: string, runtimeModules: string): Promise<InitializeResult> {
+    return this.send('initialize', { projectDir, refsFile, generatedDir, runtimeModules });
   }
 
   diagnose(path: string, text: string, buffers: OpenBuffer[]): Promise<DesignMark[]> {

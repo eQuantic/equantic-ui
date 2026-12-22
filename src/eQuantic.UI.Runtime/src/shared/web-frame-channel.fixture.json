@@ -1,0 +1,146 @@
+[
+  {
+    "sandbox": 0,
+    "inline": false,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 0,
+    "inline": false,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: the browser gives its document an opaque origin, so no message could be traced to it or addressed to it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 0,
+    "inline": false,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: the browser gives its document an opaque origin, so no message could be traced to it or addressed to it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 0,
+    "inline": true,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 0,
+    "inline": true,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 0,
+    "inline": true,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 1,
+    "inline": false,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 1,
+    "inline": false,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: the browser gives its document an opaque origin, so no message could be traced to it or addressed to it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 1,
+    "inline": false,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: the browser gives its document an opaque origin, so no message could be traced to it or addressed to it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 1,
+    "inline": true,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 1,
+    "inline": true,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 1,
+    "inline": true,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 2,
+    "inline": false,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 2,
+    "inline": false,
+    "talks": "onMessage",
+    "refusal": null
+  },
+  {
+    "sandbox": 2,
+    "inline": false,
+    "talks": "post",
+    "refusal": null
+  },
+  {
+    "sandbox": 2,
+    "inline": true,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 2,
+    "inline": true,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 2,
+    "inline": true,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 3,
+    "inline": false,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 3,
+    "inline": false,
+    "talks": "onMessage",
+    "refusal": null
+  },
+  {
+    "sandbox": 3,
+    "inline": false,
+    "talks": "post",
+    "refusal": null
+  },
+  {
+    "sandbox": 3,
+    "inline": true,
+    "talks": "none",
+    "refusal": null
+  },
+  {
+    "sandbox": 3,
+    "inline": true,
+    "talks": "onMessage",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  },
+  {
+    "sandbox": 3,
+    "inline": true,
+    "talks": "post",
+    "refusal": "The WebFrame \u0022Frame\u0022 talks (OnMessage or Post) to a document handed over whole, which has no origin of its own a message could be traced to or addressed to, so the channel would hear and send nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078)."
+  }
+]

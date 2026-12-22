@@ -1,0 +1,22 @@
+## Comfortable
+### web
+<div class="eq-box eq-kngwsg">
+</div>
+### css
+.eq-kngwsg{pointer-events:none}
+### semantics
+### photon
+Drawer 0 0 480x0
+  Box 0 0 480x0
+
+## Compact
+### web
+<div class="eq-box eq-kngwsg">
+</div>
+### css
+.eq-kngwsg{pointer-events:none}
+### semantics
+### photon
+Drawer 0 0 480x0
+  Box 0 0 480x0
+

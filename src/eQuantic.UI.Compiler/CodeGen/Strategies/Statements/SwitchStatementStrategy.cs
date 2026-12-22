@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 
 /// <summary>
 /// <c>switch</c> statements. Constant labels only → a native JavaScript <c>switch</c>. Any
-/// pattern label (<c>case int n when n > 3:</c>) or decimal label → an if/else chain over the subject bound once
+/// pattern label (<c>case int n when n > 3:</c>, and <c>case Circle:</c>, which binds as a type pattern) or decimal label → an if/else chain over the subject bound once
 /// (<c>const $s = …</c>), because JavaScript's switch has no patterns; the pattern's bindings are
 /// hoisted once for the whole chain and assigned inside each arm's condition.
 /// </summary>
@@ -26,14 +26,24 @@ public class SwitchStatementStrategy : IStatementStrategy
         // What the governing expression declares lives on after the switch — Roslyn scopes it to
         // the enclosing block, like an if's condition — so it is declared in front, outside the
         // block the if-chain form opens.
-        var declared = ExpressionVariableScanner.InFrontOf(switchStmt, switchStmt.Expression, context.TypeAnnotations);
+        var declared = ExpressionVariableScanner.InFrontOf(switchStmt, switchStmt.Expression, context);
         var expr = context.Converter.ConvertIr(switchStmt.Expression);
         // A DECIMAL label takes the chain too: JavaScript's switch compares by `===`, which never
         // matches the runtime's Decimal, an object (PatternConverter.ConstantMatch).
+        // A member or a float a label compares with a value held as object is a box, which `===` never matches.
         var usesPatterns = switchStmt.Sections
             .SelectMany(s => s.Labels)
             .Any(l => l is CasePatternSwitchLabelSyntax
-                || (l is CaseSwitchLabelSyntax && PatternConverter.DecimalConstant(l, context) is not null));
+                // `case Circle:` parses as a constant and binds as a type pattern: a test, which a native switch never writes.
+                || (l is CaseSwitchLabelSyntax && PatternConverter.TestsAType(l, context))
+                || (l is CaseSwitchLabelSyntax && PatternConverter.DecimalConstant(l, context) is not null)
+                || (l is CaseSwitchLabelSyntax && Boxing.BoxedConstant(context.SemanticHelper.GetOperation(l) switch
+                {
+                    Microsoft.CodeAnalysis.Operations.ISingleValueCaseClauseOperation single => single.Value,
+                    Microsoft.CodeAnalysis.Operations.IPatternCaseClauseOperation
+                        { Pattern: Microsoft.CodeAnalysis.Operations.IConstantPatternOperation pattern } => pattern.Value,
+                    _ => null,
+                }) is not null));
 
         return JsStatement.Hoisted(declared, usesPatterns
             ? ConvertAsIfChain(switchStmt, expr, context)
@@ -53,10 +63,21 @@ public class SwitchStatementStrategy : IStatementStrategy
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+    /// <summary>The expressions the sections' names come from, and the guards' conditions: what an <c>out var</c> among
+    /// the switch's declarations is typed from (#1865).</summary>
+    private static IEnumerable<ExpressionSyntax?> Declaring(SwitchStatementSyntax switchStmt) =>
+        switchStmt.Sections
+            .SelectMany(section => section.Statements)
+            .SelectMany(ExpressionVariableScanner.BlockExpressions)
+            .Concat(switchStmt.Sections
+                .SelectMany(section => section.Labels)
+                .OfType<CasePatternSwitchLabelSyntax>()
+                .Select(label => label.WhenClause?.Condition));
+
     private static JsStatement ConvertAsNativeSwitch(SwitchStatementSyntax switchStmt, ConversionContext context, JsExpr expr)
     {
         // The switch block's own declarations, in a block that is the switch's scope and no wider.
-        var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), context.TypeAnnotations);
+        var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), Declaring(switchStmt), context);
         // A section's statements sit two levels in, one more inside that block: converted there, so
         // what they lay out (a lambda's block) indents as they do (found in review, #384).
         var cases = Deeper(context, declared.Length == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
@@ -89,14 +110,15 @@ public class SwitchStatementStrategy : IStatementStrategy
         var arms = new List<(string Condition, JsStatement Body, SwitchSectionSyntax Section)>();
         var hoist = new List<string>();   // distinct bound names, hoisted once for the whole chain
         var seen = new HashSet<string>();
+        var bound = new HashSet<string>(StringComparer.Ordinal);   // what a pattern binds, which no out var types
         // What the sections' statements declare belongs to the switch block too (see SectionNames).
         foreach (var name in SectionNames(switchStmt))
             if (seen.Add(name)) hoist.Add(name);
         SwitchSectionSyntax? defaultSection = null;
 
         // The chain is ONE pattern-matching operation: a Deconstruct the app wrote is called once for the
-        // value, however many labels read its parts, and held where the chain's block declares it
-        // (MatchParts), fresh each time the switch runs.
+        // value, however many labels read its parts, a member whose getter is the app's is read once, and
+        // both are held where the chain's block declares them (MatchParts), fresh each time the switch runs.
         var (_, held) = context.MatchParts.In(switchStmt.SpanStart, () =>
         {
             foreach (var section in switchStmt.Sections)
@@ -112,6 +134,10 @@ public class SwitchStatementStrategy : IStatementStrategy
                 {
                     switch (label)
                     {
+                        case CaseSwitchLabelSyntax typed when PatternConverter.TestsAType(typed, context):
+                            labelConditions.Add(PatternConverter.TypeCheck(typed.Value, Subject, context));
+                            break;
+
                         case CaseSwitchLabelSyntax constant:
                             labelConditions.Add(PatternConverter.ConstantMatch(constant, constant.Value, Subject, context));
                             break;
@@ -120,7 +146,11 @@ public class SwitchStatementStrategy : IStatementStrategy
                             var cond = PatternConverter.BuildCondition(pat.Pattern, Subject, context);
                             var bindings = new List<(string Name, string Access)>();
                             PatternConverter.CollectBindings(pat.Pattern, Subject, context, bindings);
-                            foreach (var b in bindings) if (seen.Add(b.Name)) hoist.Add(b.Name);
+                            foreach (var b in bindings)
+                            {
+                                bound.Add(b.Name);
+                                if (seen.Add(b.Name)) hoist.Add(b.Name);
+                            }
 
                             // Assign the pattern's bindings AND evaluate the when-clause inside the condition (a
                             // comma sequence, guarded by `&&` so it only runs when the pattern matched): this
@@ -160,7 +190,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         var statements = new List<JsStatement>();
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
-        if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, context.TypeAnnotations)};"));
+        if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, Declaring(switchStmt), context, bound.Concat(held))};"));
         statements.Add(JsStatement.Const(Subject, expr));
         if (chain is not null) statements.Add(chain);
         return JsStatement.Block(statements);

@@ -12,6 +12,17 @@ namespace eQuantic.Console;
 /// server sent (step 0, and the dot on the left), because a server renders one frame and there is
 /// no later for a timer to arrive in.
 /// </para>
+/// <para>
+/// And it stops its clock while nobody can see it (#1566): <see cref="IAppLifecycle"/> says when the
+/// page leaves view (a background tab, a minimized window) and when it is back, so the seconds below
+/// count only the time the page was in view.
+/// </para>
+/// <para>
+/// And it rests while the person asked their system for less motion (#499): its build reads
+/// <see cref="ComponentContext.ReducedMotion"/>, draws the resting step, and a tick does nothing while the
+/// last build read it. The setting is the system's, followed by the browser and by every Photon shell, so the
+/// screen advances again the moment the person turns it off.
+/// </para>
 /// </summary>
 [Page("/clock", Title = "Time — eQuantic Console")]
 public sealed class ClockScreen : StatefulComponent
@@ -19,44 +30,77 @@ public sealed class ClockScreen : StatefulComponent
     private static readonly string[] Steps = ["one", "two", "three", "four"];
 
     private readonly IClock _clock;
+    private readonly IAppLifecycle _lifecycle;
     private IDisposable? _tick;
+    private IDisposable? _watch;
     private int _step;
     private int _seconds;
+    private int _stops;
+    // What the last build read of the person's request for less motion: a tick asks for nothing while it holds.
+    private bool _resting;
 
-    public ClockScreen(IClock clock)
+    public ClockScreen(IClock clock, IAppLifecycle lifecycle)
     {
         _clock = clock;
+        _lifecycle = lifecycle;
     }
 
     protected override void OnMount()
     {
-        // Two subscriptions on purpose: one slow enough to watch, one that proves a second timer is
-        // not the first one in disguise.
-        _tick = _clock.Every(TimeSpan.FromSeconds(1), () => SetState(() =>
-        {
-            _seconds++;
-            if (_seconds % 2 == 0) _step = (_step + 1) % Steps.Length;
-        }));
+        _watch = _lifecycle.Subscribe(state => Follow(state));
+        if (InView(_lifecycle.Current)) Start();
     }
 
-    protected override void OnUnmount() => _tick?.Dispose();
+    protected override void OnUnmount()
+    {
+        _watch?.Dispose();
+        Stop();
+    }
 
-    /// <summary>Whether the compact drawer is up — page state wherever the page is.</summary>
-    private bool _navOpen;
+    private static bool InView(AppLifecycleState state) =>
+        state is AppLifecycleState.Resumed or AppLifecycleState.Inactive;
 
-    /// <summary>
-    /// The frame, then this screen inside it. Every route wraps itself: there is no separate
-    /// layout, and none is needed — the reconciler matches the frame position for position across
-    /// a navigation, so the sidebar is never rebuilt and only the middle changes.
-    /// </summary>
-    public override VisualNode Build(ComponentContext context) =>
-        ConsoleShell.Frame(context.Theme, "/clock", "Time", Content(context),
-            _navOpen, () => SetState(() => _navOpen = !_navOpen));
+    // Stopped where the page leaves view and started where it comes back: a page that loses the focus
+    // is still seen, so the clock goes on through Inactive.
+    private void Follow(AppLifecycleState state)
+    {
+        if (state == AppLifecycleState.Hidden && _tick is not null)
+        {
+            Stop();
+            SetState(() => _stops++);
+        }
+        else if (InView(state) && _tick is null)
+        {
+            Start();
+        }
+    }
 
-    private VisualNode Content(ComponentContext context)
+    // Two subscriptions on purpose: this one slow enough to watch, the Pulse's to prove a second timer
+    // is not the first one in disguise.
+    private void Start() =>
+        _tick = _clock.Every(TimeSpan.FromSeconds(1), () =>
+        {
+            if (_resting) return;
+            SetState(() =>
+            {
+                _seconds++;
+                if (_seconds % 2 == 0) _step = (_step + 1) % Steps.Length;
+            });
+        });
+
+    private void Stop()
+    {
+        _tick?.Dispose();
+        _tick = null;
+    }
+
+    public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var primary = theme.Colors(Variant.Primary);
+        _resting = context.ReducedMotion;
+        // Under less motion the dot rests on the first step, whatever the clock had reached.
+        var step = _resting ? 0 : _step;
 
         // The dot walks the row: the same state, drawn as position instead of as text, so the page
         // is legible from across the room and in a screenshot taken two seconds apart.
@@ -66,14 +110,14 @@ public sealed class ClockScreen : StatefulComponent
                 {
                     Width = 44,
                     Height = 44,
-                    Background = index == _step ? primary.Subtle : theme.SurfaceSubtle,
+                    Background = index == step ? primary.Subtle : theme.SurfaceSubtle,
                     CornerRadius = new CornerRadii(Radius.Full),
                 }),
                 Text(label, TypeRole.Caption,
-                    index == _step ? primary.OnSubtle : theme.TextMuted),
+                    index == step ? primary.OnSubtle : theme.TextMuted),
             ]))]);
 
-        // Standalone like the other demo screens: the frame belongs to the payments route.
+        // The screen's content only, like every screen's: the frame around it is the app's layout.
         return Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -87,7 +131,15 @@ public sealed class ClockScreen : StatefulComponent
                 + "and lets go in OnUnmount, and the same C# does it on a phone.",
                 TypeRole.BodyM, theme.TextSecondary),
             track,
-            Text($"{_seconds}s since this page hydrated", TypeRole.BodyM, theme.TextMuted),
+            Text($"{_seconds}s in view since this page hydrated", TypeRole.BodyM, theme.TextMuted),
+            Text(_stops == 0
+                    ? "The clock stops while the page is out of view."
+                    : $"The clock stopped {_stops} {(_stops == 1 ? "time" : "times")} while the page was out of view.",
+                TypeRole.Caption, theme.TextMuted),
+            Text(_resting
+                    ? "Resting: your system asks for less motion."
+                    : "It rests while your system asks for less motion.",
+                TypeRole.Caption, theme.TextMuted),
             Gap(Space.S2),
             new Pulse(),
         ]));
@@ -108,10 +160,14 @@ public sealed class Pulse : StatefulComponent
 {
     private IDisposable? _tick;
     private bool _lit;
+    // A blink is motion too: it rests, unlit, while the last build read less motion (#499).
+    private bool _resting;
 
     protected override void OnMount() =>
-        _tick = GetService<IClock>()?.Every(TimeSpan.FromMilliseconds(600),
-            () => SetState(() => _lit = !_lit));
+        _tick = GetService<IClock>()?.Every(TimeSpan.FromMilliseconds(600), () =>
+        {
+            if (!_resting) SetState(() => _lit = !_lit);
+        });
 
     protected override void OnUnmount() => _tick?.Dispose();
 
@@ -119,13 +175,14 @@ public sealed class Pulse : StatefulComponent
     {
         var theme = context.Theme;
         var primary = theme.Colors(Variant.Primary);
+        _resting = context.ReducedMotion;
 
         return Row(gap: Space.S2, cross: CrossAlign.Center, children: [
             Box(new BoxStyle
             {
                 Width = 12,
                 Height = 12,
-                Background = _lit ? primary.Base : theme.SurfaceSubtle,
+                Background = _lit && !_resting ? primary.Base : theme.SurfaceSubtle,
                 CornerRadius = new CornerRadii(Radius.Full),
             }),
             Text("a nested section, on the clock it asked for itself",

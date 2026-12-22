@@ -63,51 +63,33 @@ internal sealed class MethodLowering
     /// <param name="returns">The emitter's return annotation for the method's declared return type:
     /// a tuple's is said, since a tuple crosses as an array literal that TypeScript would read as an
     /// array of the union of its elements (#412).</param>
+    /// <param name="function">The name to export the method under as a function of its own, where its static class
+    /// crosses as functions (<see cref="StaticFunctions"/>): the method is then no member of a class.</param>
     public JsClassMember? Method(MethodDeclarationSyntax method, bool asStatic, Func<TypeSyntax?, string> declaredType,
-        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null)
+        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null, string? function = null)
     {
         if (method.Modifiers.Any(SyntaxKind.AbstractKeyword)) return null;
         if (method.Body == null && method.ExpressionBody == null) return null;
         if (Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, _modelFor(method))) return null;
 
         var byReference = OutParameters.Of(method.ParameterList);
-        // The names the body mentions, by their value: a search of its TEXT found `class` inside a
-        // function `_class`, and `@class` nowhere a body reads it as `class` (#704).
-        var source = (SyntaxNode?)method.Body ?? method.ExpressionBody;
-        var mentioned = source?.DescendantNodes()
-            .OfType<IdentifierNameSyntax>()
-            .Select(identifier => identifier.Identifier.ValueText)
-            .ToHashSet(StringComparer.Ordinal) ?? [];
         var signature = method.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)).ToList();
-        // The names an unread parameter's underscore must not meet: those the read parameters keep,
-        // every name the body declares or reads, and those the unread ones took so far. An unread `y`
-        // beside a read `_y`, or beside a body's own `int _y`, is `__y`, never a second `_y`, which no
-        // module parses.
-        var named = signature.Where(parameter => mentioned.Contains(parameter.Identifier.ValueText))
-            .Select(parameter => parameter.Identifier.ValueText)
-            .Concat(source?.DescendantTokens().Where(token => token.IsKind(SyntaxKind.IdentifierToken))
-                .Select(token => token.ValueText) ?? [])
-            .Select(name => name.ToJsIdentifier())
-            .ToHashSet(StringComparer.Ordinal);
+        // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
+        // interface a tokenizer implements hands over state that a simple language never reads, and the
+        // runtime's own build rejects an unused name.
+        var names = UnreadParameters.Of(signature, (SyntaxNode?)method.Body ?? method.ExpressionBody,
+            node => _modelFor(node)?.GetSymbolInfo(node).Symbol, node => _modelFor(node)?.GetDeclaredSymbol(node));
         var parameters = string.Join(", ", signature
             .Select(parameter =>
             {
-                // A parameter the body never mentions takes the underscore convention — the
-                // interface a tokenizer implements hands over state that a simple language never
-                // reads, and the runtime's own build rejects an unused name.
-                var name = parameter.Identifier.ValueText.ToJsIdentifier();
-                if (!mentioned.Contains(parameter.Identifier.ValueText))
-                {
-                    do name = "_" + name;
-                    while (!named.Add(name));
-                }
+                var name = names.NameOf(parameter);
                 // An optional parameter keeps its default, converted for the parameter's type, so a
                 // caller that omits the trailing arguments runs it.
                 return ParamWithDefault(name, declaredType(parameter.Type),
                     parameter.Default is null
                         ? null
                         : _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText()),
-                    parameter.Modifiers.Any(SyntaxKind.ParamsKeyword));
+                    Strategies.BoundArguments.IsRest(parameter, _converter.Compilation));
             }));
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
@@ -121,12 +103,91 @@ internal sealed class MethodLowering
             ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()))}>"
             : "";
         var body = Body(method.Body, method.ExpressionBody?.Expression, isIterator, byReference);
+        if (function is not null)
+            return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
         var modifiers = (method.Modifiers.Any(SyntaxKind.StaticKeyword) || asStatic ? "static " : "")
             + (isAsync ? "async " : "");
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         return JsClassMember.Method(modifiers, TwinMethodName.Of(method, _modelFor(method)), generics, parameters,
-            returns?.Invoke(method.ReturnType) ?? "", body);
+            Returns(method, declaredType, returns), body);
     }
+
+    /// <summary>
+    /// A method's return annotation: what <paramref name="said"/> says of its declared return (a tuple's, which
+    /// crosses as an array literal TypeScript would read as an array of the union of its elements, #412), else the
+    /// return C# declares where the method reaches itself (<see cref="Recursion"/>, #1991), which TypeScript cannot
+    /// infer. Every other return is left to inference, which reads the value it returns right. Nothing where the output
+    /// is JavaScript. One rule for a class's, a component's, a record's and a struct's methods.
+    /// </summary>
+    public string Returns(MethodDeclarationSyntax method, Func<TypeSyntax?, string> declaredType, Func<TypeSyntax, string>? said)
+    {
+        if (!TypeAnnotations) return "";
+        if (said?.Invoke(method.ReturnType) is { Length: > 0 } annotation) return annotation;
+        if (_modelFor(method) is not { } model
+            || model.GetDeclaredSymbol(method) is not IMethodSymbol symbol
+            || _converter.Compilation is not { } compilation
+            || !Recursion.ReachesItself(symbol, compilation))
+            return "";
+        return DeclaredReturn(method, symbol, model, declaredType) is { } declared ? ": " + declared : "";
+    }
+
+    /// <summary>
+    /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of
+    /// the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
+    /// (<see cref="NullableReturn"/>). Null where nothing is returned and nothing needs saying
+    /// (<see cref="SaysItReturnsNothing"/>). A method with an <c>out</c> or a <c>ref</c> parameter answers the object
+    /// that carries them back (<see cref="OutParameters"/>), a shape no annotation here names, so it is <c>any</c>, as
+    /// an abstract one's is.
+    /// </summary>
+    private string? DeclaredReturn(MethodDeclarationSyntax method, IMethodSymbol symbol, SemanticModel model,
+        Func<TypeSyntax?, string> declaredType)
+    {
+        if (OutParameters.Of(method.ParameterList).Count > 0) return "any";
+        ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
+        if (IsAsync(method))
+        {
+            // An async method's body returns the task's value. One that returns its task, unmarked, returns the task
+            // itself, from a block too: a null C# lets the task be, and no value of its own to read a null from.
+            var marked = method.Modifiers.Any(SyntaxKind.AsyncKeyword);
+            string promise;
+            if (symbol.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
+                promise = TaskArgument(method.ReturnType) is not { } argument
+                    // A task named through an alias has no argument to spell.
+                    ? "Promise<any>"
+                    : marked
+                        ? $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>"
+                        : $"Promise<{declaredType(argument)}>";
+            else if (marked)
+                return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "Promise<void>" : null;
+            else
+                promise = "Promise<void>";
+            return marked ? promise : NullableReturn.TaskMayBeNull(promise, symbol.ReturnType, method.Body, method.ExpressionBody);
+        }
+        if (symbol.ReturnsVoid) return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "void" : null;
+        return NullableReturn.MayBeNull(declaredType(method.ReturnType), method.ReturnType, symbol.ReturnType, method.Body,
+            method.ExpressionBody);
+    }
+
+    /// <summary>
+    /// Whether a function that returns nothing says so. One whose body is a block returns no value, so TypeScript
+    /// infers its return without asking the function itself, and it is left alone. One whose body is an expression
+    /// returns that expression's value, as the twin writes it, so it says it returns nothing only where the expression
+    /// is itself of no value (<c>void Visit(Node n) =&gt; n.Children.ForEach(Visit)</c>): a void method's expression
+    /// may be a call that answers one, which a declared <c>void</c> would refuse.
+    /// </summary>
+    internal static bool SaysItReturnsNothing(ArrowExpressionClauseSyntax? arrow, Func<ExpressionSyntax, ITypeSymbol?> typeOf) =>
+        arrow is not null && typeOf(arrow.Expression) is { SpecialType: SpecialType.System_Void };
+
+    /// <summary>The type argument of a declared <c>Task&lt;T&gt;</c>, written bare, qualified or nullable, or null for any
+    /// other return.</summary>
+    internal static TypeSyntax? TaskArgument(TypeSyntax returnType) => returnType switch
+    {
+        NullableTypeSyntax { ElementType: var element } => TaskArgument(element),
+        GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } => argument,
+        QualifiedNameSyntax { Right: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,
+        AliasQualifiedNameSyntax { Name: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,
+        _ => null,
+    };
 
     /// <summary>
     /// An instance indexer as the two methods its twin carries (#427): its getter as
@@ -181,6 +242,39 @@ internal sealed class MethodLowering
             : [.. statements, JsStatement.Return(value)];
         yield return JsClassMember.Method("", setName, "", parameters, "",
             JsStatement.Block(setter)) with { Origin = new JsOrigin(set) };
+    }
+
+    /// <summary>
+    /// An event's <c>add</c> and <c>remove</c> accessors as the two methods of its twin every subscription
+    /// calls (<see cref="CodeGen.EventAccessors"/>, #746), each taking the handler as C#'s <c>value</c>, static for a
+    /// static event. One path for a class, a static class, a component, a record and a struct (#1445): only
+    /// the class's emitter wrote them, and <c>s.$add$fired(h)</c> on a record threw where .NET counts.
+    /// </summary>
+    /// <param name="e">The event, declared with accessors or field-like (which yields nothing).</param>
+    /// <param name="declaredType">The emitter's annotation for a declared type.</param>
+    /// <param name="asStatic">Emit them as statics whatever the event's modifiers say: a static class's
+    /// members are its twin's statics.</param>
+    /// <remarks>An accessor that stays on the server, a <c>[ServerOnly]</c> one, is no member of any twin
+    /// (<see cref="Parser.ComponentParser.StaysOnTheServer"/>).</remarks>
+    public IEnumerable<JsClassMember> EventAccessors(EventDeclarationSyntax e, Func<TypeSyntax?, string> declaredType, bool asStatic)
+    {
+        if (e.AccessorList is null) yield break;
+        var symbol = _modelFor(e)?.GetDeclaredSymbol(e) as IEventSymbol;
+        var twin = symbol?.MemberTwinName() ?? e.Identifier.ValueText.ToCamelCase();
+        var modifiers = asStatic || e.Modifiers.Any(SyntaxKind.StaticKeyword) ? "static " : "";
+        var parameter = Param("value", declaredType(e.Type));
+        foreach (var accessor in e.AccessorList.Accessors)
+        {
+            var verb = accessor.Keyword.ValueText;
+            if (verb is not ("add" or "remove")
+                || Parser.ComponentParser.StaysOnTheServer(accessor, inAComponent: false, _modelFor(accessor))) continue;
+            JsStatement? body = accessor.Body is { } block ? AccessorBody(block)
+                : accessor.ExpressionBody is { } arrow ? ExpressionBody(arrow.Expression, returns: false)
+                : null;
+            if (body is not null)
+                yield return JsClassMember.Method(modifiers, CodeGen.EventAccessors.Name(verb, twin), "", parameter, "", body)
+                    with { Origin = new JsOrigin(accessor) };
+        }
     }
 
     /// <summary>The value an indexer's setter was handed, kept where its body reassigns <c>value</c>:

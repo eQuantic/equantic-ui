@@ -4,11 +4,12 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
-import type { ColorValue } from './nodes';
+import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
+import { badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
 const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);
@@ -55,6 +56,7 @@ export const Curve = {
   decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
   accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
 } as const;
+export type Curve = CurveValue;
 
 export const Motion = {
   fastMs: 100,
@@ -197,11 +199,11 @@ export const Sizing = {
 
 const variantColors: Record<string, VariantColors> = {
   primary: new VariantColors(
-    t(c(0, 80, 160, 255), c(118, 186, 255, 255)),
+    t(c(0, 80, 160, 255), c(118, 186, 255, 255)).withMore(c(0, 80, 160, 255), c(174, 213, 254, 255)),
     t(c(255, 255, 255, 255), c(6, 38, 63, 255)),
-    t(c(0, 66, 127, 255), c(155, 205, 255, 255)),
+    t(c(0, 66, 127, 255), c(155, 205, 255, 255)).withMore(c(0, 66, 127, 255), c(208, 231, 254, 255)),
     t(c(232, 241, 250, 255), c(15, 39, 64, 255)),
-    t(c(0, 62, 126, 255), c(168, 205, 242, 255)),
+    t(c(0, 62, 126, 255), c(168, 205, 242, 255)).withMore(c(0, 62, 126, 255), c(176, 213, 250, 255)),
   ),
   secondary: new VariantColors(
     t(c(233, 237, 242, 255), c(36, 44, 54, 255)),
@@ -211,11 +213,11 @@ const variantColors: Record<string, VariantColors> = {
     t(c(58, 67, 80, 255), c(215, 221, 229, 255)),
   ),
   destructive: new VariantColors(
-    t(c(180, 35, 24, 255), c(255, 149, 140, 255)),
+    t(c(180, 35, 24, 255), c(255, 149, 140, 255)).withMore(c(174, 28, 18, 255), c(254, 192, 185, 255)),
     t(c(255, 255, 255, 255), c(59, 7, 4, 255)),
-    t(c(143, 29, 29, 255), c(254, 192, 187, 255)),
+    t(c(143, 29, 29, 255), c(254, 192, 187, 255)).withMore(c(137, 22, 24, 255), c(254, 231, 229, 255)),
     t(c(252, 235, 234, 255), c(58, 18, 16, 255)),
-    t(c(143, 29, 29, 255), c(244, 169, 164, 255)),
+    t(c(143, 29, 29, 255), c(244, 169, 164, 255)).withMore(c(143, 29, 29, 255), c(254, 192, 188, 255)),
   ),
   outline: new VariantColors(
     t(c(0, 0, 0, 0), c(0, 0, 0, 0)),
@@ -239,30 +241,30 @@ const variantColors: Record<string, VariantColors> = {
     t(c(0, 80, 160, 255), c(129, 186, 243, 255)),
   ),
   success: new VariantColors(
-    t(c(59, 122, 34, 255), c(137, 197, 98, 255)),
+    t(c(59, 122, 34, 255), c(137, 197, 98, 255)).withMore(c(39, 102, 5, 255), c(163, 225, 125, 255)),
     t(c(255, 255, 255, 255), c(18, 41, 10, 255)),
-    t(c(44, 94, 23, 255), c(159, 210, 121, 255)),
+    t(c(44, 94, 23, 255), c(159, 210, 121, 255)).withMore(c(27, 75, 2, 255), c(186, 238, 148, 255)),
     t(c(237, 246, 230, 255), c(22, 41, 12, 255)),
-    t(c(44, 94, 23, 255), c(181, 219, 151, 255)),
+    t(c(44, 94, 23, 255), c(181, 219, 151, 255)).withMore(c(43, 93, 22, 255), c(182, 220, 152, 255)),
   ),
   warning: new VariantColors(
-    t(c(138, 90, 0, 255), c(232, 176, 75, 255)),
+    t(c(138, 90, 0, 255), c(232, 176, 75, 255)).withMore(c(123, 80, 4, 255), c(254, 197, 97, 255)),
     t(c(255, 255, 255, 255), c(46, 27, 2, 255)),
-    t(c(110, 71, 0, 255), c(240, 192, 107, 255)),
+    t(c(110, 71, 0, 255), c(240, 192, 107, 255)).withMore(c(95, 62, 3, 255), c(255, 215, 148, 255)),
     t(c(251, 243, 223, 255), c(46, 32, 8, 255)),
-    t(c(122, 82, 0, 255), c(238, 207, 143, 255)),
+    t(c(122, 82, 0, 255), c(238, 207, 143, 255)).withMore(c(113, 75, 1, 255), c(238, 207, 143, 255)),
   ),
   info: new VariantColors(
-    t(c(12, 108, 134, 255), c(77, 196, 223, 255)),
+    t(c(12, 108, 134, 255), c(77, 196, 223, 255)).withMore(c(1, 97, 122, 255), c(109, 225, 252, 255)),
     t(c(255, 255, 255, 255), c(6, 43, 51, 255)),
-    t(c(10, 84, 104, 255), c(111, 209, 231, 255)),
+    t(c(10, 84, 104, 255), c(111, 209, 231, 255)).withMore(c(2, 74, 92, 255), c(155, 236, 255, 255)),
     t(c(228, 243, 248, 255), c(10, 42, 50, 255)),
     t(c(10, 84, 104, 255), c(159, 220, 235, 255)),
   ),
   tertiary: new VariantColors(
-    t(c(12, 108, 134, 255), c(77, 196, 223, 255)),
+    t(c(12, 108, 134, 255), c(77, 196, 223, 255)).withMore(c(1, 97, 122, 255), c(109, 225, 252, 255)),
     t(c(255, 255, 255, 255), c(6, 43, 51, 255)),
-    t(c(10, 84, 104, 255), c(111, 209, 231, 255)),
+    t(c(10, 84, 104, 255), c(111, 209, 231, 255)).withMore(c(2, 74, 92, 255), c(155, 236, 255, 255)),
     t(c(228, 243, 248, 255), c(10, 42, 50, 255)),
     t(c(10, 84, 104, 255), c(159, 220, 235, 255)),
   ),
@@ -338,21 +340,40 @@ export const photonTheme: AppTheme = {
   surface: t(c(255, 255, 255, 255), c(20, 24, 30, 255)),
   surfaceSubtle: t(c(239, 241, 244, 255), c(28, 35, 43, 255)),
   surfaceHighlight: t(c(255, 255, 255, 140), c(255, 255, 255, 18)),
-  border: t(c(226, 229, 234, 255), c(42, 50, 61, 255)),
-  borderStrong: t(c(201, 206, 214, 255), c(76, 86, 100, 255)),
+  border: t(c(226, 229, 234, 255), c(42, 50, 61, 255)).withMore(c(140, 143, 148, 255), c(92, 101, 113, 255)),
+  borderStrong: t(c(201, 206, 214, 255), c(76, 86, 100, 255)).withMore(c(109, 113, 120, 255), c(118, 129, 144, 255)),
   textPrimary: t(c(23, 27, 33, 255), c(242, 244, 247, 255)),
-  textSecondary: t(c(75, 85, 99, 255), c(199, 209, 220, 255)),
-  textMuted: t(c(95, 107, 122, 255), c(172, 183, 197, 255)),
+  textSecondary: t(c(75, 85, 99, 255), c(199, 209, 220, 255)).withMore(c(43, 52, 65, 255), c(222, 233, 244, 255)),
+  textMuted: t(c(95, 107, 122, 255), c(172, 183, 197, 255)).withMore(c(71, 82, 97, 255), c(197, 209, 223, 255)),
   textInverse: t(c(255, 255, 255, 255), c(23, 27, 33, 255)),
   focusRing: t(c(0, 80, 160, 255), c(129, 186, 243, 255)),
   linkColor: t(c(0, 80, 160, 255), c(129, 186, 243, 255)),
   scrim: t(c(11, 14, 18, 102), c(0, 0, 0, 143)),
   selection: t(c(0, 80, 160, 71), c(129, 186, 243, 71)),
-  placeholder: t(c(95, 107, 122, 255), c(172, 183, 197, 255)),
-  scrollbarThumb: t(c(95, 107, 122, 140), c(172, 183, 197, 140)),
+  placeholder: t(c(95, 107, 122, 255), c(172, 183, 197, 255)).withMore(c(71, 82, 97, 255), c(197, 209, 223, 255)),
+  scrollbarThumb: t(c(95, 107, 122, 140), c(172, 183, 197, 140)).withMore(c(71, 82, 97, 140), c(197, 209, 223, 140)),
   scrollbarTrack: t(c(239, 241, 244, 255), c(28, 35, 43, 255)),
   data: defaultData,
+  values: ThemeValues.none,
   disabledOpacity: 0.38,
+  controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
+  button: buttonTheme({"minWidth":64,"labelWeight":"semiBold","labelTracking":0.1,"outlineWidth":1,"linkPaddingX":6}),
+  modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),
+  menu: menuTheme({"panelShape":"medium","panelBorderWidth":1,"panelElevation":2,"popoverPadding":[12,12,12,12],"menuMinWidth":180,"menuPadding":[0,4,0,4],"itemPadding":[12,0,12,0],"itemGap":8,"tooltipShape":"small","tooltipPadding":[8,4,8,4]}),
+  notice: noticeTheme({"toastShape":"full","toastElevation":3,"toastPadding":[16,12,16,12],"toastMaxWidth":480,"toastDot":8,"toastGap":12,"toastMargin":[16,24,16,24],"bannerShape":"large","bannerPadding":[14,12,14,12],"bannerIconGap":10,"bannerGap":4,"bannerTextSize":13,"bannerLineHeight":18,"bannerTitleWeight":"semiBold","bannerBodyWeight":"regular","consentShape":"large","consentElevation":2,"consentBorderWidth":1,"consentPadding":[16,16,16,16]}),
+  progress: progressTheme({"barHeight":4,"prominentBarHeight":8,"barShape":"full","refreshSpinner":20,"skeletonLineHeight":12,"skeletonShape":"medium"}),
+  card: cardTheme({"shape":"large","borderWidth":1,"elevation":1}),
+  navigation: navigationTheme({"tabHeight":48,"tabLabelSize":14,"tabLabelLineHeight":18,"tabLabelWeight":"semiBold","tabSelectedLabelWeight":"bold","tabLabelTracking":0.1,"indicatorThickness":3,"indicatorInset":16,"indicatorRadius":2,"pillRadius":999,"pillPressOpacity":0.4,"pillLabelGap":2,"barHeight":56,"barIconSize":24,"barPillWidth":56,"barPillHeight":26,"barLabelSize":11,"barLabelLineHeight":14,"barLabelWeight":"bold","barLabelTracking":0.1,"railWidth":80,"railPaddingY":12,"railGap":8,"railItemHeight":56,"railIconSize":20,"railPillWidth":52,"railPillHeight":30,"railSelectedLabelSize":12,"railSelectedLabelLineHeight":16,"railSelectedLabelWeight":"bold","railBorderWidth":1,"appBarHeight":56,"appBarPaddingX":4,"titleSize":20,"titleLineHeight":26,"titleWeight":"semiBold","titleInset":12,"titleGap":8,"scrolledElevation":2,"crumbGap":4,"separatorSize":16,"pageCellSize":30,"pageGap":3,"paginationGap":8,"pageRadius":6,"dotSize":6,"currentDotWidth":18,"dotGap":4,"dotRadius":999}),
+  list: listTheme({"itemHeight":52,"twoLineItemHeight":68,"threeLineItemHeight":88,"itemPaddingX":16,"itemPaddingY":8,"itemGap":12,"textGap":2,"titleSize":15,"titleLineHeight":20,"titleWeight":"medium","dividerThickness":1,"dividerInset":16,"headerHeight":48,"sectionPaddingX":12,"sectionPaddingBottom":12,"headerGap":8,"chevronSize":16,"swipeActionWidth":96,"swipeActionGap":3,"swipeIconSize":20}),
+  table: tableTheme({"cellPaddingX":12,"cellPaddingY":8,"columnGap":12,"rowMinHeight":44,"dataRowHeight":52,"selectionColumnWidth":44,"headerUppercase":true,"headerIconGap":4,"sortIconSize":16,"borderWidth":1}),
+  badge: badgeTheme({"ringWidth":2,"dotSize":8,"countHeight":16,"countPaddingX":4,"countLabelSize":10,"countLabelLineHeight":12,"countLabelWeight":"bold","avatarSize":{"small":24,"medium":32,"large":40,"xLarge":56},"avatarLabelSize":{"small":10,"medium":13,"large":16,"xLarge":22},"avatarLabelWeight":"semiBold","avatarGlyphSize":{"small":16,"medium":20,"large":24,"xLarge":32},"wellSize":64,"wellIconSize":32,"emptyPaddingX":16,"emptyPaddingY":48,"wellGap":16,"bodyGap":6,"actionsGap":20,"actionSpacing":8,"emptyTitleSize":20,"emptyTitleLineHeight":26,"emptyTitleWeight":"semiBold"}),
+  calendar: calendarTheme({"cellSize":44,"weekdayHeight":28,"headerGap":4,"gap":8,"titleRole":"titleSmall","weekdayRole":"caption","dayRole":"bodyM","todayRingWidth":1.5,"panelRadius":10,"panelBorderWidth":1,"panelElevation":2,"panelPadding":12,"openerIconSize":20}),
+  markdown: markdownTheme({"heading1":"heading","heading2":"title","heading3":"titleSmall","heading4":"label","body":"bodyM","blockGap":14,"codeLineNumbers":false,"codeInverse":false,"headingSpace":10,"subheadingSpace":6,"inlineCodeMaxSize":13.5,"quoteIndent":16,"quotePaddingY":2,"quoteRuleWidth":3,"listGap":8,"markerGap":10,"listIndent":20,"tableRadius":12,"tableBorderWidth":1,"tableCellPaddingX":14,"tableHeaderPaddingY":10,"tableCellPaddingY":11}),
+  iconButton: iconButtonTheme({"iconSize":{"small":16,"medium":20,"large":24,"xLarge":24},"radius":999,"outlineWidth":1,"tonalPressOpacity":0.24}),
+  input: inputTheme({"paddingX":14,"pickerPaddingX":12,"gap":10,"pickerGap":8,"borderWidth":1,"focusBorderWidth":2,"radius":10,"searchRadius":999,"iconSize":20,"labelGap":6,"captionGap":5,"labelRole":"label","captionRole":"caption","panelElevation":2}),
+  selectionControls: selectionControlsTheme({"box":{"comfortable":22,"compact":20},"borderWidth":2,"checkboxRadius":4,"radioDot":{"comfortable":10,"compact":9},"radioRowHeight":44,"labelGap":12,"switchWidth":{"comfortable":52,"compact":44},"switchHeight":{"comfortable":32,"compact":26},"switchThumb":{"comfortable":26,"compact":20},"switchInset":3,"switchThumbElevation":1,"sliderTrackHeight":4,"sliderThumbSize":24,"sliderThumbBorder":1,"sliderThumbElevation":2,"sliderMinWidth":120}),
+  segmented: segmentedTheme({"inset":3,"thumbElevation":1,"borderWidth":1,"iconSize":20}),
+  chip: chipTheme({"paddingX":12,"gap":6,"labelSize":13,"labelLineHeight":16,"labelWeight":"semiBold","labelTracking":0,"radius":999,"selectedBorderWidth":1,"outlineWidth":1,"pressOpacity":0.24,"iconSize":16,"removeIconSize":20}),
   colors(variant: string): VariantColors {
     return variantColors[variant] ?? variantColors.primary;
   },

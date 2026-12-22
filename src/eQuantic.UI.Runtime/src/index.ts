@@ -2,20 +2,15 @@
  * eQuantic.UI Runtime - Main Entry Point
  */
 
-// Core
-export { Component, HtmlElement } from './core/types';
-export { DynamicElement } from './core/dynamic-element';
-export type { IComponent, HtmlNode, RenderContext, EventHandler } from './core/types';
-export type { ICanvasPainter } from './shared/nodes';
-// The C# `BuildContext` mirror — transpiled components declare `build(context: BuildContext)`, so the
-// name must resolve here exactly as it does in shared/runtime-exports.
-export type { RenderContext as BuildContext } from './core/types';
-export { CalendarNames } from './shared/calendar-names';
+// Everything an eqc-transpiled module imports from "@equantic/runtime" — the vocabulary, the value types, the
+// themes, the design system and the device capabilities — is listed ONCE, in the aggregator the twins import from.
+// The entry takes it from there and lists only what a page's own code reaches beyond it, so a name added for a twin
+// reaches the package by the one line that adds it. The shared component library is not in it: each twin is a module
+// of the runtime's set, which a page imports from the entry the manifest names (#2196).
+export * from './shared/runtime-exports';
 
-export { StatelessComponent, StatefulComponent } from './core/component';
-// The C# `eQuantic.UI.Primitives.UiComponent` base surfaces in transpiled signatures (e.g. the
-// reconciler's `AdoptConfig(UiComponent next)`) — on the runtime it aliases the Component base.
-export { Component as UiComponent } from './core/types';
+// Core
+export type { IComponent, HtmlNode, RenderContext, EventHandler } from './core/types';
 export {
   ServiceProvider,
   ServiceCollectionBuilder,
@@ -39,26 +34,10 @@ export type { ServerActionResponse } from './core/server-actions';
 // Utils
 export { format, stringFormat } from './utils/format';
 export { round } from './utils/dotnet-math';
-export { Decimal, dec } from './utils/decimal';
-export {
-  CancellationToken,
-  CancellationTokenRegistration,
-  CancellationTokenSource,
-} from './utils/cancellation';
+export { dec } from './utils/decimal';
 export { long } from './utils/long';
-export {
-  DateTime,
-  dateTime,
-  TimeSpan,
-  timeSpan,
-  DateOnly,
-  dateOnly,
-  TimeOnly,
-  timeOnly,
-  DateTimeOffset,
-  dateTimeOffset,
-} from './utils/datetime';
-export { StringBuilder, stringBuilder } from './utils/string-builder';
+export { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset } from './utils/datetime';
+export { stringBuilder } from './utils/string-builder';
 export {
   Queue,
   queue,
@@ -83,19 +62,14 @@ export {
 } from './utils/sorted';
 export { liftArith, liftCmp } from './utils/nullable';
 export { equals } from './utils/equals';
-export { $eq } from './eq';
 export {
   installCulture,
   activeCulture,
+  activeTextDirection,
   setCulture,
   setCultureInvalidator,
   setCultureCatalogLoader,
 } from './utils/culture';
-
-// Every vocabulary enum, NAMED: a transpiled component declares its own enum property with the
-// union rather than a bare string, which is what lets it forward that property into a vocabulary
-// slot. Generated from the C# enums — see enums.generated.ts.
-export type * from './shared/enums.generated';
 
 // Shared abstract vocabulary (write-once components) — client-side lowering to HtmlNode.
 export { lowerVisualNode, tokenValue } from './shared/lowering';
@@ -113,103 +87,9 @@ export type {
   ColorValue,
   CurveValue,
 } from './shared/nodes';
-// Vocabulary classes — what eqc-transpiled shared components instantiate (imports from
-// "@equantic/runtime" routed by the compiler's runtime-provided-type discovery).
-export {
-  VisualNode,
-  Box,
-  BoxStyle,
-  Row,
-  Column,
-  Grid,
-  GridTrack,
-  AdaptiveNode,
-  Anchored,
-  StyleDiff,
-  ShadowSpec,
-  TextRun,
-  TransitionSpec,
-  StyleChannels,
-  Shortcut,
-  KeyChord,
-  KeyModifiers,
-  Pinned,
-  Text,
-  Pressable,
-  CodeSurface,
-  SheetSurface,
-  TableViewport,
-  TableViewCell,
-  TableSpans,
-  Adjustable,
-  Progress,
-  LiveRegion,
-  RangeValue,
-  Navigable,
-  CameraPreview,
-  WebFrame,
-  Hoverable,
-  DropTarget,
-  Flexible,
-  Spacer,
-  Stack,
-  Positioned,
-  Icon,
-  Vector,
-  Canvas,
-  CanvasPointer,
-  Drawing,
-  VectorDrawing,
-  VectorGradient,
-  VectorPaint,
-  VectorShape,
-  VectorStop,
-  IconGlyph,
-  Image,
-  ScrollView,
-  LoopMotion,
-  GridPattern,
-  LinearGradient,
-  RadialGradient,
-  InFlow,
-  InView,
-  Simulated,
-  TextEntry,
-  Overlay,
-  Presence,
-  DragDismiss,
-  Link,
-  Spinner,
-  CuratedIcons,
-  Draggable,
-  SafeArea,
-} from './shared/vocabulary';
-export { VisualNodeExtensions } from './shared/visual-node-extensions';
-export {
-  Color,
-  ColorToken,
-  SizeValue,
-  EdgeInsets,
-  CornerRadii,
-  FaceName,
-  FluidSize,
-  FontFamily,
-  FontFile,
-  Point,
-  Rect,
-  ScrollRequest,
-  Size,
-  TableOffset,
-  TableRange,
-  TableScrollRequest,
-  Transform2D,
-  TypeStyle,
-  VariantColors,
-  WebContent,
-} from './shared/value-types';
 export type { AppTheme } from './shared/value-types';
+
 export {
-  ComponentContext,
   setPhotonTheme,
   getPhotonTheme,
   setPhotonDensity,
@@ -222,34 +102,9 @@ export {
   photonComponentContext,
   ambientLoweringContext,
 } from './shared/photon-context';
-export { DataPalette, DivergingScale, StatusScale } from './shared/data-palette';
-export { SheetTheme } from './shared/sheet-theme';
-// The vocabulary's interface defaults, which an app's twin delegates to where eqc has the
-// interface's signature and not its body (#414).
-export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvider } from './shared/interface-defaults';
 export { materializeTheme } from './shared/theme-bridge';
 export { watchFaces } from './shared/face-declarations';
 export type { ThemeData } from './shared/theme-bridge';
-export { VisualNodeComponent } from './shared/visual-node-component';
-export { installErrorOverlay } from './dev/error-overlay';
-// The shared component LIBRARY (write-once) — transpiled modules embedded in the runtime, byte-pinned
-// to the live eqc output (SharedComponentTranspilationTests). `using eQuantic.UI.Components`
-// in app code routes imports here; the standard web components keep their per-app ./modules, so the
-// deliberate name reuse never collides.
-export * from './shared/components';
-// Generated design system (tokens + theme — values from the C# single source, never hand-written).
-export {
-  Space,
-  Radius,
-  IconSize,
-  Touch,
-  Motion,
-  Curve,
-  Sizing,
-  photonTheme,
-  PhotonTheme,
-} from './shared/design-system.generated';
-export { Navigator } from './router/navigator';
 export { StyleBuilder } from './utils/style-builder';
 export { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
 
@@ -300,6 +155,12 @@ export function createApp<T extends import('./core/component').StatefulComponent
  */
 export interface EqConfig {
   page?: string | null;
+  /**
+   * The module of the app's layout (C# `UseLayout<TLayout>()`), when it declared one: every write-once
+   * page is shown inside it, and it stays mounted across client navigations (`core/layout-host.ts`).
+   * Absent for an app without one.
+   */
+  layout?: string | null;
   version?: string;
   /** The SDK's version, in Development alone: what the error overlay's report names (#1108). */
   sdkVersion?: string | null;
@@ -331,6 +192,12 @@ export interface EqConfig {
    * with an error that says so, rather than opening a stream nothing answers.
    */
   serverEvents?: boolean;
+  /**
+   * The origins of the pages allowed to frame this one and talk to it (`AllowFrameHostOrigins`,
+   * #2078): `IFrameHost` hears a message from one of them alone, and posts to them alone. Absent when
+   * the app allowed none.
+   */
+  frameHosts?: string[];
 }
 
 declare global {
@@ -341,29 +208,5 @@ declare global {
 }
 
 // What a browser can do, registered under the C# interface names — see shared/devices.
-export { registerDeviceCapabilities } from './shared/devices/register';
-export { UiDispatcher } from './shared/devices/ui-dispatcher';
-export { RouteValues } from './shared/route-values';
-export {
-  FileFilter,
-  GeoLocation,
-  ImageData,
-  MotionReading,
-  MotionSpec,
-  MotionVector,
-  NetworkState,
-  PasskeyResult,
-  ServerConnection,
-  ServerTopic,
-  ServerTopicRefusal,
-  SpringSpec,
-  UploadedFile,
-  UploadPolicy,
-  WindowSizeClasses,
-} from './shared/primitive-values';
-export { PickedFile } from './shared/picked-file';
-export { Upload } from './shared/upload';
-export { WebPhotoLibrary } from './shared/devices/photo-library';
 export { WebFilePicker } from './shared/devices/file-picker';
 export { WebBiometrics } from './shared/devices/biometrics';
-export type { PickedImage } from './shared/devices/photo-library';

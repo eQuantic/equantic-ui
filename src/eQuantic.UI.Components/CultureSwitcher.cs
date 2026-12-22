@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -57,12 +59,21 @@ public enum CultureSwitcherShape
 /// </summary>
 public sealed class CultureSwitcher : StatelessComponent
 {
-    public CultureSwitcher(IReadOnlyList<CultureOption> options)
+    public CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null, VisualNode? icon = null)
     {
         Options = options;
+        Style = style;
+        Icon = icon;
     }
 
     public IReadOnlyList<CultureOption> Options { get; init; }
+
+    /// <summary>
+    /// The look of the segments, handed to the <see cref="SegmentedControl"/> the switcher draws for a few
+    /// languages. The menu it draws beyond them is a <see cref="Menu"/> on a <see cref="Button"/>, which
+    /// the buttons' and menus' own styles dress, so it takes nothing from here.
+    /// </summary>
+    public SegmentedTheme? Style { get; init; }
 
     /// <summary>Control size — the switch usually lives in a toolbar beside the theme toggle.</summary>
     public SizeVariant Size { get; init; } = SizeVariant.Small;
@@ -72,14 +83,15 @@ public sealed class CultureSwitcher : StatelessComponent
     public CultureSwitcherShape Shape { get; init; } = CultureSwitcherShape.Auto;
 
     /// <summary>
-    /// The glyph on the menu trigger — a globe, by convention.
+    /// What leads the menu trigger, handed to its <see cref="Button.Leading"/> — a globe, by convention:
+    /// <c>Icon(LucideIcons.Globe)</c>, or a node of the developer's own, the app's mark (#2091).
     /// <para>
     /// The APP's, not a curated one: the §07 set has no globe, and widening a deliberately small
     /// whitelist so one component can draw one picture is the wrong trade. An app already has an
     /// icon pack; this takes whatever it hands over, and draws nothing when it hands over nothing.
     /// </para>
     /// </summary>
-    public IconGlyph? Icon { get; init; }
+    public VisualNode? Icon { get; }
 
     /// <summary>Told after a switch, for an app that wants to react (a banner, an analytics
     /// event). The switch itself is already done by then.</summary>
@@ -110,7 +122,7 @@ public sealed class CultureSwitcher : StatelessComponent
         {
             var labels = new List<string>();
             foreach (var option in Options) labels.Add(option.Label);
-            return new SegmentedControl(labels, selected, index => Switch(controller, index))
+            return new SegmentedControl(labels, selected, index => Switch(controller, index), Style)
             {
                 Size = Size,
                 Stretch = false,
@@ -130,10 +142,7 @@ public sealed class CultureSwitcher : StatelessComponent
         // in; it does not have to say which three you could be in.
         var chosen = Options[selected];
         return new Menu(
-            new Button(chosen.Short is { Length: > 0 } code ? code : chosen.Label, Variant.Ghost, Size)
-            {
-                Leading = Icon,
-            },
+            new Button(chosen.Short is { Length: > 0 } code ? code : chosen.Label, Variant.Ghost, Size, leading: Icon),
             items,
             index => Switch(controller, index));
     }

@@ -83,13 +83,51 @@ describe('gradient definitions belong to the document', () => {
     expect(document.getElementById(id)).not.toBeNull();
   });
 
+  /**
+   * What is "already known" is the ids of the container that holds them (#2218). A gradient declared
+   * in a container that went away was still believed declared in the one adopted after it, when that
+   * one already had a `<defs>`: the fill that named it painted nothing.
+   */
+  it('declares again a gradient the container that went away held, in the one adopted after it', () => {
+    new Drawing(sky(), 100, 100).render();
+    const id = document.querySelector('#eq-vectors linearGradient')!.id;
+
+    document.getElementById('eq-vectors')!.remove();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="eq-vectors"><defs><linearGradient id="eq-g-other"></linearGradient></defs></svg>',
+    );
+
+    new Drawing(sky(), 100, 100).render();
+
+    expect(document.querySelectorAll('#eq-vectors').length).toBe(1);
+    expect(document.getElementById(id)).not.toBeNull();
+    expect(document.getElementById('eq-g-other')).not.toBeNull();
+  });
+
+  it('declares again a gradient whose defs was replaced inside the same container', () => {
+    new Drawing(sky(), 100, 100).render();
+    const id = document.querySelector('#eq-vectors linearGradient')!.id;
+
+    const container = document.getElementById('eq-vectors')!;
+    container.querySelector('defs')!.remove();
+    container.insertAdjacentHTML('beforeend', '<defs><linearGradient id="eq-g-other"></linearGradient></defs>');
+
+    new Drawing(sky(), 100, 100).render();
+
+    expect(document.getElementById(id)).not.toBeNull();
+  });
+
   /** Rendered, not hidden: `display:none` is what made the definition unusable in the first place. */
   it('creates a container that is out of flow rather than hidden', () => {
     new Drawing(sky(), 100, 100).render();
 
     const container = document.getElementById('eq-vectors')!;
-    expect(container.getAttribute('style')).toContain('position:absolute');
-    expect(container.getAttribute('style')).not.toContain('display:none');
+    // Read as the browser reads it: the runtime writes it through the CSSOM (#1268), whose text is
+    // the browser's own spelling.
+    expect(container.style.position).toBe('absolute');
+    expect(container.style.overflow).toBe('hidden');
+    expect(container.style.display).not.toBe('none');
     expect(container.getAttribute('aria-hidden')).toBe('true');
   });
 });

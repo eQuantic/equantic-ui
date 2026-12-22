@@ -26,11 +26,9 @@ namespace eQuantic.UI.Server.Tests.Rendering;
 /// </summary>
 public class AppFrameCssTests
 {
-    /// <summary>The template's own text: the frame rules are a constant of the shell, not something
-    /// a request decides, so there is nothing to fill in first.</summary>
-    private static string Shell() =>
-        HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html")
-            .Render((Action<TemplateContext>)(_ => { }));
+    /// <summary>The frame's rules: a constant of the shell, not something a request decides, at the head of the
+    /// stylesheet every page links (#2283).</summary>
+    private static string Shell() => ShellResources.FrameRules;
 
     private static string AppRules()
     {

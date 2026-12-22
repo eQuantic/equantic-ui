@@ -1,0 +1,30 @@
+/* BenchBoard's one stylesheet: the system font and the visual target all three implementations share. */
+:root { color-scheme: light dark; --bg: #f5f6f8; --surface: #ffffff; --text: #171b21; --muted: #4b5563; --border: #c9ced6; --primary: #0050a0; --on-primary: #ffffff; --danger: #b42318; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0c0f13; --surface: #14181e; --text: #f2f4f7; --muted: #c7d1dc; --border: #4c5664; --primary: #76baff; --on-primary: #06263f; --danger: #ff958c; } }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+.frame { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; align-items: center; gap: 20px; }
+.top h1 { font-size: 20px; margin: 0; font-weight: 600; outline: none; }
+.top a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 13px; }
+.top a.active { color: var(--primary); }
+.toolbar { display: flex; align-items: flex-end; gap: 12px; }
+.grow { flex: 1; }
+.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.field input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 14px; font: inherit; font-size: 15px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+.button { height: 32px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--on-primary); background: var(--primary); border: 1px solid var(--primary); border-radius: 10px; cursor: pointer; }
+.button.outline { color: var(--text); background: transparent; border-color: var(--border); }
+.button.small { height: 24px; padding: 0 10px; font-size: 12px; }
+.plain { font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; }
+.summary { display: flex; gap: 16px; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 4px; }
+.item { display: flex; align-items: center; gap: 16px; }
+.muted { color: var(--muted); }
+.problem { color: var(--danger); font-size: 12px; margin-top: 2px; }
+.check { display: inline-flex; align-items: center; gap: 8px; }
+.grid { width: 100%; border-collapse: collapse; }
+.grid th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.grid td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.editor { display: flex; gap: 8px; align-items: center; }
+.editor .field input { height: 28px; width: 90px; }
+#blazor-error-ui { color-scheme: light only; background: lightyellow; bottom: 0; box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2); box-sizing: border-box; display: none; left: 0; padding: 0.6rem 1.25rem 0.7rem 1.25rem; position: fixed; width: 100%; z-index: 1000; }
+#blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }

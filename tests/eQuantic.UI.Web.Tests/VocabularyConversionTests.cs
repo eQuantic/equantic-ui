@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -9,11 +10,12 @@ using Xunit;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// Every user-defined conversion a VOCABULARY type declares either crosses into the twin as a call
-/// — eqc calls the static the runtime's twin carries, <c>IconGlyph.fromIcons('search')</c> — or says
-/// why its twin takes the operand as it is, with <c>[ConversionPassesThrough]</c> (#281). Neither
-/// half may be implicit: a crossing conversion whose static the twin lacks is a call to nothing, and
-/// a pass-through without a reason is the silent default this replaced.
+/// Every user-defined conversion a VOCABULARY type declares crosses into the twin as a call — eqc calls
+/// the static the runtime's twin carries, <c>IconGlyph.fromIcons('search')</c> — and one whose hand-written
+/// twins take the operand as it is says why, with <c>[ConversionPassesThrough]</c> (#281). Neither half may
+/// be implicit: a crossing conversion whose static the twin lacks is a call to nothing, and a pass-through
+/// without a reason is the silent default this replaced. A pass-through crosses too, wherever its value
+/// lands in code eqc writes rather than in a hand-written twin (#2425), so its static is held as well.
 /// <para>
 /// The set is DERIVED, never listed: every conversion operator on every type in a namespace the
 /// runtime provides, read by Roslyn from the assemblies this test loads, named by the compiler's
@@ -24,7 +26,7 @@ namespace eQuantic.UI.Web.Tests;
 public class VocabularyConversionTests
 {
     [Fact]
-    public void EveryVocabularyConversion_CrossesToAStaticOfItsTwin_OrSaysWhyItPassesThrough()
+    public void EveryVocabularyConversion_CrossesToAStaticOfItsTwin_AndAPassThroughSaysWhy()
     {
         var conversions = VocabularyConversions().ToList();
         conversions.Should().Contain(c => c.Type.Name == "IconGlyph",
@@ -34,16 +36,14 @@ public class VocabularyConversionTests
         var failures = new List<string>();
         foreach (var (type, conversion) in conversions)
         {
-            if (!UserDefinedOperators.ConversionCrosses(conversion))
+            if (UserDefinedOperators.PassesThrough(conversion))
             {
                 var reason = conversion.GetAttributes()
                     .FirstOrDefault(a => a.AttributeClass?.Name == "ConversionPassesThroughAttribute")
                     ?.ConstructorArguments.FirstOrDefault().Value as string;
                 if (string.IsNullOrWhiteSpace(reason))
                     failures.Add($"{type.Name}: {conversion} passes through without saying why");
-                continue;
             }
-
             var name = UserDefinedOperators.ConversionName(conversion);
             if (!TwinDeclaresStatic(twins, type.Name, name))
                 failures.Add($"{type.Name}: {conversion} crosses as `{type.Name}.{name}(…)`, and no twin of {type.Name} declares `static {name}(`");
@@ -74,7 +74,7 @@ public class VocabularyConversionTests
             foreach (var type in Types(assembly.GlobalNamespace))
             {
                 if (type.DeclaredAccessibility != Accessibility.Public) continue;
-                if (!RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(type.ContainingNamespace.ToDisplayString())) continue;
+                if (!type.IsRuntimeProvided()) continue;
                 foreach (var conversion in type.GetMembers().OfType<IMethodSymbol>()
                              .Where(m => m.MethodKind == MethodKind.Conversion))
                     yield return (type, conversion);

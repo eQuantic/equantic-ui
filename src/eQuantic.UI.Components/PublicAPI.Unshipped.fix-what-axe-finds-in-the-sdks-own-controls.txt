@@ -1,0 +1,8 @@
+#nullable enable
+eQuantic.UI.Components.Checkbox.Label.get -> string?
+eQuantic.UI.Components.Checkbox.Label.init -> void
+static eQuantic.UI.Components.SdkStrings.SelectAllRows.get -> string!
+static eQuantic.UI.Components.SdkStrings.SelectRow(int row) -> string!
+const eQuantic.UI.Components.CodeDiff.WordAlpha = 0.2 -> float
+*REMOVED*const eQuantic.UI.Components.CodeDiff.WordAlpha = 0.3 -> float
+*REMOVED*static eQuantic.UI.Components.UI.Checkbox(bool checked, System.Action? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, bool disabled = false) -> eQuantic.UI.Components.Checkbox!

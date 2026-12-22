@@ -1,11 +1,20 @@
-import { CancellationToken, CodeCompletionContext, CodeCompletionItem, CodeCompletionList, CodeDocument, CodePosition, CodeSnippet, CodeSnippetDefinition } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeCompletionContext } from "./CodeCompletionContext";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeDocument } from "./CodeDocument";
+import { CodePosition } from "./CodePosition";
+import { CodeSnippet } from "./CodeSnippet";
+import { CodeSnippetDefinition } from "./CodeSnippetDefinition";
 
 export class CodeSnippetCompletionProvider {
+    static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];
+
     constructor(snippets: CodeSnippetDefinition[]) {
         this._items = [];
-        for (const snippet of snippets) {
-            let $n0: any; 
-            this._items.push(($n0 = new CodeCompletionItem(snippet.prefix, 'snippet'), $n0.detail = snippet.description, $n0.snippet = CodeSnippet.parse(snippet.body), $n0));
+        for (const snippet of $eq.collections.sequenceWalk(snippets)) {
+            let $n0: CodeCompletionItem; 
+            $eq.collections.listAdd(this._items, ($n0 = new CodeCompletionItem(snippet.prefix, 'snippet'), $n0.detail = snippet.description, $n0.snippet = CodeSnippet.parse(snippet.body), $n0));
         }
     }
 
@@ -14,8 +23,8 @@ export class CodeSnippetCompletionProvider {
     async completeAsync(document: CodeDocument, position: CodePosition, _context: CodeCompletionContext, _cancellation: CancellationToken) {
         let line = document.line(position.line);
         let start = position.column;
-        while (start > 0 && CodeDocument.isWordChar(line[start - 1])) start--;
-        if (start > 0 && line[start - 1] === '.') return Promise.resolve(CodeCompletionList.empty);
+        while (start > 0 && CodeDocument.isWordChar(line[start - 1 | 0])) start = start - 1 | 0;
+        if (start > 0 && line[start - 1 | 0] === '.') return Promise.resolve(CodeCompletionList.empty);
         return Promise.resolve(new CodeCompletionList(this._items));
     }
 

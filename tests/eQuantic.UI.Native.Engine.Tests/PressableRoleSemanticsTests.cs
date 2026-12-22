@@ -34,6 +34,7 @@ public class PressableRoleSemanticsTests
         [PressableRole.Option] = SemanticRole.Option,
         [PressableRole.Destination] = SemanticRole.Destination,
         [PressableRole.GridCell] = SemanticRole.GridCell,
+        [PressableRole.TreeItem] = SemanticRole.TreeItem,
     };
 
     /// <summary>One pressable standing alone, named so it can be found, in the state asked for.</summary>
@@ -42,7 +43,7 @@ public class PressableRoleSemanticsTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("x", TypeRole.Label), () => { })
             { Label = "Choice", Role = role, Selected = selected });
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics().Single(node => node.Label == "Choice");
     }

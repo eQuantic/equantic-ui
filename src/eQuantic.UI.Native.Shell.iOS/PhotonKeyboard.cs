@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Primitives;
 using Foundation;
 using UIKit;
+using ObjC = eQuantic.UI.Native.Shell.Apple.ObjC;
 
 namespace eQuantic.UI.Native.Shell.iOS;
 
@@ -81,16 +82,22 @@ internal sealed class PhotonKeyboard : IDisposable
 
     /// <summary>
     /// Describes what is being edited to the keyboard: prose for a field, with autocorrection and
-    /// suggestions; nothing of the kind for a field that hides what is typed, or for code. A
-    /// keyboard already open takes the new description; one that has to become a secure keyboard
-    /// is closed and opened again, which is when iOS reads that.
+    /// suggestions; nothing of the kind for a field that hides what is typed, for a value (an e-mail
+    /// address, a number: the field's kind), or for code. The kind picks the keyboard and the autofill
+    /// offered. A keyboard already open takes the new description; one that has to become a secure
+    /// keyboard, or another kind's, is closed and opened again, which is when iOS reads those.
     /// </summary>
     private void Configure()
     {
         var field = _session.Target == TextInputTarget.Text;
-        var prose = field && !_session.Obscure;
-        if (_proxy.IsFirstResponder && _proxy.SecureTextEntry != _session.Obscure) Resign();
+        var kind = field ? _session.Kind : TextEntryKind.Text;
+        var prose = field && !_session.Obscure && kind == TextEntryKind.Text;
+        var keyboard = Keyboard(kind);
+        if (_proxy.IsFirstResponder && (_proxy.SecureTextEntry != _session.Obscure || _proxy.KeyboardType != keyboard))
+            Resign();
         _proxy.SecureTextEntry = _session.Obscure;
+        _proxy.KeyboardType = keyboard;
+        Autofill(_session.Autofill);
         _proxy.AutocorrectionType = prose ? UITextAutocorrectionType.Default : UITextAutocorrectionType.No;
         _proxy.SpellCheckingType = prose ? UITextSpellCheckingType.Default : UITextSpellCheckingType.No;
         _proxy.SmartQuotesType = prose ? UITextSmartQuotesType.Default : UITextSmartQuotesType.No;
@@ -101,6 +108,40 @@ internal sealed class PhotonKeyboard : IDisposable
         _proxy.ReturnKeyType = field && _host.TextTarget?.Lines <= 1 ? UIReturnKeyType.Done : UIReturnKeyType.Default;
         Show(field ? _session.Value : TextEditingValue.Collapsed("", 0));
         if (_proxy.IsFirstResponder) _proxy.ReloadInputViews();
+    }
+
+    /// <summary>The keyboard each kind opens. Neither of iOS's number pads has a minus, so a signed number
+    /// opens the numbers and punctuation, which has the digits, the minus and both decimal separators, as
+    /// Flutter's iOS embedder does for <c>numberWithOptions(signed: true)</c>.</summary>
+    private static UIKeyboardType Keyboard(TextEntryKind kind) => kind switch
+    {
+        TextEntryKind.Email => UIKeyboardType.EmailAddress,
+        TextEntryKind.Phone => UIKeyboardType.PhonePad,
+        TextEntryKind.Url => UIKeyboardType.Url,
+        TextEntryKind.Number => UIKeyboardType.NumberPad,
+        TextEntryKind.Decimal => UIKeyboardType.DecimalPad,
+        TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => UIKeyboardType.NumbersAndPunctuation,
+        _ => UIKeyboardType.Default,
+    };
+
+    /// <summary>
+    /// Tells UIKit the autofill the field asks for. None is UIKit's own default, a nil
+    /// <c>textContentType</c>, which the proxy must go back to when the field before it asked for one
+    /// (an e-mail field, then a plain one, must not offer the e-mail again). The property is nullable in
+    /// UIKit, but the .NET binding declares it non-null and its setter refuses a null handle, so the
+    /// binding's setter cannot say "none" (#2047): the Objective-C setter is sent nil itself.
+    /// </summary>
+    private void Autofill(TextAutofill autofill)
+    {
+        var type = autofill switch
+        {
+            TextAutofill.Email => UITextContentType.EmailAddress,
+            TextAutofill.Phone => UITextContentType.TelephoneNumber,
+            TextAutofill.Url => UITextContentType.Url,
+            _ => null,
+        };
+        if (type is not null) _proxy.TextContentType = type;
+        else ObjC.SendVoid(_proxy.Handle, ObjC.Sel("setTextContentType:"), IntPtr.Zero);
     }
 
     /// <summary>Puts a state into the proxy. Its notifications are then the shell's, not the

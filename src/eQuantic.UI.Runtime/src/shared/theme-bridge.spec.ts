@@ -1,11 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
-import { FontFile, type AppTheme } from './value-types';
+import * as valueTypes from './value-types';
+import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import type { HydratableConstructor } from '../utils/hydrate';
+import * as interfaceDefaults from './interface-defaults';
+import { ReferenceTones } from './reference-tones';
+import { AppThemeExtensions, ButtonTheme, MarkdownTheme, NavigationTheme, slotType } from './theme-slots';
+import { SheetTheme } from './sheet-theme';
+import { SheetPalette } from './components/SheetPalette';
 // The SAME fixture the C# ThemeBridgeTests pins (ThemeBridge.SerializeJson(PhotonTheme.Instance)).
 // Round-tripping it back to the generated photonTheme proves the C# serializer and the TS materializer
 // agree byte-for-byte — the guarantee that a client hydrates the exact theme the server rendered.
 import photonData from './theme-bridge.photon.json';
+// What C#'s ThemeBridgeTests writes for a theme that carries two records: the bridge's `values`, the `$hydration` eqc
+// writes into each record's twin, and what .NET holds in each member, written from the records and not the JSON.
+import valuesFixture from './theme-values.fixture.json';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -90,6 +100,17 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(materializeTheme(base).type('display').fluid).toBeNull();
   });
 
+  it("answers Code from the theme's own palette, which crosses with the rest (#936)", () => {
+    const data = photonData as unknown as ThemeData;
+    const ink = data.surfaces.background;
+    const themed = materializeTheme({ ...data, code: { ...data.code, keyword: ink } } as unknown as ThemeData);
+
+    expect(themed.code('keyword')).toEqual(materializeTheme(data).background);
+    expect(Object.keys(data.code ?? {})).toContain('keyword');
+    for (const kind of Object.keys(data.code ?? {}))
+      expect(materializeTheme(data).code(kind)).toEqual(photonTheme.code(kind));
+  });
+
   it("carries the theme's code face, and omits it when there is none", () => {
     const base = photonData as unknown as ThemeData;
     const branded = materializeTheme({ ...base, monoFamily: 'JetBrains Mono' } as ThemeData);
@@ -100,17 +121,72 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(materializeTheme(base).monoFamily).toBeUndefined();
   });
 
-  it("carries the sheet's slot with the members it names, and none when the theme answers none", () => {
+  it("carries the sheet's slot with the members it names, and none for a theme that names none", () => {
     const data = photonData as unknown as ThemeData;
-    expect(materializeTheme(data).sheet).toBeNull();
+    // Photon names no sheet colour, so its theme has no slot, as C# `PhotonTheme.Instance.Sheet` is null: the tones a
+    // formula's references are drawn in are derived in the browser from its series (#989).
+    const photon = materializeTheme(data);
+    expect(data.sheet).toBeUndefined();
+    expect(photon.sheet ?? null).toBeNull();
+    expect(photonTheme.sheet ?? null).toBeNull();
     const gridline = [
       [18, 52, 86, 1],
       [101, 67, 33, 1],
     ] as const;
     const slotted = materializeTheme({ ...data, sheet: { gridline } } as unknown as ThemeData);
-    expect(slotted.sheet).not.toBeNull();
     expect(slotted.sheet!.gridline!.light).toEqual({ r: 18, g: 52, b: 86, a: 1 });
     expect(slotted.sheet!.headerText).toBeNull();
+    expect(slotted.sheet!.references).toBeNull();
+  });
+
+  it("keeps the More legs of the slot's colours, and derives the tones' More legs against the cell's own (#989)", () => {
+    // A cell that steps up at More to a dark surface: the tones' More legs are derived against it, as C# derives them on
+    // Photon (`ReferenceTones.Derive` over the token's four legs), not against the cell's light and dark.
+    const cell = [
+      [255, 255, 255, 255],
+      [20, 24, 30, 255],
+      [32, 32, 32, 255],
+      [8, 8, 8, 255],
+    ] as const;
+    const legs = cell.map(([r, g, b, a]) => ({ r, g, b, a }));
+    const slotted = materializeTheme({ ...photonData, sheet: { cellBackground: cell } } as unknown as ThemeData);
+
+    const held = slotted.sheet!.cellBackground!;
+    expect([held.light, held.dark, held.moreLight, held.moreDark]).toEqual(legs);
+    const whole = (t: ColorToken) => [t.light, t.dark, t.moreLight, t.moreDark];
+    const against = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1], legs[2], legs[3]));
+    const asLight = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1]));
+    expect(SheetTheme.referencesOf(slotted).map(whole)).toEqual(against.map(whole));
+    expect(against.map(whole), 'the More legs of the answer depend on the surface they are derived against').not.toEqual(
+      asLight.map(whole),
+    );
+  });
+
+  it('reads every sheet colour as its default for a theme that names no slot', () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    const palette = SheetPalette.of(theme);
+    expect(palette.gridline).toEqual(theme.border);
+    expect(palette.headerBackground).toEqual(theme.surfaceSubtle);
+    expect(palette.cellBackground).toEqual(theme.surface);
+    expect(palette.cellText).toEqual(theme.textPrimary);
+    expect(palette.activeOutline).toEqual(theme.focusRing);
+    expect(palette.references).toEqual(SheetTheme.referencesOf(theme));
+  });
+
+  it("derives the tones of Photon's yellow, light leg #a16c00, and takes the ones a theme's slot names", () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(theme)[3].light).toEqual({ r: 0xa1, g: 0x6c, b: 0x00, a: 255 });
+    expect(SheetTheme.referencesOf(theme)[3].dark).toEqual({ r: 0xc9, g: 0x85, b: 0x00, a: 255 });
+    // The slot's own list is taken as it is, as C# `SheetTheme.ReferencesOf` takes it.
+    const named = [
+      [
+        [1, 2, 3, 255],
+        [4, 5, 6, 255],
+      ],
+    ];
+    const slotted = materializeTheme({ ...photonData, sheet: { references: named } } as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(slotted)).toHaveLength(1);
+    expect(SheetTheme.referencesOf(slotted)[0].dark).toEqual({ r: 4, g: 5, b: 6, a: 255 });
   });
 
   // The document's two members a theme need not answer (#1038): the text face beside the code face,
@@ -168,5 +244,295 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(typeof t.elevation).toBe('function');
     expect(typeof t.shape).toBe('function');
     expect(t.surface.light).toBeDefined();
+  });
+});
+
+describe('theme bridge: the slots and the code palette cross (E6a, #1241; #936)', () => {
+  const theme = materializeTheme(photonData as unknown as ThemeData);
+
+  it('carries the control ladder and the Button slot as the generated Photon theme holds them', () => {
+    expect(theme.controls).toEqual(photonTheme.controls);
+    expect(theme.button).toEqual(photonTheme.button);
+    expect(theme.controls?.height?.compact?.medium).toBe(32);
+    expect(theme.button?.minWidth).toBe(64);
+  });
+
+  it('answers code(kind) from the palette the server wrote', () => {
+    const custom = materializeTheme({
+      ...(photonData as unknown as ThemeData),
+      code: { keyword: [[1, 2, 3, 255], [4, 5, 6, 255]] },
+    });
+    expect(custom.code('keyword').light).toEqual({ r: 1, g: 2, b: 3, a: 255 });
+    // A kind the payload does not carry derives as before.
+    expect(custom.code('comment')).toEqual(photonTheme.code('comment'));
+  });
+
+  it('leaves a slot the theme does not answer null', () => {
+    const bare = materializeTheme({ ...(photonData as unknown as ThemeData), controls: undefined, button: undefined });
+    expect(bare.controls).toBeNull();
+    expect(bare.button).toBeNull();
+  });
+});
+
+describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
+  const theme = materializeTheme(photonData as unknown as ThemeData);
+
+  it('carries the five slots as the generated Photon theme holds them', () => {
+    expect(theme.iconButton).toEqual(photonTheme.iconButton);
+    expect(theme.input).toEqual(photonTheme.input);
+    expect(theme.selectionControls).toEqual(photonTheme.selectionControls);
+    expect(theme.segmented).toEqual(photonTheme.segmented);
+    expect(theme.chip).toEqual(photonTheme.chip);
+  });
+
+  it('carries each kind of member: a number, a ladder, a value by density, a colour and an enum', () => {
+    expect(theme.chip?.paddingX).toBe(12);
+    expect(theme.iconButton?.iconSize?.small).toBe(16);
+    expect(theme.selectionControls?.box?.compact).toBe(20);
+    expect(theme.input?.labelRole).toBe('label');
+    expect(theme.chip?.labelWeight).toBe('semiBold');
+  });
+
+  // Photon leaves a colour that is one of its roles null, so the control reads the role itself and a
+  // theme that changes the role recolours it; a colour crosses when a theme names one of its own.
+  it('carries a colour a theme names in a slot, and leaves a role Photon reads itself null', () => {
+    expect(theme.input?.borderColor).toBeNull();
+    const green: [number[], number[]] = [
+      [0, 128, 0, 255],
+      [0, 160, 0, 255],
+    ];
+    const custom = materializeTheme({
+      ...(photonData as unknown as ThemeData),
+      input: { borderColor: green },
+    } as unknown as ThemeData);
+    expect(custom.input?.borderColor?.light).toEqual({ r: 0, g: 128, b: 0, a: 255 });
+    expect(custom.input?.borderColor?.dark).toEqual({ r: 0, g: 160, b: 0, a: 255 });
+  });
+
+  it("answers a member the server's theme names, and leaves a slot it does not answer null", () => {
+    const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { paddingX: 20 }, input: undefined });
+    expect(custom.chip?.paddingX).toBe(20);
+    expect(custom.chip?.gap).toBeNull();
+    expect(custom.input).toBeNull();
+  });
+});
+
+describe('theme bridge: the navigation and collection slots and the document\'s cross (E6d, #1244)', () => {
+  const theme = materializeTheme(photonData as unknown as ThemeData);
+  const families = ['navigation', 'list', 'table', 'badge', 'calendar', 'markdown'] as const;
+
+  it('materializes each family as the generated Photon theme holds it', () => {
+    for (const family of families) expect(theme[family], family).toEqual(photonTheme[family]);
+  });
+
+  it('reads every member the server wrote, each in its kind', () => {
+    for (const family of families) {
+      const written = (photonData as unknown as Record<string, Record<string, unknown>>)[family];
+      const read = theme[family] as unknown as Record<string, unknown>;
+      for (const name of Object.keys(written)) {
+        expect(name in read, `${family}.${name} is declared by its mirror`).toBe(true);
+        expect(read[name], `${family}.${name}`).not.toBeNull();
+      }
+    }
+    expect(theme.navigation?.tabHeight).toBe(48);
+    // A colour that is one of Photon's roles stays null, so the component reads the role itself.
+    expect(theme.navigation?.inactiveColor).toBeNull();
+    expect(theme.badge?.avatarSize?.xLarge).toBe(56);
+    expect(theme.calendar?.titleRole).toBe('titleSmall');
+    expect(theme.table?.headerUppercase).toBe(true);
+  });
+
+  it('skips a member the mirror does not declare, and keeps the rest', () => {
+    const newer = materializeTheme({
+      ...(photonData as unknown as ThemeData),
+      list: { itemHeight: 60, rowSpacing: 4 },
+    });
+    expect(newer.list?.itemHeight).toBe(60);
+    expect('rowSpacing' in (newer.list as object)).toBe(false);
+  });
+
+  it('With lays each of the six slots it is given over the theme and forwards the rest', () => {
+    const navigation = new NavigationTheme({ tabHeight: 60 });
+    const markdown = new MarkdownTheme({ blockGap: 30 });
+    const replaced = AppThemeExtensions.with(
+      theme, null, null, null, null, null, null, null, null, null, null, null, null, navigation, null, null, null,
+      null, markdown,
+    );
+    expect(replaced.navigation?.tabHeight).toBe(60);
+    expect(replaced.navigation?.barHeight).toBe(theme.navigation?.barHeight);
+    expect(replaced.markdown?.blockGap).toBe(30);
+    expect(replaced.markdown?.heading1).toBe(theme.markdown?.heading1);
+    for (const family of ['list', 'table', 'badge', 'calendar'] as const) {
+      expect(replaced[family], family).toBe(theme[family]);
+    }
+    expect(replaced.button).toBe(theme.button);
+    expect(replaced.colors('primary')).toEqual(theme.colors('primary'));
+  });
+});
+
+// ---- a theme's own values (#2464) ----------------------------------------------------------------
+
+interface TwinEntry {
+  name: string;
+  hydration: string;
+  runtime: string[];
+}
+
+/**
+ * The twin eqc writes for a record, by hand: a class of the record's name whose `$hydration` is the map C#'s
+ * `HydrationSpec.Members` wrote into the fixture, its names bound to the runtime's own twins. eqc's lowering of the
+ * read (group 3 of the change) is not exercised here: the read is called as eqc will call it, with the twin passed.
+ */
+function twinOf(entry: TwinEntry): HydratableConstructor {
+  const exports = valueTypes as unknown as Record<string, unknown>;
+  for (const name of entry.runtime) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
+  const spec = new Function(...entry.runtime, `return (${entry.hydration});`)(...entry.runtime.map((name) => exports[name]));
+  const holder = { [entry.name]: class { static get $hydration() { return spec; } } };
+  return holder[entry.name] as unknown as HydratableConstructor;
+}
+
+describe("theme bridge: a theme's own values revive to their twins", () => {
+  const fixture = valuesFixture as unknown as {
+    values: Record<string, unknown>;
+    twins: Record<string, TwinEntry>;
+    expected: {
+      forest: Record<string, unknown>;
+      paper: Record<string, unknown>;
+      lead: { size: number; lineHeight: number; italic: boolean; family: string; files: string[]; fluid: number[] };
+      motto: string;
+    };
+    slot: { lead: unknown };
+  };
+  const [inksName, typeName] = Object.keys(fixture.values);
+  const Inks = twinOf(fixture.twins[inksName]);
+  const Type = twinOf(fixture.twins[typeName]);
+  const cura = (): AppTheme => materializeTheme({ ...(photonData as unknown as ThemeData), values: fixture.values });
+
+  const files = (style: TypeStyle) =>
+    style.family!.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic ? 'True' : 'False'].join('/'));
+  // A record's floats hydrate to the single C# holds ('single'); the bridge's tuples, a role's and a slot's, hold the
+  // shortest text that names it, as they always have.
+  const expectLead = (lead: TypeStyle, single: (value: number) => number) => {
+    const expected = fixture.expected.lead;
+    expect(lead).toBeInstanceOf(TypeStyle);
+    expect(lead.size).toBe(single(expected.size));
+    expect(lead.lineHeight).toBe(single(expected.lineHeight));
+    expect(lead.italic).toBe(true);
+    expect(lead.family?.name).toBe(expected.family);
+    expect(files(lead)).toEqual(expected.files);
+    expect(lead.fluid ? [lead.fluid.min, lead.fluid.percentOfWindow, lead.fluid.max] : null).toEqual(expected.fluid.map(single));
+  };
+
+  it('a record revives to its twin, its colours as tokens that answer every member as .NET does', () => {
+    const inks = AppThemeExtensions.value(cura(), inksName, Inks) as { forest: ColorToken; paper: ColorToken };
+    const answers = (token: ColorToken) => ({
+      light: token.light,
+      dark: token.dark,
+      moreLight: token.moreLight,
+      moreDark: token.moreDark,
+      differsAtMore: token.differsAtMore,
+    });
+
+    expect(inks).toBeInstanceOf(Inks as unknown as new () => object);
+    expect(inks.forest).toBeInstanceOf(ColorToken);
+    expect(answers(inks.forest)).toEqual(fixture.expected.forest);
+    // A token with no More pair answers its Standard legs at More and does not step up, as the twin built in the
+    // browser does: one that stepped up would have the web write a contrast switch the server did not.
+    expect(inks.paper).toBeInstanceOf(ColorToken);
+    expect(answers(inks.paper)).toEqual(fixture.expected.paper);
+    expect(inks.paper.differsAtMore).toBe(false);
+    expect(inks.paper).toEqual(new ColorToken(inks.paper.light, inks.paper.dark));
+  });
+
+  // A token whose More legs differ in one mode only steps up at More, as C#'s DiffersAtMore answers: the server writes
+  // its More legs, the unchanged one equal to its Standard leg, and the twin drops that one as unstated. Read as both
+  // legs stated, the token stepped up in neither case, and the web wrote no contrast switch the server wrote.
+  it('a token that steps up at More in one mode only steps up, its unchanged leg its Standard one', () => {
+    type Legs = { light: unknown; dark: unknown; moreLight: unknown; moreDark: unknown };
+    const inks = fixture.values[inksName] as { forest: Legs };
+    const { light, dark, moreLight, moreDark } = inks.forest;
+    const cases: [string, Legs][] = [
+      ['the light leg only', { light, dark, moreLight, moreDark: dark }],
+      ['the dark leg only', { light, dark, moreLight: light, moreDark }],
+    ];
+    for (const [steps, forest] of cases) {
+      const theme = materializeTheme({
+        ...(photonData as unknown as ThemeData),
+        values: { ...fixture.values, [inksName]: { ...inks, forest } },
+      });
+      const token = (AppThemeExtensions.value(theme, inksName, Inks) as { forest: ColorToken })
+        .forest;
+
+      expect(token.differsAtMore, steps).toBe(true);
+      expect([token.moreLight, token.moreDark], steps).toEqual([forest.moreLight, forest.moreDark]);
+      expect(token.toJSON(), `${steps}: it crosses back as the server wrote it`).toEqual(forest);
+    }
+  });
+
+  it('a type style revives with its face, its files, its slant and its fluid size', () => {
+    const type = AppThemeExtensions.value(cura(), typeName, Type) as { lead: TypeStyle; motto: string };
+
+    expectLead(type.lead, Math.fround);
+    expect(type.motto).toBe(fixture.expected.motto);
+  });
+
+  it("a slot's type style is read as a role's, the tail included", () => {
+    expectLead(slotType(fixture.slot.lead)!, (value) => value);
+  });
+
+  it('a second read answers the same instance, and Get answers what Value does', () => {
+    const theme = cura();
+    const first = AppThemeExtensions.value(theme, inksName, Inks);
+
+    expect(AppThemeExtensions.value(theme, inksName, Inks)).toBe(first);
+    expect(theme.values.get(inksName, Inks)).toBe(first);
+  });
+
+  it('a record a subtree lays over the theme is read in its place, and every other is the theme\'s', () => {
+    const theme = cura();
+    const appType = AppThemeExtensions.value(theme, typeName, Type);
+    const section = Object.assign(Object.create((Inks as unknown as { prototype: object }).prototype) as object, { forest: null });
+
+    const laid = AppThemeExtensions.with(
+      theme, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      null, [section],
+    );
+
+    expect(AppThemeExtensions.value(laid, inksName, Inks)).toBe(section);
+    expect(AppThemeExtensions.value(laid, typeName, Type)).toBe(appType);
+    expect(laid.values).toBe(laid.values);
+    expect((AppThemeExtensions.value(theme, inksName, Inks) as object)).not.toBe(section);
+  });
+
+  it('a theme without the record throws C#\'s message, and Get answers null', () => {
+    class Unknown {}
+    const read = () => AppThemeExtensions.value(photonTheme, 'Cura.Unknown', Unknown as unknown as HydratableConstructor);
+
+    expect(read).toThrow("carries no Unknown. Add the record to the theme's Values, or choose the theme that carries it.");
+    expect(photonTheme.values.get('Cura.Unknown', Unknown as unknown as HydratableConstructor)).toBeNull();
+  });
+});
+
+describe("theme bridge: a theme with no values of its own answers ThemeValues.none", () => {
+  // #2467's review found a default of IAppTheme whose twin read the theme's own member and recursed forever, and a
+  // theme on which the member was undefined. Each producer of a theme is held here, read as eqc's twin reads it.
+  it('the default theme, the one rebuilt from JSON that sends none, and an override of either', () => {
+    const fromJson = materializeTheme(photonData as unknown as ThemeData);
+
+    expect(photonTheme.values).toBe(ThemeValues.none);
+    expect(fromJson.values).toBe(ThemeValues.none);
+    expect(AppThemeExtensions.with(photonTheme).values).toBe(ThemeValues.none);
+    expect(AppThemeExtensions.with(fromJson, null, new ButtonTheme({ minWidth: 88 })).values).toBe(ThemeValues.none);
+  });
+
+  it("an app's theme that relies on the default delegates to it, and the default reads nothing of the theme", () => {
+    // eqc writes `get values() { return IAppTheme.values(this); }` into the twin of a theme that declares none (#414).
+    const twin = {
+      get values(): ThemeValues {
+        return interfaceDefaults.IAppTheme.values(this as unknown as AppTheme);
+      },
+    };
+
+    expect(twin.values).toBe(ThemeValues.none);
   });
 });

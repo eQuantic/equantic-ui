@@ -11,20 +11,13 @@ namespace eQuantic.Console;
 /// console's scrolling page and fills it, which a table takes as the visible height of that page.
 /// </summary>
 [Page("/table", Title = "Table — eQuantic Console")]
-public sealed class TableScreen : StatefulComponent
+public sealed class TableScreen : StatelessComponent
 {
     // Excel's sheet, plus the header row and the column of row numbers in front of it.
     private static readonly TableSpans Rows = new UniformTableSpans(1_048_576 + 1, 28);
     private static readonly TableSpans Columns = new UniformTableSpans(16_384 + 1, 96);
 
-    /// <summary>Whether the compact drawer is up — page state wherever the page is.</summary>
-    private bool _navOpen;
-
-    public override VisualNode Build(ComponentContext context) =>
-        ConsoleShell.Frame(context.Theme, "/table", "Table", Content(context),
-            _navOpen, () => SetState(() => _navOpen = !_navOpen));
-
-    private static VisualNode Content(ComponentContext context)
+    public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var table = new TableView(Rows, Columns, (row, column) => Cell(theme, row, column))
@@ -34,9 +27,11 @@ public sealed class TableScreen : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Label = "Excel's grid",
-            // Read as a table: the letters head their columns, the numbers their rows.
+            // Read as a table: the letters head their columns, the numbers their rows, and the corner between them,
+            // which says nothing, is a cell that keeps its place in the row rather than a header with no words (#2319).
             Role = TableRole.Table,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            CellRole = (row, column) => row == 0 && column == 0 ? TableCellRole.Cell
+                : row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
         };

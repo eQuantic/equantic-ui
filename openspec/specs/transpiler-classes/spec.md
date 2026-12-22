@@ -126,7 +126,10 @@ A type the runtime provides and transpiles from its C# SHALL be built by an app 
 are: the constructor the call binds, then the object initializer applied to what it built. Those are
 the types of the two engines' assemblies, `eQuantic.UI.Code` and `eQuantic.UI.Sheet`, whose namespaces
 say so, and the types of the vocabulary's own assembly marked `[TwinIsTranspiled]`. Its zero, its
-indexer and its type test SHALL be those of a twin eqc writes.
+indexer and its type test SHALL be those of a twin eqc writes. Every class, record and struct of the
+folders the runtime transpiles out of the vocabulary's assembly SHALL carry the mark, and no other type,
+held against the one list the runtime transpiles them by. A class of an app that extends such a type
+SHALL import its base from the runtime, as it imports a hand-written twin's.
 
 #### Scenario: A record struct and a record built with an initializer
 
@@ -142,6 +145,17 @@ indexer and its type test SHALL be those of a twin eqc writes.
 
 - **WHEN** `CellRef c = default;`
 - **THEN** `c` is `0|0`, as in .NET
+
+#### Scenario: A class of a folder the runtime transpiles, built with an initializer
+
+- **WHEN** an app builds `new BuildOwner(build) { HoldsEveryArm = true }`, a class of the element tree
+- **THEN** its module builds the owner with its constructor and sets `holdsEveryArm` on it, rather than handing
+  the constructor a configuration it has no parameter for
+
+#### Scenario: An app's recognizer over the vocabulary's
+
+- **WHEN** an app declares `sealed class Tap : GestureRecognizer`
+- **THEN** its module imports `GestureRecognizer` from `@equantic/runtime`, never from a sibling module
 
 ### Requirement: A class's state is written as a field, never through an accessor of its name
 
@@ -199,12 +213,19 @@ read through the property.
 
 ### Requirement: A field a case apart from a member keeps its own slot
 
-A plain class's instance field whose twin name is another member's, a property, a method, an event or another field of its type or its bases, or a property, a method or an event of a type derived from it that its own source declares, however far down, an explicit interface implementation counted under the name of the member it implements, SHALL live in a slot of its own, its name with a `$` after it, and a slot an ancestor already holds SHALL be taken whatever the spellings, so a field that would meet one SHALL take a `$` more until its slot is free. Every read and write of the field SHALL reach that slot, a call of a delegate field, a read of a field called `Count` and a pattern's included: a property subpattern SHALL read the member the model binds it to, each one along an extended path, and a positional pattern over a `Deconstruct` the app wrote SHALL call it and read the parts it hands back, never the members its outs are named after, and a pattern-matching operation SHALL call it once for each value, as .NET does, across the arms of a switch and the alternatives of an `or`, in an initializer too. The other member SHALL keep its name. A member a type declares on the slot of a field a base of ANOTHER project holds SHALL fail the build with EQ1007, naming the member and the field, since that project's build writes the field's slot without reading the types derived from it elsewhere. A class with such a field SHALL be written to JSON as System.Text.Json writes it: the property, read through its getter once, and never the field.
+A plain class's instance field whose twin name is another member's, a property, a method, an event or another field of its type or its bases, or a property, a method or an event of a type derived from it that its own source declares, however far down, an explicit interface implementation counted under the name of the member it implements, SHALL live in a slot of its own, its name with a `$` after it, and a slot an ancestor already holds SHALL be taken whatever the spellings, so a field that would meet one SHALL take a `$` more until its slot is free. Every read and write of the field SHALL reach that slot, a call of a delegate field, a read of a field called `Count` and a pattern's included: a property subpattern SHALL read the member the model binds it to, each one along an extended path, and a positional pattern over a `Deconstruct` the app wrote SHALL call it and read the parts it hands back, never the members its outs are named after, and a pattern-matching operation SHALL call it once for each value, as .NET does, across the arms of a switch and the alternatives of an `or`, in an initializer too. The other member SHALL keep its name. A member a type declares on the slot of a field a base of ANOTHER project holds SHALL fail the build with EQ1007, naming the member and the field, since that project's build writes the field's slot without reading the types derived from it elsewhere. A class with such a field SHALL be written to JSON as System.Text.Json writes it: the property, read through its getter once, and never the field. A STATIC field of a class, a static class, a record, a struct or a component, a constant's included, whose twin name a static member of its type or of its chain holds SHALL live in a slot of its own by the same rule, past the statics its ancestors hold and beside the statics the types its own source derives from it declare, every declaration, every initializer the type initializer orders and every access reaching that slot; a static and an instance member SHALL NOT move each other.
 
 #### Scenario: A setter beside its field
 
 - **WHEN** `int value;` stands beside `int Value { get => value; set => this.value = value * 2; }`, and `Value` is set to 3
 - **THEN** `Value` reads 6, as in .NET
+
+#### Scenario: A static setter beside its static field
+
+- **WHEN** `static int count;` stands beside `static int Count { get => count; set => count = value * 2; }`, and `Count` is set to 3
+- **THEN** `Count` reads 6, as in .NET, and so does a static field a type initializer starts
+  (`static int count = Seed();`), a record's static, a constant beside a static property of its name, and a
+  base's static beside a derived static method of its name
 
 #### Scenario: A method beside a field
 
@@ -542,3 +563,551 @@ comparison) tells `Box<int>` from `Box<string>`. Its equality, its text and its 
 - **WHEN** `class Box<T> { public T Value; }` and `new Box<int> { Value = 1 }` is built
 - **THEN** its `Value`, its `Equals`, its `ToString` and its JSON answer as before, and its runtime type is
   not `Box<string>`'s
+
+### Requirement: A partial member is one member of its twin
+
+The two halves of a partial property, indexer or event SHALL be one member of the twin, written from
+the half that implements it by every emitter, a class's, a static class's, a record's, a struct's and a
+component's: the defining half SHALL hold no slot of its own, start no value in a constructor, and be
+neither compared, hashed, printed nor copied as a record's or a struct's state.
+
+#### Scenario: A partial property's setter
+
+- **WHEN** a class declares `public partial int Level { get; set; }` and
+  `public partial int Level { get => field; set => field = value * 2; }`, and `Level` is set to 3
+- **THEN** `Level` reads 6, as in .NET, and so does a static partial property and a record's, whose
+  equality and text read the property once
+
+#### Scenario: A partial indexer
+
+- **WHEN** a class declares `public partial int this[int i] { get; }` and
+  `public partial int this[int i] { get => i * 2; }`, and `new Grid()[4]` is read
+- **THEN** it answers 8, as in .NET, and the build reports no EQ1007
+
+#### Scenario: A partial event
+
+- **WHEN** a class declares `public partial event Action? Rung;` and its implementing half with `add`
+  and `remove`
+- **THEN** the twin holds no field named `rung`
+
+### Requirement: A class's TypeScript twin passes the runtime's type check
+
+A class's twin, written as TypeScript, SHALL pass the runtime's strict `tsc` for every C# shape below, and SHALL
+write the same JavaScript it wrote before. An abstract method SHALL be declared in its class's twin whatever its
+accessibility. A downcast to a class with a twin SHALL keep its target's type for the checker, the target imported,
+without checking the value. A class's module SHALL import every app type its text names, whether or not its compile
+was handed a scan of the app. A parameter an alternate constructor may leave missing, a lambda stored in a static, a
+value a derived type evaluates before its base's constructor, and a primary constructor's parameter that defaults to
+null SHALL each hold the type C# declares for it. A generic class, a plain one, a record, a struct or a
+component, SHALL declare its type parameters in TypeScript and none in plain JavaScript, and a record's members
+SHALL name its own type by its closure. A type parameter constrained to a class that is not generic and has a twin
+SHALL be declared `T extends` that class, the class imported, a nullable one (`ShapeBase?`) by its class, in TypeScript
+only. A type parameter constrained to an interface that has a twin SHALL be declared `T extends` that interface, the
+interface imported, in TypeScript only. Every in-source interface SHALL have a twin when its twin can be written: it
+declares no type parameter and stands in no generic type, each member is an
+instance property or method with no body, no member is static, an event or an indexer, it extends no
+interface, and the build does not keep it on the server. Its twin SHALL be a module holding `export interface` with each member
+under its twin's name and type, read-only where the property has no setter, and a value of the same name so a plain
+import resolves, as a union's alias module holds; plain JavaScript SHALL write the value alone. A value typed as the
+interface SHALL stay `any`. Any other constraint SHALL leave the parameter unconstrained. A cast
+to a type parameter SHALL assert it in TypeScript, `(value as T)`, checking nothing, as a downcast checks nothing,
+where TypeScript has the parameter in scope: a method's own, and a class's in an instance member of that class. A
+local function's own, a class's in a static member, which TypeScript forbids to read it, and a class's in a type nested
+in it, which is a module of its own, SHALL write the value alone, as before.
+
+#### Scenario: A base calls its abstract members
+
+- **WHEN** an abstract class's method calls a public, an internal, a private protected and a protected abstract method
+- **THEN** its twin declares all four, and `tsc` takes the calls
+
+#### Scenario: A downcast reaches a member only the target has
+
+- **WHEN** a static method returns `((Square)shape).Side` for a parameter of the abstract type `Shape`
+- **THEN** its module imports `Shape` and `Square`, writes `(shape as Square).side`, and `tsc` takes it
+
+#### Scenario: A constructor chains to a wider one
+
+- **WHEN** a class's one-parameter constructor chains with `: this(step, live: true)` to a private constructor that
+  stores both parameters in members
+- **THEN** `tsc` takes the stores
+
+#### Scenario: A static comparison is a lambda
+
+- **WHEN** a class declares `static readonly Comparison<Item> ByDepth = static (a, b) => a.Depth.CompareTo(b.Depth);`
+- **THEN** `tsc` reports no parameter of an implicit `any`
+
+#### Scenario: A derived class's field holds a list
+
+- **WHEN** a class over a base declares `private List<string?> _items = new();` and a constructor calling `: base(name)`
+- **THEN** the local its constructor evaluates the list into is declared `(string | null)[]`, and `tsc` takes it
+
+#### Scenario: A primary constructor takes a string
+
+- **WHEN** a class declares `class Base(string name)`
+- **THEN** its twin's constructor is `constructor(name: string = null!)`, and `tsc` takes it
+
+#### Scenario: A plain generic class, a record and a struct declare their type parameters
+
+- **WHEN** an app or the library declares `class Factory<T>` storing a `Func<T>`, `record Pair<TKey>(TKey Key, int Rank)`
+  and `struct Slot<TValue>` with a `TValue` field
+- **THEN** their modules declare `class Factory<T>`, `class Pair<TKey>` and `class Slot<TValue>`; `Pair`'s `with` answers
+  `Pair<TKey>`, `Slot`'s `with` and `$clone` answer `Slot<TValue>` and its static `$zero` answers `Slot<any>`; and `tsc`
+  takes them
+
+#### Scenario: Plain JavaScript declares no type parameters
+
+- **WHEN** the same classes and a generic component are compiled with type annotations off
+- **THEN** no class header carries a type parameter list, and the modules parse
+
+#### Scenario: A type parameter constrained to a class
+
+- **WHEN** `class Measured<T> where T : ShapeBase` reads `_shape.Area` on a `T`, and `record Tagged<T>(T Shape, string Tag)
+  where T : ShapeBase` reads `Shape.Area`
+- **THEN** their modules declare `class Measured<T extends ShapeBase>` and `class Tagged<T extends ShapeBase>`, import
+  `ShapeBase`, and `tsc` takes the reads; it refused them with TS2339
+
+#### Scenario: A cast to a type parameter
+
+- **WHEN** `class Handler<T> where T : ShapeBase` holds an `Action<T>` and calls it with `(T)shape` for a `ShapeBase`
+- **THEN** the twin writes `(shape as T)`, and `tsc` takes the call; it refused it with TS2345
+
+#### Scenario: A cast to a type parameter TypeScript cannot see
+
+- **WHEN** the same class's static member returns `(T)value`, and an instance member's local function
+  `static TOut Cast<TOut>(object held) => (TOut)held` casts to its own parameter
+- **THEN** both write the value alone, and `tsc` takes them; asserted, it refused them with TS2302 and TS2304
+
+#### Scenario: A nullable class constraint and a type nested in a generic one
+
+- **WHEN** `class Maybe<T> where T : ShapeBase?` reads `_shape?.Area`, and `class Owner<T>` declares a nested `class Held`
+  whose instance member returns `(T)value`
+- **THEN** `Maybe`'s header is `Maybe<T extends ShapeBase>` and imports `ShapeBase`, `Held` writes the value alone, plain
+  JavaScript imports no class only a constraint names, and `tsc` takes them
+
+#### Scenario: A type parameter constrained to an interface
+
+- **WHEN** `interface IShaped { int Area { get; } string Describe(string unit); }` and
+  `class Measured<T> where T : IShaped` reads `_shape.Area` and calls `_shape.Describe("cm")` on a `T`
+- **THEN** the build writes a module `IShaped` holding `export interface IShaped { readonly area: number;
+  describe(unit: string): string; }`, `Measured`'s header is `Measured<T extends IShaped>` with
+  `import { IShaped }`, and the runtime's `tsc` takes the reads; it refused them with TS2339
+
+#### Scenario: An interface whose twin cannot be written
+
+- **WHEN** a type parameter is constrained to a generic interface, to one with a static member, a default member, an
+  event or an indexer, or to one that extends another interface, an in-source one or the BCL's
+- **THEN** no module is written for it and the class header declares the parameter unconstrained, as before
+
+#### Scenario: A constraint with no twin
+
+- **WHEN** a type parameter is constrained to `struct`, `class`, `new()` or `notnull`
+- **THEN** its class header declares it unconstrained, as before
+
+### Requirement: A component's store a property guards with field starts as C# starts it
+
+A component's instance property that keeps its store through `field` SHALL have that store start, when the component is built, as C# starts the backing field: the property's initializer, written to the store without its setter, or its type's zero, a reference's null included.
+
+#### Scenario: A component built with no configuration
+
+- **WHEN** a component declares `public int Level { get => field; set => field = value * 2; }` and `public string Label { get => field; set => field = value; }`, and is built with nothing written to either
+- **THEN** `Level` reads 0 and `Label` reads null, as in .NET; they read undefined
+
+#### Scenario: An initializer past the setter
+
+- **WHEN** a component declares `public int Start { get => field; set => field = value + 1; } = 5`
+- **THEN** `Start` reads 5, as in .NET, and 2 after `Start = 1`
+
+### Requirement: A downcast to a type of the runtime keeps its type whichever class declares the member
+
+A downcast to a type the runtime carries a twin of SHALL keep its target's type for the checker, whichever class declares the member the cast reaches, and SHALL write the value alone only where that type is itself the server's (`[ServerOnly]`).
+
+#### Scenario: A member inherited from a base the server keeps
+
+- **WHEN** code reads `((Pressable)node).Child`, `Child` declared on `SingleChildNode`, a `[ServerOnly]` base
+- **THEN** the twin writes `(node as Pressable).child`, `Pressable` imported from the runtime; it wrote `node.child`
+
+#### Scenario: A flex node's children
+
+- **WHEN** code reads `((Row)node).Children` and `((Column)node).Children`, declared on `FlexNode`
+- **THEN** the twin writes `(node as Row).children` and `(node as Column).children`
+
+#### Scenario: A cast to the server's own base
+
+- **WHEN** code casts to `FlexNode`, itself `[ServerOnly]`
+- **THEN** the twin writes the value alone, as it did
+
+### Requirement: An event's accessors are called as C# calls them
+
+A subscription to an event, `+=`, SHALL run the event's add accessor and an unsubscription, `-=`, its remove
+accessor, as C# compiles them: a field-like event's composes its invocation list, and an event declared with `add`
+and `remove` accessors, an explicit interface's included, SHALL run its own, whether the subscription binds the
+event through its type or through an interface. An event declared with accessors in a class, a static class, a
+record, a struct or a component, a primitive and an abstract base among the components, SHALL run its own, an
+explicit interface's and a static one included. An accessor marked `[ServerOnly]` SHALL stay on the server,
+written into no twin, and a subscription from client code that calls it SHALL be refused with EQ2010; a
+`[ServerAction]` on an accessor is refused where it is declared (EQ2019), in every type, and makes no action.
+`+=` and `-=` on a delegate, a field,
+a local or a property of one, SHALL compose its invocation list as on an event.
+
+#### Scenario: A handler subscribed through an interface's explicit event
+
+- **WHEN** `Bell` implements `event Action IRinger.Rung { add => _rung += value; remove => _rung -= value; }`,
+  a handler adding 100 is subscribed through an `IRinger`, and the bell rings
+- **THEN** the handler runs, as in .NET
+
+#### Scenario: A field-like event behind the same interface
+
+- **WHEN** `Chime` implements `IRinger.Rung` as `public event Action? Rung;`, and a handler is subscribed through an `IRinger`
+- **THEN** the handler runs when the chime rings
+
+#### Scenario: A class event's own accessors
+
+- **WHEN** an event's `add` keeps its handlers in a list and counts them, two handlers are subscribed and one removed
+- **THEN** the posts reach the handlers the list holds, and the count is .NET's
+
+#### Scenario: A record's event with accessors
+
+- **WHEN** `record Signal(int Id)` declares `event Action Fired { add => _fired += value; remove => _fired -= value; }`,
+  and the code runs `var count = 0; var s = new Signal(1); Action add = () => count++; s.Fired += add;
+  s.Fired += () => count += 10; s.Fire(); s.Fired -= add; s.Fire(); return count;`
+- **THEN** it answers 21, as in .NET, where it threw
+
+#### Scenario: A struct's event with accessors
+
+- **WHEN** `struct Pulse` declares `event Action<int> Beat` with the same accessors, two handlers adding `n` and
+  `n * 10` are subscribed, the pulse fires 2, the first handler is removed, and it fires 3
+- **THEN** it answers 52, as in .NET, where it threw
+
+#### Scenario: A component's event with accessors
+
+- **WHEN** a `StatefulComponent` `Meter` declares `event Action<int> Moved` with the same accessors, and the same
+  subscriptions, moves and removal run on a `new Meter()`
+- **THEN** it answers 52, as in .NET, where it threw
+
+#### Scenario: An abstract component base's event with accessors
+
+- **WHEN** `abstract class Gauge : StatefulComponent` holds only a protected delegate and `event Action<int> Read`
+  with accessors, and the same subscriptions, raises and removal run on a `Dial : Gauge`
+- **THEN** it answers 52, as in .NET, where it threw
+
+#### Scenario: A primitive component's event with accessors
+
+- **WHEN** `Lamp : HtmlElement` declares `event Action<int> Lit` with accessors, and the same subscriptions run
+- **THEN** it answers 52, as in .NET
+
+#### Scenario: An event's accessor that stays on the server
+
+- **WHEN** a class, a record, a struct and a component each declare an event whose `remove` is `[ServerOnly]` and
+  reads the file system, and client code subscribes with `+=`
+- **THEN** the build accepts every module, no twin holds the server-only body, and the handlers run as in .NET
+
+#### Scenario: A subscription that calls an accessor kept on the server
+
+- **WHEN** client code writes `s.Fired -= a` where `Fired`'s `remove` is `[ServerOnly]`, on a class, a record, a
+  struct or a component
+- **THEN** the build refuses it with EQ2010
+
+#### Scenario: A null-conditional subscription to an event with accessors
+
+- **WHEN** a class's, a record's and a component's event declared with accessors is subscribed and unsubscribed
+  through `x?.E += h` and `x?.E -= h`, with `x` non-null and with `x` null
+- **THEN** a non-null receiver's accessors run as in .NET, and a null receiver subscribes nothing and evaluates the
+  handler never
+
+### Requirement: An array of an enum is typed as the enum crosses
+
+A field, a static's accessors or a local typed as an array of an enum, at any depth, SHALL be annotated with
+what the enum crosses as in the browser: a vocabulary enum's `$<Enum>Value` union, imported from the runtime,
+and an app's own enum's member string, so the runtime's strict `tsc` takes the twin.
+
+#### Scenario: A static array of a vocabulary enum
+
+- **WHEN** a class declares `private static readonly TypeRole[] Roles = [TypeRole.BodyM];`
+- **THEN** its twin's accessors are typed `$TypeRoleValue[]`, and its module imports `$TypeRoleValue` from the runtime
+
+#### Scenario: An array of an app's enum
+
+- **WHEN** a class declares `private static readonly Shade[] Shades = [Shade.Light];`, `Shade` being an enum of the app's
+- **THEN** its twin's accessors are typed `string[]`
+
+### Requirement: A type test against an interface asks what the value's class declares
+
+A type test against an interface (`is`, `as`, a type pattern, a switch arm) SHALL answer what .NET answers off the type: whether the value's class implements the interface, its bases included, whatever members the value has. The twin of a class, a record, a struct and a component SHALL declare the interfaces a test can ask for, which are an interface of the app's own or of a project it references, one of an assembly the runtime carries transpiled whole, and `IDisposable`. A test against any other interface SHALL be refused with EQ2015.
+
+#### Scenario: A class that implements the interface and one that does not
+
+- **WHEN** `object o = new Square(); return o is IShape;` and `object o = new Plain(); return o is IShape;` run, where `Square` implements `IShape` and `Plain` only has its member
+- **THEN** they answer true and false, as .NET does
+
+#### Scenario: Through a base, a record and a boxed struct
+
+- **WHEN** a type pattern `IShape s` meets a class derived from one that implements `IShape`, a positional record that implements it, and a boxed struct that implements it
+- **THEN** each binds, and its `Sides` is what .NET reads
+
+#### Scenario: A Dispose that is not IDisposable's
+
+- **WHEN** `(o as IDisposable)?.Dispose()` runs over a class that implements `IDisposable` and over one that only has a `Dispose` method
+- **THEN** the first is disposed and the second is not, as in .NET
+
+#### Scenario: A test the browser cannot answer
+
+- **WHEN** a program tests `o is IComparable`, `o is IEnumerable`, `o is IEnumerable<int>` or `o is IBox<int>`
+- **THEN** the build refuses it with EQ2015
+
+### Requirement: Every member a component's twin holds is written on every component path
+
+A component's twin SHALL hold the indexers, the statics that initialize in order, and the properties with
+a body and the static auto-properties its type declares, whichever kind of component it is: a concrete
+component, an abstract base however few members it declares, and a primitive one (deriving from
+`HtmlElement`). An indexer SHALL be its twin's `item` and `setItem`, and a static that initializes in order
+SHALL start as .NET starts it. A concrete component's twin SHALL keep the members it writes today, in the
+same order.
+
+#### Scenario: An abstract component base's indexer
+
+- **WHEN** `abstract class Grid : StatelessComponent` declares only `protected int[] _c = new int[3];` and
+  `public int this[int i] { get => _c[i]; set => _c[i] = value * 2; }`, `class Cells : Grid` declares `Build`,
+  and the code runs `var c = new Cells(); c[1] = 4; var y = (c[2] = 5); return c[1] * 100 + c[2] + y;`
+- **THEN** it answers `815`, as in .NET, where the browser threw "item is not a function"
+
+#### Scenario: A primitive component's indexer
+
+- **WHEN** `class Strip : HtmlElement` declares `public int this[int i] { get => i * 10; set => Last = value + i; }`
+  and `public int Last { get; set; }`, and the code runs `var s = new Strip(); s[3] = 4; return s[2] + s.Last;`
+- **THEN** it answers `27`, as in .NET, where the browser threw
+
+#### Scenario: An abstract component base's statics that initialize in order
+
+- **WHEN** `abstract class Board : StatelessComponent` declares only
+  `protected static readonly int[] Seed = new[] { 1, 2, 3 };`, `class Tiles : Board` declares
+  `public int At(int i) => Seed[i];`, and the code runs `return new Tiles().At(1);`
+- **THEN** it answers `2`, as in .NET, where the base's twin held no `seed` and the browser threw
+
+#### Scenario: A primitive component's bodied and static properties
+
+- **WHEN** `Strip` also declares `public int Twice => Last * 2;` and `public static int Count { get; set; } = 7;`,
+  and the code runs `var s = new Strip { Last = 3 }; return s.Twice + Strip.Count;`
+- **THEN** it answers `13`, as in .NET, where the browser answered `NaN`
+
+#### Scenario: A concrete component's twin is unchanged
+
+- **WHEN** the shared components, charts and spreadsheets are transpiled
+- **THEN** every pinned module is byte for byte what it was
+
+### Requirement: A type named like an enum's union is its own
+
+A vocabulary enum's union SHALL be named, in every module eqc writes, with a character C# cannot spell
+(`$DensityValue` for `Density`), so a type of any name an app or the vocabulary declares beside the enum
+SHALL be that type, imported from its own module, and never taken for the union. Every top-level non-flags enum
+of the vocabulary's assemblies SHALL have its union, an internal one included, since a twin imports the union of
+whatever enum its C# names. A `file` enum, whose metadata name no code can say, SHALL have none. A twin SHALL name
+a union only for an enum that has one: a nested enum, which is its owner's, and a `file` enum SHALL cross as the
+member string they are.
+
+#### Scenario: An app's record named like the union
+
+- **WHEN** an app declares `record DensityValue(int Rows)` and a component whose constructor takes a
+  `Density` and a `DensityValue`
+- **THEN** the component's module imports `DensityValue` from the app's module and `$DensityValue` from
+  the runtime, and it builds and runs as .NET runs it, with type annotations on and off
+
+#### Scenario: An internal enum has its union
+
+- **WHEN** an assembly holds an internal top-level enum, a `file` enum and a public class with a nested enum
+- **THEN** the generator's list of unions holds the internal enum, and neither the `file` one nor the nested one
+
+#### Scenario: A twin names no union the runtime does not write
+
+- **WHEN** a class of the vocabulary holds a field of a private nested enum, one of a `file` enum, one of an internal
+  top-level enum, and a static array of a public top-level enum
+- **THEN** the nested and the `file` fields are annotated `string`, the internal one `$HeldValue`, the array
+  `$ProbeErrorValue[]`, and the module imports no union but those two
+
+### Requirement: A named argument and an initializer both reach the twin
+
+A construction that hands its object initializer to the twin as the constructor's trailing config SHALL
+place each argument in the parameter the bound tree binds it to, fill the parameters no argument reached
+with their defaults counted from the arguments emitted, and pass the initializer in the config slot, so a
+named argument beside an initializer keeps both.
+
+#### Scenario: A vocabulary record with a named argument and an initializer
+
+- **WHEN** a component builds `new TextRun(code, Mono: true) { StyleOverride = new TypeStyle(13, …) }`
+- **THEN** the twin receives the content, no color and `mono` in its positional parameters and the
+  initializer in its config, and the run's `Mono` and its `StyleOverride` are what .NET reads
+
+#### Scenario: Every argument named, out of order
+
+- **WHEN** `new TextRun(Mono: true, Content: "x") { Italic = true }` is built
+- **THEN** the twin's content is `"x"`, its `mono` is true and its `italic` is true, as in .NET
+
+### Requirement: A hand-written twin's config takes every member its C# class lets an initializer set
+
+An object initializer on a vocabulary type whose twin the runtime writes by hand SHALL pass the runtime's strict
+`tsc` for every member the C# class lets it set, and the twin SHALL hold each value it sets. The config each such
+twin's constructor takes, a named interface or a literal written in place, SHALL hold the C# class's public
+settable members, those its constructor also takes as parameters included, and nothing C# does not have, but for
+the members `vocabulary-config.baseline.txt` names with a reason, a list that may only shrink. A config typed as a
+record of anything (`EqConfig`) takes every member.
+
+#### Scenario: A box style's foreground
+
+- **WHEN** a module eqc writes builds `new BoxStyle { Foreground = new ColorToken(Color.Black) }`
+- **THEN** the runtime's `tsc` takes it, and the twin's `foreground` holds that token
+
+#### Scenario: A node's config written in place
+
+- **WHEN** a module eqc writes builds `new Group(child) { Label = "Totals", Bookmark = "totals", AlignSelf = CrossAlign.Center, GridSpan = 2 }`
+- **THEN** the runtime's `tsc` takes it, and the twin holds `bookmark` `totals`, `alignSelf` `center` and
+  `gridSpan` `2`
+
+#### Scenario: A spacer's fixed length
+
+- **WHEN** a module eqc writes builds `new Spacer { FixedLength = 8 }`
+- **THEN** the runtime's `tsc` takes it, and the twin's `fixedLength` is `8`
+
+#### Scenario: A member the constructor also takes
+
+- **WHEN** a module eqc writes builds `new Image("a.png", 1, 2) { Label = "Chart" }` and
+  `new Group(first) { Child = second }`
+- **THEN** the runtime's `tsc` takes both, the image's `label` is `Chart` and the group's `child` is `second`, as
+  in .NET, where the initializer runs after the constructor
+
+#### Scenario: Every config of the mirror
+
+- **WHEN** the suite reads every config a class of the hand-written mirror takes, and the C# type of that class
+- **THEN** no member differs either way but those the baseline names, and an entry of the baseline that no longer
+  differs fails the suite
+
+### Requirement: An HtmlElement subclass runs its constructor as C# does
+
+A class deriving from `HtmlElement` SHALL run its constructor's body in the browser, a block's or an arrow's. Its
+parameters SHALL keep their C# defaults, a primary constructor's parameters SHALL be held on each instance, and an
+initializer beside the arguments SHALL be applied after the constructor, so every member it reads is what .NET reads.
+
+#### Scenario: An explicit constructor and its default
+
+- **WHEN** `Chip(string label, int size = 2) { _label = label; _size = size; }` is built as `new Chip("a", 5)` and
+  `new Chip("b")`, and `Says()` returns `_label + "|" + _size`
+- **THEN** they read `a|5` and `b|2`, as in .NET
+
+#### Scenario: A primary constructor
+
+- **WHEN** `class Tag(string label, int size = 2) : HtmlElement` is built as `new Tag("e", 9)`, and `Says()` returns
+  `label + "|" + size`
+- **THEN** it reads `e|9`, as in .NET
+
+#### Scenario: An arrow constructor feeds what Render builds
+
+- **WHEN** `Blocky(string text) => _text = text;` is built as `new Blocky("g")`, and `Render()` returns
+  `new HtmlNode { Tag = "p", TextContent = _text }`
+- **THEN** the node's tag is `p` and its text is `g`, as in .NET
+
+### Requirement: A component's dependency leaves no slot before its initializer
+
+A construction of a component whose constructor takes a dependency, built with an object initializer, SHALL pass
+its other arguments in the parameters the twin's constructor keeps, fill the kept parameters no argument reached
+with their own defaults, and pass the initializer in the config slot after them, so the component holds what .NET
+builds whichever way its arguments are written.
+
+#### Scenario: A named argument after the dependency
+
+- **WHEN** a component is built with `new Quark(null, mood: "x") { Size = 3 }`, for
+  `Quark(IClock? clock, string mood = "calm")` with `int Size { get; init; }`
+- **THEN** it reads `Mood` `x` and `Size` `3`, as in .NET
+
+#### Scenario: No argument after the dependency
+
+- **WHEN** it is built with `new Quark(null) { Size = 5 }`
+- **THEN** it reads `Mood` `calm` and `Size` `5`, as in .NET
+
+#### Scenario: The dependency in the middle
+
+- **WHEN** a component is built with `new Middle("a", null) { Tone = "warm" }`, for
+  `Middle(string before, IClock? clock, int after = 3)`
+- **THEN** it reads `Before` `a`, `After` `3` and `Tone` `warm`, as in .NET
+
+### Requirement: A runtime library's generic, built by an app, keeps its type arguments
+
+A closed construction of a generic class, record or struct the runtime library twins SHALL be marked with its
+type arguments wherever an app writes it, as one the app's source declares is, though the app reads that
+generic from metadata. A generic the runtime maps to JavaScript's own types, and a construction whose type
+arguments are known only at run time, SHALL stay unmarked.
+
+#### Scenario: A factory of the framework's over an app's type
+
+- **WHEN** an app builds `new GestureRecognizerFactoryWithHandlers<HoldThenDrag>(…)`, the factory read from
+  the framework's assembly
+- **THEN** the value is marked with `HoldThenDrag`, so its runtime type is not that of a factory over another
+  type, as in .NET
+
+#### Scenario: A collection of the BCL's
+
+- **WHEN** an app builds `new List<int>()`
+- **THEN** it crosses as before, a JavaScript array with no mark
+
+### Requirement: A static generic class keeps one set of statics per closed type
+
+A static generic class SHALL keep one set of statics per closed type, as C# does: each closed type SHALL hold its own
+fields and run its type initializer, its static constructor included, on its own first use. The runtime SHALL keep one
+object per closed type, made from the class the first time it is used, and the class's static members SHALL read their
+statics through the closed type they were reached through. Code outside the class SHALL reach the closed type it names.
+The twin SHALL declare no type parameters, since TypeScript refuses a static member that reads them, and SHALL pass the
+runtime's `tsc`. A static member reached through a type argument known only at run time SHALL be refused (EQ2018).
+
+#### Scenario: Two closed types hold their own statics
+
+- **WHEN** an app calls `Cache<int>.Keep(1)`, `Cache<int>.Keep(2)` and `Cache<string>.Keep("a")`
+- **THEN** `Cache<int>.Hits` is 2, `Cache<string>.Hits` is 1, and each closed type's static constructor ran once, as
+  .NET answers, with type annotations and without
+
+#### Scenario: The twin passes tsc
+
+- **WHEN** a static generic class's static members name its type parameter, and another class calls two of its closed types
+- **THEN** the class's module declares no type parameters, the other's imports it, and the runtime's `tsc` takes both
+
+#### Scenario: A type argument known only at run time
+
+- **WHEN** a generic method calls `Cache<U>.Keep(u)`
+- **THEN** the build refuses it with EQ2018, naming `Cache<U>`
+
+### Requirement: A primary constructor's parameter a method reads is held, however the method reads it
+
+A class's or a struct's primary-constructor parameter that a method, an accessor or a lambda reads SHALL be held by each instance of its twin, whether the read is in a statement, in a local's initializer or in a lambda's body, and the member SHALL answer what .NET answers. A parameter read only by the initializers of the type's properties and fields SHALL stay the constructor's, held by nothing.
+
+#### Scenario: A parameter read only in a local's initializer
+
+- **WHEN** `class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }` is built with 4 and asked for `Width(100)`
+- **THEN** the twin answers 25, as .NET does, where it read `this.count` as undefined
+
+#### Scenario: A parameter read only by a lambda a local holds
+
+- **WHEN** `class Tiles(int gap)` reads `gap` only in a lambda a local holds, `Func<int, int> step = k => k * gap`, and `new Tiles(5).Span(3)` is asked
+- **THEN** the twin answers 15, as .NET does
+
+#### Scenario: A parameter read by a property's initializer and a local's
+
+- **WHEN** `class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }` is built with 7
+- **THEN** `Size` is 7 and `Twice()` is 14, as .NET answers
+
+### Requirement: A component may derive from an abstract component of its own
+
+The build SHALL write a component that derives from an abstract component of the app's or the library's own as C# runs
+it: the derived component's constructor SHALL hand its base's constructor the arguments of its `: base(…)`, and the
+abstract component SHALL be an abstract class whose `Build`, when it declares none, stays abstract for the subclass to
+implement.
+
+#### Scenario: The base's constructor receives its arguments
+
+- **WHEN** `NameBox : SheetView` declares `public NameBox(Controller controller) : base(controller)`
+- **THEN** its twin's constructor hands `super` the controller, and the base holds it
+
+#### Scenario: The base stays abstract
+
+- **WHEN** `SheetView : StatefulComponent` is abstract and declares no `Build`
+- **THEN** its twin is an abstract class with no `build` of its own, and `NameBox`'s twin implements it
+
+#### Scenario: The runtime's views share it
+
+- **WHEN** the spreadsheet's grid and bars derive from `SheetView`
+- **THEN** the runtime's strict `tsc` accepts their twins

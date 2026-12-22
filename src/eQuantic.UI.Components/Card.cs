@@ -20,10 +20,11 @@ public enum CardKind : byte
 /// </summary>
 public sealed class Card : StatelessComponent
 {
-    public Card(VisualNode child, CardKind kind = CardKind.Elevated)
+    public Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null)
     {
         Child = child;
         Kind = kind;
+        Style = style;
     }
 
     public VisualNode Child { get; init; }
@@ -35,15 +36,24 @@ public sealed class Card : StatelessComponent
     /// <summary>Hug by default; Fill for full-width list cards.</summary>
     public SizeValue Width { get; init; }
 
+    /// <summary>
+    /// This card's own style, member by member ahead of the theme's <see cref="IAppTheme.Card"/> slot: a member
+    /// left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public CardTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var background = Kind == CardKind.Filled ? theme.SurfaceSubtle : theme.Surface;
-        var borderWidth = Kind == CardKind.Outlined ? 1f : Kind == CardKind.Elevated ? 1f : 0f;
+        // The card's own style over the Card slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names, or
+        // today's.
+        var slot = CardTheme.Merge(theme.Card, Style);
+        var background = Kind == CardKind.Filled ? slot?.FilledColor ?? theme.SurfaceSubtle : theme.Surface;
+        var borderWidth = Kind is CardKind.Outlined or CardKind.Elevated ? slot?.BorderWidth ?? 1f : 0f;
         // §05: Elevated = E1 shadow, and DARK mode also wants the 1dp border — a mode-free token
         // with a transparent light side realizes exactly that on every target.
         var borderColor = Kind == CardKind.Elevated
-            ? new ColorToken(Color.Transparent, theme.Border.Dark)
+            ? slot?.ElevatedBorderColor ?? new ColorToken(Color.Transparent, theme.Border.Dark)
             : theme.Border;
 
         return new Box(new BoxStyle
@@ -51,10 +61,10 @@ public sealed class Card : StatelessComponent
             Width = Width,
             Padding = Padding,
             Background = background,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Large)),
+            CornerRadius = new CornerRadii(theme.Shape(slot?.Shape ?? ShapeScale.Large)),
             BorderWidth = borderWidth,
             BorderColor = borderColor,
-            Elevation = Kind == CardKind.Elevated ? 1 : 0,
+            Elevation = Kind == CardKind.Elevated ? slot?.Elevation ?? 1 : 0,
         }, Child);
     }
 }

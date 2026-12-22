@@ -1,6 +1,6 @@
 /**
  * GENERATED — do not edit. One string union per non-flags enum of the C# vocabulary
- * (eQuantic.UI.Primitives, eQuantic.UI.Code and eQuantic.UI.Sheet), spelled as the
+ * (eQuantic.UI.Primitives, eQuantic.UI.Code, eQuantic.UI.Sheet and eQuantic.UI.Masking), spelled as the
  * transpiler emits its members: camelCase strings.
  * Regenerate: EQ_UPDATE_ENUMS_TS=1 dotnet test eQuantic.UI.Web.Tests
  * (EnumUnionsTsGeneratorTests pins this file byte-for-byte against the generator).
@@ -10,7 +10,7 @@
  * One table follows the unions: each FontWeight's number, which the runtime asks for by name.
  */
 
-export type AdjustableRoleValue = 'slider' | 'tablist' | 'radiogroup';
+export type AdjustableRoleValue = 'slider' | 'tablist' | 'radiogroup' | 'separator';
 
 export type AlignmentValue =
   'topStart' | 'topCenter' | 'topEnd' | 'centerStart' | 'center' | 'centerEnd' | 'bottomStart'
@@ -21,8 +21,16 @@ export type AnchorPanelRoleValue = 'none' | 'menu' | 'listbox' | 'dialog';
 export type AnchorPlacementValue =
   'bottomStart' | 'bottomEnd' | 'topStart' | 'topEnd' | 'bottomCenter' | 'topCenter';
 
+export type AnimationRepeatValue = 'none' | 'restart' | 'reverse';
+
+export type AppIconUseValue = 'launcher' | 'small';
+
+export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
+
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
+
+export type BoxAreaValue = 'border' | 'padding' | 'content';
 
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
@@ -88,7 +96,11 @@ export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
   | 'function' | 'attribute' | 'property' | 'constant';
 
+export type CollapseModeValue = 'parallax' | 'pin' | 'none';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
+
+export type ContrastLevelValue = 'standard' | 'more';
 
 export type CrossAlignValue = 'start' | 'center' | 'end' | 'stretch';
 
@@ -100,11 +112,21 @@ export type DeviceCapabilityValue =
 
 export type DragAxisValue = 'vertical' | 'horizontal';
 
+export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
+
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous';
+
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
   | 'black';
 
+export type GestureArenaPhaseValue = 'open' | 'closed' | 'decided';
+
+export type GestureDispositionValue = 'accepted' | 'rejected';
+
 export type GradientDirectionValue = 'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft';
+
+export type HitTestBehaviorValue = 'deferToChild' | 'opaque' | 'translucent';
 
 export type HydratedMemberKindValue = 'field' | 'property' | 'capturedParameter' | 'backingField';
 
@@ -118,6 +140,8 @@ export type IconsValue =
 
 export type ImageFitValue = 'contain' | 'cover' | 'stretch';
 
+export type InsertKeyModeValue = 'default' | 'insert' | 'overwrite';
+
 export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
@@ -126,16 +150,28 @@ export type LoopEffectValue = 'slideX';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
 
+export type MaskCaseConversionValue = 'none' | 'toLower' | 'toUpper';
+
+export type MaskResultHintValue =
+  'unknown' | 'characterEscaped' | 'noEffect' | 'sideEffect' | 'success' | 'positionOutOfRange'
+  | 'nonEditPosition' | 'unavailableEditPosition' | 'promptCharNotAllowed' | 'invalidInput'
+  | 'signedDigitExpected' | 'letterExpected' | 'digitExpected' | 'alphanumericCharacterExpected'
+  | 'asciiCharacterExpected';
+
 export type NavigableMoveValue =
   'previousItem' | 'nextItem' | 'previousRow' | 'nextRow' | 'previousPage' | 'nextPage'
   | 'previousSection' | 'nextSection' | 'rowStart' | 'rowEnd';
 
-export type NavigableRoleValue = 'grid';
+export type NavigableRoleValue = 'grid' | 'tree';
 
 export type NetworkKindValue = 'none' | 'wifi' | 'cellular' | 'wired' | 'other';
 
+export type OpacityGradientKindValue = 'linear' | 'radial';
+
 export type PasskeyOutcomeValue =
   'unavailable' | 'succeeded' | 'cancelled' | 'alreadyRegistered' | 'failed';
+
+export type PatternKindValue = 'grid' | 'drawing' | 'image';
 
 export type PermissionStateValue =
   'notDetermined' | 'granted' | 'denied' | 'limited' | 'unavailable';
@@ -145,13 +181,16 @@ export type PointerCursorValue =
 
 export type PointerKindValue = 'mouse' | 'touch' | 'stylus';
 
-export type PointerPhaseValue = 'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel';
+export type PointerPhaseValue = 'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel' | 'scroll';
 
 export type PresenceMotionValue = 'fade' | 'slideUp';
 
 export type PressableRoleValue =
   'button' | 'radio' | 'checkbox' | 'switch' | 'tab' | 'menuItem' | 'option' | 'destination'
-  | 'gridCell';
+  | 'gridCell' | 'treeItem';
+
+export type RadialExtentKindValue =
+  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -161,7 +200,8 @@ export type SemanticRoleValue =
   'staticText' | 'button' | 'link' | 'textField' | 'codeField' | 'slider' | 'image' | 'checkbox'
   | 'switch' | 'gridCell' | 'progressIndicator' | 'group' | 'radio' | 'tab' | 'menuItem' | 'option'
   | 'destination' | 'tabBar' | 'radioGroup' | 'comboBox' | 'dialog' | 'alertDialog' | 'table'
-  | 'grid' | 'cell' | 'columnHeader' | 'rowHeader';
+  | 'grid' | 'cell' | 'columnHeader' | 'rowHeader' | 'tree' | 'treeItem' | 'splitter'
+  | 'editableComboBox';
 
 export type ServerConnectionStateValue =
   'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -176,13 +216,20 @@ export type SheetAxisValue = 'rows' | 'cols';
 export type SheetEditKindValue =
   'setCells' | 'insertRows' | 'deleteRows' | 'insertCols' | 'deleteCols' | 'resizeRow' | 'resizeCol';
 
-export type SheetEditModeValue = 'enter' | 'edit';
+export type SheetEditModeValue = 'enter' | 'edit' | 'point';
+
+export type SheetEntryProblemValue = 'none' | 'misplaced' | 'parentheses' | 'text' | 'size';
 
 export type SheetEntryViewValue = 'cell' | 'formulaBar';
+
+export type SheetErrorValue =
+  'none' | 'null' | 'divideByZero' | 'value' | 'reference' | 'name' | 'number' | 'notAvailable';
 
 export type SheetMotionValue = 'cell' | 'dataEdge' | 'rowBoundary' | 'sheetBoundary';
 
 export type SheetMoveValue = 'activeCell' | 'activeRange';
+
+export type SheetValueKindValue = 'empty' | 'number' | 'text' | 'boolean' | 'date' | 'error';
 
 export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
@@ -194,11 +241,28 @@ export type TableRoleValue = 'group' | 'table' | 'grid';
 
 export type TextAlignmentValue = 'start' | 'center' | 'end';
 
+export type TextCommandValue = 'undo' | 'redo' | 'toggleOverwrite';
+
+export type TextDirectionValue = 'leftToRight' | 'rightToLeft';
+
+export type TextEditKindValue = 'typed' | 'pasted' | 'deletedBackward' | 'deletedForward';
+
+export type TextEntryKindValue =
+  'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal' | 'signedNumber' | 'signedDecimal';
+
 export type ThemeModeValue = 'light' | 'dark';
+
+export type TileAttachmentValue = 'box' | 'window';
+
+export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
+
+export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
 
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
+
+export type UploadRefusalValue = 'format' | 'size';
 
 export type UploadStateValue =
   'waiting' | 'sending' | 'paused' | 'completed' | 'failed' | 'cancelled';
@@ -215,6 +279,108 @@ export type VectorVerbValue = 'move' | 'line' | 'cubic' | 'close';
 export type WindowChromeValue = 'standard' | 'unified';
 
 export type WindowSizeClassValue = 'compact' | 'medium' | 'expanded';
+
+/** Each union under the name a module eqc writes imports it by: a `$` no C# type can carry. */
+export type {
+    AdjustableRoleValue as $AdjustableRoleValue,
+    AlignmentValue as $AlignmentValue,
+    AnchorPanelRoleValue as $AnchorPanelRoleValue,
+    AnchorPlacementValue as $AnchorPlacementValue,
+    AnimationRepeatValue as $AnimationRepeatValue,
+    AppIconUseValue as $AppIconUseValue,
+    AppLifecycleStateValue as $AppLifecycleStateValue,
+    BiometricResultValue as $BiometricResultValue,
+    BoxAreaValue as $BoxAreaValue,
+    CodeCommandValue as $CodeCommandValue,
+    CodeCompletionKindValue as $CodeCompletionKindValue,
+    CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
+    CodeDecorationKindValue as $CodeDecorationKindValue,
+    CodeDefinitionKindValue as $CodeDefinitionKindValue,
+    CodeDiagnosticSeverityValue as $CodeDiagnosticSeverityValue,
+    CodeDirectionValue as $CodeDirectionValue,
+    CodeGoToModeValue as $CodeGoToModeValue,
+    CodeGutterKindValue as $CodeGutterKindValue,
+    CodeMotionValue as $CodeMotionValue,
+    CodePatchLineKindValue as $CodePatchLineKindValue,
+    CodeRowKindValue as $CodeRowKindValue,
+    CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
+    CodeSymbolKindValue as $CodeSymbolKindValue,
+    CodeTokenKindValue as $CodeTokenKindValue,
+    CollapseModeValue as $CollapseModeValue,
+    ConsentStateValue as $ConsentStateValue,
+    ContrastLevelValue as $ContrastLevelValue,
+    CrossAlignValue as $CrossAlignValue,
+    DensityValue as $DensityValue,
+    DeviceCapabilityValue as $DeviceCapabilityValue,
+    DragAxisValue as $DragAxisValue,
+    FileSaveOutcomeValue as $FileSaveOutcomeValue,
+    FocusRequestKindValue as $FocusRequestKindValue,
+    FontWeightValue as $FontWeightValue,
+    GestureArenaPhaseValue as $GestureArenaPhaseValue,
+    GestureDispositionValue as $GestureDispositionValue,
+    GradientDirectionValue as $GradientDirectionValue,
+    HitTestBehaviorValue as $HitTestBehaviorValue,
+    HydratedMemberKindValue as $HydratedMemberKindValue,
+    IconGlyphStyleValue as $IconGlyphStyleValue,
+    IconsValue as $IconsValue,
+    ImageFitValue as $ImageFitValue,
+    InsertKeyModeValue as $InsertKeyModeValue,
+    KeyboardConventionValue as $KeyboardConventionValue,
+    LiveRegionUrgencyValue as $LiveRegionUrgencyValue,
+    LoopEffectValue as $LoopEffectValue,
+    MainAlignValue as $MainAlignValue,
+    MaskCaseConversionValue as $MaskCaseConversionValue,
+    MaskResultHintValue as $MaskResultHintValue,
+    NavigableMoveValue as $NavigableMoveValue,
+    NavigableRoleValue as $NavigableRoleValue,
+    NetworkKindValue as $NetworkKindValue,
+    OpacityGradientKindValue as $OpacityGradientKindValue,
+    PasskeyOutcomeValue as $PasskeyOutcomeValue,
+    PatternKindValue as $PatternKindValue,
+    PermissionStateValue as $PermissionStateValue,
+    PointerCursorValue as $PointerCursorValue,
+    PointerKindValue as $PointerKindValue,
+    PointerPhaseValue as $PointerPhaseValue,
+    PresenceMotionValue as $PresenceMotionValue,
+    PressableRoleValue as $PressableRoleValue,
+    RadialExtentKindValue as $RadialExtentKindValue,
+    ScrollAxisValue as $ScrollAxisValue,
+    SemanticCheckValue as $SemanticCheckValue,
+    SemanticRoleValue as $SemanticRoleValue,
+    ServerConnectionStateValue as $ServerConnectionStateValue,
+    ServerTopicRefusalReasonValue as $ServerTopicRefusalReasonValue,
+    ShapeScaleValue as $ShapeScaleValue,
+    SheetAxisValue as $SheetAxisValue,
+    SheetEditKindValue as $SheetEditKindValue,
+    SheetEditModeValue as $SheetEditModeValue,
+    SheetEntryProblemValue as $SheetEntryProblemValue,
+    SheetEntryViewValue as $SheetEntryViewValue,
+    SheetErrorValue as $SheetErrorValue,
+    SheetMotionValue as $SheetMotionValue,
+    SheetMoveValue as $SheetMoveValue,
+    SheetValueKindValue as $SheetValueKindValue,
+    SizeKindValue as $SizeKindValue,
+    SizeVariantValue as $SizeVariantValue,
+    TableCellRoleValue as $TableCellRoleValue,
+    TableRoleValue as $TableRoleValue,
+    TextAlignmentValue as $TextAlignmentValue,
+    TextCommandValue as $TextCommandValue,
+    TextDirectionValue as $TextDirectionValue,
+    TextEditKindValue as $TextEditKindValue,
+    TextEntryKindValue as $TextEntryKindValue,
+    ThemeModeValue as $ThemeModeValue,
+    TileAttachmentValue as $TileAttachmentValue,
+    TileRepeatValue as $TileRepeatValue,
+    TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
+    TypeRoleValue as $TypeRoleValue,
+    UploadRefusalValue as $UploadRefusalValue,
+    UploadStateValue as $UploadStateValue,
+    VariantValue as $VariantValue,
+    VectorPaintKindValue as $VectorPaintKindValue,
+    VectorVerbValue as $VectorVerbValue,
+    WindowChromeValue as $WindowChromeValue,
+    WindowSizeClassValue as $WindowSizeClassValue,
+};
 
 /** Each weight's number, its OpenType weight class, keyed by the name the transpiler emits. */
 export const FontWeightNumbers: Readonly<Record<FontWeightValue, number>> = {

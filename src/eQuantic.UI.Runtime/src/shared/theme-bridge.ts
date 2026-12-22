@@ -6,18 +6,16 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, FluidSize, FontFamily, FontFile, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
 import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
-import { SheetTheme } from './sheet-theme';
+import type { SheetTheme } from './sheet-theme';
+import { fontFamily, slotBuilders, typeStyle, type FontFamilyData, type SlotData, type TypeTuple } from './theme-slots';
 
 type RgbaTuple = readonly [number, number, number, number];
-type TokenTuple = readonly [RgbaTuple, RgbaTuple];
-/** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
-type FontFileData = readonly [string, string, number, number, boolean];
-/** A family on the wire: its name where it ships no file, else its name and each of its files. */
-type FontFamilyData = string | readonly [string, ...FontFileData[]];
+/** A token's light and dark legs, and its More legs after them where it steps up at More (#1937). */
+type TokenTuple = readonly [RgbaTuple, RgbaTuple] | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -26,20 +24,7 @@ export interface ThemeData {
   variants: Record<string, readonly TokenTuple[]>; // [base, onBase, pressed, subtle, onSubtle]
   /** `[size, lineHeight, weight, tracking, maxScale]`, plus `mono, italic, family` when a role
    *  carries any of them — the tail rides only when it says something. */
-  type: Record<
-    string,
-    readonly [
-      number,
-      number,
-      string,
-      number,
-      number,
-      boolean?,
-      boolean?,
-      (FontFamilyData | null)?,
-      (readonly [number, number, number])?,
-    ]
-  >;
+  type: Record<string, TypeTuple>;
   /** The theme's code face, present only when it names one — same rule as the type tail. */
   monoFamily?: FontFamilyData;
   /** The theme's text face, by the same rule. */
@@ -48,6 +33,8 @@ export interface ThemeData {
   onSelection?: TokenTuple;
   elevations: ReadonlyArray<readonly [number, number, number, TokenTuple]>;
   shape: Record<string, number>;
+  /** The colour of every kind of code token, by the enum's lowered name. */
+  code?: Record<string, TokenTuple>;
   /** The data palette: series and sequential as token lists, diverging as [negative, midpoint,
    * positive], status as [good, warning, serious, critical]. */
   data: {
@@ -57,25 +44,37 @@ export interface ThemeData {
     other: TokenTuple;
     status: readonly [TokenTuple, TokenTuple, TokenTuple, TokenTuple];
   };
-  /** The spreadsheet's slot, present only when the theme answers one, with the members it names. */
-  sheet?: Partial<Record<keyof SheetTheme, TokenTuple>>;
+  /** The spreadsheet's slot, present only when the theme names one: the members it names, each with its More legs where it
+   * steps up there, and the tones it names for a formula's references. A theme that names none sends no slot, and the
+   * browser derives the tones from the theme's series, as Photon does (#989). */
+  sheet?: Partial<Record<Exclude<keyof SheetTheme, 'references'>, TokenTuple>> & { references?: readonly TokenTuple[] };
+  /** The control ladder, present only when the theme answers one, with the members it names. */
+  controls?: SlotData;
+  /** The Button's slot, by the same rule. */
+  button?: SlotData;
+  /** The form controls' slots (E6b), by the same rule. */
+  iconButton?: SlotData;
+  input?: SlotData;
+  selectionControls?: SlotData;
+  segmented?: SlotData;
+  chip?: SlotData;
+  /** The navigation and collection families' slots and the document's (E6d), by the same rule. */
+  navigation?: SlotData;
+  list?: SlotData;
+  table?: SlotData;
+  badge?: SlotData;
+  calendar?: SlotData;
+  markdown?: SlotData;
+  /** The theme's own records (C# `IAppTheme.Values`), present only when it carries one: each as a Server Action's
+   * result is written, under its type's full name, revived by the record's twin on its first read. */
+  values?: Record<string, unknown>;
 }
 
 const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
-const token = (t: TokenTuple): ColorToken => new ColorToken(color(t[0]), color(t[1]));
-
-/**
- * The family `data` names, with its files when it ships them (C# `ThemeBridge.Family`): the family a
- * component reads after hydration is the one it read on the server, its files and its equality too.
- */
-function fontFamily(data: FontFamilyData): FontFamily {
-  if (typeof data === 'string') return new FontFamily(data);
-  const [name, ...files] = data;
-  return new FontFamily(
-    name,
-    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
-  );
-}
+const token = (t: TokenTuple): ColorToken =>
+  t.length === 4
+    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
+    : new ColorToken(color(t[0]), color(t[1]));
 
 /**
  * Rebuild an `AppTheme` from the serialized blob — the mirror of the generated `photonTheme` object:
@@ -99,25 +98,7 @@ export function materializeTheme(data: ThemeData): AppTheme {
   }
 
   const typeScale: Record<string, TypeStyle> = {};
-  for (const key of Object.keys(data.type)) {
-    // The tail is OPTIONAL on the wire — a theme whose roles are all proportional, upright and
-    // unnamed sends five values, which is every theme shipped with the SDK. Reading it with
-    // defaults is what lets a branded theme keep its face through hydration; without this the
-    // server rendered the brand and the client re-rendered the system font.
-    const [size, lineHeight, weight, tracking, maxScale, mono, italic, family, fluid] = data.type[key];
-    const style = new TypeStyle(
-      size,
-      lineHeight,
-      weight,
-      tracking,
-      maxScale,
-      mono ?? false,
-      italic ?? false,
-      family ? fontFamily(family) : undefined,
-    );
-    // A role whose size follows the window (C# ThemeBridge): the clamp rides last.
-    typeScale[key] = fluid ? Object.assign(style, { fluid: new FluidSize(fluid[0], fluid[1], fluid[2]) }) : style;
-  }
+  for (const key of Object.keys(data.type)) typeScale[key] = typeStyle(data.type[key]);
 
   const elevations: ShadowSpec[] = data.elevations.map(([offsetY, blur, spread, c]) => ({
     offsetY,
@@ -142,17 +123,21 @@ export function materializeTheme(data: ThemeData): AppTheme {
       token(data.data.status[3]),
     ),
   );
-  let sheet: SheetTheme | null = null;
-  if (data.sheet) {
-    sheet = new SheetTheme();
-    for (const [name, value] of Object.entries(data.sheet)) {
-      if (value) (sheet as unknown as Record<string, ColorToken>)[name] = token(value);
-    }
+  // Every slot, through its family's builder (theme-slots.ts): one the payload does not carry is null,
+  // as a theme that answers none.
+  const slots: Record<string, unknown> = {};
+  for (const [name, build] of Object.entries(slotBuilders)) {
+    const slot = (data as unknown as Record<string, SlotData | undefined>)[name];
+    slots[name] = slot ? build(slot) : null;
   }
+  const code: Record<string, ColorToken> = {};
+  for (const [kind, value] of Object.entries(data.code ?? {})) code[kind] = token(value);
   return {
     ...(surfaces as unknown as Pick<AppTheme, never>),
+    ...(slots as unknown as Pick<AppTheme, never>),
     data: palette,
-    sheet,
+    // The theme's own records, as payloads the first read revives; a theme that sends none carries none.
+    values: data.values ? ThemeValues.fromPayloads(data.values) : ThemeValues.none,
     disabledOpacity: data.disabledOpacity,
     monoFamily: data.monoFamily ? fontFamily(data.monoFamily) : undefined,
     textFamily: data.textFamily ? fontFamily(data.textFamily) : undefined,
@@ -167,7 +152,8 @@ export function materializeTheme(data: ThemeData): AppTheme {
       return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];
     },
     code(kind: string): ColorToken {
-      return codeTokenColor(this as unknown as AppTheme, kind);
+      // The server's palette, kind by kind (#936); a payload written before it crossed derives it.
+      return code[kind] ?? codeTokenColor(this as unknown as AppTheme, kind);
     },
     shape(scale: string): number {
       return data.shape[scale] ?? data.shape.medium;

@@ -1,4 +1,9 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeLocation, CodePosition, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeReferences {
     constructor(editor: CodeEditorController) {
@@ -14,10 +19,10 @@ export class CodeReferences {
 
     async requestAsync(position: CodePosition, cancellation: CancellationToken) {
         let document = this._editor.document;
-        let asked = [];
-        for (const provider of this.providers) asked.push(this.askOne(provider, document, position, cancellation));
-        let answers = [];
-        for (const one of asked) answers.push(await one);
+        let asked: any[] = [];
+        for (const provider of $eq.collections.sequenceWalk(this.providers)) $eq.collections.listAdd(asked, this.askOne(provider, document, position, cancellation));
+        let answers: any[] = [];
+        for (const one of $eq.collections.listWalk(asked)) $eq.collections.listAdd(answers, await one);
         cancellation.throwIfCancellationRequested();
         return CodeLocation.joined(answers);
     }
@@ -30,7 +35,7 @@ export class CodeReferences {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }

@@ -23,7 +23,7 @@ public class SpreadsheetComponentTests
             sheet.Document.SetCell(new CellRef(r, 0), $"row {r}");
         var host = new PhotonHost(
             new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };
@@ -272,7 +272,7 @@ public class SpreadsheetComponentTests
         foreach (var (row, col) in new[] { (1, 1), (1, 2), (2, 1), (2, 2), (6, 4) })
             sheet.Document.SetCell(new CellRef(row, col), "x");
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
             KeyboardConvention = convention,
@@ -309,7 +309,7 @@ public class SpreadsheetComponentTests
     {
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs);
-        var ring = ((IAppTheme)PhotonTheme.Instance).FocusRing.Resolve(ThemeMode.Light);
+        var ring = ((IAppTheme)PhotonTheme.Instance).FocusRing.Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var stroke = builder.Build().Commands.ToArray()
             .Single(command => command.Paint.Color == ring && command.StrokeWidth == 2f);
         return stroke.Transform.Transform(new Point(stroke.Shape.Rect.X, stroke.Shape.Rect.Y)).X;
@@ -322,10 +322,9 @@ public class SpreadsheetComponentTests
     {
         var sheet = new SheetController(100, 8);
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 700, 400)
         {
             SmoothScroll = false,
-            ReducedMotion = reducedMotion,
         };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -354,7 +353,7 @@ public class SpreadsheetComponentTests
     {
         var sheet = new SheetController(100, 8);
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };
@@ -401,8 +400,9 @@ public class SpreadsheetComponentTests
         var cornerX = Spreadsheet.HeaderWidth + 96f;
         var cornerY = Spreadsheet.HeaderHeight + 28f;
 
-        host.PressDown(cornerX - 2f, cornerY - 2f);
-        host.PointerMove(cornerX - 2f, cornerY - 2f + 2 * 28f);      // two rows down
+        // Ctrl held: "row 0" would count on to "row 1" and "row 2", and the copy swapped in pours it as it is (#987).
+        host.PressDown(cornerX - 2f, cornerY - 2f, modifiers: KeyModifiers.Control);
+        host.PointerMove(cornerX - 2f, cornerY - 2f + 2 * 28f, modifiers: KeyModifiers.Control);      // two rows down
         sheet.FillTarget.Should().NotBeNull("the drag previews live");
         host.PressUp(cornerX - 2f, cornerY - 2f + 2 * 28f);
 
@@ -412,6 +412,29 @@ public class SpreadsheetComponentTests
 
         sheet.Undo();
         sheet.Document.GetCell(new CellRef(1, 0)).Should().Be("row 1", "one drag, one inverse");
+    }
+
+    [Fact]
+    public void ADoubleClickOnTheFillHandle_FillsDownToTheDataBesideIt()
+    {
+        var (host, sheet) = Open(rows: 40);
+        sheet.Document.SetCell(new CellRef(0, 1), "1");
+        sheet.Document.SetCell(new CellRef(1, 1), "2");
+        sheet.Selection = new SheetRange(new CellRef(0, 1), new CellRef(1, 1));
+        host.Invalidate();
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        var cornerX = Spreadsheet.HeaderWidth + 2 * 96f;
+        var cornerY = Spreadsheet.HeaderHeight + 2 * 28f;
+
+        host.PressDown(cornerX - 2f, cornerY - 2f);
+        host.PressUp(cornerX - 2f, cornerY - 2f);
+        host.PressDown(cornerX - 2f, cornerY - 2f, clickCount: 2);
+        host.PressUp(cornerX - 2f, cornerY - 2f);
+
+        sheet.Document.GetCell(new CellRef(39, 1)).Should().Be("40", "column A holds forty rows, and B counts on to its last");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(0, 1), new CellRef(39, 1)));
+        sheet.Undo();
+        sheet.Document.GetCell(new CellRef(2, 1)).Should().BeEmpty("one double-click, one inverse");
     }
 
     [Fact]

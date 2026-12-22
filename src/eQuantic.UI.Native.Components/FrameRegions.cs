@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
@@ -36,6 +38,58 @@ internal sealed class FrameRegions
         Tables = new List<TableRegion>(sizedLike?.TableRegions.Count ?? 0);
         Cursors = new List<CursorRegion>(sizedLike?.CursorRegions.Count ?? 0);
         Canvases = new List<CanvasRegion>(sizedLike?.CanvasRegions.Count ?? 0);
+        _chainsLike = sizedLike?.FocusChains.Count ?? 0;
+    }
+
+    /// <summary>
+    /// These lists, emptied, for the frame two after the one that filled them (#2008). A host that recycles its
+    /// frames hands the frame before last's regions back: the last frame is still the one input reads, and the
+    /// one before it is gone. A frame then fills lists it already holds instead of allocating thirteen arrays
+    /// sized like the last frame's, so what a frame costs no longer grows with what a region carries: the
+    /// pressed frame's allocation rose by 1,344 bytes when a hit region gained its id and shape (#1211), on a
+    /// dashboard that draws no shape at all.
+    /// </summary>
+    public FrameRegions Reuse()
+    {
+        Hits.Clear();
+        Hovers.Clear();
+        Scrolls.Clear();
+        Drags.Clear();
+        Links.Clear();
+        Shortcuts.Clear();
+        Texts.Clear();
+        Stops.Clear();
+        Codes.Clear();
+        Sheets.Clear();
+        Tables.Clear();
+        Cursors.Clear();
+        Canvases.Clear();
+        _lives?.Clear();
+        _contexts?.Clear();
+        _drops?.Clear();
+        _pointer?.Clear();
+        _pointerStarted = false;
+        _sorts?.Clear();
+        _transformed?.Clear();
+        _notes?.Clear();
+        // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
+        // and that no frame ever let go of; a layer's chain was charged to every frame with that layer open.
+        _chains?.Clear();
+        _panels?.Clear();
+        return this;
+    }
+
+    /// <summary>Moves the entries of <paramref name="list"/> from <paramref name="from"/> to its end so they stand at
+    /// <paramref name="to"/>, in their order, and answers how many moved: a subtree emitted later than its place
+    /// returning what it registered there (<see cref="InputSink.ReturnToDocument"/>).</summary>
+    internal static int MoveTail<T>(List<T> list, int from, int to)
+    {
+        var count = list.Count - from;
+        if (count <= 0 || from == to) return Math.Max(count, 0);
+        var tail = list.GetRange(from, count);
+        list.RemoveRange(from, count);
+        list.InsertRange(to, tail);
+        return count;
     }
 
     public List<HitRegion> Hits { get; }
@@ -69,6 +123,62 @@ internal sealed class FrameRegions
     private List<LiveRegionMark>? _lives;
 
     /// <summary>
+    /// What a person may ask the menu of (#1531), in tree order, an outer target before what it holds. LAZY like
+    /// the live regions, and for the same ceiling: a frame with no target allocates nothing for it.
+    /// </summary>
+    public List<ContextRegion> Contexts => _contexts ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<ContextRegion> ContextsOrEmpty =>
+        (IReadOnlyList<ContextRegion>?)_contexts ?? Array.Empty<ContextRegion>();
+
+    private List<ContextRegion>? _contexts;
+
+    /// <summary>Where files may be dropped (#1216), in tree order, an outer target before what it holds. LAZY like the
+    /// context regions: a frame with no target allocates nothing for it.</summary>
+    public List<DropRegion> Drops => _drops ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<DropRegion> DropsOrEmpty =>
+        (IReadOnlyList<DropRegion>?)_drops ?? Array.Empty<DropRegion>();
+
+    private List<DropRegion>? _drops;
+
+    /// <summary>
+    /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the
+    /// context regions, and more: a frame with no listener never starts it.
+    /// </summary>
+    public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
+
+    /// <summary>Starts collecting the frame's pointer targets, at its first listener.</summary>
+    public PointerTargets StartPointer()
+    {
+        _pointerStarted = true;
+        return _pointer ??= new PointerTargets();
+    }
+
+    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener. A reused
+    /// collector is no started one: the walk records from a frame's first listener, never from its root (#2008).</summary>
+    private PointerTargets? _pointer;
+    private bool _pointerStarted;
+
+    /// <summary>What the frame reads back, without creating the collector to find out it is empty.</summary>
+    public IReadOnlyList<PointerTarget> PointerOrEmpty =>
+        Pointer?.Entries ?? Array.Empty<PointerTarget>();
+
+    /// <summary>
+    /// The sortable lists and their items (#1537), in tree order, a list before what it holds. LAZY like
+    /// the live regions, and for the same ceiling: a frame with nothing to sort allocates nothing for it.
+    /// </summary>
+    public List<SortRegion> Sorts => _sorts ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<SortRegion> SortsOrEmpty =>
+        (IReadOnlyList<SortRegion>?)_sorts ?? Array.Empty<SortRegion>();
+
+    private List<SortRegion>? _sorts;
+
+    /// <summary>
     /// The regions registered under a transform, each with what turns a point back into its own
     /// space (#513). LAZY like the live regions, and for the same ceiling: a frame where nothing
     /// interactive is transformed, which is nearly every frame, allocates nothing for it.
@@ -92,4 +202,38 @@ internal sealed class FrameRegions
         (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
 
     private List<CodeNoteLayer>? _notes;
+
+    /// <summary>
+    /// The chains of focus nodes the frame's stops stand under (#1897), each kept once and shared by every stop
+    /// under the same nodes: the stops and the queued layers name theirs by its place here, from one, and zero is no
+    /// chain. LAZY like the notes, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
+    /// </summary>
+    public int Keep(IReadOnlyList<FocusAttachment> chain)
+    {
+        (_chains ??= new List<IReadOnlyList<FocusAttachment>>(_chainsLike)).Add(chain);
+        return _chains.Count;
+    }
+
+    /// <summary>The chain at <paramref name="at"/>, or null for zero.</summary>
+    public IReadOnlyList<FocusAttachment>? ChainAt(int at) => at == 0 ? null : _chains![at - 1];
+
+    /// <summary>What the frame reads back, without creating the table to find out it is empty.</summary>
+    public IReadOnlyList<IReadOnlyList<FocusAttachment>> ChainsOrEmpty =>
+        (IReadOnlyList<IReadOnlyList<FocusAttachment>>?)_chains ?? Array.Empty<IReadOnlyList<FocusAttachment>>();
+
+    private List<IReadOnlyList<FocusAttachment>>? _chains;
+
+    /// <summary>How many chains the frame before this one kept, which this frame's table is sized to.</summary>
+    private readonly int _chainsLike;
+
+    /// <summary>
+    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// </summary>
+    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+
+    private List<AnchoredPanelLayer>? _panels;
 }

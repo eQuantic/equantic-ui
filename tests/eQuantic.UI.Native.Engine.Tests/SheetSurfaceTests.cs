@@ -46,13 +46,13 @@ public class SheetSurfaceTests
     {
         public string? Held;
         public void Write(string text) => Held = text;
-        public string? Read() => Held;
+        public Task<string?> ReadAsync() => Task.FromResult(Held);
     }
 
     private static (PhotonHost Host, Page Page) Open(int firstRow = 0)
     {
         var page = new Page { FirstRow = firstRow };
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 400);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page);
     }

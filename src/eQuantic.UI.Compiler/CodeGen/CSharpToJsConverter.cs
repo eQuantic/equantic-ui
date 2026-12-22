@@ -46,6 +46,9 @@ public class CSharpToJsConverter
     /// <summary>The model in force, for an emitter that must ASK what a default refers to.</summary>
     internal SemanticModel? Model => _semanticModel;
 
+    /// <summary>The build being written, where one is known.</summary>
+    internal Compilation? Compilation => _context.SemanticModel?.Compilation ?? _context.ProjectCompilation;
+
     /// <summary>See <see cref="ConversionContext.SymbolsAreAuthoritative"/> — set true by hosts
     /// that hand over the project's COMPLETE compilation (SDK build, design session, test
     /// harnesses that compile their snippets). Survives <see cref="Reset"/>: it describes the
@@ -70,6 +73,17 @@ public class CSharpToJsConverter
         get => _context.ResourceIds;
         set => _context.ResourceIds = value;
     }
+
+    /// <summary>See <see cref="ConversionContext.AppServices"/>.</summary>
+    internal Services.ServiceRegistrations AppServices
+    {
+        get => _context.AppServices;
+        set => _context.AppServices = value;
+    }
+
+    /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
+    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at) =>
+        BrowserServices.Key(key, service, requiredBy, at, _context);
 
     public void SetSemanticModel(SemanticModel? semanticModel)
     {
@@ -196,6 +210,9 @@ public class CSharpToJsConverter
     /// <summary>See <see cref="ConversionContext.UsedAppTypes"/> — output-introduced app-type names.</summary>
     public HashSet<string> UsedAppTypes => _context.UsedAppTypes;
 
+    /// <summary>See <see cref="ConversionContext.WrittenTwins"/>: each twin a writer wrote, by its symbol.</summary>
+    internal WrittenTwins WrittenTwins => _context.WrittenTwins;
+
     /// <summary>See <see cref="ConversionContext.RefusedTwins"/>: the twins a fence already refused in
     /// this module.</summary>
     internal IReadOnlySet<string> RefusedTwins => _context.RefusedTwins;
@@ -316,8 +333,6 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<SingleStrategy>();
         _strategyRegistry.Register<CountStrategy>();
         _strategyRegistry.Register<OrderByStrategy>();
-        _strategyRegistry.Register<SkipStrategy>();
-        _strategyRegistry.Register<TakeStrategy>();
         _strategyRegistry.Register<DistinctStrategy>();
         _strategyRegistry.Register<ContainsStrategy>();
         _strategyRegistry.Register<SumStrategy>();
@@ -339,6 +354,11 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<PrimitiveStaticStrategy>(); // .NET 7+ statics on the primitives themselves
         _strategyRegistry.Register<TextElementStrategy>();     // StringInfo: grapheme clusters, from the platform
         _strategyRegistry.Register<UnicodeCategoryStrategy>(); // a character's general category, from the platform
+        _strategyRegistry.Register<CollectionIsReadOnlyStrategy>(); // ICollection<T>.IsReadOnly, of what it holds
+        _strategyRegistry.Register<NumberFormatInfoStrategy>(); // a culture's NumberFormatInfo, the object it travels as
+        _strategyRegistry.Register<DateTimeFormatInfoStrategy>(); // a culture's DateTimeFormatInfo, read for its separators
+        _strategyRegistry.Register<TextInfoStrategy>(); // a culture's TextInfo, read for its list separator
+        _strategyRegistry.Register<PrimitiveEqualsStrategy>(); // a primitive's Equals, by the other value's type
         _strategyRegistry.Register<BclSurfaceTailStrategy>();  // instance tail: Equals/String/Dictionary/List QoL
         _strategyRegistry.Register<ReverseStrategy>();
         _strategyRegistry.Register<LinqTableStrategy>(); // the LINQ surface as a table of shapes
@@ -350,6 +370,8 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<ConsoleStrategy>();
         _strategyRegistry.Register<MathStrategy>();
         _strategyRegistry.Register<ServiceProviderStrategy>();
+        _strategyRegistry.Register<InheritedLookupStrategy>(); // context.DependOn<T>() with T's twin (#1395)
+        _strategyRegistry.Register<ThemeValueReadStrategy>(); // theme.Value<T>() with T's full name and twin (#2464)
         _strategyRegistry.Register<ToStringStrategy>();
         _strategyRegistry.Register<CollectionMaterializationStrategy>();
 
@@ -503,6 +525,51 @@ public class CSharpToJsConverter
         return code;
     }
 
+    /// <summary>
+    /// The JavaScript of an expression that runs OUTSIDE any statement, a field's or a property's initializer
+    /// or a prop's default, converted in a scope of its own, in an arrow that declares what
+    /// <paramref name="expression"/> declares and the temporaries its conversion bound, or unchanged when it
+    /// needs neither: <c>(() =&gt; { let n; return (n = …) ? n : 0; })()</c>. Nothing else is in a position to
+    /// declare them, and each initializer is its own C# scope, so two of them may bind the same name: the
+    /// constructor they are written into cannot take both as siblings. An arrow keeps <c>this</c>, and an
+    /// initializer never awaits, which is what kept the other lowerings from an arrow of their own
+    /// (<see cref="Temporaries"/>). A call whose named arguments are written out of the signature's order
+    /// binds what it evaluates as written here (#1201), where it kept the signature's order.
+    /// </summary>
+    /// <param name="expression">The initializer, whose declarations the arrow holds.</param>
+    /// <param name="convert">Its conversion, run inside the scope.</param>
+    /// <param name="typeAnnotations">Whether the declarations are written with their types.</param>
+    public string ConvertInitializer(ExpressionSyntax expression, Func<string> convert, bool typeAnnotations)
+    {
+        var (converted, bound) = _context.Temporaries.In(convert);
+        var declared = ExpressionVariables(expression, typeAnnotations)
+            + _context.Temporaries.Declarations(bound, typeAnnotations);
+        return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
+    }
+
+    /// <summary>
+    /// The TypeScript type a method's own <c>out</c> parameter is declared by in the body that assigns it, where its
+    /// type has one to say: a named type, or a list of a named item, as an <c>out var</c> is (#1865), and null for any
+    /// other, which keeps <c>any</c>. A parameter declared nullable admits its null.
+    /// </summary>
+    internal string? OutParameterType(ParameterSyntax parameter)
+    {
+        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol symbol) return null;
+        var declared = symbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        if ((TsNamedType.For(declared, _context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, _context))
+            is not { } type || type == "any")
+            return null;
+        return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
+    }
+
+    /// <summary>
+    /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an
+    /// initializer's arrow, a constructor's base call), with or without types as that writer's own annotations say:
+    /// an <c>out var</c> of a named type is declared by it in TypeScript, as a statement's is (#1865).
+    /// </summary>
+    internal string ExpressionVariables(ExpressionSyntax expression, bool typeAnnotations) =>
+        ExpressionVariableScanner.Declarations(ExpressionVariableScanner.Names(expression), [expression], _context, typeAnnotations);
+
     public string Convert(SyntaxNode node)
     {
         if (node is ExpressionSyntax expr) return ConvertExpression(expr);
@@ -520,6 +587,11 @@ public class CSharpToJsConverter
     /// <summary>The expression as JavaScript text, standing on its own.</summary>
     public string ConvertExpression(ExpressionSyntax expression, string? expectedType = null) =>
         JsExprWriter.Write(ConvertIr(expression, expectedType));
+
+    /// <summary>Whether a strategy lowers a call of <paramref name="method"/> by its type argument
+    /// (<see cref="ILowersByTypeArgument"/>): a group of such a method is the arrow over its call.</summary>
+    internal bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) =>
+        _strategyRegistry.LowersByTypeArgument(method, context);
 
     /// <summary>
     /// The expression as IR. A strategy that has crossed over
@@ -748,8 +820,8 @@ public class CSharpToJsConverter
         IReadOnlyList<string> temporaries, bool returns) =>
         new([
             JsStatement.Hoisted(
-                ExpressionVariableScanner.Declarations(expression, _context.TypeAnnotations)
-                    + ExpressionVariableScanner.Declarations(temporaries, _context.TypeAnnotations),
+                ExpressionVariableScanner.Declarations(expression, _context)
+                    + _context.Temporaries.Declarations(temporaries, _context.TypeAnnotations),
                 returns ? JsStatement.Return(converted) : JsStatement.Expression(converted)) with { Origin = expression },
         ]);
 
@@ -841,7 +913,7 @@ public class CSharpToJsConverter
             converted = Marked(converted);
             return bound.Count == 0
                 ? converted
-                : JsStatement.Hoisted(ExpressionVariableScanner.Declarations(bound, _context.TypeAnnotations), converted)
+                : JsStatement.Hoisted(_context.Temporaries.Declarations(bound, _context.TypeAnnotations), converted)
                     with { Origin = stmt };
         }
 

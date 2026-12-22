@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.Gtm</PackageId>
     <Description>Google Tag Manager for eQuantic.UI — one UseGtm(containerId) call installs the container in the HTML shell, wires SPA page views to the client router, and arms the IAnalytics capability pages already know how to ask for.</Description>
     <IsAotCompatible>true</IsAotCompatible>

@@ -74,3 +74,116 @@ Positioned; and placed in its line or grid by its own `AlignSelf` and `GridSpan`
   `GridSpan = 2` in a Grid of two columns
 - **THEN** the first aligns to the end of its line and the second spans both columns, on the web and
   on Photon
+
+### Requirement: A container sees through a component to a node it places
+
+A flex line and a grid SHALL place a `Spacer`, a `Flexible` or an `AdaptiveNode` a component builds, through
+any components in between, as they place one written directly, on the web and on Photon, and the
+component SHALL build once. Any other child SHALL keep the component as the item.
+
+#### Scenario: A Spacer a component builds
+
+- **WHEN** a column holds a box 10 tall, a component that builds `Spacer.Fixed(24)`, and a box
+- **THEN** the second box stands at 34 on Photon, as with the Spacer written directly
+
+#### Scenario: A Flexible a component builds
+
+- **WHEN** a row 400 wide holds a component that builds `Flexible(pane, flex: 3)` and `Flexible(pane, flex: 1)`
+- **THEN** they are 300 and 100 wide on Photon
+
+#### Scenario: An arm's alignment through a component
+
+- **WHEN** a row holds a component that builds an `AdaptiveNode` whose arm says `AlignSelf = End`
+- **THEN** the arm aligns to the end of the line, on both targets, through two components too
+
+#### Scenario: An arm's span through a component
+
+- **WHEN** a grid holds a component that builds an `AdaptiveNode` whose arm says `GridSpan = 2`
+- **THEN** the arm spans two tracks, on both targets
+
+#### Scenario: An AdaptiveNode further down
+
+- **WHEN** a component builds a box that holds an `AdaptiveNode`
+- **THEN** the arm is not placed by the line the component stands in
+
+### Requirement: Every target switches an arm at the node's own thresholds
+
+An adaptive node's arm SHALL be resolved by the window's width, at the node's own `MediumFrom` and
+`ExpandedFrom`, on every target: the web's gates SHALL show it, Photon's layout SHALL lay it out and paint
+it, and the element tree SHALL hold it. No target SHALL resolve an arm by the spec's size-class thresholds
+for a node that declares its own.
+
+#### Scenario: The dashboard's payments page at 900 dp
+
+- **WHEN** a node with a compact and an expanded arm has `ExpandedFrom = 1024`, at a window 900 dp wide
+- **THEN** the element tree holds the compact arm, Photon paints it, and the web's gate shows it while the
+  expanded arm's hides it
+
+#### Scenario: A threshold below the spec's
+
+- **WHEN** the same node has `ExpandedFrom = 703.704`, at 704 dp
+- **THEN** every target shows the expanded arm
+
+### Requirement: The browser holds the arm its window resolves once a page has hydrated
+
+A served page SHALL carry every arm of an adaptive node, each behind its media gate, and SHALL hydrate so.
+Once it has hydrated, the browser SHALL hold the one arm the window's width resolves at the node's
+thresholds, as Photon does: the other arms SHALL leave the document and their components SHALL unmount, and
+a window crossing a threshold SHALL render the page again with the arm it then shows. A page drawn in the
+browser from the start SHALL hold one arm from its first render. The width SHALL be read on the side of each
+threshold that the threshold's media query says. The arm's box SHALL be keyed by its index, so the render
+after hydration keeps the DOM of the arm on screen.
+
+#### Scenario: One control per arm after hydration
+
+- **WHEN** a page whose adaptive node holds a button in its compact arm and one in its expanded arm hydrates
+  in a window 1200 px wide
+- **THEN** the document holds the expanded arm's button alone, the same DOM element hydration adopted
+
+#### Scenario: A window crossing the threshold
+
+- **WHEN** the window then narrows to 400 px
+- **THEN** the page renders again and the document holds the compact arm alone
+
+#### Scenario: A zoomed window at a threshold
+
+- **WHEN** a window whose media query for 840 px does not match reports an `innerWidth` of 840
+- **THEN** the arm held is the one below 840
+
+### Requirement: An arm stands at its own slot on every target
+
+The element tree SHALL hold an adaptive node's compact arm at slot 0, its medium arm at slot 1 and its
+expanded arm at slot 2, whether it holds every arm or one, on every target. Where it holds one arm, an arm of
+the same type and key as the one it showed SHALL take that position when the window crosses a threshold.
+
+#### Scenario: The expanded arm on Photon
+
+- **WHEN** Photon builds a node with a compact and an expanded arm in a window 914 dp wide
+- **THEN** the node's position holds nothing at slot 0 and the expanded arm at slot 2
+
+#### Scenario: Two arms of one type
+
+- **WHEN** both arms are the same stateful component, pressed once at 400 dp, and the window widens to 914 dp
+- **THEN** the expanded arm's position is the one that was pressed, and its count is 1
+
+### Requirement: A gate's name is no other class's
+
+The web SHALL keep the class names that start `eq-v` and a gate's kind (`c`, `m` or `x`) for the gates
+alone: both web producers SHALL name an atomic declaration's class outside them, alike, and the browser
+SHALL read a class as a gate only when it is a gate's name as the producers spell one.
+
+#### Scenario: A declaration whose hash starts as a gate's name
+
+- **WHEN** a Box declares `Height = SizeValue.Fixed(38)`, whose declaration `height:38px` hashes to `vc191n`
+- **THEN** the server and the browser both name its class `eq-_vc191n`, and the browser reads it as no gate
+
+#### Scenario: A pressable's content is lifted alike
+
+- **WHEN** a Pressable's child is a Box 38 dp tall that holds another Box
+- **THEN** the inner Box carries no `eq-lift` in the browser, as on the server, and the page hydrates as
+  it was served
+
+#### Scenario: A name that only starts as a gate's
+
+- **WHEN** the browser reads `eq-vc191n`, `eq-vx600-840` or `eq-vc0600`
+- **THEN** none is a gate: it has no rules, and the element that carries it is not hidden by it

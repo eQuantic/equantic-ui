@@ -92,14 +92,8 @@ public class CookieConsentTests
     public void AKeptCard_DrawsTheCopyAndThePolicyItsParentHandsItLater()
     {
         var kept = CookieConsent();
-        kept.AdoptConfig(new eQuantic.UI.Components.CookieConsent("/privacy")
-        {
-            Title = "Cookies, briefly",
-            Body = "Only what the site needs.",
-            AcceptLabel = "Fine",
-            RejectLabel = "No thanks",
-            PolicyLabel = "How we use them",
-        });
+        kept.AdoptConfig(new eQuantic.UI.Components.CookieConsent("/privacy", title: "Cookies, briefly",
+            content: "Only what the site needs.", accept: "Fine", reject: "No thanks", policy: "How we use them"));
 
         var nodes = Rendered(new FakeConsent(ConsentState.Unknown), kept);
         var text = AllText(nodes);

@@ -1,0 +1,46 @@
+#nullable enable
+eQuantic.UI.Primitives.AnimationRepeat.None = 0 -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.AnimationRepeat.Restart = 1 -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.AnimationRepeat.Reverse = 2 -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.AnimationRepeat
+static eQuantic.UI.Primitives.CurveEvaluator.Slope(this eQuantic.UI.Primitives.Curve curve, float t) -> float
+eQuantic.UI.Primitives.CurveSimulation
+eQuantic.UI.Primitives.CurveSimulation.CurveSimulation(double from, double to, double durationMs, eQuantic.UI.Primitives.Curve curve, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.None) -> void
+eQuantic.UI.Primitives.CurveSimulation.From.get -> double
+eQuantic.UI.Primitives.CurveSimulation.To.get -> double
+eQuantic.UI.Primitives.CurveSimulation.DurationMs.get -> double
+eQuantic.UI.Primitives.CurveSimulation.Curve.get -> eQuantic.UI.Primitives.Curve
+eQuantic.UI.Primitives.CurveSimulation.Repeat.get -> eQuantic.UI.Primitives.AnimationRepeat
+override eQuantic.UI.Primitives.CurveSimulation.X(double time) -> double
+override eQuantic.UI.Primitives.CurveSimulation.Dx(double time) -> double
+override eQuantic.UI.Primitives.CurveSimulation.IsDone(double time) -> bool
+eQuantic.UI.Primitives.Simulation
+eQuantic.UI.Primitives.Simulation.Simulation() -> void
+abstract eQuantic.UI.Primitives.Simulation.X(double time) -> double
+abstract eQuantic.UI.Primitives.Simulation.Dx(double time) -> double
+abstract eQuantic.UI.Primitives.Simulation.IsDone(double time) -> bool
+eQuantic.UI.Primitives.ValueAnimation
+eQuantic.UI.Primitives.ValueAnimation.ValueAnimation(double target, double? from, eQuantic.UI.Primitives.MotionSpec motion, eQuantic.UI.Primitives.AnimationRepeat repeat, bool reduced, double nowMs) -> void
+eQuantic.UI.Primitives.ValueAnimation.Target.get -> double
+eQuantic.UI.Primitives.ValueAnimation.Motion.get -> eQuantic.UI.Primitives.MotionSpec
+eQuantic.UI.Primitives.ValueAnimation.Repeat.get -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.ValueAnimation.From.get -> double?
+eQuantic.UI.Primitives.ValueAnimation.Retarget(double target, double? from, eQuantic.UI.Primitives.MotionSpec motion, eQuantic.UI.Primitives.AnimationRepeat repeat, bool reduced, double nowMs) -> void
+eQuantic.UI.Primitives.ValueAnimation.ValueAt(double nowMs) -> double
+eQuantic.UI.Primitives.ValueAnimation.VelocityAt(double nowMs) -> double
+eQuantic.UI.Primitives.ValueAnimation.IsMoving(double nowMs) -> bool
+eQuantic.UI.Primitives.ValueAnimation.TakeEnd(double nowMs) -> bool
+eQuantic.UI.Primitives.AnimatedBuilder
+eQuantic.UI.Primitives.AnimatedBuilder.AnimatedBuilder(double value, System.Func<double, eQuantic.UI.Primitives.VisualNode!>! builder, eQuantic.UI.Primitives.MotionSpec? motion = null, double? from = null, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.None, System.Action? onEnd = null) -> void
+override sealed eQuantic.UI.Primitives.AnimatedBuilder.NodeKind.get -> string!
+eQuantic.UI.Primitives.AnimatedBuilder.Value.get -> double
+eQuantic.UI.Primitives.AnimatedBuilder.Builder.get -> System.Func<double, eQuantic.UI.Primitives.VisualNode!>!
+eQuantic.UI.Primitives.AnimatedBuilder.Motion.get -> eQuantic.UI.Primitives.MotionSpec
+eQuantic.UI.Primitives.AnimatedBuilder.From.get -> double?
+eQuantic.UI.Primitives.AnimatedBuilder.Repeat.get -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.AnimatedBuilder.OnEnd.get -> System.Action?
+eQuantic.UI.Primitives.AnimatedBuilder.ArrivalValue.get -> double
+eQuantic.UI.Primitives.AnimatedBuilder.Start(bool reduced, double nowMs) -> eQuantic.UI.Primitives.ValueAnimation!
+eQuantic.UI.Primitives.AnimatedBuilder.Update(eQuantic.UI.Primitives.ValueAnimation! animation, bool reduced, double nowMs) -> void
+override sealed eQuantic.UI.Primitives.AnimatedBuilder.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.AnimatedBuilder! node, TState state) -> TResult

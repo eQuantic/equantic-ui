@@ -1,0 +1,436 @@
+# formulas.fixture.tsv: the cases Excel computes for the formula engine (#989, 7b).
+#
+# This file is the SOURCE of tests/Fixtures/formulas.xlsx, which is made once in Excel from a workbook generated here
+# (FormulaFixtureSource, in the engine's test project) and committed as Excel saved it, beside the value it computed for
+# each formula. The workbook is never written by our code again: a new row is added here, the source regenerated and
+# handed back to be opened and saved in Excel for the web, set to English (United States).
+#
+# One case per line, four columns separated by a tab:
+#   id       what the case pins, a dotted name that is unique in the file
+#   formula  the formula under test, in Excel's own form, with {row} standing for the case's own row of the sheet.
+#            It is written in column B of that row
+#   inputs   the cells the formula reads, written from column C onward, separated by |. Each is
+#              a number           1   -2.5   1E+30
+#              TRUE or FALSE      a boolean
+#              #N/A  #DIV/0!      an error (the seven codes)
+#              d:2024-01-31       a date (d:2024-01-31T12:00 with a time of day), a number shown as a date
+#              t:text             a text, whatever it looks like (t:1 is the text 1); any other word is a text too
+#              =formula           a formula, {row} again standing for the case's row
+#              (nothing)          an empty cell, which the cell is left as
+#   note     what the case shows, for the reader (empty is fine)
+# A line that starts with # is a comment. A formula that spills (a bare range, a function over a range that wants one
+# value) is not a case: Excel for the web would save it as an array, which is no formula to compare.
+
+# Operators and precedence (design decision 5 and the grammar requirement)
+op.precedence.mul	=1+2*3		7
+op.precedence.group	=(1+2)*3		9
+op.precedence.neg	=-2^2		unary minus binds tighter than ^: 4
+op.precedence.pow	=2^3^2		left to right: 64
+op.precedence.zero	=0-2^2		-4
+op.precedence.pct	=2*50%		1
+op.precedence.cat	=1+2&3		& after +: the text 33
+op.precedence.cmp	=1+1=2		TRUE
+op.precedence.cmp.cat	="a"&"b"="ab"		& before =: TRUE
+op.precedence.pct.pow	=2^50%		
+op.precedence.neg.pct	=-50%		
+op.precedence.sub.assoc	=10-3-2		left associative: 5
+op.precedence.div.assoc	=100/10/5		2
+op.unary.plus	=+5		
+op.unary.minus.text	=-"3"		a text read as a number: -3
+op.percent.text	="50%"+1		1.5
+op.percent.chain	=200%%		0.02
+op.div	=7/2		3.5
+op.div.zero	=1/0		#DIV/0!
+op.div.zero.zero	=0/0		#DIV/0!
+op.pow.zero	=0^0		#NUM!
+op.pow.zero.neg	=0^-1		#DIV/0!
+op.pow.root.neg	=(-8)^(1/3)		the real odd root, which Excel computes as -2 less one step: -1.9999999999999998
+op.pow.overflow	=10^400		#NUM!
+op.mul.overflow	=10^200*10^200		#NUM!
+op.concat.text	="a"&"b"		
+op.concat.number	=1&2		the text 12
+op.concat.bool	=TRUE&"x"		TRUEx
+op.concat.error	="a"&NA()		#N/A
+op.add.float	=0.1+0.2		0.30000000000000004 stored; 0.3 shown
+op.cmp.float	=0.1+0.2=0.3		equal to the fifteen digits Excel keeps: TRUE
+op.cmp.float.sub	=1.1-1-0.1=0		
+op.cmp.text.case	="A"="a"		TRUE
+op.cmp.text.order	="a"<"B"		TRUE
+op.cmp.text.accent	="é"<"f"		Excel's collation: an e with an accent is before f: TRUE
+op.cmp.num.text	=1<"a"		numbers before text: TRUE
+op.cmp.text.bool	="a"<FALSE		text before FALSE: TRUE
+op.cmp.bool	=FALSE<TRUE		TRUE
+op.cmp.num.bool	=1<TRUE		a number before any boolean: TRUE
+op.cmp.eq.mixed	=1="1"		FALSE
+op.cmp.ne	=1<>2		TRUE
+op.cmp.ge	=2>=2		TRUE
+op.cmp.le	=3<=2		FALSE
+op.cmp.empty.zero	=C{row}=0		an empty cell is 0 beside a number: TRUE
+op.cmp.empty.text	=C{row}=""		and an empty text beside a text: TRUE
+op.cmp.empty.false	=C{row}=FALSE		and FALSE beside a boolean: TRUE
+op.cmp.date.number	=C{row}>1	d:2024-01-31	a date is a number
+op.intersect.null	=C{row}:D{row} E{row}:F{row}	1|2|3|4	two ranges that share no cell: #NULL!
+op.intersect.cell	=SUM(C{row}:E{row} D{row}:F{row})	1|2|3|4	the cells both hold: 2 and 3
+op.date.add	=C{row}+1	d:2024-01-31	a date plus a number: 45323
+op.date.sub.date	=C{row}-D{row}	d:2024-03-01|d:2024-01-31	a date less a date: 30
+op.date.sub.number	=C{row}-1	d:2024-03-01	
+op.date.time	=C{row}+D{row}	d:2024-01-31|0.5	
+
+# Coercion (design decision 5)
+coerce.text.number	="1"+1		2
+coerce.text.bad	="x"+1		#VALUE!
+coerce.bool.add	=TRUE+1		2
+coerce.bool.false	=FALSE+1		1
+coerce.text.spaces	=" 5 "*2		10
+coerce.text.boolword	="TRUE"+1		a boolean's word is no number: #VALUE!
+coerce.text.empty	=""+1		#VALUE!
+coerce.text.exp	="1E3"+1		1001
+coerce.text.decimal	=".5"+1		1.5
+coerce.text.sign	="-3"*2		-6
+coerce.empty.number	=C{row}+1		1
+coerce.empty.text	=C{row}&"x"		x
+coerce.empty.ref	=C{row}		an empty cell shows 0
+coerce.text.ref	=C{row}	t:abc	
+coerce.number.text.ref	=C{row}&D{row}	1.5|t:x	1.5x
+coerce.bool.text	=C{row}&D{row}	TRUE|FALSE	TRUEFALSE
+coerce.error.first	=1/0+NA()		the first error: #DIV/0!
+coerce.error.right	="x"+NA()		the left operand's failed reading before the right one's error: #VALUE!
+coerce.error.propagate	=1+#DIV/0!		#DIV/0!
+coerce.error.ref	=C{row}+1	#N/A	#N/A
+
+# Literals and anchors
+lit.text.quote	="say ""hi"""		say "hi"
+lit.true	=TRUE		
+lit.false	=FALSE		
+lit.error.na	=#N/A		
+lit.error.div	=#DIV/0!		
+lit.error.value	=#VALUE!		
+lit.error.ref	=#REF!		
+lit.error.name	=#NAME?		
+lit.error.num	=#NUM!		
+lit.error.null	=#NULL!		
+lit.number.exp	=1E3		1000
+lit.number.leading	=.5		0.5
+lit.anchors	=$C{row}+C${row}+$C${row}	2	6
+lit.name.unknown	=FOO(1)		#NAME?
+lit.name.bare	=FOO		#NAME?
+
+# SUM, PRODUCT, AVERAGE
+sum.values	=SUM(1,2,3)		6
+sum.range	=SUM(C{row}:E{row})	1|x|TRUE	texts and booleans in a range are skipped: 1
+sum.call.mixed	=SUM(1,"2",TRUE)		written in the call they are read as numbers: 4
+sum.call.badtext	=SUM("x")		#VALUE!
+sum.missing	=SUM(1,,2)		3
+sum.error.first	=SUM(C{row}:E{row})	1|#N/A|#DIV/0!	#N/A
+sum.error.call	=SUM(1,NA(),1/0)		#N/A
+sum.empty	=SUM(C{row}:E{row})		0
+sum.date	=SUM(C{row}:D{row})	d:2024-01-31|1	45323
+sum.ref.text	=SUM(C{row})	t:5	a text in a cell is skipped: 0
+sum.ref.bool	=SUM(C{row})	TRUE	0
+sum.float	=SUM(0.1,0.2)		
+sum.negative	=SUM(-1.5,0.5)		-1
+sum.many	=SUM(1,2,3,4,5,6,7,8,9,10)		55
+sum.nested	=SUM(1,SUM(2,3),C{row}:D{row})	10|20	36
+product.values	=PRODUCT(2,3,4)		24
+product.range	=PRODUCT(C{row}:E{row})	2|x|3	6
+product.empty	=PRODUCT(C{row}:E{row})		0
+product.error	=PRODUCT(2,#N/A)		#N/A
+product.call.text	=PRODUCT(2,"3")		6
+average.values	=AVERAGE(1,2,6)		3
+average.range	=AVERAGE(C{row}:E{row})	1|x|TRUE	1
+average.none	=AVERAGE(C{row}:E{row})	x|TRUE	#DIV/0!
+average.empty	=AVERAGE(C{row}:E{row})		#DIV/0!
+average.call.mixed	=AVERAGE(1,"2",TRUE)		
+average.error	=AVERAGE(C{row}:E{row})	1|#N/A	#N/A
+
+# ABS, SIGN, SQRT, POWER, PI
+abs.negative	=ABS(-2.5)		2.5
+abs.text	=ABS("x")		#VALUE!
+abs.numtext	=ABS("-3")		3
+abs.bool	=ABS(TRUE)		1
+abs.empty	=ABS(C{row})		0
+abs.error	=ABS(NA())		#N/A
+sign.negative	=SIGN(-3)		-1
+sign.zero	=SIGN(0)		0
+sign.positive	=SIGN(7)		1
+sign.text	=SIGN("x")		#VALUE!
+sqrt.value	=SQRT(16)		4
+sqrt.negative	=SQRT(-1)		#NUM!
+sqrt.zero	=SQRT(0)		0
+sqrt.fraction	=SQRT(2)		1.4142135623731
+power.value	=POWER(2,10)		1024
+power.root	=POWER(4,0.5)		2
+power.zero	=POWER(0,0)		#NUM!
+power.zero.neg	=POWER(0,-1)		#DIV/0!
+power.root.neg	=POWER(-8,1/3)		the real odd root, which Excel computes as -2 less one step: -1.9999999999999998
+power.negative	=POWER(-2,3)		-8
+power.fraction	=POWER(2,-2)		0.25
+power.overflow	=POWER(10,400)		#NUM!
+pi.value	=PI()		3.14159265358979
+
+# ROUND, ROUNDUP, ROUNDDOWN, INT, TRUNC, MOD (design decision 5: the fifteen digits, not the double)
+round.01	=ROUND(2.5,0)		3
+round.02	=ROUND(-2.5,0)		-3
+round.03	=ROUND(0.5,0)		1
+round.04	=ROUND(-0.5,0)		-1
+round.05	=ROUND(1.5,0)		2
+round.06	=ROUND(2.675,2)		2.68, not .NET's 2.67
+round.07	=ROUND(1.005,2)		1.01, not .NET's 1
+round.08	=ROUND(-1.005,2)		-1.01
+round.09	=ROUND(-2.675,2)		-2.68
+round.10	=ROUND(0.285,2)		0.29
+round.11	=ROUND(8.345,2)		8.35
+round.12	=ROUND(4.35,1)		4.4
+round.13	=ROUND(1.15,1)		1.2
+round.14	=ROUND(1.45,1)		1.5
+round.15	=ROUND(1234.5678,1)		1234.6
+round.16	=ROUND(1234.5678,-2)		1200
+round.17	=ROUND(1234.5678,-4)		0
+round.18	=ROUND(5,-1)		10
+round.19	=ROUND(-5,-1)		-10
+round.20	=ROUND(15,-1)		20
+round.21	=ROUND(3.14159,3)		3.142
+round.22	=ROUND(1.55,1.9)		the digits are cut to a whole number: 1.6
+round.23	=ROUND(0.1+0.2,20)		0.3: the fifteen digits
+round.24	=ROUND(1E+30,0)		1E+30
+round.25	=ROUND(0,2)		0
+round.26	=ROUND(123456789012345678,-3)		123456789012345000: a literal keeps its fifteen digits, the rest zeros, so it rounds to 123456789012345000
+round.27	=ROUND(2.5,-1)		0
+round.28	=ROUND(0.00000123456,7)		1.23E-06
+round.29	=ROUND(99.995,2)		100
+round.text	=ROUND("x",2)		#VALUE!
+round.textnum	=ROUND("2.675",2)		2.68
+round.digits.text	=ROUND(1,"x")		#VALUE!
+round.error	=ROUND(NA(),2)		#N/A
+round.ref	=ROUND(C{row},D{row})	2.675|2	2.68
+round.bool	=ROUND(TRUE,0)		1
+roundup.01	=ROUNDUP(3.2,0)		4
+roundup.02	=ROUNDUP(-3.2,0)		-4
+roundup.03	=ROUNDUP(3.14159,2)		3.15
+roundup.04	=ROUNDUP(76.9,0)		77
+roundup.05	=ROUNDUP(31415.92654,-2)		31500
+roundup.06	=ROUNDUP(3,2)		3
+roundup.07	=ROUNDUP(0.1+0.2,1)		0.3: the fifteen digits
+roundup.08	=ROUNDUP(2.0000000000000004,0)		2: the fifteen digits
+roundup.09	=ROUNDUP(0,2)		0
+roundup.10	=ROUNDUP(-0.0001,2)		-0.01
+rounddown.01	=ROUNDDOWN(3.7,0)		3
+rounddown.02	=ROUNDDOWN(-3.7,0)		-3
+rounddown.03	=ROUNDDOWN(3.14159,3)		3.141
+rounddown.04	=ROUNDDOWN(-3.14159,1)		-3.1
+rounddown.05	=ROUNDDOWN(31415.92654,-2)		31400
+rounddown.06	=ROUNDDOWN(2.9999999999999996,0)		2: the literal keeps fifteen digits, cut and not rounded, so it is 2.99999999999999
+rounddown.07	=ROUNDDOWN(0.29*100,0)		29: Excel works on its fifteen digits
+rounddown.08	=ROUNDDOWN(1.9999,3)		1.999
+int.01	=INT(-2.5)		-3
+int.02	=INT(2.5)		2
+int.03	=INT(-0.5)		-1
+int.04	=INT(8.9)		8
+int.05	=INT(0.29*100)		29: INT takes the number as its fifteen digits show it
+int.06	=INT((0.1+0.7)*10)		8: INT takes the number as its fifteen digits show it
+int.07	=INT(-0.0000000000001)		-1
+int.08	=INT(TRUE)		1
+int.09	=INT("7.9")		7
+trunc.01	=TRUNC(-2.5)		-2
+trunc.02	=TRUNC(8.9)		8
+trunc.03	=TRUNC(-8.9)		-8
+trunc.04	=TRUNC(3.14159,2)		3.14
+trunc.05	=TRUNC(-3.14159,3)		-3.141
+trunc.06	=TRUNC(1234,-2)		1200
+trunc.07	=TRUNC(2.5,)		2
+trunc.08	=TRUNC(0.29*100)		29: TRUNC takes the number as its fifteen digits show it
+trunc.09	=TRUNC(1E+20)		1E+20
+mod.01	=MOD(-3,2)		1, where C#'s % gives -1
+mod.02	=MOD(3,-2)		-1
+mod.03	=MOD(3,2)		1
+mod.04	=MOD(-1,3)		2
+mod.05	=MOD(2.5,1)		0.5
+mod.06	=MOD(5,0)		#DIV/0!
+mod.07	=MOD(10,3)		1
+mod.08	=MOD(0.3,0.1)		0.1 in Excel, 0.09999999999999998 by the formula
+mod.09	=MOD(0,5)		0
+mod.10	=MOD(-7,-3)		-1
+mod.11	=MOD(7.5,2)		1.5
+mod.12	=MOD("7",2)		1
+mod.13	=MOD(5,2.5)		0
+
+# COUNT, COUNTA, COUNTBLANK, MIN, MAX
+count.range	=COUNT(C{row}:E{row})	1|x|TRUE	1
+count.range.date	=COUNT(C{row}:E{row})	d:2024-01-31|2|x	2
+count.call	=COUNT(1,"2","x",TRUE)		3
+count.call.errors	=COUNT(NA(),1/0)		0
+count.range.errors	=COUNT(C{row}:E{row})	#N/A|1|#DIV/0!	1
+count.empty	=COUNT(C{row}:E{row})		0
+count.missing	=COUNT(1,,2)		
+count.ref.text	=COUNT(C{row})	t:5	0
+count.nested	=COUNT(C{row}:E{row},SUM(1,2),D{row})	1|2|x	
+counta.range	=COUNTA(C{row}:E{row})	1|x|TRUE	3
+counta.error	=COUNTA(C{row}:E{row})	#N/A|1	2
+counta.emptytext	=COUNTA(C{row}:D{row})	=""|1	a formula that answers an empty text is not empty: 2
+counta.call	=COUNTA(1,"",NA())		3
+counta.missing	=COUNTA(1,,2)		
+counta.empty	=COUNTA(C{row}:E{row})		0
+countblank.range	=COUNTBLANK(C{row}:G{row})	1||x||TRUE	2
+countblank.emptytext	=COUNTBLANK(C{row}:E{row})	=""|1|	an empty text counts as blank: 2
+countblank.all	=COUNTBLANK(C{row}:E{row})		3
+countblank.cell	=COUNTBLANK(C{row})		1
+min.values	=MIN(3,1,2)		1
+min.range	=MIN(C{row}:E{row})	5|x|2	2
+min.none	=MIN(C{row}:E{row})	x|TRUE	0
+min.call.mixed	=MIN(5,"2",TRUE)		1
+min.error	=MIN(C{row}:E{row})	1|#N/A	#N/A
+min.negative	=MIN(-5,-2)		-5
+max.values	=MAX(3,1,2)		3
+max.range	=MAX(C{row}:E{row})	5|x|9	9
+max.none	=MAX(C{row}:E{row})	x|TRUE	0
+max.call.mixed	=MAX(-5,"-2",TRUE)		1
+max.error	=MAX(C{row}:E{row})	1|#DIV/0!	#DIV/0!
+max.date	=MAX(C{row}:D{row})	d:2024-01-31|d:2024-03-01	
+
+# IF, AND, OR, NOT, IFERROR, IFNA, TRUE, FALSE
+if.false.omitted	=IF(FALSE,1)		FALSE
+if.true	=IF(TRUE,1,2)		1
+if.false	=IF(FALSE,1,2)		2
+if.number.test	=IF(1,"yes","no")		yes
+if.zero.test	=IF(0,"yes","no")		no
+if.text.true	=IF("TRUE",1,2)		1
+if.text.bad	=IF("x",1,2)		#VALUE!
+if.lazy.true	=IF(TRUE,1,1/0)		1
+if.lazy.false	=IF(FALSE,1/0,2)		2
+if.error.branch	=IF(TRUE,1/0,2)		#DIV/0!
+if.error.test	=IF(1/0,1,2)		#DIV/0!
+if.missing.else	=IF(FALSE,1,)		0
+if.missing.then	=IF(TRUE,,2)		0
+if.empty.test	=IF(C{row},1,2)		2
+if.ref.empty.result	=IF(TRUE,D{row})		0
+if.nested	=IF(C{row}>0,IF(C{row}>10,"big","small"),"none")	5	small
+and.true	=AND(TRUE,1)		TRUE
+and.false	=AND(TRUE,0)		FALSE
+and.range	=AND(C{row}:E{row})	TRUE|x|5	texts in a range are skipped: TRUE
+and.range.false	=AND(C{row}:E{row})	TRUE|0|x	FALSE
+and.range.none	=AND(C{row}:D{row})	x|y	#VALUE!
+and.range.empty	=AND(C{row}:D{row})		#VALUE!
+and.call.text	=AND(TRUE,"TRUE")		TRUE
+and.call.badtext	=AND("x")		#VALUE!
+and.error	=AND(TRUE,NA())		#N/A
+and.missing	=AND(TRUE,)		
+or.false	=OR(FALSE,0)		FALSE
+or.true	=OR(FALSE,2)		TRUE
+or.range	=OR(C{row}:E{row})	0|x|FALSE	FALSE
+or.range.none	=OR(C{row}:D{row})	x|y	#VALUE!
+or.error	=OR(FALSE,1/0)		#DIV/0!
+not.true	=NOT(TRUE)		FALSE
+not.zero	=NOT(0)		TRUE
+not.text	=NOT("x")		#VALUE!
+not.empty	=NOT(C{row})		TRUE
+not.error	=NOT(NA())		#N/A
+iferror.error	=IFERROR(1/0,"none")		none
+iferror.value	=IFERROR(5,1)		5
+iferror.ref	=IFERROR(C{row},7)	#N/A	7
+iferror.missing	=IFERROR(NA(),)		0
+iferror.nested	=IFERROR(SQRT(-1)+1/0,0)		0
+iferror.text	=IFERROR("a",1)		a
+ifna.na	=IFNA(NA(),"x")		x
+ifna.other	=IFNA(1/0,"x")		#DIV/0!
+ifna.value	=IFNA(7,"x")		7
+ifna.ref	=IFNA(C{row},"x")	#N/A	x
+true.function	=TRUE()		TRUE
+false.function	=FALSE()		FALSE
+true.add	=TRUE()+1		2
+
+# LEN, LEFT, RIGHT, MID, UPPER, LOWER, TRIM, CONCAT, CONCATENATE
+len.accents	=LEN("héllo")		5
+len.empty	=LEN("")		0
+len.number	=LEN(12.5)		4
+len.bool	=LEN(TRUE)		4
+len.surrogate	=LEN("😀")		2: UTF-16 code units
+len.error	=LEN(NA())		#N/A
+len.ref.empty	=LEN(C{row})		0
+len.ref.number	=LEN(C{row})	1234.5	6
+len.ref.date	=LEN(C{row})	d:2024-01-31	5: the serial 45322
+len.spaces	=LEN("  a  ")		5
+left.count	=LEFT("Excel",2)		Ex
+left.default	=LEFT("abc")		a
+left.long	=LEFT("abc",10)		abc
+left.zero	=LEFT("abc",0)		
+left.missing	=LEFT("abc",)		
+left.fraction	=LEFT("abc",1.9)		a
+left.negative	=LEFT("abc",-1)		#VALUE!
+left.number	=LEFT(12345,2)		12
+left.empty	=LEFT("",2)		
+right.count	=RIGHT("Excel",3)		cel
+right.default	=RIGHT("abc")		c
+right.long	=RIGHT("abc",10)		abc
+right.zero	=RIGHT("abc",0)		
+right.negative	=RIGHT("abc",-1)		#VALUE!
+right.fraction	=RIGHT("abc",1.9)		c
+mid.range	=MID("Excel",2,3)		xce
+mid.long	=MID("abc",2,100)		bc
+mid.fraction	=MID("abc",3.5,1)		c
+mid.past	=MID("abc",4,1)		
+mid.zero.start	=MID("abc",0,1)		#VALUE!
+mid.negative	=MID("abc",1,-1)		#VALUE!
+mid.zero	=MID("abc",2,0)		
+mid.huge	=MID("abc",1E+300,1)		a position no integer holds: #VALUE!
+mid.number	=MID(12345,2,3)		234
+upper.accents	=UPPER("héllo")		HÉLLO
+upper.sharp	=UPPER("straße")		
+upper.number	=UPPER(1.5)		1.5
+upper.bool	=UPPER(TRUE)		TRUE
+upper.greek	=UPPER("αβγ")		ΑΒΓ
+upper.turkish	=UPPER("i")		I
+lower.accents	=LOWER("ÀB")		àb
+lower.dotted	=LOWER("İ")		i: Excel lower-cases the dotted capital I to one i
+lower.number	=LOWER(1.5)		1.5
+trim.runs	=TRIM("  a   b ")		a b
+trim.nbsp	=TRIM("a b")		a no-break space stays: a b
+trim.blank	=TRIM("   ")		
+trim.number	=TRIM(1.5)		1.5
+trim.error	=TRIM(NA())		#N/A
+concat.mixed	=CONCAT("a",1,TRUE)		a1TRUE
+concat.missing	=CONCAT("a",,"b")		ab
+concat.range	=CONCAT(C{row}:E{row})	1|x|TRUE	1xTRUE
+concat.range.empty	=CONCAT(C{row}:F{row})	a||c|d	acd
+concat.error	=CONCAT(C{row}:E{row})	1|#N/A|x	#N/A
+concat.number	=CONCAT(1.5,2)		1.52
+concat.date	=CONCAT(C{row})	d:2024-01-31	45322
+concatenate.mixed	=CONCATENATE("a",1,TRUE)		a1TRUE
+concatenate.error	=CONCATENATE("a",NA())		#N/A
+concatenate.ref	=CONCATENATE(C{row},D{row})	a|b	ab
+concatenate.empty	=CONCATENATE(C{row},D{row})	|	
+
+# ISBLANK, ISNUMBER, ISTEXT, ISERROR, ISNA, NA
+isblank.empty	=ISBLANK(C{row})		TRUE
+isblank.number	=ISBLANK(C{row})	5	FALSE
+isblank.emptytext	=ISBLANK(C{row})	=""	an empty text is something: FALSE
+isblank.literal	=ISBLANK("")		FALSE
+isnumber.number	=ISNUMBER(C{row})	5	TRUE
+isnumber.date	=ISNUMBER(C{row})	d:2024-01-31	TRUE
+isnumber.text	=ISNUMBER(C{row})	t:5	FALSE
+isnumber.literal	=ISNUMBER("1")		FALSE
+isnumber.bool	=ISNUMBER(TRUE)		FALSE
+isnumber.empty	=ISNUMBER(C{row})		FALSE
+isnumber.error	=ISNUMBER(C{row})	#N/A	FALSE
+istext.text	=ISTEXT(C{row})	x	TRUE
+istext.number	=ISTEXT(C{row})	5	FALSE
+istext.empty	=ISTEXT("")		TRUE
+istext.emptycell	=ISTEXT(C{row})		FALSE
+iserror.na	=ISERROR(C{row})	#N/A	TRUE
+iserror.value	=ISERROR(C{row})	5	FALSE
+iserror.div	=ISERROR(1/0)		TRUE
+iserror.func	=ISERROR(NA())		TRUE
+iserror.name	=ISERROR(FOO(1))		TRUE
+isna.na	=ISNA(NA())		TRUE
+isna.div	=ISNA(1/0)		FALSE
+isna.ref	=ISNA(C{row})	#N/A	TRUE
+isna.value	=ISNA(5)		FALSE
+na.value	=NA()		#N/A
+na.add	=NA()+1		#N/A
+
+# Dates (the value requirement's scenario; DATE is the dates tier, so these rows wait for it)
+dates.serial	=DATE(2024,1,31)		45322
+dates.add	=DATE(2024,1,31)+1		45323
+dates.sub	=DATE(2024,3,1)-DATE(2024,1,31)		30
+dates.concat	=DATE(2024,1,31)&""		45322
+dates.leap	=DATE(2024,2,29)		45351
+dates.rollover	=DATE(2024,13,1)		45658

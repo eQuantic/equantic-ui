@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
@@ -7,13 +8,13 @@ import { dictionary } from '../utils/dictionary';
 /**
  * The browser's half of "one door per node".
  *
- * `nodeKind` is a GENERATED union now (`node-kinds.generated.ts`) rather than `string`, and
- * `lowerNodeKind` ends in `assertNever` — so a kind the vocabulary declares with no case in the
- * switch stops `tsc`, which is the runtime's own build. That guarantee is a COMPILE-time one and
- * cannot be asserted from a test; what a test can hold is the two runtime behaviours the change
- * moved, and they are what this file is for.
+ * `nodeKind` is a GENERATED union now (`node-kinds.generated.ts`) rather than `string`, and the table of
+ * lowerings (`lowering/strategies.ts`) is typed over it, so a kind the vocabulary declares with no entry stops
+ * `tsc`, which is the runtime's own build. That guarantee is a COMPILE-time one and cannot be asserted from a
+ * test; `lowering-strategies.spec.ts` walks the generated list of kinds for the entry written past the types.
+ * What this file holds is the two runtime behaviours of the walk's door, the mixing seam and the unknown kind.
  */
-const context = { textPrimary: { light: { r: 0, g: 0, b: 0, a: 255 }, dark: { r: 255, g: 255, b: 255, a: 255 } } };
+const context = { textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }) };
 
 describe('the mixing seam, now ahead of the switch', () => {
   it('embeds what a web component renders for itself', () => {
@@ -64,6 +65,8 @@ describe('a kind this bundle has never heard of', () => {
     // loudly is the repo's rule applied to the case the compiler cannot reach.
     const impostor = { nodeKind: 'holograph' } as unknown as VisualNodeValue;
 
-    expect(() => lowerVisualNode(impostor, context)).toThrow(/Unhandled node kind/);
+    // The element engine meets it first, building the tree, and refuses it by its kind; the
+    // lowering's own refusal stays behind it for a tree the engine did not build.
+    expect(() => lowerVisualNode(impostor, context)).toThrow(/no child slots for a 'holograph' node/);
   });
 });

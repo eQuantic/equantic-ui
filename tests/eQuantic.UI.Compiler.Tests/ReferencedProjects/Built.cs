@@ -15,7 +15,8 @@ internal sealed class Built
     private readonly AppBuild _build;
     private readonly string _outputDirectory;
 
-    public Built(Solution solution, AppBuild build, bool failed, string output, string errors, string outputDirectory)
+    public Built(Solution solution, AppBuild build, bool failed, string output, string errors, string outputDirectory,
+        TimeSpan elapsed)
     {
         _solution = solution;
         _build = build;
@@ -23,10 +24,17 @@ internal sealed class Built
         Output = output;
         Errors = errors;
         _outputDirectory = outputDirectory;
+        Elapsed = elapsed;
     }
+
+    /// <summary>The build itself, which a later one may start from.</summary>
+    public AppBuild AppBuild => _build;
 
     /// <summary>Where the bundle and the string catalogs were written.</summary>
     public string OutputDirectory => _outputDirectory;
+
+    /// <summary>How long eqc's own build took, the C# compiler's work on the projects before it left out.</summary>
+    public TimeSpan Elapsed { get; }
 
     /// <summary>Whether the build produced an error, which is the process's exit code.</summary>
     public bool Failed { get; }
@@ -59,6 +67,9 @@ internal sealed class Built
                 .Order(StringComparer.Ordinal)
                 .ToList()
             : [];
+
+    /// <summary>Where the module written for a type is.</summary>
+    public string ModulePath(string name) => Path.Combine(_build.IntermediateDirectory, name + ".ts");
 
     /// <summary>The module written for a type, or null when the build wrote none.</summary>
     public string? Module(string name)

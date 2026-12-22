@@ -17,6 +17,7 @@ public static class JsMemberWriter
         JsMethodMember method =>
             $"{method.Modifiers}{method.Name}{method.TypeParameters}({method.Parameters}){method.Annotation} {Body(method.Body, layout)}",
         JsConstructorMember ctor => $"constructor({ctor.Parameters}) {Body(ctor.Body, layout)}",
+        JsFunctionMember function => $"{FunctionHead(function)}{Body(function.Body, layout)}",
         _ => throw new InvalidOperationException($"No writer for IR node {member.GetType().Name}."),
     };
 
@@ -34,6 +35,7 @@ public static class JsMemberWriter
             JsMethodMember method =>
                 ($"{method.Modifiers}{method.Name}{method.TypeParameters}({method.Parameters}){method.Annotation} ", method.Body),
             JsConstructorMember ctor => ($"constructor({ctor.Parameters}) ", ctor.Body),
+            JsFunctionMember function => (FunctionHead(function), function.Body),
             _ => ((string?)null, (JsStatement?)null),
         };
         if (head is null || body is null) return Write(member, layout);
@@ -43,6 +45,9 @@ public static class JsMemberWriter
         marks.AddRange(bodyMarks.Select(mark => mark.Line == 0 ? mark with { Column = head.Length + mark.Column } : mark));
         return text;
     }
+
+    private static string FunctionHead(JsFunctionMember function) =>
+        $"export {(function.IsAsync ? "async " : "")}function {function.Name}{function.TypeParameters}({function.Parameters}){function.Annotation} ";
 
     /// <summary>A member body between its braces. A block lays itself out; anything else — a raw
     /// statement the emitter still assembles as text — is placed one level in, line by line.</summary>

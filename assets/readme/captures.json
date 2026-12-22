@@ -10,63 +10,59 @@
     "EQ_UPDATE_README_CAPTURES=1 on that test. Recording alone makes the guard pass over a picture",
     "that still shows the old screen.",
     "",
-    "A new picture gets an entry here by hand: its target and the files its screen is written in."
+    "A new picture gets an entry here by hand: its target and the files its screen is written in.",
+    "",
+    "A picture may move only with a still of its own, named by `still`, which every package's readme shows",
+    "in its place: nuget.org gives an animated image no control to stop it (WCAG 2.2.2), and GitHub does.",
+    "hero.gif, the tour of the four platforms, is not a capture-readme.sh target: it was put together from",
+    "the samples below by hand, and hero.png is a frame of each of its four parts, two by two (#2200)."
   ],
   "captures": {
-    "web-dashboard.png": {
-      "target": "web",
-      "sources": {
-        "samples/DefaultUIDashboard/Program.cs": "dc202f9d4a05f8a695eaf838a503a5e7bf3e0b880ab9294037136f155ff31286",
-        "samples/DefaultUIDashboard/Screens/ConsoleShell.cs": "1ee1188595904b31a3ce2f43ee9d4d1d69762479209a28a47956918730e2a2ac",
-        "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
-        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "945748db6e09ed08198d5e1c788bbd706171542a5b3ab7f79ad2af31f1631808"
-      }
-    },
     "web-charts.png": {
       "target": "web",
       "sources": {
-        "samples/DefaultUIDashboard/Program.cs": "dc202f9d4a05f8a695eaf838a503a5e7bf3e0b880ab9294037136f155ff31286",
-        "samples/DefaultUIDashboard/Screens/ConsoleShell.cs": "1ee1188595904b31a3ce2f43ee9d4d1d69762479209a28a47956918730e2a2ac",
-        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "15014c0ce9765c3c665af6e924686e0416fdf04d5abab5062209a3174b8a9902"
+        "samples/DefaultUIDashboard/Program.cs": "5b9ace2c46429e78db7e2635a4f5e771f6071fbb4b1eb762ffe433156c22b8ad",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "60f08790277cc07aef21b06baeadb07ff7336eba56137dff25da73d4fba934a0",
+        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3"
       }
     },
     "web-code-diff.png": {
       "target": "web",
       "sources": {
-        "samples/DefaultUIDashboard/Program.cs": "dc202f9d4a05f8a695eaf838a503a5e7bf3e0b880ab9294037136f155ff31286",
-        "samples/DefaultUIDashboard/Screens/ConsoleShell.cs": "1ee1188595904b31a3ce2f43ee9d4d1d69762479209a28a47956918730e2a2ac",
-        "samples/DefaultUIDashboard/Screens/DiffScreen.cs": "270ed999ea61baf467a6be6eed75d503bd964ade2cbb7796670eb82d4be5d8d6"
+        "samples/DefaultUIDashboard/Program.cs": "5b9ace2c46429e78db7e2635a4f5e771f6071fbb4b1eb762ffe433156c22b8ad",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "60f08790277cc07aef21b06baeadb07ff7336eba56137dff25da73d4fba934a0",
+        "samples/DefaultUIDashboard/Screens/DiffScreen.cs": "8ee387b084e99ddb898598abc65794f79642dcf15b5cc255e3bdc162a4805afe"
       }
     },
     "web-forms.png": {
       "target": "web",
       "sources": {
-        "samples/DefaultUIDashboard/Program.cs": "dc202f9d4a05f8a695eaf838a503a5e7bf3e0b880ab9294037136f155ff31286",
-        "samples/DefaultUIDashboard/Screens/ConsoleShell.cs": "1ee1188595904b31a3ce2f43ee9d4d1d69762479209a28a47956918730e2a2ac",
-        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "dedae4f32851e8b17cf9978c93535cdb3c68421159310e7a9c32cfec2d067f14"
+        "samples/DefaultUIDashboard/Program.cs": "5b9ace2c46429e78db7e2635a4f5e771f6071fbb4b1eb762ffe433156c22b8ad",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "60f08790277cc07aef21b06baeadb07ff7336eba56137dff25da73d4fba934a0",
+        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "a8313813b8c968fe7d138d3bd038fe6a2d33ceec1b0909a5c2669c9eafcf4ee9"
       }
     },
     "desktop-gallery.png": {
       "target": "desktop",
       "sources": {
-        "samples/PhotonDesktop/Program.cs": "da31da3e50f4af51a9350fc1a97b32143b73900183d568937fcbef389c99cfb9",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "e1af3d53537806b23afef8cab6a172ce95c7e78d7e7bd38b8b50feb05ced20d8",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "be0814e44d84566d15d54234f70eab5bd6f675da7241e40d91c965e35acc7c38"
+        "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "cc9451ed21cb04bb735a6f37ec2bcd21af09a812c05e7b14b055f7b9f3baacd1"
       }
     },
     "desktop-gallery-light.png": {
       "target": "desktop",
       "sources": {
-        "samples/PhotonDesktop/Program.cs": "da31da3e50f4af51a9350fc1a97b32143b73900183d568937fcbef389c99cfb9",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "e1af3d53537806b23afef8cab6a172ce95c7e78d7e7bd38b8b50feb05ced20d8",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "be0814e44d84566d15d54234f70eab5bd6f675da7241e40d91c965e35acc7c38"
+        "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "cc9451ed21cb04bb735a6f37ec2bcd21af09a812c05e7b14b055f7b9f3baacd1"
       }
     },
     "ios-home.png": {
       "target": "ios",
       "sources": {
-        "samples/WalletMobile/Program.cs": "698ee1d8012cbd38284cee2d0fcbd9b760fdfec3a668369f6548f6ab87810a5a",
-        "samples/WalletMobile/WalletApp.cs": "78c430a9b29d96e4499c87c4b919940e5bb26526cb736e6282aafb4b30233b28",
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -74,8 +70,8 @@
     "ios-transfer.png": {
       "target": "ios",
       "sources": {
-        "samples/WalletMobile/Program.cs": "698ee1d8012cbd38284cee2d0fcbd9b760fdfec3a668369f6548f6ab87810a5a",
-        "samples/WalletMobile/WalletApp.cs": "78c430a9b29d96e4499c87c4b919940e5bb26526cb736e6282aafb4b30233b28",
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -83,8 +79,8 @@
     "android-transactions.png": {
       "target": "android",
       "sources": {
-        "samples/WalletMobile/Program.cs": "698ee1d8012cbd38284cee2d0fcbd9b760fdfec3a668369f6548f6ab87810a5a",
-        "samples/WalletMobile/WalletApp.cs": "78c430a9b29d96e4499c87c4b919940e5bb26526cb736e6282aafb4b30233b28",
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -92,8 +88,26 @@
     "android-cards.png": {
       "target": "android",
       "sources": {
-        "samples/WalletMobile/Program.cs": "698ee1d8012cbd38284cee2d0fcbd9b760fdfec3a668369f6548f6ab87810a5a",
-        "samples/WalletMobile/WalletApp.cs": "78c430a9b29d96e4499c87c4b919940e5bb26526cb736e6282aafb4b30233b28",
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
+        "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
+        "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
+      }
+    },
+    "hero.gif": {
+      "target": "tour",
+      "still": "hero.png",
+      "sources": {
+        "samples/DefaultUIDashboard/Program.cs": "5b9ace2c46429e78db7e2635a4f5e771f6071fbb4b1eb762ffe433156c22b8ad",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "60f08790277cc07aef21b06baeadb07ff7336eba56137dff25da73d4fba934a0",
+        "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
+        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "dd9f83bf6cdc303deb07ae77658404783f65d999647074a2b6d5792b304f7dda",
+        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
+        "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "cc9451ed21cb04bb735a6f37ec2bcd21af09a812c05e7b14b055f7b9f3baacd1",
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }

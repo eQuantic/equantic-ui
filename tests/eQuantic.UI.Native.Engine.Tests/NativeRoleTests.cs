@@ -46,6 +46,8 @@ public class NativeRoleTests
                 $"{role} would reach TalkBack as a paragraph");
             native.UIKit.Should().NotBe(UIKitTrait.StaticText,
                 $"{role} would reach VoiceOver on iOS as a paragraph");
+            native.Uia.Should().NotBe(UiaControlType.Text,
+                $"{role} would reach Narrator as a paragraph");
         }
 
         // A sweep that passes by having nothing to sweep is the shape this repository keeps being
@@ -68,7 +70,66 @@ public class NativeRoleTests
             native.Android.Should().Contain(".", $"{role}'s Android class is a fully qualified name");
             if (native.AppKitSubrole is { } subrole)
                 subrole.Should().StartWith("AX", $"{role}'s NSAccessibility subrole is an AX constant");
+            Enum.IsDefined(native.Uia).Should().BeTrue(
+                $"{role}'s UI Automation control type is one of the UIA_*ControlTypeId values, not a cast number");
         }
+    }
+
+    /// <summary>
+    /// Every role in UI Automation's words (#310), pinned to the source that decided them: Chromium's Windows
+    /// provider (<c>ax_platform_node_win.cc</c>), which speaks Core-AAM's word for the ARIA role the web half of
+    /// the same component carries, and is what a Flutter app says on Windows. The departures are argued in
+    /// their rows: a switch is a Button carrying the Toggle pattern, as Chromium's is; a dialog is a Window
+    /// whose IsDialog is set; a header is a HeaderItem, where Chromium answers a DataItem with a localized
+    /// "column header" this framework does not ship; a splitter is a Thumb.
+    /// </summary>
+    [Theory]
+    [InlineData(SemanticRole.StaticText, UiaControlType.Text)]
+    [InlineData(SemanticRole.Button, UiaControlType.Button)]
+    [InlineData(SemanticRole.Link, UiaControlType.Hyperlink)]
+    [InlineData(SemanticRole.TextField, UiaControlType.Edit)]
+    [InlineData(SemanticRole.CodeField, UiaControlType.Edit)]
+    [InlineData(SemanticRole.Slider, UiaControlType.Slider)]
+    [InlineData(SemanticRole.Image, UiaControlType.Image)]
+    [InlineData(SemanticRole.Checkbox, UiaControlType.CheckBox)]
+    [InlineData(SemanticRole.Switch, UiaControlType.Button)]
+    [InlineData(SemanticRole.GridCell, UiaControlType.DataItem)]
+    [InlineData(SemanticRole.ProgressIndicator, UiaControlType.ProgressBar)]
+    [InlineData(SemanticRole.Group, UiaControlType.Group)]
+    [InlineData(SemanticRole.Radio, UiaControlType.RadioButton)]
+    [InlineData(SemanticRole.Tab, UiaControlType.TabItem)]
+    [InlineData(SemanticRole.MenuItem, UiaControlType.MenuItem)]
+    [InlineData(SemanticRole.Option, UiaControlType.ListItem)]
+    [InlineData(SemanticRole.Destination, UiaControlType.Button)]
+    [InlineData(SemanticRole.TabBar, UiaControlType.Tab)]
+    [InlineData(SemanticRole.RadioGroup, UiaControlType.Group)]
+    [InlineData(SemanticRole.ComboBox, UiaControlType.ComboBox)]
+    [InlineData(SemanticRole.EditableComboBox, UiaControlType.ComboBox)]
+    [InlineData(SemanticRole.Dialog, UiaControlType.Window)]
+    [InlineData(SemanticRole.AlertDialog, UiaControlType.Window)]
+    [InlineData(SemanticRole.Table, UiaControlType.Table)]
+    [InlineData(SemanticRole.Grid, UiaControlType.DataGrid)]
+    [InlineData(SemanticRole.Cell, UiaControlType.DataItem)]
+    [InlineData(SemanticRole.ColumnHeader, UiaControlType.HeaderItem)]
+    [InlineData(SemanticRole.RowHeader, UiaControlType.HeaderItem)]
+    [InlineData(SemanticRole.Tree, UiaControlType.Tree)]
+    [InlineData(SemanticRole.TreeItem, UiaControlType.TreeItem)]
+    [InlineData(SemanticRole.Splitter, UiaControlType.Thumb)]
+    public void EveryRoleSpeaksUiAutomationsWordsAsChromiumDoes(SemanticRole role, UiaControlType control) =>
+        NativeRole.Of(role).Uia.Should().Be(control);
+
+    /// <summary>The theory above names every role, so a role appended without a pinned UI Automation word fails
+    /// here by name rather than passing unread.</summary>
+    [Fact]
+    public void EveryRoleHasItsUiAutomationWordPinned()
+    {
+        var pinned = typeof(NativeRoleTests).GetMethod(nameof(EveryRoleSpeaksUiAutomationsWordsAsChromiumDoes))!
+            .GetCustomAttributes(typeof(InlineDataAttribute), false)
+            .Cast<InlineDataAttribute>()
+            .Select(data => (SemanticRole)data.GetData(null!).Single()[0])
+            .ToHashSet();
+
+        AllRoles.Where(role => !pinned.Contains(role)).Should().BeEmpty();
     }
 
     /// <summary>
@@ -192,7 +253,7 @@ public class NativeRoleTests
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }) { Label = "Press" });
-        page.Add(new TextEntry("42", _ => { }) { Placeholder = "Search" });
+        page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
         page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }) { Label = "Volume" });
         page.Add(new Pressable(new Text("14", TypeRole.Label), () => { })
             { Label = "14 July", Role = PressableRole.GridCell });
@@ -224,7 +285,7 @@ public class NativeRoleTests
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), new SheetController(rows: 2, cols: 2))
             { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 900);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 900);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var reachable = frame.HitRegions.Select(region => region.Element.Id)
             .Concat(frame.FocusStops.Select(stop => stop.Id))
@@ -293,7 +354,7 @@ public class NativeRoleTests
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), sheet) { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // The CODE surface: activate, then type — the controller is where the text has to land.
@@ -330,7 +391,7 @@ public class NativeRoleTests
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new Pressable(new Text("after", TypeRole.Label), () => { }) { Label = "After" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var codeId = frame.CodeRegions[0].Element.Id;
 
@@ -362,7 +423,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.FocusNext().Should().BeTrue();
@@ -395,7 +456,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -427,7 +488,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/pricing", new Text("pricing", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -454,14 +515,12 @@ public class NativeRoleTests
     [Fact]
     public void ALinkOverALinkedRunIsOneStopAndOneAnnouncement()
     {
-        var paragraph = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }],
-        };
+        var paragraph = new Text("", TypeRole.BodyM,
+            spans: [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }]);
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/outer", paragraph));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var outer = frame.Root.Element!.ChildAt(0)!;
@@ -490,16 +549,13 @@ public class NativeRoleTests
     [Fact]
     public void ALinkedRunInsideAGridIsFollowableThoughItIsNotATabStop()
     {
-        var cell = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("open") { Destination = "/inner" }],
-        };
+        var cell = new Text("", TypeRole.BodyM, spans: [new TextRun("open") { Destination = "/inner" }]);
         var row = new Row(gap: 0);
         row.Add(cell);
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Navigable(_ => { }, [row]));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -526,7 +582,7 @@ public class NativeRoleTests
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Link("", new Text("here", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var region = frame.LinkRegions.Should().ContainSingle().Subject;
 
@@ -579,7 +635,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(Control(outer, Control(inner, new Text("go", TypeRole.Label))));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var control = frame.Root.Element!.ChildAt(0)!;

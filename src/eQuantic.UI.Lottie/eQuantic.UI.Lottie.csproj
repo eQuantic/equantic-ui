@@ -12,7 +12,6 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <LangVersion>latest</LangVersion>
         <PackageId>eQuantic.UI.Lottie</PackageId>
         <Description>Lottie animation support for eQuantic.UI - lightweight JSON-based animations.</Description>
     </PropertyGroup>

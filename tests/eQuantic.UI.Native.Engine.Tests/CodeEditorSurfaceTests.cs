@@ -30,7 +30,7 @@ public class CodeEditorSurfaceTests
     private static (PhotonHost Host, CodeSurface Surface, Rect Bounds) Open(string code)
     {
         var editor = new CodeEditor(code, "csharp") { ShowLineNumbers = false };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300,
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300,
             new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -138,7 +138,7 @@ public class CodeEditorSurfaceTests
             OnChanged = changes.Add,
             OnSelectionChanged = moves.Add,
         };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -224,7 +224,7 @@ public class CodeEditorSurfaceTests
     public void AReadOnlyEditorTakesTheCaretButNotTheKeys()
     {
         var editor = new CodeEditor("fixed", "csharp") { ShowLineNumbers = false, ReadOnly = true };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -321,7 +321,6 @@ public class CodeEditorSurfaceTests
     [Fact]
     public void CommentingOutSeveralLines_LeavesTheEditorOnScreen()
     {
-        ComponentBoundary.ClearContained();
         var (host, surface, bounds) = Open("// a\n//\n// b");
         Focus(host, surface, bounds);
         surface.Engine().Selection = new CodeRange(new CodePosition(0, 0), new CodePosition(2, 4));
@@ -329,7 +328,7 @@ public class CodeEditorSurfaceTests
         Press(host, "/", KeyModifiers.Command);
 
         surface.Engine().Document.Text.Should().Be("a\n\nb");
-        ComponentBoundary.Contained.Should().BeEmpty("the editor drew the lines ⌘/ rewrote");
+        host.Boundary.Contained.Should().BeEmpty("the editor drew the lines ⌘/ rewrote");
     }
 
     /// <summary>
@@ -340,7 +339,6 @@ public class CodeEditorSurfaceTests
     [Fact]
     public void ATokenLongerThanItsLineIsDrawnAsFarAsTheLineGoes()
     {
-        ComponentBoundary.ClearContained();
         var stale = new CodeHighlighter(CodeLanguages.CSharp);
         stale.TokensFor(CodeDocument.FromText("// a\n// long comment\nb"), 2);
         var block = new CodeBlock("")
@@ -350,14 +348,14 @@ public class CodeEditorSurfaceTests
             Highlighter = stale,
             ShowLineNumbers = false,
         };
-        var host = new PhotonHost(block, PhotonTheme.Instance, ThemeMode.Light, 400, 300, new FixedWidthMeasurer())
+        var host = new PhotonHost(block, PhotonTheme.Instance, TestSettings.Light, 400, 300, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
 
         host.RenderFrame(new DisplayListBuilder());
 
-        ComponentBoundary.Contained.Should().BeEmpty("the block drew every line, the empty one too");
+        host.Boundary.Contained.Should().BeEmpty("the block drew every line, the empty one too");
     }
 
     [Fact]
@@ -423,7 +421,7 @@ public class CodeEditorSurfaceTests
     public void ThePointerIsABeamOverTheCode_AndAnArrowOverTheGutter()
     {
         var editor = new CodeEditor("var a = 1;\nvar b = 2;", "csharp") { ShowLineNumbers = true };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300,
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300,
             new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -480,7 +478,7 @@ public class CodeEditorSurfaceTests
     public void AReadOnlyEditorMarksNothing_AndTheHostDoesNotClaimItDid()
     {
         var editor = new CodeEditor("ab", "csharp") { ShowLineNumbers = false, ReadOnly = true };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300,
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300,
             new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -524,7 +522,7 @@ public class CodeEditorSurfaceTests
     {
         var code = string.Join("\n", Enumerable.Range(0, 80).Select(i => $"line {i}"));
         var editor = new CodeEditor(code, "csharp") { ShowLineNumbers = false, MaxHeight = 120 };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300,
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300,
             new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -551,7 +549,7 @@ public class CodeEditorSurfaceTests
     public void TheHostSaysWhichKeyboardTraditionItsUsersLiveIn()
     {
         var editor = new CodeEditor("one two three", "csharp") { ShowLineNumbers = false };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300,
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300,
             new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -723,6 +721,7 @@ public class CodeEditorSurfaceTests
         Flexible flexible => [flexible.Child],
         FlexNode flex => flex,
         UiComponent component => [component.Build(new ComponentContext(PhotonTheme.Instance))],
+        InheritedComponent inherited => [inherited.Child],
         _ => [],
     };
 

@@ -4,13 +4,13 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// Interaction and motion — fifteen words. Three are controls with a keyboard stop each:
+/// Interaction and motion — sixteen words. Three are controls with a keyboard stop each:
 /// <see cref="Pressable"/> and <see cref="Link"/> announce as one stop, and
 /// <see cref="Adjustable"/> as one stop when it is a slider and as a GROUP that keeps walking when it
 /// is a tab strip or a radio group (#500); a fourth, <see cref="Progress"/>, announces WITHOUT being
-/// one — it is read, never moved, which is why it carries no tab stop and no key handler; two,
-/// <see cref="Navigable"/> and <see cref="LiveRegion"/>, are GROUPS that announce and then keep
-/// walking; the remaining nine wrap a child or are ornament.
+/// one — it is read, never moved, which is why it carries no tab stop and no key handler; three,
+/// <see cref="Navigable"/>, <see cref="LiveRegion"/> and <see cref="Group"/>, are GROUPS that announce
+/// and then keep walking; the remaining nine wrap a child or are ornament.
 /// <para>
 /// This tally said "the fourteenth, Navigable, is the gap" until <see cref="SemanticRole.Group"/>
 /// landed — the running-count shape that rots, caught here one commit after the gap closed.
@@ -30,16 +30,31 @@ internal sealed partial class SemanticsVisitor
         // is whether the list is open, never a check or a pick. Until #501 a Select's field reached
         // every bridge as a button that happened to expand.
         //
-        // Its NAME is the author's label where there is one, and then what the field SHOWS is its
-        // value, as a select-only combobox's content is on the web: "Country, Brazil". With no label,
-        // what it shows is the name, the way a Select's own field reads.
-        if (AnchorsAListbox(laidOut))
+        // Its NAME is the author's label, and none without one, and what the field SHOWS is always its
+        // value, the choice or the placeholder: "Country, Brazil". That is the web's reading, where a
+        // combobox is never named from its content (accname) and a select-only combobox's content is
+        // its value. With no label, what the field showed was the name here until #1328, so a reader heard
+        // the option where the field's name belongs; a labelled one already read as it does now.
+        if (ListboxAnchoredBy(laidOut) is not null)
         {
             var shown = TextWithin(laidOut);
-            return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
-                node.Label ?? shown, node.Label is null || shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded));
+            // Named by the parts that reach it, a picker's drawn title, over its own label (#2061).
+            return Announce(Stop(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
+                NameOf(laidOut, node.Label) ?? "", shown.Length == 0 ? null : shown,
+                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut))));
         }
+
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (web twin:
+        // controlAtRoot, #2319): it announces nothing of its own and lends its name and its state to the control the walk
+        // meets next, so a reader hears one button, named as the control is, that says whether its panel shows.
+        if (node.Role == PressableRole.Button && !node.Disabled && node.CanRequestFocus && ControlAtRoot(laidOut) is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own, as on the web.
+            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, IdOf(laidOut));
+            return Wraps;
+        }
+        var lent = _lent;
+        _lent = null;
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's
         // aria-checked. Mixed is checkbox-only, ARIA's own rule.
@@ -70,18 +85,29 @@ internal sealed partial class SemanticsVisitor
             // Where the user IS rides Current, below, not a check and not a pick.
             PressableRole.Destination => (SemanticRole.Destination, (SemanticCheck?)null),
             PressableRole.GridCell => (SemanticRole.GridCell, (SemanticCheck?)null),
+            // Picked when it says so, open when it has children, and placed (#1529).
+            PressableRole.TreeItem => (SemanticRole.TreeItem, (SemanticCheck?)null),
         };
 #pragma warning restore CS8524
         // PICKED-ness, for the three roles that have it. Before the Selected field existed a Tab and
         // an Option arrived here as plain Buttons whose selection was paint only.
+        var label = lent?.Label ?? node.Label;
         bool? selected = node.Role is PressableRole.Tab or PressableRole.Option or PressableRole.GridCell
             ? node.Selected == true
+            // A tree item says whether it is picked only when the tree says so, as the web writes
+            // aria-selected only then: a tree with no selection announces none.
+            : node.Role == PressableRole.TreeItem ? node.Selected
             : null;
-        return Announce(new(role, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? TextWithin(laidOut), null, node.Disabled, check,
-            node.Expanded,
+        // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
+        // label and its content (#1916).
+        var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
+        return Announce(Stop(new(role, lent?.Id ?? IdOf(laidOut), laidOut.Bounds,
+            (nameable ? NameOf(laidOut, label) : label) ?? TextWithin(laidOut), null, node.Disabled, check,
+            lent?.Expanded ?? node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
-            selected));
+            selected,
+            TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
+            Description: nameable ? DescriptionOf(laidOut) : null)));
     }
 
     /// <summary>
@@ -99,22 +125,23 @@ internal sealed partial class SemanticsVisitor
     /// this one sits inside the anchor rather than being it, and nothing in there is the combobox.
     /// </para>
     /// </summary>
-    private static bool AnchorsAListbox(LayoutNode laidOut)
+    /// <returns>The <see cref="Anchored"/> whose listbox hangs from this control, or null.</returns>
+    private static Anchored? ListboxAnchoredBy(LayoutNode laidOut)
     {
         for (var node = laidOut; node.Parent is { } parent; node = parent)
         {
             if (parent.Source is Anchored { PanelRole: not AnchorPanelRole.None } anchored)
-                return anchored.PanelRole == AnchorPanelRole.Listbox;
-            if (parent.Children.Count != 1) return false;
+                return anchored.PanelRole == AnchorPanelRole.Listbox ? anchored : null;
+            if (parent.Children.Count != 1) return null;
         }
-        return false;
+        return null;
     }
 
     /// <summary>One stop, named by the author or derived from the words inside it — the same rule
     /// the Pressable arm follows, and the reason both consume their subtree.</summary>
     public bool Visit(Link node, LayoutNode laidOut) =>
-        Announce(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current));
+        Announce(Stop(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
+            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current)));
 
     /// <summary>
     /// ONE KEYBOARD STOP for the whole control, inner pressables stay pointer-only — the rule the
@@ -149,15 +176,20 @@ internal sealed partial class SemanticsVisitor
 #pragma warning disable CS8524
     public bool Visit(Adjustable node, LayoutNode laidOut) => node.Role switch
     {
-        AdjustableRole.Slider => Announce(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
+        AdjustableRole.Slider => Announce(Stop(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
             node.Label, node.Spoken, false,
             // The NUMBERS travel beside the words, so a bridge can offer its platform's own range — a
             // `RangeInfo` on Android, `AXMinValue`/`AXMaxValue` on macOS (#243).
-            Range: node.Value)),
+            Range: node.Value))),
         AdjustableRole.Tablist => AnnounceGroup(new(SemanticRole.TabBar, IdOf(laidOut),
             laidOut.Bounds, node.Label, null, false)),
+        // A radio group is a nameable: the heading part beside it names and describes it (#1607).
         AdjustableRole.Radiogroup => AnnounceGroup(new(SemanticRole.RadioGroup, IdOf(laidOut),
-            laidOut.Bounds, node.Label, null, false)),
+            laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false, Description: DescriptionOf(laidOut))),
+        // A separator a reader moves is a splitter, one stop whose value and range ride beside its
+        // words as a slider's do (#1538).
+        AdjustableRole.Separator => Announce(Stop(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,
+            node.Label, node.Spoken, false, Range: node.Value))),
     };
 #pragma warning restore CS8524
 
@@ -179,13 +211,35 @@ internal sealed partial class SemanticsVisitor
             node.Label, node.Spoken, false, Range: node.Value));
 
     /// <summary>
-    /// A navigable region is a GROUP: the reader names it and then walks its rows. Consuming it —
-    /// the only shape available before <see cref="SemanticRole.Group"/> (#187) — would have hidden
-    /// every row inside, which is why this declined while the web honoured it.
+    /// A navigable region is a TREE or a GRID, named by its label, which the reader names and then walks
+    /// (web twin: <c>LowerNavigable</c>, whose host is <c>role="tree"</c> or <c>role="grid"</c>). A grid that
+    /// says its first row heads the columns (<see cref="Navigable.HasHeaderRow"/>) reads that row's cells as
+    /// COLUMN HEADERS, each named by the words in it: the row content's direct children, one per column, the
+    /// cells the web marks <c>columnheader</c>. Its other rows are walked as they are, so its days stay the
+    /// grid cells they say they are.
+    /// <para>
+    /// A grid was read as a group until #1330, its weekdays as plain text, so a reader on Photon lost the
+    /// grid's rows and columns and the header that says which weekday a day falls on.
+    /// </para>
     /// </summary>
-    public bool Visit(Navigable node, LayoutNode laidOut) =>
-        AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds,
-            node.Label, null, false));
+    public bool Visit(Navigable node, LayoutNode laidOut)
+    {
+        if (node.Role == NavigableRole.Tree)
+            return AnnounceGroup(new(SemanticRole.Tree, IdOf(laidOut), laidOut.Bounds, node.Label, null, false));
+        _nodes.Add(new(SemanticRole.Grid, IdOf(laidOut), laidOut.Bounds, node.Label, null, false));
+        for (var index = 0; index < laidOut.Children.Count; index++)
+        {
+            var row = laidOut.Children[index];
+            if (node.HasHeaderRow && index == 0)
+            {
+                foreach (var header in row)
+                    Announce(new(SemanticRole.ColumnHeader, IdOf(header), header.Bounds, TextWithin(header), null, false));
+                continue;
+            }
+            SemanticsTree.Walk(row, this);
+        }
+        return Consumed;
+    }
 
     /// <summary>
     /// A table viewport is a GROUP named by its label, over the cells it holds in view: a reader walks
@@ -223,7 +277,8 @@ internal sealed partial class SemanticsVisitor
     private void TableCell(TableViewCell cell, LayoutNode laidOut, bool grid)
     {
         var inside = new List<SemanticNode>();
-        var walker = new SemanticsVisitor(inside);
+        // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
+        var walker = Within(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
         var name = string.Join(" ", inside
             .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)
@@ -271,7 +326,13 @@ internal sealed partial class SemanticsVisitor
     /// </summary>
     public bool Visit(LiveRegion node, LayoutNode laidOut) =>
         AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds,
-            node.Label, null, false, Live: node.Urgency));
+            NameOf(laidOut, node.Label) ?? "", null, false, Live: node.Urgency, Description: DescriptionOf(laidOut)));
+
+    /// <summary>A labelled group: one stop named by its label, then what it holds, as the web's
+    /// <c>role="group"</c> is read.</summary>
+    public bool Visit(Group node, LayoutNode laidOut) =>
+        AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false,
+            Description: DescriptionOf(laidOut)));
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(DragDismiss node, LayoutNode laidOut) => Wraps;
@@ -282,8 +343,83 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Hoverable node, LayoutNode laidOut) => Wraps;
 
+    /// <summary>What a person asks the menu of reads as its child: the request is a gesture, not a role.</summary>
+    public bool Visit(ContextTarget node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Listener node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(RawGestureDetector node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Focus node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(FocusScope node, LayoutNode laidOut) => Wraps;
+
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(DropTarget node, LayoutNode laidOut) => Wraps;
+    /// <summary>A named list is a labelled GROUP, read and then walked into, as the web's role=group says it
+    /// (#1536); an unnamed one wraps its child and says nothing of its own. Once the keyboard's carry has
+    /// spoken in it (#1564), the list is the polite live region a shell marks, a group with no name when it has
+    /// none, so Android has the node TalkBack reads the step from. Its children are read with its words in scope,
+    /// which its items' stops say how to sort them with (#1596).</summary>
+    public bool Visit(Sortable node, LayoutNode laidOut)
+    {
+        var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
+        if (node.Label.Length > 0 || speaks)
+            _nodes.Add(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+                Live: speaks ? LiveRegionUrgency.Polite : null));
+        var around = _list;
+        _list = node;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _list = around;
+        }
+        return Consumed;
+    }
+
+    /// <summary>An item says nothing of its own: the controls inside it are the stops a reader lands on. Each of them
+    /// is described by how to sort the item, in its list's words (#1596), as the web describes the focused control
+    /// with them; a disabled item, which no key picks up, and a list with no words describe nothing more.</summary>
+    public bool Visit(SortableItem node, LayoutNode laidOut) =>
+        DescribedBy(ref _sortInstructions, node.Enabled ? _list?.Announcements?.Instructions : null, laidOut);
+
+    /// <summary>An area items are carried over (#2117) is a labelled group when it has a name, as a sortable list is,
+    /// and once the keyboard's carry has spoken in it, the polite live region a shell marks. Its children are read
+    /// with its words in scope, which its blocks' stops say how to carry them with (#1596); a zone that is off takes
+    /// no carry, so its blocks say nothing more, as the web's controller leaves them.</summary>
+    public bool Visit(DropZone node, LayoutNode laidOut)
+    {
+        var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
+        if (node.Label.Length > 0 || speaks)
+            _nodes.Add(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+                Live: speaks ? LiveRegionUrgency.Polite : null));
+        var around = _zone;
+        _zone = node;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _zone = around;
+        }
+        return Consumed;
+    }
+
+    /// <summary>A block says nothing of its own, as a sortable item: the controls inside it are the stops, and each of
+    /// them is described by how to carry the block, in its zone's words (#1596). A disabled block describes nothing
+    /// more, and a block outside every zone wraps its child.</summary>
+    public bool Visit(DragItem node, LayoutNode laidOut) => _zone is null
+        ? Wraps
+        : DescribedBy(ref _zoneInstructions, node.Enabled && _zone.Enabled ? _zone.Announcements?.Instructions : null,
+            laidOut);
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;
@@ -303,9 +439,55 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Simulated node, LayoutNode laidOut) => Wraps;
 
-    /// <summary>Every Text string under a node, joined — the derived accessible name of a control
-    /// whose author gave it no explicit Label.</summary>
-    private static string TextWithin(LayoutNode node)
+    /// <summary>A mask changes how the child is composited and what it hides of itself, never what a person
+    /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on
+    /// through it.</summary>
+    public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>What a pressable around a control lent the control it holds (#2319): its label, whether its panel shows,
+    /// and its id, which the control announces as its own. The id is the pressable's because the press is: a reader that
+    /// activates the control activates the pressable that runs it, and the focus the host moves is the pressable's. Set by
+    /// the pressable, taken by the next pressable the walk meets, the control at its root.</summary>
+    private (string? Label, bool? Expanded, int Id)? _lent;
+
+    /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
+    /// content's root, through the boxes and the components that only hold it, which the web lowers to the
+    /// <c>&lt;button&gt;</c>, or the span of one that yielded, its twin looks for. A tree item is neither there (a
+    /// <c>div</c>, #1529), a link or a drawing's input shape is no pressable here, and a disabled one would run a press a
+    /// reader hears as disabled, so none of them is lent to on either side. Null when the content holds more than one thing, or anything a reader hears besides that
+    /// control.</summary>
+    private static LayoutNode? ControlAtRoot(LayoutNode laidOut)
+    {
+        var at = laidOut;
+        while (true)
+        {
+            LayoutNode? only = null;
+            var count = 0;
+            foreach (var child in at)
+            {
+                only = child;
+                count++;
+            }
+            if (count != 1 || only is null) return null;
+            // An enabled one only, as on the web: a disabled control lent the press around it would run a press a
+            // reader hears as disabled.
+            if (only.Source is Pressable pressable)
+                return pressable.Role == PressableRole.TreeItem || pressable.Disabled ? null : only;
+            // A component is what it builds, and a box only holds what it holds.
+            if (only.Source is not (Box or UiComponent)) return null;
+            at = only;
+        }
+    }
+
+    /// <summary>
+    /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit
+    /// Label, and the words of a part that names or describes another. As the browser computes a name from content, a
+    /// part its author named gives that name and none of what it holds (#2096): a labelled <see cref="Icon"/>,
+    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, a <see cref="Semantics"/> with a label, and a
+    /// labelled <see cref="Group"/>, as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader
+    /// passes over is no part of it.
+    /// </summary>
+    internal static string TextWithin(LayoutNode node)
     {
         var parts = new List<string>();
         Gather(node, parts);
@@ -313,11 +495,41 @@ internal sealed partial class SemanticsVisitor
 
         static void Gather(LayoutNode node, List<string> parts)
         {
-            // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
-            // Content. Here it costs more than a missing announcement — a control whose label happens
-            // to emphasise one word derived NO name at all, and a nameless button is announced as
-            // "button" and nothing else.
-            if (node.Source is Text { PlainContent.Length: > 0 } text) parts.Add(text.PlainContent);
+            switch (node.Source)
+            {
+                case Icon { Label.Length: > 0 } icon:
+                    parts.Add(icon.Label);
+                    return;
+                case Vector { Label.Length: > 0 } vector:
+                    parts.Add(vector.Label);
+                    return;
+                case Image { Label.Length: > 0 } image:
+                    parts.Add(image.Label);
+                    return;
+                case Drawing { Label.Length: > 0 } drawing:
+                    parts.Add(drawing.Label);
+                    return;
+                case Semantics { Label.Length: > 0 } named:
+                    parts.Add(named.Label);
+                    return;
+                // A group its author named, which the web lowers as role="group" with that aria-label, gives its name
+                // as it does there: the harness and a browser take a child's aria-label. A control's own label is not
+                // taken here: the words a control shows are also the value a field or a select reads from them.
+                case Group { Label.Length: > 0 } group:
+                    parts.Add(group.Label);
+                    return;
+                // What a reader passes over, as the web's aria-hidden is.
+                case ExcludeSemantics { Excluding: true }:
+                    return;
+                // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
+                // Content. Here it costs more than a missing announcement — a control whose label happens
+                // to emphasise one word derived NO name at all, and a nameless button is announced as
+                // "button" and nothing else.
+                // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
+                case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
+                    parts.Add(text.PlainContent);
+                    break;
+            }
             foreach (var child in node) Gather(child, parts);
         }
     }

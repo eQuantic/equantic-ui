@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -24,7 +25,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// while a record/struct uses its <c>Deconstruct</c> element names (<c>.x</c>, <c>.y</c>) — a record is a
 /// plain object at runtime, so index access would read <c>undefined</c> — and a <c>Deconstruct</c> the app
 /// wrote is called (<see cref="PositionalPart"/>). A property subpattern reads its member as a member
-/// access of it reads it, through the same strategies (<see cref="Read"/>).
+/// access of it reads it, through the same strategies, and once for the operation where reading it runs
+/// the app's code (<see cref="Read"/>).
 /// </summary>
 public static class PatternConverter
 {
@@ -42,13 +44,16 @@ public static class PatternConverter
                 // `state switch { ClosedGate => … }` — a bare TYPE name PARSES as a constant
                 // pattern but BINDS as a type pattern. Emitted as `=== ClosedGate` it compared the
                 // value to the class object itself: always false, and the arm silently dead.
-                if (constant.Expression is TypeSyntax bareType
-                    && context.SemanticHelper.GetSymbol(constant.Expression) is INamedTypeSymbol)
-                    return TypeCheck(bareType, access, context);
+                if (TestsAType(constant, context))
+                    return TypeCheck(constant.Expression, access, context);
                 return ConstantMatch(constant, constant.Expression, access, context);
 
             case RelationalPatternSyntax relational:
-                return $"{access} {relational.OperatorToken.Text} {context.Converter.ConvertExpression(relational.Expression)}";
+                // A null never matches a relation, where JavaScript's `null < 5` is true: an input that may
+                // be null is tested for a value first, so `n is < 5` over an empty `int?` is false, as in C#.
+                return MayBeNull(relational, context)
+                    ? $"({access} != null && {Relation(relational, access, context)})"
+                    : Relation(relational, access, context);
 
             case DeclarationPatternSyntax declaration:
                 return TypeCheck(declaration.Type, access, context);
@@ -124,6 +129,9 @@ public static class PatternConverter
         var text = DecimalConstant(label, context) is { } exact
             ? ConstantLiteral.Write(exact, null, context)!
             : context.Converter.ConvertExpression(constant);
+        // Compared with a value held as object, the member or the float is boxed as that value is (Boxing).
+        if (Strategies.Boxing.BoxedConstant(value) is { } boxed)
+            text = JsExprWriter.Write(Strategies.Boxing.Box(boxed, JsExpr.Literal(text), context));
         return ConstantTest(access, text, value, context);
     }
 
@@ -152,8 +160,10 @@ public static class PatternConverter
                 bindings.Add((v.Identifier.ValueText.ToJsIdentifier(), access));
                 break;
 
-            case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d }:
-                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(), access));
+            // A box's value is what binds, where the test met a value boxed into object (Boxing).
+            case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
+                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(),
+                    Strategies.Boxing.TestsABox(declaration.Type, context) ? $"{access}.value" : access));
                 break;
 
             case RecursivePatternSyntax recursive:
@@ -323,11 +333,54 @@ public static class PatternConverter
     /// which is exactly how one of the two answers went stale without anyone noticing. One rule, one
     /// place, both callers.
     /// </summary>
-    public static string TypeCheck(TypeSyntax typeSyntax, string access, ConversionContext context)
+    /// <summary>
+    /// A relational pattern's comparison of a value that is not null. An ENUM's relation compares the
+    /// values (#555): a non-flags enum is held as its member's key, which compared alphabetically, and a
+    /// 64-bit one's constant is a BigInt.
+    /// </summary>
+    private static string Relation(RelationalPatternSyntax relational, string access, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetType(relational.Expression) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType
+            && context.SemanticHelper.TryGetConstantValue(relational.Expression, out var bound) && bound is not null)
+        {
+            var value = JsExprWriter.WriteIn(Strategies.Types.EnumShape.ValueOf(enumType, JsExpr.Opaque(access), context),
+                JsPrecedence.Relational);
+            var limit = Strategies.Types.EnumShape.ValueLiteral(enumType,
+                System.Convert.ToDecimal(bound, System.Globalization.CultureInfo.InvariantCulture));
+            return $"{value} {relational.OperatorToken.Text} {limit}";
+        }
+        return $"{access} {relational.OperatorToken.Text} {context.Converter.ConvertExpression(relational.Expression)}";
+    }
+
+    /// <summary>Whether a relational pattern's input may be null: a nullable value type, or a reference type
+    /// the relation reads a number out of. Without a model the input is taken as a value, as it was.</summary>
+    private static bool MayBeNull(RelationalPatternSyntax relational, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(relational) is IPatternOperation { InputType: { } input }
+        && (input.IsNullableValue() || !input.IsValueType);
+
+    /// <summary>
+    /// Whether a constant pattern or a case label, which PARSES as a constant because a type name and a constant
+    /// read alike (<c>case Circle:</c>, <c>Outer.Inner =&gt;</c>), BINDS as a type pattern: asked of the bound tree,
+    /// never of the spelling, so a qualified name and a name a constant could also be are told apart by what they
+    /// are. Emitted as a constant it compared the value with the class object itself, never true (#2222).
+    /// </summary>
+    internal static bool TestsAType(SyntaxNode label, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(label) is ITypePatternOperation
+            or IPatternCaseClauseOperation { Pattern: ITypePatternOperation };
+
+    /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
+    /// expression a type pattern's label parsed as when the name is qualified.</summary>
+    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context)
     {
         // A type the platform represents by a value of its own, read off the SYMBOL: the spelling
         // missed `Int32` and `System.Int64`, and asked a long, which is a BigInt here, whether it was
         // a number, so `o is long` was false for every long.
+        // An enum or a float tested over a value held as object is asked of its box (Boxing): its key was a string
+        // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
+        // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
+        // package, since a value of it the server hands over arrives with no box to ask.
+        if (context.SemanticHelper.GetSymbol(typeSyntax) is not ITypeSymbol { } tested || !tested.IsPackages())
+            if (Strategies.Boxing.TestsABox(typeSyntax, context)) return Strategies.Boxing.IsBox(typeSyntax, access, context);
         if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
             return scalar;
         switch (typeSyntax.ValueText())
@@ -338,6 +391,7 @@ public static class PatternConverter
             case "long": return $"typeof {access} === 'bigint'";
             case "bool" or "boolean": return $"typeof {access} === 'boolean'";
         }
+
 
         // A class that lowers to a REAL JS class supports `instanceof`. That is the whole VOCABULARY
         // — every `VisualNode` is an `export class` in the runtime, components included (UiComponent
@@ -387,6 +441,26 @@ public static class PatternConverter
             return "false";
         }
 
+        // An INTERFACE: what the value's class declares it implements, or a refusal where the browser cannot say
+        // (#1464). It fell through to the null-check below, so any value passed. A package's interface is EQ2004's
+        // above, which names its assembly.
+        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
+            return InterfaceTests.Test(contract, access, typeSyntax, context);
+
+        // A TYPE PARAMETER: the browser carries no type arguments at run time. A closed construction is marked with
+        // them as text ($eq.closing), and "is a T" takes a subclass, which no text answers. So nothing can say what T
+        // is, and the test fell to the line below, true for any value that is not null: a factory of one recognizer
+        // said it made every one (#1846). A construct the model cannot answer is a build error, never a guess.
+        if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeParameterSymbol parameter)
+        {
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2016",
+                $"A type test against the type parameter '{parameter.Name}' has no JavaScript translation: the browser "
+                + "carries no type arguments at run time, so nothing says what "
+                + $"'{parameter.Name}' is. Pass the test in (a Func<object, bool>, or the Type to compare), or test for a "
+                + "class the value is.");
+            return "false";
+        }
+
         return $"{access} != null";
     }
 
@@ -408,6 +482,12 @@ public static class PatternConverter
                 context.UsedHelpers.Add(Eq.Import);
                 return $"{Eq.Equals}({access}, {constant})";
             }
+        }
+        // A member or a float compared with a value held as object is a box compared with a box (Boxing).
+        if (Strategies.Boxing.BoxedConstant(value) is not null)
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return $"{Eq.Equals}({access}, {constant})";
         }
         return $"{access} === {constant}";
     }
@@ -468,9 +548,7 @@ public static class PatternConverter
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
         if (type.TypeKind == TypeKind.Class) return true;
-        return !Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(
-                   type.ContainingNamespace?.ToDisplayString() ?? "")
-               && RecordTypeEmitter.EmitsTwin(type);
+        return !type.IsRuntimeProvided() && RecordTypeEmitter.EmitsTwin(type);
     }
 
     /// <summary>
@@ -482,9 +560,7 @@ public static class PatternConverter
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
     {
-        if (Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(
-                type.ContainingNamespace?.ToDisplayString() ?? "")
-            || type.TwinIsTranspiled())
+        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled())
             return true;
         for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
         {
@@ -572,6 +648,10 @@ public static class PatternConverter
     /// receiver type, as an array's <c>length</c>; and a .NET member no browser value carries was named
     /// with no diagnostic (#920). Each answered false where .NET answered true.
     /// </para>
+    /// <para>
+    /// A member whose read runs the app's code is read once for the pattern-matching operation, however
+    /// many of its tests and bindings read it (<see cref="ReadRunsTheAppsCode"/>, <see cref="MatchParts"/>).
+    /// </para>
     /// </summary>
     private static string Read(string at, ITypeSymbol? receiver, SimpleNameSyntax name, ExpressionSyntax read,
         ConversionContext context)
@@ -583,14 +663,42 @@ public static class PatternConverter
         context.SemanticHelper.MapType(placeholder, receiver.UnwrapNullable());
         context.SemanticHelper.MapSynthetic(access, read);
         context.SemanticHelper.MapSynthetic(access.Name, name);
+        var member = context.SemanticHelper.GetSymbol(name);
         // The model types a name before a colon as nothing: the member's own type is the read's.
-        context.SemanticHelper.MapType(access, context.SemanticHelper.GetSymbol(name) switch
+        context.SemanticHelper.MapType(access, member switch
         {
             IPropertySymbol property => property.Type,
             IFieldSymbol field => field.Type,
             _ => null,
         });
         // Spliced as it is, the receiver of the next member of a path among other places: written as one.
-        return JsExprWriter.WriteIn(context.Converter.ConvertIr(access), JsPrecedence.Call);
+        var written = JsExprWriter.WriteIn(context.Converter.ConvertIr(access), JsPrecedence.Call);
+        if (member is null || !ReadRunsTheAppsCode(member, receiver.UnwrapNullable())) return written;
+        // Read once for the operation, by the first test that reaches it, as .NET's decision graph reads it
+        // (MatchParts, #1150). A member may answer null, so what is held is a box around its value, which
+        // never is: held as it is, `$p ?? ($p = …)` read a null member again at the next mention.
+        var held = context.MatchParts.Held(at, member);
+        return $"({held} ?? ({held} = [{written}]))[0]";
     }
+
+    /// <summary>
+    /// Whether reading <paramref name="member"/> off a value of type <paramref name="receiver"/> can run the
+    /// app's code, so the operation holds what it answers instead of reading it at every mention: a property
+    /// the app declares with an accessor of its own, and one an override or an implementation may answer for
+    /// (abstract, virtual, an override, an interface's) where the property or the value's type is the app's.
+    /// A field, an auto-property the twin keeps under its own name (<see cref="PropertyStore.IsKeptUnderItsName"/>)
+    /// and a property of the platform's read off a value of the platform's (a list's <c>Count</c>, a string's
+    /// <c>Length</c>) run none of it, and are written where the pattern reads them.
+    /// </summary>
+    private static bool ReadRunsTheAppsCode(ISymbol member, ITypeSymbol? receiver) => member switch
+    {
+        IPropertySymbol property when property.IsAbstract || property.IsVirtual || property.IsOverride =>
+            DeclaredInSource(property) || DeclaredInSource(receiver),
+        IPropertySymbol property => property.OriginalDefinition.ReadDeclarations().Any(reference =>
+            reference.GetSyntax() is PropertyDeclarationSyntax declared && !PropertyStore.IsKeptUnderItsName(declared)),
+        _ => false,
+    };
+
+    private static bool DeclaredInSource(ISymbol? symbol) =>
+        symbol?.OriginalDefinition.Locations.Any(location => location.IsInSource) == true;
 }

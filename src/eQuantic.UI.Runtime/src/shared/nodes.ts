@@ -1,5 +1,17 @@
-import type { FontFamily, Point, Rect, Size } from './value-types';
+import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
+import type {
+  BoxConstraints,
+  ContextRequest,
+  FontFamily,
+  Point,
+  PointerEvent,
+  Rect,
+  Size,
+  TextEdit,
+  TextEditingValue,
+} from './value-types';
 import type { PickedFile } from './picked-file';
+import type { OpacityGradient } from './vocabulary';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -15,10 +27,17 @@ export interface ColorValue {
   a: number;
 }
 
-/** Paired light/dark color — mirrors `ColorToken`. */
+/**
+ * Paired light/dark color — what a reader asks of a `ColorToken`, the twin every token in the browser is. Its legs
+ * at `ContrastLevel.More` answer as C#'s do, the Standard leg where the token states no other, and `differsAtMore`
+ * says whether it states one: how the token keeps them is its own.
+ */
 export interface ColorTokenValue {
-  light: ColorValue;
-  dark: ColorValue;
+  readonly light: ColorValue;
+  readonly dark: ColorValue;
+  readonly moreLight: ColorValue;
+  readonly moreDark: ColorValue;
+  readonly differsAtMore: boolean;
 }
 
 /**
@@ -45,18 +64,33 @@ export interface MotionSpecValue {
 // Re-exported so every importer of './nodes' keeps the name it always had, and IMPORTED because a
 // re-export alone does not bring a name into this module's own scope.
 import type {
+  AnimationRepeatValue,
+  BoxAreaValue,
   CrossAlignValue,
+  ImageFitValue,
   KeyboardConventionValue,
   LiveRegionUrgencyValue,
   MainAlignValue,
   NavigableMoveValue,
   PointerPhaseValue,
+  HitTestBehaviorValue,
   SizeKindValue,
   TableCellRoleValue,
+  TextAlignmentValue,
+  TypeRoleValue,
   TableRoleValue,
+  TextCommandValue,
+  TextEntryKindValue,
+  TileAttachmentValue,
+  TileRepeatValue,
+  TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
 import type { NodeKind } from './node-kinds.generated';
+import type { FocusNode } from './components/FocusNode';
+import type { FocusScopeNode } from './components/FocusScopeNode';
+import type { ValueAnimation } from './components/ValueAnimation';
+import type { SortableTheme } from './theme-slots';
 
 export type { NodeKind } from './node-kinds.generated';
 
@@ -147,6 +181,8 @@ export interface PinnedNode {
   offset: number;
   /** Floating chrome: fixed at the viewport edge, above the page (content slides underneath). */
   float?: boolean;
+  /** How much of the header scrolls away before it pins (C# `Pinned.CollapseExtent`, #1558). 0 = none. */
+  collapseExtent?: number;
   /** Scroll-linked diff — applies while <html> carries eq-scrolled (runtime listener). */
   scrolledStyle?: StyleDiffValue | null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
@@ -168,6 +204,8 @@ export interface AnchoredNode extends VisualNodeValue {
   anchor: VisualNodeValue;
   panel: VisualNodeValue;
   placement?: AnchorPlacementValue;
+  /** A point of the anchor's box where the panel's corner stands instead of an edge (#1531). */
+  at?: Point | null;
   gap?: number;
   open?: boolean;
   onDismiss?: (() => void) | null;
@@ -199,6 +237,59 @@ export interface AdaptiveNodeValue {
   /** Custom thresholds in dp (default 600/840) — a design that switches elsewhere brings its own. */
   mediumFrom?: number;
   expandedFrom?: number;
+}
+
+/**
+ * Wire shape of the C# `AnimatedBuilder` (#1559): a child built from a value that moves. `start` and `update` hand
+ * the node's run (the transpiled `ValueAnimation`, which both targets follow) what the node holds.
+ */
+export interface AnimatedBuilderValue {
+  nodeKind: 'animatedBuilder';
+  key?: string | null;
+  value: number;
+  builder: (value: number) => VisualNodeValue;
+  motion: MotionSpecValue;
+  from: number | null;
+  repeat: AnimationRepeatValue;
+  onEnd: (() => void) | null;
+  /** The value the node appears at: what the server draws and the first frame hands the builder. */
+  readonly arrivalValue: number;
+  start(reduced: boolean, nowMs: number): ValueAnimation;
+  update(animation: ValueAnimation, reduced: boolean, nowMs: number): void;
+}
+
+/** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the
+ * browser measures after the pass and builds the child for. */
+export interface LayoutBuilderValue {
+  nodeKind: 'layoutBuilder';
+  key?: string | null;
+  builder: (constraints: BoxConstraints) => VisualNodeValue;
+}
+
+/** Wire shape of the C# `LayoutId` (#1556): the id a custom layout's delegate knows a child by. */
+export interface LayoutIdValue {
+  nodeKind: 'layoutId';
+  key?: string | null;
+  id: unknown;
+  child: VisualNodeValue;
+}
+
+/** Wire shape of the C# `CustomMultiChildLayout` (#1556): children laid out by the app's delegate. */
+export interface CustomMultiChildLayoutValue {
+  nodeKind: 'customMultiChildLayout';
+  key?: string | null;
+  delegate: MultiChildLayoutDelegate;
+  children?: LayoutIdValue[] | null;
+}
+
+/** Wire shape of the C# `CustomSingleChildLayout` (#1556): one child, laid out as a layout of one. */
+export interface CustomSingleChildLayoutValue {
+  nodeKind: 'customSingleChildLayout';
+  key?: string | null;
+  delegate: SingleChildLayoutDelegate;
+  child: VisualNodeValue;
+  multiChildDelegate: MultiChildLayoutDelegate;
+  laidOutChild: LayoutIdValue;
 }
 
 /** Wire shape of the C# `KeyChord`: a DOM `KeyboardEvent.key` name plus [Flags] KeyModifiers
@@ -233,6 +324,15 @@ export interface GridNode {
   children: VisualNodeValue[];
 }
 
+/** The C# `ContentStyle` (#1577): the look a box hands the text and icons inside it. */
+export interface ContentStyleValue {
+  role?: TypeRoleValue | null;
+  type?: TypeStyleValue | null;
+  maxLines?: number | null;
+  align?: TextAlignmentValue | null;
+  iconSize?: number | null;
+}
+
 export interface BoxStyleValue {
   width?: SizeValueValue;
   height?: SizeValueValue;
@@ -243,6 +343,10 @@ export interface BoxStyleValue {
   maxHeight?: SizeValueValue | number;
   padding?: EdgeInsetsValue;
   background?: ColorTokenValue | null;
+  /** C# `BoxStyle.Foreground` (#614). */
+  foreground?: ColorTokenValue | null;
+  /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
+  content?: ContentStyleValue | null;
   cornerRadius?: CornerRadiiValue;
   borderWidth?: number;
   borderColor?: ColorTokenValue;
@@ -254,7 +358,8 @@ export interface BoxStyleValue {
   clip?: boolean;
   /** 2-stop linear gradient (engine fence) — draws OVER the solid background when both are set. */
   gradient?: LinearGradientValue | null;
-  pattern?: GridPatternValue | null;
+  /** C# `BoxStyle.Patterns` (#1937): painted in order, the last on top, under the glow and the gradient. */
+  patterns?: PatternValue[] | null;
   glow?: RadialGradientValue | null;
   /** Spec S1 group opacity 0–1 (one composited layer — CSS opacity / native PushLayer). */
   opacity?: number | null;
@@ -280,6 +385,10 @@ export interface BoxStyleValue {
   focus?: StyleDiffValue | null;
   /** Style diff while the control the box is inside is pressed (C# `BoxStyle.Pressed`). */
   pressed?: StyleDiffValue | null;
+  /** Style diff while the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
+  scrolled?: StyleDiffValue | null;
+  /** Style diff the box blends into as the nearest collapsing header collapses (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiffValue | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 }
@@ -287,6 +396,8 @@ export interface BoxStyleValue {
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
   background?: ColorTokenValue | null;
+  /** C# `StyleDiff.Foreground` (#614). */
+  foreground?: ColorTokenValue | null;
   borderColor?: ColorTokenValue | null;
   borderWidth?: number | null;
   elevation?: number | null;
@@ -316,6 +427,9 @@ export interface TransformValue {
   rotationDegrees?: number;
   scaleX?: number;
   scaleY?: number;
+  /** Fractions of the box's own width and height (C# `TranslateFractionX`, #614). */
+  translateFractionX?: number;
+  translateFractionY?: number;
 }
 
 /** Wire shape of the C# `LinearGradient`: two token stops on a straight axis, plus the optional
@@ -347,12 +461,56 @@ export interface RadialGradientValue {
   radiusY: number;
 }
 
+/** What every kind of the C# `Pattern` carries (#1937): where it is placed, clipped and attached. */
+interface PatternBaseValue {
+  area?: BoxAreaValue;
+  clipTo?: BoxAreaValue;
+  attachment?: TileAttachmentValue;
+}
+
 /** Wire shape of the C# `GridPattern`: repeating hairline grid (square cell, token line color). */
-export interface GridPatternValue {
+export interface GridPatternValue extends PatternBaseValue {
+  patternKind: 'grid';
   cell: number;
   color: ColorTokenValue;
   lineWidth: number;
 }
+
+/** The C# `TileLength`: auto, dp, or a fraction of the placing area. */
+export interface TileLengthValue {
+  readonly value: number;
+  readonly isFraction: boolean;
+  readonly isAuto: boolean;
+}
+
+/** What the two tile kinds share (C# `ArtworkPattern`): the size, the repetition and the position. */
+interface ArtworkPatternValue extends PatternBaseValue {
+  width: TileLengthValue;
+  height: TileLengthValue;
+  fit?: ImageFitValue | null;
+  horizontalRepeat?: TileRepeatValue;
+  verticalRepeat?: TileRepeatValue;
+  anchor?: { x: number; y: number };
+  offset?: { x: number; y: number };
+}
+
+/** Wire shape of the C# `DrawingPattern`: a vector drawing repeated. */
+export interface DrawingPatternValue extends ArtworkPatternValue {
+  patternKind: 'drawing';
+  artwork: VectorDrawingValue;
+  tint?: ColorTokenValue | null;
+  opacity?: number;
+}
+
+/** Wire shape of the C# `ImagePattern`: a raster image repeated, with its dark pair. */
+export interface ImagePatternValue extends ArtworkPatternValue {
+  patternKind: 'image';
+  source: string;
+  darkSource?: string | null;
+}
+
+/** The closed set of the C# `Pattern`, discriminated by `patternKind`. */
+export type PatternValue = GridPatternValue | DrawingPatternValue | ImagePatternValue;
 
 /** Base shape every abstract node carries. */
 /** A shared component instance sitting in a child slot — the lowering expands it via build(). */
@@ -406,15 +564,18 @@ export interface TextNode extends VisualNodeValue {
   content: string;
   /** Where this text sits in the document's OUTLINE — 1..6, 0 for text that is not a heading. */
   headingLevel?: number;
+  /** Drawn and never read: a reader passes over it (C# `Text.ExcludeFromSemantics`). */
+  excludeFromSemantics?: boolean;
   /** `TypeRole` as a camelCase member string ('display' | 'heading' | … | 'bodyL' | 'caption'). */
-  role: string;
+  role?: string | null;
   color?: ColorTokenValue | null;
-  maxLines: number;
+  /** Null takes the box's (C# `Text.MaxLines`, #1577). */
+  maxLines?: number | null;
   styleOverride?: TypeStyleValue | null;
   /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
   gradient?: LinearGradientValue | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end') — CSS text-align twin. */
-  align?: string;
+  align?: string | null;
   /** Monospace face (code, versions) — the platform mono stack on web. */
   /** Tabular figures (tnum) — a changing number must not shift its row. */
   tabular?: boolean;
@@ -459,6 +620,166 @@ export interface DropTargetNode extends VisualNodeValue {
   enabled?: boolean;
 }
 
+/** Wire shape of the C# `ContextTarget` (#1531): what a person can ask the menu of. */
+export interface ContextTargetNode extends VisualNodeValue {
+  nodeKind: 'contextTarget';
+  child: VisualNodeValue;
+  /** Where in the target's box the menu was asked for; `at` is null when the keyboard asked. */
+  onRequested: (request: ContextRequest) => void;
+  enabled?: boolean;
+}
+
+/** Wire shape of the C# `Listener` (#1562): what hears the raw pointer over its child. */
+export interface ListenerNode extends VisualNodeValue {
+  nodeKind: 'listener';
+  child: VisualNodeValue;
+  onPointerDown?: ((event: PointerEvent) => void) | null;
+  onPointerMove?: ((event: PointerEvent) => void) | null;
+  onPointerUp?: ((event: PointerEvent) => void) | null;
+  onPointerCancel?: ((event: PointerEvent) => void) | null;
+  onPointerHover?: ((event: PointerEvent) => void) | null;
+  onPointerScroll?: ((event: PointerEvent) => void) | null;
+  behavior?: HitTestBehaviorValue;
+  /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
+  holdsPointer?: boolean;
+}
+
+/** Wire shape of the C# `RawGestureDetector` (#1563): gestures of the app's own over its child. */
+export interface RawGestureDetectorNode extends VisualNodeValue {
+  nodeKind: 'rawGestureDetector';
+  child: VisualNodeValue;
+  gestures?: readonly unknown[];
+  behavior?: HitTestBehaviorValue;
+}
+
+/**
+ * Wire shape of the C# `Focus` and `FocusScope` (#1897) as far as layout is concerned: a child the host stands in for.
+ * What each asks of the focus manager's driver is in `FocusValueNode` and `FocusScopeValueNode`.
+ */
+export interface FocusWrapperNode extends VisualNodeValue {
+  nodeKind: 'focus' | 'focusScope';
+  child: VisualNodeValue;
+  autofocus?: boolean;
+  onFocusChange?: ((hasFocus: boolean) => void) | null;
+}
+
+/** Wire shape of the C# `Focus` (#1897): the node the app holds, or none for one kept at its position, and its knobs. */
+export interface FocusValueNode extends FocusWrapperNode {
+  nodeKind: 'focus';
+  focusNode?: FocusNode | null;
+  canRequestFocus?: boolean | null;
+  skipTraversal?: boolean | null;
+}
+
+/** Wire shape of the C# `FocusScope` (#1897): the scope the app holds, or none for one kept at its position. */
+export interface FocusScopeValueNode extends FocusWrapperNode {
+  nodeKind: 'focusScope';
+  node?: FocusScopeNode | null;
+  traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
+}
+
+/** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */
+export interface SortDropValue {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly index: number;
+  readonly into: string | null;
+  readonly depth: number | null;
+}
+
+/** The value a C# `SortAnnouncements` crosses as (#1564): the words a reader hears while the keyboard sorts,
+ * the record's transpiled twin (`components/SortAnnouncements`). */
+export interface SortAnnouncementsValue {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly movedInto: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly droppedInto: string;
+  readonly putBack: string;
+}
+
+/** Wire shape of the C# `Sortable` (#1535) — a list whose items a pointer puts in order. */
+export interface SortableNode extends VisualNodeValue {
+  nodeKind: 'sortable';
+  child: VisualNodeValue;
+  id: string;
+  onDropped: (drop: SortDropValue) => void;
+  announcements?: SortAnnouncementsValue | null;
+  /** The list's own look of a carried item (C# `Sortable.Style`, #1602). */
+  style?: SortableTheme | null;
+  group?: string;
+  axis?: string;
+  nests?: boolean;
+  /** How far across the axis one depth of the items is indented (C# `Sortable.Indent`, #1594); 0, no depths. */
+  indent?: number;
+  label?: string;
+  onHovered?: ((drop: SortDropValue | null) => void) | null;
+  accepts?: ((drop: SortDropValue) => boolean) | null;
+  enabled?: boolean;
+}
+
+/** Wire shape of the C# `SortableItem` (#1535) — one item a pointer picks up. */
+export interface SortableItemNode extends VisualNodeValue {
+  nodeKind: 'sortableItem';
+  child: VisualNodeValue;
+  id: string;
+  enabled?: boolean;
+  /** The name the keyboard's steps say (C# `SortableItem.Name`); empty, what the item's subtree says. */
+  name?: string;
+  /** The item's depth in a list whose items have depths (C# `SortableItem.Depth`, #1594). */
+  depth?: number;
+}
+
+/** The value a C# `ZoneDrop` crosses as (value-types.ts `ZoneDrop`, #2117). */
+export interface ZoneDropValue {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly position: { readonly x: number; readonly y: number };
+  readonly pointer: { readonly x: number; readonly y: number };
+}
+
+/** The value a C# `ZoneAnnouncements` crosses as (#2117): the words a reader hears while the keyboard carries an item
+ * over a zone. */
+export interface ZoneAnnouncementsValue {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly putBack: string;
+}
+
+/** Wire shape of the C# `DropZone` (#2117) — an area items are carried over and dropped on wherever in it. */
+export interface DropZoneNode extends VisualNodeValue {
+  nodeKind: 'dropZone';
+  child: VisualNodeValue;
+  id: string;
+  onDropped: (drop: ZoneDropValue) => void;
+  announcements?: ZoneAnnouncementsValue | null;
+  group?: string;
+  /** The app's steps, across and down (C# `DropZone.Step`); 0 on an axis without one. */
+  step?: { readonly width: number; readonly height: number } | null;
+  onHovered?: ((drop: ZoneDropValue | null) => void) | null;
+  accepts?: ((drop: ZoneDropValue) => boolean) | null;
+  describes?: ((drop: ZoneDropValue) => string) | null;
+  label?: string;
+  enabled?: boolean;
+}
+
+/** Wire shape of the C# `DragItem` (#2117) — one item carried over a zone. */
+export interface DragItemNode extends VisualNodeValue {
+  nodeKind: 'dragItem';
+  child: VisualNodeValue;
+  id: string;
+  enabled?: boolean;
+  /** The name the keyboard's steps say (C# `DragItem.Name`); empty, what the item's subtree says. */
+  name?: string;
+}
+
 /** Wire shape of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
 export interface HoverableNode extends VisualNodeValue {
   nodeKind: 'hoverable';
@@ -478,9 +799,25 @@ export interface SimulatedNode extends VisualNodeValue {
   child: VisualNodeValue;
 }
 
+/**
+ * Wire shape of the C# `OpacityMask` (#1938) — fades its subtree along a gradient of opacities, composited as one group.
+ * Layout-transparent, and it changes no hit test.
+ */
+export interface OpacityMaskNode extends VisualNodeValue {
+  nodeKind: 'opacityMask';
+  gradient: OpacityGradient;
+  child: VisualNodeValue;
+}
+
 /** Wire shape of the C# `InFlow` — draws an overlay where it stands, without its layer. */
 export interface InFlowNode extends VisualNodeValue {
   nodeKind: 'inFlow';
+  child: VisualNodeValue;
+}
+
+/** Wire shape of the C# `InheritedComponent`: a value for its subtree, drawn as its child alone. */
+export interface InheritedNode extends VisualNodeValue {
+  nodeKind: 'inherited';
   child: VisualNodeValue;
 }
 
@@ -499,8 +836,6 @@ export interface PressableNode extends VisualNodeValue {
   onPressed?: (() => void) | null;
   disabled?: boolean;
   label?: string | null;
-  /** Pressed-state fill token — drives the generated `.eq-press-fill:active` swap. */
-  pressedBackground?: ColorTokenValue | null;
   /** Selection for a toggling/picking button — lowers to aria-pressed. null = not selectable. */
   selected?: boolean | null;
   /** PARTLY selected — the "select all" over a mixed set. Checkbox role only (ARIA's own rule);
@@ -519,6 +854,16 @@ export interface PressableNode extends VisualNodeValue {
    * stop); menuItem/option leave the tab order too (the keyboard lives on the trigger, the
    * highlight rides aria-activedescendant); checkbox/switch keep their own stop. */
   role?: string;
+  /** Where a tree item stands (C# `Pressable.TreePlace`): level, position in its set and the set's
+   * size, all from one. */
+  treePlace?: TreePlaceValue | null;
+}
+
+/** The value a C# `TreePlace` crosses as (value-types.ts `TreePlace`). */
+export interface TreePlaceValue {
+  readonly level: number;
+  readonly positionInSet: number;
+  readonly sizeOfSet: number;
 }
 
 export interface FlexibleNode extends VisualNodeValue {
@@ -606,6 +951,8 @@ export interface LinkNode extends VisualNodeValue {
   keepsPosition?: boolean;
   /** This link points at the page the reader is ON — aria-current="page" (C# twin). */
   current?: boolean;
+  /** Opens the destination beside the page, in a new tab (C# `Link.OpensBeside`, #941). */
+  opensBeside?: boolean;
 }
 
 /** Gestures v2: vertical drag-to-dismiss — the child follows a downward drag; releasing past the
@@ -614,6 +961,24 @@ export interface DragDismissNode extends VisualNodeValue {
   nodeKind: 'dragDismiss';
   child: VisualNodeValue;
   onDismiss?: (() => void) | null;
+}
+
+/**
+ * The C# `ITextInputFormatter` (#1966), member for member: the rule a text entry's edits pass through before they
+ * land, and the door its undo, redo and overwrite commands reach. A transpiled class (a mask's `MaskFormatter`) or an
+ * app's own satisfies it structurally.
+ */
+export interface ITextInputFormatter {
+  /** The field's state after the edit, or `current` itself when the edit is refused. */
+  format(current: TextEditingValue, edit: TextEdit): TextEditingValue;
+  /** The field's state after the command, or null when the formatter does not take it. */
+  command(current: TextEditingValue, command: TextCommandValue): TextEditingValue | null;
+  /** Whether what the field takes is prose. */
+  readonly prose: boolean;
+  /** Whether a typed character replaces the one after the caret. */
+  readonly overwriting: boolean;
+  /** Whether the character at `index` of `text` is the formatter's own rather than one that was entered. */
+  isLiteral(text: string, index: number): boolean;
 }
 
 /** Spec B9/B10 primitive: single-line text entry — a real chrome-less <input> on web. */
@@ -633,10 +998,17 @@ export interface TextEntryNode extends VisualNodeValue {
   onFocusChanged?: ((focused: boolean) => void) | null;
   disabled?: boolean;
   obscure?: boolean;
+  /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
+  kind?: TextEntryKindValue;
+  /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
+  formatter?: ITextInputFormatter | null;
   role: string;
   /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
    * initial document parse, so the client lowering focuses it too. */
   autofocus?: boolean;
+  /** Selects all of the text whenever the entry takes the keyboard, by autofocus or Tab; a press
+   * inside it still puts the caret where it pressed. */
+  selectOnFocus?: boolean;
   /** Line count: 1 (default) is the single-line input, more makes it a textarea that tall. */
   lines?: number;
 }
@@ -741,7 +1113,26 @@ export interface TableViewportNode extends VisualNodeValue {
   cells: TableViewCellNode[];
 }
 
-export interface SheetSurfaceNode extends VisualNodeValue {
+/**
+ * What a surface OFFERS and EXPLAINS over what it draws (C# `CodeSurface` and `SheetSurface`, which give the four
+ * members one meaning): a list of options at a point of its own coordinates, the option the keyboard is on, and notes
+ * at points of its own coordinates. Lowered by one function for both (`lowering/offers.ts`).
+ */
+export interface SurfaceOffers {
+  /** What the surface offers at its caret: drawn over what it draws and its caret at `optionsOrigin`, the door
+   * naming it and pointing at `highlightedOption`. */
+  options?: VisualNodeValue | null;
+  /** Where the options stand: their top left, in the surface's coordinates. */
+  optionsOrigin?: { readonly x: number; readonly y: number } | null;
+  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
+  highlightedOption?: number;
+  /** What the surface explains: positioned nodes, each at its start and top in the surface's coordinates, drawn over
+   * what it draws and its carets. A note takes the pointer: over one, the model hears nothing, and a press on it is
+   * its own. */
+  notes?: readonly VisualNodeValue[] | null;
+}
+
+export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'sheetSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ISheetSurfaceModel`) — a transpiled class, not a copy of its state. */
@@ -775,6 +1166,9 @@ export interface SheetSurfaceModelLike {
   cut(): string;
   paste(text: string): boolean;
   focusChanged(focused: boolean): void;
+  /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
+   * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
+  pressBegins(): void;
   handlePointer(
     phase: PointerPhaseValue,
     position: { x: number; y: number },
@@ -784,6 +1178,9 @@ export interface SheetSurfaceModelLike {
   ): boolean;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('crosshair'). */
   cursorAt(position: { x: number; y: number }): string;
+  /** Whether Escape pressed now would be the sheet's (an edit to cancel), asked before a binding of
+   * Escape around the sheet fires (#1181). */
+  claimsEscape(convention: KeyboardConventionValue): boolean;
 }
 
 /** Arrow-key adjustment semantics — one Tab stop wrapping a slider-like control. */
@@ -792,8 +1189,11 @@ export interface AdjustableNode extends VisualNodeValue {
   child: VisualNodeValue;
   onAdjust?: (direction: number) => void;
   label?: string;
-  /** ARIA identity of the host — 'slider' (default), 'tablist' or 'radiogroup'. */
-  role?: 'slider' | 'tablist' | 'radiogroup';
+  /** ARIA identity of the host — 'slider' (default), 'tablist', 'radiogroup' or 'separator'. */
+  role?: 'slider' | 'tablist' | 'radiogroup' | 'separator';
+  /** The axis the value moves along (C# `Adjustable.Axis`), 'horizontal' unless said: what a reader
+   * hears as the orientation of a slider or a separator. */
+  axis?: 'vertical' | 'horizontal';
   /** Where the value sits, for a role that has one; absent on a tablist or a radiogroup. */
   value?: RangeValueValue | null;
   /** The value IN WORDS, said INSTEAD of the number — for a role that HAS one (#243). */
@@ -831,6 +1231,52 @@ export interface LiveRegionNode extends VisualNodeValue {
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
 
+/** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
+export interface GroupNode extends VisualNodeValue {
+  nodeKind: 'group';
+  child: VisualNodeValue;
+  /** The group's name; none is announced when absent or empty. */
+  label?: string;
+}
+
+/** A subtree a reader hears as one stop (C# twin: MergeSemantics). */
+export interface MergeSemanticsNode extends VisualNodeValue {
+  nodeKind: 'mergeSemantics';
+  child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
+}
+
+/** A subtree a reader passes over (C# twin: ExcludeSemantics). */
+export interface ExcludeSemanticsNode extends VisualNodeValue {
+  nodeKind: 'excludeSemantics';
+  child: VisualNodeValue;
+  /** Whether it is passed over now; absent reads as true, the C# default. */
+  excluding?: boolean;
+}
+
+/** The part that names its nearest nameable (C# twin: LabelPart, #1916). */
+export interface LabelPartNode extends VisualNodeValue {
+  nodeKind: 'labelPart';
+  child: VisualNodeValue;
+  /** Whether it names only the container around it, never a control beside it; absent reads as false. */
+  namesContainer?: boolean;
+}
+
+/** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */
+export interface DescriptionPartNode extends VisualNodeValue {
+  nodeKind: 'descriptionPart';
+  child: VisualNodeValue;
+}
+
+/** A part named by its author (C# twin: Semantics, #1935). */
+export interface SemanticsNode extends VisualNodeValue {
+  nodeKind: 'semantics';
+  child: VisualNodeValue;
+  /** The part's name; absent or empty names nothing, the C# default. */
+  label?: string;
+}
+
 /**
  * Wire shape of the C# `RangeValue`: the trio ARIA calls now/min/max. One object rather than three
  * fields because `role="slider"` REQUIRES a now, and a now without its bounds is read against ARIA's
@@ -855,8 +1301,10 @@ export interface NavigableNode extends VisualNodeValue {
   nodeKind: 'navigable';
   rows: VisualNodeValue[];
   onMove?: (move: NavigableMoveValue) => void;
+  /** A printable character typed while the composite holds the focus (C# `OnTextSearch`). */
+  onTextSearch?: ((text: string) => void) | null;
   label?: string;
-  role?: 'grid';
+  role?: 'grid' | 'tree';
   /** Whether rows[0] holds the column headers (a calendar's day-name row). */
   hasHeaderRow?: boolean;
   /** The focused cell as [row, item] — announced through aria-activedescendant. A C# tuple
@@ -871,29 +1319,23 @@ export interface NavigableNode extends VisualNodeValue {
  * is transpiled from the same C# the native host calls — so the two surfaces cannot drift on what
  * ⌥← does or where column 12 is.
  */
-export interface CodeSurfaceNode extends VisualNodeValue {
+export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'codeSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ICodeSurfaceModel`) — a transpiled class, not a copy of its state. */
   model: CodeSurfaceModelLike;
   onChanged?: (() => void) | null;
   label?: string | null;
+  /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`): the door's description,
+   * through the surface's hidden twin, as a text entry's. */
+  description?: string | null;
+  /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
+  invalid?: boolean;
   autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
   caretColor?: ColorTokenValue | null;
-  /** What the surface offers at its caret (C# `CodeSurface.Options`): drawn over the code and its
-   * caret at `optionsOrigin`, the input naming it and pointing at `highlightedOption`. */
-  options?: VisualNodeValue | null;
-  /** Where the options stand: their top left, in the surface's coordinates. */
-  optionsOrigin?: { readonly x: number; readonly y: number } | null;
-  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
-  highlightedOption?: number;
-  /** What the surface explains over its code (C# `CodeSurface.Notes`): positioned nodes, each at its
-   * start and top in the surface's coordinates, drawn over the code and its carets. A note takes the
-   * pointer: over one, the model hears nothing, and a press on it is its own. */
-  notes?: readonly VisualNodeValue[] | null;
 }
 
 /** A rectangle the model answers, in the surface's own coordinates. */
@@ -902,6 +1344,14 @@ export interface SurfaceRectLike {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+/** The C# `TextReading`: the text a reader hears as a field's value, and the selection in it, in UTF-16
+ * code units of that text. */
+export interface TextReadingLike {
+  readonly text: string;
+  readonly anchor: number;
+  readonly focus: number;
 }
 
 /**
@@ -916,6 +1366,8 @@ export interface CodeSurfaceModelLike {
   readonly revealVersion: number;
   /** Changes whenever the surface should take the keyboard; remembered per model, from 0. */
   readonly focusVersion: number;
+  /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
+  readonly reading: TextReadingLike;
   handleKey(
     key: string,
     modifiers: number,
@@ -936,6 +1388,9 @@ export interface CodeSurfaceModelLike {
   focusChanged(focused: boolean): void;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('text', 'pointer'). */
   cursorAt(position: { x: number; y: number }): string;
+  /** Whether Escape pressed now would be the editor's (a list, a card, a snippet, a second caret to
+   * close), asked before a binding of Escape around the editor fires (#1181). */
+  claimsEscape(convention: KeyboardConventionValue): boolean;
 }
 
 /** A live camera surface — the session id names the MediaStream the runtime attaches. */
@@ -963,6 +1418,17 @@ export interface WebFrameNode extends VisualNodeValue {
   width?: SizeValueValue;
   height?: SizeValueValue;
   cornerRadius?: CornerRadiiValue | null;
+  /** What the framed document posts, from the frame's own origin only (C# `FrameMessage`, #2078). */
+  onMessage?: ((message: FrameMessageValue) => void) | null;
+  /** A message for the framed document, posted once per version (C# `FramePost`, #2078). */
+  post?: { readonly version: number; readonly kind: string; readonly data: string } | null;
+}
+
+/** One message between a page and the page it frames (C# `FrameMessage`, #2078). */
+export interface FrameMessageValue {
+  readonly kind: string;
+  readonly data: string;
+  readonly origin: string;
 }
 
 export interface ImageNode extends VisualNodeValue {
@@ -976,6 +1442,11 @@ export interface ImageNode extends VisualNodeValue {
   fit: string;
   label: string;
   cornerRadius?: CornerRadiiValue;
+  /** C# `Image.FocalPoint`: the picture's point held at the same fraction of the box (#1785); the
+   * centre when absent. */
+  focalPoint?: Point | null;
+  /** C# `Image.Zoom`: how much closer than its fit, around the focal point; 1 when absent. */
+  zoom?: number;
 }
 
 /** Wire shape of the C# `IconGlyph`: target-neutral path data (any pack or the curated set). */
@@ -985,13 +1456,18 @@ export interface IconGlyphValue {
   style?: string;
   viewBox?: string;
   strokeWidth?: number;
+  /** The fill's rule: even-odd where true, nonzero otherwise (#1210). */
+  evenOdd?: boolean;
+  /** C# `IconGlyph.MatchTextDirection`: the glyph is drawn mirrored where its element reads right to left. */
+  matchTextDirection?: boolean;
 }
 
 export interface IconNode extends VisualNodeValue {
   nodeKind: 'icon';
   /** The RESOLVED glyph — curated names resolve at construction, pack glyphs arrive whole. */
   glyph: IconGlyphValue;
-  size: number;
+  /** Null takes the box's `content.iconSize`, and 24 where none states one (C# `Icon.Size`, #1577). */
+  size?: number | null;
   color?: ColorTokenValue | null;
   label?: string | null;
 }
@@ -1024,6 +1500,7 @@ export interface CanvasNodeValue extends VisualNodeValue {
   onPointerMove?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerUp?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerLeave?: (() => void) | null;
+  onPointerCancel?: (() => void) | null;
   label?: string | null;
 }
 

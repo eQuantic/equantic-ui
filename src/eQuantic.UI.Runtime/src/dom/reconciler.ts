@@ -72,11 +72,77 @@ export interface HydrationResult {
   success: boolean;
   attachedListeners: number;
   warnings: string[];
+  /**
+   * What the client's tree said differently from the server's markup, which hydration wrote over in
+   * silence (#1302): a text, an attribute. Recorded so a page's test can say the two disagreed (#1775),
+   * since a label the browser drew blank over the server's text is a page that broke only once it
+   * hydrated. Empty when the two agree.
+   */
+  differences: HydrationDifference[];
+}
+
+/** One place where the client's tree and the server's markup said different things (#1775). */
+export interface HydrationDifference {
+  /** A text node's content, one attribute of an element, or an element only the server wrote. */
+  kind: 'text' | 'attribute' | 'element';
+  /** The element, as a path from the hydrated root (`div > section:nth-child(2) > p`). */
+  where: string;
+  /** The attribute's name; absent for a text. */
+  name?: string;
+  /** What the server wrote (an element's tag), or null where it wrote nothing. */
+  server: string | null;
+  /** What the client's tree says, or null where it says nothing (an empty text is ''). */
+  client: string | null;
+}
+
+/** Whether two class attributes name the same classes, whatever their order: CSS reads them as a set. */
+function sameClasses(server: string | null, client: string | null): boolean {
+  const classes = (value: string | null) => [...new Set((value ?? '').split(/\s+/).filter(Boolean))].sort().join(' ');
+  return classes(server) === classes(client);
+}
+
+/** The element as a path a reader can find: each step its tag, with its place among same-tag siblings. */
+function pathOf(element: Element | null): string {
+  const steps: string[] = [];
+  for (let at = element; at && at.parentElement && at.tagName.toLowerCase() !== 'body'; at = at.parentElement) {
+    if (at.id) {
+      steps.unshift(`${at.tagName.toLowerCase()}#${at.id}`);
+      break;
+    }
+    const same = Array.from(at.parentElement.children).filter((child) => child.tagName === at!.tagName);
+    const step = at.tagName.toLowerCase();
+    steps.unshift(same.length > 1 ? `${step}:nth-of-type(${same.indexOf(at) + 1})` : step);
+  }
+  return steps.join(' > ');
 }
 
 /**
  * Reconciler manages efficient DOM updates
  */
+/**
+ * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
+ * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
+ * (measured in Chromium and in happy-dom), so a keyed item the person was in lost its focus when a rebuild reordered
+ * its list. `moveBefore` moves the node whole where the browser has it; elsewhere the focus is given back to the
+ * element that held it, without scrolling to it.
+ */
+function moveKept(parent: Node, node: Node, anchor: Node | null): void {
+  const movable = parent as Node & { moveBefore?: (node: Node, child: Node | null) => void };
+  if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected) {
+    try {
+      movable.moveBefore(node, anchor);
+      return;
+    } catch {
+      // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
+    }
+  }
+  const document = node.ownerDocument;
+  const active = document?.activeElement as HTMLElement | null | undefined;
+  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  parent.insertBefore(node, anchor);
+  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+}
+
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
 
@@ -227,8 +293,28 @@ export class Reconciler {
         this.updateAttributes(currentElement, plainBag(oldNode.attributes), plainBag(newNode.attributes));
         this.updateEventListeners(currentElement, plainBag(oldNode.events), plainBag(newNode.events));
         this.reconcileChildren(currentElement, oldNode.children || [], newNode.children || []);
+        this.showWhatThePageHolds(currentElement, newNode);
       }
     }
+  }
+
+  /**
+   * A text control the page controls shows what the page holds. The attribute is only the default:
+   * once a person has typed, what the control shows lives on its `.value`, and the old tree says
+   * nothing about it. Comparing tree to tree, a page that reset a field in the same render as the
+   * typing that filled it held `""` both times, wrote nothing, and left the typed text showing over
+   * an empty field (#1026). So the live value is what is compared, for a control with an `input`
+   * handler: one without has no page behind it, and stays what the person made it. A textarea's
+   * attribute is no value at all, and its text child stops counting the moment it is typed in.
+   */
+  private showWhatThePageHolds(element: Element, node: HtmlNode): void {
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return;
+    if (!hasOwn(plainBag(node.events), 'input')) return;
+    const held =
+      element instanceof HTMLTextAreaElement
+        ? (node.children ?? []).map((child) => child.textContent ?? '').join('')
+        : plainBag(node.attributes)['value'];
+    if (held !== undefined && element.value !== held) element.value = held;
   }
 
   /**
@@ -733,7 +819,7 @@ export class Reconciler {
             if (dom) {
               if (j < 0 || i !== seq[j]) {
                 // Move!
-                parentElement.insertBefore(dom, nextAnchor);
+                moveKept(parentElement, dom, nextAnchor);
               } else {
                 // Stay (in LIS)
                 j--;
@@ -858,6 +944,11 @@ export class Reconciler {
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
         node.style.pointerEvents = 'none';
+        // A layer leaving is a layer CLOSED: its trap markers go with its listeners, so the pass that
+        // closed it gives the focus back to its invoker. It is removed on animationend, outside any pass,
+        // and kept marked it was never reconciled as closed: the focus it held fell to the body (#2020).
+        node.removeAttribute('data-eq-trap');
+        node.querySelectorAll('[data-eq-trap]').forEach((trap) => trap.removeAttribute('data-eq-trap'));
         document.body.appendChild(node);
 
         let pending = exits.length;
@@ -910,13 +1001,24 @@ export class Reconciler {
   hydrate(
     existingElement: Node,
     virtualNode: HtmlNode,
-    result: HydrationResult = { success: true, attachedListeners: 0, warnings: [] },
+    result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [] },
   ): HydrationResult {
-    // Text node - nothing to hydrate
+    // Text node: the client's text, when the server wrote another (#1302).
     if (virtualNode.tag === '#text') {
       if (existingElement.nodeType !== Node.TEXT_NODE) {
         result.warnings.push(`Expected text node, found ${existingElement.nodeName}`);
         result.success = false;
+        return result;
+      }
+      const text = virtualNode.textContent ?? '';
+      if (existingElement.textContent !== text) {
+        result.differences.push({
+          kind: 'text',
+          where: pathOf(existingElement.parentElement),
+          server: existingElement.textContent,
+          client: text,
+        });
+        existingElement.textContent = text;
       }
       return result;
     }
@@ -965,17 +1067,36 @@ export class Reconciler {
       result.attachedListeners += Object.keys(events).length;
     }
 
-    // FRAMEWORK MARKERS adopt too. Hydration deliberately leaves the SSR markup alone, but
-    // `data-eq-*` attributes are client infrastructure (after-pass sweeps find their elements by
-    // them), not content — SSR cannot know the client-side identity, so without this the sweep
-    // finds nothing until the first full re-render, which the sweep itself was meant to trigger.
-    if (virtualNode.attributes) {
-      for (const [name, value] of Object.entries(plainBag(virtualNode.attributes))) {
-        if (name.startsWith('data-eq-') && !existingElement.hasAttribute(name)) {
-          existingElement.setAttribute(name, String(value));
-        }
+    // The attributes become the CLIENT'S (#1302). The tree hydration keeps is the client's, so the
+    // next render diffs against it, and an attribute the server decided otherwise (a button it drew
+    // disabled because a capability is absent where it renders) would stay as the server wrote it for
+    // good. Same structure, other attributes: the DOM is made to say what the client's tree says.
+    // FRAMEWORK MARKERS are the one exception: `data-eq-*` attributes are client infrastructure
+    // (after-pass sweeps find their elements by them), not content, and one the server wrote that the
+    // client's tree does not name stays, while one the client names is written.
+    // A field the person already used is the other: a value typed or a box ticked before the runtime
+    // loaded is theirs, and writing the client's value would set the property and throw it away.
+    const wanted = { ...plainBag(virtualNode.attributes) };
+    const written: Record<string, string | undefined> = {};
+    for (const attribute of Array.from(existingElement.attributes)) {
+      if (attribute.name.startsWith('data-eq-') && !hasOwn(wanted, attribute.name)) continue;
+      written[attribute.name] = attribute.value;
+    }
+    for (const name of Reconciler.usedByThePerson(existingElement)) {
+      delete wanted[name];
+      delete written[name];
+    }
+    for (const name of new Set([...Object.keys(written), ...Object.keys(wanted)])) {
+      // A framework marker is the client's infrastructure, which the server has no reason to write.
+      if (name.startsWith('data-eq-')) continue;
+      const server = hasOwn(written, name) && written[name] !== undefined ? String(written[name]) : null;
+      const client = hasOwn(wanted, name) && wanted[name] !== undefined && wanted[name] !== null
+        ? String(wanted[name]) : null;
+      if (server !== client && !(name === 'class' && sameClasses(server, client))) {
+        result.differences.push({ kind: 'attribute', where: pathOf(existingElement), name, server, client });
       }
     }
+    this.updateAttributes(existingElement, written, wanted);
 
     // Recursively hydrate children. Both sides must use the SAME skip rule, otherwise
     // a virtual text node the server collapsed/omitted shifts the index alignment and the
@@ -1005,7 +1126,34 @@ export class Reconciler {
       this.hydrate(existingChild, virtualChild, result);
     }
 
+    // What the server wrote past the client's children stays in the document, as it always did; it is
+    // recorded, because a label the client draws empty is exactly this: the empty text is no child of
+    // the client's, and the server's text is left where it was (#1775).
+    for (let i = virtualChildren.length; i < existingChildren.length; i++) {
+      const extra = existingChildren[i];
+      result.differences.push(
+        extra.nodeType === Node.TEXT_NODE
+          ? { kind: 'text', where: pathOf(existingElement), server: extra.textContent, client: '' }
+          : { kind: 'element', where: pathOf(existingElement), server: (extra as Element).tagName.toLowerCase(), client: null },
+      );
+    }
+
     return result;
+  }
+
+  /**
+   * The field attributes a person changed on a served element before hydration: the live property
+   * stands apart from the default the server's markup gave it.
+   */
+  private static usedByThePerson(element: Element): string[] {
+    if (element instanceof HTMLInputElement) {
+      const used: string[] = [];
+      if (element.value !== element.defaultValue) used.push('value');
+      if (element.checked !== element.defaultChecked) used.push('checked');
+      return used;
+    }
+    if (element instanceof HTMLTextAreaElement && element.value !== element.defaultValue) return ['value'];
+    return [];
   }
 
   /** How many listeners a virtual subtree carries, counted the way the adopted path counts them. */
@@ -1020,7 +1168,7 @@ export class Reconciler {
    * The container should have SSR-rendered HTML as its content.
    */
   hydrateRoot(container: HTMLElement, virtualNode: HtmlNode): HydrationResult {
-    const result: HydrationResult = { success: true, attachedListeners: 0, warnings: [] };
+    const result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [] };
 
     // Get the first element child of the container (the SSR root)
     const existingRoot = container.firstElementChild;

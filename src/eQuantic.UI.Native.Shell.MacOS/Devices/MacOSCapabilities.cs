@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.MacOS.MacOSCapabilities))]
 
@@ -37,12 +38,22 @@ public sealed class MacOSCapabilities : IPhotonCapabilities
         // the two runs first — the runner, or the first app that resolves this — the other gets the
         // same relay. Building a second one here would give the app a listener that hears nothing.
         services.TryAddSingleton<IDeepLinks>(_ => AppleDeepLinks.Install());
+        // Where the app is: in front, behind another, hidden, gone (#1566). The window reports into the process's one
+        // relay, which exists before the window does, so the container hands out the one that will be told.
+        services.TryAddSingleton<IAppLifecycle>(_ => MacOSAppLifecycle.Relay);
         // Asking a PERSON for a file — the one way a sandboxed app touches what it was not given.
         services.TryAddSingleton<IFileDialogs, MacFileDialogs>();
+        // A file the page made, offered through that same save panel and written where the person
+        // chose (#1022).
+        services.TryAddSingleton<IFileSaver>(provider =>
+            new DialogFileSaver(provider.GetRequiredService<IFileDialogs>()));
         // And the other direction: handing a path to the system. NSWorkspace.
         services.TryAddSingleton<IWorkspace, MacWorkspace>();
         // A link is a contract of its own, which the phones answer too: the policy decides which
         // schemes this app opens, and NSWorkspace is asked only about those.
-        services.TryAddSingleton<IUrlLauncher, MacUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new MacLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new AppleMaps(new MacLinks()));
     }
 }

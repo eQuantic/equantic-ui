@@ -181,6 +181,30 @@ public class BclOverloadConformanceTests
     [InlineData("return string.CompareOrdinal(null, \"a\");")]            // -1
     [InlineData("return string.CompareOrdinal(\"a\", null);")]            // 1
     [InlineData("return string.CompareOrdinal(null, null);")]               // 0
+    // CompareOrdinal over two ranges (#2223): the difference of the first units that differ, or of the clamped lengths.
+    [InlineData("return string.CompareOrdinal(\"say abc\", 4, \"abc\", 0, 3);")]                  // 0: equal spans
+    [InlineData("return string.CompareOrdinal(\"say abd\", 4, \"abc\", 0, 3);")]                  // 1: the units differ
+    [InlineData("return string.CompareOrdinal(\"say abb\", 4, \"abc\", 0, 3);")]                  // -1
+    [InlineData("return string.CompareOrdinal(\"xa\", 1, \"zzzc\", 3, 1);")]                       // -2
+    [InlineData("return string.CompareOrdinal(\"ab\", 0, \"abc\", 0, 3);")]                        // -1: the first span is shorter
+    [InlineData("return string.CompareOrdinal(\"abc\", 0, \"ab\", 0, 3);")]                        // 1: and longer
+    [InlineData("return string.CompareOrdinal(\"abcdef\", 4, \"ef\", 0, 99);")]                    // 0: a length past the end is clamped
+    [InlineData("return string.CompareOrdinal(\"abc\", 3, \"abc\", 3, 5);")]                       // 0: both spans empty at the end
+    [InlineData("return string.CompareOrdinal(\"abc\", 1, \"xyz\", 1, 0);")]                       // 0: a zero length is equal
+    [InlineData("return string.CompareOrdinal(\"\", 0, \"a\", 0, 1);")]                              // -1
+    [InlineData("return string.CompareOrdinal(\"a\", 0, \"\", 0, 1);")]                              // 1
+    [InlineData("return string.CompareOrdinal(\"A\", 0, \"a\", 0, 1);")]                             // -32: ordinal, not folded
+    [InlineData("return string.CompareOrdinal(\"\\U00010400\", 0, \"\\uFFFF\", 0, 2);")]       // by code units, a pair is two of them
+    [InlineData("return string.CompareOrdinal(null, 0, \"a\", 0, 5);")]                            // -1: a null answers before any range is read
+    [InlineData("return string.CompareOrdinal(\"a\", 9, null, -3, -1);")]                           // 1
+    [InlineData("return string.CompareOrdinal(null, 0, null, 0, 1);")]                              // 0
+    [InlineData("try { return string.CompareOrdinal(\"abc\", 4, \"abc\", 0, 1); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // indexA
+    [InlineData("try { return string.CompareOrdinal(\"abc\", 0, \"abc\", 4, 1); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // indexB
+    [InlineData("try { return string.CompareOrdinal(\"abc\", -1, \"abc\", 0, 1); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // indexA
+    [InlineData("try { return string.CompareOrdinal(\"abc\", 0, \"abc\", -1, 1); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // indexB
+    [InlineData("try { return string.CompareOrdinal(\"abc\", 0, \"abc\", 0, -1); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // length
+    [InlineData("try { return string.CompareOrdinal(\"abc\", 4, \"abc\", 4, 0); } catch (ArgumentOutOfRangeException e) { return e.ParamName; }")] // indexA: past the end even for none
+    [InlineData("return string.CompareOrdinal(\"abc\", 3, \"abc\", 0, 3);")]                       // -3: an empty span against a full one
     [InlineData("return string.Concat(1, 2);")]                            // "12", where JavaScript adds
     [InlineData("return string.Concat((object)\"a\", null);")]             // "a"
     [InlineData("return string.Concat(true, 1.5);")]                       // "True1.5"

@@ -28,7 +28,7 @@ public class VisualNodeComponentTests
         node.Attributes.Should().NotContainKey("style", "regular declarations never stay inline");
         shared.Styles.Css.Should().Contain("border-radius:14px");
         shared.Styles.Css.Should().Contain(
-            $"background-color:var(--eq-color-surface-subtle, {TokenCss.Value(PhotonTheme.Instance.SurfaceSubtle)})",
+            $"background-color:var(--eq-color-surface-subtle, {TokenCss.ValueAt(PhotonTheme.Instance.SurfaceSubtle, ContrastLevel.Standard)})",
             "theme colors reference their token variable with the resolved fallback");
     }
 
@@ -56,7 +56,7 @@ public class VisualNodeComponentTests
 
         adapter.Render();
         adapter.Styles.Css.Should().Contain(
-            $"background-color:var(--eq-color-success-base, {TokenCss.Value(theme.Colors(Variant.Success).Base)})");
+            $"background-color:var(--eq-color-success-base, {TokenCss.ValueAt(theme.Colors(Variant.Success).Base, ContrastLevel.Standard)})");
     }
 
     [Fact]

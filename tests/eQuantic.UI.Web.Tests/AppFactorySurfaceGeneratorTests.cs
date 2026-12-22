@@ -2,6 +2,7 @@ using eQuantic.UI.Generators;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Xunit;
 
 namespace eQuantic.UI.Web.Tests;
@@ -18,16 +19,17 @@ public class AppFactorySurfaceGeneratorTests
 
     /// <summary>The surface for <paramref name="appCode"/>, and the errors of the app compiled with it.</summary>
     private static (string Source, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<Diagnostic> Errors) RunCompiled(
-        string appCode)
+        string appCode, string? secondFile = null)
     {
-        var tree = CSharpSyntaxTree.ParseText(appCode, path: "App.cs");
+        var trees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(appCode, path: "App.cs") };
+        if (secondFile is not null) trees.Add(CSharpSyntaxTree.ParseText(secondFile, path: "Second.cs"));
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             .Select(p => (MetadataReference)TestReferences.Of(p))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.PageAttribute).Assembly.Location));
-        var compilation = CSharpCompilation.Create("App", [tree], references,
+        var compilation = CSharpCompilation.Create("App", trees, references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
@@ -96,6 +98,258 @@ public class AppFactorySurfaceGeneratorTests
         }
         """;
 
+    /// <summary>
+    /// A component's static helpers are reachable from another namespace (#1781). The factory comes in
+    /// through a <c>global using static</c>, the type through a file's <c>using</c>, both at one level, and
+    /// C# took the method: <c>ProductEditor.Toggled(true)</c> was CS0119, so the app moved every helper to a
+    /// class of its own. The generator aliases the name, which outranks both, and the factory still answers
+    /// a call of it.
+    /// </summary>
+    [Fact]
+    public void AComponentsStaticHelper_IsCalledFromAnotherNamespace_AndItsFactoryStillAnswersACall()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            namespace Shop.Components
+            {
+                using eQuantic.UI.Primitives;
+
+                public sealed class ProductEditor(string name) : StatelessComponent
+                {
+                    public const int MaxName = 40;
+                    public static bool Toggled(bool on) => !on;
+                    public override VisualNode Build(ComponentContext context) => new Text(name, TypeRole.BodyM);
+                }
+
+                public sealed class Plain(string name) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text(name, TypeRole.BodyM);
+                }
+            }
+            """, """
+            using eQuantic.UI.Primitives;
+            using Shop.Components;
+
+            namespace Shop.Pages;
+
+            public static class Orders
+            {
+                public static VisualNode Row(bool on) =>
+                    ProductEditor.Toggled(on) && ProductEditor.MaxName > 0 ? ProductEditor("a") : Plain("b");
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        errors.Should().BeEmpty("the helper, the constant and both factories bind");
+        source.Should().Contain("global using ProductEditor = global::Shop.Components.ProductEditor;")
+            .And.NotContain("global using Plain =", "a component with no static member keeps what it had");
+    }
+
+    /// <summary>
+    /// An alias outranks every type of its name a file imports at the same level, so a component named like
+    /// one gets none: <c>Timer</c> is in <c>System.Threading</c>, which a file imports, and the file's
+    /// <c>Timer</c> stays the platform's.
+    /// </summary>
+    [Fact]
+    public void AComponentNamedLikeATypeAFileImports_GetsNoAlias()
+    {
+        var (source, _, errors) = RunCompiled("""
+            namespace Shop.Components
+            {
+                using eQuantic.UI.Primitives;
+
+                public sealed class Timer(string label) : StatelessComponent
+                {
+                    public static string Format(int seconds) => seconds + "s";
+                    public override VisualNode Build(ComponentContext context) => new Text(label, TypeRole.BodyM);
+                }
+            }
+            """, """
+            using System.Threading;
+
+            namespace Shop.Server;
+
+            public static class Ticks
+            {
+                public static Timer Start(TimerCallback callback) => new Timer(callback, null, 0, 1000);
+            }
+            """);
+
+        errors.Should().BeEmpty("the server's Timer is the platform's, as it was");
+        source.Should().NotContain("global using Timer =");
+    }
+
+    /// <summary>A file's own alias of the component's name, and a class a file imports with <c>using static</c>
+    /// that nests a type of it, keep the component unaliased: a global alias would collide with the first and
+    /// capture the second.</summary>
+    [Theory]
+    [InlineData("using Timer = System.Threading.Timer;\n\nnamespace Shop.Server;\n\npublic static class Ticks { public static Timer? Held; }")]
+    [InlineData("using static Shop.Legacy.Clocks;\n\nnamespace Shop.Server;\n\npublic static class Ticks { public static Timer? Held; }")]
+    public void AComponentNamedLikeAnAliasOrANestedTypeAFileImports_GetsNoAlias(string server)
+    {
+        var (source, _, errors) = RunCompiled("""
+            namespace Shop.Components
+            {
+                using eQuantic.UI.Primitives;
+
+                public sealed class Timer(string label) : StatelessComponent
+                {
+                    public static string Format(int seconds) => seconds + "s";
+                    public override VisualNode Build(ComponentContext context) => new Text(label, TypeRole.BodyM);
+                }
+            }
+
+            namespace Shop.Legacy
+            {
+                public static class Clocks { public sealed class Timer { } }
+            }
+            """, server);
+
+        errors.Should().BeEmpty("the server file's Timer is what it imported, as it was");
+        source.Should().NotContain("global using Timer =");
+    }
+
+    /// <summary>
+    /// The values a constructor parameter allows reach its factory's parameter (#1776): the build reads
+    /// a constant against the parameter the CALL binds (EQ3106), and a screen calls the factory, so a mark
+    /// on the constructor alone let <c>Tile(span: 3)</c> through. Written as literals, since the mark may
+    /// name a constant the generated file cannot see.
+    /// </summary>
+    [Fact]
+    public async Task TheValuesAParameterAllows_ReachItsFactory_AndTheBuildReadsThem()
+    {
+        const string app = """
+            using System.ComponentModel.DataAnnotations;
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public static class Spans { public const int Wide = 2; }
+
+            public sealed class Tile([AllowedValues(1, Spans.Wide, ErrorMessage = "A tile spans one column or two.")] int span) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(span.ToString(), TypeRole.BodyM);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode Narrow() => Tile(span: 1);
+                public static VisualNode TooWide() => Tile(span: 3);
+            }
+            """;
+        var (source, diagnostics, errors) = RunCompiled(app);
+
+        diagnostics.Should().BeEmpty();
+        errors.Should().BeEmpty();
+        source.Should().Contain(
+            "Tile([global::System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = \"A tile spans one column or two.\")] int span, string? key = null)");
+
+        var tree = CSharpSyntaxTree.ParseText(app, path: "App.cs");
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(p => (MetadataReference)TestReferences.Of(p))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location));
+        CSharpGeneratorDriver.Create(new AppFactorySurfaceGenerator())
+            .RunGeneratorsAndUpdateCompilation(CSharpCompilation.Create("App", [tree], references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)), out var withSurface, out _);
+        var reported = await withSurface.WithAnalyzers([new AllowedValueAnalyzer()]).GetAnalyzerDiagnosticsAsync();
+
+        reported.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(
+            "3 is not a value 'span' of Tile(…) allows: it takes 1 or 2. A tile spans one column or two.");
+    }
+
+    [Fact]
+    public void AnAllowedEnumValue_IsWrittenAsItsGloballyQualifiedType()
+    {
+        // The factory sits in the components' namespace, where a namespace of the app's can capture an
+        // unqualified `Shop.Model.Mode`: the value is cast to the type as `global::` names it.
+        var (source, _, errors) = RunCompiled("""
+            using System.ComponentModel.DataAnnotations;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop.Model { public enum Mode { Grid, List, Table } }
+
+            namespace Shop.UI
+            {
+                public sealed class Grid([AllowedValues(global::Shop.Model.Mode.Grid, global::Shop.Model.Mode.List)] global::Shop.Model.Mode mode) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text(mode.ToString(), TypeRole.BodyM);
+                }
+            }
+
+            namespace Shop.UI.Shop { public static class Model { } }
+            """);
+
+        errors.Should().BeEmpty(source);
+        source.Should().Contain("AllowedValues((global::Shop.Model.Mode)(0), (global::Shop.Model.Mode)(1))");
+    }
+
+    /// <summary>
+    /// An app's component takes its key from its factory, as the SDK's own nodes do (#2500): the node's identity among
+    /// its siblings, which a tree could set only with <c>new</c> before. The key is the last tail, before a trailing
+    /// <c>children</c>, and a constructor that takes a <c>key</c> of its own keeps it as the one the factory mirrors.
+    /// </summary>
+    [Fact]
+    public void AComponentsFactory_TakesAKey_BeforeATrailingChildren()
+    {
+        var (source, diagnostics) = Run("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tile(string title) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title);
+            }
+
+            public sealed class Shelf(string title, VisualNode[]? children = null) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title);
+            }
+
+            public sealed class Labelled(string key) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(key);
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Tile(string title, string? key = null) => new global::Demo.Tile(title) { Key = key };");
+        source.Should().MatchRegex(@"Shelf\(string title, string\? key = null, [^)]*VisualNode\[\]\? children = null\) => new global::Demo\.Shelf\(title, children\) \{ Key = key \};",
+            "the key comes before a trailing children, which stays last");
+        source.Should().Contain("Labelled(string key) => new global::Demo.Labelled(key);",
+            "a constructor's own key is the one the factory mirrors");
+    }
+
+    /// <summary>
+    /// A component whose constructor ends in a <c>params</c> array keeps a factory that compiles (#2500, found by the
+    /// review): the factory writes the array as a plain array, so the key follows it, as an optional parameter must.
+    /// Placed before it, the key was an optional parameter before a required one (CS1737) and the app did not build.
+    /// </summary>
+    [Fact]
+    public void AComponentWithAParamsArray_KeepsAFactoryThatCompiles_TheKeyAfterIt()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tags(string title, params string[] items) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title + items.Length);
+            }
+
+            public sealed class Screen : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Tags("t", ["a", "b"], key: "tags");
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        errors.Should().BeEmpty(source);
+        source.Should().Contain("Tags(string title, string[] items, string? key = null) => new global::Demo.Tags(title, items) { Key = key };");
+    }
+
     [Fact]
     public void AComponent_GetsAFactoryNamedAfterIt_MirroringTheWidestConstructor()
     {
@@ -136,7 +390,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Ticker(string label)", "the caller composes it, and has no clock to give");
+        source.Should().Contain("Ticker(string label, string? key = null)", "the caller composes it, and has no clock to give");
         source.Should().Contain("CapabilityScope.Require<global::eQuantic.UI.Primitives.IClock>(\"Ticker\")");
         source.Should().Contain("CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>()",
             "a component that declared it copes is left to cope");
@@ -190,7 +444,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Badge(string label)");
+        source.Should().Contain("Badge(string label, string? key = null)");
         source.Should().NotContain("bool dot", "the election beats the arity rule");
     }
 
@@ -349,7 +603,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Vault.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Vault.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 
@@ -378,7 +632,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 }

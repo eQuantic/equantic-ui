@@ -8,15 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
-import { commitTableViewports, scheduleTableViewportCommit } from './table-viewports';
+import { commitTableViewports, releaseDetachedTableViewports, scheduleTableViewportCommit } from './table-viewports';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Point, TableRange, TableScrollRequest } from './value-types';
 import { Size, TableOffset } from './runtime-exports';
-import { Box, BoxStyle, Pressable, TableViewCell, TableViewport, Text } from './vocabulary';
+import { Box, BoxStyle, Pressable, Text } from './vocabulary';
+import { TableViewCell, TableViewport } from './table-nodes';
 import { TableView } from './components/TableView';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
+import { rendersOfOnePage } from './test-positions';
+import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 
@@ -46,6 +49,9 @@ function build(options: {
   height?: number;
   request?: TableScrollRequest;
   parent?: HTMLElement;
+  /** Where the viewport's box stands in the window, as the browser would measure it. */
+  top?: number;
+  left?: number;
 } = {}): Built {
   const scroll = new TableScroll();
   const scrolled: { across: number; down: number }[] = [];
@@ -63,6 +69,9 @@ function build(options: {
   const view = toDom(lowered) as HTMLElement;
   Object.defineProperty(view, 'clientWidth', { value: options.width ?? 900, configurable: true });
   Object.defineProperty(view, 'clientHeight', { value: options.height ?? 600, configurable: true });
+  const top = options.top ?? 0;
+  const left = options.left ?? 0;
+  view.getBoundingClientRect = () => ({ top, left, right: left, bottom: top, width: 0, height: 0, x: left, y: top }) as DOMRect;
   (options.parent ?? document.body).appendChild(view);
   commitTableViewports();
   return { scroll, view, lowered, scrolled, viewports };
@@ -86,11 +95,18 @@ function pointer(view: HTMLElement, type: string, x: number, y: number, pointerT
 }
 
 describe('TableViewport on the web', () => {
+  // A table a case leaves in the page goes with the case, and so does what it armed: a pan's click guard and
+  // its timer, which fired after the suite's teardown when nothing let it go (#1876).
+  afterEach(() => {
+    document.body.innerHTML = '';
+    releaseDetachedTableViewports();
+  });
+
   beforeEach(() => {
     document.body.innerHTML = '';
     // Reduced motion, so a wheel's notch lands at once instead of gliding over frames the spec does
     // not run: the glide itself is the model's, pinned in table-scroll.spec.ts.
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   /** A grid of 28-point rows and 96-point columns, one of each pinned, scrolled to (`across`, `down`), with a
@@ -139,7 +155,8 @@ describe('TableViewport on the web', () => {
     expect((lowered as { attributes: Record<string, string> }).attributes['role']).toBe('group');
     expect(effectiveStyle(lowered)).toContain('touch-action: none');
     expect(effectiveStyle(lowered)).toContain('overflow: hidden');
-    expect(view.children).toHaveLength(10);
+    // The eight bands and two scrollbars, and last the box that owns the cells in reading order (#1331).
+    expect(view.children).toHaveLength(11);
     // The body's first cell sits at the band's corner; a pinned row cell keeps its own top.
     const body = lowered.children[0] as HtmlNode;
     const bodyCell = ((body.children[0] as HtmlNode).children[0] as HtmlNode);
@@ -199,6 +216,83 @@ describe('TableViewport on the web', () => {
     expect(pressed).not.toHaveBeenCalled();
   });
 
+  it('lets go of the click guard with the click it swallowed, so no timer of its waits (#1876)', () => {
+    vi.useFakeTimers();
+    try {
+      const { view } = build();
+      pointer(view, 'pointerdown', 400, 400);
+      pointer(view, 'pointermove', 400, 340);
+      pointer(view, 'pointerup', 400, 340);
+      const armed = vi.getTimerCount();
+      view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(vi.getTimerCount(), 'the guard and its timer went with the click it stopped').toBe(armed - 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // #1007: what a finger's pan cannot follow passes to the page around the table.
+  const pageAround = (scrollTop: number) => {
+    const page = document.createElement('div');
+    page.style.overflowY = 'auto';
+    let top = scrollTop;
+    Object.defineProperty(page, 'scrollTop', { get: () => top, set: (value: number) => (top = value), configurable: true });
+    document.body.appendChild(page);
+    return page;
+  };
+  const toItsEnd = (view: HTMLElement, scroll: { offset: { down: number } }, less = 0) => {
+    wheel(view, { deltaY: 100_000, deltaMode: 0 });
+    const end = scroll.offset.down;
+    if (less) wheel(view, { deltaY: -less, deltaMode: 0 });
+    return end;
+  };
+
+  it("passes a finger's pan to the page around it when the table is at its last row", () => {
+    const page = pageAround(500);
+    const { scroll, view } = build({ rows: 20, height: 300, parent: page });
+    const end = toItsEnd(view, scroll);
+
+    pointer(view, 'pointerdown', 300, 200);
+    pointer(view, 'pointermove', 300, 150);
+    pointer(view, 'pointermove', 300, 100);
+    pointer(view, 'pointerup', 300, 100);
+
+    expect(scroll.offset.down).toBe(end);
+    expect(page.scrollTop).toBe(600);
+    // The lift's click is the pan's, and swallowed, as in any pan.
+    view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+
+  it("gives a finger's pan to the table while it can follow, and the rest to the page", () => {
+    const page = pageAround(500);
+    const { scroll, view } = build({ rows: 20, height: 300, parent: page });
+    const end = toItsEnd(view, scroll, 56);
+    expect(scroll.offset.down).toBe(end - 56);
+
+    pointer(view, 'pointerdown', 300, 200);
+    pointer(view, 'pointermove', 300, 150);
+    pointer(view, 'pointermove', 300, 100);
+    pointer(view, 'pointerup', 300, 100);
+
+    expect(scroll.offset.down).toBe(end);
+    expect(page.scrollTop).toBe(544);
+    view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+
+  it('leaves a drag surface inside a cell its gesture', () => {
+    const { scroll, view } = build();
+    const grip = document.createElement('div');
+    grip.setAttribute('data-eq-drag', '');
+    view.appendChild(grip);
+
+    grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 400, clientY: 400, pointerId: 7, pointerType: 'touch' }));
+    pointer(view, 'pointermove', 400, 340);
+    pointer(view, 'pointerup', 400, 340);
+
+    expect(scroll.offset.down).toBe(0);
+  });
+
   it('leaves a tap to the cell under it', () => {
     const { scroll, view } = build();
     const pressed = vi.fn();
@@ -236,6 +330,46 @@ describe('TableViewport on the web', () => {
 
     expect(view.style.height).toBe('844px');
     expect(scroll.viewport.height).toBeGreaterThan(0);
+  });
+
+  // #1006: a table below the top of its page ends where the page's visible part ends.
+  const scrollingPage = (scrollTop = 0) => {
+    const page = document.createElement('div');
+    page.style.overflowY = 'auto';
+    Object.defineProperty(page, 'clientHeight', { value: 844, configurable: true });
+    Object.defineProperty(page, 'scrollTop', { value: scrollTop, configurable: true });
+    document.body.appendChild(page);
+    return page;
+  };
+
+  it('takes what is left of the scroller from where it starts, when its own height came out empty', () => {
+    const { view } = build({ height: 0, parent: scrollingPage(), top: 36 });
+
+    expect(view.style.height).toBe('808px');
+  });
+
+  it('takes what is left from where it starts in the content, however far the scroller is scrolled', () => {
+    // Scrolled 100 down, the box that starts 36 into the page's content stands 64 above its top.
+    const { view } = build({ height: 0, parent: scrollingPage(100), top: -64 });
+
+    expect(view.style.height).toBe('808px');
+  });
+
+  it('takes what is left of a sideways scroller from where it starts, when its own width came out empty', () => {
+    const strip = document.createElement('div');
+    strip.style.overflowX = 'auto';
+    Object.defineProperty(strip, 'clientWidth', { value: 700, configurable: true });
+    document.body.appendChild(strip);
+    const { view } = build({ width: 0, height: 300, parent: strip, left: 120 });
+
+    expect(view.style.width).toBe('580px');
+  });
+
+  it('takes the whole extent the scroller shows when what is left from where it starts is a sliver', () => {
+    // 244 left of 844, under half: a table far down a long page scrolls into view whole.
+    const { view } = build({ height: 0, parent: scrollingPage(), top: 600 });
+
+    expect(view.style.height).toBe('844px');
   });
 
   it("adopts the server's boxes at hydration, then scrolls them", async () => {
@@ -295,6 +429,39 @@ describe('TableViewport on the web', () => {
     expect(scrolled[scrolled.length - 1]).toBe(40);
     expect(layer(view, 0).style.transform).toBe('translate(0px, -40px)');
     expect(server.isConnected).toBe(true);
+  });
+
+  // #1876: the click guard a pan arms is the table's, and leaves with it. Its 400 ms timer outlived the table and
+  // fired after a spec's teardown, against a page that was gone, failing the runtime suite now and then.
+  // Where nothing observes a table's size, the table is still the one it leaves with: it was watched only
+  // through its ResizeObserver, so without one an unmount never reached the guard.
+  it.each([
+    ['a ResizeObserver', true],
+    ['no ResizeObserver', false],
+  ])("lets go of a pan's click guard when its table leaves, with %s, and its timer touches nothing after", async (_, observed) => {
+    const original = globalThis.ResizeObserver;
+    if (!observed) (globalThis as { ResizeObserver?: unknown }).ResizeObserver = undefined;
+    vi.useFakeTimers();
+    try {
+      const { view } = build();
+      pointer(view, 'pointerdown', 400, 400);
+      pointer(view, 'pointermove', 400, 340);
+
+      // The table leaves before the lift's click: a rerender dropped it.
+      view.remove();
+      scheduleTableViewportCommit();
+      await Promise.resolve();
+
+      const heard = vi.fn();
+      document.body.addEventListener('click', heard);
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(heard, 'a click on the page after the table left is the page\'s').toHaveBeenCalledTimes(1);
+
+      expect(vi.getTimerCount(), 'no timer of the table is left to fire against a page that may be gone').toBe(0);
+    } finally {
+      vi.useRealTimers();
+      globalThis.ResizeObserver = original;
+    }
   });
 
   it('lets go of the observer of a table a pass removed, though the pass declared no other', async () => {
@@ -596,11 +763,24 @@ describe('A table and a grid on the web (#1081)', () => {
     const group = lowered();
     expect(group.attributes['role']).toBe('group');
     expect(group.attributes['aria-rowcount']).toBeUndefined();
-    expect(group.children).toHaveLength(10);
+    expect(group.children).toHaveLength(11);
     const cell = cellAt(group, 3, 2);
     expect(cell.attributes['role']).toBeUndefined();
     expect(cell.attributes['aria-colindex']).toBeUndefined();
-    expect(cell.attributes['id']).toBeUndefined();
+  });
+
+  it('reads a group row by row, whichever band draws a cell, as Photon does (#1331)', () => {
+    const group = lowered();
+    const cell = cellAt(group, 3, 2);
+    const owner = group.children[group.children.length - 1] as HtmlNode;
+    expect(owner.attributes['role']).toBeUndefined();
+    const owned = owner.attributes['aria-owns']!.split(' ');
+    // The pinned row's cells first, column by column, then row 1's, never band by band.
+    expect(owned.indexOf(cell.attributes['id']!)).toBeGreaterThan(owned.indexOf(cellAt(group, 3, 0).attributes['id']!));
+    expect(owned.indexOf(cellAt(group, 1, 0).attributes['id']!)).toBeGreaterThan(owned.indexOf(cellAt(group, 0, 3).attributes['id']!));
+    const ids = owned.map((id) => id.split('-').slice(-2).map(Number));
+    const rowMajor = ids.slice().sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!);
+    expect(ids).toEqual(rowMajor);
   });
 });
 
@@ -609,13 +789,12 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   const prototype = HTMLElement.prototype as { animate?: unknown };
   const original = prototype.animate;
   let motions: FakeMotion[];
-  let reduce: boolean;
+  let motion: StubbedMotionQuery;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     motions = [];
-    reduce = false;
-    window.matchMedia = ((query: string) => ({ matches: reduce && query.includes('reduce'), media: query })) as never;
+    motion = settledUnder(false);
     prototype.animate = function (keyframes: Keyframe[], options: KeyframeAnimationOptions) {
       const motion: FakeMotion = {
         keyframes,
@@ -644,6 +823,8 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
     const rows = new UniformTableSpans(200, 28);
     const columns = new UniformTableSpans(40, 96);
     let view: HTMLElement | null = null;
+    // One page's passes: the viewport keeps its position, and the id the first pass stamped.
+    const render = rendersOfOnePage();
     const mark = () => view!.children[4].firstElementChild!.firstElementChild as HTMLElement;
     const pass = (row: number, column: number, options: { columns?: number; glide?: typeof glide | null } = {}) => {
       const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1 });
@@ -652,7 +833,7 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
       cursor.columns = options.columns ?? 1;
       cursor.glide = options.glide === undefined ? glide : options.glide;
       node.add(cursor);
-      const lowered = lowerVisualNode(node as never, context);
+      const lowered = render(() => lowerVisualNode(node as never, context));
       if (!view) {
         view = toDom(lowered) as HTMLElement;
         Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
@@ -693,9 +874,11 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   it('stands a mark where it is at once under reduced motion', () => {
     const { pass } = grid();
     pass(2, 2);
-    reduce = true;
+    motion.report(true);
     pass(2, 3);
     expect(motions).toHaveLength(0);
+    // The frame's answer, asked of the browser when the page settled and never again (#499).
+    expect(motion.asked).toBe(1);
   });
 
   it('stops a glide turned off, and turned on again starts it where the mark stands', () => {

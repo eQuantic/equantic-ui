@@ -1,5 +1,5 @@
 #nullable enable
-[EQX0001]const eQuantic.UI.Native.Engine.Metal.MetalBackend.PixelFormatBgra8UnormSrgb = 81 -> ulong
+[EQX0001]const eQuantic.UI.Native.Engine.Metal.MetalBackend.PixelFormatBgra8Unorm = 80 -> ulong
 [EQX0001]eQuantic.UI.Native.Engine.Metal.MetalBackend
 [EQX0001]eQuantic.UI.Native.Engine.Metal.MetalBackend.CreateSurface(int width, int height) -> eQuantic.UI.Native.Engine.IRenderSurface!
 [EQX0001]eQuantic.UI.Native.Engine.Metal.MetalBackend.DeviceHandle.get -> nint

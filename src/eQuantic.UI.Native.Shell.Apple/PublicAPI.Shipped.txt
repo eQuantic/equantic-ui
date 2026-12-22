@@ -36,11 +36,27 @@
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.AppleNetworkStatus() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.Current.get -> eQuantic.UI.Primitives.NetworkState
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.Subscribe(System.Action<eQuantic.UI.Primitives.NetworkState>! onChanged) -> System.IDisposable!
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.Background = 2 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.ForegroundActive = 0 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.ForegroundInactive = 1 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.Unattached = -1 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.AppleSceneLifecycle(eQuantic.UI.Primitives.AppLifecycleRelay! relay) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.BecameActive(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.Connected(object! scene, eQuantic.UI.Native.Shell.Apple.AppleSceneActivation activation) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.Disconnected(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.EnteredBackground(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.WillEnterForeground(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.WillResignActive(object! scene) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.AppleSecretStore() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.Get(string! key) -> string?
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.Remove(string! key) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.Set(string! key, string! value) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AutoreleasePool
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AutoreleasePool.AutoreleasePool() -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AutoreleasePool.Dispose() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.Bmp
 [EQX0001]eQuantic.UI.Native.Shell.Apple.CGPoint
 [EQX0001]eQuantic.UI.Native.Shell.Apple.CGPoint.CGPoint() -> void
@@ -83,11 +99,13 @@
 [EQX0001]eQuantic.UI.Native.Shell.Apple.ObjCDelegateClass.Context<T>(nint self) -> T?
 [EQX0001]eQuantic.UI.Native.Shell.Apple.ObjCDelegateClass.Handle.get -> nint
 [EQX0001]eQuantic.UI.Native.Shell.Apple.ObjCDelegateClass.New(System.Runtime.InteropServices.GCHandle context) -> nint
+[EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleAppearance.Contrast() -> eQuantic.UI.Primitives.ContrastLevel
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleAppearance.Resolve() -> eQuantic.UI.Primitives.ThemeMode?
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleBiometry.AuthenticateAsync(string! reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<eQuantic.UI.Primitives.BiometricResult>!
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleBiometry.IsAvailable() -> bool
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleDeepLinks.Install() -> eQuantic.UI.Primitives.DeepLinkRelay!
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.AppleLocale.Resolve() -> (System.Globalization.CultureInfo! Ui, System.Globalization.CultureInfo! Format)
+[EQX0001]static eQuantic.UI.Native.Shell.Apple.AutoreleasePool.Push() -> eQuantic.UI.Native.Shell.Apple.AutoreleasePool
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.Bmp.Encode(byte[]! rgba, int width, int height) -> byte[]!
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.NSRange.NotFound.get -> eQuantic.UI.Native.Shell.Apple.NSRange
 [EQX0001]static eQuantic.UI.Native.Shell.Apple.ObjC.FromNSString(nint value) -> string?
@@ -114,6 +132,7 @@
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, long arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1, nint arg2) -> nint
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1, nint arg2, nint arg3, nint arg4) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nuint arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, uint keyword) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendDouble(nint receiver, nint selector) -> double
@@ -138,6 +157,8 @@
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendVoid(nint receiver, nint selector, ulong arg1) -> void
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.class_getInstanceMethod(nint cls, nint name) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.method_getImplementation(nint method) -> nint
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.objc_autoreleasePoolPop(nint pool) -> void
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.objc_autoreleasePoolPush() -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.objc_registerClassPair(nint cls) -> void
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.sel_getName(nint selector) -> nint
 ~[EQX0001]static eQuantic.UI.Native.Shell.Apple.ObjC.class_addMethod(nint cls, nint name, nint implementation, string types) -> bool

@@ -176,3 +176,80 @@ receiver into the delegate.
 - **WHEN** it makes `Func<string> text = c.ToString` over a local `c` holding `Curve.Standard`, assigns
   `Curve.Decelerate` to `c`, and calls the delegate
 - **THEN** it answers the standard curve's text, as in .NET
+
+### Requirement: A size handed as a number is the size the node holds in the browser
+
+A node twin SHALL normalize every size it is handed as a number through `SizeValue.from`, as C#'s implicit conversion
+from a number makes it a fixed size, so that the node the browser holds has the size the node .NET holds has, and a
+realizer reading it lowers the same element on both sides.
+
+#### Scenario: A canvas sized in dp
+
+- **WHEN** a component builds `Canvas(draw, width: 96, height: 96)`
+- **THEN** the browser's node holds a fixed size of 96 by 96, and lowers to an `<svg>` with the `viewBox` and the shapes
+  the server wrote, drawn at once
+
+#### Scenario: A canvas whose initializer names its size
+
+- **WHEN** a component builds `new Canvas(draw) { Width = 96, Height = 48 }`
+- **THEN** the browser's node holds a fixed size of 96 by 48
+
+#### Scenario: Its page hydrates
+
+- **WHEN** a page with such a canvas is the first document, rendered by the server
+- **THEN** the client's build adopts the server's markup with no difference
+
+### Requirement: Every member a number crosses into as itself is held to the value C# made
+
+Every public constructor parameter and every settable property of the vocabulary whose type is the target of a
+conversion from a number marked `[ConversionPassesThrough]` SHALL be proven by a case of the runtime that builds its
+twin as eqc emits it and holds the value the twin keeps to the value C#'s conversion makes. The members SHALL be derived
+from the vocabulary, never listed, so that a member added later fails the guard until its case exists.
+
+#### Scenario: A member without its case
+
+- **WHEN** the vocabulary gains a node whose `Width` is a `SizeValue`, and `size-seams.spec.ts` has no case named for it
+- **THEN** `SizeSeamsTests` fails, naming that member
+
+#### Scenario: A twin that keeps the number
+
+- **WHEN** a twin holds a number it was handed where C# holds a `SizeValue`
+- **THEN** the member's case in `size-seams.spec.ts` fails
+
+#### Scenario: A box capped at zero
+
+- **WHEN** a component builds `new BoxStyle { MaxWidth = 0 }`
+- **THEN** the browser's style holds a fixed size of zero, and lowers to `max-width: 0`, as the server's realizer
+  writes it
+
+### Requirement: A number converted to a size is the size .NET holds, wherever it lands
+
+The build SHALL call a vocabulary conversion from a number (`SizeValue`'s and `TileLength`'s) wherever its value lands
+in code eqc writes, so that the browser holds the size .NET holds, and SHALL pass the number through only where it is
+handed to the construction of a type whose twin is written by hand, an argument of its constructor or a member its
+initializer or a `with` assigns, where the twin normalizes it itself.
+
+#### Scenario: A local
+
+- **WHEN** a component's browser-side code evaluates `SizeValue s = 300; return s.Kind;`
+- **THEN** it answers `Fixed`, as in .NET
+
+#### Scenario: A parameter of a local function
+
+- **WHEN** it evaluates `float Of(SizeValue s) => s.Value; return Of(120);`
+- **THEN** it answers `120`, as in .NET
+
+#### Scenario: A length
+
+- **WHEN** it evaluates `TileLength t = 30; return t.IsAuto;`
+- **THEN** it answers `false`, as in .NET
+
+#### Scenario: A copy made with a new size
+
+- **WHEN** it evaluates `return (new BoxStyle() with { Width = 120 }).Width.Kind;`
+- **THEN** it answers `Fixed`, as in .NET, the copy built as a new twin that normalizes the number
+
+#### Scenario: A node twin's own member
+
+- **WHEN** it evaluates `return new BoxStyle { Width = 120 }.Width.Kind;`
+- **THEN** it answers `Fixed`, as in .NET, the number handed to the twin as it is

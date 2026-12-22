@@ -94,7 +94,7 @@ public class AppKitAccessibilityTests
     /// </summary>
     private static List<Said> ReadBack(VisualNode page)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 900);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 900);
         host.RenderFrame(new DisplayListBuilder());
 
         var previous = PhotonAccessibility.Source;
@@ -170,8 +170,10 @@ public class AppKitAccessibilityTests
             "the chosen radio says so through AXValue");
 
         var field = said.Single(element => element.Role == "AXPopUpButton");
-        (field.Label, field.Description).Should().Be(("Lisbon", "pop up button"),
-            "a select-only combobox is NSPopUpButton's role on the Mac, read by the choice it shows");
+        (field.Label, field.Description).Should().Be(("", "pop up button"),
+            "a select-only combobox is NSPopUpButton's role on the Mac, and a Select has no label to name it (#1328)");
+        FromNSString(Send(field.Element, Sel("accessibilityValue"))).Should().Be("Lisbon",
+            "the choice it shows is its AXValue, as it is the web's value");
         SendBool(field.Element, Sel("isAccessibilityExpanded")).Should().BeFalse("and it says its list is closed");
 
         var dialog = said.Single(element => element.Subrole is "AXApplicationDialog" or "AXApplicationAlertDialog");
@@ -179,6 +181,19 @@ public class AppKitAccessibilityTests
             "a destructive confirm is Core-AAM's alertdialog, named by its title");
         dialog.Description.Should().Be("group",
             "AppKit's own description of the pair, the measurement the Dialog row records: what says dialog is the SUBROLE");
+    }
+
+    /// <summary>A labelled <see cref="Group"/> (#677) reaches AppKit as an AXGroup named by its label,
+    /// before what it holds — the stop a grouped Select's heading is announced as.</summary>
+    [MacFact]
+    public void ALabelledGroupReachesAppKitAsANamedGroup()
+    {
+        var column = new Column(gap: Space.S2);
+        column.Add(new Text("Braga", TypeRole.BodyM));
+        var said = ReadBack(new Group(column) { Label = "A seguir" });
+
+        var group = said.First();
+        (group.Role, group.Label).Should().Be(("AXGroup", "A seguir"));
     }
 
     /// <summary>A dialog that does not interrupt carries the other subrole, the one Core-AAM gives
@@ -241,15 +256,427 @@ public class AppKitAccessibilityTests
         }
     }
 
+    /// <summary>A tree's item, read back as AppKit holds it (#1529): an outline row, whose disclosure level
+    /// counts from zero where TreePlace counts from one, open and picked as the tree said.</summary>
+    [MacFact]
+    public void ATreeItemReachesAppKitAsAnOutlineRowWithItsLevel()
+    {
+        IReadOnlyList<SemanticNode> tree =
+        [
+            new(SemanticRole.Tree, 1, new Rect(0, 0, 240, 64), "Files", null, false),
+            new(SemanticRole.TreeItem, 2, new Rect(0, 0, 240, 32), "src", null, false, Expanded: true, Selected: false,
+                TreePlace: new TreePlace(1, 1, 1)),
+            new(SemanticRole.TreeItem, 3, new Rect(0, 32, 240, 32), "App.cs", null, false, Selected: true,
+                TreePlace: new TreePlace(2, 1, 1)),
+        ];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var children = PhotonAccessibility.BuildChildren(view);
+            var outline = Send(children, Sel("objectAtIndex:"), (nuint)0);
+            FromNSString(Send(outline, Sel("accessibilityRole"))).Should().Be("AXOutline");
+            var file = Send(children, Sel("objectAtIndex:"), (nuint)2);
+            FromNSString(Send(file, Sel("accessibilityRole"))).Should().Be("AXRow");
+            FromNSString(Send(file, Sel("accessibilitySubrole"))).Should().Be("AXOutlineRow");
+            SendLong(file, Sel("accessibilityDisclosureLevel")).Should().Be(1, "level 2 is AppKit's level 1");
+            SendLong(Send(children, Sel("objectAtIndex:"), (nuint)1), Sel("accessibilityDisclosureLevel")).Should().Be(0);
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
     [MacFact]
     public void AModalLayerReachesAppKitAsADialog()
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Text("Cards", TypeRole.Title));
-        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM)) { Label = "Confirm" });
+        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM), label: "Confirm"));
 
         var dialog = ReadBack(page).Single(element => element.Label == "Confirm");
 
         (dialog.Role, dialog.Subrole).Should().Be(("AXGroup", "AXApplicationDialog"));
+    }
+
+    /// <summary>The element each build hands AppKit for a node, by the node's id.</summary>
+    private static Dictionary<string, IntPtr> ElementsOf(IntPtr children)
+    {
+        var found = new Dictionary<string, IntPtr>();
+        var count = SendULong(children, Sel("count"));
+        for (nuint index = 0; index < count; index++)
+        {
+            var element = Send(children, Sel("objectAtIndex:"), index);
+            found[FromNSString(Send(element, Sel("accessibilityIdentifier")))!] = element;
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// A node's element lives as long as the node (#1111): read again, the tree hands AppKit the same element,
+    /// told what the node says now. Each read built new elements and released the ones before, so the element
+    /// VoiceOver's cursor stood on died the next time anything read the tree, and its walk stopped at the
+    /// title bar. A node that leaves takes its element with it, and a position that holds another kind of
+    /// node is a new element.
+    /// </summary>
+    [MacFact]
+    public void ANodesElementLivesAsLongAsTheNode_ToldWhatItSaysNow()
+    {
+        SemanticNode NodeOf(SemanticRole role, int id, string name, string? value = null) =>
+            new(role, id, new Rect(0, id * 30, 120, 24), name, value, false);
+        List<SemanticNode> tree =
+        [
+            NodeOf(SemanticRole.Button, 1, "Save"),
+            NodeOf(SemanticRole.TextField, 2, "Name", "Ana"),
+            NodeOf(SemanticRole.Button, 3, "Delete"),
+        ];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var first = ElementsOf(PhotonAccessibility.BuildChildren(view));
+
+            tree[1] = NodeOf(SemanticRole.TextField, 2, "Name", "Ana Lima");
+            tree[2] = NodeOf(SemanticRole.Checkbox, 3, "Delete");
+            tree.RemoveAt(0);
+            var second = ElementsOf(PhotonAccessibility.BuildChildren(view));
+
+            second["2"].Should().Be(first["2"], "the field is the same node, so VoiceOver's cursor on it stays valid");
+            FromNSString(Send(second["2"], Sel("accessibilityValue"))).Should().Be("Ana Lima", "and it says what it holds now");
+            second.Should().NotContainKey("1", "a node that left takes its element with it");
+            second["3"].Should().NotBe(first["3"], "a position that holds another kind of node is another element");
+            FromNSString(Send(second["3"], Sel("accessibilityRole"))).Should().Be("AXCheckBox");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
+    /// <summary>What a node stops saying, its element stops saying: a value, a pick and an open list, each taken
+    /// away rather than left from the read before, now that an element outlives a read (#1111).</summary>
+    [MacFact]
+    public void WhatANodeStopsSaying_ItsElementStopsSaying()
+    {
+        List<SemanticNode> tree =
+            [new(SemanticRole.Tab, 1, new Rect(0, 0, 120, 24), "Overview", "1 of 2", false, Selected: true, Expanded: true)];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            FromNSString(Send(element, Sel("accessibilityValue"))).Should().Be("1 of 2", "the first read told it all three");
+            SendBool(element, Sel("isAccessibilitySelected")).Should().BeTrue();
+            SendBool(element, Sel("isAccessibilityExpanded")).Should().BeTrue();
+            tree[0] = new(SemanticRole.Tab, 1, new Rect(0, 0, 120, 24), "Overview", null, false, Selected: false, Expanded: false);
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
+
+            Send(element, Sel("accessibilityValue")).Should().Be(IntPtr.Zero, "the value it no longer has is gone");
+            SendBool(element, Sel("isAccessibilitySelected")).Should().BeFalse("the tab is no longer picked");
+            SendBool(element, Sel("isAccessibilityExpanded")).Should().BeFalse("and nothing under it is open");
+
+            // A node that stops having an open-or-closed state at all is a new element, since AppKit keeps the
+            // state it was told: the old one would read "collapsed".
+            tree[0] = new(SemanticRole.Tab, 1, new Rect(0, 0, 120, 24), "Overview", null, false, Selected: false);
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().NotBe(element);
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
+    /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
+    /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
+    /// helper, or how to sort the item a stop stands in (#1596).</summary>
+    [MacFact]
+    public void ANodesDescriptionReachesAppKitAsItsHelp_AndGoesWithIt()
+    {
+        List<SemanticNode> tree =
+            [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Card", null, false, Description: "Press Space to pick it up.")];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            FromNSString(Send(element, Sel("accessibilityHelp"))).Should().Be("Press Space to pick it up.");
+
+            tree[0] = tree[0] with { Description = null };
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
+            Send(element, Sel("accessibilityHelp")).Should().Be(IntPtr.Zero, "the help it no longer has is gone");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
+    /// <summary>
+    /// The window's content is a group AppKit lists, and its focused element is the element of the node with
+    /// the keyboard (#1111). The view was no element, so the window listed the elements while each named a
+    /// parent nothing listed, and the focused element was the window itself. Read through the real view's own
+    /// dispatch, as AppKit asks it.
+    /// </summary>
+    [MacFact]
+    public void TheContentIsAGroup_WhoseFocusedElementHoldsTheKeyboard()
+    {
+        IReadOnlyList<SemanticNode> tree =
+        [
+            new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Save", null, false),
+            new(SemanticRole.TextField, 2, new Rect(0, 30, 120, 24), "Name", "Ana", false),
+        ];
+        int? focused = null;
+        var previousSource = PhotonAccessibility.Source;
+        var previousFocus = PhotonAccessibility.FocusedId;
+        PhotonAccessibility.Source = () => tree;
+        PhotonAccessibility.FocusedId = () => focused;
+        try
+        {
+            var view = Send(Send(PhotonContentView.Register(), Sel("alloc")), Sel("init"));
+            SendBool(view, Sel("isAccessibilityElement")).Should().BeTrue("the group the window lists, its elements' parent");
+            FromNSString(Send(view, Sel("accessibilityRole"))).Should().Be("AXGroup");
+            var elements = ElementsOf(Send(view, Sel("accessibilityChildren")));
+            Send(elements["2"], Sel("accessibilityParent")).Should().Be(view);
+
+            Send(view, Sel("accessibilityFocusedUIElement")).Should().Be(view, "nothing holds the keyboard yet");
+            focused = 2;
+            Send(view, Sel("accessibilityFocusedUIElement")).Should().Be(elements["2"],
+                "the field with the keyboard is the focused element, the same one the group lists");
+
+            // Asked again after the field's text changed and before anything read the group, the focused element
+            // says what the field holds now.
+            tree = [tree[0], new(SemanticRole.TextField, 2, new Rect(0, 30, 120, 24), "Name", "Ana Lima", false)];
+            var focusedNow = Send(view, Sel("accessibilityFocusedUIElement"));
+            focusedNow.Should().Be(elements["2"]);
+            FromNSString(Send(focusedNow, Sel("accessibilityValue"))).Should().Be("Ana Lima");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previousSource;
+            PhotonAccessibility.FocusedId = previousFocus;
+        }
+    }
+
+    /// <summary>
+    /// VoiceOver is told where the keyboard goes once per move (#1111): on the element of the node that holds
+    /// it, or, while that node has no element yet, once on the view and once more when a read of the tree
+    /// gives the node one. A position that comes to hold another kind of node is a new element, and the
+    /// keyboard on it is told again. Read from what the bridge posts, since AppKit keeps it to itself.
+    /// </summary>
+    [MacFact]
+    public void TheKeyboardMoving_IsToldOnce_AndAgainWhenItsNodeGetsAnElement()
+    {
+        List<SemanticNode> tree = [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Save", null, false)];
+        int? focused = null;
+        var told = new List<(IntPtr Element, string Name)>();
+        void Hear(IntPtr element, string name) => told.Add((element, name));
+        var previousSource = PhotonAccessibility.Source;
+        var previousFocus = PhotonAccessibility.FocusedId;
+        PhotonAccessibility.Source = () => tree;
+        PhotonAccessibility.FocusedId = () => focused;
+        AppKitNotifications.Posted += Hear;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            PhotonAccessibility.BuildChildren(view);
+            PhotonAccessibility.FocusMoved(view);
+            told.Should().BeEmpty("the keyboard has not moved");
+
+            // The keyboard lands on a field the tree does not hold yet: told once, on the view, however many
+            // frames draw before the field arrives.
+            focused = 2;
+            for (var frame = 0; frame < 5; frame++) PhotonAccessibility.FocusMoved(view);
+            told.Select(said => said.Element).Should().Equal([view]);
+
+            // The field arrives, and the read that gives it an element tells VoiceOver so.
+            tree.Add(new(SemanticRole.TextField, 2, new Rect(0, 30, 120, 24), "Name", "Ana", false));
+            var field = ElementsOf(PhotonAccessibility.BuildChildren(view))["2"];
+            PhotonAccessibility.FocusMoved(view);
+            told.Select(said => said.Element).Should().Equal([view, field]);
+
+            // The position comes to hold another kind of node: a new element, told on the next frame.
+            tree[1] = new(SemanticRole.Checkbox, 2, new Rect(0, 30, 120, 24), "Remember", null, false);
+            var box = ElementsOf(PhotonAccessibility.BuildChildren(view))["2"];
+            PhotonAccessibility.FocusMoved(view);
+            told.Select(said => said.Element).Should().Equal([view, field, box]);
+            told.Should().OnlyContain(said => said.Name == "NSAccessibilityFocusedUIElementChangedNotification");
+
+            // The keyboard lands on a node with no element, and moves on before that node arrives: the read that
+            // gives it an element says nothing of it, and the next frame tells VoiceOver where the keyboard is.
+            told.Clear();
+            focused = 3;
+            PhotonAccessibility.FocusMoved(view);
+            focused = 1;
+            tree.Add(new(SemanticRole.Button, 3, new Rect(0, 60, 120, 24), "Later", null, false));
+            var save = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            PhotonAccessibility.FocusMoved(view);
+            told.Select(said => said.Element).Should().Equal([view, save],
+                "a node the keyboard left is not said to hold it when its element arrives");
+        }
+        finally
+        {
+            AppKitNotifications.Posted -= Hear;
+            PhotonAccessibility.Source = previousSource;
+            PhotonAccessibility.FocusedId = previousFocus;
+        }
+    }
+
+    /// <summary>A text field a listbox hangs from (#1088) reaches AppKit as NSComboBox's role, named by its label,
+    /// holding its text as its value and saying whether its list shows: Core-AAM's pair for an editable
+    /// combobox, which VoiceOver reads as a combo box a person types into.</summary>
+    [MacFact]
+    public void AFieldAListboxHangsFrom_ReachesAppKitAsAComboBox()
+    {
+        var list = new Column(gap: 0);
+        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+        var page = new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 0);
+
+        var field = ReadBack(page).Single(element => element.Label == "Go to");
+
+        (field.Role, field.Subrole, field.Description).Should().Be(("AXComboBox", null, "combo box"));
+        FromNSString(Send(field.Element, Sel("accessibilityValue"))).Should().Be("al", "its text is its value");
+        SendBool(field.Element, Sel("isAccessibilityExpanded")).Should().BeTrue("and it says its list shows");
+    }
+
+    /// <summary>
+    /// A field whose value fails its validation reaches AppKit as AXInvalid "true" (#1967), the attribute WebKit
+    /// reports for <c>aria-invalid</c>, and a valid one as "false". The attribute is served through the
+    /// attribute API, and listed beside the attributes a stock element lists, while the protocol's own (the
+    /// role, here) are answered as before.
+    /// </summary>
+    [MacFact]
+    public void AFieldThatFailsItsValidation_ReachesAppKitAsAXInvalid()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new TextEntry("ana@", _ => { }, label: "Email", invalid: true));
+        page.Add(new TextEntry("Ana", _ => { }, label: "Name"));
+
+        var said = ReadBack(page);
+        string? Attribute(string label, string attribute) => FromNSString(Send(
+            said.Single(element => element.Label == label).Element, Sel("accessibilityAttributeValue:"), NSString(attribute)));
+
+        Attribute("Email", "AXInvalid").Should().Be("true", "the field's value fails its validation");
+        Attribute("Name", "AXInvalid").Should().Be("false", "a valid field says so, as WebKit's does");
+        said.Single(element => element.Label == "Email").Role.Should().Be("AXTextField",
+            "the protocol's attributes are answered as before");
+        var stock = Send(Send(AppKit.Class("NSAccessibilityElement"), Sel("alloc")), Sel("init"));
+        Names(said.Single(element => element.Label == "Email").Element).Should().Equal(
+            [.. Names(stock), "AXInvalid"], "the attributes the stock element lists, and AXInvalid");
+        SendVoid(stock, Sel("release"));
+
+        static List<string?> Names(IntPtr element)
+        {
+            var names = Send(element, Sel("accessibilityAttributeNames"));
+            var listed = new List<string?>();
+            for (nuint index = 0; index < SendULong(names, Sel("count")); index++)
+                listed.Add(FromNSString(Send(names, Sel("objectAtIndex:"), index)));
+            return listed;
+        }
+    }
+    /// <summary>
+    /// A code surface that fails its validation reaches AppKit as a text field does (#1078): AXInvalid "true", and
+    /// its description as the element's help, read after its name and value; the field holds what it shows.
+    /// </summary>
+    [MacFact]
+    public void AnInvalidCodeSurface_ReachesAppKitAsAXInvalid_DescribedByItsHelp()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new CodeSurface(new Text("B0", TypeRole.BodyM),
+            new eQuantic.UI.Code.CodeEditorController("B0", eQuantic.UI.Code.CodeLanguages.PlainText) { SingleLine = true })
+        {
+            Label = "Name box",
+            Invalid = true,
+            Description = "Reference isn't valid",
+        });
+
+        var said = ReadBack(page).Single(element => element.Label == "Name box");
+
+        FromNSString(Send(said.Element, Sel("accessibilityAttributeValue:"), NSString("AXInvalid"))).Should().Be("true");
+        FromNSString(Send(said.Element, Sel("accessibilityHelp"))).Should().Be("Reference isn't valid");
+        FromNSString(Send(said.Element, Sel("accessibilityValue"))).Should().Be("B0");
+    }
+
+    /// <summary>
+    /// A password's field reaches AppKit as a secure text field (#2256): the AXSecureTextField subrole NSSecureTextField
+    /// and WebKit's <c>type="password"</c> carry, which VoiceOver reads as "secure text field" and does not echo what is
+    /// typed into. AppKit's own description of the element is read back, so the words VoiceOver speaks are AppKit's.
+    /// </summary>
+    [MacFact]
+    public void APasswordsField_ReachesAppKitAsASecureTextField_AndNoOtherFieldDoes()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
+        page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
+
+        var said = ReadBack(page);
+
+        var pin = said.Single(element => element.Label == "PIN");
+        var name = said.Single(element => element.Label == "Name");
+        (pin.Role, pin.Subrole).Should().Be(("AXTextField", "AXSecureTextField"));
+        pin.Description.Should().Be("secure text field", "AppKit's own word for a field of that subrole");
+        (name.Role, name.Subrole).Should().Be(("AXTextField", null), "a field that is no password's has no subrole");
+    }
+
+    /// <summary>
+    /// A field whose dots are shown is no longer a password's, and the element that stands for it is told so: the same
+    /// element, its subrole taken away, as UI Automation's IsPassword changes on the same element on Windows (#2256).
+    /// </summary>
+    [MacFact]
+    public void AFieldWhoseDotsAreShown_IsNoLongerASecureTextField_AsTheSameElement()
+    {
+        var page = new Revealing();
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = host.Semantics;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var before = PinOf(PhotonAccessibility.BuildChildren(view));
+            FromNSString(Send(before, Sel("accessibilitySubrole"))).Should().Be("AXSecureTextField");
+
+            page.Reveal();
+            host.RenderFrame(new DisplayListBuilder());
+            var after = PinOf(PhotonAccessibility.BuildChildren(view));
+
+            after.Should().Be(before, "showing the dots makes the field no other kind of element");
+            FromNSString(Send(after, Sel("accessibilitySubrole"))).Should().BeNull(
+                "a field whose dots are shown is an ordinary field, which has no subrole");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+
+        static IntPtr PinOf(IntPtr children)
+        {
+            var count = SendULong(children, Sel("count"));
+            for (nuint index = 0; index < count; index++)
+            {
+                var element = Send(children, Sel("objectAtIndex:"), index);
+                if (FromNSString(Send(element, Sel("accessibilityLabel"))) == "PIN") return element;
+            }
+            throw new InvalidOperationException("the PIN field has no element");
+        }
+    }
+
+    /// <summary>A password's field with a button that shows what it holds, as a sign-in page has.</summary>
+    private sealed class Revealing : StatefulComponent
+    {
+        private bool _shown;
+
+        public void Reveal() => SetState(() => _shown = true);
+
+        public override VisualNode Build(ComponentContext context) =>
+            new TextEntry("1234", _ => { }, label: "PIN", obscure: !_shown);
     }
 }

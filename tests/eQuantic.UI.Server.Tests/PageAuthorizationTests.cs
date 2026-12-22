@@ -484,7 +484,7 @@ public class PageAuthorizationTests
         var page = await client.SendAsync(Get("/open/sign-in"));
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         (await page.Content.ReadAsStringAsync()).Should().Contain("SIGN-IN");
-        (await client.SendAsync(Get("/_equantic/runtime.js"))).StatusCode.Should().Be(HttpStatusCode.OK,
+        (await client.SendAsync(Get(new ServedRuntime().Url()))).StatusCode.Should().Be(HttpStatusCode.OK,
             "a sign-in page that cannot load the runtime is a page nobody can use");
         (await client.SendAsync(Get("/account/home"))).StatusCode.Should().Be(HttpStatusCode.Redirect);
     }

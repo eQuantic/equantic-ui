@@ -5,7 +5,7 @@ namespace eQuantic.UI.Native.Engine;
 /// <summary>
 /// A pyramid level's pixels in the GPU's own storage format: PREMULTIPLIED, sRGB-encoded RGBA
 /// bytes. The CPU blur quantizes each level through this exactly because the GPU does — every
-/// intermediate target is an sRGB8 render target — so the two implementations round at the same
+/// intermediate target is an 8-bit render target — so the two implementations round at the same
 /// places instead of drifting apart level by level.
 /// </summary>
 public sealed class BlurImage
@@ -28,8 +28,8 @@ public sealed class BlurImage
 /// The NORMATIVE dual-Kawase blur (plan W3, decision D6b) — the CPU implementation the shader
 /// entry points <c>blur_down</c>/<c>blur_up</c> transliterate tap for tap. Downsampling averages
 /// 5 bilinear taps /8; upsampling 8 taps /12; offsets are half a DESTINATION texel. Sampling is
-/// bilinear with clamp-to-edge over sRGB-DECODED texels (the GPU decodes before filtering — spec
-/// behavior for sRGB formats), accumulation is float, and each level re-encodes to sRGB8.
+/// bilinear with clamp-to-edge over the ENCODED texels the targets store, the space the engine blends
+/// in and the browser blurs in (#1953), accumulation is float, and each level stores 8 bits again.
 /// </summary>
 public static class Blur
 {
@@ -99,7 +99,7 @@ public static class Blur
         return current;
     }
 
-    private static void ForEachPixel(BlurImage destination, Func<float, float, LinearRgba> shade)
+    private static void ForEachPixel(BlurImage destination, Func<float, float, Rgba> shade)
     {
         var pixels = destination.PremultipliedSrgb;
         var index = 0;
@@ -110,17 +110,17 @@ public static class Blur
             {
                 var u = (x + 0.5f) / destination.Width;
                 var color = shade(u, v);
-                pixels[index + 0] = ColorSpace.LinearToSrgb(color.R);
-                pixels[index + 1] = ColorSpace.LinearToSrgb(color.G);
-                pixels[index + 2] = ColorSpace.LinearToSrgb(color.B);
-                pixels[index + 3] = (byte)Math.Clamp((int)MathF.Round(color.A * 255f), 0, 255);
+                pixels[index + 0] = ColorSpace.ToByte(color.R);
+                pixels[index + 1] = ColorSpace.ToByte(color.G);
+                pixels[index + 2] = ColorSpace.ToByte(color.B);
+                pixels[index + 3] = ColorSpace.ToByte(color.A);
             }
         }
     }
 
-    /// <summary>Bilinear tap with clamp-to-edge, filtering sRGB-DECODED (linear) premultiplied
-    /// texels — the exact read the GPU's linear sampler performs on an sRGB view.</summary>
-    private static LinearRgba Sample(BlurImage image, float u, float v)
+    /// <summary>Bilinear tap with clamp-to-edge, filtering the encoded premultiplied texels — the exact read the
+    /// GPU's linear sampler performs on an 8-bit target.</summary>
+    private static Rgba Sample(BlurImage image, float u, float v)
     {
         var tx = u * image.Width - 0.5f;
         var ty = v * image.Height - 0.5f;
@@ -146,22 +146,17 @@ public static class Blur
         return t00 * w00 + t10 * w10 + t01 * w01 + t11 * w11;
     }
 
-    private static LinearRgba Texel(BlurImage image, int x, int y)
+    private static Rgba Texel(BlurImage image, int x, int y)
     {
         var i = (y * image.Width + x) * 4;
         var pixels = image.PremultipliedSrgb;
-        return new LinearRgba(
-            ColorSpace.SrgbToLinear(pixels[i + 0]),
-            ColorSpace.SrgbToLinear(pixels[i + 1]),
-            ColorSpace.SrgbToLinear(pixels[i + 2]),
-            pixels[i + 3] / 255f);
+        return new Rgba(pixels[i + 0] / 255f, pixels[i + 1] / 255f, pixels[i + 2] / 255f, pixels[i + 3] / 255f);
     }
 
-    /// <summary>A float accumulator for premultiplied linear RGBA (alpha stays linear in sRGB
-    /// formats, so it decodes as a plain byte fraction).</summary>
-    private readonly record struct LinearRgba(float R, float G, float B, float A)
+    /// <summary>A float accumulator for premultiplied RGBA, each channel a fraction of its byte.</summary>
+    private readonly record struct Rgba(float R, float G, float B, float A)
     {
-        public static LinearRgba operator *(LinearRgba c, float s) => new(c.R * s, c.G * s, c.B * s, c.A * s);
-        public static LinearRgba operator +(LinearRgba a, LinearRgba b) => new(a.R + b.R, a.G + b.G, a.B + b.B, a.A + b.A);
+        public static Rgba operator *(Rgba c, float s) => new(c.R * s, c.G * s, c.B * s, c.A * s);
+        public static Rgba operator +(Rgba a, Rgba b) => new(a.R + b.R, a.G + b.G, a.B + b.B, a.A + b.A);
     }
 }

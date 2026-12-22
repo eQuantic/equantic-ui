@@ -14,7 +14,7 @@ Each was verified by reading the code, not the docs. File references are the pro
 | W-B1 | No Windows/Linux shell; Vulkan creates only Android surfaces — **Windows CLOSED 2026-09-05** (`eQuantic.UI.Native.Shell.Windows`, `vkCreateWin32SurfaceKHR`; W6 below); Linux open | `VulkanSurfaceNative.cs` — `vkCreateAndroidSurfaceKHR` was the only surface entry point |
 | W-B2 | No arbitrary paths/arcs in the engine — nine draw commands, all SDF/texture (the ninth, `FillAnnularSector`, is W1's first shape, shipped 0.2.0-preview.45) | `DisplayList.cs` — `Clear..FillAnnularSector` (0..8); paths are a normative "v2+" fence in `NATIVE-GPU-ENGINE-PLAN.md` |
 | W-B3 | No app-facing frame clock | `IClock.cs` — the fence is verbatim: "this is a PERIODIC clock, not a frame clock… Per-frame animation is a [different thing]" |
-| W-B4 | Hit-testing is rectangle-only | `PhotonHost.cs:1827-1863` — every pointer resolution is `Bounds.Contains(point)` on AABBs; `OnPressed` carries no coordinates |
+| W-B4 | Hit-testing is rectangle-only | `PhotonHost.cs:1973-2009` — every pointer resolution is `Bounds.Contains(point)` on AABBs; `OnPressed` carries no coordinates |
 | W-B5 | No desktop shell surface (menus, tray, file dialogs, notifications, deep links, drag & drop, dock, launch-at-login) | the macOS shell exposes a window + capabilities; none of these seams exist |
 | W-B6 | Ad-hoc signing, no notarization hook | `src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets` — grep `codesign --force --deep --sign -` (cited by line until 0.2.0-preview.45 moved it: an anchor that rots is not proof); TCC grants (Full Disk Access) are keyed to the identity, so they break every build — **the bundle's three rules landed in 0.2.0-preview.45** (rebuilt from the payload, RID allowlist, a signing failure fails the build); the real identity, entitlements and notarization remain W5 |
 | W-B7 | One window per process | `PhotonContentView` / `PhotonAccessibility` hold static fields; `PhotonWindow.Run` blocks |
@@ -113,7 +113,8 @@ closed. Both go through one `AppKit.Class(name)` now, which loads before it look
 a running app either way, because the runner loads AppKit as its first act, and that is precisely
 what kept it invisible.
 
-- Native menu bar (`NSMenu`, declarative) + context menus (right-click is not even delivered today)
+- Native menu bar (`NSMenu`, declarative). Context menus are the app's own since #1531: every shell delivers the
+  right-click and the menu key to `ContextTarget`, and `ContextMenu` draws the menu
 - Status item (tray) + an auxiliary panel window (`NSPanel`) — closes W-B7 for the real use case;
   general multi-window can wait
 - `IFileDialogs` (open folder/file/save), `INotifications` (`UNUserNotificationCenter` — the
@@ -237,12 +238,24 @@ put pixels on a window and both were exercised on the first day.
   into a `WinExe` (no console window behind the app; the runner attaches to the parent's so
   `dotnet run` still prints) and embeds `Assets/AppIcon` as the executable's `.ico` (eqicon
   `--windows`).
+- **Accessibility (#310).** UI Automation reads the same semantics tree the Mac, iOS and Android
+  bridges read: the window answers `WM_GETOBJECT` with a fragment root, and every node is an element
+  of its own, a direct child of the root, with its control type pinned beside the other three
+  targets' words in `NativeRole`. Patterns follow Chromium's Windows provider, so a check is Toggle
+  and never Invoke beside it and a reader is never handed two ways to press one thing; focus moves,
+  each pattern's state and the live regions (`UiaRaiseNotificationEvent`, polite or assertive) are
+  raised after the frame that changed them, and only once a reader has asked and still listens. The
+  providers are .NET's own `ComWrappers` over hand-written vtables, as the shell's DirectWrite is,
+  and they answer on the window's thread (`ProviderOptions_UseComThreading`), so a reader never
+  races the frame; the `Main` the SDK writes is `[STAThread]` for it, since .NET puts one that
+  declares nothing in the multithreaded apartment. `UiaClientTests` asks UI Automation itself, from a second apartment, what it
+  reads in a real window: the names, the control types, the patterns, a toggle that goes through,
+  the element at a point, and a focus that lands.
 
-**Owed:** a UI Automation provider — the semantics tree is there (110 elements on the Studio, the
-count VoiceOver gets) and nothing on Windows reads it yet; the IME verified with a real input
-method rather than by reading; the Vulkan path on a real GPU; and Linux, which stays post-M5 as the
-engine plan decided. This track's rule is unchanged: nothing new re-couples to a platform — every
-OS call behind a capability or a shell seam.
+**Owed:** Narrator heard on the wallet sample's desktop head by a person, beside the test that asks
+UI Automation; the IME verified with a real input method rather than by reading; the Vulkan path on
+a real GPU; and Linux, which stays post-M5 as the engine plan decided. This track's rule is
+unchanged: nothing new re-couples to a platform — every OS call behind a capability or a shell seam.
 
 ## Sequencing
 

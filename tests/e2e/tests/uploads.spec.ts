@@ -75,23 +75,25 @@ test.describe('Uploads', () => {
 
     await choose(page, [{ name: 'setup.exe', mimeType: 'application/octet-stream', buffer: Buffer.from([1, 2, 3]) }]);
 
-    await expect(page.getByText('Only .stl, .obj, .3mf, .txt files are accepted here.', { exact: true })).toBeVisible();
+    // The SDK's words, the formats named as the area's hint names them (#2026).
+    await expect(page.getByText('Only STL, OBJ, 3MF, TXT files are accepted here.', { exact: true })).toBeVisible();
     await expect(
-      page.getByText('setup.exe was not uploaded: Only .stl, .obj, .3mf, .txt files are accepted here.'),
+      page.getByText('setup.exe was not uploaded: Only STL, OBJ, 3MF, TXT files are accepted here.'),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });
 
   test("the server's own refusal reaches the row in its words", async ({ page }) => {
-    // A browser that skipped the page's own check: the server refuses the same file, in the same words.
-    await page.route('**/api/_equantic/uploads', (route) =>
-      route.fulfill({ status: 413, body: 'The file is larger than the 67108864 bytes accepted here.' }),
+    // A browser that skipped the page's own check: the server refuses the same file, in the same words. The
+    // creation's address may name the page's culture in its query (#2026), so the route matches either.
+    await page.route(/\/api\/_equantic\/uploads(\?.*)?$/, (route) =>
+      route.fulfill({ status: 413, body: 'The file is larger than the 64 MB accepted here.' }),
     );
     await page.goto('/uploads');
 
     await choose(page, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
 
-    await expect(page.getByText('The file is larger than the 67108864 bytes accepted here.', { exact: true })).toBeVisible({
+    await expect(page.getByText('The file is larger than the 64 MB accepted here.', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
   });

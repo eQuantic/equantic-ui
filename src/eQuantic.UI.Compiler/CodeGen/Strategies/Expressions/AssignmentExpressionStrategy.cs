@@ -177,6 +177,13 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (op.Length >= 2 && op[^1] == '=' && op is not ("==" or "!=" or "<=" or ">=" or "??="))
         {
             var binaryOp = op[..^1];
+            // An ENUM target computes as the enum's operator does (Types.EnumOperators), a nullable one's
+            // inside the lift: JavaScript's `|=` answered a uint flag's high bit negative and `+=` on a
+            // non-flags enum concatenated its key (#555).
+            if (Types.EnumOperators.Compound(binaryOp, leftType, assignment, context) is { } enumRule)
+                return Compound(leftType.IsNullableValue()
+                    ? (current, operand) => NullableLift.Binary(current, operand, enumRule, context)
+                    : enumRule);
             // A NULLABLE number follows its type's rule inside the lift, as C#'s lifted operator
             // does (#372): a null target or a null value answers null, and a value is computed
             // exactly as the underlying type computes it. JavaScript's own `op=` read a null target
@@ -242,14 +249,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (binaryOp is "+" or "-" or "*" or "<<" && IntegerWidth.Of(type) is { } width)
         {
             var arithmetic = ArithmeticContext.Of(assignment, context);
-            if (arithmetic.IsChecked || arithmetic.ExplicitUnchecked || IntegerWidth.WrapsByDefault(width))
-            {
-                return (current, operand) => IntegerWidth.Settle(
-                    binaryOp == "*" && width.Bits == 32 && !arithmetic.IsChecked
-                        ? JsExpr.Callish($"Math.imul({JsExprWriter.Write(current)}, {JsExprWriter.Write(operand)})")
-                        : JsExpr.Binary(current, binaryOp, operand),
-                    type, arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
-            }
+            // An int's `<<=` is JavaScript's own, which shifts in signed 32 bits as C# does.
+            if (binaryOp == "<<" && width is (32, false) && !arithmetic.IsChecked) return null;
+            return (current, operand) => IntegerWidth.Arithmetic(binaryOp, current, operand, width, arithmetic, context);
         }
         // A bitwise compound writes the target's width back (IntegerWidth.Bitwise): a uint's `&=`
         // stored -1 for uint.MaxValue, and its `>>=` shifted a sign in.
@@ -276,9 +278,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             if (binaryOp == "/" || check)
             {
                 var arithmetic = ArithmeticContext.Of(assignment, context);
-                return (current, operand) => IntegerWidth.Settle(
-                    IntegerDivision.OfNumbers(binaryOp, current, operand, check, context),
-                    type, arithmetic.IsChecked, arithmetic.ExplicitUnchecked, context);
+                return (current, operand) => IntegerWidth.Quotient(
+                    IntegerDivision.OfNumbers(binaryOp, current, operand, check, context), type, arithmetic, context);
             }
         }
         return null;
@@ -322,6 +323,16 @@ internal static class NullConditionalAssignment
         {
             if (!assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)) return null;
             return Guard(parameter, t, JsExprWriter.Write(place.Write(context.Converter.ConvertIr(assignment.Right))), receiver);
+        }
+
+        // `s?.Fired += h`: the subscription a plain `+=` on the event is, read off the guarded value (#1445).
+        if (assignment.Left is MemberBindingExpressionSyntax subscribed
+            && !assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)
+            && context.SemanticHelper.GetSymbol(subscribed) is IEventSymbol handled)
+        {
+            var subscription = EventSubscriptionStrategy.Subscription(handled, assignment,
+                $"{t}.{subscribed.Name.MemberSlot(context)}", () => t, context);
+            return Guard(parameter, t, $"({subscription})", receiver);
         }
 
         var target = assignment.Left switch

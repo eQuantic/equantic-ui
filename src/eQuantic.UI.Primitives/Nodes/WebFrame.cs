@@ -60,6 +60,38 @@ public sealed class WebFrame : VisualNode
     /// <summary>Radius clips via rrect, exactly as <see cref="Image"/> does.</summary>
     public CornerRadii CornerRadius { get; init; }
 
+    /// <summary>
+    /// What the document in the frame posts, as it arrives: the out channel to <see cref="Post"/>'s
+    /// in, and the other half of the framed page's <see cref="IFrameHost"/>.
+    /// <para>
+    /// Only the document the frame loaded is heard, and only from the frame's OWN origin, the origin
+    /// of <see cref="Content"/>'s address, which the browser stamps on every message. A message from
+    /// any other window, or from the frame after it navigated to another origin, is dropped before
+    /// this is called, so <see cref="FrameMessage.Origin"/> is always that one.
+    /// </para>
+    /// <para>
+    /// A frame that talks needs <see cref="WebSandbox.SameOrigin"/> and a document loaded by address.
+    /// A document handed over whole (<see cref="WebContent.Document"/>) has no origin of its own, and one
+    /// framed without <see cref="WebSandbox.SameOrigin"/> is given an opaque one, so no message could be
+    /// traced to either: the web realizer refuses such a frame, naming the fix, rather than give it a
+    /// channel that hears nothing. It never adds the flag itself, which would loosen the isolation chosen.
+    /// </para>
+    /// </summary>
+    public Action<FrameMessage>? OnMessage { get; init; }
+
+    /// <summary>
+    /// A message for the document in the frame, posted once per version (as
+    /// <see cref="ScrollView.Request"/> scrolls once per version): the same post built again sends
+    /// nothing, and a new version sends again. Null posts nothing.
+    /// <para>
+    /// It is addressed to the frame's own origin, as <see cref="OnMessage"/> hears it, so a frame that
+    /// navigated anywhere else receives nothing. It is sent once the page has drawn the frame, to the
+    /// document in it at that moment: a document still loading misses it, so a framed page that needs
+    /// to be told something says so first (<see cref="IFrameHost.Post"/>) and is answered.
+    /// </para>
+    /// </summary>
+    public FramePost? Post { get; init; }
+
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
 }

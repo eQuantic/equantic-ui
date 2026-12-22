@@ -262,3 +262,169 @@ navigation's server data SHALL be found in the tree built at the same density.
 
 - **WHEN** a compact session navigates to a page whose components differ by density
 - **THEN** the navigation carries the server data of the components the compact tree holds
+
+### Requirement: A bridge's subtree reads one theme
+
+A `VisualNodeComponent` given a theme SHALL lower its whole subtree in that theme and that type scale
+in the browser, a stateless component included, as the server does, and SHALL leave the ambient ones as
+it found them.
+
+#### Scenario: A stateless component under a themed bridge
+
+- **WHEN** `new VisualNodeComponent(new Checkbox(false), custom)` renders in the browser, `custom.borderStrong` being green
+- **THEN** the checkbox's box is drawn with that green, and the ambient theme is the same after the render
+
+### Requirement: A value no enum member names crosses as the browser holds it
+
+A value of an enum that is not a flags one SHALL cross from the server to the browser as the browser holds it: a member's name as that name, and a value no member names as the number, or the BigInt for an enum over a long, as a field, as a collection's element and as a dictionary's key.
+
+#### Scenario: An unnamed value in a field
+
+- **WHEN** a page's prefetch sets a field to `(CrossingRank)7` and the browser compares it with `(CrossingRank)7`
+- **THEN** the comparison answers true, as on the server; the browser could not draw the page
+
+#### Scenario: An unnamed value over a long
+
+- **WHEN** the field holds `(CrossingTier)4611686018427387905` of an enum over a long
+- **THEN** the browser holds the BigInt with every digit
+
+### Requirement: Hydration adopts the server's element with the client's attributes and text
+
+When hydration finds the server's markup with the structure of the client's tree, it SHALL keep each
+element the server wrote and SHALL make it carry the client's attributes: an attribute the client's
+tree names SHALL have the client's value, and one the client's tree does not name SHALL be removed,
+except a framework marker (`data-eq-*`), which SHALL stay, and except a field's `value` or
+`checked` the person already changed before the runtime loaded, which SHALL stay as the person left
+it. A text node SHALL carry the client's text. The first render after hydration SHALL then find nothing the DOM does not already say.
+
+#### Scenario: A button the server drew disabled for a capability it does not have
+
+- **WHEN** the server renders a button disabled because the capability it gates on is unavailable
+  there, and the browser's tree, built with the real capability, says it is enabled
+- **THEN** after hydration the same button element is enabled, and its listeners are attached
+
+#### Scenario: An attribute only the client knows
+
+- **WHEN** the client's tree names an attribute the server did not write, a link's `href` or an
+  `aria-current`
+- **THEN** after hydration the element carries it with the client's value
+
+#### Scenario: A text the client writes otherwise
+
+- **WHEN** a text node the server wrote holds other text than the client's tree
+- **THEN** after hydration it holds the client's
+
+#### Scenario: A framework marker the client does not repeat
+
+- **WHEN** the server wrote a `data-eq-*` marker on an element and the client's tree does not name it
+- **THEN** the marker is still on the element after hydration
+
+#### Scenario: A field the person used before the runtime loaded
+
+- **WHEN** a person types in a served field, or ticks a served box, before hydration, and the
+  client's tree gives that field another value
+- **THEN** after hydration the field holds what the person typed or ticked, while a field nobody
+  used takes the client's value
+
+### Requirement: Every component a page composes is named where it builds
+
+The browser SHALL name every component a page composes, with or without state, where the lowering
+builds it, by its type and its ordinal among the components of that type in depth-first order, as the
+server's realizer names it. A component SHALL adopt only the entry that names it, on the first load and
+on a client navigation alike.
+
+#### Scenario: A page that mixes components with and without state
+
+- **WHEN** a page composes components without state and with state, one inside the other and side by
+  side, and the server sent an entry for each
+- **THEN** each component adopts its own entry
+
+#### Scenario: A navigation lands
+
+- **WHEN** a client navigation mounts a page whose nested component without state holds a component
+  with state, over a page that composed the same types
+- **THEN** each component of the new page adopts the entry the new payload names it by, and none shows
+  the previous page's
+
+### Requirement: Hydration records what the browser drew differently
+
+Hydration SHALL record, in its result, each text and attribute of the server's markup it wrote the client's
+over, and each element or text the server wrote past the client's children, with the element's path, what the
+server wrote and what the client's tree says. The classes of an element SHALL be compared as a set, and a
+`data-eq-*` marker SHALL be no difference. The first load SHALL write what it did on `window.__EQ_HYDRATION__`:
+the page the server drew, the page the router chose, whether the markup was adopted, why it was drawn over,
+and the differences.
+
+#### Scenario: A label the client draws empty
+
+- **WHEN** the server wrote `<p>Our cakes</p>` and the client's tree holds that paragraph with an empty text
+- **THEN** the result records a text difference at the paragraph, 'Our cakes' on the server and '' in the client
+
+#### Scenario: Classes in another order
+
+- **WHEN** the server wrote `class="b a"` and the client's tree says `class="a b"`
+- **THEN** the result records no difference
+
+#### Scenario: Every page of the dashboard sample
+
+- **WHEN** each page of `samples/DefaultUIDashboard` is hydrated at 1280 and at 400 pixels
+- **THEN** none records a difference or an error
+
+### Requirement: A vocabulary value crosses with what it was built with, as an app's build reads it
+
+A get-only member of a value that crosses SHALL be data when the value stores it or when the widest constructor of
+the type the value is built as, or of the type that declares it, is handed it by name and type, counting only the
+constructors every build sees: all of a type in source, the public ones of a type read from metadata. The answer SHALL
+be the same whether the build reads the vocabulary from its reference assembly, as an app's build does, or from its
+implementation.
+
+#### Scenario: A mask held in a page's state
+
+- **WHEN** a page's state holds a `RadialOpacityGradient` built with a stop at 0.35, and the page is served and
+  hydrated, read from the reference assembly as an app's build reads it
+- **THEN** the stop's offset in the browser is the single 0.35f, and `Stops[0].Offset == 0.35f` answers true there
+  as on the server
+
+#### Scenario: The vocabulary from both assemblies
+
+- **WHEN** every concrete public type of the vocabulary is described for hydration from its reference assembly and
+  from its implementation
+- **THEN** the two descriptions are the same
+
+#### Scenario: A closed hierarchy's base read from metadata
+
+- **WHEN** a field is declared as `OpacityGradient`, whose only constructor is `private protected`, and holds a
+  radial mask
+- **THEN** the base's own entry holds only what the base stores, and the radial kind's entry carries its stops
+
+#### Scenario: An abstract record in source
+
+- **WHEN** an app's abstract record stores a float handed to its protected constructor behind a computed get-only
+  member, and a value of a record deriving from it crosses
+- **THEN** the member is data, and crosses as a single
+
+### Requirement: A served page hydrates with motion as the server wrote it, then settles
+
+The server SHALL build a page with no request for less motion, since it cannot know the browser's.
+Hydration SHALL build with the same answer, for every component's context and for everything of the
+runtime that rests under the setting, so it adopts the served markup as it is. When the browser
+reports that the person prefers reduced motion, the whole page SHALL then render once at that answer,
+before its next painted frame. The SDK SHALL set no cookie for it.
+
+#### Scenario: A page that composes by the setting, under a browser that asks for less motion
+
+- **WHEN** a served page whose component shows one node under less motion and another without is
+  hydrated in a browser that reports `prefers-reduced-motion: reduce`
+- **THEN** hydration reports no difference from the served markup, and the page then shows the
+  resting node
+
+#### Scenario: An animated value on a served page, under the same browser
+
+- **WHEN** a served page holding an `AnimatedBuilder` with `from: 0` and `value: 1` is hydrated in a
+  browser that reports `prefers-reduced-motion: reduce`
+- **THEN** hydration reports no difference from the served markup, and the builder is then handed 1
+
+#### Scenario: A browser with no preference
+
+- **WHEN** the same page is hydrated in a browser that reports no preference
+- **THEN** the page renders once, and no cookie was set

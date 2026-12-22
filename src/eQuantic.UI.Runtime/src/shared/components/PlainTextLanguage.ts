@@ -1,6 +1,10 @@
-import { CodeLanguageRules, CodeToken } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeToken } from "./CodeToken";
 
 export class PlainTextLanguage {
+    static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
+
     constructor() {}
 
     get name(): string {
@@ -8,7 +12,7 @@ export class PlainTextLanguage {
     }
 
     tokenize(line: string, _state: number, into: CodeToken[]) {
-        if (line.length > 0) into.push(new CodeToken(0, line.length, 'plain'));
+        if (line.length > 0) $eq.collections.listAdd(into, new CodeToken(0, line.length, 'plain'));
         return 0;
     }
 

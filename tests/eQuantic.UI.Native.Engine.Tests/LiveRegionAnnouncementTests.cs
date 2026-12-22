@@ -15,7 +15,7 @@ public class LiveRegionAnnouncementTests
 {
     /// <summary>A host that keeps its frames, so a mark's node is not recycled under the diff.</summary>
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
 
     private static IReadOnlyList<LiveAnnouncement> Frame(PhotonHost host, float timeMs)
     {
@@ -204,6 +204,36 @@ public class LiveRegionAnnouncementTests
         host.NeedsRender.Should().BeFalse("back to what was said");
         host.IsFrameDue(5000).Should().BeFalse("nothing is owed, so no frame is scheduled");
         Frame(host, 1200).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// What another test, or another window, posts to the thread that draws is not this host's (#1239). An editor's
+    /// fold answer posted from its timer's thread told every live host its tree had changed, so a region back to what
+    /// it said read as owing a frame, now and then, in a suite where an editor's timer outlived its own test.
+    /// </summary>
+    [Fact]
+    public void WorkPostedFromAnotherThread_ChangesNothingARegionOwes()
+    {
+        var root = new Mutable("A1");
+        var host = Host(root);
+        Frame(host, 0);
+        root.Text = "B3, 1";
+        Frame(host, 100).Should().ContainSingle();
+        root.Text = "C3, 2";
+        Frame(host, 400);
+        root.Text = "D3, 3";
+        Frame(host, 700).Should().BeEmpty("inside the window");
+
+        // As an editor's fold answer arrives from a timer's thread, between this frame and the next.
+        var worker = new Thread(() => PhotonDispatcher.Shared.Post(() => { }));
+        worker.Start();
+        worker.Join();
+
+        host.NeedsRender.Should().BeFalse("nothing of this host's tree changed");
+        host.IsFrameDue(1100).Should().BeTrue("the owed announcement is still scheduled for the window's end");
+        Frame(host, 1100).Single().Text.Should().Be("D3, 3", "the frame that ran the work says what was owed");
+        host.NeedsRender.Should().BeFalse();
+        host.IsFrameDue(5000).Should().BeFalse("nothing is owed any more");
     }
 
     /// <summary>

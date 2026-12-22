@@ -47,3 +47,169 @@ compile whatever the app declares.
 - **WHEN** `Door` is declared public inside a public class
 - **THEN** the surface writes `public static global::Demo.Vault.Door Door(string label)`, and the app
   compiles with it
+
+### Requirement: A component's statics are read from another namespace
+
+The generator SHALL write, beside the factory surface, a `global using` alias of the component's name for
+each component with a factory that declares a static member or a nested type the app may read, so that
+`ProductEditor.Toggled(true)` binds to the component in a file that imports its namespace with a `using`
+at the compilation unit's level, while `ProductEditor("a")` still binds to the factory. It SHALL write no
+alias for a generic component, nor for a component whose name a namespace imported at the compilation
+unit's level by any file of the app declares as another type, a class a file imports with `using static`
+nests, an alias a file declares names, or the global namespace declares.
+
+#### Scenario: A helper and a constant from another namespace
+
+- **WHEN** `Shop.Components.ProductEditor` declares `public static bool Toggled(bool on)` and
+  `public const int MaxName = 40`, and a file in `Shop.Pages` with `using Shop.Components;` writes
+  `ProductEditor.Toggled(on) && ProductEditor.MaxName > 0 ? ProductEditor("a") : Plain("b")`
+- **THEN** the app compiles, and the surface holds `global using ProductEditor = global::Shop.Components.ProductEditor;` and no alias for `Plain`
+
+#### Scenario: A component named like a type a file imports
+
+- **WHEN** a component is named `Timer` and declares a static helper, and a server file with
+  `using System.Threading;` writes `new Timer(callback, null, 0, 1000)`
+- **THEN** no alias is written, and the server file's `Timer` is `System.Threading.Timer`
+
+### Requirement: A referenced project's components get factories
+
+The factory surface SHALL give a factory to every public component, with the rules of the app's own
+components, of an assembly the app references that came from a project the build compiles from source
+(not the SDK's own projects, not an icon pack), and to none of an assembly that came from a package. Every
+such project SHALL get its factories wherever it comes in the app's references and whatever characters its
+assembly's name holds. The surface SHALL stay in the namespace the app's own components share, or, for an
+app with none, in the namespace its assembly is named by. A component of the app and one of a referenced
+project with one name SHALL leave the factory to the app's, with EQ3102 naming the other.
+
+#### Scenario: A library's component composed by a page
+
+- **WHEN** a page of an app that references the project `Brand.Common` calls `Wordmark("Since 1998")`,
+  and `Brand.Common` declares a public `Wordmark(string tagline = "")`
+- **THEN** the surface holds `Wordmark(string tagline = "")` building `global::Brand.Common.Wordmark`, and
+  the app compiles
+
+#### Scenario: A project that is not the first referenced
+
+- **WHEN** an app references `Domain`, a project with no component, and `Lib`, which declares
+  `Seal(float size = 32)`, and a page calls `Seal(24)`
+- **THEN** the app builds, and its surface holds `Seal(float size = 32f)` building `global::Lib.Sections.Seal`
+
+#### Scenario: An assembly named with a character an analyzer config ends a value at
+
+- **WHEN** the same `Lib` is built as an assembly named `Brand#Lib`
+- **THEN** the app builds, and its surface holds `Seal(float size = 32f)`
+
+#### Scenario: The compilation an editor loads
+
+- **WHEN** a design-time build of the app's `Compile` alone runs
+- **THEN** the compiler is handed `equantic.factory-projects.txt` among its additional files, naming
+  `Domain` and `Lib`
+
+#### Scenario: A package's component
+
+- **WHEN** `Brand.Common` came from a package rather than a project
+- **THEN** the surface holds no `Wordmark`, and the page's call does not compile
+
+#### Scenario: The shared library sample
+
+- **WHEN** `samples/SharedLibrary/SharedLibrary.Web` composes `Wordmark()` and is built
+- **THEN** its `AppUI` builds the library's `Wordmark`, its module draws it, and the page shows it in each
+  of its languages
+
+### Requirement: A factory reaches every knob its type takes at construction
+
+Every init-only property a factory's type declares, its own bases included and the knobs every node carries left
+out, SHALL be reachable through the factory: as a constructor parameter the factory mirrors, or as an optional tail
+parameter named like the property. A screen SHALL never need an object initializer to set a knob of a type that has a
+factory. The knobs no factory reached when this requirement arrived SHALL be listed in a baseline that may only
+shrink, each with its reason, and a knob not on it SHALL fail the factory contract's test.
+
+#### Scenario: A focus-scoped shortcut
+
+- **WHEN** a screen wants a chord that answers only while the focus is inside its subtree, and live only while a panel
+  is open
+- **THEN** it writes `Shortcut(child, chord, onPressed, focusScoped: true, enabled: open)`, and an initializer that sets
+  `FocusScoped` or `Enabled` does not compile
+
+#### Scenario: A new knob no factory reaches
+
+- **WHEN** a type with a factory gains an init-only property and no parameter of its factory carries it
+- **THEN** the factory contract's test fails naming it, and regenerating the baseline does not add it
+
+#### Scenario: A knob the drain reaches
+
+- **WHEN** a factory gains a parameter for a knob the baseline lists
+- **THEN** the test fails until the baseline is regenerated, which removes that knob's line
+
+#### Scenario: An anchored panel, an overlay and a banner
+
+- **WHEN** a screen opens a panel under its anchor, lays a non-modal layer over the page, or shows a banner with an
+  action and a dismiss
+- **THEN** it writes `Anchored(anchor, panel, open: isOpen, onDismiss: Close)`, `Overlay(sheet, modal: false)` and
+  `Banner(status, title, primaryAction: retry, onDismiss: Hide)`, and so for every knob of `Anchored`, `Overlay`,
+  `Popover`, `Tooltip`, `Banner` and `Drawer`, and an initializer that sets one does not compile
+
+#### Scenario: A text, an image and a status component
+
+- **WHEN** a screen sets a paragraph in italic, frames a portrait at a focal point, or shows a dot badge or an empty
+  state with its actions
+- **THEN** it writes `Text(content, italic: true)`, `Image(src, w, h, focalPoint: new Point(0.3f, 0.7f))`,
+  `Badge(dot: true)` and `EmptyState(icon, title, action: retry)`, and so for every knob of `Text`, `Image`, `Avatar`,
+  `Badge`, `EmptyState`, `Markdown` and `PageIndicator`, and an initializer that sets one does not compile
+
+### Requirement: A text field takes every knob as an argument
+
+`TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
+factories mirror, and SHALL keep no init accessor for one, so that a screen sets each knob as an argument and an
+object initializer that sets one does not compile. `TextEntry`'s factory SHALL have no parameter its constructor does
+not have.
+
+#### Scenario: A rename field
+
+- **WHEN** a screen wants a field that takes the keyboard when it appears, selects its text and commits on Enter
+- **THEN** it writes `TextEntry(name, Rename, label: "Name", onSubmit: Commit, autofocus: true, selectOnFocus: true)`,
+  and `new TextEntry(name, Rename) { SelectOnFocus = true }` does not compile
+
+#### Scenario: A form field that is checked when it is left
+
+- **WHEN** a form disables its fields while it saves and checks a field when the focus leaves it
+- **THEN** it writes `TextInput(email, SetEmail, "Email", disabled: saving, onFocusChanged: Check)`, and
+  `NumberInput(…, disabled: saving)` and `MoneyInput(…, disabled: saving)` the same way
+
+#### Scenario: The baseline drains
+
+- **WHEN** the factory contract's test runs on this change
+- **THEN** no knob of `TextEntry`, `TextInput`, `NumberInput` or `MoneyInput` is in the knob baseline, and the
+  regenerator removed their sixteen lines
+
+### Requirement: Every factory takes the node's key as its last tail
+
+Every factory that builds a node, the SDK's and the ones the generator writes for an app's components, SHALL take the
+node's key as an optional `string? key = null`, its last tail, before a trailing `children` with a default or a
+`params` array, and SHALL set `VisualNode.Key` to it. A constructor that takes a `key` of its own SHALL be the one the
+factory mirrors. A list of nodes keyed through their factories SHALL keep each item's element across a rebuild that
+reorders it, on the web and on Photon, and on the web the element that held the focus SHALL hold it still.
+
+#### Scenario: A framework factory takes a key
+
+- **WHEN** a screen writes `Pressable(Text(id), onPressed, label: id, key: id)`
+- **THEN** the node's `Key` is `id`, and every factory of `UI`, `ChartsUI` and `SpreadsheetsUI` that builds a node
+  takes `key` as its last tail
+
+#### Scenario: An app component's factory takes a key before its children
+
+- **WHEN** an app declares `Shelf(string title, VisualNode[]? children = null)` and `Labelled(string key)`
+- **THEN** the generator writes `Shelf(string title, string? key = null, VisualNode[]? children = null)` building
+  `new Shelf(title, children) { Key = key }`, and `Labelled(string key)` mirroring the constructor's own key
+
+#### Scenario: A keyed list reorders on the web
+
+- **WHEN** a component rebuilds a column of three pressables keyed by their ids in a rotated order, and the first had
+  the focus
+- **THEN** each pressable keeps its element, and the focus stays on the one it was on; unkeyed, each element stays at
+  its place and the focus lands on another item
+
+#### Scenario: A keyed list reorders on Photon
+
+- **WHEN** the same list is realized through `PhotonHost` and rebuilt in a rotated order
+- **THEN** each item keeps its element, and unkeyed none does

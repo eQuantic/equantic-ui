@@ -1,5 +1,7 @@
+using Android.Animation;
 using Android.Content;
 using Android.Content.PM;
+using Android.Database;
 using Android.Graphics;
 using Android.Runtime;
 using Android.Views;
@@ -76,6 +78,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private TextInputSession? _input;
     private InputMethodManager? _keyboard;
     private int _deadAccent;
+
+    /// <summary>What lays each fresh read of the person's settings over the host, keeping what the app chose (#499).</summary>
+    private SystemSettingsFollower? _follower;
 
     /// <summary>Frames actually presented — the self-test's exit evidence, as on every other shell.</summary>
     public int FramesPresented { get; private set; }
@@ -225,6 +230,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// </summary>
     protected override void OnDestroy()
     {
+        // Said while the tree is still mounted, so a component hears it before it is unmounted (#1566).
+        ReportLifecycle(AppLifecycleState.Detached);
+        StopListeningToSystem();
         TakeDown();
         base.OnDestroy();
     }
@@ -233,6 +241,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     {
         _host?.Unmount();
         _host = null;
+        _follower = null;
     }
 
     /// <summary>
@@ -254,22 +263,45 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// is where a capability that lost its hardware to the window that had the focus asks again.</summary>
     internal event Action? Resumed;
 
+    /// <summary>
+    /// The app's lifecycle, said by the activity in front and by no other (#1566). Backed out of and opened again at
+    /// once, an app has two activities for a moment: the new one is created and resumed before Android stops and
+    /// destroys the old one, measured on an Android 15 emulator, and the old one's stop and destroy said paused and
+    /// detached over the app the person was looking at.
+    /// </summary>
+    private void ReportLifecycle(AppLifecycleState state)
+    {
+        if (ReferenceEquals(Current, this)) AndroidAppLifecycle.Relay.Report(state);
+    }
+
+    // The app's lifecycle is reported from the same callbacks, as AndroidAppLifecycle reads them.
     protected override void OnStart()
     {
         base.OnStart();
+        ReportLifecycle(AppLifecycleState.Inactive);
         Started?.Invoke();
     }
 
     protected override void OnStop()
     {
         base.OnStop();
+        ReportLifecycle(AppLifecycleState.Paused);
         Stopped?.Invoke();
     }
 
     protected override void OnResume()
     {
         base.OnResume();
+        ReportLifecycle(AppLifecycleState.Resumed);
+        // A setting that changed while the app was away and that no listener reported reaches the host now (#499).
+        FollowSystem("resumed");
         Resumed?.Invoke();
+    }
+
+    protected override void OnPause()
+    {
+        base.OnPause();
+        ReportLifecycle(AppLifecycleState.Inactive);
     }
 
     public void SurfaceCreated(ISurfaceHolder holder)
@@ -320,7 +352,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         var cultureController = app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController;
         cultureController?.Apply(AndroidLocale.Resolve());
 
-        _host = new PhotonHost(app.Root(), app.Options.Theme, Mode(), metrics.WidthPixels / scale,
+        // What the person told the system (#499), with the mode the app fixed laid over the system's.
+        var system = ReadSettings();
+        var settings = app.Options.Mode is { } fixedMode ? system with { Mode = fixedMode } : system;
+        global::Android.Util.Log.Info("Photon", $"the host draws at {settings}");
+        _host = new PhotonHost(app.Root(), app.Theme, settings, metrics.WidthPixels / scale,
             metrics.HeightPixels / scale, text)
         {
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
@@ -332,6 +368,10 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             // What Ctrl+C, X and V on a keyboard attached to the phone copy, cut and paste through.
             Clipboard = new AndroidClipboard(),
         };
+        // The window's error boundary (#1452), armed with the app's report.
+        app.ArmBoundary(_host.Boundary);
+        _follower = new SystemSettingsFollower(_host, system, followsMode: app.Options.Mode is null);
+        ListenToSystem();
         cultureController?.Attach(_host.Invalidate);
 
         // The semantics bridge: TalkBack reads the SAME target-neutral tree the Apple shells read,
@@ -394,15 +434,16 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// <summary>
     /// The system's appearance or the display changed while the activity kept running: the manifest
     /// declares these changes as the activity's own to handle, so nothing rebuilds it. Light or dark
-    /// follows the system unless the app fixed it, and a new density re-rasters at the new scale AND
-    /// lays out at the new size in dp: "Display size" changes the density and not the pixels, so no
-    /// surface change arrives to do it.
+    /// follows the system unless the app fixed it, a new font size reaches the host as its type
+    /// scale (#499), and a new density re-rasters at the new scale AND lays out at the new size in
+    /// dp: "Display size" changes the density and not the pixels, so no surface change arrives to do
+    /// it.
     /// </summary>
     public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
     {
         base.OnConfigurationChanged(newConfig);
         if (_host is null) return;
-        _host.Mode = Mode();
+        FollowSystem("configuration");
         var scale = Resources!.DisplayMetrics!.Density;
         _host.RenderScale = scale;
         if (_view?.Holder?.SurfaceFrame is { } frame && !frame.IsEmpty)
@@ -474,8 +515,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
         var nowMs = (frameTimeNanos - _startedAt) / 1_000_000f;
-        // Dirty, forced, or DUE — the caret's next blink transition (see PhotonHost.IsFrameDue).
-        if (!_host.NeedsRender && !_host.IsFrameDue(nowMs) && forced != true) return;
+        // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
+        if (!_host.WantsFrame(nowMs) && forced != true) return;
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
@@ -535,7 +576,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
             ProbeAccessibility();
-            var contained = eQuantic.UI.Primitives.ComponentBoundary.Contained;
+            var contained = _host!.Boundary.Contained;
             var missing = eQuantic.UI.Primitives.FaceResolution.Unresolved;
             var summary = $"frames presented: {FramesPresented}";
             if (contained.Count > 0) summary += $" — CONTAINED: {string.Join(", ", contained)}";
@@ -793,7 +834,20 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         {
             case MotionEventActions.Down:
                 _kind = KindOf(e.GetToolType(0));
+                // A mouse's secondary button asks for the menu of what it lands on (#1531), and the rest of its
+                // gesture is the menu's, not a press's.
+                if (_kind == PointerKind.Mouse && (e.ButtonState & MotionEventButtonState.Secondary) != 0)
+                {
+                    _secondaryHeld = true;
+                    _host.ContextRequest(x, y, _kind);
+                    return true;
+                }
                 _host.PressDown(x, y, kind: _kind);
+                return true;
+            case MotionEventActions.Move when _secondaryHeld:
+                return true;
+            case MotionEventActions.Up or MotionEventActions.Cancel when _secondaryHeld:
+                _secondaryHeld = false;
                 return true;
             case MotionEventActions.Move:
                 _host.PointerMove(x, y, _kind);
@@ -819,6 +873,10 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// <summary>What the gesture in flight is, read from its tool when it lands and kept until it ends.</summary>
     private PointerKind _kind = PointerKind.Touch;
 
+    /// <summary>A mouse's secondary button is down: the gesture asked for a menu, and its moves and release are
+    /// the menu's (#1531).</summary>
+    private bool _secondaryHeld;
+
     /// <summary>
     /// A finger, a stylus, or a mouse's button: OnTouchEvent receives all three (a mouse's HOVER alone
     /// arrives as generic motion). A finger pans what it lands on and never hovers (spec S5); a mouse's
@@ -831,10 +889,160 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _ => PointerKind.Touch,
     };
 
-    private ThemeMode Mode()
+    // ---- The person's settings (#499) -----------------------------------------------------------
+
+    /// <summary>
+    /// The four settings the person told Android, read now. The mode is the system's, whatever the
+    /// app fixed: the follower keeps the app's.
+    /// <para>
+    /// Less motion is the animators being off system-wide (<see cref="AnimatorsOff"/>): "Remove
+    /// animations" writes 0 to the three animation scales, and the developer option the animator
+    /// duration scale alone. It is the scale Chrome answers <c>prefers-reduced-motion</c> from on
+    /// Android, so a page and a Photon app agree on one device.
+    /// </para>
+    /// <para>
+    /// The type scale is the configuration's font scale, the factor the person chose under Display,
+    /// Font size. Android 14 grows text by a curve rather than this factor, and says the field is for
+    /// information since; sizing each role by that curve is a later slice's (#343).
+    /// </para>
+    /// </summary>
+    private SystemSettings ReadSettings()
     {
-        if (Application?.Options.Mode is { } forced) return forced;
-        var night = Resources!.Configuration!.UiMode & UiMode.NightMask;
-        return night == UiMode.NightYes ? ThemeMode.Dark : ThemeMode.Light;
+        var configuration = Resources!.Configuration!;
+        return new SystemSettings
+        {
+            Mode = (configuration.UiMode & UiMode.NightMask) == UiMode.NightYes ? ThemeMode.Dark : ThemeMode.Light,
+            Contrast = Contrast(),
+            ReducedMotion = AnimatorsOff(),
+            // A configuration that leaves the font scale undefined says 0; the platform's own size is 1.
+            TypeScale = configuration.FontScale > 0 ? configuration.FontScale : 1,
+        };
+    }
+
+    /// <summary>
+    /// Whether the animators are off system-wide.
+    /// <para>
+    /// From Android 13, <c>ValueAnimator.areAnimatorsEnabled()</c>, the process's own duration scale,
+    /// which its listener reports after it moved: false under either switch, and under a battery
+    /// saver whose policy disables animations (the default policy disables none, measured on Android 9
+    /// and 16 emulators: <c>animation_disabled=false</c>).
+    /// </para>
+    /// <para>
+    /// Below 13, the setting itself. The process learns its new scale from the window manager after
+    /// the setting is written, and the observer of the setting is usually told first: measured on an
+    /// Android 9 emulator, 7 of 16 changes read the process's scale before it had moved, and stayed
+    /// on the old answer. The setting is what both switches write, so it is read as they wrote it.
+    /// </para>
+    /// </summary>
+    private bool AnimatorsOff() =>
+        OperatingSystem.IsAndroidVersionAtLeast(33)
+            ? !ValueAnimator.AreAnimatorsEnabled()
+            : global::Android.Provider.Settings.Global.GetFloat(ContentResolver,
+                global::Android.Provider.Settings.Global.AnimatorDurationScale, 1f) == 0f;
+
+    /// <summary>
+    /// Reads the settings again and hands the read to the follower, which lays over the host what the
+    /// system changed. The line it logs exists only when a change reached the host, which is what the
+    /// emulator's check reads.
+    /// </summary>
+    private void FollowSystem(string announced)
+    {
+        if (_host is null || _follower is null) return;
+        var before = _host.Settings;
+        _follower.Follow(ReadSettings());
+        if (_host.Settings != before)
+            global::Android.Util.Log.Info("Photon", $"the system's settings reached the host ({announced}): {_host.Settings}");
+    }
+
+    /// <summary>
+    /// The contrast level Android 14 offers under Accessibility, Color and motion: 0 is standard,
+    /// 0.5 medium and 1 high, and anything above standard is the person asking for more (#340).
+    /// Earlier versions have no such setting.
+    /// </summary>
+    private ContrastLevel Contrast() =>
+        OperatingSystem.IsAndroidVersionAtLeast(34)
+        && GetSystemService(UiModeService) is global::Android.App.UiModeManager modes
+        && modes.Contrast > 0
+            ? ContrastLevel.More
+            : ContrastLevel.Standard;
+
+    private object? _contrastListener;
+    private object? _durationScaleListener;
+    private ContentObserver? _animatorScaleObserver;
+
+    /// <summary>
+    /// Registers for what Android announces outside a configuration change, each followed on the main
+    /// thread, which draws: the contrast level from Android 14, through its listener; the animators'
+    /// switch from Android 13, through the duration-scale listener, and below it through an observer
+    /// of the animator duration scale setting, which "Remove animations" and the developer option
+    /// write. A battery saver that disables animations writes no setting, and it is not followed
+    /// below 13.
+    /// </summary>
+    private void ListenToSystem()
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(34) && _contrastListener is null
+            && GetSystemService(UiModeService) is global::Android.App.UiModeManager modes && MainExecutor is { } executor)
+        {
+            var listener = new ContrastListener(this);
+            modes.AddContrastChangeListener(executor, listener);
+            _contrastListener = listener;
+        }
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            if (_durationScaleListener is not null) return;
+            var listener = new DurationScaleListener(this);
+            if (ValueAnimator.RegisterDurationScaleChangeListener(listener)) _durationScaleListener = listener;
+            return;
+        }
+
+        if (_animatorScaleObserver is not null || ContentResolver is not { } resolver
+            || global::Android.Provider.Settings.Global.GetUriFor(
+                global::Android.Provider.Settings.Global.AnimatorDurationScale) is not { } uri)
+            return;
+        _animatorScaleObserver = new AnimatorScaleObserver(this, new global::Android.OS.Handler(MainLooper!));
+        resolver.RegisterContentObserver(uri, false, _animatorScaleObserver);
+    }
+
+    /// <summary>Takes back every registration <see cref="ListenToSystem"/> made, when the activity goes.</summary>
+    private void StopListeningToSystem()
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(34) && _contrastListener is ContrastListener contrast)
+            (GetSystemService(UiModeService) as global::Android.App.UiModeManager)?.RemoveContrastChangeListener(contrast);
+        _contrastListener = null;
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(33) && _durationScaleListener is DurationScaleListener scale)
+            ValueAnimator.UnregisterDurationScaleChangeListener(scale);
+        _durationScaleListener = null;
+
+        if (_animatorScaleObserver is not null) ContentResolver?.UnregisterContentObserver(_animatorScaleObserver);
+        _animatorScaleObserver = null;
+    }
+
+    [SupportedOSPlatform("android34.0")]
+    private sealed class ContrastListener(PhotonActivity activity)
+        : Java.Lang.Object, global::Android.App.UiModeManager.IContrastChangeListener
+    {
+        public void OnContrastChanged(float contrast) => activity.FollowSystem("contrast");
+    }
+
+    /// <summary>
+    /// The animators' duration scale changed, Android 13 and later. The reference says the listener is
+    /// called on the main thread; measured on an Android 16 emulator (API 36.1), it is called on a
+    /// binder thread, a different one each time, so the read is posted to the thread that draws.
+    /// </summary>
+    [SupportedOSPlatform("android33.0")]
+    private sealed class DurationScaleListener(PhotonActivity activity)
+        : Java.Lang.Object, ValueAnimator.IDurationScaleChangeListener
+    {
+        public void OnChanged(float scale) => activity.RunOnUiThread(() => activity.FollowSystem("animator duration scale"));
+    }
+
+    /// <summary>The animator duration scale setting changed, below Android 13: delivered on the handler's thread,
+    /// the main one.</summary>
+    private sealed class AnimatorScaleObserver(PhotonActivity activity, global::Android.OS.Handler handler)
+        : ContentObserver(handler)
+    {
+        public override void OnChange(bool selfChange) => activity.FollowSystem("animator duration scale setting");
     }
 }

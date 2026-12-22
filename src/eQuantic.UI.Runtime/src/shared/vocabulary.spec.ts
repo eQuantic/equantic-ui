@@ -2,8 +2,8 @@ import { effectiveStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { photonTheme } from './design-system.generated';
-import { tokenValue } from './lowering';
-import { Box, BoxStyle, Column, Pressable, Row, Spacer, Text, WebFrame } from './vocabulary';
+import { Box, BoxStyle, Column, Pressable, Row, Spacer, Text, VisualNode } from './vocabulary';
+import { WebFrame } from './web-frame-node';
 import { ColorToken, CornerRadii, EdgeInsets, SizeValue, WebContent } from './value-types';
 import { Avatar } from './components/Avatar';
 import { ComponentContext } from './photon-context';
@@ -74,16 +74,23 @@ describe('vocabulary self-lowering (render)', () => {
     const node = box.render();
     expect(node.tag).toBe('div');
     expect(effectiveStyle(node)).toBe(
-      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); box-sizing: border-box; flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; pointer-events: auto; width: 120px',
+      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; width: 120px',
     );
+    // border-box and a target by the layout box's class, whose rule the theme's stylesheet states once (#2283).
+    expect(node.attributes['class']?.split(' ')[0]).toBe('eq-box');
   });
 
-  it('Text without a color inherits the generated theme textPrimary', () => {
+  // #614: a Text with no colour writes none, and inherits the foreground above it or the document's.
+  it('Text without a color writes none, and inherits it', () => {
     const node = new Text('hello').render();
-    expect(effectiveStyle(node)).toContain(`color: ${tokenValue(photonTheme.textPrimary)}`);
+    expect(effectiveStyle(node)).not.toMatch(/(^|[^-\w])color:/);
   });
 
-  it('a web Component mixes into an abstract tree through the render seam', () => {
+  // A web component is no node of the vocabulary (C# `HtmlElement` is an `IComponent` and no
+  // `VisualNode`), so no C# tree can hold one. Handed to the lowering as its ROOT it still renders
+  // itself (node-kinds.spec.ts); nested in a tree, the element engine that builds the tree meets an
+  // object with no kind and refuses it by saying so, rather than drawing a gap where it stood.
+  it('a web Component nested in an abstract tree is refused by the engine that builds it', () => {
     const legacy = {
       render(): HtmlNode {
         return { tag: 'em', attributes: {}, events: {}, children: [] };
@@ -91,8 +98,7 @@ describe('vocabulary self-lowering (render)', () => {
     };
     const row = new Row(0);
     row.add(legacy as never);
-    const node = row.render();
-    expect(node.children[0].tag).toBe('em');
+    expect(() => row.render()).toThrow(/no child slots for a 'undefined' node/);
   });
 
   it('Pressable renders a neutralized button and wires onPressed to click', () => {
@@ -128,18 +134,18 @@ describe('transpiled components carry C#’s implicit value-type defaults', () =
   // server, took the other branch after hydration and every Avatar grew a presence dot the SSR never
   // emitted. eqc now seeds the zero member in the constructor; an explicit value still wins.
   it('an omitted enum property defaults to its zero member, not undefined', () => {
-    expect(new Avatar('AB').status).toBe('none');
-    expect(new Avatar('AB', 'small').status).toBe('none');
+    expect(new Avatar(VisualNode.fromString('AB')).status).toBe('none');
+    expect(new Avatar(VisualNode.fromString('AB'), 'small').status).toBe('none');
   });
 
   it('an explicitly supplied enum value still wins', () => {
-    expect(new Avatar('AB', 'small', 'Ana', { status: 'online' }).status).toBe('online');
+    expect(new Avatar(VisualNode.fromString('AB'), 'small', 'Ana', null, null, 'online').status).toBe('online');
   });
 
   it('the default keeps the presence dot OFF, matching the SSR tree', () => {
     // With status defaulted to 'none' the build returns the bare circle (a Box); a leaked `undefined`
     // wrapped it in a Stack + Positioned dot instead — the exact extra elements the e2e diff showed.
-    const built = new Avatar('AB').build(
+    const built = new Avatar(VisualNode.fromString('AB')).build(
       new ComponentContext(photonTheme) as unknown as Parameters<Avatar['build']>[0],
     ) as unknown as {
       nodeKind: string;
@@ -164,5 +170,16 @@ describe('WebFrame content', () => {
   it('keeps the content it is given', () => {
     expect(new WebFrame(WebContent.url('/x'), 'X').content).toEqual(WebContent.url('/x'));
     expect(new WebFrame(WebContent.document('<p>a</p>'), 'A').content.isInline).toBe(true);
+  });
+});
+
+// C# twin: Text.PlainContent. A twin a component reads must carry the member, or the transpiled component reads
+// undefined in the browser with every type check green: a field's error read as empty and never shown (#1609).
+describe("a text's plain content", () => {
+  it('is its content, or its runs joined when it is built from runs', () => {
+    expect(new Text('Billing email').plainContent).toBe('Billing email');
+    const styled = new Text('', null, null, null, null, false, false, null, 0, false, false, [{ content: 'Billing ' }, { content: 'email' }] as never);
+    expect(styled.content).toBe('');
+    expect(styled.plainContent).toBe('Billing email');
   });
 });

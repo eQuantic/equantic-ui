@@ -153,7 +153,7 @@ public class HitSlopTests
     [Fact]
     public void TheLift_ReachesBothImagesOfALightAndDarkPair()
     {
-        Lifted(new Pressable(new Image("/light.png", 40, 40, label: "logo") { DarkSource = "/dark.png" }, () => { }))
+        Lifted(new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { }))
             .Should().HaveCount(2).And.OnlyContain(node => node.Tag == "img");
     }
 
@@ -162,6 +162,19 @@ public class HitSlopTests
     public void AChildThatDrawsABox_NeedsNoMark()
     {
         Lifted(new Pressable(Card(), () => { })).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The runtime's twin is in lowering.spec.ts: a box 38 dp tall, whose class hashed to <c>vc191n</c>,
+    /// read in the browser as a gate, which draws no box, and the box under it was lifted there and not
+    /// here (#2133). Both sides now lift nothing under it.
+    /// </summary>
+    [Fact]
+    public void AChildWhoseClassOnceLookedLikeAGate_NeedsNoMarkEither()
+    {
+        var child = new Box(new BoxStyle { Width = 36, Height = 38 }, new Box(new BoxStyle { Width = 16, Height = 16 }));
+
+        Lifted(new Pressable(child, () => { })).Should().BeEmpty();
     }
 
     /// <summary>A disabled control has no slop (it carries no eq-pressable), so nothing is lifted.</summary>

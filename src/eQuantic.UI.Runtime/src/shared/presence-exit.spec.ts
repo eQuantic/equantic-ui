@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
 import { setPhotonTheme } from './photon-context';
-import { Column, Text } from './vocabulary';
+import { Column, Text, VisualNode } from './vocabulary';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 
@@ -29,7 +29,7 @@ class ToggleHost extends StatefulComponent {
     const column = new Column(8);
     column.add(new Text('page', 'caption'));
     if (this.open) {
-      column.add(new Dialog('Bye?', 'Leaving.', [new DialogAction('Ok')]) as never);
+      column.add(new Dialog(VisualNode.fromString('Bye?'), VisualNode.fromString('Leaving.'), [new DialogAction(VisualNode.fromString('Ok'))]) as never);
     }
     return column as never;
   }

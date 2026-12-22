@@ -64,12 +64,20 @@ written as escapes, and a well-formed surrogate pair SHALL stay one code point.
 ### Requirement: Plain JavaScript carries no annotation
 
 A module eqc writes without type annotations, as the design host asks, SHALL hold no TypeScript
-syntax, a local's declared type included.
+syntax, a local's declared type and a component's constructor parameters included.
 
 #### Scenario: A local that starts null
 
 - **WHEN** `string? label = null;` is compiled with type annotations off
 - **THEN** it is written `let label = null;`, and with them on `let label: string | null = null;`
+
+#### Scenario: A component that takes its parameters through its constructor
+
+- **WHEN** `Tally(string tag, int size = 2, params int[] items)`, a component, is compiled with type
+  annotations off
+- **THEN** its twin's constructor is written `constructor(tag, size = 2, items, props)`, bun loads the
+  module, and `new Tally("t")` reads an empty `items` as .NET does; with them on it is written
+  `constructor(tag?: any, size: any = 2, items?: any, props?: any)`
 
 ### Requirement: A char literal is its value
 
@@ -166,7 +174,9 @@ the transpiler writes around them. `Trim` of no characters SHALL trim white spac
 A type pattern with nothing bound (`o is int`, `int => …`, `case int:`, either side of `or` and
 `and`) SHALL test the value's type as a declaration pattern does, read off the type's symbol: a
 string, a bool, a long as a BigInt, an integral type as a whole number, a real as a number, and a
-decimal and the dates as the runtime's classes.
+decimal and the dates as the runtime's classes. A type test against a type parameter (`x is T`, `x as T`,
+a type pattern `T t`, a `catch (T e)`) SHALL be refused with EQ2016, which names the parameter, since the browser
+carries no type arguments at run time, and SHALL never be answered as a null check.
 
 #### Scenario: A long among ints
 
@@ -177,6 +187,16 @@ decimal and the dates as the runtime's classes.
 
 - **WHEN** a switch statement over an `object` holding `5` has `case long:` and then `case int:`
 - **THEN** the `int` section runs, as in .NET
+
+#### Scenario: A test against a type parameter is refused
+
+- **WHEN** a generic class's method tests `value is T`, `value as T` or a switch arm `T made`
+- **THEN** the build fails with EQ2016, naming `T`, once per test
+
+#### Scenario: A test against a class still compiles
+
+- **WHEN** the same class's method tests `value is Shape`, where `Shape` is a class
+- **THEN** no EQ2016 is reported
 
 ### Requirement: A named constant in an is test compares with its value
 
@@ -680,10 +700,11 @@ convert as it did, and a lifted conversion, to a nullable type, SHALL still answ
 ### Requirement: A params parameter takes what C# hands it
 
 eqc SHALL pass a params parameter what the bound tree says the call hands it: each element a call lists,
-as it is, after a named argument too, or a collection handed whole, spread into the rest parameter the
-parameter is on the other side, named or not. An array handed to a params parameter of another element
-type SHALL be one element where C# makes it one. A C# 13 params collection SHALL be read as an array is.
-This SHALL hold for a call, an app type's constructor and a vocabulary type's constructor alike.
+as it is, after a named argument too, or a collection handed whole, spread where the parameter is a rest
+parameter on the other side (one of the SDK's own) and passed as it is where it is the array it is, named or
+not. An array handed to a params parameter of another element type SHALL be one element where C# makes it
+one. A C# 13 params collection SHALL be read as an array is. This SHALL hold for a call, an app type's
+constructor and a vocabulary type's constructor alike.
 
 #### Scenario: A collection handed whole
 
@@ -890,3 +911,305 @@ argument, a return and a branch alike.
 
 - **WHEN** `(int, int) u = (1, 2); (long, long) t = u; return (t.Item1 + 1L).ToString();` runs
 - **THEN** it answers 2, as .NET does, and `t.Equals((object)(1L, 2L))` answers True
+
+### Requirement: A call evaluates its arguments in the order they are written
+
+A call SHALL evaluate its arguments in the order they are written and pass each to the parameter it
+binds, wherever it stands (a statement, a concise body, a field's or a property's initializer) and
+whichever path places them: an app's method, a vocabulary type's constructor and a twin's. A name an argument written after it changes SHALL be read where it is written.
+A variable passed by reference (`ref`, `in`), or an element whose place the call took before it, SHALL be read
+when the call is made, after every argument, as the callee reads what it refers to.
+An `out` argument SHALL shift none of the arguments after it.
+
+#### Scenario: Named arguments out of order
+
+- **WHEN** `Pair(b: Log(2), a: Log(1))` runs, each argument logging what it returns
+- **THEN** the call answers `1,2` and the log reads `21`, as in .NET
+
+#### Scenario: An out argument before a named one
+
+- **WHEN** `Try(out var found, b: 7)` runs, with `a` defaulting to 1
+- **THEN** `found` holds what `a = 1, b = 7` make, as in .NET
+
+#### Scenario: A name an argument written after it changes
+
+- **WHEN** `var i = 1; Pair(b: i, a: ++i)` runs
+- **THEN** the call answers `2,1`, as in .NET
+
+#### Scenario: A variable passed by reference, which an argument written after it changes
+
+- **WHEN** `var i = 1; RefPair(b: ref i, a: ++i)` runs, `RefPair` reading `a` and `b`
+- **THEN** it reads `2,2`, as in .NET, where it read `2,1`
+
+#### Scenario: In a field's initializer
+
+- **WHEN** a class declares `public string Value = Pair(b: Log(2), a: Log(1));` and a property
+  `public string Prop { get; } = Pair(b: Log(4), a: Log(3));`, and an instance is built
+- **THEN** `Value` reads `1,2`, `Prop` reads `3,4`, and the log reads `2143`, as in .NET
+
+### Requirement: A pattern reads each member it tests once
+
+A member a property pattern reads SHALL be read once for each value in a pattern-matching operation (an `is`, a
+switch expression, a switch statement), however many alternatives, conjuncts, bindings, arms or sections read
+it, a member of a member and a null it answers included, and SHALL be read again by each evaluation of the
+operation, as .NET's decision graph reads it: a property whose getter is the app's, an abstract one, a virtual
+one an override answers for, and an interface's alike. A member whose read runs none of the app's code (a field,
+an auto-property the twin keeps under its own name, a property of the platform's read off a value of the
+platform's) SHALL be written where the pattern reads it.
+
+#### Scenario: A getter through an or inside a property pattern
+
+- **WHEN** `var c = new Counter(); var hit = c is { Value: 2 or 1 }; return c.Reads * 10 + (hit ? 1 : 0);` runs,
+  `Value` a property whose getter counts its reads in `Reads` and answers 1
+- **THEN** it answers 11, as .NET does, where the getter ran twice and the answer was 21
+
+#### Scenario: A getter through the alternatives of a nested pattern
+
+- **WHEN** `var c = new Counter(); var hit = c is { Corner: { X: 2 } or { Y: 2 } }; return c.Reads * 10 + (hit ? 1 : 0);`
+  runs, `Corner` a getter that counts its reads and answers `new Pt(1, 2)`
+- **THEN** it answers 11, as .NET does, where the getter ran four times and the answer was 41
+
+#### Scenario: A getter through the arms of a switch expression
+
+- **WHEN** `var c = new Counter(); var r = c switch { { Value: 2 } => 2, { Value: 1 } => 1, _ => 0 }; return c.Reads * 10 + r;` runs
+- **THEN** it answers 11, as .NET does, where the answer was 21
+
+#### Scenario: A getter through the sections of a switch statement
+
+- **WHEN** `var c = new Counter(); switch (c) { case { Value: 2 }: return c.Reads * 10 + 2; case { Value: 1 }: return c.Reads * 10 + 1; default: return c.Reads * 10; }` runs
+- **THEN** it answers 11, as .NET does, where the answer was 21
+
+#### Scenario: A getter that answers null
+
+- **WHEN** `var c = new Counter(); var hit = c is { Missing: "a" or "b" }; return c.Reads * 10 + (hit ? 1 : 0);`
+  runs, `Missing` a getter that counts its reads and answers null
+- **THEN** it answers 10, as .NET does, where the answer was 20
+
+#### Scenario: Each evaluation reads it again
+
+- **WHEN** `var c = new Counter(); var hits = 0; for (var i = 0; i < 3; i++) if (c is { Value: 2 or 1 }) hits++; return c.Reads * 10 + hits;` runs
+- **THEN** it answers 33, as .NET does, where the answer was 63
+
+#### Scenario: A member nobody can observe being read
+
+- **WHEN** `var p = new Pt(1, 2); return p is { X: 1 or 2 };` is transpiled, `Pt` a positional record
+- **THEN** the test reads `p.x` where it compares it, and holds nothing
+
+### Requirement: An app's Equals is asked every time .NET asks it
+
+An `Equals` the app wrote SHALL run wherever .NET calls it, a value compared with itself included: an instance call through a base or `object`, a member compared inside a record's or a struct's twin, `EqualityComparer<T>.Default`, a collection's search (`List<T>.Contains`, `IndexOf`, `Remove`, an array's, a `HashSet<T>`'s and a `Dictionary<TKey, TValue>`'s key), `Distinct`, and a tuple's, an anonymous object's and a `KeyValuePair`'s member. Only a record's synthesized `Equals` SHALL answer a value compared with itself at its reference check, as .NET's does.
+
+#### Scenario: A value compared with itself
+
+- **WHEN** a program evaluates `object o = c; o.Equals(o)` over a class whose `Equals` counts its calls
+- **THEN** the answer is True and the count is 1, as in .NET
+
+#### Scenario: An Equals that refuses itself
+
+- **WHEN** a program evaluates `new List<Refuses> { r }.Contains(r)` over a class whose `Equals` answers false
+- **THEN** the answer is False, as in .NET
+
+### Requirement: A call through IEquatable of another type reaches the method it binds
+
+A call through `IEquatable<U>` in generic code SHALL reach the `Equals` the contract binds for the other value's type, where a class implements the interface for several types and never for its own.
+
+#### Scenario: A class that answers several types
+
+- **WHEN** a program evaluates `Same<Multi, int>(m, 1)` and `Same<Multi, string>(m, "a")` through `static bool Same<T, U>(T a, U b) where T : IEquatable<U> => a.Equals(b)`
+- **THEN** each answers what the method for its type answers, as in .NET
+
+### Requirement: Two delegates compare by target and method
+
+Two delegates SHALL be equal when they have the same target and the same method, however they were made: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does.
+
+#### Scenario: A method group made twice
+
+- **WHEN** a program evaluates `Func<int> m1 = b.M; Func<int> m2 = b.M; m1 == m2`
+- **THEN** the answer is True, as in .NET
+
+#### Scenario: A handler removed by its method group
+
+- **WHEN** a program adds `c.OnClick` to an event, removes `c.OnClick` again and raises the event
+- **THEN** the handler does not run, as in .NET
+
+### Requirement: A ref or out argument's element is taken once
+
+An element of an array passed as a `ref` or `out` argument SHALL have its receiver and its position evaluated once, before the call, in the order C# evaluates the arguments, and the call SHALL read it and the write-back write it through that one receiver and position, whether the element is counted from the end or, where its receiver or position runs code, from the start. An argument taken before the call SHALL NOT count as code run ahead of the arguments after it.
+
+#### Scenario: A ref element counted from the end
+
+- **WHEN** `Twice(ref Get()[^1])` runs over `{ 1, 2 }`, `Twice` doubling its parameter
+- **THEN** the array holds `1,4` and `Get` ran once, as in .NET; it ran twice
+
+#### Scenario: A ref element whose position steps
+
+- **WHEN** `Twice(ref a[i++])` runs over `{ 1, 2, 3 }` with `i` at 0
+- **THEN** the array holds `2,2,3` and `i` is 1, as in .NET
+
+#### Scenario: Two ref elements of calls
+
+- **WHEN** `Swap(ref Get()[^1], ref Get()[0])` runs over `{ 1, 2, 3 }`
+- **THEN** the array holds `3,2,1` and `Get` ran twice, in order, as in .NET
+
+### Requirement: A value held as object keeps the type its answers depend on
+
+An enum member and a float boxed into `object` or `ValueType` SHALL keep their .NET type in the browser: their
+`Equals`, `GetHashCode` and `ToString`, a type pattern, a constant pattern, a `switch` over `object`, an unboxing
+cast, `Convert` and the `Enum` statics that take an `object` SHALL answer as .NET's do, and JSON SHALL write the
+value as it was written before it was boxed. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
+reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
+has the same members.
+
+#### Scenario: A boxed member is not a string of its name
+
+- **WHEN** browser-side code runs `Enum.IsDefined(typeof(Status), (object)"pending")` and `(Status)(object)"pending"`
+- **THEN** the first answers false and the second throws an InvalidCastException, as in .NET; they answered true and the member
+
+#### Scenario: A boxed float and a boxed member print as .NET prints them
+
+- **WHEN** browser-side code writes `object o = 0.1f;` and `object e = Tone.Warm;` into text
+- **THEN** they print `0.1` and `Warm`, as in .NET; they printed `0.10000000149011612` and `warm`
+
+#### Scenario: Two lists held as object
+
+- **WHEN** browser-side code compares `object a = new List<int> { 1 }, b = new List<int> { 1 };` with `a.Equals(b)`
+- **THEN** it answers false, as in .NET, and `new HashSet<object> { a, b }` holds two; it answered true and one
+
+#### Scenario: A value held as data and an anonymous object
+
+- **WHEN** browser-side code runs `Color.White.Equals((object)new { R = (byte)255, G = (byte)255, B = (byte)255, A = (byte)255 })`
+- **THEN** it answers false, as in .NET; it answered true
+
+### Requirement: An int and a long wrap in the default context as .NET wraps them
+
+This requirement covers an `int`, `long`, `uint` and `ulong` result of `+`, `-`, `*` or `<<`, of a
+negation, increment or decrement, and of a compound assignment.
+- In C#'s default context such a result SHALL wrap to its type's width, as it does in `unchecked` and
+  as .NET wraps it.
+- In a `checked` context it SHALL throw `OverflowException`.
+- A constant C#'s compiler folded outside `unchecked` SHALL be written as the operation, without a
+  wrap, since it is in range.
+
+#### Scenario: An int past its maximum
+
+- **WHEN** `int m = int.MaxValue; return m + 1;` runs
+- **THEN** it answers -2147483648, as .NET does; it answered 2147483648
+
+#### Scenario: A hash written without unchecked
+
+- **WHEN** `int h = 17; foreach (var c in "eQuantic") h = h * 31 + c; return h;` runs
+- **THEN** it answers what .NET answers, the product's low bits included
+
+#### Scenario: A long past its maximum
+
+- **WHEN** `long l = long.MaxValue; return (l + 1).ToString();` runs
+- **THEN** it answers "-9223372036854775808", as .NET does
+
+#### Scenario: A step a void lambda holds
+
+- **WHEN** `int c = int.MaxValue; Action step = () => c++; step(); return c;` runs
+- **THEN** it answers -2147483648, and the module writes the step as an assignment
+
+#### Scenario: A folded constant
+
+- **WHEN** `var r = -5;` is compiled
+- **THEN** the module writes `let r = -5;`
+
+### Requirement: A function that reaches itself declares its return
+
+A method or a local function whose body reaches itself through its calls, directly or through other functions, SHALL
+declare in its twin the return C# declares: a task as the promise of its argument, and a reference C# lets be null as
+one that may be. A function that returns nothing SHALL say so only when its body is an expression of no value. Every
+other return SHALL be left to inference.
+
+#### Scenario: A method that calls itself
+
+- **WHEN** a method returning `int` calls itself in its body
+- **THEN** its twin declares `: number`, and the runtime's `tsc` reads the module without TS7023 or TS7022
+
+#### Scenario: Two methods that call each other
+
+- **WHEN** `IsEven` calls `IsOdd` and `IsOdd` calls `IsEven`
+- **THEN** both twins declare `: boolean`
+
+#### Scenario: A method that does not reach itself
+
+- **WHEN** a method calls no function that calls it back
+- **THEN** its twin declares no return
+
+### Requirement: A parameter its body never reads takes an underscore
+
+A parameter of a method, a local function, a lambda or an anonymous method that its body never reads SHALL cross with an
+underscore in front of its name, in its place, so the function keeps its arity. The name SHALL meet no other name the
+function holds, and a name that starts with an underscore SHALL keep it when nothing else holds it. An anonymous
+method's parameters SHALL say their types.
+
+#### Scenario: A lambda that ignores its argument
+
+- **WHEN** an app writes `Action<bool> hear = hasFocus => _heard++`
+- **THEN** its twin is `(_hasFocus: boolean) => …`, the runtime's `tsc` reads it without TS6133, and it runs as C# does
+
+#### Scenario: Two discards
+
+- **WHEN** a lambda is written `(_, _) => 7`
+- **THEN** its parameters cross as `_` and `__`, and the lambda answers 7 as C# does
+
+### Requirement: An unboxing refuses a value of another type
+
+An explicit unboxing conversion the bound tree shows SHALL refuse, with .NET's InvalidCastException and at the
+point C# runs it, a value that cannot be a boxed value of its target type: for an integer, a value that is not
+an integer of the target's kind inside its range; for a `double` and a `float`, a value that is not a number;
+for a `decimal`, a value that is not a decimal; for a `char`, a value that is not one UTF-16 code unit; for a
+`bool`, a value that is not a boolean; for an enum, a value that is not of its underlying type; and for a struct
+or a record struct of the app's, a value that is not an instance of it. A nullable target SHALL let null
+through and check a value as its underlying type is checked, and a target that is not nullable SHALL refuse
+null with a NullReferenceException. A value the browser holds alike for two types SHALL pass: an int and a
+double of one value are one number, and a char and a string of one character one string.
+
+#### Scenario: An unboxing named before an argument written after it
+
+- **WHEN** browser-side code runs `Calls.Pair(b: (int)o, a: Seq.Int(1))` over `object o = "text"`, inside a `try`
+  that catches the InvalidCastException
+- **THEN** the unboxing throws before `Seq.Int(1)` runs, as in .NET; the twin passed the string on and ran it
+
+#### Scenario: A fraction is no int
+
+- **WHEN** browser-side code unboxes `object o = 1.5;` with `(int)o`, `(int?)o` and `(Tone)o`
+- **THEN** each throws an InvalidCastException, as in .NET; each handed `1.5` on
+
+#### Scenario: A struct of the app's takes only itself
+
+- **WHEN** browser-side code unboxes `object o = new Duo(1);` with `(Point)o`, and `object p = new Point(3);` with `(Point)p`
+- **THEN** the first throws an InvalidCastException and the second gives the point, as in .NET
+
+#### Scenario: What the browser holds alike
+
+- **WHEN** browser-side code unboxes `object o = 2;` with `(double)o`
+- **THEN** it gives `2`, where .NET throws: an int and a double of one value are one number in the browser, the
+  limit the wiki states
+
+### Requirement: A method group of a call lowered by its type argument is the delegate its call is
+
+A method group of a method whose call the build lowers with what its type argument names, a read of a
+theme's value (`Value<T>`, `Get<T>`) and a lookup of an inherited value (`DependOn<T>`, `Find<T>`),
+SHALL be the delegate its call is: the call as the build translates it, made when the delegate is
+called, on the receiver read once when the delegate was made. Where the call is refused, the group
+SHALL be refused with the call's diagnostic, reported where the group is written.
+
+#### Scenario: A group of a theme's read
+
+- **WHEN** `Func<Inks> read = context.Theme.Value<Inks>` is made and called
+- **THEN** the browser's call carries the record's full name and its twin, and answers what
+  `context.Theme.Value<Inks>()` answers
+
+#### Scenario: A group of an inherited lookup
+
+- **WHEN** `Func<Theme?> scope = context.Find<Theme>` is made and called under a `Theme`
+- **THEN** it answers that `Theme` in the browser, where it answered nothing: the call it made named
+  no twin
+
+#### Scenario: A group whose call is refused
+
+- **WHEN** `Func<Tints> read = context.Theme.Value<Tints>` is made over a record of a package that
+  carries no sources
+- **THEN** the build fails with EQ2020 at the group

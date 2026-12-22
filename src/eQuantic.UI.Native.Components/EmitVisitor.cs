@@ -56,7 +56,20 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </summary>
     internal void Emit(in EmitState s)
     {
+        var press = s.Press;
+        press.EmitDepth++;
+        EmitNode(s);
+        if (--press.EmitDepth == 0 && press.Fixed is { Count: > 0 }) EmitFixed(s);
+    }
+
+    private void EmitNode(in EmitState s)
+    {
         var node = s.Node;
+        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), and a
+        // gesture detector is hit by the same rule (#1563): what was drawn before the first of them can be neither its
+        // child nor above it. A frame with neither records nothing.
+        if (node.Source is Listener or RawGestureDetector && s.Input.Targets is null) s.Input.StartTargets();
+        var targets = s.Input.Targets;
         // Spec S1 — group opacity + static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the
         // center-anchored Matrix2D twin of the CSS list, paint-only (layout already ran).
@@ -80,7 +93,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         };
         var style = styled ?? default;
         var opacityNow = style.Opacity ?? 1f;
-        var transformNow = style.Transform ?? IdentityTransform;
+        // A fraction is of the box as laid out: units from here on, the glide included (#614).
+        var transformNow = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
         if (styled is not null && style.Transition is { } glide && s.Motion.Transitions is { } store)
         {
             if ((glide.Channels & StyleChannels.Opacity) != 0)
@@ -99,22 +113,42 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                 var matrix = CenterAnchored(transformNow, node.Bounds.Center);
                 s.Builder.PushTransform(matrix);
                 // What the box draws transformed takes the pointer where it is drawn (#513).
-                drawn = s with { Input = s.Input.Under(matrix) };
+                // And a window-attached pattern inside is placed in its own box (#1937).
+                drawn = s with { Input = s.Input.Under(matrix), UnderTransform = true };
             }
 
+            // Neither the layer nor the transform is paint of the node around this one: settled past both, whatever
+            // each writes (today the layer writes a command and the transform none).
+            targets?.Settle(s.Builder.CommandCount);
+            EnterTarget(targets, drawn);
             Dispatch(drawn);
+            targets?.Leave(s.Builder.CommandCount);
 
             if (transformed) s.Builder.Pop();
             if (opacity is not null) s.Builder.PopLayer();
+            targets?.Settle(s.Builder.CommandCount);
             return;
         }
 
+        EnterTarget(targets, s);
         Dispatch(s);
+        targets?.Leave(s.Builder.CommandCount);
+    }
+
+    /// <summary>The node is one of the frame's pointer targets (#1562), where it is drawn: through the transform
+    /// that draws it, as its input regions are.</summary>
+    private static void EnterTarget(PointerTargets? targets, in EmitState s)
+    {
+        if (targets is null) return;
+        var (bounds, visible) = s.Input.Locate(s.Node.Bounds);
+        targets.Enter(bounds, visible, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
     }
 
     /// <summary>
-    /// The press and focus reads every node makes before its own door runs: a Pressable arms the
-    /// token swap and the first descendant Box consumes it, so this cannot live in any one door.
+    /// The press and focus reads every node makes before its own door runs: a Pressable arms its
+    /// focus ring, which the first descendant Box draws, and lends its press and focus to every box
+    /// of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
+    /// <c>Pressed</c> diff of the box it fills, laid over that box's style like any state (#616).
     /// </summary>
     private void Dispatch(in EmitState s)
     {
@@ -126,56 +160,238 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
         var pressTracked = !disabledControl && press.IsPressed(node);
-        if (pressTracked && node.Source is Pressable { PressedBackground: { } pressedFill })
-            press.PendingFill = pressedFill;
-        // A SIMULATED press takes the fill from the Pressable being pictured — the host is tracking
-        // nothing, so there is no tracked node to read it from.
-        else if ((press.Simulated & SimulatedState.Pressed) != 0
-            && node.Source is Pressable { Disabled: false, PressedBackground: { } simulatedFill })
-            press.PendingFill = simulatedFill;
         var focusTracked = !disabledControl
             && (press.Focused is not null || press.FocusedId != 0)
             && press.IsFocused(node);
+        // A control nested in another under a picture is not the one pictured, and draws no ring.
+        var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
         if (focusTracked)
             press.PendingFocusRing = true;
-        else if ((press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false })
+        else if ((press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
+            && !nestedInPicture)
             press.PendingFocusRing = true;
 
         // The control's press and focus reach EVERY box inside it, for as long as its subtree is
         // drawn (#508): set around its own visit, which draws the subtree, and restored after. The
         // control is an enabled Pressable (a disabled one was ruled out above), as the web's is the
         // element carrying eq-pressable. Anything else that takes focus (a Link) still draws its
-        // ring, and lends its subtree no state.
+        // ring, and lends its subtree no state. A control NESTED in a pressed or focused one sets
+        // its own state for its subtree, so a button in a pressed row is not pressed (#616), the
+        // web's state selectors stopping at the inner control the same way.
+        var enabledControl = !disabledControl && node.Source is Pressable;
         var pressedHere = pressTracked && node.Source is Pressable;
         var focusedHere = focusTracked && node.Source is Pressable;
         // And a disabled control's subtree is drawn with the control's SIMULATED states masked, so a
-        // picture of a disabled control shows no press and no focus either, as the web lowers it. A
+        // picture of a disabled control shows no press and no focus either, as the web lowers it,
+        // and so is a control nested in another under a picture: the picture is the outer one's. A
         // hover is the box's own state and stays.
         var outerPressed = press.InPressedControl;
         var outerFocused = press.InFocusedControl;
         var outerSimulated = press.Simulated;
         var outerDisabled = press.InDisabledControl;
-        if (pressedHere) press.InPressedControl = true;
-        if (focusedHere) press.InFocusedControl = true;
+        var outerInControl = press.InControl;
+        var outerHovered = press.ControlHovered;
+        if (enabledControl)
+        {
+            press.InPressedControl = pressedHere;
+            press.InFocusedControl = focusedHere;
+            // The hover is the control's too (#614): its own place in the host's hover chain.
+            press.ControlHovered = press.IsHovered(node, node.Source);
+            if (press.InControl)
+                press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
+            press.InControl = true;
+        }
         if (disabledControl)
         {
             press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
             press.InDisabledControl = true;
+            // A disabled control's boxes keep their own hover, as before.
+            press.ControlHovered = null;
         }
         node.Source.Accept(this, s);
         press.InPressedControl = outerPressed;
         press.InFocusedControl = outerFocused;
         press.Simulated = outerSimulated;
         press.InDisabledControl = outerDisabled;
+        press.InControl = outerInControl;
+        press.ControlHovered = outerHovered;
+    }
+
+    /// <summary>
+    /// The child drawn into ONE masked layer (#1938): the vocabulary's own geometry on the node's laid-out bounds,
+    /// the stop texture from the host's cache, then the child, then the end of the layer. The layer is no paint of
+    /// the nodes around it, so the pointer targets settle past both ends of it, as they do past a box's opacity
+    /// layer. The mask changes no hit test: the child's input is registered by the descent as it always was, and
+    /// nothing here reads the mask.
+    /// </summary>
+    private void EmitOpacityMask(OpacityMask node, in EmitState s)
+    {
+        var bounds = s.Node.Bounds;
+        var targets = s.Input.Targets;
+        s.Builder.PushOpacityMaskLayer(bounds, node.Gradient.Accept(OpacityMaskGeometry.Shared, bounds),
+            (s.Motion.StopCache ?? OpacityStopCache.Shared).For(node.Gradient));
+        targets?.Settle(s.Builder.CommandCount);
+        Descend(s);
+        s.Builder.PopLayer();
+        targets?.Settle(s.Builder.CommandCount);
     }
 
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
     /// and still what most nodes want after their own chrome.</summary>
-    private void Descend(EmitState s)
+    private void Descend(EmitState s) => EmitChildren(s);
+
+    /// <summary>
+    /// The children of the node <paramref name="inner"/> stands on, emitted in PAINT order. A pinned header is chrome,
+    /// on a plane above the content it pins over, as the web's sticky header is at <c>z-index: 100</c>: the node's other
+    /// children come first, then its pinned ones, in child order. Painted later, a header is drawn over the rows that scroll under it,
+    /// and its regions, registered later, take the press there. Painted in child order, a header, the first child of
+    /// its column, lay under every row and lost its presses to them. A header pins within its parent, sticky's
+    /// containing block, so what it can cover is its parent's content.
+    /// <para>
+    /// What follows the document and not the paint stays at the header's place among its siblings: its focus stops,
+    /// which Tab walks in order, its shortcuts, of which the last declared answers a chord, and its live regions, said
+    /// in their order (<see cref="InputSink.ReturnToDocument"/>).
+    /// </para>
+    /// <para>
+    /// A FLOATING header is not raised among its siblings: it is fixed chrome, the web's <c>position: fixed</c> at
+    /// <c>z-index: 110</c>, above the whole page and not only above its parent's content, so it is deferred to the
+    /// end of its layer (<see cref="DeferFixed"/>), whether it is written here or a component here built it (#2161).
+    /// </para>
+    /// </summary>
+    private void EmitChildren(EmitState inner)
     {
-        foreach (var child in s.Node)
-            Emit(s with { Node = child });
+        List<RaisedChild>? raised = null;
+        var index = 0;
+        foreach (var child in inner.Node)
+        {
+            if (IsFixedChrome(child))
+                DeferFixed(inner with { Node = child });
+            else if (child.Source is Pinned)
+                (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument, inner.Press.Fixed?.Count ?? 0));
+            else
+                Emit(inner with { Node = child });
+            index++;
+        }
+
+        if (raised is not null) EmitRaised(inner, raised, inner.Press.Fixed?.Count ?? 0);
     }
+
+    /// <summary>Whether <paramref name="node"/> is a floating <see cref="Pinned"/>, written there or built by the
+    /// components there.</summary>
+    private static bool IsFixedChrome(LayoutNode node)
+    {
+        while (node.Source is UiComponent && node.Children.Count == 1) node = node.Children[0];
+        return node.Source is Pinned { Float: true };
+    }
+
+    /// <summary>
+    /// Keeps fixed chrome for the end of its layer, where it is painted above everything the layer drew and takes the
+    /// presses there, as the web's <c>position: fixed</c> at <c>z-index: 110</c> is above the page (#2161). It keeps
+    /// the look and the theme around it, as CSS inherits through the document, and its place in the document for its
+    /// focus stops, its shortcuts and its live regions. Its containing block is the window, so no clip and no
+    /// transform it is written under reaches it, and what counts as on screen in it is the window's.
+    /// </summary>
+    private static void DeferFixed(EmitState s) =>
+        (s.Press.Fixed ??= []).Add(new FixedChrome(
+            s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
+            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
+
+    /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
+    /// live regions to its place in the document.</summary>
+    private void EmitFixed(in EmitState layer)
+    {
+        var press = layer.Press;
+        var fixedChrome = press.Fixed!;
+        press.Fixed = null;
+        var (surface, scrolled, inHeader, collapse) =
+            (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction);
+        press.Surface = press.Window;
+        for (var i = 0; i < fixedChrome.Count; i++)
+        {
+            var chrome = fixedChrome[i];
+            press.SurfaceScrolled = chrome.SurfaceScrolled;
+            press.InScrolledHeader = chrome.InScrolledHeader;
+            press.CollapseFraction = chrome.CollapseFraction;
+            var since = chrome.State.Input.PlaceInDocument;
+            Emit(chrome.State);
+            var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
+            // Every later one stands after this one in the document, so each moves by what this one returned.
+            for (var o = i + 1; o < fixedChrome.Count; o++)
+                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
+        }
+        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
+            (surface, scrolled, inHeader, collapse);
+    }
+
+    /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
+    /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
+    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), and its place in the
+    /// document.</summary>
+    internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
+        float? CollapseFraction, InputSink.DocumentPlace Place);
+
+    /// <summary>
+    /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
+    /// a later sibling) moves by what it returned. The fixed chrome kept for the layer's end moves with them, and stays
+    /// in the document's order, which is the order it is painted and returned in (#2161): what a later sibling kept
+    /// (from <see cref="RaisedChild.FixedBefore"/> to <paramref name="siblingsFixed"/>) stands after the raised child
+    /// and moves by what it returned, and what the raised child kept inside it goes back with it, before those.
+    /// </summary>
+    private void EmitRaised(EmitState inner, List<RaisedChild> raised, int siblingsFixed)
+    {
+        // How many entries kept inside an earlier raised child were put back before the later siblings' ones.
+        var putBack = 0;
+        for (var r = 0; r < raised.Count; r++)
+        {
+            var child = raised[r];
+            var since = inner.Input.PlaceInDocument;
+            var keptBefore = inner.Press.Fixed?.Count ?? 0;
+            Emit(inner with { Node = child.Node });
+            var moved = inner.Input.ReturnToDocument(child.Place, since);
+            if (inner.Press.Fixed is { } kept)
+            {
+                var at = child.FixedBefore + putBack;
+                for (var f = at; f < siblingsFixed + putBack; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                // Kept inside the raised child, at a place among what it registered, which went back to its place.
+                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
+                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                for (var f = keptBefore; f < kept.Count; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                var inside = kept.Count - keptBefore;
+                if (inside > 0 && keptBefore != at)
+                {
+                    var range = kept.GetRange(keptBefore, inside);
+                    kept.RemoveRange(keptBefore, inside);
+                    kept.InsertRange(at, range);
+                }
+                putBack += inside;
+            }
+            for (var o = 0; o < raised.Count; o++)
+            {
+                if (o == r) continue;
+                var other = raised[o];
+                var stops = other.Place.Stops > child.Place.Stops
+                    || (other.Place.Stops == child.Place.Stops && other.Index > child.Index) ? moved.Stops : 0;
+                var shortcuts = other.Place.Shortcuts > child.Place.Shortcuts
+                    || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
+                var lives = other.Place.Lives > child.Place.Lives
+                    || (other.Place.Lives == child.Place.Lives && other.Index > child.Index) ? moved.Lives : 0;
+                raised[o] = other with
+                {
+                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts,
+                        other.Place.Lives + lives),
+                };
+            }
+        }
+    }
+
+    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
+        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
+
+    /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
+    /// belong, and how much fixed chrome the layer had kept when it was met.</summary>
+    private readonly record struct RaisedChild(LayoutNode Node, int Index, InputSink.DocumentPlace Place, int FixedBefore);
 
     // ---- the box, and the one node that was in both halves ----------------------------------
 
@@ -183,8 +399,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// says so. Two halves of one decision that used to sit four hundred lines apart.</summary>
     public Nothing Visit(Box node, EmitState s)
     {
-        EmitBoxChrome(node, s);
-        if (node.Style.Clip) EmitClippedBox(node, s); else Descend(s);
+        var style = EffectiveStyle(node, s);
+        EmitStyledChrome(style, node, s);
+        // The foreground descends to the text and icons inside that name none, in the box's state
+        // (#614); a box that states none hands down the one it was given. Its look descends beside
+        // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
+        var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
+        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
+        if (node.Style.Clip) EmitClippedBox(node, inner); else Descend(inner);
         return Nothing.Value;
     }
 
@@ -194,8 +417,21 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// to is scrolled the header draws its <c>ScrolledStyle</c> under its content (#506).</summary>
     public Nothing Visit(Pinned node, EmitState s)
     {
-        if (PinnedStyle(node, s.Press.SurfaceScrolled) is { } chrome) EmitStyledChrome(chrome, box: null, s);
-        Descend(s);
+        var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
+        if (chrome is { } drawn) EmitStyledChrome(drawn, box: null, s);
+        // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
+        // to a header nested in it, which sets its own.
+        var outerScrolledHeader = s.Press.InScrolledHeader;
+        s.Press.InScrolledHeader = s.Press.SurfaceScrolled;
+        // How far a header that COLLAPSES has gone reaches the boxes under it, which blend into their Collapsed look (#1558).
+        // One that collapses nothing publishes none and leaves the one around it in force: the toolbar of a bar is such a
+        // header, and its boxes follow the bar.
+        var outerCollapse = s.Press.CollapseFraction;
+        if (s.Node.CollapseFraction is { } collapse) s.Press.CollapseFraction = collapse;
+        // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
+        Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
+        s.Press.CollapseFraction = outerCollapse;
+        s.Press.InScrolledHeader = outerScrolledHeader;
         return Nothing.Value;
     }
 
@@ -225,7 +461,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         EmitCode(node, s);
         var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
-        if (children.Count > 0) Emit(s with { Node = children[0] });
+        // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
+        // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
+        // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
+        if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
         var firstNote = node.Options is not null ? 2 : 1;
         for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });
@@ -245,15 +484,38 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // they hold — the sink it descends with is part of the decision, so it cannot live here.
     public Nothing Visit(Pressable node, EmitState s) { EmitPressable(node, s); return Nothing.Value; }
     public Nothing Visit(Hoverable node, EmitState s) { EmitHoverable(node, s); Descend(s); return Nothing.Value; }
-    // A DOOR, open on purpose: files reach a desktop window through the system's own drag and drop
-    // (NSDraggingDestination, IDropTarget), which no shell answers yet, so the area is its child and
-    // takes nothing. #1216 closes it; the browser realizes the node already (#1213).
-    public Nothing Visit(DropTarget node, EmitState s) { Descend(s); return Nothing.Value; }
+    // Registers where it was drawn, for the host to answer files carried over the window by (#1216).
+    public Nothing Visit(DropTarget node, EmitState s) { EmitDropTarget(node, s); return Nothing.Value; }
+    // Registers where it was drawn, for the host to answer a request for its menu by (#1531).
+    public Nothing Visit(ContextTarget node, EmitState s) { EmitContextTarget(node, s); return Nothing.Value; }
+
+    // A listener draws nothing and registers nothing of its own: the walk records it as a pointer target (#1562).
+    public Nothing Visit(Listener node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    // A detector draws nothing and registers nothing of its own (#1563): the walk records it as a pointer target, by
+    // which the host offers a pointer that goes down on it to its recognizers.
+    public Nothing Visit(RawGestureDetector node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    // The focus nodes draw nothing: the child is what is drawn. What they register is the chain of nodes the stops under
+    // them stand under, and a stop of their own for a child with none (#1897).
+    public Nothing Visit(Focus node, EmitState s) { EmitFocus(node, s); return Nothing.Value; }
+
+    public Nothing Visit(FocusScope node, EmitState s) { EmitFocusScope(node, s); return Nothing.Value; }
+
+    // Each registers where it was drawn for the host to carry an item by, and a carried item is dimmed in
+    // its place under the copy that follows the pointer (#1537).
+    public Nothing Visit(Sortable node, EmitState s) { EmitSortable(node, s); return Nothing.Value; }
+    public Nothing Visit(SortableItem node, EmitState s) { EmitSortableItem(node, s); return Nothing.Value; }
+    // An area items are carried over and its items register where they were drawn, and a carried item is dimmed in its
+    // place under the copy that follows the pointer (#2117).
+    public Nothing Visit(DropZone node, EmitState s) { EmitDropZone(node, s); return Nothing.Value; }
+    public Nothing Visit(DragItem node, EmitState s) { EmitDragItem(node, s); return Nothing.Value; }
     public Nothing Visit(Shortcut node, EmitState s) { EmitShortcut(node, s); Descend(s); return Nothing.Value; }
 
     // ---- nodes that descend themselves, because HOW they descend is the point -----------------
 
     public Nothing Visit(Simulated node, EmitState s) { EmitSimulated(node, s); return Nothing.Value; }
+    public Nothing Visit(OpacityMask node, EmitState s) { EmitOpacityMask(node, s); return Nothing.Value; }
     public Nothing Visit(Primitives.InView node, EmitState s) { EmitInView(node, s); return Nothing.Value; }
     public Nothing Visit(Adjustable node, EmitState s) { EmitAdjustable(node, s); return Nothing.Value; }
     // A Progress paints nothing of its own and takes no focus — it is a name and a number over
@@ -271,6 +533,18 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         Descend(s);
         return Nothing.Value;
     }
+    // A Group paints nothing and takes no focus: it is a name the semantics walk reads, and the paint
+    // walk carries on through it.
+    public Nothing Visit(Group node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The semantics wrappers paint nothing and take no focus either: what they change is what the
+    // semantics walk says, and a control inside keeps its press and its Tab stop.
+    public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(ExcludeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
+    public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    // A part named by its author paints what it holds and takes no focus: its name is the semantics walk's (#1935).
+    public Nothing Visit(Semantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }
     public Nothing Visit(SheetSurface node, EmitState s) { EmitSheet(node, s); return Nothing.Value; }
     public Nothing Visit(Overlay node, EmitState s) { EmitOverlay(node, s); return Nothing.Value; }
@@ -311,6 +585,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>Resolved into geometry: the variant IS this node by the time paint runs.</summary>
     public Nothing Visit(AdaptiveNode node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    /// <summary>The builder's child, which the layout built and measured: the node draws nothing of its own.</summary>
+    public Nothing Visit(LayoutBuilder node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(AnimatedBuilder node, EmitState s) { EmitAnimated(node, s); return Nothing.Value; }
+    public Nothing Visit(CustomMultiChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a weight the flex pass already spent.</summary>
     public Nothing Visit(Flexible node, EmitState s) { Descend(s); return Nothing.Value; }
@@ -364,4 +645,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </para>
     /// </summary>
     public Nothing Visit(UiComponent node, EmitState s) { Descend(s); return Nothing.Value; }
+    /// <summary>A value for a subtree paints its child; a <see cref="Theme"/> paints it in its faces (#2300).</summary>
+    public Nothing Visit(InheritedComponent node, EmitState s)
+    {
+        Descend(node is Theme theme ? s with { Faces = theme.Value } : s);
+        return Nothing.Value;
+    }
 }

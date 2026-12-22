@@ -25,6 +25,9 @@ namespace eQuantic.UI.Design;
 /// </summary>
 public sealed class DesignSession
 {
+    /// <summary>How long a page has to produce a frame.</summary>
+    private static readonly TimeSpan RendererDeadline = TimeSpan.FromSeconds(10);
+
     // DesignMode: every node construction is stamped with the C# span that built it, which is the
     // identity click-to-select runs on. Nothing else in the product turns this on.
     private readonly ComponentCompiler _compiler = new() { TypeAnnotations = false, DesignMode = true };
@@ -92,10 +95,15 @@ public sealed class DesignSession
     /// Builds the compilation the whole session runs on. Measured at ~200 ms for a real project
     /// (71 files, 316 references), paid once at activation rather than on the first keystroke.
     /// </summary>
-    public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir)
+    public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir, string? runtimeModules = null)
     {
         var watch = Stopwatch.StartNew();
         _projectDir = projectDir;
+        // The runtime the preview mounts with holds the code editor's family in modules of their own: a page that names
+        // one imports it from the module that exports it, as a built page does (#2196).
+        _compiler.RuntimeModules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
+            ? RuntimeModules.Read(manifest)
+            : null;
 
         var sources = new List<string>();
         sources.AddRange(ProjectCompilationHelper.GetProjectSourceFiles(projectDir));
@@ -166,8 +174,14 @@ public sealed class DesignSession
     /// composition root. A preview under the baseline is honest and never wrong about the shapes;
     /// matching a rebranded palette is a later question, and a visible one.
     /// </para>
+    /// <para>
+    /// The baseline carries Material's colour roles as a record of its values, and a record is written as the
+    /// server writes it for a page, with <see cref="eQuantic.UI.Server.Json.EqJson"/>, so a component that reads a
+    /// role in the preview revives the record a served page would.
+    /// </para>
     /// </summary>
-    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance);
+    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
+        record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
@@ -806,20 +820,21 @@ public sealed class DesignSession
             // The whole reason this is a process: the user's Build() may never return, and ten
             // seconds of nothing is an answer — "your page hung", said to the panel, with the host
             // still alive behind it.
-            if (!child.WaitForExit(TimeSpan.FromSeconds(10)))
+            var run = ChildOutput.Read(child, RendererDeadline);
+            if (!run.Ended)
             {
                 child.Kill(entireProcessTree: true);
                 return NativeFrameResult.Refused(
-                    "The page did not produce a frame within 10 seconds — its Build() may not be returning.");
+                    $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {RendererDeadline.TotalSeconds:F0} seconds: its Build() may not be returning.");
             }
 
             if (child.ExitCode != 0 || !File.Exists(pngPath))
             {
-                var reason = child.StandardError.ReadToEnd().Trim();
+                var reason = run.Error.Trim();
                 return NativeFrameResult.Refused(reason.Length > 0 ? reason : "The Photon renderer failed.");
             }
 
-            var status = child.StandardOutput.ReadToEnd();
+            var status = run.Output;
             watch.Stop();
 
             // The frame's hit map: every laid-out node that knows where it came from, in paint order.

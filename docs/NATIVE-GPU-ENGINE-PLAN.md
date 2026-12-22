@@ -425,7 +425,7 @@ Bun and the JS bundling chain, the TypeScript runtime.
 
 - **2026-07-04 — Web slice 2A landed: TS-runtime lowering (hydration parity).** The abstract nodes
   gained WIRE discriminators (`VisualNode.NodeKind` → `nodeKind` after transpilation) and the TS
-  runtime gained `src/shared/nodes.ts` (interfaces for the transpiled shapes) + `src/shared/lowering.ts`
+  runtime gained `src/shared/nodes.ts` (interfaces for the transpiled shapes) + `src/shared/lowering/`
   — `lowerVisualNode()` mirroring `WebRealizer` RULE-FOR-RULE client-side, including the canonical CSS
   property order copied from `HtmlStyle.ToCssString`. Parity is a tested contract: a CROSS-PINNED
   byte-exact style-string literal is asserted verbatim by BOTH `WebRealizerTests` (C#) and
@@ -546,7 +546,7 @@ Bun and the JS bundling chain, the TypeScript runtime.
   The engine/native layer grew far past the last entry while this log slept; the systems, briefly,
   with their homes: **group-opacity layers** — `DisplayList` gained `BeginLayer`/`EndLayer`
   (`PushLayer(alpha)`/`PopLayer`, balance-checked); the Reference backend composites a real offscreen
-  layer, the Metal spike approximated per-command alpha (fence RETIRED 2026-08-01 by the offscreen pass — see that entry).
+  layer, the Metal spike approximated per-command alpha (fence RETIRED offscreen 2026-08-01 by the offscreen pass — see that entry — and on the windows on 2026-11-28, #1952).
   **Static transforms** — center-anchored `Matrix2D` from `Transform2D` (translate→rotate→scale).
   **Scroll compositor v1** — `ScrollStore` (path-keyed offsets), `ScrollRegion` routing in
   `PhotonRealizer`, `PhotonHost.ScrollBy`, real `PinSticky` (vertical; end-of-container release
@@ -757,6 +757,11 @@ Bun and the JS bundling chain, the TypeScript runtime.
   would notice if anyone leaned on it.
   This is the machinery `backdrop-blur` needs — the blur chain renders into these same offscreen
   targets — so the next slice is the dual-Kawase (plan W3), not new plumbing.
+  It was retired OFFSCREEN only. The windows' paths, `MetalBackend.RenderToDrawable` and
+  `VulkanSwapchain.Present`, opened a pass of their own and encoded into it, so on screen a group
+  kept the per-command alpha and a backdrop drew no blur, while every golden, drawn offscreen, was
+  right. #1952 (2026-11-28) put both on the one entry, `RhiRenderer.Render(DisplayList,
+  IRhiFrameTarget)`, deleted the fallback, and pooled the targets the frames draw into.
 
 - **2026-08-01 — W3 lands end-to-end: dual-Kawase blur + BackdropBlur, CPU-normative on three
   backends, and the Hero pill is real frosted glass.** The pyramid's normative math lives in
@@ -860,7 +865,7 @@ Bun and the JS bundling chain, the TypeScript runtime.
   the `#app` frame is now EXACT viewport height (app pages scroll internally, document pages
   overflow and body-scroll as before — one CSS rule, both worlds); a web `ScrollView` without
   explicit Height defaults to 100% (a scroll view IS the window its parent gives it — native
-  parity; the console shell's fixed-toolbar design started working on web the moment this landed);
+  parity; the console's fixed-toolbar design started working on web the moment this landed);
   hydration adopts `data-eq-*` framework markers (SSR cannot know client identities). Proof: 6
   `ListViewTests` (window materializes, commands independent of Count — 100 vs 10 000 emit
   IDENTICAL command counts —, MaxOffset sees the whole list, scroll moves the window, sub-row
@@ -890,6 +895,35 @@ Bun and the JS bundling chain, the TypeScript runtime.
   viewport-centered. Three commands, no Node, no JS. This also re-ran the NuGet consumption path
   nothing had exercised since 0.1.2 (samples moved to project references). Remaining M5: native
   template (`equantic-native`), docs polish, preview NuGet publishing.
+
+- **2026-11-29 — The masked group layer: a subtree fades along a gradient, its stops read exactly
+  (#1938).** An `OpacityMask` is the existing group layer given a mask, not a new scope kind, so every
+  walker that pairs `BeginLayer` with `EndLayer` works unchanged, nesting included.
+  `DisplayListBuilder.PushOpacityMaskLayer` opens it with the slot reuse slice 1 set: the paint's kind
+  and two points carry the linear or radial geometry in local space, `Shape.Rect` the node's local
+  rect, `Transform` local to device, and `TextureId` the stop texture. No field is added to
+  `DrawCommand`. The layer composites once through a new entry of the one Slang source,
+  `opacity_mask_composite` (`RhiPipelineKind.OpacityMaskComposite`), which evaluates the gradient at
+  every device pixel in the node's local space and transliterates the normative
+  `LayerOpacityMask` the Reference backend calls.
+  The stops live in a new data format, `TextureFormat.R32Float`: one IEEE single per texel, never
+  decoded and read only by `Load`, never through a sampler, so no filter touches it. Metal creates it
+  as `MTLPixelFormatR32Float` and Vulkan as `VK_FORMAT_R32_SFLOAT`, each from a table keyed by the
+  format. The texture is 2D (`MaskStops`): rows of 4096 offsets, then as many rows of opacities, up
+  to 4096 × 2048 stops, the texture every device holds, and a longer list is resampled by index,
+  never refused. The stop at a pixel is found by a binary search, so a pixel costs O(log N) `Load`s
+  (seventeen at a hundred thousand stops). A filtered 256-texel ramp was measured and refused: it softens a hard stop, which the
+  browsers draw with no antialiasing, and texel by texel the stops are exact at any count.
+  `OpacityStopCache`, per host beside `PatternTileCache`, keys a texture by the resolved stops' VALUE:
+  `StopsKey` compares every float's bits after the hash, so two masks that hash alike never share a
+  texture, and the renderer's `RetainFrames` keeps the uploaded instance, so a steady page uploads
+  nothing.
+  The node's edge is the rect's antialiased coverage of the pixel, as a fill's edge is (local
+  distance times the transform's average scale). The first cut tested the pixel centre alone, which
+  is exact on whole pixels and drew a staircase under a turn; the `opacity-mask-layer-rotated` golden
+  showed it and now holds the smooth edge. The hit test is unchanged. The mask composites on a live
+  window through #1952's single entry, and a Metal and a Vulkan test drive that path itself; the
+  Vulkan one also ran on Mesa's lavapipe under synchronization validation.
 
 ## Definition of done (v1 preview)
 
@@ -1119,11 +1153,12 @@ Assets/
 Nothing is committed and no build is ever missing an icon. Two facts about MSBuild made that
 harder than it sounds, and both are now answered rather than worked around:
 
-- **Android validates that every declared resource EXISTS before any ordinary target runs** —
-  earlier than `BeforeBuild`, earlier than anything `BeforeTargets` can reach. The answer is
-  `InitialTargets`, which an imported project contributes to the one importing it and which runs
-  before the build's first target. Android only: running the shared icon target that early is
-  exactly what stops Apple's packaging from ever receiving its items.
+- **Android needs every declared resource to EXIST when it collects them**, and the first task
+  that asks is `AndroidComputeResPaths`, in `_ComputeAndroidResourcePaths`, which raises XA2001
+  for a missing one. The icon target runs just before it (`BeforeTargets`), and only when the icon
+  is out of date. It was an `InitialTargets` until #1135, read then as the only hook early enough,
+  and an InitialTarget runs in every invocation of the project: the workload's device listing and
+  deploy started eqicon, and on a source tree `dotnet run` could not list or deploy at all.
 - **A wildcard is empty on a clean build.** Declaring the mipmaps by LITERAL path fixes that on its
   own: an item with a literal path exists whether or not the file does, and the file only has to be
   there when aapt reads it. The set is fixed — five density buckets, one name — so naming them costs

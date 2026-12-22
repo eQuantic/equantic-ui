@@ -1,0 +1,56 @@
+## Comfortable
+### web
+<button role="checkbox" aria-checked="false" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-bo3n4y eq-iuiqgs eq-kqfmnh eq-s01o67 eq-z2pkxm">
+</div>
+</div>
+</button>
+### css
+.eq-1iu691c{gap:12px}
+.eq-1uhnwvg{flex-direction:row}
+.eq-bo3n4y{flex-shrink:0}
+.eq-ewlixa{align-items:center}
+.eq-iuiqgs{height:22px}
+.eq-kngwsg{pointer-events:none}
+.eq-kqfmnh{border:2px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-m92pvu{display:flex}
+.eq-mc2xdp{justify-content:flex-start}
+.eq-s01o67{width:22px}
+.eq-z2pkxm{border-radius:4px}
+### semantics
+Checkbox "" (checked Off)
+### photon
+Checkbox 0 0 22x22
+  Pressable 0 0 22x22
+    Row 0 0 22x22
+      Box 0 0 22x22
+
+## Compact
+### web
+<button role="checkbox" aria-checked="false" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-96qelu eq-bo3n4y eq-i95eb9 eq-kqfmnh eq-z2pkxm">
+</div>
+</div>
+</button>
+### css
+.eq-1iu691c{gap:12px}
+.eq-1uhnwvg{flex-direction:row}
+.eq-96qelu{height:20px}
+.eq-bo3n4y{flex-shrink:0}
+.eq-ewlixa{align-items:center}
+.eq-i95eb9{width:20px}
+.eq-kngwsg{pointer-events:none}
+.eq-kqfmnh{border:2px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-m92pvu{display:flex}
+.eq-mc2xdp{justify-content:flex-start}
+.eq-z2pkxm{border-radius:4px}
+### semantics
+Checkbox "" (checked Off)
+### photon
+Checkbox 0 0 20x20
+  Pressable 0 0 20x20
+    Row 0 0 20x20
+      Box 0 0 20x20
+

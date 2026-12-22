@@ -56,8 +56,19 @@ public class FontWeightPhotonTests
 
     /// <summary>One variable file whose weight axis runs from 100 to 900, its glyphs 0.5 of an em wide at
     /// 100, 1 at its default, 400, and 1.5 at 900, in a straight line on each side.</summary>
-    private static readonly FontFamily VariableFace = new("eQuantic Variable Face",
+    internal static readonly FontFamily VariableFace = new("eQuantic Variable Face",
         new FontFile(Assembly, "eQuantic.UI.Fonts/weights/WeightFace-Variable.ttf", 100, 900));
+
+    /// <summary>The width, in ems, a weight sets <see cref="VariableFace"/> at, from its axis.</summary>
+    public static TheoryData<FontWeight, float> AlongTheAxis => new()
+    {
+        { FontWeight.Thin, 0.5f },
+        { FontWeight.Light, 0.5f + 0.5f * 2 / 3 },
+        { FontWeight.Regular, 1f },
+        { FontWeight.Medium, 1.1f },
+        { FontWeight.Bold, 1.3f },
+        { FontWeight.Black, 1.5f },
+    };
 
     private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
 
@@ -88,12 +99,7 @@ public class FontWeightPhotonTests
     /// <summary>A variable file is opened at the weight on its axis: opened as it is, it set every weight at
     /// its default instance, where the bold trait laid over a matched face had reached its Bold.</summary>
     [MacTheory]
-    [InlineData(FontWeight.Thin, 0.5f)]
-    [InlineData(FontWeight.Light, 0.5f + 0.5f * 2 / 3)]
-    [InlineData(FontWeight.Regular, 1f)]
-    [InlineData(FontWeight.Medium, 1.1f)]
-    [InlineData(FontWeight.Bold, 1.3f)]
-    [InlineData(FontWeight.Black, 1.5f)]
+    [MemberData(nameof(AlongTheAxis))]
     public void AVariableFile_IsSetAtTheWeightOnItsAxis(FontWeight weight, float em)
     {
         var measured = new CoreTextService().Measure("Handgloves", Body with { Family = VariableFace, Weight = weight }, 1f,

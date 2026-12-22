@@ -26,9 +26,10 @@ back.
 ### Requirement: A change the activity handles reaches the host
 
 The generated launcher activity SHALL handle a rotation, a resize (screen size, smallest screen size,
-screen layout), a hardware keyboard (keyboard, keyboard hidden), the system's dark mode and a new
-density itself, so Android does not rebuild it. A dark-mode or density change SHALL reach the host, as
-light or dark (unless the app fixed one) and as the scale it rasters at.
+screen layout), a hardware keyboard (keyboard, keyboard hidden), the system's dark mode, a new
+density and a new font scale itself, so Android does not rebuild it. A dark-mode or density change
+SHALL reach the host, as light or dark (unless the app fixed one) and as the scale it rasters at,
+and a new font scale SHALL reach it as the type scale its text is laid out at.
 
 #### Scenario: Dark mode while away
 
@@ -40,6 +41,17 @@ light or dark (unless the app fixed one) and as the scale it rasters at.
 
 - **WHEN** the Wallet sample is on its Cards tab and the device turns to landscape and back
 - **THEN** it shows the Cards tab
+
+#### Scenario: The font size while away
+
+- **WHEN** the Wallet sample is on its Cards tab, goes to the background, the system's font size is
+  made larger and the app is opened again
+- **THEN** it shows the Cards tab, with larger text
+
+#### Scenario: A launcher that does not declare the font scale
+
+- **WHEN** the same steps run against a launcher generated without the font scale among its changes
+- **THEN** the app opens on its first tab, because Android built the activity again
 
 ### Requirement: A rotated window is drawn upright at its own size
 
@@ -92,3 +104,49 @@ present no frame, and coming back SHALL present the same tree again.
 - **WHEN** the Wallet sample has its Income filter selected, Home is pressed and the app is opened
   again
 - **THEN** it shows the Income filter selected, and a touch on Bills selects Bills
+
+### Requirement: A macOS window gives back what each frame was handed
+
+Each turn of the macOS window's event loop SHALL drain an autorelease pool of its own, so that what a
+turn is handed autoreleased, the events it reads and the drawable, command buffer and render pass
+descriptor of the frame it presents, is released when the turn ends. A call the Apple shell makes to
+Objective-C on a thread of .NET's pool SHALL bring its own pool.
+
+#### Scenario: A window that runs for a number of frames
+
+- **WHEN** the desktop sample runs for 120 frames with `OBJC_DEBUG_MISSING_POOLS=YES`
+- **THEN** it presents its frames, and the runtime reports, on the thread the loop runs on, no frame's
+  drawable and no render pass descriptor autoreleased with no pool in place
+
+#### Scenario: A loop without its pool
+
+- **WHEN** the same run is made with the loop's turns outside any pool
+- **THEN** every frame's drawable and render pass descriptor are reported on that thread, and the check
+  in the macOS samples job fails naming how many were left behind over how many frames
+
+#### Scenario: A run that proves nothing
+
+- **WHEN** the run presents fewer frames than it asked for, or the runtime reports nothing at all
+- **THEN** the check fails, saying which, rather than passing on a window that never ran or a runtime
+  that never read the flag
+
+### Requirement: An iOS screen follows the system's mode and contrast on every supported version
+
+From iOS 17, the iOS shell's screen SHALL register for the light or dark mode and the contrast traits and
+re-render when either changes, unless the app fixed the mode. On iOS 15 and 16 it SHALL follow them through
+the trait-change callback, and from 17 that callback SHALL NOT answer as well.
+
+#### Scenario: The appearance flips on iOS 17 or later
+
+- **WHEN** an app runs on an iOS 27 simulator and the simulator's appearance goes from light to dark
+- **THEN** the screen re-renders dark, and back to light when the appearance returns
+
+#### Scenario: The contrast is increased
+
+- **WHEN** the simulator's Increase Contrast setting is turned on
+- **THEN** the screen re-renders with the theme's higher contrast, and back when it is turned off
+
+#### Scenario: The registration is the path from iOS 17
+
+- **WHEN** a build of the shell without the registration runs on the iOS 27 simulator and the appearance flips
+- **THEN** the screen does not re-render

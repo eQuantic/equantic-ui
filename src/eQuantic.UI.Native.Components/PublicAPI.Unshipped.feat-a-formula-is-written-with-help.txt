@@ -1,0 +1,9 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Deconstruct(out eQuantic.UI.Primitives.Rect Bounds, out eQuantic.UI.Primitives.SheetSurface! Surface, out eQuantic.UI.Primitives.Element! Element, out eQuantic.UI.Primitives.Rect? Visible) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.SheetRegion.SheetRegion(eQuantic.UI.Primitives.Rect Bounds, eQuantic.UI.Primitives.SheetSurface! Surface, eQuantic.UI.Primitives.Element! Element, eQuantic.UI.Primitives.Rect? Visible = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Deconstruct(out eQuantic.UI.Primitives.Rect Bounds, out eQuantic.UI.Primitives.SheetSurface! Surface, out eQuantic.UI.Primitives.Element! Element, out eQuantic.UI.Primitives.Rect? Visible, out eQuantic.UI.Primitives.Rect? Offered, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Rect>? Notes) -> void
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Notes.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Rect>?
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Notes.init -> void
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Offered.get -> eQuantic.UI.Primitives.Rect?
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.Offered.init -> void
+[EQX0001]eQuantic.UI.Native.Components.SheetRegion.SheetRegion(eQuantic.UI.Primitives.Rect Bounds, eQuantic.UI.Primitives.SheetSurface! Surface, eQuantic.UI.Primitives.Element! Element, eQuantic.UI.Primitives.Rect? Visible = null, eQuantic.UI.Primitives.Rect? Offered = null, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Rect>? Notes = null) -> void

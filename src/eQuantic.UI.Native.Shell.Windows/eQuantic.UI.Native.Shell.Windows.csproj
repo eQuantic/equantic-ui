@@ -10,7 +10,7 @@
          source, because the SDK only writes that attribute for a platform-specific target framework,
          and this shell builds for plain net10.0 on every host. The host reads it to know this shell
          is a candidate on Windows and nowhere else. -->
-    <Description>The Windows platform shell for the Photon engine: a real Win32 window (per-monitor DPI, dark-mode follow, unified chrome) presenting through Vulkan where an ICD exists and through the Reference backend where none does, with DirectWrite text, Direct2D icons and WIC images — system APIs only, through slim typed bindings (no COM interop framework, no third-party package).</Description>
+    <Description>The Windows platform shell for the Photon engine: a real Win32 window (per-monitor DPI, dark-mode follow, unified chrome) presenting through Vulkan where an ICD exists and through the Reference backend where none does, with DirectWrite text, Direct2D icons, WIC images and UI Automation over the semantics tree — system APIs only, through slim typed bindings and .NET's own ComWrappers (no COM interop framework, no third-party package).</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +21,14 @@
     <ProjectReference Include="../eQuantic.UI.Native.Engine.Reference/eQuantic.UI.Native.Engine.Reference.csproj" />
     <ProjectReference Include="../eQuantic.UI.Native.Framework/eQuantic.UI.Native.Framework.csproj" />
     <ProjectReference Include="../eQuantic.UI.Native.Components/eQuantic.UI.Native.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The UI Automation bridge is internal: UI Automation reaches it through WM_GETOBJECT, never through
+         a call. What it decides (each node's control type, patterns and properties, the elements kept by
+         id, the coordinates) is read by the suite on any OS, and a UI Automation client on Windows reads
+         a real window through it (#310). -->
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
   </ItemGroup>
 
   <!-- One rule, three callers now: what a URL scheme looks like once accepted. The builder trims

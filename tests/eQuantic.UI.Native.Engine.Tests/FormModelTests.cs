@@ -234,6 +234,67 @@ public class FormModelTests
         form.Valid.Should().BeFalse();
     }
 
+    /// <summary>
+    /// A Server Action refused by its arguments' DataAnnotations throws its verdict (#1984), and the
+    /// submit puts it on the fields with no code of the page's: the message on the field its path
+    /// names, a path no field is named by in <see cref="FormController.SubmitError"/>, and false.
+    /// </summary>
+    [Fact]
+    public async Task AServerRefusal_LandsOnTheFieldsItNames_AndWhatNamesNoFieldOnTheForm()
+    {
+        var form = Filled();
+
+        var ok = await form.SubmitAsync(() => throw new ServerValidationException("One or more validation errors occurred.",
+            [new FieldError("email", "That address is already registered."), new FieldError("", "The plan is full.")]));
+
+        ok.Should().BeFalse();
+        form.Field("email")!.VisibleError.Should().Be("That address is already registered.");
+        form.SubmitError.Should().Be("The plan is full.", "a verdict about no field of the form is still the server's answer");
+        form.Submitting.Should().BeFalse();
+    }
+
+    /// <summary>A refusal that carries no error, which an app's own code or a server other than the SDK's can throw,
+    /// still says why the form did not submit: its message is the form's error.</summary>
+    [Fact]
+    public async Task ARefusalWithNoError_PutsItsMessageOnTheForm()
+    {
+        var form = Filled();
+
+        var ok = await form.SubmitAsync(() => throw new ServerValidationException("The registrations are closed.", []));
+
+        ok.Should().BeFalse();
+        form.SubmitError.Should().Be("The registrations are closed.", "a refusal that names nothing is still a reason");
+    }
+
+    /// <summary>A server error whose path names no field reaches <see cref="FormController.SubmitError"/>
+    /// when the page applies the verdict by hand too: it was dropped, and the form refused to submit
+    /// without saying why (#1984).</summary>
+    [Fact]
+    public void AServerVerdictForNoField_ReachesTheFormsError_AfterTheFormsOwn()
+    {
+        var form = Filled();
+
+        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")]);
+        form.SubmitError.Should().Be("Too short.", "an error no field owns is still the server's answer");
+
+        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")], "Check the address.");
+        form.SubmitError.Should().Be("Check the address. Too short.");
+    }
+
+    /// <summary>A field the form is not asking is not drawn: the server's error about it is the form's,
+    /// where it can be read.</summary>
+    [Fact]
+    public void AServerVerdictForAFieldNotAsked_ReachesTheFormsError()
+    {
+        var form = Filled();
+        form.Add("phone", relevantWhen: () => false);
+
+        form.ApplyServerErrors([new FieldError("phone", "We cannot call that number.")]);
+
+        form.SubmitError.Should().Be("We cannot call that number.");
+        form.Field("phone")!.Error.Should().BeNull();
+    }
+
     /// <summary>What a successful save does to a form the user stays on: the values become the new
     /// baseline, so nothing is dirty and nothing is shouting.</summary>
     [Fact]

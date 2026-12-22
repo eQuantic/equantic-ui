@@ -6,6 +6,12 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>Text and the editable surfaces — four words, and all four announce.</summary>
 internal sealed partial class SemanticsVisitor
 {
+    /// <summary>A text a reader passes over: marked <see cref="Text.ExcludeFromSemantics"/>, unless a run
+    /// of it links somewhere, since a link hidden from a reader that a keyboard still reaches is a trap.
+    /// The web's <c>LowerText</c> reads the same.</summary>
+    private static bool HiddenFromReaders(Text text) =>
+        text.ExcludeFromSemantics && !(text.Spans?.Any(run => run.Destination is { Length: > 0 }) ?? false);
+
     /// <summary>
     /// PLAIN content, never Content: a paragraph with runs carries an EMPTY Content — the words live
     /// in the spans — so reading the field dropped the whole node and a styled paragraph reached a
@@ -15,6 +21,8 @@ internal sealed partial class SemanticsVisitor
     /// </summary>
     public bool Visit(Text node, LayoutNode laidOut)
     {
+        // Drawn and never read: its words reached the reader another way.
+        if (HiddenFromReaders(node)) return PureLayout;
         var announced = node.PlainContent.Length > 0
             ? Announce(new(SemanticRole.StaticText, IdOf(laidOut), laidOut.Bounds,
                 node.PlainContent, null, false, HeadingLevel: node.HeadingLevel))
@@ -24,7 +32,7 @@ internal sealed partial class SemanticsVisitor
         // walks: the sentence, then the things inside it you can follow. Announced at the identity
         // the input route gives it, so the bridge's activate arrives at the same link the keyboard
         // stops on — a stop nothing names is the empty offer #256 spent two rounds removing.
-        foreach (var link in RichTextRuns.LinksOf(laidOut, node))
+        foreach (var link in RichTextRuns.LinksOf(laidOut, node.Under(_content).Align))
             _nodes.Add(new SemanticNode(SemanticRole.Link, link.Id, link.Bounds, link.Text, null, false));
 
         return announced;
@@ -32,17 +40,69 @@ internal sealed partial class SemanticsVisitor
 
     /// <summary>
     /// The explicit Label names the field; the placeholder is only the fallback name (visually it
-    /// vanishes under text). The VALUE is what the field holds.
+    /// vanishes under text). The VALUE is what the field holds, which is what its position keeps
+    /// (<see cref="FieldText"/>): a reader hears the text the field draws.
+    /// <para>
+    /// A field a listbox hangs from is an EDITABLE COMBOBOX (#1088), named and valued the same way, with
+    /// whether its list is open: the web's text control under that anchor carries <c>role="combobox"</c>
+    /// and the list's active option (#1083), and a reader typing into the code editor's go-to field heard
+    /// a plain text field here. The option the keyboard is on is announced from the field as it changes
+    /// (<see cref="ComboAnnouncement"/>).
+    /// </para>
+    /// <para>A field whose value fails its validation says so as its state (#1967), as the web's
+    /// <c>aria-invalid</c> does.</para>
+    /// <para>A password field's value is the dots it draws, one for each code unit of the secret, as the web hands a
+    /// reader a password input's (#2180): the text pattern reads a value by the character and finds text in it, and the
+    /// secret is not the field's to hand out. The dots keep the secret's length, so the caret counts in them. And the
+    /// node says it is a password's (#2256), so a reader names it so and does not echo what is typed.</para>
     /// </summary>
-    public bool Visit(TextEntry node, LayoutNode laidOut) =>
-        Announce(new(SemanticRole.TextField, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? node.Placeholder ?? "", node.Value, node.Disabled));
+    public bool Visit(TextEntry node, LayoutNode laidOut)
+    {
+        var listbox = ListboxFieldOf(laidOut);
+        var text = FieldText.Of(laidOut.Element, node);
+        // A text entry is a nameable control: the parts that reach it name it over its label, and describe it after its
+        // own description (#1916).
+        return Announce(new(listbox is null ? SemanticRole.TextField : SemanticRole.EditableComboBox,
+            IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
+            node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,
+            Invalid: node.Invalid,
+            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure));
+    }
 
-    /// <summary>A multiline editable code surface — a text area to a screen reader.</summary>
+    /// <summary>The <see cref="Anchored"/> whose listbox this text control is the field of, or null: the nearest
+    /// anchored node above it with a panel role, when that role is a listbox and this is the first text control of
+    /// its anchor (<see cref="ComboAnnouncement.FieldOf"/>), as the web keys one text control per anchor.</summary>
+    private static Anchored? ListboxFieldOf(LayoutNode laidOut)
+    {
+        for (var node = laidOut; node.Parent is { } parent; node = parent)
+        {
+            if (parent.Source is Anchored { PanelRole: not AnchorPanelRole.None } anchored)
+                return anchored.PanelRole == AnchorPanelRole.Listbox && ReferenceEquals(ComboAnnouncement.FieldOf(parent), laidOut)
+                    ? anchored
+                    : null;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// A multiline editable code surface — a text area to a screen reader, whose VALUE is what the model
+    /// says a reader hears it hold (<see cref="ICodeSurfaceModel.Reading"/>, #1333): the code it draws is
+    /// consumed with it, so the field and its text are one thing, as on the web.
+    /// </summary>
     public bool Visit(CodeSurface node, LayoutNode laidOut)
     {
-        Announce(new(SemanticRole.CodeField, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? "", null, false));
+        // Invalid, and why, as a text entry's field says them (#1078); every shell reads both off the node. And where
+        // the selection stands in the text it hands a reader, which the model keeps whether or not the surface has the
+        // keyboard (#2180).
+        var reading = node.Model.Reading;
+        // A surface a listbox hangs from is an editable combobox, as a text entry is (#989): a formula bar's field,
+        // whose list stands outside its clip, with whether its list is open.
+        var listbox = ListboxFieldOf(laidOut);
+        Announce(new(listbox is null ? SemanticRole.CodeField : SemanticRole.EditableComboBox, IdOf(laidOut),
+            laidOut.Bounds, node.Label ?? "", reading.Text, false, Expanded: listbox?.Open, Invalid: node.Invalid,
+            Description: node.Description is { Length: > 0 } words ? words : null,
+            Selection: new TextSelection(Math.Clamp(reading.Anchor, 0, reading.Text.Length),
+                Math.Clamp(reading.Focus, 0, reading.Text.Length))));
         // What the surface OFFERS at its caret is no part of the code's text: after the field it
         // belongs to, its rows announce as options, the one the keyboard is on selected.
         for (var i = 1; i < laidOut.Children.Count; i++) SemanticsTree.Walk(laidOut.Children[i], this);

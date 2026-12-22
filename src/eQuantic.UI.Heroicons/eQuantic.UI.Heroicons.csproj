@@ -2,9 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Off (#2520): the SDK puts this pack's source in an app's compilation, whose usings are the app's. -->
+    <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.Heroicons</PackageId>
     <Description>HeroIcons icon catalog for eQuantic.UI — write-once IconGlyph data (web + native) generated from the Iconify 'heroicons' set.</Description>
     <IsAotCompatible>true</IsAotCompatible>

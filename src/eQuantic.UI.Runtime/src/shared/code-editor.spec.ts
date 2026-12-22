@@ -10,12 +10,13 @@
  * moment it had to, the two targets would have started to drift.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
-import { CodeSurface, Positioned, Text, type VisualNode } from './vocabulary';
+import { Positioned, Text, type VisualNode } from './vocabulary';
+import { CodeSurface } from './code-surface-node';
 import { Point, Size, SizeValue } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
@@ -26,8 +27,10 @@ import { CodeDocument } from './components/CodeDocument';
 import { CodeLocation } from './components/CodeLocation';
 import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
-import { activeShortcuts, commitShortcuts, resetShortcuts } from '../dom/shortcuts';
+import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
 import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
+import { rendersOfOnePage } from './test-positions';
 
 setPhotonTheme(photonTheme);
 
@@ -131,11 +134,16 @@ describe('code surface (web)', () => {
     const editor = new CodeEditorController('count = count + count;\nx', CodeLanguages.for('csharp'));
     editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
     editor.selection = new CodeRange(new CodePosition(0, 2));
+    // Rendered as a page renders it, one pass after another: the surface keeps its position, and its
+    // input the key its position's id gives it.
+    const render = rendersOfOnePage();
     const lower = (notes: VisualNode[]) =>
-      lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { notes }) as never, {
-        textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
-      });
+      render(() =>
+        lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { notes }) as never, {
+          textPrimary: photonTheme.textPrimary,
+          componentContext: { theme: photonTheme, typeScale: 1 },
+        }),
+      );
     const parent = document.createElement('div');
     document.body.appendChild(parent);
     const reconciler = new Reconciler();
@@ -208,7 +216,7 @@ describe('code surface (web)', () => {
    * and not by the reference the handler ran on. Holding the element instead looked implemented
    * and did nothing: scrollIntoView on a detached caret succeeds in silence.
    */
-  it('carries its path, so it can be found again after the render that replaced it', () => {
+  it("carries its position's id, so it can be found again after the render that replaced it", () => {
     const { lowered } = surfaceFor('var x = 1;');
 
     expect(lowered.attributes['data-eq-code']).toBeTruthy();
@@ -872,6 +880,145 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
 });
 
 /**
+ * What reaches the model across renders and over what is drawn on the code (#2217): the surface is
+ * lowered again after every press, and a release on a note, the list or a pressable inside it is no
+ * release of the code under it.
+ */
+describe('the pointer across renders, and over what is drawn on the code (#2217)', () => {
+  /** A model that says which phases of the pointer it was handed. */
+  function watched(code: string) {
+    const editor = new CodeEditorController(code, CodeLanguages.for('csharp'));
+    editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
+    const phases: string[] = [];
+    const model = new Proxy(editor, {
+      get(target, property, receiver) {
+        if (property === 'handlePointer')
+          return (phase: string, ...rest: unknown[]) => {
+            phases.push(phase);
+            return (target.handlePointer as (...args: unknown[]) => boolean).call(target, phase, ...rest);
+          };
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    return { editor, model, phases };
+  }
+
+  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } };
+
+  it('a finger presses once, across the render its press causes and the mousedown that follows its release', () => {
+    const { model, phases } = watched('one two three');
+    // Rendered as a page renders it: the press renders again, and the surface keeps its position.
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    const first = lower();
+    pointer(first, 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    // The browser's compatibility mouse events come once the touch has ENDED, to the render that stands.
+    pointer(second, 'mousedown', ...cell(0, 1), { detail: 1 });
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(1);
+  });
+
+  it('a mouse press after a finger is still read from its mousedown', () => {
+    const { model, phases } = watched('one two three');
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    pointer(lower(), 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    pointer(second, 'mousedown', ...cell(0, 5), { detail: 1 });
+
+    mousePress(lower(), ...cell(0, 2));
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(2);
+  });
+
+  /** The surface mounted, with a note and a list over its code and a pressable row inside it. */
+  function mounted() {
+    const { model, phases } = watched('one two three');
+    const lowered = lowerVisualNode(
+      new CodeSurface(new Text('one two three', 'labelSmall'), model, {
+        notes: [new Positioned(new Text('a note', 'labelSmall'), 0, null, null, 0)],
+        options: new Text('a row', 'labelSmall'),
+      }) as never,
+      context as never,
+    );
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    new Reconciler().reconcile(parent, null, lowered);
+    const surface = parent.querySelector('.eq-code-surface') as HTMLElement;
+    const row = document.createElement('button');
+    surface.appendChild(row);
+    const released: string[] = [];
+    (surface as unknown as { releasePointerCapture: (id: number) => void }).releasePointerCapture = () => {
+      released.push('released');
+    };
+    // At the surface's own corner, where the pointer rests when released over the code.
+    const release = (on: Element) => on.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 0, clientY: 0 }));
+    return { parent, surface, row, phases, released, release };
+  }
+
+  it('hears a release over the code itself, which rests the pointer there', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      release(surface);
+
+      expect(phases).toEqual(['up']);
+      expect(surface.style.cursor, 'the pointer looks as the model answers').not.toBe('');
+    } finally {
+      parent.remove();
+    }
+  });
+
+  for (const [name, find] of [
+    ['a note', (parent: HTMLElement) => parent.querySelector('.eq-code-note')!],
+    ['the completion list', (parent: HTMLElement) => parent.querySelector('[role="listbox"]')!],
+  ] as const) {
+    it(`hears no release over ${name}, and rests the pointer nowhere`, () => {
+      const { parent, surface, phases, release } = mounted();
+      try {
+        release(find(parent));
+
+        expect(phases).toEqual([]);
+        expect(surface.style.cursor).toBe('');
+      } finally {
+        parent.remove();
+      }
+    });
+  }
+
+  it('hears no release over a pressable inside it, but lets go of the capture it took', () => {
+    const { parent, surface, row, phases, released, release } = mounted();
+    try {
+      release(row);
+
+      expect(phases).toEqual([]);
+      expect(surface.style.cursor).toBe('');
+      expect(released, 'a capture the surface took is never kept').toEqual(['released']);
+    } finally {
+      parent.remove();
+    }
+  });
+
+  it('still hears the release of a drag that began on the code and ended over the list, which the capture retargets to the surface', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      surface.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
+      // The browser sends the pointer's events to the capturing element, whatever is under the pointer.
+      release(surface);
+
+      expect(phases).toEqual(['down', 'up']);
+    } finally {
+      parent.remove();
+    }
+  });
+});
+
+/**
  * The MODEL's rules, as the browser runs them: the engine the page carries is the C# one
  * transpiled, and these ask it what CodeViewModelTests and CodeEditorControllerTests ask natively.
  */
@@ -1135,18 +1282,20 @@ describe('components centre like nodes', () => {
     expect(node.nodeKind).toBe('component');
   });
 
-  it('a STATELESS component is deliberately not one — the absence is the signal', async () => {
+  it('a STATELESS component is one too, and the DOM escape hatch is not', async () => {
     const { Card } = await import('./components/Card');
     const { Text } = await import('./vocabulary');
+    const { VisualNodeComponent } = await import('./visual-node-component');
 
-    // Not an oversight, and worth pinning so nobody "fixes" it by moving nodeKind onto the base:
-    // the lowering's MIXING SEAM recognises a web component by its LACK of a nodeKind, embedding the
-    // HtmlNode it renders for itself. Give every component the field and that routing changes for
-    // the whole library — a runtime decision, not a typing one. The seam used to be the lowering's
-    // default arm and is now the check ahead of its switch, since `nodeKind` became a closed union
-    // and the default arm became the compiler's (node-kinds.spec.ts walks it from the other side).
-    const card = new Card(new Text('hi') as never) as unknown as { nodeKind?: string };
-    expect(card.nodeKind).toBeUndefined();
+    // In C# `StatelessComponent : UiComponent : VisualNode`, as a Flutter StatelessWidget is a Widget,
+    // so a stateless component takes the lowering's `component` arm (the positional store, the server
+    // data its ordinal names, the boundary) exactly as a stateful one does. What stays outside is the
+    // web family, as in C#, where `HtmlElement` is an `IComponent` and no node: the lowering's MIXING
+    // SEAM recognises it by its LACK of a nodeKind and embeds the HtmlNode it renders for itself.
+    const card: VisualNode = new Card(new Text('hi') as never);
+    expect(card.nodeKind).toBe('component');
+    const escapeHatch = new VisualNodeComponent(new Text('hi') as never) as unknown as { nodeKind?: string };
+    expect(escapeHatch.nodeKind).toBeUndefined();
   });
 });
 
@@ -1438,16 +1587,16 @@ describe('the find bar', () => {
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
-    const pathOf = (node: HtmlNode): string | undefined =>
-      node.attributes['data-eq-code'] ?? node.children.map(pathOf).find((path) => path !== undefined);
+    const idOf = (node: HtmlNode): string | undefined =>
+      node.attributes['data-eq-code'] ?? node.children.map(idOf).find((id) => id !== undefined);
     const editor = new CodeEditor('var needle = 1;', 'csharp');
 
     resetShortcuts();
-    const before = pathOf(lowerVisualNode(editor.build(context as never) as never, context as never));
-    commitShortcuts();
+    // A pass commits the shortcuts it declared as it ends, as a page's render does.
+    const render = rendersOfOnePage();
+    const before = idOf(render(() => lowerVisualNode(editor.build(context as never) as never, context as never)));
     activeShortcuts().find((binding) => binding.chord === 'command+f')!.handler();
-    const after = pathOf(lowerVisualNode(editor.build(context as never) as never, context as never));
-    commitShortcuts();
+    const after = idOf(render(() => lowerVisualNode(editor.build(context as never) as never, context as never)));
 
     expect(after).toBe(before);
     expect(activeShortcuts().some((binding) => binding.chord === 'escape')).toBe(true);
@@ -1461,7 +1610,7 @@ describe('the find bar', () => {
     const { materializeTheme } = await import('./theme-bridge');
     const photonData = (await import('./theme-bridge.photon.json')).default;
     const { CodeEditor } = await import('./components/CodeEditor');
-    const { ComponentInstanceStore, enterPass, exitPass } = await import('./instance-store');
+    const { ElementRoots, enterPass, exitPass } = await import('./element-roots');
     const theme = materializeTheme(photonData as never);
     setPhotonTheme(theme);
     const context = {
@@ -1477,7 +1626,7 @@ describe('the find bar', () => {
     // One tree in ONE pass, as a page renders: each editor's scope is named by its own path, and a
     // component inside an editor joins the pass instead of committing the bindings declared before it.
     const render = () => {
-      enterPass(new ComponentInstanceStore(), null);
+      enterPass(new ElementRoots(null), null, true);
       try {
         const page = { nodeKind: 'column', children: editors.map((editor) => editor.build(context as never)) };
         const dialog = { nodeKind: 'shortcut', child: page, chord: { key: 'Escape' }, onPressed: () => dialogClosed++ };
@@ -1546,6 +1695,7 @@ describe('a code editor at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
   });
 
   /** A modal layer as the lowerings mark one, the editor at one end and a button at the other, with
@@ -1553,6 +1703,9 @@ describe('a code editor at either end of a dialog', () => {
   function inDialog(code: string, editorFirst: boolean) {
     document.body.innerHTML = '';
     resetFocusTraps();
+    // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
+    resetFocusManager();
+    installFocusManager();
     const editor = new CodeEditorController(code, CodeLanguages.for('csharp'));
     const layer = document.createElement('div');
     layer.setAttribute('role', 'dialog');
@@ -1606,6 +1759,91 @@ describe('a code editor at either end of a dialog', () => {
     key(first.input, 'Escape');
     key(first.input, 'Tab', true);
     expect(document.activeElement, 'Shift+Tab from the first control wraps to the last').toBe(first.button);
+  });
+});
+
+/**
+ * A dialog's Escape waits for the editor the keyboard is in (#1181; C# twin: LayerEscapeTests, on Photon).
+ * The page's bindings heard Escape in the capture phase, before the editor's input, so Escape on an open
+ * completion list closed the dialog, and what was typed in it went with it, while the same editor on the
+ * page closed only the list.
+ */
+describe('a code editor in a dialog, with its completion list open', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    resetShortcuts();
+  });
+
+  it('closes the list on Escape and keeps the dialog, which the next Escape closes', async () => {
+    const { materializeTheme } = await import('./theme-bridge');
+    const photonData = (await import('./theme-bridge.photon.json')).default;
+    const { CodeEditor } = await import('./components/CodeEditor');
+    const { CodeWordCompletionProvider } = await import('./components/CodeWordCompletionProvider');
+    const theme = materializeTheme(photonData as never);
+    setPhotonTheme(theme);
+    const context = {
+      theme,
+      textPrimary: theme.textPrimary,
+      density: 'comfortable',
+      typeScale: 1,
+      measureText: (text: string) => text.length * 7,
+      monoAdvance: () => 7,
+    };
+    const component = new CodeEditor('var Column = 1; var ColorToken = 2;\n\n', 'csharp');
+    component.completions = [new CodeWordCompletionProvider()];
+    const editor = component.editor;
+    let dialogClosed = 0;
+    // One page, rendered pass after pass as a page renders the dialog around the editor, so the
+    // editor's input stands where it stood and keeps the keyboard across the renders (#1454).
+    const page = rendersOfOnePage();
+    const render = () =>
+      page(() => {
+        const dialog = {
+          nodeKind: 'shortcut',
+          child: component.build(context as never),
+          chord: { key: 'Escape' },
+          onPressed: () => dialogClosed++,
+        };
+        return lowerVisualNode(dialog as never, context as never);
+      });
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const reconciler = new Reconciler();
+    let mounted: HtmlNode | null = null;
+    const mount = () => {
+      const next = render();
+      reconciler.reconcile(parent, mounted, next);
+      mounted = next;
+      return parent.querySelector('textarea')!;
+    };
+
+    editor.selection = new CodeRange(new CodePosition(1, 0));
+    let input = mount();
+    input.focus();
+    for (const c of 'Co') {
+      input.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: c, bubbles: true, cancelable: true }));
+    }
+    // The providers answer through a promise, as a language server does.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    input = mount();
+    expect(editor.completion.isOpen, 'a word typed opens the list').toBe(true);
+    const escape = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      return event;
+    };
+
+    expect(escape().defaultPrevented, 'the editor claimed it').toBe(true);
+
+    expect(dialogClosed, 'the list is nearer the keyboard than the dialog').toBe(0);
+    expect(editor.completion.isOpen).toBe(false);
+    expect(editor.document.line(1), 'what was typed stays').toBe('Co');
+    expect(editor.tabMovesFocus, 'the list took the Escape, which released nothing').toBe(false);
+    expect(document.activeElement).toBe(input);
+
+    input = mount();
+    escape();
+    expect(dialogClosed, "with nothing over the code, Escape is the dialog's").toBe(1);
   });
 });
 
@@ -2382,22 +2620,79 @@ describe('the keys an app binds', () => {
     }
   });
 
-  /**
-   * A paste is the browser's paste event: ⌘V goes on to it, which brings the text, and a Paste bound to a
-   * key the browser does not paste on finds nothing to read (#1028).
-   */
-  it("leaves ⌘V to the browser's paste event", async () => {
-    const { component, input, press } = await surface((KeyChord, Binding) => [new Binding(KeyChord.command('j'), 'paste')]);
-    component.editor.selectAll();
-
-    expect(press('v'), "⌘V is the paste event's").toBe(false);
+  /** The browser's paste event, as it fires after a key it pastes on, bringing `text`. */
+  function pasteEvent(input: { events: Record<string, unknown> }, text: string) {
     (input.events['paste'] as unknown as (event: unknown) => void)({
-      clipboardData: { getData: () => 'pasted' },
+      clipboardData: { getData: () => text },
       preventDefault: () => {},
     });
-    expect(component.editor.document.text).toBe('pasted');
-    expect(press('j'), 'a Paste on ⌘J is claimed').toBe(true);
-    expect(component.editor.document.text, 'and finds nothing to read').toBe('pasted');
+  }
+
+  /** `navigator.clipboard.readText` answering `read`, and how often it was asked. */
+  function clipboardApi(read: () => Promise<string>) {
+    const saved = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const asked = { count: 0 };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        readText: () => {
+          asked.count++;
+          return read();
+        },
+      },
+    });
+    const restore = () => {
+      if (saved) Object.defineProperty(navigator, 'clipboard', saved);
+      else delete (navigator as unknown as Record<string, unknown>).clipboard;
+    };
+    return { asked, restore };
+  }
+
+  /** Every read the clipboard answered, and the paste each one let land. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /**
+   * A paste reads the clipboard later, as C#'s `ReadAsync` does (#1028). On ⌘V the key goes on to the browser
+   * and the paste waits for its paste event, which brings the text with no prompt; a Paste bound to a key the
+   * browser does not paste on reads through the Clipboard API, as VS Code's web build does. Either way the paste
+   * lands after the key, and the app hears it as it hears an edit.
+   */
+  it("pastes on ⌘V through the paste event, and on an app's own key through the Clipboard API", async () => {
+    const { component, input, press } = await surface((KeyChord, Binding) => [new Binding(KeyChord.command('j'), 'paste')]);
+    const heard: string[] = [];
+    (component as unknown as Record<string, unknown>).onChanged = (text: string) => heard.push(text);
+    const { asked, restore } = clipboardApi(() => Promise.resolve(' and read'));
+    try {
+      component.editor.selectAll();
+
+      expect(press('v'), "⌘V is the paste event's").toBe(false);
+      pasteEvent(input as never, 'pasted');
+      await settled();
+      expect(component.editor.document.text).toBe('pasted');
+      expect(asked.count, 'the paste event brought the text, so nothing was asked of the Clipboard API').toBe(0);
+
+      expect(press('j'), 'a Paste on ⌘J is claimed').toBe(true);
+      await settled();
+      expect(component.editor.document.text, 'and pastes what the Clipboard API read').toBe('pasted and read');
+      expect(asked.count).toBe(1);
+      expect(heard, 'the app heard each paste').toEqual(['pasted', 'pasted and read']);
+    } finally {
+      restore();
+    }
+  });
+
+  /** A Clipboard API the person refused pastes nothing, and leaves the document as it was. */
+  it('pastes nothing on its own key where the Clipboard API is refused', async () => {
+    const { component, press } = await surface((KeyChord, Binding) => [new Binding(KeyChord.command('j'), 'paste')]);
+    const { asked, restore } = clipboardApi(() => Promise.reject(new Error('NotAllowedError')));
+    try {
+      expect(press('j'), 'the key is claimed all the same').toBe(true);
+      await settled();
+      expect(asked.count).toBe(1);
+      expect(component.editor.document.text).toBe('alpha beta\ngamma');
+    } finally {
+      restore();
+    }
   });
 
   /**
@@ -2426,5 +2721,174 @@ describe('the keys an app binds', () => {
     expect(press('d')).toBe(true);
     const selection = component.editor.selection;
     expect([selection.start.line, selection.start.column, selection.end.line, selection.end.column]).toEqual([0, 0, 1, 5]);
+  });
+});
+
+/**
+ * A reader hears the field and its text as one thing (#1333, C# twin:
+ * SurfaceSsrTests.ItsInputHoldsTheReading_AndItsDrawingIsHidden). The door held nothing and the code was
+ * read as lines of their own beside an empty field. It now holds the model's reading, its selection is the
+ * model's, and what the surface draws is out of the reading order; an input method's text left in it is put
+ * back after the render.
+ */
+describe('a reader hears the field and its text as one thing', () => {
+  // Rendered as a page renders it, one pass after another: the surface keeps its position, its id and
+  // the door its id keys (#1454), which a render after a render of a tree drawn once would not.
+  let render = rendersOfOnePage();
+  beforeEach(() => {
+    render = rendersOfOnePage();
+  });
+  const lower = (editor: CodeEditorController) =>
+    render(() =>
+      lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
+        textPrimary: photonTheme.textPrimary,
+        componentContext: { theme: photonTheme, typeScale: 1 },
+      }),
+    );
+
+  it('holds the reading, selects where the caret is, and hides what it draws', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+    const parent = document.createElement('div');
+    try {
+      const editor = new CodeEditorController('one\ntwo\nthree', CodeLanguages.for('csharp'));
+      editor.selection = new CodeRange(new CodePosition(1, 1), new CodePosition(2, 3));
+      document.body.append(parent);
+      const reconciler = new Reconciler();
+      const first = lower(editor);
+      reconciler.reconcile(parent, null, first);
+      vi.advanceTimersByTime(100);
+
+      const door = parent.querySelector('textarea')!;
+      expect(door.value).toBe('one\ntwo\nthree');
+      expect([door.selectionStart, door.selectionEnd, door.selectionDirection]).toEqual([5, 11, 'forward']);
+      expect(parent.querySelector('.eq-code-surface')!.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
+
+      // What an input method left in the door is no part of the document: the next render puts the reading back.
+      door.value = 'one\ntかwo\nthree';
+      editor.selection = new CodeRange(new CodePosition(0, 3));
+      reconciler.reconcile(parent, first, lower(editor), 0);
+      vi.advanceTimersByTime(100);
+      expect(door.value).toBe('one\ntwo\nthree');
+      expect([door.selectionStart, door.selectionEnd]).toEqual([3, 3]);
+    } finally {
+      vi.useRealTimers();
+      parent.remove();
+    }
+  });
+
+  // Two renders within the 48 ms a read waits (consecutive keystrokes, a held arrow) must not let the
+  // older render's frames or timeout write its text and caret over the newer one's (#2216): of the two
+  // renders, only the second's reading ever reaches the door.
+  it('hands the door only the latest render’s reading when two renders come within 48 ms', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+    const parent = document.createElement('div');
+    try {
+      const editor = new CodeEditorController('one', CodeLanguages.for('csharp'));
+      editor.selection = new CodeRange(new CodePosition(0, 3));
+      document.body.append(parent);
+      const reconciler = new Reconciler();
+      const first = lower(editor);
+      reconciler.reconcile(parent, null, first);
+      vi.advanceTimersByTime(100);
+      const door = parent.querySelector('textarea')!;
+      expect([door.value, door.selectionStart]).toEqual(['one', 3]);
+
+      // A render reads 'one!' with the caret at 4; 20 ms later, a frame on, the next reads 'one! two' with the caret at 8.
+      editor.insert('!');
+      const second = lower(editor);
+      reconciler.reconcile(parent, first, second, 0);
+      vi.advanceTimersByTime(20);
+      editor.insert(' two');
+      const third = lower(editor);
+      reconciler.reconcile(parent, second, third, 0);
+
+      // Every millisecond of every frame and timer of both renders: the door never holds the older reading.
+      const held: Array<[string, number | null]> = [];
+      for (let ms = 0; ms < 100; ms++) {
+        vi.advanceTimersByTime(1);
+        held.push([door.value, door.selectionStart]);
+      }
+      expect(held.filter(([value]) => value === 'one!')).toEqual([]);
+      expect([door.value, door.selectionStart, door.selectionEnd]).toEqual(['one! two', 8, 8]);
+    } finally {
+      vi.useRealTimers();
+      parent.remove();
+    }
+  });
+
+  // A phone's keyboard composes and corrects in the text around its caret, and the door never tells the
+  // model which range a correction replaces: under a finger the door holds nothing, as it always did.
+  it('holds nothing under a finger', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+    const parent = document.createElement('div');
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === '(pointer: coarse)' })) as never;
+    try {
+      const editor = new CodeEditorController('one\ntwo', CodeLanguages.for('csharp'));
+      document.body.append(parent);
+      new Reconciler().reconcile(parent, null, lower(editor));
+      vi.advanceTimersByTime(100);
+
+      expect(parent.querySelector('textarea')!.value).toBe('');
+    } finally {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+      parent.remove();
+    }
+  });
+});
+
+/**
+ * A code surface says it is invalid, and why, as a text entry does (#1078, C# twin:
+ * SurfaceSsrTests.AnInvalidSurface_SaysSo_AndIsDescribedByItsTwin): the door's aria-invalid, and a hidden twin
+ * of the description the door's aria-describedby names, there from the first paint so a description that
+ * appears changes attributes rather than the surface's shape.
+ */
+describe('a code surface says it is invalid, and why', () => {
+  let render = rendersOfOnePage();
+  beforeEach(() => {
+    render = rendersOfOnePage();
+  });
+  const lower = (editor: CodeEditorController, config: { invalid?: boolean; description?: string | null }) =>
+    render(() =>
+      lowerVisualNode(new CodeSurface(new Text('B0', 'labelSmall'), editor, { label: 'Name box', ...config }) as never, {
+        textPrimary: photonTheme.textPrimary,
+        componentContext: { theme: photonTheme, typeScale: 1 },
+      }),
+    );
+
+  it('is invalid and described on the door, and its twin keeps its place when the words come and go', () => {
+    const parent = document.createElement('div');
+    document.body.append(parent);
+    try {
+      const editor = new CodeEditorController('B0', CodeLanguages.for('csharp'));
+      const reconciler = new Reconciler();
+      const plain = lower(editor, {});
+      reconciler.reconcile(parent, null, plain);
+      const door = parent.querySelector('textarea')!;
+      const twin = parent.querySelector('.eq-code-surface > span.eq-desc') as HTMLElement;
+      expect(twin).not.toBeNull();
+      expect(twin.hidden).toBe(true);
+      expect(twin.textContent).toBe('');
+      expect(door.hasAttribute('aria-invalid')).toBe(false);
+      expect(door.hasAttribute('aria-describedby')).toBe(false);
+
+      const said = lower(editor, { invalid: true, description: "Reference isn't valid" });
+      reconciler.reconcile(parent, plain, said);
+      expect(parent.querySelector('textarea')).toBe(door);
+      expect(parent.querySelector('.eq-code-surface > span.eq-desc')).toBe(twin);
+      expect(door.getAttribute('aria-invalid')).toBe('true');
+      expect(door.getAttribute('aria-label')).toBe('Name box');
+      expect(door.getAttribute('aria-describedby')).toBe(twin.id);
+      expect(twin.textContent).toBe("Reference isn't valid");
+
+      const cleared = lower(editor, {});
+      reconciler.reconcile(parent, said, cleared);
+      expect(door.hasAttribute('aria-invalid')).toBe(false);
+      expect(door.hasAttribute('aria-describedby')).toBe(false);
+      expect(twin.textContent).toBe('');
+    } finally {
+      parent.remove();
+    }
   });
 });

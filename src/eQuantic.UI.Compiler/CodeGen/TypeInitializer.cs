@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -86,9 +87,11 @@ internal static class TypeInitializer
         JsStatement.Block([Start(className), .. body is JsBlock block ? block.Statements : [body]]);
 
     /// <summary>One static that initializes in order: its name on the twin, its annotation, its zero,
-    /// its initializer converted (none for a static that holds its zero until something sets it), and
-    /// the C# it came from.</summary>
-    public readonly record struct Ordered(string Name, string Type, string Zero, string? Value, SyntaxNode? Origin);
+    /// its initializer converted (none for a static that holds its zero until something sets it), the
+    /// C# it came from, and whether that initializer is a lambda or an anonymous method, whose
+    /// parameters take their types from the static's.</summary>
+    public readonly record struct Ordered(string Name, string Type, string Zero, string? Value, SyntaxNode? Origin,
+        bool IsFunction);
 
     /// <summary>A static that holds a value of its own: its name on the twin, its declared type, its
     /// initializer, and the declaration it came from (a field's or an event's variable, a property).</summary>
@@ -103,20 +106,26 @@ internal static class TypeInitializer
     /// a struct, a class, a static class and a component alike: each emitter collected its own, a
     /// class and a component in two passes, every field and then every property, so
     /// <c>static int Base { get; } = Compute();</c> above <c>static readonly int Doubled = Base * 2;</c>
-    /// read Base's zero where .NET reads 21.
+    /// read Base's zero where .NET reads 21. A field's store is its slot, which the model says
+    /// (<see cref="FieldSlotExtensions.SlotOf"/>, #1175).
     /// </summary>
-    public static IEnumerable<Store> Stores(TypeDeclarationSyntax type) => type.Members.SelectMany(StoresOf);
+    public static IEnumerable<Store> Stores(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor) =>
+        type.TwinMembers().SelectMany(member => StoresOf(member, modelFor));
 
     /// <summary>The stores one member of a type declares (<see cref="Stores"/>): none for a member that
     /// is no static store, one per variable of a field or an event.</summary>
-    public static IEnumerable<Store> StoresOf(MemberDeclarationSyntax member)
+    public static IEnumerable<Store> StoresOf(MemberDeclarationSyntax member, Func<SyntaxNode, SemanticModel?> modelFor)
     {
         if (!member.Modifiers.Any(SyntaxKind.StaticKeyword)) yield break;
         switch (member)
         {
-            case BaseFieldDeclarationSyntax field when !field.Modifiers.Any(SyntaxKind.ConstKeyword):
+            case FieldDeclarationSyntax field when !field.Modifiers.Any(SyntaxKind.ConstKeyword):
                 foreach (var variable in field.Declaration.Variables)
-                    yield return new(variable.Identifier.ValueText.ToCamelCase(), field.Declaration.Type, variable.Initializer, variable);
+                    yield return new(variable.SlotOf(modelFor(variable)), field.Declaration.Type, variable.Initializer, variable);
+                break;
+            case EventFieldDeclarationSyntax handler:
+                foreach (var variable in handler.Declaration.Variables)
+                    yield return new(variable.Identifier.ValueText.ToCamelCase(), handler.Declaration.Type, variable.Initializer, variable);
                 break;
             case PropertyDeclarationSyntax property when Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property):
                 yield return new(Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property), property.Type,
@@ -135,10 +144,11 @@ internal static class TypeInitializer
     /// emitter: its <paramref name="annotation"/>, its <paramref name="zero"/>, and its initializer's
     /// <paramref name="value"/>.
     /// </summary>
-    public static IReadOnlyList<Ordered> Collect(TypeDeclarationSyntax type, Func<TypeSyntax, string> annotation,
-        Func<TypeSyntax, string> zero, Func<EqualsValueClauseSyntax, TypeSyntax, string> value) =>
-        Stores(type).Select(store => new Ordered(store.Name, annotation(store.Type), zero(store.Type),
-            store.Initializer is { } initializer ? value(initializer, store.Type) : null, store.Declaration)).ToList();
+    public static IReadOnlyList<Ordered> Collect(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor,
+        Func<TypeSyntax, string> annotation, Func<TypeSyntax, string> zero, Func<EqualsValueClauseSyntax, TypeSyntax, string> value) =>
+        Stores(type, modelFor).Select(store => new Ordered(store.Name, annotation(store.Type), zero(store.Type),
+            store.Initializer is { } initializer ? value(initializer, store.Type) : null, store.Declaration,
+            store.Initializer?.Value is AnonymousFunctionExpressionSyntax)).ToList();
 
     /// <summary>The static constructor a type declares, or null.</summary>
     public static ConstructorDeclarationSyntax? StaticConstructorOf(TypeDeclarationSyntax type) =>
@@ -160,7 +170,7 @@ internal static class TypeInitializer
     /// </summary>
     public static bool Orders(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor) =>
         HasStaticConstructor(type)
-        || Stores(type).Any(store => store.Initializer is { } initializer
+        || Stores(type, modelFor).Any(store => store.Initializer is { } initializer
             ? !IsConstant(initializer, modelFor(initializer))
             : Strategies.DefaultValue.Constructs(modelFor(store.Type)?.GetTypeInfo(store.Type).Type));
 
@@ -255,7 +265,7 @@ internal static class TypeInitializer
         build.AddRange(statics.Select(member =>
             JsStatement.Expression(JsExpr.Binary(JsExpr.Member(holder, member.Name), "=", JsExpr.Opaque(member.Zero)))));
         build.AddRange(statics.Where(member => member.Value is not null).Select(member =>
-            JsStatement.Expression(JsExpr.Binary(JsExpr.Member(holder, member.Name), "=", JsExpr.Opaque(member.Value!)))
+            JsStatement.Expression(JsExpr.Binary(JsExpr.Member(holder, member.Name), "=", Value(member, annotate)))
                 with { Origin = member.Origin }));
         // The function's block stands inside $init's `if`, and that inside its `try`: three levels in.
         if (constructor.Count > 0)
@@ -286,6 +296,19 @@ internal static class TypeInitializer
         }
         return members;
     }
+
+    /// <summary>
+    /// A static's initializer as its slot takes it. The slots are an object of no declared shape, so a
+    /// lambda stored there had nothing to type its parameters from, and each was an implicit `any`
+    /// the checker refused (#1306). In TypeScript a function satisfies the static's type, which types
+    /// its parameters from the delegate as an assignment to the member would, and still checks it
+    /// against that type rather than asserting it. JavaScript has no <c>satisfies</c> and takes the
+    /// value as it is.
+    /// </summary>
+    private static JsExpr Value(Ordered member, bool annotate) =>
+        annotate && member.IsFunction && member.Type != "any"
+            ? JsExpr.Opaque($"({member.Value}) satisfies {member.Type}")
+            : JsExpr.Opaque(member.Value!);
 
     /// <summary>The statements of the type's static constructor, converted by the emitter's own
     /// converter, which run after its static initializers; none when it declares none. Nothing emitted

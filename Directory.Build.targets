@@ -17,6 +17,22 @@
     </PropertyGroup>
 
     <!--
+      THE TYPES C# 15 ASKS OF THE RUNTIME (#2018). A union lowers to a type that implements IUnion and
+      carries UnionAttribute, a closed class carries IsClosedTypeAttribute, and .NET 10 declares none of
+      the three. A project of the SDK that declares a union or a closed type says so with
+      EqCSharp15Types, and compiles them from src/Shared/CSharp15/, internal, as the shared rules
+      there are linked.
+
+      Asked for rather than given to every project: two assemblies that each hold an internal copy,
+      one of them visible to the other through InternalsVisibleTo, would meet the type twice (CS0436),
+      and the build fails on a warning. Read here, in the .targets, because the project sets it in its
+      body, after Directory.Build.props.
+    -->
+    <ItemGroup Condition="'$(EqCSharp15Types)' == 'true'">
+        <Compile Include="$(MSBuildThisFileDirectory)src/Shared/CSharp15/*.cs" Link="Shared/CSharp15/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <!--
       THE PUBLIC API IS DECLARED, so a break fails the pull request that makes it (#242).
 
       Every public symbol of a shipping assembly is written down in PublicAPI.Shipped.txt, and a
@@ -58,8 +74,24 @@
     <ItemGroup Condition="'$(_EqDeclaresPublicApi)' == 'true'">
         <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0"
                           PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
-        <AdditionalFiles Include="PublicAPI.Shipped.txt" />
-        <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+        <!--
+          PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt are the package's own to add: its
+          buildTransitive targets include each one that exists. Included here as well, every project
+          carried both twice, and dotnet watch, which tolerates that until it reloads the projects
+          after a build wrote into one of them, crashed in Roslyn's GeneratorDriver ("Cannot find the
+          old value") on the first save, so the page never drew a second (#2403).
+        -->
+        <!--
+          A FILE PER CHANGE (#1489). Every change used to add its lines at the end of the one
+          Unshipped file, so any two pull requests that each added a public member conflicted there,
+          and GitHub's merge and the merge queue read no merge=union. Each change writes its own,
+          PublicAPI.Unshipped.<branch>.txt beside the project (scripts/public-api.sh update names it),
+          and the analyzer reads every AdditionalFiles item whose NAME starts with
+          PublicAPI.Unshipped: RS0016, RS0017, *REMOVED* and RS0025 (one entry in two files) all hold
+          across them, measured on 5.6.0. `ship` folds them into Shipped at a release, as
+          fold-ledger.sh folds docs/ledger/.
+        -->
+        <AdditionalFiles Include="PublicAPI.Unshipped.*.txt" />
     </ItemGroup>
 
     <!--
@@ -103,7 +135,7 @@
         <_EqSurface Condition="'$(_EqSurface)' == '' AND $(MSBuildProjectName.StartsWith('eQuantic.UI.Native.'))">experimental</_EqSurface>
         <_EqSurface Condition="'$(_EqSurface)' == '' AND ('$(MSBuildProjectName)' == 'eQuantic.UI.Compiler' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Codegen')">tool</_EqSurface>
         <_EqSurface Condition="'$(_EqSurface)' == ''">contract</_EqSurface>
-        <_EqUnshippedFile Condition="'$(_EqUnshippedFile)' == ''">$(MSBuildProjectDirectory)/PublicAPI.Unshipped.txt</_EqUnshippedFile>
+        <_EqApiDirectory Condition="'$(_EqApiDirectory)' == ''">$(MSBuildProjectDirectory)</_EqApiDirectory>
     </PropertyGroup>
 
     <!--
@@ -129,8 +161,9 @@
 
       The preview's rule (CLAUDE.md, "No member survives to keep an old shape alive") removes a member
       the day its shape changes, and it holds while the version carries a prerelease label. The day
-      the label goes, at the 1.0 cut, the promise starts: a contract project's PublicAPI.Unshipped.txt
-      holds no *REMOVED* line, since the release would break every app that upgrades. The way on is an
+      the label goes, at the 1.0 cut, the promise starts: no PublicAPI.Unshipped file of a contract
+      project, the project's own nor any change's (#1489), holds a *REMOVED* line, since the release
+      would break every app that upgrades. The way on is an
       [Obsolete] that names the major it leaves in, and the removal itself in that major's preview.
       Read here, at the build, so it fails the pull request that removes the member and not the
       release a week later, and the release's own step needs no check of its own.
@@ -147,7 +180,7 @@
     -->
     <UsingTask TaskName="EqRefuseRemovalAtStableVersion" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
-            <Unshipped ParameterType="System.String" Required="true" />
+            <Unshipped ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
             <Project ParameterType="System.String" Required="true" />
             <Version ParameterType="System.String" Required="true" />
         </ParameterGroup>
@@ -155,12 +188,16 @@
             <Using Namespace="System.Linq" />
             <Code Type="Fragment" Language="cs"><![CDATA[
                 const string Mark = "*REMOVED*";
-                var removed = System.IO.File.Exists(Unshipped)
-                    ? System.IO.File.ReadAllLines(Unshipped).Where(line => line.StartsWith(Mark)).Select(line => line.Substring(Mark.Length)).ToList()
-                    : new System.Collections.Generic.List<string>();
+                var removed = (Unshipped ?? new Microsoft.Build.Framework.ITaskItem[0])
+                    .Select(item => item.GetMetadata("FullPath"))
+                    .Where(System.IO.File.Exists)
+                    .SelectMany(file => System.IO.File.ReadAllLines(file)
+                        .Where(line => line.StartsWith(Mark))
+                        .Select(line => line.Substring(Mark.Length) + " (" + System.IO.Path.GetFileName(file) + ")"))
+                    .ToList();
                 if (removed.Count > 0)
                     Log.LogError(
-                        Project + " is part of the contract, and its PublicAPI.Unshipped.txt removes " + removed.Count
+                        Project + " is part of the contract, and its PublicAPI.Unshipped files remove " + removed.Count
                         + " member(s) at version " + Version + ", which carries no prerelease label: " + string.Join(" | ", removed.Take(3))
                         + (removed.Count > 3 ? " | ..." : "")
                         + ". A stable version removes no member of the contract. Mark the member [Obsolete] with an EQO id, a URL and the major it leaves in (CLAUDE.md),"
@@ -171,11 +208,17 @@
 
     <Target Name="EqStableVersionRemovesNoContractMember" BeforeTargets="CoreCompile"
             Condition="'$(_EqDeclaresPublicApi)' == 'true' AND '$(_EqSurface)' == 'contract' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^[0-9]+[.][0-9]+[.][0-9]+([+].*)?$')) AND !$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^[0-9]+[.]0[.]0([+].*)?$'))">
-        <EqRefuseRemovalAtStableVersion Unshipped="$(_EqUnshippedFile)" Project="$(MSBuildProjectName)" Version="$(Version)" />
+        <!-- Every Unshipped file, the project's own and each change's: one of them alone let a removal
+             written into a change's file through the 1.0 guard (#1489). -->
+        <ItemGroup>
+            <_EqUnshippedFiles Include="$(_EqApiDirectory)/PublicAPI.Unshipped*.txt" />
+        </ItemGroup>
+        <EqRefuseRemovalAtStableVersion Unshipped="@(_EqUnshippedFiles)" Project="$(MSBuildProjectName)" Version="$(Version)" />
     </Target>
 
     <!--
-      A PACKAGE'S README IS THE REPOSITORY'S, WITH ITS PICTURES' ADDRESSES WRITTEN OUT (#880).
+      A PACKAGE'S README IS THE REPOSITORY'S, WITH ITS PICTURES' ADDRESSES WRITTEN OUT (#880), AND A HEAD
+      NUGET.ORG CAN DRAW (#882).
 
       README.md names a picture by its path in the repository, `assets/readme/<file>`, so GitHub
       draws it on every branch, in a fork, and in the pull request that takes it again. nuget.org
@@ -189,21 +232,46 @@
       badge's address as a space. A task written here is compiled when a project first packs, 0.3
       seconds a process, and holds no file of the tree.
 
+      nuget.org shows a readme's HTML as text, and README.md opens with HTML, for the head GitHub
+      centres: every package's page opened with tags. So the head is replaced, up to the comment that
+      ends it, by assets/package-head.md, the same head in Markdown. ReadmeCapturesTests holds
+      the two to the same links and pictures.
+
+      A picture that moves is shown on nuget.org by its still: nuget.org gives an animated image no
+      control to stop it, which fails WCAG 2.2.2's pause rule, and GitHub gives one. A GIF's still is
+      the PNG of the same name, which assets/readme/captures.json records as its `still` (#2200).
+
       ReadmeCapturesTests runs the target and compares what it wrote with README.md, byte for
-      byte but for the addresses, and scripts/check-package-readme.cs reads the readme inside
-      every package CI packs.
+      byte but for the addresses and each GIF's still, and scripts/check-package-readme.cs reads the
+      readme inside every package CI packs.
     -->
     <UsingTask TaskName="AddressReadmePictures" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
             <Readme ParameterType="System.String" Required="true" />
+            <Head ParameterType="System.String" Required="true" />
             <Pictures ParameterType="System.String" Required="true" />
             <Address ParameterType="System.String" Required="true" />
             <Destination ParameterType="System.String" Required="true" />
         </ParameterGroup>
         <Task>
             <Using Namespace="System.IO" />
+            <Using Namespace="System.Text.RegularExpressions" />
             <Code Type="Fragment" Language="cs"><![CDATA[
-                var text = File.ReadAllText(Readme).Replace("](" + Pictures, "](" + Address);
+                const string HeadEnds = "<!-- end of the page's head -->";
+                var readme = File.ReadAllText(Readme);
+                var ends = readme.IndexOf(HeadEnds, System.StringComparison.Ordinal);
+                if (ends < 0)
+                {
+                    // A readme whose head cannot be found is cut nowhere: an IndexOf of -1 kept it from its
+                    // 30th character, half a tag, under the Markdown head of every package.
+                    Log.LogError(Readme + " does not say where its head ends: write " + HeadEnds + " after it");
+                    return false;
+                }
+                var body = readme.Substring(ends + HeadEnds.Length);
+                var text = (File.ReadAllText(Head).TrimEnd() + body).Replace("](" + Pictures, "](" + Address);
+                // A GIF moves, and nuget.org cannot stop it: the package shows its still, the PNG of the same name.
+                text = Regex.Replace(text, @"\]\(" + Regex.Escape(Address) + @"(?<name>[A-Za-z0-9._-]+)\.gif\)",
+                    match => "](" + Address + match.Groups["name"].Value + ".png)");
                 if (!File.Exists(Destination) || File.ReadAllText(Destination) != text)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Destination)));
@@ -218,13 +286,131 @@
     </PropertyGroup>
 
     <Target Name="WritePackageReadme" BeforeTargets="_GetPackageFiles">
+        <PropertyGroup>
+            <EqRepositoryReadme Condition="'$(EqRepositoryReadme)' == ''">$(MSBuildThisFileDirectory)README.md</EqRepositoryReadme>
+        </PropertyGroup>
         <AddressReadmePictures
-            Readme="$(MSBuildThisFileDirectory)README.md"
+            Readme="$(EqRepositoryReadme)"
+            Head="$(MSBuildThisFileDirectory)assets/package-head.md"
             Pictures="assets/readme/"
             Address="$(RepositoryUrl.Replace('https://github.com/', 'https://raw.githubusercontent.com/'))/v$(PackageVersion)/assets/readme/"
             Destination="$(EqPackageReadme)" />
         <ItemGroup>
             <None Include="$(EqPackageReadme)" Pack="true" PackagePath="\" />
+        </ItemGroup>
+    </Target>
+
+    <!--
+      A PACKAGE OF WRITE-ONCE C# DECLARES ITSELF WITH A MARKER (#2207).
+
+      A package whose C# reaches the browser (eQuantic.UI.Sheet.Formulas is the first) carries its sources
+      under tools/source, and the app's build compiles what its pages reach of them, as it compiles a project
+      the app references. What it needs to compile them as the package's own compiler did is the same question
+      the SDK asks a referenced project (EQuanticProjectSources.targets: the Compile items and the
+      DefineConstants), asked here of the project itself and written at tools/source's root as
+      EqSourceLibrary.marker, which each line of is a path from that root:
+
+          symbols: NET10_0;NET10_0_OR_GREATER;...
+          Parser/Tokenizer.cs
+          compiled: obj/Release/net10.0/eQuantic.UI.Sheet.Formulas.GlobalUsings.g.cs
+
+      (`compiled:` is what the build generated, which is compiled and is no module of the app, as in a sources
+      list.) The project declares itself by holding an EqSourceLibrary.marker of its own beside its project
+      file, which is the whole declaration and is read in two places: this pack, and an app beside the source
+      tree, which keeps such a project among the ones it compiles from source where every other project of the
+      SDK is the runtime's (Sdk.targets). No MSBuild property is added, so no developer-facing setting is.
+
+      THIS TARGET PACKS THE SOURCES TOO, every file the marker names at the path it names, files the project
+      links from elsewhere under `linked/` (or their Link). A project with a marker adds no Content of its own
+      for them: the marker and the files it lists are one list, written by one question, and a second list of
+      what to pack is how the two come apart.
+
+      A program writes the marker, and the paths never cross MSBuild's text (see AddressReadmePictures).
+      EQuanticProjectSources.targets is imported only into a project that holds the declaration and only when
+      the SDK is not already importing it for the question, so no project meets it twice. The SDK asks that
+      question with CustomAfterMicrosoftCommonTargets set to that very file, as a global property, so the
+      guard reads whether the property NAMES it. It cannot read whether the property is empty: MSBuild gives
+      it a default (Custom.After.Microsoft.Common.targets) before it imports this file, so a project of this
+      tree never found it empty and the import never happened, and packing one failed with MSB4057 (#2207).
+    -->
+    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EQuanticProjectSources.targets'))" />
+
+    <UsingTask TaskName="WriteSourceLibraryMarker" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <ProjectDirectory ParameterType="System.String" Required="true" />
+            <Symbols ParameterType="System.String" Required="false" />
+            <Own ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+            <CompiledOnly ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+            <Marker ParameterType="System.String" Required="true" />
+            <Packed ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="Microsoft.Build.Utilities" />
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                // The project's directory as the project names it, and as the build's own directory is, which a
+                // relative path (the obj folder's) is resolved against: where the checkout is reached through a
+                // link, as /var is on macOS, the two spell one folder two ways, and a file inside it would be
+                // taken for one linked from outside.
+                var directories = new[] { Path.GetFullPath(ProjectDirectory), Path.GetFullPath(Directory.GetCurrentDirectory()) }
+                    .Select(each => each.TrimEnd('/', '\\') + Path.DirectorySeparatorChar)
+                    .Distinct()
+                    .ToArray();
+                var lines = new System.Collections.Generic.List<string> { "symbols: " + (Symbols ?? "") };
+                var packed = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
+                var listed = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
+                void Place(Microsoft.Build.Framework.ITaskItem item, string prefix)
+                {
+                    var full = Path.GetFullPath(item.GetMetadata("FullPath"));
+                    var inside = directories.FirstOrDefault(each => full.StartsWith(each, System.StringComparison.Ordinal));
+                    string relative;
+                    if (inside != null) relative = full.Substring(inside.Length);
+                    else
+                    {
+                        // A file linked from outside the project's directory travels under its Link, or under linked/.
+                        var link = item.GetMetadata("Link");
+                        relative = link.Length > 0 ? link : "linked/" + Path.GetFileName(full);
+                    }
+                    relative = relative.Replace('\\', '/');
+                    if (!listed.Add(relative)) return;
+                    lines.Add(prefix + relative);
+                    var at = relative.LastIndexOf('/');
+                    var packedItem = new TaskItem(full);
+                    packedItem.SetMetadata("Pack", "true");
+                    packedItem.SetMetadata("PackagePath", "tools/source/" + (at < 0 ? "" : relative.Substring(0, at + 1)));
+                    packed.Add(packedItem);
+                }
+
+                foreach (var item in Own ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "");
+                foreach (var item in CompiledOnly ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "compiled: ");
+
+                var text = string.Join("\n", lines) + "\n";
+                if (!File.Exists(Marker) || File.ReadAllText(Marker) != text)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Marker)));
+                    File.WriteAllText(Marker, text);
+                }
+                Packed = packed.ToArray();
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <PropertyGroup>
+        <EqSourceLibraryMarker Condition="'$(EqSourceLibraryMarker)' == ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'source-library', 'EqSourceLibrary.marker'))</EqSourceLibraryMarker>
+    </PropertyGroup>
+
+    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EQuanticProjectSources"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker')">
+        <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)"
+            Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)" Marker="$(EqSourceLibraryMarker)">
+            <Output TaskParameter="Packed" ItemName="_EqSourceLibraryFile" />
+        </WriteSourceLibraryMarker>
+        <ItemGroup>
+            <None Include="@(_EqSourceLibraryFile)" />
+            <None Include="$(EqSourceLibraryMarker)" Pack="true" PackagePath="tools/source/" />
         </ItemGroup>
     </Target>
 

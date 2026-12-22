@@ -46,8 +46,57 @@ public class EmittedTypeSurfaceTests
             }
             """);
 
-        ts.Should().Contain("(['vertical', 'horizontal'] as ScrollAxisValue[])");
-        ts.Should().MatchRegex(@"import (type )?\{[^}]*ScrollAxisValue[^}]*\} from ""@equantic/runtime""");
+        ts.Should().Contain("(['vertical', 'horizontal'] as $ScrollAxisValue[])");
+        ts.Should().MatchRegex(@"import (type )?\{[^}]*\$ScrollAxisValue[^}]*\} from ""@equantic/runtime""");
+    }
+
+    /// <summary>
+    /// A twin names only the unions the runtime writes (#2203). A private enum nested in a sheet's class has none, since
+    /// the runtime writes the unions of top-level enums alone, and its field was annotated and imported as a
+    /// <c>$KindValue</c> nothing declares, which the runtime's type check refused. It crosses as its member string, and
+    /// so does a <c>file</c> enum, whose name is no TypeScript name. A top-level one has its union, an internal one
+    /// included, and an array of one is annotated with it and imports it: the same cases
+    /// <c>EnumUnionsTsGeneratorTests.AnInternalEnumHasAUnion_ANestedOneDoesNot</c> holds the runtime's unions to.
+    /// </summary>
+    [Fact]
+    public void ANestedEnumOfTheVocabulary_CrossesAsAString_AndAnArrayOfATopLevelOne_ByItsUnion()
+    {
+        var results = ProjectProbe.Compile("""
+            namespace eQuantic.UI.Sheet.Probe;
+
+            public enum ProbeError { Div0, Value }
+
+            internal enum Held { One, Two }
+
+            file enum Local { One, Two }
+
+            public sealed class Series
+            {
+                private enum Kind { Copy, Numbers }
+
+                private Kind _kind = Kind.Copy;
+                private Held _held = Held.One;
+                private Local _local = Local.One;
+
+                public string Name() => _kind == Kind.Copy && _held == Held.One && _local == Local.One ? "copy" : "numbers";
+            }
+
+            public static class Errors
+            {
+                private static readonly ProbeError[] All = [ProbeError.Div0, ProbeError.Value];
+
+                public static int Count() => All.Length;
+            }
+            """);
+
+        var series = results.Single(result => result.ComponentName == "Series").TypeScript;
+        series.Should().Contain("_kind!: string;", "a nested enum has no union, and crosses as its member string")
+            .And.NotContain("$KindValue", "no module declares a union for a nested enum");
+        series.Should().Contain("_held!: $HeldValue;", "an internal top-level enum has its union");
+        series.Should().Contain("_local!: string;", "a file enum's name is no TypeScript name");
+        var errors = results.Single(result => result.ComponentName == "Errors").TypeScript;
+        errors.Should().Contain("static get all(): $ProbeErrorValue[]")
+            .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeErrorValue[^}]*\} from ""@equantic/runtime""");
     }
 
     [Fact]

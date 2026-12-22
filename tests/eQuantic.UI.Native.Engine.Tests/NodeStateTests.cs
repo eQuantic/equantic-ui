@@ -72,7 +72,7 @@ public class NodeStateTests
 
     private static PhotonHost Open(UiComponent root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -148,16 +148,16 @@ public class NodeStateTests
     [Fact]
     public void AViewThatLeavesWhileItGlides_StopsAskingForFrames()
     {
-        var owner = BuildOwner.Structural();
+        var owner = new ComponentBoundary().StructuralOwner();
         var context = new ComponentContext(PhotonTheme.Instance);
-        var view = owner.Build(new Box(new BoxStyle(), List()), context, WindowSizeClass.Compact, rebuildAll: true)
+        var view = owner.Build(new Box(new BoxStyle(), List()), context, 400f, rebuildAll: true)
             .ChildAt(0)!;
         var clock = new ScrollClock();
         clock.ScrollBy(view, 300, 600).Should().BeTrue();
         clock.Advance(0);
         clock.Advance(16).Should().BeTrue("the wheel's target is still ahead");
 
-        owner.Build(new Text("gone", TypeRole.BodyM), context, WindowSizeClass.Compact, rebuildAll: true);
+        owner.Build(new Text("gone", TypeRole.BodyM), context, 400f, rebuildAll: true);
 
         clock.Advance(32).Should().BeFalse("the view left the tree, and its glide with it");
         clock.Fling(view, 2, 600).Should().BeFalse("a position that left keeps nothing to move");
@@ -266,12 +266,10 @@ public class NodeStateTests
     [Fact]
     public void AnOverlayThatCloses_ShowsItsPresencesExitInTheFrameItClosed()
     {
-        var open = new Overlay(Shown(FirstColor)) { Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State) };
-        var closed = new Overlay(Shown(FirstColor))
-        {
-            Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
-            Open = false,
-        };
+        var open = new Overlay(Shown(FirstColor), motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State));
+        var closed = new Overlay(Shown(FirstColor),
+            motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
+            open: false);
         var keyed = new Keyed(key => key == "a" ? open : closed);
         var host = Open(keyed);
         host.RenderFrame(new DisplayListBuilder(), 1000);
@@ -335,8 +333,8 @@ public class NodeStateTests
         var keyed = new Keyed(key =>
         {
             var page = new Stack();
-            page.Add(new Overlay(Shown(FirstColor)) { Motion = motion, Open = key == "a" });
-            page.Add(new Overlay(Shown(SecondColor)) { Motion = motion, Open = key == "a" });
+            page.Add(new Overlay(Shown(FirstColor), motion: motion, open: key == "a"));
+            page.Add(new Overlay(Shown(SecondColor), motion: motion, open: key == "a"));
             return page;
         });
         var host = Open(keyed);

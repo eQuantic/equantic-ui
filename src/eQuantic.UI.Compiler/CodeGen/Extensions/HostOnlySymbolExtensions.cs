@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -142,6 +143,7 @@ internal static class HostOnlySymbolExtensions
         if (symbol.ReportIfFulfilledOnTheServer(node, context, through)) return true;
         // What .NET keeps on the host, whatever the call goes through (#816).
         if (declaring.ReportIfServerPlatform(node, context)) return true;
+        if (symbol.ReportIfExceptionWithNoModule(declaring, node, context)) return true;
         // A type of source, this compilation's or a referenced project's, is refused where its name
         // is written (ReportIfKeptOut), never here as well: a page that named a referenced project's
         // [ServerOnly] class was told twice, once at the class and once at its member (#823). What no
@@ -151,6 +153,25 @@ internal static class HostOnlySymbolExtensions
         if (!declaring.IsHostOnly()) return false;
         if (ReachedThroughAClientVisibleType(through)) return false;
         return Report(declaring, symbol.Name, node, context);
+    }
+
+    /// <summary>
+    /// A member an app's exception class declares, reached in a host with no project's compilation, a
+    /// snippet compiled on its own. The module rule has no chain of bases to read there, so such a class
+    /// gets no module: a construction of it is the runtime's exception (<see cref="Strategies.ExceptionTypes.HasTwin(ITypeSymbol?, ConversionContext)"/>),
+    /// thrown and caught by its type, and what the class declares is nowhere. <c>Failure.Count++</c>
+    /// named a class nothing wrote, <c>f.Code</c> read nothing and <c>f.Describe()</c> was not a function
+    /// (#754). What the runtime's exception carries is inherited, and declared by .NET's type.
+    /// </summary>
+    private static bool ReportIfExceptionWithNoModule(this ISymbol symbol, INamedTypeSymbol declaring, SyntaxNode node, ConversionContext context)
+    {
+        if (context.HasProjectCompilation || symbol is IMethodSymbol { MethodKind: MethodKind.Constructor }
+            || !Strategies.ExceptionTypes.HasTwin(declaring))
+            return false;
+        return Refuse(node, "EQ2010",
+            $"'{declaring.ToDisplayString()}.{symbol.Name}' has no module in a snippet compiled on its own: an exception class is "
+            + "written as a class where the build has the project's compilation, and here it is the runtime's exception. "
+            + "Build the project, or keep the value where the runtime's exception carries it, in its message.", context);
     }
 
     /// <summary>
@@ -233,6 +254,40 @@ internal static class HostOnlySymbolExtensions
                 .FirstOrDefault(conditional => conditional.WhenNotNull.Span.Contains(binding.Span))?.Expression,
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Reports and returns true when a subscription, <c>+=</c> or <c>-=</c>, calls an event's accessor that
+    /// stays on the server (#1445): marked <c>[ServerOnly]</c>, as <see cref="Parser.ComponentParser.StaysOnTheServer"/>
+    /// says for the twins that leave it out. C# calls the accessor for the code without naming it, as it calls
+    /// <c>Dispose</c> in a <c>using</c>, and the subscription would call a method the browser does not have. A
+    /// subscription bound to an interface's event, or to one that can be overridden, may reach such an accessor
+    /// of a type its receiver can be, as a call through a contract may reach a <c>[ServerOnly]</c> method, and is
+    /// refused the same way (<see cref="ServerOnlyContracts"/>, #1512): the bound accessor carries no mark.
+    /// </summary>
+    internal static bool ReportIfAccessorStaysOnTheServer(this IMethodSymbol accessor, SyntaxNode node, ConversionContext context)
+    {
+        if (accessor.AssociatedSymbol is not IEventSymbol handled) return false;
+        var written = WhereWritten(node, context);
+        if (accessor.OriginalDefinition.ReadDeclarations().Select(reference => reference.GetSyntax())
+                .Any(declaration => Parser.ComponentParser.StaysOnTheServer(declaration, inAComponent: false, context.SemanticModel)))
+        {
+            var verb = accessor.MethodKind == MethodKind.EventAdd ? "add" : "remove";
+            return Refuse(written, "EQ2010",
+                $"'{accessor.ContainingType.ToDisplayString()}.{handled.Name}' is subscribed from client code, and its '{verb}' accessor "
+                + "stays on the server ([ServerOnly]), which no module holds: the subscription would call a member the browser "
+                + "does not have. Subscribe from server code, a [ServerAction] or a [ServerOnly] member, or take the mark off "
+                + "the accessor so it crosses.", context);
+        }
+        // Through a contract: the receiver the subscription is made on, and none through `base`, which runs the
+        // base's own accessor.
+        var left = (written as AssignmentExpressionSyntax)?.Left;
+        if (left is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return false;
+        var through = left is null ? null
+            : ReceiverOf(left) is { } receiver
+                ? context.SemanticModel is { } model && model.SyntaxTree == receiver.SyntaxTree ? model.GetTypeInfo(receiver).Type : null
+                : TypeOfThis(left, context);
+        return accessor.ReportIfFulfilledOnTheServer(written, context, through);
     }
 
     /// <summary>Tells a refusal at <paramref name="node"/>, an in-tree node, and remembers where it was

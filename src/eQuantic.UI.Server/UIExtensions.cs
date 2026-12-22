@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -32,6 +33,19 @@ public static class UIExtensions
     // This allows browser caching to work across server restarts, 
     // invalidating only when the code actually changes.
     public static readonly string BuildId = GetDeterministicBuildId();
+
+    /// <summary>
+    /// Whether a page of this server runs the dev loop, the error overlay and the hot-reload client: in
+    /// Development, where the overlay installs, and wherever the server streams rebuilds. The server
+    /// decides it and names the runtime that carries the loop in the page's import map, so a production
+    /// page loads none of it and no client guesses (#1359).
+    /// </summary>
+    internal static bool ServesDevLoop(HttpContext context)
+    {
+        var environment = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
+        return environment.IsDevelopment()
+            || context.RequestServices.GetRequiredService<UIOptions>().HotReloads(environment);
+    }
 
     /// <summary>The SDK's version as this assembly was built, its source revision included: what the
     /// error overlay's report names (#1108).</summary>
@@ -91,6 +105,9 @@ public static class UIExtensions
         // added to as pages name other families.
         services.TryAddSingleton(provider => ServedFonts.Of(options.Theme ?? PhotonTheme.Instance, options.AssembliesToScan,
             provider.GetService<ILoggerFactory>()?.CreateLogger("eQuantic.UI.Fonts")));
+        // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
+        // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
+        services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -105,6 +122,30 @@ public static class UIExtensions
             ServiceDescriptor.Singleton<IValidateOptions<ServerActionsOptions>, ServerActionsOptionsValidator>());
         // The same origins, for every other endpoint a page sends to: the uploads ask it (#1214).
         services.TryAddSingleton<AllowedRequestOrigins>();
+        // The pages that may frame the app's pages and talk to them (#2078): read from configuration,
+        // added to in Program.cs, checked at start, and handed to the browser in the page's
+        // configuration, where IFrameHost compares every message's origin with them.
+        services.AddOptions<FrameHostOptions>()
+            .BindConfiguration(FrameHostOptions.SectionName)
+            .Configure(hosts =>
+            {
+                foreach (var origin in options.FrameHostOrigins) hosts.AllowedOrigins.Add(origin);
+            })
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<FrameHostOptions>, FrameHostOptionsValidator>());
+        // The same origins as the page serves them: in its configuration, and in the header that lets
+        // them alone frame it, with the policy on or off.
+        services.TryAddSingleton<FrameHosts>();
+        // A page that may talk to the app's pages has to be able to frame them: each one joins the
+        // policy's frame-ancestors when the app turned the policy on, and FrameHosts writes them
+        // alone when it did not.
+        services.AddOptions<ContentSecurityPolicyOptions>()
+            .Configure<IOptions<FrameHostOptions>>((policy, hosts) =>
+            {
+                foreach (var origin in hosts.Value.AllowedOrigins)
+                    policy.FrameAncestors.Add(ServerActionOrigins.Normalize(origin) ?? origin);
+            });
         services.AddSingleton<IServerActionRegistry>(sp =>
         {
             var registry = new ServerActionRegistry();
@@ -121,6 +162,11 @@ public static class UIExtensions
         // Add authorization service for Server Actions
         // TryAdd allows users to override with their own implementation
         services.TryAddSingleton<IServerActionAuthorizationService, ServerActionAuthorizationService>();
+        // An action and a page are decided by the app's policy provider and evaluator, which ASP.NET Core
+        // registers with AddAuthorization: an app that only marked an action [Authorize] never called it,
+        // and its action would be refused for want of them. It adds what is missing and changes nothing
+        // the app registered (#1320).
+        services.AddAuthorization();
         // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403,
         // which the router acts on, instead of a challenge a fetch cannot follow (#673).
         // It WRAPS the handler the app registered before AddUI, so the app's own answers stand for
@@ -134,6 +180,8 @@ public static class UIExtensions
         // and had to guess the mode it was drawing.
         // The controller reads the request's cookie, so it needs the accessor.
         services.AddHttpContextAccessor();
+        // The request's route, for a prefetch outside the tree (#1395).
+        services.AddRequestRoute();
         services.TryAddSingleton<eQuantic.UI.Primitives.IThemeController>(provider =>
             new SsrThemeController(
                 provider.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>(),
@@ -159,30 +207,58 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.ITextClipboard, AbsentCapabilities.Clipboard>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IPhotoLibrary, AbsentCapabilities.PhotoLibrary>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFilePicker, AbsentCapabilities.FilePicker>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IFileSaver, AbsentCapabilities.FileSaver>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IUploads, AbsentCapabilities.Uploads>();
         services.TryAddSingleton<eQuantic.UI.Primitives.ICamera, AbsentCapabilities.Camera>();
         services.TryAddSingleton<eQuantic.UI.Primitives.ILocation, AbsentCapabilities.Location>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IMotionSensor, AbsentCapabilities.MotionSensor>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IBiometrics, AbsentCapabilities.Biometrics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IPasskeys, AbsentCapabilities.Passkeys>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IMaps, AbsentCapabilities.Maps>();
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IFrameHost, AbsentCapabilities.FrameHost>();
+        // What ends hot reload with the host's services, for a host disposed without being stopped (#1375).
+        services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
 
-        // Add response compression (Brotli + Gzip for JS, CSS, HTML)
+        // Response compression (#1002, #2333). What every visitor receives alike (the runtime, the modules, the styles,
+        // the pictures) is always compressed. What answers one visitor (a page's HTML, an action's JSON) is compressed
+        // only when its request is anonymous: a page's answer may hold a secret beside text another site chose, and
+        // compressed, its length gives the secret away (BREACH), but only to a request that carries the visitor's
+        // credentials, since any other is one the other site could send itself. AnonymousAnswerCompression decides it
+        // per response, over ASP.NET's own provider. The options list the assets alone: the answers are admitted by
+        // that provider, so one that is not it decides by the list and never compresses an answer.
         services.AddResponseCompression(opts =>
         {
             opts.EnableForHttps = true;
-            opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
-            {
-                "application/javascript",
-                "text/css",
-                "image/svg+xml"
-            });
+            opts.MimeTypes = AnonymousAnswerCompression.SharedAssets;
         });
-        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+        services.TryAddSingleton(provider => new AmbientCredentials(
+            provider.GetRequiredService<UIOptions>(), provider.GetService<IOptions<CookiePolicyOptions>>()?.Value));
+        // ASP.NET's provider decides by media type alone, so it gives way to ours wherever it was registered, before
+        // AddUI or by the call above; a provider of the app's own type is the app's decision, and stays.
+        for (var i = services.Count - 1; i >= 0; i--)
+        {
+            if (services[i] is { IsKeyedService: false } descriptor
+                && descriptor.ServiceType == typeof(IResponseCompressionProvider)
+                && descriptor.ImplementationType == typeof(ResponseCompressionProvider))
+                services.RemoveAt(i);
+        }
+        services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
+        // The compression has to be applied as well as registered, and the developer writes nothing for it:
+        // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
+        // answer all pass through it (#1002). Once, however many times AddUI is called.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ResponseCompressionFirst>());
+        // Brotli at Optimal, its quality 4, never Fastest, its quality 1 (#2333): ASP.NET writes a response to its compression
+        // in pieces of about 4 KB, and Brotli's fastest quality compresses each piece nearly afresh. On the benchmark's
+        // documents, `/` left in 21,147 bytes at Fastest, 10,864 at Optimal and 15,759 in gzip, and `/grid` in 209,987 in
+        // 4.8 ms at Fastest and 57,444 in 2.5 ms at Optimal. Gzip, which the pieces do not hurt, stays at its fastest: it
+        // is the encoding of a browser that does not take Brotli. DocumentCompressionTests holds it.
+        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Optimal);
         services.Configure<GzipCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
 
         // Register explicit asset providers first (WithAssetProvider<T> takes priority)
@@ -357,6 +433,28 @@ public static class UIExtensions
             }
         }
 
+        // What every page links and no request changes (#2283), by the hash of its text: immutable, and compressed as
+        // the rest of what every user receives alike. Public as the runtime is: a sign-in page under an app's fallback
+        // policy is drawn from the same sheet.
+        endpoints.MapGetAndHead(ShellResources.Route + "/{file}", async context =>
+        {
+            var resources = context.RequestServices.GetRequiredService<ShellResources>();
+            var file = (string?)context.GetRouteValue("file") ?? "";
+            // A culture's address another instance wrote from other ICU data is answered with this instance's file for that
+            // culture, which is not the address's text and so is never kept (#2292).
+            var (resource, cacheControl) = resources.Find(file) is { } found
+                ? (found, "public, max-age=31536000, immutable")
+                : (resources.CultureStandIn(file), "no-cache");
+            if (resource is null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = resource.ContentType;
+            context.Response.Headers["Cache-Control"] = cacheControl;
+            await context.Response.WriteAsync(resource.Text);
+        }).AllowAnonymous();
+
         // A culture switch's format half (#471): what the culture a page switches to with no reload
         // formats with and what its calendar is called, written from .NET as the shell writes them
         // for a request in that culture, so a number reads after the switch as the server writes it
@@ -375,66 +473,87 @@ public static class UIExtensions
             await context.Response.WriteAsync(document);
         });
 
-        // The faces the app ships (#1055), by the hash of their bytes: immutable, and only what the
-        // theme, the app's catalogs and its pages named, since a name is the only way in. Public as the
+        // The faces the theme's stylesheet declares (#1055), by the hash of their bytes: immutable, and only
+        // what the theme and the app's catalogs named, since a name is the only way in. Public as the
         // runtime is: a sign-in page under a fallback policy is set in them too.
-        endpoints.MapGetAndHead("/_equantic/fonts/{name}", async context =>
+        endpoints.MapGetAndHead("/_equantic/fonts/{name}", context =>
         {
-            var font = context.RequestServices.GetRequiredService<ServedFonts>().Find((string?)context.GetRouteValue("name") ?? "");
-            if (font is null)
-            {
-                context.Response.StatusCode = 404;
-                return;
-            }
-            // Compressed once when the set was read, and sent so to a browser that takes Brotli, which
-            // every current one does: the app's own response compression is not relied on, since no
-            // middleware of it runs unless the app adds one.
-            var brotli = context.Request.GetTypedHeaders().AcceptEncoding
-                .Any(encoding => encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
-            var body = brotli ? font.Brotli : font.Bytes;
-            context.Response.ContentType = font.ContentType;
-            if (brotli) context.Response.Headers.ContentEncoding = "br";
-            context.Response.Headers.Vary = "Accept-Encoding";
-            context.Response.ContentLength = body.Length;
-            context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-            await context.Response.Body.WriteAsync(body);
-        }).AllowAnonymous();
-
-        // A face a page the browser builds names (#1056), asked for by its identity, an assembly and a
-        // resource, since the browser does not know the bytes' hash: sent on to the content-addressed URL,
-        // so every page shares one cached copy of a file. Only a face an eQuantic build embedded, in an
-        // assembly the app's deployment carries, or a file the theme serves (ServedFonts.Locate). The redirect itself is asked again every
-        // time, so a new build's file is found under its new hash.
-        endpoints.MapGetAndHead("/_equantic/fonts/{assembly}/{**resource}", context =>
-        {
-            var font = context.RequestServices.GetRequiredService<ServedFonts>().Locate(
-                (string?)context.GetRouteValue("assembly") ?? "", (string?)context.GetRouteValue("resource") ?? "");
-            if (font is null)
+            if (context.RequestServices.GetRequiredService<ServedFonts>().Find((string?)context.GetRouteValue("name") ?? "") is not { } font)
             {
                 context.Response.StatusCode = 404;
                 return Task.CompletedTask;
             }
+            return SendFont(context, font);
+        }).AllowAnonymous();
+
+        // A face by its identity, an assembly and a resource (#1056): what a page the server rendered names
+        // a face outside the theme's stylesheet by, with the hash of its bytes as its version, which every
+        // instance answers by loading the assembly by its name (#1080), and what a page the browser builds
+        // asks for, without the version, since it does not know the bytes' hash. Only a face an eQuantic
+        // build embedded, or a file the theme serves (ServedFonts.Locate). Its own version is the file;
+        // anything else is sent on to the URL a page names the file by, and the redirect is asked again
+        // every time, so a new build's file is found under its new hash.
+        endpoints.MapGetAndHead("/_equantic/fonts/{assembly}/{**resource}", context =>
+        {
+            if (context.RequestServices.GetRequiredService<ServedFonts>().Locate(
+                (string?)context.GetRouteValue("assembly") ?? "", (string?)context.GetRouteValue("resource") ?? "") is not (var font, var url))
+            {
+                context.Response.StatusCode = 404;
+                return Task.CompletedTask;
+            }
+            if (context.Request.Query["v"] == font.Version) return SendFont(context, font);
             context.Response.Headers["Cache-Control"] = "no-cache";
-            context.Response.Redirect(font.Url);
+            context.Response.Redirect(url);
             return Task.CompletedTask;
         }).AllowAnonymous();
 
-        // Map Runtime JS (immutable via BuildId in URL, long cache)
-        endpoints.MapGetAndHead("/_equantic/runtime.js", async context =>
+        // The tab's icon at the address every browser and every crawler asks for, whatever a page
+        // links (#1240): the favicon.ico the build wrote from the app's icon. An app's own favicon.ico
+        // wins, wherever its web root has it, a referenced project's static web assets included: with
+        // minimal hosting the routing runs before UseStaticFiles, and the static files serve nothing a
+        // route matched, so this route answers from the same file provider they read. Under
+        // MapStaticAssets, where the file is an endpoint too, this one's order is after it rather than
+        // beside it, which routing would refuse as ambiguous. Not immutable: the address never changes
+        // and the icon may, so a browser asks again daily.
+        endpoints.MapGetAndHead("/favicon.ico", async context =>
         {
-            context.Response.ContentType = "application/javascript";
-            context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-            var assembly = typeof(UIExtensions).Assembly;
-            var resourceName = "eQuantic.UI.Server.runtime.js";
-            using var stream = assembly.GetManifestResourceStream(resourceName);
-
-            if (stream == null)
+            if (Icons(context).Favicon is not { } favicon)
             {
                 context.Response.StatusCode = 404;
-                var resources = string.Join(", ", assembly.GetManifestResourceNames());
-                await context.Response.WriteAsync($"console.error('Runtime embedded resource not found: {resourceName}. Available: {resources}');");
                 return;
             }
+            context.Response.ContentType = "image/x-icon";
+            context.Response.Headers["Cache-Control"] = "public, max-age=86400";
+            await context.Response.SendFileAsync(favicon);
+        }).AllowAnonymous().WithOrder(1);
+
+        // The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry, each under ONE
+        // URL, a folder named by the hash of the set's files. The hash comes from the build that wrote the set and
+        // changes with the SDK, never with an app's build, so a module has the same URL before and after a hot reload and
+        // its lowering registers once per document. Immutable, and compressed as the rest of what every user receives alike.
+        // The folder is a literal route, as the old runtime's were: a pattern would match as broadly as
+        // /_equantic/{name}.js below, and the two would be ambiguous.
+        endpoints.MapGetAndHead(ServedRuntimeSet.Route + "/{set}/{**file}", async context =>
+        {
+            var set = ServedRuntimeSet.Current;
+            var file = (string?)context.GetRouteValue("file") ?? string.Empty;
+            var environment = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            if ((string?)context.GetRouteValue("set") != set.Hash
+                || !set.Serves(file, environment.IsDevelopment(), ServesDevLoop(context)))
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            using var stream = set.Open(file);
+            if (stream is null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = file.EndsWith(".map", StringComparison.Ordinal) ? "application/json" : "application/javascript";
+            context.Response.Headers["Cache-Control"] = file.EndsWith(".map", StringComparison.Ordinal)
+                ? "no-cache"
+                : "public, max-age=31536000, immutable";
             await stream.CopyToAsync(context.Response.Body);
         })
         // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
@@ -445,11 +564,20 @@ public static class UIExtensions
         endpoints.MapGetAndHead("/_equantic/{name}.js", async context =>
         {
             var name = (string?)context.GetRouteValue("name");
-            var path = AssetPaths.Resolve(
-                Path.Combine(context.RequestServices.GetRequiredService<IWebHostEnvironment>().WebRootPath, "_equantic"),
-                name, ".js");
+            var environment = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            var path = AssetPaths.Resolve(Path.Combine(environment.WebRootPath, "_equantic"), name, ".js");
+            // Not under the web root: the local directory, as a development run lays it out, and only in
+            // Development, where it is the build the developer is running. Found there, the module is
+            // served as one found under the web root is, and its status is 200: a browser refuses to
+            // run a module answered 404 (#1296).
+            var localPath = environment.IsDevelopment()
+                ? AssetPaths.Resolve(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "_equantic"), name, ".js")
+                : null;
+            var found = path is not null && File.Exists(path) ? path
+                : localPath is not null && File.Exists(localPath) ? localPath
+                : null;
 
-            if (path is not null && File.Exists(path))
+            if (found is not null)
             {
                 context.Response.ContentType = "application/javascript";
                 // Hot reload rewrites fixed-name bundles in place, and the build id in their URL is
@@ -460,28 +588,18 @@ public static class UIExtensions
                 context.Response.Headers["Cache-Control"] = hotReloads
                     ? "no-cache"
                     : "public, max-age=31536000, immutable";
-                await context.Response.SendFileAsync(path);
+                await context.Response.SendFileAsync(found);
             }
             else
             {
                 context.Response.StatusCode = 404;
-                // Try finding it in the local directory (Dev scenario)
-                var localPath = AssetPaths.Resolve(
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "_equantic"), name, ".js");
-                if (localPath is not null && File.Exists(localPath))
+                // Plain text, and only Development says where it looked: the paths are the server's
+                // own, and this route serves anyone, so no other environment writes back what the
+                // request named (#1296).
+                if (path is not null && environment.IsDevelopment())
                 {
-                    context.Response.ContentType = "application/javascript";
-                    await context.Response.SendFileAsync(localPath);
-                }
-                else if (path is not null)
-                {
-                    // The paths are the server's own, and this route serves anyone: they are for a
-                    // developer, so only Development writes them.
-                    context.Response.ContentType = "application/javascript";
-                    await context.Response.WriteAsync(
-                        context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
-                            ? $"// 404: Component {name} not found at {path} or {localPath}"
-                            : $"// 404: Component {name} not found");
+                    context.Response.ContentType = "text/plain; charset=utf-8";
+                    await context.Response.WriteAsync($"Component {name} not found at {path} or {localPath}");
                 }
             }
         }).AllowAnonymous();
@@ -540,27 +658,16 @@ public static class UIExtensions
             // own build writes.
             endpoints.ServiceProvider.GetRequiredService<IHostApplicationLifetime>()
                 .ApplicationStopping.Register(hotReload.Dispose);
+            // And with the host's services, since disposing a host does not stop it: a host disposed
+            // unstopped kept watching its root and kept its compiler (#1375).
+            endpoints.ServiceProvider.GetRequiredService<HotReload.HotReloadLifetime>().Hold(hotReload);
             endpoints.MapGet("/_equantic/hmr", hotReload.HandleClient).AllowAnonymous();
         }
 
         if (environment.IsDevelopment())
         {
-            // The served runtime's map (#1108), embedded beside the runtime it maps: a frame inside the
-            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere,
-            // and the overlay names it so. The overlay asks for it as `<frame's URL>.map`. Development
-            // alone, under the same condition as the overlay; its sources are names, it carries no text.
-            endpoints.MapGetAndHead("/_equantic/runtime.js.map", async context =>
-            {
-                using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream("eQuantic.UI.Server.runtime.js.map");
-                if (stream is null)
-                {
-                    context.Response.StatusCode = 404;
-                    return;
-                }
-                context.Response.ContentType = "application/json";
-                context.Response.Headers.CacheControl = "no-cache";
-                await stream.CopyToAsync(context.Response.Body);
-            }).AllowAnonymous();
+            // The runtime's maps (#1108) are answered by the set's own route above, in Development alone: a frame inside the
+            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere.
 
             // The stage-one source maps (TS intermediate → C#, C# text embedded) for the error
             // overlay's second hop, mapped where the overlay installs, in Development alone: the
@@ -610,31 +717,73 @@ public static class UIExtensions
     }
 
     /// <summary>The head links for the generated icon set — empty when an app declared no icon.</summary>
-    private static IReadOnlyList<string> GeneratedIconTags(HttpContext context)
+    /// <summary>
+    /// A face's bytes, immutable, since every URL that answers them names their hash. Compressed once when
+    /// it was read, and sent so to a browser that takes Brotli, which every current one does: the app's own
+    /// response compression is not relied on, since no middleware of it runs unless the app adds one.
+    /// </summary>
+    private static async Task SendFont(HttpContext context, ServedFont font)
     {
-        if (_iconTags is not null) return _iconTags;
-
-        var environment = context.RequestServices.GetService<IWebHostEnvironment>();
-        var root = environment?.WebRootPath;
-        var icons = root is null ? null : Path.Combine(root, "_equantic", "icons");
-        if (icons is null || !Directory.Exists(icons)) return _iconTags = [];
-
-        var tags = new List<string>();
-        void Link(string file, HtmlTag tag)
-        {
-            if (File.Exists(Path.Combine(icons, file))) tags.Add(tag.Render());
-        }
-
-        // 32 is the tab, 180 is what iOS Safari pins to a home screen, and the manifest carries the
-        // install icons — each answers a different question, so each gets its own link.
-        Link("favicon-32.png", HtmlTag.Link("icon", "/_equantic/icons/favicon-32.png").Attr("type", "image/png"));
-        Link("apple-touch-icon.png", HtmlTag.Link("apple-touch-icon", "/_equantic/icons/apple-touch-icon.png"));
-        Link("site.webmanifest", HtmlTag.Link("manifest", "/_equantic/icons/site.webmanifest"));
-        return _iconTags = tags;
+        var brotli = context.Request.GetTypedHeaders().AcceptEncoding
+            .Any(encoding => encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
+        var body = brotli ? font.Brotli : font.Bytes;
+        context.Response.ContentType = font.ContentType;
+        if (brotli) context.Response.Headers.ContentEncoding = "br";
+        context.Response.Headers.Vary = "Accept-Encoding";
+        context.Response.ContentLength = body.Length;
+        context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+        await context.Response.Body.WriteAsync(body);
     }
 
-    /// <summary>Computed once: the icon set is a build output and cannot change under a running app.</summary>
-    private static IReadOnlyList<string>? _iconTags;
+    private static IReadOnlyList<string> GeneratedIconTags(HttpContext context) => Icons(context).Tags;
+
+    /// <summary>
+    /// What the app's web root holds of its icon: the links every page carries, and the file that
+    /// answers <c>/favicon.ico</c>. Read through the web root's file provider, the one UseStaticFiles
+    /// reads, so a file a referenced project contributes as a static web asset counts as the app's own.
+    /// </summary>
+    private sealed record IconSet(IReadOnlyList<string> Tags, IFileInfo? Favicon)
+    {
+        public static readonly IconSet None = new([], null);
+    }
+
+    private static IconSet Icons(HttpContext context)
+    {
+        var files = context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider;
+        return files is null ? IconSet.None : IconSets.GetValue(files, ReadIcons);
+    }
+
+    private static IconSet ReadIcons(IFileProvider files)
+    {
+        IFileInfo? Find(string path) => files.GetFileInfo(path) is { Exists: true, IsDirectory: false } file ? file : null;
+        var own = Find("favicon.ico");
+        var built = Find("_equantic/icons/favicon.ico");
+
+        // The tab's 16, 32 and 48 in one file at the root (#1240), 180 is what iOS Safari pins to a
+        // home screen, and the manifest carries the install icons — each answers a different
+        // question, so each gets its own link. The root's favicon is linked whichever file answers
+        // it, and the sizes are the built file's, so an app's own favicon.ico is linked without them.
+        var tags = new List<string>();
+        if ((own ?? built) is not null)
+        {
+            var link = HtmlTag.Link("icon", "/favicon.ico");
+            tags.Add((own is null ? link.Attr("sizes", "16x16 32x32 48x48") : link).Render(nonce: null));
+        }
+        if (Find("_equantic/icons/apple-touch-icon.png") is not null)
+            tags.Add(HtmlTag.Link("apple-touch-icon", "/_equantic/icons/apple-touch-icon.png").Render(nonce: null));
+        if (Find("_equantic/icons/site.webmanifest") is not null)
+            tags.Add(HtmlTag.Link("manifest", "/_equantic/icons/site.webmanifest").Render(nonce: null));
+        return new IconSet(tags, own ?? built);
+    }
+
+    /// <summary>
+    /// Read once per web root's file provider: the icon set is a build output and cannot change under
+    /// a running app. Keyed by the PROVIDER rather than per process, since a process may host more
+    /// than one app and the first one asked answered for all of them, and rather than by the root's
+    /// path, which two hosts can share with different providers. Weak, so a stopped host's entry goes
+    /// with its provider.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IFileProvider, IconSet> IconSets = new();
 
     /// <summary>
     /// The header a CLIENT NAVIGATION sends. The request goes to the target URL itself rather than
@@ -692,11 +841,13 @@ public static class UIExtensions
     /// link would cost more than the round trip it saves.
     /// </para>
     /// </summary>
+    /// <summary>The modules a page is drawn from: its own, and the app's layout's (#1782).</summary>
+    private static IReadOnlyCollection<string>? ModulesOf(Type? page, UIOptions options) =>
+        page is null ? null : options.Layout is { } layout ? [page.Name, layout.Name] : [page.Name];
+
     private static async Task ServePageState(HttpContext context, Type? page, DeclaredPage? declared)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
-        // Never cached: this is the page's data, and the next visitor's is not this one's.
-        context.Response.Headers["Cache-Control"] = "no-store";
         // The answer to a navigation says so, with the header the request carried, whatever its
         // status: a page that answers 404 for content that does not exist still sends its title, its
         // head and its state, and the client applies them as a full load of it shows them. Read off
@@ -721,10 +872,18 @@ public static class UIExtensions
         LocalizeCanonical(context, options, metadata);
 
         var payload = new StringBuilder("{");
+        // The page this server resolved for the URL, by its module's name, as the document names it: the
+        // browser's router chose its own, and says so when the two differ (#1778).
+        if (page is not null) payload.Append("\"page\":").Append(JsonSerializer.Serialize(TwinName.OfType(page))).Append(',');
         payload.Append("\"title\":").Append(JsonSerializer.Serialize(metadata.Title));
         payload.Append(",\"head\":").Append(JsonSerializer.Serialize(metadata.RenderTags()));
         if (prepared?.SerializedState is { Length: > 0 } state)
             payload.Append(",\"state\":").Append(state);
+        // The strings the page reads, which the document navigated from was not handed (#1782). The
+        // layout's are already in the browser.
+        if (page is not null
+            && CultureBridge.PageStrings(context, System.Globalization.CultureInfo.CurrentUICulture, [page.Name]) is { } strings)
+            payload.Append(",\"strings\":").Append(strings);
         payload.Append('}');
         await context.Response.WriteAsync(payload.ToString());
     }
@@ -759,7 +918,7 @@ public static class UIExtensions
     /// 302, not 301: the preference is the reader's, and it changes. A URL that already carries a
     /// segment is left alone, and so is the default culture, which has none.
     /// </summary>
-    private static bool RedirectToLanguageUrl(HttpContext context, UIOptions options)
+    internal static bool RedirectToLanguageUrl(HttpContext context, UIOptions options)
     {
         if (options.CultureRoutes is not { } map) return false;
         var culture = System.Globalization.CultureInfo.CurrentUICulture.Name;
@@ -776,23 +935,32 @@ public static class UIExtensions
         // until the browser gave up with ERR_TOO_MANY_REDIRECTS.
         if (!map.IsDefault(map.Split(path).Culture)) return false;
 
-        context.Response.Redirect(map.PathFor(culture, path) + context.Request.QueryString, permanent: false);
+        // The path as a URL writes it: a decoded one holds what a header cannot carry, and a page whose
+        // address has an accent answered 500 instead of its redirect (#1296).
+        var target = map.PathFor(culture, context.Request.Path.ToUriComponent()) + context.Request.QueryString;
+        // Only ever to this app: the target starts with the language's segment, so it is a path of this
+        // origin, and the guard says so where a reader, and an analyzer, can see it (#1296).
+        if (!IsLocalPath(target)) return false;
+        context.Response.Redirect(target, permanent: false);
         return true;
     }
 
-    /// <summary>The theme's stylesheet for each mode a request can paint in, written once per theme:
-    /// it depends on nothing else, and every page carries it.</summary>
-    private static readonly ConditionalWeakTable<IAppTheme, string?[]> ThemeSheets = new();
-
-    private static string ThemeStyles(IAppTheme theme, ThemeMode? mode)
-    {
-        var sheets = ThemeSheets.GetValue(theme, _ => new string?[3]);
-        var slot = mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
-        return sheets[slot] ??= ThemeStylesheet.Generate(theme, mode);
-    }
+    /// <summary>Whether a redirect target is a path of this origin: rooted, and neither protocol-relative
+    /// (<c>//</c>) nor a backslash a browser reads as one (<c>/\</c>), so it names no other host. The rule
+    /// of ASP.NET Core's own local redirect.</summary>
+    internal static bool IsLocalPath(string target) =>
+        target.Length > 0 && target[0] == '/'
+        && (target.Length == 1 || (target[1] != '/' && target[1] != '\\'));
 
     private static async Task ServeAppShell(HttpContext context, Type? page, DeclaredPage? declared)
     {
+        // Never stored, by the browser or by any cache between it and the server, and said here once
+        // for both answers of a page's route: the document carries what this visitor's cookies chose
+        // (theme, density, culture) and the page's own state, and so does the data a navigation asks
+        // for. The next visitor's is not this one's. The document went with no Cache-Control at all,
+        // so a CDN rule that caches HTML served one visitor's prefetched data to the next (#1288).
+        context.Response.Headers.CacheControl = "no-store";
+
         // A client navigation asks the same route for the page's data instead of a document.
         if (context.Request.Headers.ContainsKey(NavigationHeader))
         {
@@ -804,15 +972,22 @@ public static class UIExtensions
         if (RedirectToLanguageUrl(context, options)) return;
 
         var shell = options.HtmlShell;
-        // Per-request copy of the head tags. The HtmlShell is a singleton, so mutating
-        // shell.HeadTags directly is not thread-safe and leaks tags across requests.
-        var headTags = new List<string>(shell.HeadTags);
+        // The request's nonce, on every script and style the shell writes (#1266): the template's
+        // own, the app's head tags and CSS, and the page's assets. Only where a policy reads it: with
+        // none written, the attribute admitted nothing and was sent on every element (#2283).
+        var policy = context.RequestServices.GetService<ContentSecurityPolicy>();
+        var nonce = policy is null ? null : ShellNonce.Of(context);
+        // The head tags rendered for THIS request: the HtmlShell is a singleton, so this list is the
+        // request's own, and what the page adds below never reaches the next request.
+        var headTags = shell.HeadTags.Select(tag => tag.Render(nonce)).ToList();
 
         // The theme's stylesheet, on EVERY page: the theme the app chose (options.UseTheme), or
         // Photon's, the one the browser runtime falls back to. It carries the document's rules and
         // every variable the lowered markup names, so a page whose app chose no theme is drawn from
         // one rather than left to the browser's defaults with variables nothing defines. The
-        // template writes it before the app's own CSS, so an app's rule wins every tie with it.
+        // template writes it before the app's own CSS, so an app's rule wins every tie with it. It is
+        // the same for every page and every visitor, so an app may choose to link it once the browser
+        // has it (ShellResources, #2283, #2298).
         //
         // The mode THIS request paints in: what the visitor last chose, or the app's declared
         // default when they have not chosen. The cookie is written by the browser's own controller
@@ -821,26 +996,31 @@ public static class UIExtensions
         // already carries the right mode, instead of the default arriving and hydration correcting
         // it in front of the reader.
         var requestedMode = ThemeCookie.Resolve(context, options.InitialThemeMode, options.ThemeCookie?.Name);
-        // The faces the theme and the app's catalogs ship, declared ahead of the sheet that names them.
+        // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
-        var themeStyles = fonts.Rules + ThemeStyles(options.Theme ?? PhotonTheme.Instance, requestedMode);
+        var resources = context.RequestServices.GetRequiredService<ShellResources>();
+        // In the head, so the first paint waits for nothing; linked only when the app chose to link it and the request's
+        // cookie says the browser's cache holds it (#2298).
+        var style = resources.StyleFor(context, requestedMode);
 
         // A CHOSEN theme also crosses as data, into window.__EQ_THEME__, so boot can setPhotonTheme
         // before hydration and the client's re-renders resolve the colours and shapes the server
-        // rendered. With none chosen the runtime already carries Photon's.
-        var themeDataJson = options.Theme is { } appTheme ? ThemeBridge.SerializeJson(appTheme) : null;
+        // rendered. Photon's, chosen or not, the runtime already carries, so nothing crosses for it.
 
         // Track L D4/D5: the request's culture rides the shell — <html lang> for assistive tech
-        // (pronunciation follows it), and window.__EQ_CULTURE__ with the format culture's data and
-        // the ACTIVE catalog inlined, so the client writes every number and date as the server wrote
-        // them and resolves exactly the strings it rendered, before hydration. The format culture
-        // travels on every page, catalog or not (#471). The culture itself is ASP.NET's answer
+        // (pronunciation follows it), and window.__EQ_CULTURE__ with the ACTIVE catalog inlined, so the
+        // client writes every number and date as the server wrote them and resolves exactly the strings
+        // it rendered, before hydration. The format culture travels on every page, catalog or not
+        // (#471): a named culture's data as the file the shell links for it, and the data of a culture
+        // the app changed written into __EQ_CULTURE__ (#2292). The culture itself is ASP.NET's answer
         // (RequestLocalization when the app wired it, the process default otherwise) — the SDK
         // only reads the statics, per the plan.
         var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
         var formatCulture = System.Globalization.CultureInfo.CurrentCulture;
         var htmlLang = uiCulture.Name.Length > 0 ? uiCulture.Name : "en";
-        var cultureDataJson = CultureBridge.BuildCultureData(context, uiCulture, formatCulture);
+        // Which way the page reads, beside its language and from the same culture (#1568): every start
+        // and end the realizer writes is logical CSS, so this one attribute mirrors the page.
+        var htmlDir = uiCulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
 
         // The app icon the SDK generated, linked without the app saying so. Stating it once — in
         // Assets/ — and having it appear in the tab, on a pinned home screen and in the install
@@ -882,7 +1062,7 @@ public static class UIExtensions
             // with none of its classes defined.
             if (adopted.Assets != null)
             {
-                foreach (var tag in adopted.Assets.RenderTags())
+                foreach (var tag in adopted.Assets.RenderTags(nonce))
                 {
                     if (!headTags.Contains(tag))
                         headTags.Add(tag);
@@ -1018,20 +1198,36 @@ public static class UIExtensions
 
         var isDevelopment = context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
 
+        var hotReloads = options.HotReloads(context.RequestServices.GetRequiredService<IWebHostEnvironment>());
+
         // The client's configuration, written by System.Text.Json and nothing else. Its strings were
         // quoted by hand, escaping the backslash and the quote, so a route title holding a line break
         // was a syntax error in a script every page carries, and stopped the client of the whole app
         // (#526); a `</script>` closed the element, and the theme cookie's name went in raw. The
         // serializer's default encoder escapes every code unit a script cannot carry, `<` among them,
         // and JSON is a JavaScript expression.
+        // The page's MODULE, which the build names after the type and the types it is nested in
+        // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
+        var pageModule = page is null ? null : TwinName.OfType(page);
+        // The layout's module, named as a page's is, on every document of an app that declared
+        // one: the browser shows each write-once page inside it, the one it hydrates and every one
+        // it navigates to, and a page written as DOM without it, as the server renders them.
+        var layoutModule = options.Layout is { } layout ? TwinName.OfType(layout) : null;
+        var devLoop = ServesDevLoop(context);
+
+        // The modules the boot reaches, fetched from the head at once rather than found one import at a time (#2196):
+        // the core's closure, the layout's graph and the page's, each by the URL the browser then imports it by.
+        var modulePreloads = ServedModuleGraph
+            .Of(context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider)
+            .Preloads(ServedRuntimeSet.Current, devLoop, BuildId, layoutModule, pageModule);
+
         var configJson = JsonSerializer.Serialize(new ClientConfig(
-            // The page's MODULE, which the build names after the type and the types it is nested in
-            // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
-            Page: page is null ? null : TwinName.OfType(page),
+            Page: pageModule,
+            Layout: layoutModule,
             Version: BuildId,
             Ssr: ssrEnabled,
             // Whether this server streams rebuilds, so the page listens exactly when there is a stream.
-            HotReload: options.HotReloads(context.RequestServices.GetRequiredService<IWebHostEnvironment>()),
+            HotReload: hotReloads,
             // What the page was rendered at: hydration adopts this markup, so it lowers at the same
             // density and then switches the whole page to the browser's own at once (#623).
             Density: DensityCookie.NameOf(DensityCookie.Resolve(context)),
@@ -1051,43 +1247,73 @@ public static class UIExtensions
             // page whose app never called UseServerEvents opened a stream the app's fallback
             // answered, and retried it forever while no subscription heard why.
             ServerEvents: options.ServerEvents is not null,
+            // The pages allowed to frame this one and talk to it (#2078): the browser checks every
+            // message's origin against them, and only the server reads the configuration that names
+            // them. Written when there are any.
+            FrameHosts: context.RequestServices.GetService<FrameHosts>()?.Origins is { Count: > 0 } frameHosts
+                ? frameHosts
+                : null,
             // What a developer reports an error raised inside the SDK against, read where it is
             // decided, the Server's own assembly. Development alone: a version is nothing a visitor needs.
             SdkVersion: isDevelopment ? SdkVersion : null), ClientConfig.Json);
 
         var hasServerActions = surface.HasServerActions;
 
+        // A named format culture's data is a file the shell links, unless the request's culture is not .NET's own (#2292).
+        var cultureFormat = resources.FormatOf(formatCulture);
         var template = HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html");
         var html = template.Render(ctx =>
         {
             // Variables
-            ctx.Set("HtmlClass", shell.HtmlClass)
+            // The nonce first: a value written before it can never be read as its placeholder.
+            ctx.Set("NonceAttribute", ShellNonce.Attribute(nonce))
+               .SetOrEmpty("HtmlClass", shell.HtmlClass)
                .Set("HtmlLang", htmlLang)
+               .Set("HtmlDir", htmlDir)
                .Set("Title", System.Web.HttpUtility.HtmlEncode(metadata.Title ?? string.Empty))
                .Set("MetadataTags", metadata.RenderTags())
                .SetOrEmpty("FontPreloads", fonts.Preloads)
                .Set("BuildId", BuildId)
-               .Set("ThemeStyles", themeStyles)
+               // The runtime's set, in a folder its hash names: the import map points the core and the prefix at it.
+               .Set("RuntimeSet", ServedRuntimeSet.Current.Hash)
+               .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
+               .SetOrEmpty("ModulePreloads", string.Join("\n        ",
+                   modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
+               .SetOrEmpty("ShellStyle", style.Inline)
+               .SetOrEmpty("ShellStylesheet", style.Linked)
+               .SetOrEmpty("ShellStylesheetFetched", style.Fetched)
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.
-               .SetOrEmpty("AppStyles", string.Join("\n        ", shell.Styles.Select(css => $"<style>{css}</style>")))
+               .SetOrEmpty("AppStyles", string.Join("\n        ",
+                   shell.Styles.Select(css => $"<style{ShellNonce.Attribute(nonce)}>{StyleElementText.Of(css)}</style>")))
                .Set("HeadTags", string.Join("\n    ", headTags))
                .Set("SsrEnabled", ssrEnabled.ToString().ToLowerInvariant())
                .Set("SsrContent", ssrContent)
                .SetOrEmpty("VectorDefs", vectorDefs)
                .Set("ConfigJson", configJson)
-               .Set("IsDevelopmentBool", isDevelopment ? "true" : "false")
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
-               .SetOrEmpty("ThemeData", themeDataJson != null ? $"window.__EQ_THEME__ = {themeDataJson};" : null)
-               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {cultureDataJson};");
+               .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
+               .SetOrEmpty("CultureFormatData", cultureFormat.Url)
+               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormat.Written, ModulesOf(page, options))};");
 
             // Conditions
             ctx.When("IsDevelopment", isDevelopment)
                .When("HasInitialState", serializedState != null)
                .When("SsrEnabled", ssrEnabled)
                .When("HasServerActions", hasServerActions)
+               // The rebuild stream is the page's one source of reloads (HotReloadService), so the
+               // refresh script dotnet watch injects into every page it serves is told the page is
+               // taken, by the guard it keeps against connecting twice. It reloaded the page as soon
+               // as the server took an edit, with the modules from before it, and the rebuild
+               // reloaded it again seconds later (#1275). WatchScriptGuardTests pins the guard's name
+               // in the SDK global.json selects.
+               .When("HotReloads", hotReloads)
                ;
         });
 
+        // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267), and
+        // the frame hosts alone may frame it when that policy does not already say so (#2078).
+        if (policy is not null) policy.WriteTo(context.Response, nonce!);
+        context.RequestServices.GetService<FrameHosts>()?.RestrictFraming(context.Response);
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(html);
     }

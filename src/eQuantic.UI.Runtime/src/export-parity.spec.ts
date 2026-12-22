@@ -6,12 +6,13 @@ import * as interfaceDefaults from './shared/interface-defaults';
 
 /**
  * The runtime has TWO public doors — `src/index.ts` (what the BOOT bundle, the embedded
- * runtime.js every site serves, re-exports) and `shared/runtime-exports.ts` (what the vite dist
- * exposes, and what every TRANSPILED component twin imports from). They are maintained as
- * separate lists, and drift between them is invisible until something fails far away:
- * WebFrame missing from one served a bundle without the export; AdaptiveNode/Pinned/Vector
- * missing from the other broke the bun build the moment a twin referenced them. Both directions
- * are checked here, so the failure lands in this file instead.
+ * runtime.js every site serves, re-exports) and `shared/runtime-exports.ts` (what every
+ * TRANSPILED component twin imports from). They were once two lists, and drift between them was
+ * invisible until something fails far away: WebFrame missing from one served a bundle without the
+ * export; AdaptiveNode/Pinned/Vector missing from the other broke the bun build the moment a twin
+ * referenced them. Now the list is written ONCE: the entry is `export *` of the aggregator plus
+ * what a page's own code reaches beyond it, and these cases hold that line, so a second list
+ * growing back lands its failure in this file.
  */
 describe('runtime export parity', () => {
   it('everything runtime-exports exposes also resolves through index', () => {

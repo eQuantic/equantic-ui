@@ -40,6 +40,9 @@ public static class ThemeStylesheet
     {
         var css = new StringBuilder();
         css.AppendLine("/* GENERATED from eQuantic.UI.Primitives design tokens — do not edit (docs/SHARED-COMPONENTS-PLAN.md). */");
+        // Every colour variable, as it is declared: the contrast block below writes the ones that
+        // step up at ContrastLevel.More, under the same names.
+        var colors = new List<(string Name, ColorToken Token)>();
         css.AppendLine(":root {");
         css.AppendLine($"  color-scheme: {mode switch
         {
@@ -49,26 +52,26 @@ public static class ThemeStylesheet
         }};");
 
         // Surfaces, text tiers, interaction chrome (§01).
-        AppendColor(css, "background", theme.Background);
-        AppendColor(css, "surface", theme.Surface);
-        AppendColor(css, "surface-subtle", theme.SurfaceSubtle);
-        AppendColor(css, "surface-highlight", theme.SurfaceHighlight);
-        AppendColor(css, "border", theme.Border);
-        AppendColor(css, "border-strong", theme.BorderStrong);
-        AppendColor(css, "text-primary", theme.TextPrimary);
-        AppendColor(css, "text-secondary", theme.TextSecondary);
-        AppendColor(css, "text-muted", theme.TextMuted);
-        AppendColor(css, "text-inverse", theme.TextInverse);
-        AppendColor(css, "focus", theme.FocusRing);
-        AppendColor(css, "link", theme.LinkColor);
-        AppendColor(css, "scrim", theme.Scrim);
+        AppendColor(css, colors, "background", theme.Background);
+        AppendColor(css, colors, "surface", theme.Surface);
+        AppendColor(css, colors, "surface-subtle", theme.SurfaceSubtle);
+        AppendColor(css, colors, "surface-highlight", theme.SurfaceHighlight);
+        AppendColor(css, colors, "border", theme.Border);
+        AppendColor(css, colors, "border-strong", theme.BorderStrong);
+        AppendColor(css, colors, "text-primary", theme.TextPrimary);
+        AppendColor(css, colors, "text-secondary", theme.TextSecondary);
+        AppendColor(css, colors, "text-muted", theme.TextMuted);
+        AppendColor(css, colors, "text-inverse", theme.TextInverse);
+        AppendColor(css, colors, "focus", theme.FocusRing);
+        AppendColor(css, colors, "link", theme.LinkColor);
+        AppendColor(css, colors, "scrim", theme.Scrim);
 
         // The document's chrome (#1038): what the page draws around the components.
-        AppendColor(css, "selection", theme.Selection);
-        if (theme.OnSelection is { } onSelection) AppendColor(css, "on-selection", onSelection);
-        AppendColor(css, "placeholder", theme.Placeholder);
-        AppendColor(css, "scrollbar-thumb", theme.ScrollbarThumb);
-        AppendColor(css, "scrollbar-track", theme.ScrollbarTrack);
+        AppendColor(css, colors, "selection", theme.Selection);
+        if (theme.OnSelection is { } onSelection) AppendColor(css, colors, "on-selection", onSelection);
+        AppendColor(css, colors, "placeholder", theme.Placeholder);
+        AppendColor(css, colors, "scrollbar-thumb", theme.ScrollbarThumb);
+        AppendColor(css, colors, "scrollbar-track", theme.ScrollbarTrack);
 
         // Interactive variants — the five sub-tokens each (§01).
         foreach (var variant in new[]
@@ -78,12 +81,15 @@ public static class ThemeStylesheet
                  })
         {
             var name = variant.ToString().ToLowerInvariant();
-            var colors = theme.Colors(variant);
-            AppendColor(css, $"{name}-base", colors.Base);
-            AppendColor(css, $"{name}-on", colors.OnBase);
-            AppendColor(css, $"{name}-pressed", colors.Pressed);
-            AppendColor(css, $"{name}-subtle", colors.Subtle);
-            AppendColor(css, $"{name}-on-subtle", colors.OnSubtle);
+            var slots = theme.Colors(variant);
+            AppendColor(css, colors, $"{name}-base", slots.Base);
+            AppendColor(css, colors, $"{name}-on", slots.OnBase);
+            AppendColor(css, colors, $"{name}-pressed", slots.Pressed);
+            AppendColor(css, colors, $"{name}-subtle", slots.Subtle);
+            AppendColor(css, colors, $"{name}-on-subtle", slots.OnSubtle);
+            // The derived hover (§10) as a variable of its own, so a filled control's hover steps up
+            // with its fill: the midpoint of Base and Pressed at each contrast level.
+            AppendColor(css, colors, $"{name}-hover", slots.Hover);
         }
 
         // Shape scale (§04) — theme-sourced (Material overrides the ladder) — and spacing (§03).
@@ -108,11 +114,11 @@ public static class ThemeStylesheet
         // lowering having to learn about a theme it cannot see. The app keeps the last word: this
         // sheet comes before the app's own CSS, so an app's own `:root` rule wins.
         if (FaceName.Usable(theme.MonoFamily?.Name) is { } code)
-            css.AppendLine($"  --eq-font-mono: \"{code}\", {TokenCss.MonoFallback};");
+            css.AppendLine($"  {TokenCss.FontMonoVariable}: {TokenCss.FaceVariable(code, mono: true)};");
         // And its TEXT FACE, by the same rule: `SansStack` is `var(--eq-font-family, …)`, and the
         // document below and every role with no face of its own are set in it.
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
-            css.AppendLine($"  --eq-font-family: \"{text}\", {TokenCss.SansFallback};");
+            css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
         // Motion (§06).
         css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
@@ -121,6 +127,34 @@ public static class ThemeStylesheet
         css.AppendLine($"  --eq-curve-standard: cubic-bezier({Cubic(Curve.Standard)});");
         css.AppendLine($"  --eq-curve-decelerate: cubic-bezier({Cubic(Curve.Decelerate)});");
         css.AppendLine($"  --eq-curve-accelerate: cubic-bezier({Cubic(Curve.Accelerate)});");
+        // Which way the inline axis runs (#1568): 1 left to right, -1 right to left. A positioned
+        // child's shift across multiplies by it (TokenCss.Shift), so it moves toward the end in both.
+        css.AppendLine("  --eq-inline: 1;");
+        // The contrast toggles a tile's variants read (#1937), standard until the query below says more.
+        // Here and not beside the mode toggles: the More block that flips them ties with this :root, so
+        // only a declaration BEFORE it lets it win, and one written after it beat it on every page.
+        css.AppendLine("  --eq-on-std: ;");
+        css.AppendLine("  --eq-on-more: initial;");
+        css.AppendLine("}");
+        // Set again wherever a direction is said, the page's <html dir> and a Directionality's host, and
+        // inherited from there: after :root, which these tie with, so the nearest `dir` wins.
+        css.AppendLine("[dir=ltr] { --eq-inline: 1; }");
+        css.AppendLine("[dir=rtl] { --eq-inline: -1; }");
+
+        // Contrast levels (§01): the same variables at ContrastLevel.More, under the query the browser
+        // answers from the system's own setting. Every atomic class reads a theme colour through its
+        // variable, so the whole page steps up without a class of its own, and the theme stays free
+        // of the level the way it is free of the mode. Only the tokens whose More pair differs.
+        css.AppendLine("@media (prefers-contrast: more) {");
+        css.AppendLine("  :root {");
+        foreach (var (name, token) in colors.Where(color => color.Token.DiffersAtMore))
+            css.AppendLine($"    --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.More)};");
+        // The contrast toggles an app's own token (TokenCss.Value, #1951) and a tile's variants (#1937) read,
+        // switched by the query the palette switches by, whether or not the theme states a More pair of its
+        // own: an app's token can state one where its theme states none.
+        css.AppendLine("    --eq-on-std: initial;");
+        css.AppendLine("    --eq-on-more: ;");
+        css.AppendLine("  }");
         css.AppendLine("}");
 
         // The DOCUMENT (#1038): the page around the components, from the theme rather than from a
@@ -129,12 +163,25 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
+        // face variables on its child's own element, which carries this class. The variables reach every mono
+        // class, mono run and named face below, which read them where they are used; `font-family` itself
+        // does not, since it inherits as a COMPUTED value, resolved at the body, so the scope says it again.
+        // At zero specificity: a text's own face and a role's outrank it, in any order. A field stands inside its
+        // `.eq-field` shell, which takes the scope, so its `inherit` reads the scope's face; a pressable that is
+        // the scope's own element is the one exception, said after the pressable's reset below.
+        css.AppendLine($":where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
         css.AppendLine(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
             : "::selection { background: var(--eq-color-selection); color: var(--eq-color-on-selection); }");
         css.AppendLine("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         // The placeholder a page shows until its module mounts, when the server did not render it
         // (the shell's and boot.ts's): centred in the frame, as the shell's base block styled it.
+        // What every layout box declares (a Box, a Row, a Column), stated once by the class each carries rather than
+        // as two atomic classes on each (#2283): its borders draw inside its bounds, as Photon's do, and it is a target.
+        // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
+        // as a box that paints nothing does with its `pointer-events: none`.
+        css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
@@ -194,23 +241,29 @@ public static class ThemeStylesheet
             css.AppendLine($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadow(theme.Elevation(level))}; }}");
         }
 
-        // Interaction mechanics (spec §01 pressed = token swap; feedback at Fast motion). The VALUES
-        // arrive per element as custom properties set by the realizers; only the mechanics live here.
+        // Interaction mechanics (spec §01; feedback at Fast motion). A pressed fill is no mechanic of
+        // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
+        // pressed family (#616), and nothing here may outrank it.
+        // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
+        // its visuals: the same seven declarations on every control, stated here once rather than as seven
+        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
+        // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
+        // which a control, a target by definition, refuses.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
+            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
+        // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
+        // face wins there, and a text's own face and an atomic class, both later, still outrank it.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset}:where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
+        // Only an enabled control is pointed at as one.
+        css.AppendLine(".eq-pressable { cursor: pointer; }");
         css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
         // The fill's fade is a DEFAULT, at zero specificity: at (0,2,0) it replaced the surface's own
         // transition (0,1,0), so a press that scales and a hover that lifts a control snapped,
         // measured in Chromium as `background-color 0.1s ease-out` on a surface that declared
         // `transform 0.2s` (#508). A surface that declares a transition keeps it.
         css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");
-        // Only a control that HAS a pressed fill swaps to it (eq-press-fill, set beside the custom
-        // property): a var() with no value and no fallback makes the declaration compute to the
-        // property's initial value, so every pressable without one went TRANSPARENT while pressed,
-        // measured in Chromium as rgba(0, 0, 0, 0) (#508).
-        css.AppendLine(".eq-press-fill:active > :first-child { background-color: var(--eq-pressed-bg) !important; }");
-        // A SIMULATED press (the Simulated node) reuses the same declaration rather than a copy of
-        // it: a documentation gallery showing a state that drifted from the real one is worse than
-        // showing none, and one selector list cannot drift from itself.
-        css.AppendLine(".eq-pressed.eq-press-fill > :first-child { background-color: var(--eq-pressed-bg) !important; }");
         // Focus (spec §01): the double ring — 2dp Surface gap + 2dp FocusRing — on keyboard focus only
         // (:focus-visible). It sits on the CHILD so it follows the control's border-radius.
         css.AppendLine(".eq-pressable { outline: none; }");
@@ -301,21 +354,27 @@ public static class ThemeStylesheet
         css.AppendLine(".eq-anchor-t-start { bottom: 100%; inset-inline-start: 0; }");
         css.AppendLine(".eq-anchor-t-end { bottom: 100%; inset-inline-end: 0; }");
         css.AppendLine(".eq-anchor-match { min-width: 100%; }");
-        css.AppendLine(".eq-anchor-b-center { top: 100%; inset-inline-start: 50%; transform: translateX(-50%); }");
-        css.AppendLine(".eq-anchor-t-center { bottom: 100%; inset-inline-start: 50%; transform: translateX(-50%); }");
+        // The centre is PHYSICAL on both of its halves, so it reads the same in both directions: a
+        // logical start at 50% beside a physical shift of -50% put the panel a whole width off centre
+        // under rtl (#1568).
+        css.AppendLine(".eq-anchor-b-center { top: 100%; left: 50%; transform: translateX(-50%); }");
+        css.AppendLine(".eq-anchor-t-center { bottom: 100%; left: 50%; transform: translateX(-50%); }");
         // Wave 3b hover reveal (the Tooltip mechanism): the panel exists in the DOM but only shows
         // while the HOST is hovered — pure CSS, zero JS, never on touch (hover media handled by
-        // the browser's hover emulation rules).
-        css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }");
-        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; }");
+        // the browser's hover emulation rules). At rest the panel carries an atomic
+        // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
+        // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
+        // start on the way in and at its end on the way out.
+        css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
-        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; }");
+        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.
-        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; }");
+        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; }");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
@@ -333,17 +392,23 @@ public static class ThemeStylesheet
         // A declared mode therefore decides outright, with no media query to disagree with it. The
         // data-theme rules below stay in every case: the browser's controller stamps it on a
         // toggle, and a live choice outranks a build-time default.
+        //
+        // A TILE that differs by mode follows the same decision through the mode TOGGLES (#1937): a
+        // data URL is a document of its own and reads no variable of the page, so a box carries each
+        // variant as a custom property that is valid only while its toggle is empty, and a toggle is
+        // empty under exactly the selectors that show `.eq-themed-dark` or `.eq-themed-light`. Both
+        // families are written from ONE list of those selectors (ModeDecisions), so the image pair and
+        // the tiles cannot follow two decisions.
         css.AppendLine(".eq-themed-dark { display: none; }");
-        css.AppendLine(mode switch
+        css.AppendLine(":root { --eq-on-light: ; --eq-on-dark: initial; }");
+        foreach (var (media, attribute, dark) in ModeDecisions(mode))
         {
-            ThemeMode.Light => ".eq-themed-light { display: block; }",
-            ThemeMode.Dark => ".eq-themed-light { display: none; } .eq-themed-dark { display: block; }",
-            _ => "@media (prefers-color-scheme: dark) { .eq-themed-light { display: none; } .eq-themed-dark { display: block; } }",
-        });
-        css.AppendLine(":root[data-theme=\"dark\"] .eq-themed-light { display: none; }");
-        css.AppendLine(":root[data-theme=\"dark\"] .eq-themed-dark { display: block; }");
-        css.AppendLine(":root[data-theme=\"light\"] .eq-themed-light { display: block; }");
-        css.AppendLine(":root[data-theme=\"light\"] .eq-themed-dark { display: none; }");
+            var scope = attribute.Length == 0 ? "" : $":root{attribute} ";
+            var rules = $"{scope}.eq-themed-light {{ display: {(dark ? "none" : "block")}; }} "
+                + $"{scope}.eq-themed-dark {{ display: {(dark ? "block" : "none")}; }} "
+                + $":root{attribute} {{ --eq-on-light: {(dark ? "initial" : "")}; --eq-on-dark: {(dark ? "" : "initial")}; }}";
+            css.AppendLine(media is null ? rules : $"@media ({media}) {{ {rules} }}");
+        }
 
         // Enter motion (spec §06 — Presence): a mount-playing animation on the subtree's own root
         // element (no wrapper — the class rides the lowered child, so flex/stack layout is
@@ -429,22 +494,41 @@ public static class ThemeStylesheet
             + "-webkit-background-clip: text; background-clip: text; "
             + "-webkit-text-fill-color: var(--eq-color-text-primary); "
             + "caret-color: var(--eq-color-text-primary); }");
-        // The entry's description twin: clipped, NOT display:none — a hidden target still reads
-        // for aria-describedby, but only a rendered one announces as a live region.
-        css.AppendLine(".eq-desc, .eq-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; border: 0; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }");
+        // A surface's announcement: clipped, NOT display:none — only a rendered region announces as
+        // a live region. The entry's description twin is no live region any more, and is `hidden`
+        // (#1332): aria-describedby reads it all the same.
+        css.AppendLine(".eq-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; border: 0; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }");
 
         // Loop motion (spec §06, transform-only): ONE keyframe pair per effect reads its per-element
         // endpoints from custom properties the realizers set at the style tail; duration rides the
         // animation shorthand. `prefers-reduced-motion` statically replaces movement — the browser
-        // twin of PhotonHost.ReducedMotion (native renders at rest and stops requesting frames).
+        // twin of PhotonHost.Settings.ReducedMotion (native renders at rest and stops requesting frames).
         css.AppendLine("@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
         css.AppendLine("@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
 
         return css.ToString();
     }
 
-    private static void AppendColor(StringBuilder css, string name, ColorToken token) =>
-        css.AppendLine($"  --eq-color-{name}: {TokenCss.Value(token)};");
+    /// <summary>
+    /// Every place the page decides its mode, in the order the stylesheet writes them, each one later
+    /// outranking the one before: the declared mode (or, with none, the system's under its media
+    /// query), then a live <c>data-theme</c> the browser's controller stamps on <c>:root</c>, which
+    /// beats both. <c>Attribute</c> is what the <c>:root</c> selector carries; <c>Dark</c> whether the
+    /// decision is dark. The one list the themed image pair and the tiles' toggles are written from.
+    /// </summary>
+    private static IEnumerable<(string? Media, string Attribute, bool Dark)> ModeDecisions(ThemeMode? mode)
+    {
+        if (mode is { } declared) yield return (null, "", declared == ThemeMode.Dark);
+        else yield return ("prefers-color-scheme: dark", "", true);
+        yield return (null, "[data-theme=\"dark\"]", true);
+        yield return (null, "[data-theme=\"light\"]", false);
+    }
+
+    private static void AppendColor(StringBuilder css, List<(string Name, ColorToken Token)> colors, string name, ColorToken token)
+    {
+        colors.Add((name, token));
+        css.AppendLine($"  --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.Standard)};");
+    }
 
     /// <summary>
     /// The hit slop for one kind of pointer: a pressable's target, centred on it and at least

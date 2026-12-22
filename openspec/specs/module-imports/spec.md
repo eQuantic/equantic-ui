@@ -11,9 +11,9 @@ means the app's.
 ### Requirement: A module imports every type the build writes that it names
 
 A module the build writes SHALL import each type it names that the build writes a module for,
-whatever the type is called. A name .NET uses for one of its own types SHALL be taken for the app's
-where the module's own code names a type of the app, or of a project it references, by it, and for
-.NET's everywhere else.
+whatever the type is called, under the name its twin takes. A name .NET uses for one of its own types
+SHALL be taken for the app's where the module's own code names a type of the app, or of a project it
+references, by it, and for .NET's everywhere else.
 
 #### Scenario: A library's class named Type
 
@@ -35,16 +35,180 @@ where the module's own code names a type of the app, or of a project it referenc
 
 - **WHEN** the app or a referenced project declares a class `Math`, one file calls it, and another
   file calls `System.Math`
-- **THEN** the first file's module imports `Math`, and the second imports no module of that name
+- **THEN** the first file's module imports `Math$`, and the second imports no module of the class
+
+#### Scenario: One file that calls both
+
+- **WHEN** a page calls `Common.Math.Twice(2) + System.Math.Max(1, 2)`, `Common.Math` being a class of
+  the solution
+- **THEN** the page's module imports `Math$` and writes `Math$.twice(2) + Math.max(1, 2)`
 
 #### Scenario: An extension declared in a class named Math
 
 - **WHEN** the app or a referenced project declares a class `Math` with an extension method `Twice`,
-  and a page calls `2.Twice()`, which the build writes `Math.twice(2)`
-- **THEN** the page's module imports `Math`, though its source names no `Math`
+  and a page calls `2.Twice()`, which the build writes `Math$.twice(2)`
+- **THEN** the page's module imports `Math$`, though its source names no `Math`
 
 #### Scenario: A name with no module behind it
 
 - **WHEN** a module names `DateTime` or `Math`, and neither the app nor a referenced project declares
   a type of that name
 - **THEN** the module imports no sibling module of that name
+
+### Requirement: A name inside a string is no reference
+
+A module SHALL import a type only where its text names the type outside a string literal, and a resx
+Designer class SHALL be no module, to the project's scan as to the parser.
+
+#### Scenario: A page that reads a string
+
+- **WHEN** a page reads `Strings.Title`, which the build writes `$eq.str('Strings', 'Title')`
+- **THEN** the build writes no module `Strings`, and the page's module imports none
+
+#### Scenario: A constant whose value is its class's name
+
+- **WHEN** a page reads `Copy.Title`, a constant of the class `Copy` whose value is `"Copy"`, which the
+  build inlines as `'Copy'`
+- **THEN** the page's module imports no `./Copy`
+
+### Requirement: A host with no project's compilation reads one rule
+
+The parser and the dependency scan SHALL answer "is this class a component" by one rule. The chain of bases SHALL
+decide wherever it binds, a non-private instance `Build` or `Render` where a base does not, and the base's written
+name as well where there is no model. A plain class SHALL import a `[RuntimeProvided]` type through the scan where
+the host has no project's compilation, as a component does.
+
+#### Scenario: A private Build over a base that does not bind
+
+- **WHEN** the scan reads `class Legacy : MissingBase { private int Build(int c) => c; }`, or a static `Render`, or
+  a `CreateState`
+- **THEN** it files a plain class, as the parser writes one
+
+#### Scenario: A plain class over a runtime-provided helper
+
+- **WHEN** a host with a scan and no compilation compiles `public class Probe { public int Measure() => PretendHelper.MinWidth(); }`
+- **THEN** its module imports `PretendHelper` from `@equantic/runtime`
+
+### Requirement: A module imports the name each use of a type is written with
+
+A type the runtime exports under two names SHALL be imported under the name each use of it is written with, as the bound tree says: the build context, `ComponentContext` in C#, under `BuildContext` for an annotation and under `ComponentContext` for a construction, a static member read or called through its name, or a static method called through `using static`, and under both when a module has both.
+
+#### Scenario: A class that annotates and constructs a context
+
+- **WHEN** a shared class keeps a `ComponentContext?` field and returns `_context ??= new ComponentContext(theme)`
+- **THEN** its module writes `new ComponentContext(theme)`, imports `BuildContext` and `ComponentContext`, and passes the runtime's `tsc`
+
+#### Scenario: A helper that only takes a context
+
+- **WHEN** a static helper takes a `ComponentContext` parameter and constructs none
+- **THEN** its module imports `BuildContext` and not `ComponentContext`
+
+### Requirement: Every module imports the runtime's helpers where its text names them
+
+Every module the build writes, a component's, a class's, a static class's, a record's and a struct's, SHALL import the
+runtime's `$eq` where its emitted text names it, whichever strategy wrote the name, and only there. Whether a strategy
+registered the helper SHALL NOT decide the import.
+
+#### Scenario: A static class whose one runtime call is an escape
+
+- **WHEN** an app's static class declares `Pay(string order) => $"{Checkout}?order={Uri.EscapeDataString(order)}"`,
+  and a component calls it
+- **THEN** the class's module imports `$eq` from the runtime, and the call answers as .NET's does, with type
+  annotations on and off; it wrote `$eq.uri.escapeData` with no import, and threw "$eq is not defined" the first time
+  the method ran
+
+### Requirement: A module imports every type a construction builds, however the construction spells it
+
+A module SHALL import each type its code builds, from the runtime for a type the runtime provides and from its sibling
+module for one the build writes, whether the construction is an explicit `new T(...)`, a target-typed `new(...)`, or an
+element of a collection expression. A construction that writes the type's name SHALL register it for the module's
+import, since a target-typed `new(...)` holds no type in its syntax for an import scan to read.
+
+#### Scenario: A vocabulary record built as an argument
+
+- **WHEN** a page's tree builds the app's record with a target-typed `new(0.7f, 0.35f)` as its `Point` argument
+- **THEN** the page's module writes `new Point(...)` and imports `Point` from `@equantic/runtime`
+
+#### Scenario: A vocabulary record built in a collection expression
+
+- **WHEN** a page's tree sets `Spans = [new("a"), new("b", Mono: true)]` on a `Text`
+- **THEN** the page's module writes `new TextRun(...)` and imports `TextRun` from `@equantic/runtime`
+
+#### Scenario: The app's own record built so
+
+- **WHEN** a page builds the app's own record with a target-typed `new(...)`, inside and outside a collection expression
+- **THEN** the page's module imports it from its sibling module
+
+### Requirement: A call to a stateless static class imports only the method it calls
+
+A static class SHALL cross as one function per method, named `<Class>$<method>`, when it declares no
+static field, no static auto-property and no static constructor. The rule SHALL reach every static
+class the build writes: the SDK's, a referenced project's, and the app's own, the generated `AppUI`
+included. A call to one of its methods SHALL import that function alone and return what .NET returns
+for the same call. A static class that declares any of the three SHALL cross as one class, as before.
+
+#### Scenario: A factory of the SDK's declarative surface
+
+- **WHEN** a page's C# calls `Button("Save", onPressed: Save)` through the declarative surface
+- **THEN** the page's module imports `UI$button` and no other factory, and the button it builds is
+  the one .NET builds for the same call
+
+#### Scenario: A factory of the app's own surface
+
+- **WHEN** a page's C# calls the generated `AppUI` factory of one of the app's components
+- **THEN** the page's module imports that factory's function alone, and no module of the app's bundle
+  imports every component the app declares
+
+#### Scenario: A static class of the app that qualifies
+
+- **WHEN** an app declares `static class Prices { public static decimal Net(decimal gross) => gross / 1.23m; public static decimal Gross(decimal net) => net * 1.23m; }` and a page calls `Prices.Net(12.3m)`
+- **THEN** the page's module imports `Prices$net` alone, and the call answers `10`, as .NET answers
+
+#### Scenario: A static class with one static field stays one class
+
+- **WHEN** an app declares `static class Counter { static int _count; public static int Next() => ++_count; }` and a page calls `Counter.Next()` twice
+- **THEN** `Counter` crosses as one class, the page's module imports that class, and the calls answer
+  `1` then `2`, as .NET answers
+
+### Requirement: A module imports a library type from the module that exports it
+
+A module the build writes SHALL import a type the runtime provides from the module that exports it,
+as the runtime's manifest says: from `@equantic/runtime` when the core exports it, and from
+`@equantic/runtime/<Entry>.js` when a module of the runtime's set exports it. A type the runtime
+provides that the manifest does not hold SHALL fail the build with an `EQ` error naming the type.
+
+#### Scenario: A component of the library
+
+- **WHEN** a page's C# builds a `CodeEditor` with `new CodeEditor(…)`
+- **THEN** the page's module imports `CodeEditor` from `@equantic/runtime/CodeEditor.js`
+
+#### Scenario: A type of an engine
+
+- **WHEN** a page's C# names `CodeRange`
+- **THEN** the page's module imports it from `@equantic/runtime/eQuantic.UI.Code.js`
+
+#### Scenario: A type of the core
+
+- **WHEN** a page's C# builds a `Column`
+- **THEN** the page's module imports `Column` from `@equantic/runtime`
+
+#### Scenario: A type the manifest does not hold
+
+- **WHEN** a page names a runtime-provided type the runtime's manifest does not list
+- **THEN** the build fails with an `EQ` error naming the type, and no module is written for the page
+
+### Requirement: A class that crosses as functions writes each module to a file of its own
+
+The build SHALL keep a static class whole, one module of its own, when two of the modules it would write as functions
+differ only in case, and SHALL refuse a runtime type compared with a class that crosses as functions with EQ2004, naming
+the class.
+
+#### Scenario: A nested type and a method that differ in case
+
+- **WHEN** a static class declares a nested type `Net` and a method `net`
+- **THEN** it is one class, and no two modules the build writes share a name on a disk that ignores case
+
+#### Scenario: A type compared with such a class
+
+- **WHEN** a page evaluates `x.GetType() == typeof(Prices)` and `Prices` crosses as functions
+- **THEN** the build fails with EQ2004, naming `Demo.Prices`, and no module of `Prices` is imported

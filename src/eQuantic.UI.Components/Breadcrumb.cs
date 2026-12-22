@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -17,31 +19,58 @@ public sealed record Crumb(string Label, string? Destination = null);
 /// </summary>
 public sealed class Breadcrumb : StatelessComponent
 {
-    public Breadcrumb(IReadOnlyList<Crumb> crumbs)
+    public Breadcrumb(IReadOnlyList<Crumb> crumbs, NavigationTheme? style = null, Func<int, VisualNode>? crumbBuilder = null)
     {
         Crumbs = crumbs;
+        Style = style;
+        CrumbBuilder = crumbBuilder;
     }
 
     public IReadOnlyList<Crumb> Crumbs { get; init; }
 
+    /// <summary>This component's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
+    /// <see cref="NavigationTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public NavigationTheme? Style { get; init; }
+
+    /// <summary>
+    /// Draws a crumb's CONTENT, by its index in <see cref="Crumbs"/>. The breadcrumb keeps the chrome (the
+    /// separators between the crumbs and an ancestor's link) and hands the content the colour and the type the
+    /// crumb's own text is drawn in; an ancestor's text stays its link's name, and the current crumb is named by
+    /// the text its content carries. Null draws the text.
+    /// </summary>
+    public Func<int, VisualNode>? CrumbBuilder { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
+        // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
+        var slot = NavigationTheme.Merge(theme.Navigation, Style);
+        var row = new Row(gap: slot?.CrumbGap ?? Space.S1) { Cross = CrossAlign.Center };
 
         for (var i = 0; i < Crumbs.Count; i++)
         {
             var crumb = Crumbs[i];
             var last = i == Crumbs.Count - 1;
 
-            if (i > 0) row.Add(new Icon(Icons.ChevronRight, IconSize.Sm, theme.BorderStrong));
+            if (i > 0)
+                row.Add(new Icon(Icons.ChevronRight, slot?.SeparatorSize ?? IconSize.Sm,
+                    slot?.SeparatorColor ?? theme.BorderStrong));
 
-            var text = new Text(crumb.Label, TypeRole.Caption,
-                last ? theme.TextPrimary : theme.TextSecondary, maxLines: 1);
+            var tint = last ? slot?.CurrentCrumbColor ?? theme.TextPrimary : slot?.CrumbColor ?? theme.TextSecondary;
+
+            // The developer's content, when they drew it, in the colour and the type the crumb's text takes;
+            // the crumb's text otherwise.
+            VisualNode content = CrumbBuilder is { } builder
+                ? new Box(new BoxStyle
+                {
+                    Foreground = tint,
+                    Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+                }, builder(i))
+                : new Text(crumb.Label, TypeRole.Caption, tint, maxLines: 1);
 
             row.Add(!last && crumb.Destination is { } destination
-                ? new Link(destination, text) { Label = crumb.Label }
-                : text);
+                ? new Link(destination, content) { Label = crumb.Label }
+                : content);
         }
 
         return row;

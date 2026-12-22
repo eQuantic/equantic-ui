@@ -14,12 +14,12 @@ internal sealed partial class EmitVisitor
     // engine gains texture upload (M4) - the documented placeholder pattern.
     private void EmitImageNode(Image image, EmitState s)
     {
-        EmitImage(s.Node, image, s.Theme, s.Mode, s.Builder, s.Motion);
+        EmitImage(s.Node, image, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     private void EmitCamera(CameraPreview camera, EmitState s)
     {
-        EmitCameraPreview(s.Node, camera, s.Theme, s.Mode, s.Builder, s.Motion);
+        EmitCameraPreview(s.Node, camera, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     // Spec A10, W4 fence: a tinted disc at 30% alpha stands in for the glyph until the atlas
@@ -29,15 +29,17 @@ internal sealed partial class EmitVisitor
         // W4: REAL glyph when the platform service is present — one A8 raster per
         // (glyph, size, scale), drawn as a tinted Texture command. No service → the
         // documented 30% disc placeholder (tests, headless).
+        // At the size it was measured at: its own, else the one the boxes above it state (#1577).
+        var side = icon.SizeUnder(s.Content);
         if (s.Motion.IconRasterizer is { } icons
             && (s.Motion.IconCache ?? IconRasterCache.Shared)
-                .Get(icons, icon.Glyph, icon.Size, icon.Size, s.Motion.RenderScale) is { } raster)
+                .Get(icons, icon.Glyph, side, side, s.Motion.RenderScale) is { } raster)
         {
-            var tint = (icon.Color ?? s.Theme.TextPrimary).Resolve(s.Mode);
+            var tint = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast);
             s.Builder.Texture(s.Node.Bounds, tint, raster);
             return;
         }
-        var placeholder = (icon.Color ?? s.Theme.TextPrimary).Resolve(s.Mode).WithOpacity(0.30f);
+        var placeholder = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
             Paint.Solid(placeholder));
@@ -53,11 +55,11 @@ internal sealed partial class EmitVisitor
                 .Get(vectorIcons, vector.Glyph, vector.Size, vector.Height, s.Motion.RenderScale)
                 is { } vectorRaster)
         {
-            var vectorTint = (vector.Color ?? s.Theme.TextPrimary).Resolve(s.Mode);
+            var vectorTint = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast);
             s.Builder.Texture(s.Node.Bounds, vectorTint, vectorRaster);
             return;
         }
-        var vectorPlaceholder = (vector.Color ?? s.Theme.TextPrimary).Resolve(s.Mode).WithOpacity(0.30f);
+        var vectorPlaceholder = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
             Paint.Solid(vectorPlaceholder));
@@ -77,13 +79,15 @@ internal sealed partial class EmitVisitor
         {
             // No platform service (tests, headless): the documented placeholder, one box
             // rather than one per shape — it stands for the artwork, not for its parts.
-            var box = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode).WithOpacity(0.30f);
+            var box = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
             s.Builder.FillRRect(new RRect(s.Node.Bounds, new CornerRadii(0)), Paint.Solid(box));
             return;
         }
 
         var cache = s.Motion.IconCache ?? IconRasterCache.Shared;
-        var inherited = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode);
+        var inherited = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast);
+        // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
+        var paints = new ArtworkPaint(drawing.Artwork, s.Node.Bounds);
         var shapes = drawing.Artwork.Shapes;
         for (var i = 0; i < shapes.Count; i++)
         {
@@ -104,70 +108,18 @@ internal sealed partial class EmitVisitor
             // around a concelho's box would cross its neighbours.
             if (id != 0 && s.Press.FocusedId == id)
                 EmitShape(shape with { StrokeWidth = FocusRingOnTheGrid(drawing.Artwork, s.Node.Bounds), Opacity = 1 },
-                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Theme.FocusRing.Resolve(s.Mode)));
+                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
         }
 
         void EmitShape(VectorShape shape, IconGlyphStyle style, VectorPaint paint)
         {
+            // The shape's own fill rule travels with its path, as the web's fill-rule does (#1210).
             var glyph = new IconGlyph("", shape.Path, style, drawing.Artwork.ViewBox,
-                shape.StrokeWidth);
+                shape.StrokeWidth, shape.EvenOdd);
             // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
             if (cache.Get(drawingIcons, glyph, s.Node.Bounds.Width, s.Node.Bounds.Height,
                     s.Motion.RenderScale) is not { } raster) return;
-            s.Builder.Texture(s.Node.Bounds, RunPaint(shape, paint, inherited), raster);
-        }
-
-        // The mask, filled. A flat paint tints the coverage; a RUN fills it with the same
-        // two-stop gradient the engine already paints text with, so artwork and type go
-        // through one path instead of two that agree by inspection.
-        Paint RunPaint(VectorShape shape, VectorPaint paint, Color tint)
-        {
-            var flat = Paint.Solid(paint.Resolve(tint).WithOpacity(shape.Opacity));
-            if (!paint.IsGradient) return flat;
-
-            var run = paint.Gradient!.Value;
-            if (run.Stops.Count == 0) return flat;
-            // Two stops, first and last. The engine's paint interpolates between a pair —
-            // multi-stop is its own slice (a stop pool the shader indexes), and until then
-            // a three-stop run arrives as its ends rather than as nothing.
-            var from = run.Stops[0].Color.WithOpacity(shape.Opacity * run.Stops[0].Color.A / 255f);
-            var last = run.Stops[^1].Color;
-            var to = last.WithOpacity(shape.Opacity * last.A / 255f);
-
-            var box = Frame(shape, run, s.Node.Bounds, drawing.Artwork);
-            return paint.Kind == VectorPaintKind.RadialGradient
-                ? Paint.Radial(
-                    new Point(box.X + run.X1 * box.Width, box.Y + run.Y1 * box.Height),
-                    run.Radius * box.Width, run.Radius * box.Height, from, to)
-                : Paint.Linear(
-                    new Point(box.X + run.X1 * box.Width, box.Y + run.Y1 * box.Height),
-                    new Point(box.X + run.X2 * box.Width, box.Y + run.Y2 * box.Height),
-                    from, to);
-        }
-
-        // Where the run's fractions are measured from. SVG's default is the SHAPE's own box
-        // (objectBoundingBox), which is why the path has to answer for its own bounds;
-        // userSpaceOnUse measures on the viewBox grid, so the whole drawing's box is the
-        // frame and the coordinates arrive already divided by it.
-        static Rect Frame(VectorShape shape, VectorGradient run, Rect bounds, VectorDrawing artwork)
-        {
-            if (run.UserSpace)
-            {
-                var scaleX = artwork.Width > 0 ? bounds.Width / artwork.Width : 1;
-                var scaleY = artwork.Height > 0 ? bounds.Height / artwork.Height : 1;
-                return new Rect(
-                    bounds.X - artwork.MinX * scaleX, bounds.Y - artwork.MinY * scaleY,
-                    scaleX, scaleY);
-            }
-
-            var (minX, minY, maxX, maxY) = VectorPath.Bounds(shape.Path);
-            var unitX = artwork.Width > 0 ? bounds.Width / artwork.Width : 1;
-            var unitY = artwork.Height > 0 ? bounds.Height / artwork.Height : 1;
-            return new Rect(
-                bounds.X + (minX - artwork.MinX) * unitX,
-                bounds.Y + (minY - artwork.MinY) * unitY,
-                MathF.Max(maxX - minX, 0) * unitX,
-                MathF.Max(maxY - minY, 0) * unitY);
+            s.Builder.Texture(s.Node.Bounds, paints.For(shape, paint, inherited), raster);
         }
     }
 
@@ -207,8 +159,8 @@ internal sealed partial class EmitVisitor
     /// stroke from its border, and its opacity, which is all <see cref="VectorShape.Hover"/> takes.</summary>
     private static VectorShape Hovered(VectorShape shape, StyleDiff hover, EmitState s) => shape with
     {
-        Fill = hover.Background is { } fill ? VectorPaint.Solid(fill.Resolve(s.Mode)) : shape.Fill,
-        Stroke = hover.BorderColor is { } stroke ? VectorPaint.Solid(stroke.Resolve(s.Mode)) : shape.Stroke,
+        Fill = hover.Background is { } fill ? VectorPaint.Solid(fill.Resolve(s.Mode, s.Contrast)) : shape.Fill,
+        Stroke = hover.BorderColor is { } stroke ? VectorPaint.Solid(stroke.Resolve(s.Mode, s.Contrast)) : shape.Stroke,
         StrokeWidth = hover.BorderWidth ?? shape.StrokeWidth,
         Opacity = hover.Opacity ?? shape.Opacity,
     };
@@ -226,9 +178,9 @@ internal sealed partial class EmitVisitor
     {
         // The app draws its own pixels here, in ITS coordinates, once per frame. The
         // painter is handed out for THIS frame only — it is the frame being built.
-        canvas.Draw(new PhotonCanvasPainter(s.Builder, s.Node.Bounds, s.Mode));
+        canvas.Draw(new PhotonCanvasPainter(s.Builder, s.Node.Bounds, s.Mode, s.Contrast));
         if (canvas.OnPointerDown is not null || canvas.OnPointerMove is not null
-            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null)
+            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null || canvas.OnPointerCancel is not null)
         {
             s.Input.Add(new CanvasRegion(s.Node.Bounds, canvas, PositionOf(s.Node)));
         }
@@ -236,7 +188,7 @@ internal sealed partial class EmitVisitor
 
     private void EmitSpinnerNode(Spinner spinner, EmitState s)
     {
-        EmitSpinner(s.Node, spinner, s.Theme, s.Mode, s.Builder, s.Motion);
+        EmitSpinner(s.Node, spinner, s.Ink(spinner.Color), s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     /// <summary>
@@ -256,29 +208,27 @@ internal sealed partial class EmitVisitor
     /// CLIPS to the node's rrect. No loader / failed decode → the SurfaceSubtle placeholder box.
     /// Nearest sampling v1 (bilinear is the scaling-quality fence).
     /// </summary>
-    private static void EmitImage(LayoutNode node, Image image, IAppTheme theme, ThemeMode mode, DisplayListBuilder builder, MotionScope motion)
+    private static void EmitImage(LayoutNode node, Image image, IAppTheme theme, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
-        TextureData? data = null;
-        if (motion.ImageLoader is { } loader)
-        {
-            var cache = motion.ImageCache;
-            if (cache is null || !cache.TryGetValue(image.Source, out data))
-            {
-                var decoded = loader.Load(image.Source);
-                data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);
-                cache?[image.Source] = data;
-            }
-        }
+        // The artwork of the window's mode, as a token's colour resolves (#1945): DarkSource in dark mode, where
+        // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
+        // mode and PatternPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
+        // open draws the other; the decode cache keys each artwork by its own source.
+        var source = mode == ThemeMode.Dark && image.DarkSource is { Length: > 0 } dark ? dark : image.Source;
+        var data = motion.Decoded(source);
         if (data is null)
         {
             builder.FillRRect(new RRect(node.Bounds, image.CornerRadius),
-                Paint.Solid(theme.SurfaceSubtle.Resolve(mode)));
+                Paint.Solid(theme.SurfaceSubtle.Resolve(mode, contrast)));
             return;
         }
 
         var b = node.Bounds;
         Rect dest;
         var clip = !image.CornerRadius.IsZero;
+        // The focal point (#1785): the picture's point at that fraction stands at the same fraction of the
+        // box, which centres it when it is the centre, as the browser's `object-position` places it.
+        var (fx, fy) = (image.FocalPoint.X, image.FocalPoint.Y);
         switch (image.Fit)
         {
             case ImageFit.Stretch:
@@ -289,7 +239,7 @@ internal sealed partial class EmitVisitor
                 var scale = MathF.Min(b.Width / data.Width, b.Height / data.Height);
                 var w = data.Width * scale;
                 var h = data.Height * scale;
-                dest = new Rect(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
+                dest = new Rect(b.X + (b.Width - w) * fx, b.Y + (b.Height - h) * fy, w, h);
                 break;
             }
             default: // Cover — fills and overflows; always clipped to the bounds.
@@ -297,10 +247,20 @@ internal sealed partial class EmitVisitor
                 var scale = MathF.Max(b.Width / data.Width, b.Height / data.Height);
                 var w = data.Width * scale;
                 var h = data.Height * scale;
-                dest = new Rect(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
+                dest = new Rect(b.X + (b.Width - w) * fx, b.Y + (b.Height - h) * fy, w, h);
                 clip = true;
                 break;
             }
+        }
+
+        // The zoom, around the focal point's place in the box, as the browser's scale around its
+        // `transform-origin`: that point stays where it is, so the picture still covers what it covered.
+        if (image.Zoom != 1)
+        {
+            var (ox, oy) = (b.X + b.Width * fx, b.Y + b.Height * fy);
+            dest = new Rect(ox + (dest.X - ox) * image.Zoom, oy + (dest.Y - oy) * image.Zoom,
+                dest.Width * image.Zoom, dest.Height * image.Zoom);
+            clip = true;
         }
 
         if (clip) builder.PushClip(new RRect(b, image.CornerRadius));
@@ -309,7 +269,7 @@ internal sealed partial class EmitVisitor
     }
 
     private static void EmitCameraPreview(LayoutNode node, CameraPreview camera, IAppTheme theme,
-        ThemeMode mode, DisplayListBuilder builder, MotionScope motion)
+        ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
         var rrect = new RRect(node.Bounds, camera.CornerRadius);
 
@@ -322,7 +282,7 @@ internal sealed partial class EmitVisitor
         if (camera.Session is not { FrameBytes: { } bytes, FrameWidth: > 0 } session)
         {
             // Not started (or no pixels yet): the same SurfaceSubtle placeholder Image degrades to.
-            builder.FillRRect(rrect, Paint.Solid(theme.SurfaceSubtle.Resolve(mode)));
+            builder.FillRRect(rrect, Paint.Solid(theme.SurfaceSubtle.Resolve(mode, contrast)));
             return;
         }
 
@@ -357,12 +317,12 @@ internal sealed partial class EmitVisitor
     /// spinner therefore always reports active motion (it is a functional indicator, not
     /// decoration).
     /// </summary>
-    private static void EmitSpinner(LayoutNode node, Spinner spinner, IAppTheme theme, ThemeMode mode,
+    private static void EmitSpinner(LayoutNode node, Spinner spinner, ColorToken ink, ThemeMode mode, ContrastLevel contrast,
         DisplayListBuilder builder, MotionScope motion)
     {
         motion.Active = true;
         var phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;
-        var tint = (spinner.Color ?? theme.TextPrimary).Resolve(mode);
+        var tint = ink.Resolve(mode, contrast);
 
         var scale = node.Bounds.Width / 16f;
         var centerX = node.Bounds.X + node.Bounds.Width / 2;

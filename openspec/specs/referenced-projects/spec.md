@@ -42,9 +42,13 @@ in whichever referenced project it is declared.
 ### Requirement: Only what the browser code reaches is compiled
 
 A type of a referenced project that no written module names SHALL NOT be compiled or written, and
-SHALL raise no diagnostic, whatever it contains. A type is reached when a written module imports it:
-code that does not cross, and a name the build writes nothing for (inside `nameof`, in an attribute,
-or a constant written as its value), reach nothing.
+SHALL raise no diagnostic, whatever it contains. A type is reached when a written module writes a
+reference to it, and for no other reason: code that does not cross, a name the build writes nothing for
+(inside `nameof`, in an attribute, or a constant written as its value), and syntax that names a type and
+writes nothing of it (a cast of a null, a `default`, a delegate's type, a constant in the old `is` form, a
+member of an enum nested in the type) reach nothing. An import of a sibling's name SHALL mean the types
+whose twin the module's writers wrote under that name, and where a writer wrote the name and recorded no
+type, every type of the name the module's symbols name.
 
 #### Scenario: A referenced project that holds server code
 
@@ -90,6 +94,21 @@ or a constant written as its value), reach nothing.
   `using static`
 - **THEN** the page's module reads it off that class's twin and imports the class, and the bundle
   holds its module
+
+#### Scenario: Syntax that writes no reference names a referenced project's type of the app's name
+
+- **WHEN** a page shows the app's own `Order`, and names the referenced project's `Order`, a class that
+  reads a file, only in a cast of a null, a `default`, a delegate's type, a constant in the old `is` form
+  or a member of an enum nested in it
+- **THEN** the build succeeds with the app's `Order` as the module, and the referenced project's is not
+  compiled
+
+#### Scenario: The app's own type is written another way beside such syntax
+
+- **WHEN** the page writes the app's `Order` as a parameter's annotation, a property's, a static read off
+  the type or a Server Action's answer, and casts a null to the referenced project's `Order`
+- **THEN** the build succeeds with the app's `Order` as the module, and the referenced project's is not
+  compiled
 
 ### Requirement: A referenced project's name is imported only where a symbol names its type
 
@@ -327,3 +346,56 @@ projects' assemblies, which name no reference that only a constant or a method b
 
 - **WHEN** the build is handed the projects and no assets file
 - **THEN** it stops with EQ0001, naming `--project-assets`
+
+### Requirement: The build compiles what the C# compiler compiled
+
+For the app and for each project it compiles from source, the build SHALL read the project's evaluated
+`Compile` items and parse them with the symbols of its `DefineConstants`, the implicit symbols of its
+target framework among them, as the C# compiler did. A host that hands no such list SHALL read the
+project's directory, with no symbol defined.
+
+#### Scenario: A branch under #if
+
+- **WHEN** a type of the app answers `debug` under `#if DEBUG`, `net10` under `#elif NET10_0_OR_GREATER`
+  and `neither` under `#else`
+- **THEN** its module answers `debug` in a Debug build and `net10` in a Release build
+
+#### Scenario: A referenced project's own symbols
+
+- **WHEN** a referenced project defines `PRO` and the app does not, and a type of it reads `#if PRO`
+- **THEN** its module takes the `PRO` branch
+
+#### Scenario: A removed file and a linked one
+
+- **WHEN** the app's project removes one of its files with `<Compile Remove>` and links one from outside
+  its directory
+- **THEN** the removed file's class is no module, and the linked file's class is a module a page imports
+
+#### Scenario: A file the build generated under obj
+
+- **WHEN** the app's build generates a class under `obj` that a browser cannot run, and a page reads a
+  constant of it
+- **THEN** the page reads the constant's value, and the class is no module of the app
+
+#### Scenario: A Release build after a Debug one
+
+- **WHEN** both configurations' generated usings are under `obj` and a Release build runs
+- **THEN** the build reads the Release usings alone
+
+### Requirement: The SDK's shared libraries bind the same in any app
+
+Every source the SDK puts in an app's compilation beside the app's own, the shared components, the charts, the
+spreadsheets and each icon pack's catalog, SHALL bind with the usings its own file states, never with the app's. An app
+SHALL build whether its implicit usings are on or off, and no build SHALL report an error in a library's code that the
+library's own build does not. Each such library's project SHALL turn implicit usings off, so its own build fails on a
+file that names a type of the implicit set without its using.
+
+#### Scenario: An app with implicit usings off
+
+- **WHEN** a web app with `ImplicitUsings` off is built through the SDK, the spreadsheet library included
+- **THEN** it builds, and eqc reports nothing in the spreadsheet library's `new string('#', …)`
+
+#### Scenario: A library file that forgets a using
+
+- **WHEN** a file of one of these libraries names `List<>` or `Math` without its using
+- **THEN** that library's own build fails, and so does the test that compiles every such source with no global using

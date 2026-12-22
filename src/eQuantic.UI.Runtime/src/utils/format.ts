@@ -14,8 +14,11 @@
  * the same server response.
  */
 
+import { Boxed } from './box';
+import { text as enumText } from './enums';
 import { double, single } from './real-text';
 import { exception } from './exceptions';
+import { calendarOf, type Calendar, type CalendarDate } from './calendar';
 import {
   activeFormatData,
   formatLocale,
@@ -24,6 +27,7 @@ import {
   type DatePatternName,
   type DateTimeFormatData,
   type NumberFormatData,
+  type TextInfoData,
 } from './culture';
 
 /**
@@ -143,7 +147,9 @@ export class FormatNumber {
 export function asNumber(
   value: number | null | undefined,
   kind: NumberKind,
-): FormatNumber | null | undefined {
+): FormatNumber | Boxed | null | undefined {
+  // A boxed float carries its own kind, which the formatter reads from the box.
+  if ((value as unknown) instanceof Boxed) return value as unknown as Boxed;
   return value == null ? value : new FormatNumber(value, kind);
 }
 
@@ -166,6 +172,12 @@ export function format(
 ): string {
   if (value instanceof FormatNumber) {
     kind = value.kind;
+    value = value.value;
+  }
+  // A boxed enum member writes its name, or the format its enum takes; a boxed float its own digits (#768).
+  if (value instanceof Boxed) {
+    if (value.shape !== undefined) return pad(enumText(value.value, value.shape, format), alignment);
+    kind = 'single';
     value = value.value;
   }
   // Null writes nothing, and nothing is still aligned: `$"[{n,4}]"` is "[    ]" for a null n.
@@ -256,6 +268,26 @@ export function tupleText(value: unknown, elements: readonly (Printed | null)[] 
  */
 export function tupleTextGroup(value: unknown, elements: readonly (Printed | null)[] = []): () => string {
   return () => tupleText(value, elements);
+}
+
+/**
+ * The text .NET writes for a `KeyValuePair`, `[key, value]`, each half as a concatenation writes it,
+ * a null one as nothing, by what its type says ({@link Printed}). An empty `Nullable` one writes nothing.
+ */
+export function pairText(value: unknown, parts: readonly (Printed | null)[] = []): string {
+  if (value === null || value === undefined) return '';
+  const pair = value as { readonly key: unknown; readonly value: unknown };
+  return `[${printed(pair.key, parts[0])}, ${printed(pair.value, parts[1])}]`;
+}
+
+/** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
+export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
+  return () => pairText(value, parts);
+}
+
+/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
+function isPair(value: unknown): boolean {
+  return Array.isArray(value) && 'key' in value && 'value' in value;
 }
 
 /**
@@ -487,6 +519,87 @@ function symbols(): PictureSymbols {
     symbolsByLocale.set(key, found);
   }
   return found;
+}
+
+/** What `NumberFormatInfo` reads for a culture whose data did not travel, by locale. */
+const numberFormatsByLocale = new Map<string, NumberFormatData>();
+
+/**
+ * `NumberFormatInfo.CurrentInfo` and `CultureInfo.CurrentCulture.NumberFormat` (`invariant` false), and
+ * the invariant culture's (`invariant` true): the object the culture travels as, whose members are .NET's
+ * own under their own names (#1765). For a culture whose data did not travel, the separators and signs
+ * `Intl` writes in its locale and the invariant culture's patterns, which is how `C` is laid out then.
+ */
+export function numberFormatInfo(invariant: boolean): NumberFormatData {
+  if (invariant) return INVARIANT_FORMAT.numberFormat;
+  const data = cultureFormat();
+  if (data !== null) return data.numberFormat;
+  const locale = activeFormatLocale();
+  const known = numberFormatsByLocale.get(locale);
+  if (known !== undefined) return known;
+  const { decimal, group, groupSizes, minus, plus, percent, perMille } = symbols();
+  const found: NumberFormatData = {
+    ...INVARIANT_FORMAT.numberFormat,
+    numberDecimalSeparator: decimal,
+    numberGroupSeparator: group,
+    numberGroupSizes: [...groupSizes],
+    negativeSign: minus,
+    positiveSign: plus,
+    currencyDecimalSeparator: decimal,
+    currencyGroupSeparator: group,
+    currencyGroupSizes: [...groupSizes],
+    percentSymbol: percent,
+    percentDecimalSeparator: decimal,
+    percentGroupSeparator: group,
+    percentGroupSizes: [...groupSizes],
+    perMilleSymbol: perMille,
+  };
+  numberFormatsByLocale.set(locale, found);
+  return found;
+}
+
+/** What `DateTimeFormatInfo` reads for a culture whose data did not travel, by locale. */
+const dateTimeFormatsByLocale = new Map<string, DateTimeFormatData>();
+
+/** The literal `Intl` writes between the first two numeric parts of `options` in `locale`. */
+function separatorIntlWrites(locale: string, options: Intl.DateTimeFormatOptions): string {
+  const parts = new Intl.DateTimeFormat(locale, options).formatToParts(new Date(2026, 10, 28, 13, 45));
+  const first = parts.findIndex((part) => part.type !== 'literal');
+  const literal = parts.slice(first + 1).find((part) => part.type === 'literal');
+  // As it is, spaces included: hu-HU's and ko-KR's is ". " in .NET too.
+  return literal?.value ?? '';
+}
+
+/**
+ * `DateTimeFormatInfo.CurrentInfo` and `CultureInfo.CurrentCulture.DateTimeFormat` (`invariant` false), and the
+ * invariant culture's (`invariant` true): the object the culture travels as, read by .NET's own names (#1969). For a
+ * culture whose data did not travel, the separators `Intl` writes in its locale and the invariant culture's patterns.
+ */
+export function dateTimeFormatInfo(invariant: boolean): DateTimeFormatData {
+  if (invariant) return INVARIANT_FORMAT.dateTimeFormat;
+  const data = cultureFormat();
+  if (data !== null) return data.dateTimeFormat;
+  const locale = activeFormatLocale();
+  const known = dateTimeFormatsByLocale.get(locale);
+  if (known !== undefined) return known;
+  const found: DateTimeFormatData = {
+    ...INVARIANT_FORMAT.dateTimeFormat,
+    dateSeparator: separatorIntlWrites(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }),
+    timeSeparator: separatorIntlWrites(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  };
+  dateTimeFormatsByLocale.set(locale, found);
+  return found;
+}
+
+/**
+ * `CultureInfo.CurrentCulture.TextInfo` (`invariant` false) and the invariant culture's (`invariant` true): the
+ * object the culture travels as, read by .NET's own names. A culture whose data did not travel answers the
+ * invariant culture's `,`: the browser holds no list separator of its own to ask, and one guessed from the
+ * decimal separator would be wrong for de-CH, which has a point and lists with `;`.
+ */
+export function textInfo(invariant: boolean): TextInfoData {
+  if (invariant) return INVARIANT_FORMAT.textInfo;
+  return cultureFormat()?.textInfo ?? INVARIANT_FORMAT.textInfo;
 }
 
 /** The sign a rounded number is written with: a zero keeps one only where its type does. */
@@ -1107,12 +1220,18 @@ function renderPattern(moment: Moment, pattern: string): string {
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
   // The culture's names, when its data travelled; `Intl`'s otherwise.
   const names = dateTimeFormat();
+  // The year, the month and the day as the culture's calendar counts them, asked only by a part that
+  // writes one, as .NET asks its calendar: a time of day alone is written in every calendar (#1191).
+  let counted: CalendarDate | null = null;
+  const date = (): CalendarDate => (counted ??= calendarDate(moment, calendarOf(names?.calendar)));
   let out = '';
 
   /** Writes the token a run of `ch` that long, starting at `at`, stands for. */
   const token = (ch: string, run: number, at: number): void => {
     switch (ch) {
       case 'g':
+        // The era is the calendar's, which refuses a day it does not write as its year does.
+        date();
         out += dateSymbol('eraName');
         return;
       case 'h':
@@ -1154,7 +1273,7 @@ function renderPattern(moment: Moment, pattern: string): string {
       }
       case 'd': {
         if (run <= 2) {
-          out += digits(value.getUTCDate(), run);
+          out += digits(date().day, run);
           return;
         }
         const day = value.getUTCDay();
@@ -1165,7 +1284,7 @@ function renderPattern(moment: Moment, pattern: string): string {
         return;
       }
       case 'M': {
-        const month = value.getUTCMonth();
+        const month = date().month - 1;
         if (run <= 2) {
           out += digits(month + 1, run);
           return;
@@ -1189,7 +1308,7 @@ function renderPattern(moment: Moment, pattern: string): string {
         return;
       }
       case 'y': {
-        const year = value.getUTCFullYear();
+        const year = date().year;
         out += run <= 2 ? digits(year % 100, run) : digits(year, run, true);
         return;
       }
@@ -1254,6 +1373,22 @@ function renderPattern(moment: Moment, pattern: string): string {
     i += run;
   }
   return out;
+}
+
+/**
+ * The date a moment's day is in `calendar`, or .NET's refusal of a day the calendar does not write, an
+ * `ArgumentOutOfRangeException` that names its ticks: ar-SA's Um Al Qura calendar writes from 1900 to
+ * 2077, and `DateTime.MinValue.ToString("d")` is refused there.
+ */
+function calendarDate(moment: Moment, calendar: Calendar): CalendarDate {
+  const sinceFirst = moment.date.getTime() - FIRST_WALL;
+  const counted = calendar.dateOf(Math.floor(sinceFirst / 86_400_000));
+  if (counted !== null) return counted;
+  const ticks = BigInt(sinceFirst - moment.date.getUTCMilliseconds()) * 10_000n + BigInt(moment.fraction());
+  throw exception('System.ArgumentOutOfRangeException', calendar.outOfRange ?? '', {
+    paramName: 'time',
+    actualValue: ticks,
+  });
 }
 
 /**
@@ -1327,6 +1462,17 @@ function universal(moment: Moment): Moment {
  */
 function formatDate(moment: Moment, format: string | null): string {
   if (!format) {
+    // A clock time on the first day, in a culture whose calendar cannot write the year 1 (fa-IR's,
+    // ar-SA's), is written in the invariant sortable form, and a DateTimeOffset's with its offset after
+    // it, as .NET writes a time of day held in a DateTime there (#1191).
+    if (
+      (moment.type === 'dateTime' || moment.type === 'dateTimeOffset') &&
+      moment.date.getTime() - FIRST_WALL < 86_400_000 &&
+      calendarOf(dateTimeFormat()?.calendar).timeOfDayInvariant
+    ) {
+      const { date, time } = sortableParts(moment.date);
+      return moment.type === 'dateTime' ? `${date}T${time}` : `${date}T${time} ${offsetText(moment.offset(), 3)}`;
+    }
     switch (moment.type) {
       case 'dateOnly':
         return standardDate(moment, 'd');
@@ -1468,11 +1614,13 @@ export function stringFormatInvariant(template: string, ...args: unknown[]): str
 function general(value: unknown, kind: NumberKind = 'unknown'): string {
   if (value === null || value === undefined) return '';
   if (value instanceof FormatNumber) return shortest(value.value, value.kind);
+  if (value instanceof Boxed) return value.shape !== undefined ? enumText(value.value, value.shape) : shortest(value.value as number, 'single');
   if (typeof value === 'number') return shortest(value, kind);
   if (typeof value === 'bigint' || value instanceof Decimal) return plainDigits(value);
   if (typeof value === 'boolean') return value ? 'True' : 'False';
   const moment = momentOf(value);
   if (moment !== null) return formatDate(moment, null);
+  if (isPair(value)) return pairText(value);
   return String(value);
 }
 

@@ -39,10 +39,11 @@ public class GroupByStrategy : IExpressionIrStrategy
     {
         var invocation = (InvocationExpressionSyntax)node;
         var memberAccess = (MemberAccessExpressionSyntax)invocation.Expression;
-        var source = LinqSource.Ir(memberAccess.Expression, context);
         var args = invocation.ArgumentList.Arguments;
 
-        if (args.Count == 0) return source;
+        if (args.Count == 0) return LinqSource.Ir(memberAccess.Expression, context);
+        // The groups are made when the query is walked, from the source as it is then (#685).
+        var source = LinqSource.Lazy(memberAccess.Expression, context);
 
         // {0} is the source and the selectors follow it, in the order C# evaluates them: the order they
         // are written, whatever part each plays.
@@ -87,7 +88,7 @@ public class GroupByStrategy : IExpressionIrStrategy
         // A key groups as the key type's default comparer finds it (LinqKeys.Matches): by === two equal
         // records were two groups.
         var key = bound is { TypeArguments.Length: > 1 } ? bound.TypeArguments[1] : null;
-        var matches = LinqKeys.Matches(key, "$x.key", "$key", context);
+        var matches = LinqKeys.Matches(key, "$x.key", "$key", node, context);
         // Where the output is TypeScript the accumulator is typed: the seed `[]` alone gave it `never[]`
         // over a typed source and `any` over a loose one, and a strict tsc refused the reduce either way
         // (#727). As `any[]`, `find` types its own parameter, and so does a lookup's indexer over it.
@@ -100,7 +101,8 @@ public class GroupByStrategy : IExpressionIrStrategy
 
         // A selector that is a lambda is written where it is called; the writer binds any other.
         return JsExpr.Template(
-            resultSelector is { } result ? $"{grouped}.map(($g) => ({{{result}}})($g.key, $g))" : grouped,
+            LinqSource.Defer(resultSelector is { } result ? $"{grouped}.map(($g) => ({{{result}}})($g.key, $g))" : grouped,
+                memberAccess.Expression, context),
             parts);
     }
 

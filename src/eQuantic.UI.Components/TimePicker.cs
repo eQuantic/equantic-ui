@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -18,14 +20,17 @@ public sealed class TimePicker : StatefulComponent
     private int _highlight;
 
     public TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
-        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, string label = "")
+        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, string? semanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         StepMinutes = Step(stepMinutes);
         Min = min;
         Max = max;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
+        Style = style;
     }
 
     public TimeOnly? Selected { get; private set; }
@@ -33,22 +38,52 @@ public sealed class TimePicker : StatefulComponent
     public int StepMinutes { get; private set; }
     public TimeOnly? Min { get; private set; }
     public TimeOnly? Max { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>
+    /// What is drawn above the picker, in the label role and the secondary colour when it names neither, as a
+    /// field's title is (<see cref="TextInput.Title"/>), and what names the picker's combobox through its part (#2061).
+    /// </summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The picker's name when it is not the title's words, never drawn; with neither, the SDK's word for
+    /// choosing a time names it.</summary>
+    public string? SemanticLabel { get; private set; }
+
+    /// <summary>This picker's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
+    /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public InputTheme? Style { get; private set; }
+
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
     private bool _disabled;
 
+    /// <summary>The time this picker last reported, until its parent draws it again (#1780).</summary>
+    private TimeOnly? _reported;
+
+    /// <summary>A half of a picker that says the notice for the whole (<see cref="DateTimePicker"/>), so
+    /// this one says none: the halves only follow the whole, and the page made one mistake (#1780).</summary>
+    internal bool Composed { get => _composed; init => _composed = value; }
+    private bool _composed;
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not TimePicker fresh) return;
+        // Drawn again with no time after it reported one, it shows none while the page keeps the time
+        // (DatePicker says why this is said).
+        if (_reported is { } said && fresh.Selected is null && !Composed)
+            DevelopmentNotices.Say($"A TimePicker reported {said:t} through onChanged and was drawn again with no time, "
+                + "so its field emptied: a picker shows the time it is handed. Hand it back the time onChanged reports.");
+        _reported = null;
         Selected = fresh.Selected;
         OnChanged = fresh.OnChanged;
         StepMinutes = Step(fresh.StepMinutes);
         Min = fresh.Min;
         Max = fresh.Max;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
+        Style = fresh.Style;
         _disabled = fresh.Disabled;
+        _composed = fresh.Composed;
     }
 
     /// <summary>The step both doors agree on — the constructor's and the adopt's. A step under a
@@ -58,7 +93,19 @@ public sealed class TimePicker : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
+        var named = !string.IsNullOrWhiteSpace(SemanticLabel);
+        var title = TextInput.Drawn(Title);
         var theme = context.Theme;
+        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
+        // and each row of its panel share the padding and the gap, and a row is the field's height
+        // unless the slot names its own.
+        var input = InputTheme.Merge(theme.Input, Style);
+        var height = ControlMetrics.Height(context, SizeVariant.Medium, input?.Controls);
+        var paddingX = input?.PickerPaddingX ?? Space.S3;
+        var gap = input?.PickerGap ?? Space.S2;
+        var radius = input?.Radius ?? theme.Shape(ShapeScale.Medium);
+        var borderWidth = input?.BorderWidth ?? 1;
+        var rowHeight = input?.PanelRowHeight ?? height;
         // A closed panel is never realized — the web target returns before it, and the native one
         // does not paint it — so the rows are built only when they will be seen. At a one-minute
         // step that is 1440 rows, each with its own closure, skipped on every render until the
@@ -72,8 +119,8 @@ public sealed class TimePicker : StatefulComponent
         // pointing at nothing is worse for a screen reader than none at all.
         var highlight = times.Count > 0 ? Math.Min(_highlight, times.Count - 1) : -1;
 
-        var field = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-        field.Add(new Icon(Icons.Clock, IconSize.Dense, theme.TextMuted));
+        var field = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+        field.Add(new Icon(Icons.Clock, input?.IconSize ?? IconSize.Dense, theme.TextMuted));
         field.Add(new Text(Selected is { } value ? Format(value) : SdkStrings.ChooseTime,
             TypeRole.BodyM, Selected is null ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
         field.Add(new Flexible(new Spacer()));
@@ -81,13 +128,13 @@ public sealed class TimePicker : StatefulComponent
 
         var box = new Box(new BoxStyle
         {
-            Height = Sizing.Height(SizeVariant.Medium, context.Density),
+            Height = height,
             Width = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(Space.S3, 0),
-            Background = theme.Surface,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            BorderWidth = 1,
-            BorderColor = theme.BorderStrong,
+            Padding = EdgeInsets.Symmetric(paddingX, 0),
+            Background = input?.Fill ?? theme.Surface,
+            CornerRadius = new CornerRadii(radius),
+            BorderWidth = borderWidth,
+            BorderColor = input?.BorderColor ?? theme.BorderStrong,
             Opacity = Disabled ? theme.DisabledOpacity : null,
             Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
         }, field);
@@ -100,14 +147,14 @@ public sealed class TimePicker : StatefulComponent
             // The keyboard's row wears the hover coat — one visual language for "you are here",
             // whichever hand is steering. Same rule the Select keeps.
             var highlighted = i == highlight;
-            var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
+            var row = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
             row.Add(new Text(Format(slot), TypeRole.BodyM,
                 picked ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary, maxLines: 1));
 
             list.Add(new Pressable(new Box(new BoxStyle
             {
-                Height = Sizing.Height(SizeVariant.Medium, context.Density),
-                Padding = EdgeInsets.Symmetric(Space.S3, 0),
+                Height = rowHeight,
+                Padding = EdgeInsets.Symmetric(paddingX, 0),
                 Width = SizeValue.Fill,
                 Background = picked ? theme.Colors(Variant.Primary).Subtle
                     : highlighted ? theme.SurfaceSubtle : null,
@@ -123,10 +170,10 @@ public sealed class TimePicker : StatefulComponent
         var panel = new Box(new BoxStyle
         {
             Background = theme.Surface,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            Elevation = 2,
+            CornerRadius = new CornerRadii(radius),
+            BorderWidth = borderWidth,
+            BorderColor = input?.PanelBorderColor ?? theme.Border,
+            Elevation = input?.PanelElevation ?? 2,
             Padding = EdgeInsets.Symmetric(0, Space.S1),
             // A day of half-hours is 48 rows; the panel scrolls rather than growing past the page.
             Height = SizeValue.Fixed(PanelHeight),
@@ -138,19 +185,18 @@ public sealed class TimePicker : StatefulComponent
             new Pressable(box, Disabled ? null : Toggle)
             {
                 Disabled = Disabled,
-                Label = Label.Length > 0 ? Label : SdkStrings.ChooseTime,
+                // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
+                Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
                 Expanded = _open && !Disabled,
             },
-            panel)
-        {
-            Open = open,
-            OnDismiss = Close,
-            MatchAnchorWidth = true,
-            PanelRole = AnchorPanelRole.Listbox,
+            panel,
+            open: open,
+            onDismiss: Close,
+            matchAnchorWidth: true,
+            panelRole: AnchorPanelRole.Listbox,
             // The half of the combobox pattern a painted highlight cannot supply: the options are
             // reachable by pointer only until the trigger SAYS which one the keyboard is on.
-            ActiveIndex = open ? highlight : -1,
-        };
+            activeIndex: open ? highlight : -1);
 
         // The keyboard, exactly while the panel is up — a closed picker owns no keys at all.
         // Without this a keyboard user could open the list and then not move in it: the rows are
@@ -159,13 +205,26 @@ public sealed class TimePicker : StatefulComponent
         // not, enabled while it is, so opening moves nothing in it and the focus stays on the
         // trigger (#567).
         var moving = open && highlight >= 0;
-        picker = new Shortcut(picker, KeyChord.Escape, Close) { Enabled = open };
+        picker = new Shortcut(picker, KeyChord.Escape, Close, enabled: open);
         picker = new Shortcut(picker, KeyChord.ArrowDown,
-            () => SetState(() => _highlight = Math.Min(times.Count - 1, highlight + 1))) { Enabled = moving };
+            () => SetState(() => _highlight = Math.Min(times.Count - 1, highlight + 1)), enabled: moving);
         picker = new Shortcut(picker, KeyChord.ArrowUp,
-            () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
-        picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
-        return picker;
+            () => SetState(() => _highlight = Math.Max(0, highlight - 1)), enabled: moving);
+        picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight]), enabled: moving);
+        if (title is null) return picker;
+
+        // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a
+        // field's title names its entry, the two in one column, unless a semantic label names it (#2061).
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var drawn = new Box(new BoxStyle
+        {
+            Foreground = theme.TextSecondary,
+            Content = new ContentStyle { Role = input?.LabelRole ?? TypeRole.Label },
+            Padding = new EdgeInsets(0, 0, 0, input?.LabelGap ?? 6),
+        }, title);
+        column.Add(named ? drawn : new LabelPart(drawn));
+        column.Add(picker);
+        return column;
     }
 
     /// <summary>Every slot the step lands on, inside the allowed span.</summary>
@@ -185,6 +244,7 @@ public sealed class TimePicker : StatefulComponent
 
     private void Pick(TimeOnly time)
     {
+        if (OnChanged is not null) _reported = time;
         OnChanged?.Invoke(time);
         SetState(() => _open = false);
     }

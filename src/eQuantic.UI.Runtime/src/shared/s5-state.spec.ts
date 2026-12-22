@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { lowerVisualNode } from './lowering';
-import { CONTROL_FOCUS, CONTROL_PRESSED, hashDeclaration, stateSelector } from './style-atomizer';
+import {
+  atomicClass,
+  CONTROL_FOCUS,
+  CONTROL_HOVER,
+  CONTROL_PRESSED,
+  stateSelector,
+} from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { tokenValue } from './lowering';
 import type { LoweringContext } from './lowering';
@@ -27,7 +33,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
 
     // The C# sink hashes ":hover|background-color:<var-rewritten>" — reproduce the exact class.
     const rewritten = `var(--eq-color-surface-subtle, ${subtle})`;
-    const expected = `eq-${hashDeclaration(`:hover|background-color:${rewritten}`)}`;
+    const expected = atomicClass(`:hover|background-color:${rewritten}`);
     const classes = (node.attributes['class'] ?? '').split(' ');
     expect(classes).toContain(expected);
     // pseudo variants come last
@@ -45,7 +51,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
     );
     const rewritten = `2px solid var(--eq-color-focus, ${focusColor})`;
     // The CONTROL's focus (#508): the family's name is in the hash, as the C# sink's is.
-    const expected = `eq-${hashDeclaration(`${CONTROL_FOCUS}|border:${rewritten}`)}`;
+    const expected = atomicClass(`${CONTROL_FOCUS}|border:${rewritten}`);
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 
@@ -54,8 +60,16 @@ describe('S5 state overlays (C# cross-pin)', () => {
   // (0,3,0) under pressed (0,4,0).
   it('focus and press select every box inside the control, ranked by specificity', () => {
     expect(stateSelector(':hover', 'eq-x')).toBe('.eq-x:hover');
-    expect(stateSelector(CONTROL_FOCUS, 'eq-x')).toBe('.eq-pressable:focus-visible .eq-x');
-    expect(stateSelector(CONTROL_PRESSED, 'eq-x')).toBe('.eq-pressable.eq-pressable:active .eq-x');
+    // #614: a box inside an enabled control takes the control's hover, at the weight of its own.
+    expect(stateSelector(CONTROL_HOVER, 'eq-x')).toBe(
+      ':where(.eq-pressable:hover) .eq-x.eq-x:not(:where(.eq-pressable:not(:hover) .eq-x))',
+    );
+    expect(stateSelector(CONTROL_FOCUS, 'eq-x')).toBe(
+      '.eq-pressable:focus-visible .eq-x:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-x))',
+    );
+    expect(stateSelector(CONTROL_PRESSED, 'eq-x')).toBe(
+      '.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))',
+    );
   });
 
   it('a pressed diff lowers to the pressed family, hashed by its name', () => {
@@ -66,7 +80,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
       } as unknown as VisualNodeValue,
       ctx,
     );
-    const expected = `eq-${hashDeclaration('pressed|transform:scale(0.5)')}`;
+    const expected = atomicClass('pressed|transform:scale(0.5)');
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 });

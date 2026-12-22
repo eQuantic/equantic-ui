@@ -10,6 +10,23 @@ namespace eQuantic.UI.Native.Components;
 /// </summary>
 internal sealed partial class EmitVisitor
 {
+    /// <summary>Whether a box of this control, up to a control nested in it, declares a Hover diff:
+    /// what the control's hover would show. Walked by index, every frame, so it forms nothing: a cache
+    /// keyed on the laid-out node missed on every frame the layout ran again, and paid an entry and a
+    /// box for each control, which a steady frame measured (#614).</summary>
+    private static bool HoversWithItsControl(LayoutNode control)
+    {
+        var children = control.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (child.Source is Pressable) continue;
+            if (child.Source is Box { Style.Hover.IsEmpty: false }) return true;
+            if (HoversWithItsControl(child)) return true;
+        }
+        return false;
+    }
+
     private void EmitPressable(Pressable pressable, EmitState s)
     {
         // A pressable answers where what it holds is DRAWN, as Flutter's GestureDetector defers to
@@ -20,6 +37,12 @@ internal sealed partial class EmitVisitor
             : s.Input;
         input.Add(new HitRegion(ExpandHitRect(s.Node.Bounds, s.Press.Density), s.Node.Bounds, pressable,
             PositionOf(s.Node)));
+        // An enabled control is hovered as a whole, and its boxes show their Hover diff while it is,
+        // wherever the pointer is on it (#614): the host tracks it as it tracks a hovering box, and
+        // only when a box of its own hovers with it, so a pointer crossing plain controls repaints
+        // nothing. Its drawn bounds, not the slop a finger is given: a pointer hovers what it is over.
+        if (!pressable.Disabled && HoversWithItsControl(s.Node))
+            input.Add(new HoverRegion(s.Node.Bounds, pressable, PositionOf(s.Node)));
 
         // A PRESSABLE IS THE STOP FOR ITS SUBTREE, exactly as a link, an Adjustable and a Navigable
         // are, and for the reason all four share: `Visit(Pressable)` announces and CONSUMES, so
@@ -38,8 +61,10 @@ internal sealed partial class EmitVisitor
     private void EmitSimulated(Simulated simulated, EmitState s)
     {
         var previous = s.Press.Simulated;
+        var previousInControl = s.Press.InControl;
         // Nested previews COMBINE: a hovered card holding a pressed button is two nodes.
         s.Press.Simulated = previous | simulated.State;
+        s.Press.InControl = false;
         try
         {
             foreach (var child in s.Node)
@@ -48,6 +73,7 @@ internal sealed partial class EmitVisitor
         finally
         {
             s.Press.Simulated = previous;
+            s.Press.InControl = previousInControl;
         }
     }
 
@@ -121,7 +147,7 @@ internal sealed partial class EmitVisitor
         // Navigation surface: pure semantics — the child paints; a tap that no pressable claims
         // resolves to this region through the host's navigation seam.
         var at = PositionOf(s.Node);
-        s.Input.Add(new LinkRegion(s.Node.Bounds, link.Destination, at.Id));
+        s.Input.Add(new LinkRegion(s.Node.Bounds, link.Destination, at.Id, link.OpensBeside));
 
         // "Tab reaches every interactive control" (handoff, Foundations · Keyboard conventions), and
         // a link is one — the web gets the stop and the activate from <a href> for nothing, and
@@ -164,7 +190,7 @@ internal sealed partial class EmitVisitor
                 : Matrix2D.Translation(0, dragOffset));
         }
         foreach (var child in s.Node)
-            Emit(s with { Node = child });
+            Emit(s with { Node = child, UnderTransform = s.UnderTransform || dragOffset != 0 });
         if (dragOffset != 0) s.Builder.Pop();
     }
 

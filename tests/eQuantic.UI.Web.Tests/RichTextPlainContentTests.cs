@@ -17,7 +17,7 @@ namespace eQuantic.UI.Web.Tests;
 public class RichTextPlainContentTests
 {
     private static Text Styled(string content) =>
-        new("", TypeRole.Heading, null) { Spans = new[] { new TextRun(content) } };
+        new("", TypeRole.Heading, null, spans: new[] { new TextRun(content) });
 
     /// <summary>An authored \n is a hard break. In a run it was dropped, so the designed
     /// headline ran on in one line with nothing to say why.</summary>
@@ -53,16 +53,32 @@ public class RichTextPlainContentTests
         {
             var tooltip = new Anchored(
                 new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
-                Styled(hint))
-            {
-                OpenOnHover = true,
-                DescribesAnchor = true,
-            };
+                Styled(hint),
+                openOnHover: true,
+                describesAnchor: true);
             var element = WebRealizer.Lower(tooltip, PhotonTheme.Instance);
             return ((HtmlElement)element.Children[^1]).Id!;
         }
 
         TooltipId("saves the draft").Should().NotBe(TooltipId("discards the draft"),
             "the id hashes the panel's visible text, and a styled paragraph keeps all of it in runs");
+    }
+
+    /// <summary>The tooltip id hashes the panel's text through a Group, as the client twin does.</summary>
+    [Fact]
+    public void ATooltipPanelHoldingAGroupHashesTheTextInsideIt()
+    {
+        static string TooltipId(VisualNode panel)
+        {
+            var tooltip = new Anchored(
+                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel,
+                openOnHover: true,
+                describesAnchor: true);
+            return ((HtmlElement)WebRealizer.Lower(tooltip, PhotonTheme.Instance).Children[^1]).Id!;
+        }
+
+        TooltipId(new Group(Styled("saves the draft")) { Label = "Hint" })
+            .Should().Be(TooltipId(Styled("saves the draft")));
+        TooltipId(new Group(Styled("saves the draft"))).Should().NotBe(TooltipId(new Group(Styled("discards"))));
     }
 }

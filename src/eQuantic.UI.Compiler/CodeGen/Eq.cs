@@ -25,6 +25,10 @@ public static class Eq
     public const string Str = "$eq.str";
 
     public const string Dec = "$eq.num.dec";
+    /// <summary>An int added to <c>Enumerable.Sum</c>'s total, checked whatever the context of the call.</summary>
+    public const string AddInt = "$eq.num.addInt";
+    /// <summary>A long added to <c>Enumerable.Sum</c>'s total, checked whatever the context of the call.</summary>
+    public const string AddLong = "$eq.num.addLong";
     /// <summary><c>decimal.Parse</c>: the text read by .NET's grammar, under the NumberStyles the
     /// call names, and rounded as .NET's parser rounds it.</summary>
     public const string DecParse = "$eq.num.decParse";
@@ -67,6 +71,11 @@ public static class Eq
     public const string IntegerFromDouble = "$eq.num.integerFromDouble";
     /// <summary><c>Convert.To&lt;integer&gt;</c> of a decimal: <c>decimal.Round</c>, then the range.</summary>
     public const string IntegerFromDecimal = "$eq.num.integerFromDecimal";
+    /// <summary>A decimal cast to an integer or a char, and <c>decimal.ToInt32</c> and its siblings: toward zero
+    /// from its own digits, then the range, in .NET's words (#1766).</summary>
+    public const string TruncatedFromDecimal = "$eq.num.truncatedFromDecimal";
+    /// <summary><c>Math.Clamp</c> and <c>decimal.Clamp</c> over a decimal, a minimum above the maximum refused (#1767).</summary>
+    public const string DecClamp = "$eq.num.decClamp";
     /// <summary><c>Convert.To&lt;integer&gt;</c> of an <c>object</c>, by what it holds when the call runs.</summary>
     public const string IntegerFromObject = "$eq.num.integerFromObject";
     /// <summary><c>Convert.ToDouble</c> and <c>ToSingle</c> of an <c>object</c>, by what it holds when the call runs.</summary>
@@ -220,6 +229,14 @@ public static class Eq
     /// <summary>The method group <c>value.ToString</c> of a value tuple: a delegate writing
     /// <see cref="TupleText"/> of the value it was made with.</summary>
     public const string TupleTextGroup = "$eq.text.tupleGroup";
+
+    /// <summary><c>KeyValuePair.ToString</c> (<c>utils/format.ts</c>): <c>[key, value]</c>, each half as its
+    /// type writes it.</summary>
+    public const string PairText = "$eq.text.pair";
+
+    /// <summary>The delegate of a <c>KeyValuePair</c>'s <c>ToString</c> method group, the
+    /// <see cref="PairText"/> of the value it was made with.</summary>
+    public const string PairTextGroup = "$eq.text.pairGroup";
     /// <summary>The method group <c>value.ToString</c> of a value whose text its type writes with no group of
     /// its own (an enum's member name, a type's name): a delegate writing the function handed second of the
     /// value it was made with.</summary>
@@ -285,6 +302,21 @@ public static class Eq
     /// or milliseconds, refused as .NET refuses them, and ended as cancelled by its token.</summary>
     public const string TaskDelay = "$eq.task.delay";
 
+    /// <summary><c>Task.FromException</c> (<c>utils/cancellation.ts</c>): a task that ended faulted.</summary>
+    public const string TaskFromException = "$eq.task.fromException";
+
+    /// <summary><c>Task.FromCanceled</c> (<c>utils/cancellation.ts</c>): a task that ended canceled by a
+    /// token that was, refused as .NET refuses one that was not.</summary>
+    public const string TaskFromCanceled = "$eq.task.fromCanceled";
+
+    /// <summary>The delegate of a method over a target (<c>utils/delegates.ts</c>): one function for a target
+    /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
+    public const string DelegateBound = "$eq.delegates.bound";
+
+    /// <summary>A delegate built from another (<c>utils/delegates.ts</c>): one function for a source, a new
+    /// one beside it, which the source is not equal to.</summary>
+    public const string DelegateOver = "$eq.delegates.over";
+
     /// <summary><c>CancellationToken.None</c>, which is also <c>default(CancellationToken)</c>.</summary>
     public const string CancellationNone = "$eq.cancellation.none";
 
@@ -335,6 +367,13 @@ public static class Eq
     public const string CombineDelegate = "$eq.delegates.combine";
     public const string RemoveDelegate = "$eq.delegates.remove";
 
+    /// <summary><c>target.Event += handler</c> where how the event is implemented is not known here: its
+    /// add accessor where the twin wrote one, and its invocation list otherwise (#746).</summary>
+    public const string AddToEvent = "$eq.delegates.addToEvent";
+
+    /// <summary><c>target.Event -= handler</c>, by the same rule as <see cref="AddToEvent"/>.</summary>
+    public const string RemoveFromEvent = "$eq.delegates.removeFromEvent";
+
     /// <summary>Lifted Nullable&lt;T&gt; arithmetic — <c>null</c> if either operand is null.</summary>
     public const string LiftArith = "$eq.nullable.arith";
     /// <summary>Lifted Nullable&lt;T&gt; relational — <c>false</c> if either operand is null.</summary>
@@ -360,6 +399,11 @@ public static class Eq
     /// marked with its type arguments, which its <c>equals</c> compares through <see cref="SameClosure"/>:
     /// one twin class serves every type argument, and <c>Box&lt;int&gt;</c> equalled <c>Box&lt;double&gt;</c> (#651).</summary>
     public const string Closing = "$eq.closing";
+
+    /// <summary>The statics of a static generic class for one closed type (<c>Cache&lt;int&gt;</c>), an object
+    /// made from the class once per closure, which its static members keep their state on: C# keeps one set
+    /// of statics per closed type, and the twin, one class for every type argument, shared them (#1855).</summary>
+    public const string Statics = "$eq.statics";
 
     /// <summary>A copy of a generic record or struct, marked as the value it copies was: a struct's
     /// <c>$clone</c> and a record's <c>with</c> build it without the constructor, and an unmarked copy
@@ -500,8 +544,64 @@ public static class Eq
     public const string ListAddRange = "$eq.collections.addRange";
     /// <summary><c>List&lt;T&gt;.InsertRange</c>: as <see cref="ListAddRange"/>, the index checked as .NET checks it.</summary>
     public const string ListInsertRange = "$eq.collections.insertRange";
+    /// <summary>LINQ's operators as .NET runs them (<c>utils/query.ts</c>): each checks its arguments when it is
+    /// called and reads its source one element at a time when it is walked (#685).</summary>
+    public const string Query = "$eq.query";
+    /// <summary>A walk over a <c>List&lt;T&gt;</c> that compares the list's version at every step, as .NET's
+    /// enumerator does (#863).</summary>
+    public const string ListWalk = "$eq.collections.listWalk";
+    /// <summary>The walk a <c>foreach</c> takes over a sequence held as an interface a list answers to, or as a
+    /// class derived from a list: a list's own walk when the value is one, the sequence as it is otherwise (#863).</summary>
+    public const string SequenceWalk = "$eq.collections.sequenceWalk";
+    /// <summary><c>List&lt;T&gt;.Add</c>: appends and moves the version.</summary>
+    public const string ListAdd = "$eq.collections.listAdd";
+    /// <summary><c>List&lt;T&gt;.Clear</c>: empties the list and moves the version.</summary>
+    public const string ListClear = "$eq.collections.listClear";
+    /// <summary><c>List&lt;T&gt;</c>'s indexer written: the index checked, the version moved.</summary>
+    public const string ListSet = "$eq.collections.listSet";
+    /// <summary><c>List&lt;T&gt;.ForEach</c>: refuses a change the action makes, as .NET's does.</summary>
+    public const string ListForEach = "$eq.collections.listForEach";
     /// <summary><c>List&lt;T&gt;.Insert</c> and <c>IList&lt;T&gt;.Insert</c>: the index checked as .NET checks it (#1160).</summary>
     public const string ListInsert = "$eq.collections.listInsert";
+
+    /// <summary>A <c>T[]</c> on its way behind <c>ICollection&lt;T&gt;</c> or <c>IList&lt;T&gt;</c> (<c>utils/view.ts</c>),
+    /// which refuses a change of its size from then on, as .NET's array does.</summary>
+    public const string FixedSize = "$eq.collections.fixedSize";
+
+    /// <summary>A boxing conversion of an enum member or a float into <c>object</c>, <c>ValueType</c> or
+    /// <c>Enum</c>, the box carrying the type its answers depend on (#552, #768, #954).</summary>
+    public const string Box = "$eq.box";
+
+    /// <summary>An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be
+    /// one (#2488).</summary>
+    public const string Unbox = "$eq.unbox";
+
+    /// <summary>An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its
+    /// twin (#2488).</summary>
+    public const string UnboxTo = "$eq.unboxTo";
+
+    /// <summary><c>o is Tone</c> and <c>o is float</c> over a value held as <c>object</c>.</summary>
+    public const string IsBox = "$eq.isBox";
+
+    /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
+    /// identity from then on (#954).</summary>
+    public const string Reference = "$eq.reference";
+
+    /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
+    public const string Anonymous = "$eq.anonymous";
+
+    /// <summary><c>ICollection&lt;T&gt;.IsReadOnly</c>, of what the interface holds when the code runs.</summary>
+    public const string CollectionIsReadOnly = "$eq.collections.isReadOnly";
+
+    /// <summary>A culture's <c>NumberFormatInfo</c>, the page's or (handed true) the invariant one's: the
+    /// object the culture travels as, under .NET's names (#1765).</summary>
+    public const string NumberFormat = "$eq.text.numberFormat";
+    /// <summary>A culture's <c>DateTimeFormatInfo</c>, the page's or (handed true) the invariant one's: the object the
+    /// culture travels as, whose separators are read by .NET's names (#1969).</summary>
+    public const string DateTimeFormat = "$eq.text.dateTimeFormat";
+    /// <summary>A culture's <c>TextInfo</c>, the page's or (handed true) the invariant one's: the object the culture
+    /// travels as, whose list separator is read by .NET's name.</summary>
+    public const string TextInfo = "$eq.text.textInfo";
     /// <summary><c>List&lt;T&gt;.RemoveAt</c> and <c>IList&lt;T&gt;.RemoveAt</c>: the index checked as .NET checks it (#1160).</summary>
     public const string ListRemoveAt = "$eq.collections.listRemoveAt";
     /// <summary><c>List&lt;T&gt;.RemoveRange</c>: the range checked as .NET checks it (#1160).</summary>
@@ -592,6 +692,10 @@ public static class Eq
     /// <summary>The container, for a constructor dependency — the browser's ActivatorUtilities.</summary>
     public const string ResolveService = "$eq.services.resolve";
 
+    /// <summary>Registers a service the app registered when nothing has yet, and answers its key: what
+    /// a resolution of an app's own service names in the browser (<see cref="BrowserServices"/>).</summary>
+    public const string ProvideService = "$eq.services.provide";
+
     /// <summary>How many a collection holds, whichever shape it turned out to be.</summary>
     public const string Count = "$eq.collections.count";
 
@@ -645,6 +749,10 @@ public static class Eq
 
     /// <summary>Whether two runtime types are one, as <c>Type</c>'s <c>==</c> answers it.</summary>
     public const string TypesSame = "$eq.types.same";
+
+    /// <summary>Whether a value implements an interface, by the <c>static $interfaces</c> its class's twin declares
+    /// (<see cref="Strategies.InterfaceTests"/>, #1464).</summary>
+    public const string TypesImplements = "$eq.types.implements";
 
     /// <summary>A <c>throw</c> expression: throws its one argument, which is evaluated where C#
     /// evaluates the exception, in the caller's own function.</summary>

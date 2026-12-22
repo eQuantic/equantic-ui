@@ -66,8 +66,10 @@ public sealed unsafe class WicImageLoader : IImageLoader, IDisposable
             if (Wic.Initialize(converter, frame, &format, Wic.DitherTypeNone, null, 0.0, Wic.PaletteTypeCustom) < 0)
                 return null;
 
+            // Counted before anything is allocated, in a type the product cannot overflow: an image whose pixels an
+            // array cannot hold is refused with its size, never decoded into a buffer cut short (#1949).
+            var rgba = new byte[RgbaImage.ByteCount(width, height)];
             var stride = width * 4;
-            var rgba = new byte[stride * height];
             fixed (byte* pixels = rgba)
             {
                 if (Wic.CopyPixels(converter, null, stride, (uint)rgba.Length, pixels) < 0) return null;

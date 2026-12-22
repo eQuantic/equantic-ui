@@ -1,4 +1,5 @@
-import { $eq, BuildContext, Button, Column, StatefulComponent, Text } from "@equantic/runtime";
+import { $eq, BuildContext, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 
 export class SharedCounter extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.SharedCounter';
@@ -7,15 +8,15 @@ export class SharedCounter extends StatefulComponent {
     build(_context: BuildContext) {
         let column = new Column(12);
         column.add(new Text(`Count: ${$eq.text.format(this._count, null, undefined, undefined, 'int32')}`, 'title'));
-        for (const cell of this.cells()) column.add(cell);
-        column.add(new Button('Increment', 'primary', 'medium', () => this.setState(() => this._count++)));
-        column.add(new Button('Later', 'primary', 'medium', this.bumpSoon.bind(this)));
+        for (const cell of $eq.collections.sequenceWalk(this.cells())) column.add(cell);
+        column.add(new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0)));
+        column.add(new Button(VisualNode.fromString('Later'), 'primary', 'medium', $eq.delegates.bound(this, this.bumpSoon)));
         return column;
     }
 
     async bumpSoon() {
         await $eq.task.delay(140);
-        this.setState(() => this._count++);
+        this.setState(() => this._count = this._count + 1 | 0);
     }
 
     cells() {

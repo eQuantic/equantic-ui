@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 
 using eQuantic.UI.Primitives;
@@ -13,6 +14,12 @@ namespace eQuantic.UI.Web;
 internal sealed partial class WebLoweringVisitor
 {
     /// <summary>
+    /// The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+    /// user agent's button (#2283): the TypeScript twin writes the same name (<c>PRESSABLE_RESET</c>).
+    /// </summary>
+    internal const string PressableReset = "eq-press";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -22,35 +29,42 @@ internal sealed partial class WebLoweringVisitor
         bool? horizontalAxis)
     {
         var previous = _simulated;
+        var previousInControl = _inControl;
         // Nested previews COMBINE rather than replace: a hovered card containing a pressed button
         // is two nodes, and the inner one must not turn the outer's hover off.
         _simulated = previous | simulated.State;
+        _inControl = false;
         try
         {
-            return Lower(simulated.Child, horizontalAxis);
+            return Lower(simulated.Child, horizontalAxis, LoweringPath.Child);
         }
         finally
         {
             _simulated = previous;
+            _inControl = previousInControl;
         }
     }
 
     /// <summary>
-    /// Arms the in-flow intent while the child BUILDS. The overlay reads it in its own Build — that
-    /// is the only moment the answer can change anything, because by the time a tree exists the
-    /// scrim and the layer are already in it.
+    /// The in-flow intent, for the child's BUILDS. The overlay reads it in its own Build — that is the
+    /// only moment the answer can change anything, because by the time a tree exists the scrim and the
+    /// layer are already in it. A position answers it from the tree; a tree drawn without positions
+    /// builds the child's components with a context that says so, and no ambient channel is armed
+    /// (#1395).
     /// </summary>
     private HtmlElement? LowerInFlow(InFlow inFlow, bool? horizontalAxis)
     {
-        var previous = Primitives.InFlow.Current;
-        Primitives.InFlow.Current = true;
+        if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
+        var outer = _context;
+        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
+            reducedMotion: outer.ReducedMotion);
         try
         {
-            return Lower(inFlow.Child, horizontalAxis);
+            return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         }
         finally
         {
-            Primitives.InFlow.Current = previous;
+            _context = outer;
         }
     }
 
@@ -61,7 +75,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement? LowerInView(InView inView, bool? horizontalAxis)
     {
-        var child = Lower(inView.Child, horizontalAxis);
+        var child = Lower(inView.Child, horizontalAxis, LoweringPath.Child);
         if (child is null) return null;
 
         var wrapper = new RealizedElement("div")
@@ -79,13 +93,29 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
+    /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
+    /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
+    /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
+    /// and goes has an element to come and go in. The runtime stamps the marker it finds the wrapper by, as the
+    /// in-view observer's is stamped, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
+    {
+        var built = node.Builder(node.ArrivalValue);
+        var shown = _frame?.Show(node, built) ?? built;
+        var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
+        if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
+        return wrapper;
+    }
+
+    /// <summary>
     /// Spec S8: the binding is MARKED on the child's root (<c>data-eq-shortcut</c>) and the runtime's
     /// window controller dispatches to it — SSR has no key events, so the marker is the whole
     /// server-side contract (and it keeps the SSR/hydration DOM identical to the TS lowering).
     /// </summary>
     private HtmlElement? LowerShortcut(Shortcut shortcut, bool? horizontalAxis)
     {
-        if (Lower(shortcut.Child, horizontalAxis) is not { } child) return null;
+        if (Lower(shortcut.Child, horizontalAxis, LoweringPath.Child) is not { } child) return null;
         // A chord that is not enabled binds nothing: no marker, as the TS twin writes none.
         if (!shortcut.Enabled) return child;
         if (child is RealizedElement realized)
@@ -115,56 +145,59 @@ internal sealed partial class WebLoweringVisitor
         return string.Join("+", parts);
     }
     /// <summary>
-    /// The TS twin's SSR half: same markup, no handler — keydown only exists client-side, exactly
-    /// as Pressable's click does. One focusable wrapper is the control's whole Tab presence.
+    /// The TS twin's SSR half: the same markup, and the keydown DECLARED as the twin installs it (#1538),
+    /// as a navigable's is: the server never dispatches a key, so it does not run here, but the lowered
+    /// tree is what the parity net compares, and one that said "no handler" could not notice the client
+    /// losing it. One focusable wrapper is the control's whole Tab presence.
     /// </summary>
     private HtmlElement LowerAdjustable(Adjustable adjustable)
     {
-        var adjustableFills = Fills(adjustable.Child);
-        var adjustableCap = CapsAt(adjustable.Child);
         // ARIA pairs the role with the value, so BOTH halves are derived here rather than copied:
-        // the value is the SLIDER role's and no other's, and a slider that has none is not one.
-        var adjustableValue = adjustable.Role == AdjustableRole.Slider ? adjustable.Value : null;
-        var element = new RealizedElement("div")
+        // the value is a SLIDER's or a SEPARATOR's and no other role's, and one that has none is not
+        // either.
+        var adjustableValue = adjustable.Role is AdjustableRole.Slider or AdjustableRole.Separator
+            ? adjustable.Value
+            : null;
+        var attributes = new Dictionary<string, string>
         {
-            Style = new HtmlStyle
-            {
-                // Same rule as LowerProgress, and it bites harder here: this host is a TAB STOP, so
-                // a block div stretched to the container draws the focus ring around empty space
-                // beside the control.
-                Width = adjustableFills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(adjustableCap),
-                PointerEvents = "auto",
-                // BOTH axes, like every other wrapper and like the twin already did. Taking the
-                // width and leaving the height is the same half-contract that made the Link
-                // diverge, mirrored: there the twin was short, here this side was.
-                Height = adjustableFills.Height ? "100%" : null,
-            },
-            RawAttributes = new Dictionary<string, string>
-            {
-                ["role"] = AriaRole(adjustable.Role, adjustableValue),
-                ["tabindex"] = "0",
-            },
+            ["role"] = AriaRole(adjustable.Role, adjustableValue),
+            ["tabindex"] = "0",
         };
-        if (adjustable.Label is { Length: > 0 } label) element.RawAttributes["aria-label"] = label;
+        var element = SemanticsHost(adjustable.Child, attributes, adjustable.Label, takesPointer: true);
+        if (AriaOrientation(adjustable, adjustableValue) is { } orientation)
+            attributes["aria-orientation"] = orientation;
         // The VALUE, for a role that has one (spec C7). role="slider" REQUIRES aria-valuenow, so the
         // host emitted invalid ARIA until this existed — a name and no number. The bounds go with it
         // or the number is read against ARIA's own 0-100 default, which no slider here uses.
         if (adjustableValue is { } value)
         {
-            element.RawAttributes["aria-valuenow"] = TokenCss.Number(value.Now);
-            element.RawAttributes["aria-valuemin"] = TokenCss.Number(value.Min);
-            element.RawAttributes["aria-valuemax"] = TokenCss.Number(value.Max);
+            attributes["aria-valuenow"] = TokenCss.Number(value.Now);
+            attributes["aria-valuemin"] = TokenCss.Number(value.Min);
+            attributes["aria-valuemax"] = TokenCss.Number(value.Max);
             // INSIDE the gate, unlike the Progress arm below, and the asymmetry is the point.
             // aria-valuetext REPLACES the number for a reader — on a bar that legitimately has no
             // number (indeterminate) the words are all there is, but an Adjustable with no value is
-            // a TABLIST or a RADIOGROUP, which resolves to a role that reports no range at all.
+            // a TABLIST, a RADIOGROUP, or a slider or separator announced as the group it then is,
+            // none of which reports a range at all.
             // Words there would describe a value the host never claims to have, and the native
             // visitor agrees: it announces neither unless the role is Slider.
             if (adjustable.ValueText is { Length: > 0 } spoken)
-                element.RawAttributes["aria-valuetext"] = spoken;
+                attributes["aria-valuetext"] = spoken;
         }
-        if (Lower(adjustable.Child, null) is { } child) element.Children.Add(child);
+        // The arrows the twin answers (lowerAdjustable), from the one table Photon reads too (AdjustableKeys):
+        // a slider's or a separator's vertical axis is VALUE (up increases), a radio group's or tab list's is
+        // READING ORDER (down is next).
+        var role = adjustable.Role;
+        var onAdjust = adjustable.OnAdjust;
+        // The horizontal arrows are next and previous in the direction the element reads in, which the
+        // browser's handler reads from the nearest [dir] at the key and this one names from where it was
+        // lowered (_direction). ArrowUp and ArrowDown do not depend on it.
+        var reads = _direction;
+        element.OnKeyDown = key =>
+        {
+            if (AdjustableKeys.Step(key.Key, role, reads) is { } step) onAdjust(step);
+        };
+        if (Lower(adjustable.Child, null, LoweringPath.Child) is { } child) element.Children.Add(child);
         return element;
     }
 
@@ -183,38 +216,21 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerProgress(Progress progress)
     {
-        var progressFills = Fills(progress.Child);
-        var progressCap = CapsAt(progress.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // FIT-CONTENT, not nothing: this host CARRIES THE ROLE, so its box is the bounds a
-                // reader announces and a focus highlight draws. A bare block div stretches to the
-                // container while the bar stays its own width, and the two stop describing the same
-                // thing — on Photon `MeasureWrapper` gives the wrapper exactly the child's bounds.
-                Width = progressFills.Width ? "100%" : "fit-content",
-                // The child's cap comes THROUGH: a wrapper that took the width and dropped the
-                // maximum is the half-contract that made the Link diverge once already.
-                MaxWidth = Size(progressCap),
-                Height = progressFills.Height ? "100%" : null,
-            },
-            RawAttributes = new Dictionary<string, string> { ["role"] = "progressbar" },
-        };
-        if (progress.Label is { Length: > 0 } label) element.RawAttributes["aria-label"] = label;
+        var attributes = new Dictionary<string, string> { ["role"] = "progressbar" };
+        var element = SemanticsHost(progress.Child, attributes, progress.Label, takesPointer: false);
         if (progress.Value is { } value)
         {
-            element.RawAttributes["aria-valuenow"] = TokenCss.Number(value.Now);
-            element.RawAttributes["aria-valuemin"] = TokenCss.Number(value.Min);
-            element.RawAttributes["aria-valuemax"] = TokenCss.Number(value.Max);
+            attributes["aria-valuenow"] = TokenCss.Number(value.Now);
+            attributes["aria-valuemin"] = TokenCss.Number(value.Min);
+            attributes["aria-valuemax"] = TokenCss.Number(value.Max);
         }
         // An INDETERMINATE bar has no aria-valuenow and may still have words — and that is the case
         // where they matter most, because there is no number for a reader to fall back on. They used
         // to be read from inside the value, so "Estimating time remaining" was dropped exactly when
         // it was the only thing the bar could say (#243).
         if (progress.ValueText is { Length: > 0 } spoken)
-            element.RawAttributes["aria-valuetext"] = spoken;
-        if (Lower(progress.Child, null) is { } child) element.Children.Add(child);
+            attributes["aria-valuetext"] = spoken;
+        if (Lower(progress.Child, null, LoweringPath.Child) is { } child) element.Children.Add(child);
         return element;
     }
 
@@ -228,27 +244,13 @@ internal sealed partial class WebLoweringVisitor
     /// whether an alert added to the DOM after load is announced at all, and the pairing is what
     /// every practical guide recommends — so this states both rather than relying on the implication.
     /// </para>
-    /// <para>
-    /// LAYOUT-TRANSPARENT, and the whole width contract passes through: this is the fifth wrapper
-    /// that puts an element between parent and child and gives it a width, so it takes `fit-content`
-    /// off the fill branch for the reason the other four do — the box a reader outlines is the box
-    /// it announces.
-    /// </para>
     /// </summary>
     private HtmlElement LowerLiveRegion(LiveRegion live)
     {
-        var fills = Fills(live.Child);
-        var cap = CapsAt(live.Child);
         var assertive = live.Urgency == LiveRegionUrgency.Assertive;
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(cap),
-                Height = fills.Height ? "100%" : null,
-            },
-            RawAttributes = new Dictionary<string, string>
+        var element = SemanticsHost(
+            live.Child,
+            new Dictionary<string, string>
             {
                 ["role"] = assertive ? "alert" : "status",
                 ["aria-live"] = assertive ? "assertive" : "polite",
@@ -257,9 +259,23 @@ internal sealed partial class WebLoweringVisitor
                 // is announced as a fragment of itself.
                 ["aria-atomic"] = "true",
             },
-        };
-        if (live.Label is { Length: > 0 } label) element.RawAttributes["aria-label"] = label;
-        if (Lower(live.Child, null) is { } child) element.Children.Add(child);
+            live.Label,
+            takesPointer: false);
+        if (Lower(live.Child, null, LoweringPath.Child) is { } child) element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
+    /// A LABELLED GROUP (TS twin: lowerGroup): one <c>role="group"</c> host a reader names by its
+    /// <c>aria-label</c> and then walks into — inside a listbox, the APG's grouped options. No label,
+    /// no <c>aria-label</c>, the <see cref="LowerLiveRegion"/> rule. The host is
+    /// <see cref="SemanticsHost"/>'s, like every role-bearing wrapper's.
+    /// </summary>
+    private HtmlElement LowerGroup(Group group)
+    {
+        var element = SemanticsHost(
+            group.Child, new Dictionary<string, string> { ["role"] = "group" }, group.Label, takesPointer: false);
+        if (Lower(group.Child, null, LoweringPath.Child) is { } child) element.Children.Add(child);
         return element;
     }
 
@@ -280,15 +296,30 @@ internal sealed partial class WebLoweringVisitor
     /// way an Adjustable is built, and a guard that enumerates components leaves
     /// <c>new Adjustable(child, onAdjust)</c> and <c>UI.Adjustable(...)</c> free to emit the invalid
     /// pair — which is exactly what they did. The TS twin derives it the same way
-    /// (<c>lowerAdjustable</c> in lowering.ts).
+    /// (<c>lowerAdjustable</c> in lowering/interaction.ts).
     /// </para>
     /// </summary>
     private static string AriaRole(AdjustableRole role, RangeValue? value) => role switch
     {
         AdjustableRole.Tablist => "tablist",
         AdjustableRole.Radiogroup => "radiogroup",
-        _ => value is null ? "group" : "slider",
+        _ when value is null => "group",
+        AdjustableRole.Separator => "separator",
+        _ => "slider",
     };
+
+    /// <summary>
+    /// The orientation a reader hears (#1538), for the two roles that have one and only when the host IS
+    /// that role (a value-less one is a group, which has none). A separator is the LINE between two
+    /// things, so it lies across the axis it moves on, and ARIA's default for it is horizontal: it is
+    /// always written. A slider lies along its axis and ARIA's default for it is horizontal too, so a
+    /// horizontal slider writes nothing, as every slider wrote before (TS twin: lowerAdjustable).
+    /// </summary>
+    private static string? AriaOrientation(Adjustable adjustable, RangeValue? value) =>
+        value is null ? null
+        : adjustable.Role == AdjustableRole.Separator
+            ? adjustable.Axis == DragAxis.Horizontal ? "vertical" : "horizontal"
+        : adjustable.Axis == DragAxis.Vertical ? "vertical" : null;
 
     /// <summary>
     /// The 2-D composite (TS twin: lowerNavigable). One focusable host carrying the grid role and
@@ -301,11 +332,14 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerNavigable(Navigable navigable)
     {
+        // A TREE's rows are its visible items, and a tree must not hold rows (#1529): the items are
+        // lowered as they are and numbered by the same walk, under the same id scheme.
+        var tree = navigable.Role == NavigableRole.Tree;
         var element = new RealizedElement("div")
         {
             RawAttributes = new Dictionary<string, string>
             {
-                ["role"] = navigable.Role switch { _ => "grid" },
+                ["role"] = tree ? "tree" : "grid",
                 ["tabindex"] = "0",
             },
         };
@@ -314,28 +348,42 @@ internal sealed partial class WebLoweringVisitor
         // dispatches a key, so this delegate does not run — but the lowered tree is what the
         // parity net compares, and a fixture that says "no handler" cannot notice the client
         // losing one. NavigableKeys is the same table the TS half reads, cross-pinned.
+        // Text search rides the same handler: a printable character with no modifier but Shift, never
+        // Space (the TS twin reads the same rule, and Photon's TextInput the characters themselves).
+        var onTextSearch = navigable.OnTextSearch;
+        // The direction this grid reads in: the table says which move an ArrowLeft is (NavigableKeys).
+        var reads = _direction;
         if (navigable.OnMove is { } onMove)
             element.OnKeyDown = key =>
             {
-                if (NavigableKeys.Move(key.Key, key.ShiftKey) is { } move) onMove(move);
+                if (NavigableKeys.Move(key.Key, key.ShiftKey, reads) is { } move) onMove(move);
+                else if (onTextSearch is not null && IsTextSearch(key)) onTextSearch(key.Key);
             };
         // Ids are scoped to THIS grid: two calendars on one page would otherwise both call their
         // cells eq-cell-1-1, which is a duplicate id and an activedescendant that may resolve into
-        // the wrong grid. The scope is the grid's own name, hashed with the atomizer's FNV — the
-        // one hash both producers compute identically, which is what SSR hydration needs.
-        var scope = NavigableScope(navigable);
+        // the wrong grid. The scope is the grid's place in the tree, which both producers follow the
+        // same way, so the server's first pass and hydration write the same ids (#1115).
+        var scope = LoweringPath.Scope(_path);
         if (navigable.ActiveCell is { } active)
             element.RawAttributes["aria-activedescendant"] = NavigableCellId(scope, active.Row, active.Item);
 
         for (var index = 0; index < navigable.Rows.Count; index++)
         {
+            if (tree)
+            {
+                if (Lower(navigable.Rows[index], null, LoweringPath.Item(index)) is not { } itemRow) continue;
+                var position = 0;
+                NumberCells(itemRow, "treeitem", scope, index, ref position);
+                element.Children.Add(itemRow);
+                continue;
+            }
             var row = new RealizedElement("div")
             {
                 // Transparent to layout: the row is an accessibility fact, not a box.
                 Style = new HtmlStyle { Display = Display.Contents },
                 RawAttributes = new Dictionary<string, string> { ["role"] = "row" },
             };
-            if (Lower(navigable.Rows[index], null) is { } lowered)
+            if (Lower(navigable.Rows[index], null, LoweringPath.Item(index)) is { } lowered)
             {
                 row.Children.Add(lowered);
                 if (navigable.HasHeaderRow && index == 0) MarkColumnHeaders(lowered);
@@ -343,25 +391,32 @@ internal sealed partial class WebLoweringVisitor
             // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing
             // carries is a dangling reference, which reads to assistive tech as no focus at all.
             var item = 0;
-            if (!(navigable.HasHeaderRow && index == 0)) NumberGridCells(row, scope, index, ref item);
+            if (!(navigable.HasHeaderRow && index == 0)) NumberCells(row, "gridcell", scope, index, ref item);
             element.Children.Add(row);
         }
         return element;
     }
 
-    /// <summary>Walks one lowered row and ids every gridcell in tree order — the id the host's
-    /// aria-activedescendant points at, built the same way by the TS twin.</summary>
-    private void NumberGridCells(HtmlElement element, string scope, int row, ref int item)
+    /// <summary>Walks one lowered row and ids every cell of the composite's kind (a grid's gridcells, a
+    /// tree's treeitems) in tree order — the id the host's aria-activedescendant points at, built the
+    /// same way by the TS twin.</summary>
+    private void NumberCells(HtmlElement element, string role, string scope, int row, ref int item)
     {
-        if (element.Role == "gridcell")
+        if (element.Role == role)
         {
             element.Id = NavigableCellId(scope, row, item);
             item++;
         }
         foreach (var child in element.Children)
             if (child is HtmlElement childElement)
-                NumberGridCells(childElement, scope, row, ref item);
+                NumberCells(childElement, role, scope, row, ref item);
     }
+
+    /// <summary>Whether a key press is a character a composite searches with (TS twin:
+    /// <c>isTextSearch</c>): one printable character, no modifier but Shift, and never Space, which is a
+    /// key of its own.</summary>
+    private static bool IsTextSearch(KeyboardEventArgs key) =>
+        key.Key.Length == 1 && key.Key != " " && !key.CtrlKey && !key.MetaKey && !key.AltKey;
 
     /// <summary>The header row's cells NAME their columns (design system C15: the day names).
     /// They are the row content's DIRECT children — whatever the caller laid out, one element per
@@ -377,13 +432,39 @@ internal sealed partial class WebLoweringVisitor
     /// same string, or the attribute points at nothing.</summary>
     internal string NavigableCellId(string scope, int row, int item) =>
         $"eq-cell-{scope}-{row}-{item}";
+    /// <summary>
+    /// A subtree faded along a gradient (#1938): ONE wrapper <c>div</c> carrying <c>mask-image</c>, the child inside
+    /// it. The browser composites the wrapper's subtree as a group and multiplies it by the mask's alpha, cuts what
+    /// overflows the wrapper's border box, and hit-tests as it would without the mask, which is what Photon does.
+    /// A mask makes the wrapper a stacking context, as <c>opacity</c> below 1 does, so inside a Stack the cell's own
+    /// z-index is what orders it.
+    /// <para>
+    /// The wrapper stands in for its child in the parent's layout, so it carries the whole width contract: the
+    /// 100% of a Fill child and its cap, as a Hoverable does (TS twin: <c>lowerOpacityMask</c>). It writes the mask's
+    /// RESOLVED stops (<see cref="OpacityGradientCss"/>).
+    /// </para>
+    /// </summary>
+    private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
+    {
+        var fills = Fills(opacityMask.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
+                // column and draw the gradient across that width, where the node's bounds are the child's (found in
+                // Chrome and Firefox, 604 dp wide around a 400 dp box).
+                Width = fills.Width ? "100%" : "fit-content",
+                MaxWidth = Size(CapsAt(opacityMask.Child)),
+                Height = fills.Height ? "100%" : null,
+                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
+            },
+        };
+        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
 
-    /// <summary>What makes one grid's cell ids distinct from another's on the same page: the
-    /// grid's NAME, hashed. Two grids that also share a name (the same month rendered twice) would
-    /// still collide — a documented limit, and the point where a caller should give them names
-    /// that differ, which a screen reader needs anyway.</summary>
-    internal string NavigableScope(Navigable navigable) =>
-        StyleAtomizer.Hash(navigable.Label);
     /// <summary>
     /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
     /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
@@ -407,7 +488,7 @@ internal sealed partial class WebLoweringVisitor
                 },
             },
         };
-        if (Lower(motion.Child, horizontalAxis: null) is { } child)
+        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
@@ -428,9 +509,22 @@ internal sealed partial class WebLoweringVisitor
         Pressable pressable => CapsAt(pressable.Child),
         Hoverable hoverable => CapsAt(hoverable.Child),
         DropTarget target => CapsAt(target.Child),
+        ContextTarget target => CapsAt(target.Child),
+        Listener listener => CapsAt(listener.Child),
+        RawGestureDetector detector => CapsAt(detector.Child),
+        Focus focus => CapsAt(focus.Child),
+        FocusScope scope => CapsAt(scope.Child),
+        Sortable sortable => CapsAt(sortable.Child),
+        SortableItem item => CapsAt(item.Child),
+        DropZone zone => CapsAt(zone.Child),
+        DragItem item => CapsAt(item.Child),
         Adjustable adjustable => CapsAt(adjustable.Child),
         Progress progress => CapsAt(progress.Child),
         LiveRegion live => CapsAt(live.Child),
+        Group group => CapsAt(group.Child),
+        MergeSemantics merge => CapsAt(merge.Child),
+        ExcludeSemantics exclude => CapsAt(exclude.Child),
+        Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
         Link link => CapsAt(link.Child),
@@ -438,8 +532,13 @@ internal sealed partial class WebLoweringVisitor
         // half-contract this file already records twice: the host takes the child's 100% and drops
         // its maximum, so a role-bearing one announces a box wider than the bar it names.
         Simulated simulated => CapsAt(simulated.Child),
+        OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
+        // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
+        AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
+        // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
+        InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,
     };
     /// <summary>
@@ -462,6 +561,36 @@ internal sealed partial class WebLoweringVisitor
             || element.Role == "button"
             || element.Children.Any(WrapsAnInteractive));
 
+    /// <summary>
+    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element another pressable
+    /// lowers to at the content's root, through boxes that only hold it, which Photon reads as that pressable. A
+    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own, whatever role it states
+    /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
+    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
+    /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// </summary>
+    internal static RealizedElement? ControlAtRoot(IComponent node)
+    {
+        var at = node as RealizedElement;
+        while (at is not null)
+        {
+            if (at.Tag is "button" || YieldedPressable(at))
+                return at.Disabled == true || at.AriaDisabled == true ? null : at;
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
+                || at.AriaLabelledBy is not null || at.Children.Count != 1)
+                return null;
+            at = at.Children[0] as RealizedElement;
+        }
+        return null;
+    }
+
+    /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
+    /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
+    private static bool YieldedPressable(RealizedElement element) =>
+        element is { Tag: "span", Role: { } role } && role != "treeitem"
+        && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
@@ -469,91 +598,110 @@ internal sealed partial class WebLoweringVisitor
         // A disabled control shows no press and no focus, pictured or real (#508): its subtree is
         // lowered with the CONTROL's simulated states masked and its boxes writing no focus or press
         // rule, so neither a picture nor an enabled control around it reaches them. A hover is the
-        // box's own state and stays.
+        // box's own state and stays. A control NESTED in another one under a picture is masked the
+        // same way: the picture is the outer control's, and a real press or focus of it stops at the
+        // inner control too (#616, the state selectors).
         var outerSimulated = _simulated;
         var outerDisabled = _inDisabledControl;
+        var outerInControl = _inControl;
+        var outerInEnabledControl = _inEnabledControl;
         if (pressable.Disabled)
         {
             _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
             _inDisabledControl = true;
         }
+        else if (_inControl)
+            // The hover too, since #614 made it the control's: a picture of the row is the row's.
+            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
+        _inControl = true;
+        _inEnabledControl = !pressable.Disabled;
+        // What THIS control is pictured as: its ring below reads it, so a nested control under a
+        // picture of the one around it draws no ring either.
+        var pictured = _simulated;
         HtmlElement? child;
         try
         {
-            child = Lower(pressable.Child, horizontalAxis: null);
+            child = Lower(pressable.Child, horizontalAxis: null, LoweringPath.Child);
         }
         finally
         {
             _simulated = outerSimulated;
             _inDisabledControl = outerDisabled;
+            _inControl = outerInControl;
+            _inEnabledControl = outerInEnabledControl;
         }
 
         // A Pressable AROUND a control — a Menu making its trigger open the panel — is ordinary
         // composition, and the trigger is usually a Button. The OUTER one yields: it keeps the
         // press, the child keeps being the real control, and the markup stays legal.
         var wrapping = child is not null && WrapsAnInteractive(child);
-        var element = new RealizedElement(wrapping ? "span" : "button")
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
+        // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
+        // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+            ? ControlAtRoot(child!)
+            : null;
+        // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
+        // keyboard is the tree's, so nothing a button would add is missed.
+        var treeItem = pressable.Role == PressableRole.TreeItem;
+        var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
-            // Neutralize UA button chrome — the child carries ALL visuals (same as native).
+            // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
+            // class every pressable carries: the reset is the same on every one of them, so the theme's
+            // stylesheet states it once (ThemeStylesheet.PressableReset) instead of each button naming its
+            // seven atomic classes (#2283). A control is a target by definition, and the reset says so
+            // because `none` inherits from any transparent row above it.
+            ClassName = PressableReset,
             Style = new HtmlStyle
             {
-                Padding = "0",
-                Border = "none",
-                Background = "none",
-                FontFamily = "inherit",
-                Cursor = pressable.Disabled ? null : "pointer",
-                TextAlign = TextAlign.Start,
                 // A Fill child needs the 100% chain to pass through the button (scrim et al.).
                 Width = fills.Width ? "100%" : null,
                 MaxWidth = Size(cap),
-                // A control is a target by definition, and says so because `none` inherits from
-                // any transparent row above it.
-                PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
-            Disabled = pressable.Disabled && !wrapping ? true : null,
-            AriaLabel = pressable.Label,
+            Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
+            // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
+            AriaLabel = lent is null ? pressable.Label : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
-            AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+            AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = pressable.Expanded,
+            AriaExpanded = lent is null ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
         // Interaction states (spec §01): mechanics live in the GENERATED stylesheet — every enabled
-        // pressable carries the class (the :focus-visible double ring is an accessibility DEFAULT);
-        // the pressed swap additionally needs its token value as a per-element custom property.
+        // pressable carries the class (the :focus-visible double ring is an accessibility DEFAULT).
+        // A pressed FILL is no mechanic of the control's: it is the Pressed diff of the box it fills,
+        // an atomic rule in the pressed family like every other member of that diff (#616).
         if (!pressable.Disabled)
         {
-            // eq-pressed carries the same declaration :active does, and eq-focused the ring
-            // :focus-visible draws — see TokenCss. They are added, not substituted, so a simulated
-            // control still behaves like the control it is picturing.
-            // eq-press-fill marks a control that HAS a pressed fill: the stylesheet's swap selects it,
-            // so a control without one keeps its own fill while pressed.
+            // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
+            // substituted, so a simulated control still behaves like the control it is picturing. A
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
             element.ClassName = "eq-pressable"
-                + (pressable.PressedBackground is not null ? " eq-press-fill" : "")
-                + (_simulated.HasFlag(SimulatedState.Pressed) ? " eq-pressed" : "")
-                + (_simulated.HasFlag(SimulatedState.Focused) ? " eq-focused" : "");
+                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
             if (child is not null) LiftThroughBoxlessWrappers(child);
-            if (pressable.PressedBackground is { } pressedFill)
-            {
-                element.Style!.CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-pressed-bg"] = TokenCss.Value(pressedFill),
-                };
-            }
         }
 
         // §10 initial focus: the marker the trap controller prefers over the first focusable —
         // static, identical on both producers, so hydration compares equal.
+        if (lent is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
+            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
+            if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
+        }
         if (pressable.InitialFocus)
         {
-            element.RawAttributes ??= new Dictionary<string, string>();
-            element.RawAttributes["data-eq-initial-focus"] = "";
+            var marked = lent ?? element;
+            marked.RawAttributes ??= new Dictionary<string, string>();
+            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
-        // A span that acts as a button says so, and takes the keyboard the same way.
-        if (wrapping)
+        // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
+        if (wrapping && lent is null)
         {
             element.Role = "button";
             if (pressable.Disabled) element.AriaDisabled = true;
@@ -606,6 +754,31 @@ internal sealed partial class WebLoweringVisitor
             element.AriaSelected = pressable.Selected == true;
             element.AriaPressed = null;
             element.TabIndex = -1;
+        }
+
+        // One item of a tree (#1529): picked like a cell when it says so, out of the Tab order because
+        // the tree is the one stop, and PLACED, because the tree's rows are a flat list of its visible
+        // items and a reader cannot infer from it how deep this one stands. A div cannot be disabled,
+        // so it says so instead.
+        if (treeItem)
+        {
+            element.Role = "treeitem";
+            element.AriaSelected = pressable.Selected;
+            element.AriaPressed = null;
+            element.TabIndex = -1;
+            if (pressable.Disabled) element.AriaDisabled = true;
+            // A press keeps the keyboard on the TREE (#1530): the host is the one stop, and the element
+            // aria-activedescendant has to be read from, so a press must not move the focus to the item.
+            // The runtime cancels the item's own focus and focuses the tree; the server never dispatches
+            // a mousedown and declares it all the same, so the parity net notices the client losing it.
+            element.OnMouseDown = static _ => { };
+            if (pressable.TreePlace is { } place)
+            {
+                element.RawAttributes ??= new Dictionary<string, string>();
+                element.RawAttributes["aria-level"] = place.Level.ToString(CultureInfo.InvariantCulture);
+                element.RawAttributes["aria-posinset"] = place.PositionInSet.ToString(CultureInfo.InvariantCulture);
+                element.RawAttributes["aria-setsize"] = place.SizeOfSet.ToString(CultureInfo.InvariantCulture);
+            }
         }
 
         // A navigation destination keeps its Tab stop (a nav is a list of links, not a composite)
@@ -670,17 +843,17 @@ internal sealed partial class WebLoweringVisitor
             OnMouseEnter = _ => hoverable.OnChanged(true),
             OnMouseLeave = _ => hoverable.OnChanged(false),
         };
-        if (Lower(hoverable.Child, horizontalAxis: null) is { } child)
+        if (Lower(hoverable.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
 
     /// <summary>
     /// Whether the router warms a destination on hover: an app-internal path, rooted and not
-    /// protocol-relative, which is the line <see cref="RenderContext.ResolveDestination"/> draws too.
+    /// protocol-relative, which is the line <see cref="RenderChannels.ResolveDestination"/> draws too.
     /// <c>//cdn.example.com</c> starts with a slash and is somebody else's server, and it was warmed.
     /// One rule for a <see cref="Link"/> and a run that links, and its TypeScript twin
-    /// (<c>warmsOnHover</c> in <c>lowering.ts</c>) answers the same.
+    /// (<c>warmsOnHover</c> in <c>lowering/interaction.ts</c>) answers the same.
     /// </summary>
     private static bool WarmsOnHover(string destination) =>
         destination.StartsWith('/') && !destination.StartsWith("//", StringComparison.Ordinal);
@@ -696,7 +869,7 @@ internal sealed partial class WebLoweringVisitor
         var cap = CapsAt(link.Child);
         // The render's link policy — the language prefix, when the app asked for one. Applied HERE
         // so an author writes `/pricing` once and the href is right in every language.
-        var destination = RenderContext.ResolveDestination(link.Destination);
+        var destination = RenderChannels.Resolve(link.Destination, _channels?.LinkPolicy);
         var element = new RealizedElement("a")
         {
             ClassName = "eq-link",
@@ -710,7 +883,8 @@ internal sealed partial class WebLoweringVisitor
                 Height = fills.Height ? "100%" : null,
             },
             AriaLabel = link.Label,
-            RawAttributes = new Dictionary<string, string> { ["href"] = destination },
+            // A destination whose scheme an href never carries is no href (#1286).
+            RawAttributes = destination is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["href"] = destination },
         };
         // Read by the router when it decides where the new page starts. On the anchor rather than in
         // a side table because the router meets the ANCHOR — a delegated click listener, one for the
@@ -722,11 +896,19 @@ internal sealed partial class WebLoweringVisitor
         // worst case is the work the click was going to do anyway, done slightly earlier.
         //
         // App-internal destinations only: an absolute URL belongs to somebody else's server.
-        if (WarmsOnHover(destination)) element.RawAttributes["data-prefetch"] = "";
+        if (destination is not null && WarmsOnHover(destination)) element.RawAttributes["data-prefetch"] = "";
         // The page you are ON. Only the current link carries it — aria-current="false" on the other
         // nine is legal, useless, and read out loud.
         if (link.Current) element.AriaCurrent = "page";
-        if (Lower(link.Child, horizontalAxis: null) is { } child)
+        // Beside the page (#941): a new tab, cut from this one, which the router leaves to the browser.
+        // Written in this order on both sides, so the attributes the server sends are the ones the
+        // browser's lowering would write.
+        if (link.OpensBeside)
+        {
+            element.RawAttributes["target"] = "_blank";
+            element.RawAttributes["rel"] = "noopener noreferrer";
+        }
+        if (Lower(link.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
@@ -739,7 +921,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement? LowerPresence(Presence presence, bool? horizontalAxis)
     {
-        if (Lower(presence.Child, horizontalAxis) is not { } child) return null;
+        if (Lower(presence.Child, horizontalAxis, LoweringPath.Child) is not { } child) return null;
         var slide = presence.Enter == PresenceMotion.SlideUp;
         var cls = slide ? "eq-presence-slideup" : "eq-presence-fade";
         child.ClassName = string.IsNullOrEmpty(child.ClassName) ? cls : $"{cls} {child.ClassName}";
@@ -785,7 +967,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? LowerDraggable(Draggable draggable,
         bool? horizontalAxis)
     {
-        if (Lower(draggable.Child, horizontalAxis) is not RealizedElement child) return null;
+        if (Lower(draggable.Child, horizontalAxis, LoweringPath.Child) is not RealizedElement child) return null;
 
         // A drag surface takes the pointer, so the node that carries the gesture declares itself:
         // `none` inherits from any transparent row above it, and a surface that is not a target
@@ -820,7 +1002,10 @@ internal sealed partial class WebLoweringVisitor
                 var offset = draggable.Normalized
                     ? $"{TokenCss.Number(draggable.RestOffset * 100)}%"
                     : TokenCss.Px(draggable.RestOffset);
-                child.Style.Translate = draggable.Axis == DragAxis.Horizontal ? offset : $"0 {offset}";
+                // Horizontal travel is toward the END (Draggable.Axis), so a horizontal rest is written
+                // through --eq-inline and mirrors under rtl; the controller negates the finger's travel
+                // by the same direction. A vertical rest is physical, as it always was.
+                child.Style.Translate = draggable.Axis == DragAxis.Horizontal ? TokenCss.TowardEnd(offset) : $"0 {offset}";
             }
             // Declared at zero too: a release hands the position back to this markup, and the
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
@@ -852,7 +1037,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement? LowerDragDismiss(DragDismiss drag, bool? horizontalAxis)
     {
-        if (Lower(drag.Child, horizontalAxis) is not { } child) return null;
+        if (Lower(drag.Child, horizontalAxis, LoweringPath.Child) is not { } child) return null;
         if (child is RealizedElement target)
         {
             // Same rule as Draggable: the surface the gesture starts on declares itself a target,
@@ -897,8 +1082,199 @@ internal sealed partial class WebLoweringVisitor
         };
         foreach (var drag in (ReadOnlySpan<string>)["dragenter", "dragover", "dragleave", "drop"])
             element.CustomEvents[drag] = ClientDispatches;
-        if (Lower(target.Child, horizontalAxis: null) is { } child)
+        if (Lower(target.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// What a person asks the menu of (<see cref="ContextTarget"/>, #1531): the same layout-transparent div as a
+    /// drop area, marked for the runtime's context controller (<c>dom/context-request.ts</c>), which answers the
+    /// browser's <c>contextmenu</c> and a finger's hold over it and dispatches the request. The server declares
+    /// the event and runs none; the client twin (<c>lowerContextTarget</c>) turns it into the C# callback.
+    /// </summary>
+    private HtmlElement LowerContextTarget(ContextTarget target)
+    {
+        var fills = Fills(target.Child);
+        var cap = CapsAt(target.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(cap),
+                // A target, saying so because `none` inherits from any transparent row above it.
+                PointerEvents = "auto",
+                Height = fills.Height ? "100%" : null,
+            },
+            RawAttributes = new Dictionary<string, string>
+            {
+                ["data-eq-context"] = target.Enabled ? "on" : "off",
+            },
+        };
+        element.CustomEvents["eq-context-requested"] = ClientDispatches;
+        if (Lower(target.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
+    /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
+    /// as a context target, marked with its behaviour for the runtime's pointer controller
+    /// (<c>dom/pointer-listener.ts</c>), which hit-tests the listeners under every pointer event and dispatches
+    /// what each one hears. The server declares the event and runs none; the client twin (<c>lowerListener</c>)
+    /// turns it into the C# callbacks.
+    /// </summary>
+    private HtmlElement LowerListener(Listener listener)
+    {
+        var fills = Fills(listener.Child);
+        var cap = CapsAt(listener.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(cap),
+                // In the browser's hit test, saying so because `none` inherits from any transparent row above it.
+                PointerEvents = "auto",
+                Height = fills.Height ? "100%" : null,
+            },
+            RawAttributes = new Dictionary<string, string>
+            {
+                ["data-eq-listener"] = ListenerMark(listener.Behavior),
+            },
+        };
+        // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
+        // lock on it.
+        if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        element.CustomEvents["eq-pointer"] = ClientDispatches;
+        if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
+    /// Gestures of the app's own over a subtree (<see cref="RawGestureDetector"/>, #1563): the same layout-transparent
+    /// div as a listener, marked with its behaviour as a listener is, so the browser's hit test reads it by the same
+    /// rule, and marked <c>data-eq-gestures</c> for the runtime's arena (<c>dom/gesture-arena.ts</c>), which asks it
+    /// for its factories through <c>eq-gestures</c> before its recognizers hear anything. The server declares the
+    /// event and answers none: the recognizers are the client's. The client twin is <c>lowerRawGestureDetector</c>.
+    /// </summary>
+    private HtmlElement LowerRawGestureDetector(RawGestureDetector detector)
+    {
+        var fills = Fills(detector.Child);
+        var cap = CapsAt(detector.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(cap),
+                // In the browser's hit test, as a listener says it.
+                PointerEvents = "auto",
+                Height = fills.Height ? "100%" : null,
+            },
+            RawAttributes = new Dictionary<string, string>
+            {
+                ["data-eq-listener"] = ListenerMark(detector.Behavior),
+                ["data-eq-gestures"] = "",
+            },
+        };
+        element.CustomEvents["eq-gestures"] = ClientDispatches;
+        if (Lower(detector.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>The behaviour as the runtime's controller reads it from the mark (the client twin writes the same).</summary>
+    private static string ListenerMark(HitTestBehavior behavior) => behavior switch
+    {
+        HitTestBehavior.Opaque => "opaque",
+        HitTestBehavior.Translucent => "translucent",
+        _ => "defer",
+    };
+
+    /// <summary>
+    /// A list a pointer sorts (#1535, TS twin: <c>lowerSortable</c>): no element of its own, its CHILD marked as
+    /// the container the runtime's sortable controller finds by <c>data-eq-sort</c> (the group), with its id,
+    /// its axis and whether it nests. The controller's reports are custom events the client dispatches; the
+    /// server declares them and runs none, so the parity net notices the client losing one.
+    /// </summary>
+    private HtmlElement? LowerSortable(Sortable sortable, bool? horizontalAxis)
+    {
+        if (Lower(sortable.Child, horizontalAxis, LoweringPath.Child) is not RealizedElement child) return null;
+        child.RawAttributes ??= new Dictionary<string, string>();
+        child.RawAttributes["data-eq-sort"] = sortable.Group;
+        child.RawAttributes["data-eq-sort-id"] = sortable.Id;
+        child.RawAttributes["data-eq-sort-axis"] = sortable.Axis == DragAxis.Horizontal ? "x" : "y";
+        if (sortable.Label.Length > 0)
+        {
+            child.RawAttributes["data-eq-sort-label"] = sortable.Label;
+            // A named list is a labelled group to a reader, unless what it marks already says what it is
+            // (a tree's host). TS twin: lowerSortable.
+            if (child.Role is null && !child.RawAttributes.ContainsKey("role"))
+            {
+                child.Role = "group";
+                child.AriaLabel ??= sortable.Label;
+            }
+        }
+        if (sortable.Nests) child.RawAttributes["data-eq-sort-nests"] = "1";
+        // A list whose items have depths (#1594): how far across the axis one depth is indented, which the controller
+        // divides the pointer's travel across by. A list without depths writes none.
+        if (SortPlacement.HasDepths(sortable.Indent)) child.RawAttributes["data-eq-sort-indent"] = TokenCss.Number(sortable.Indent);
+        if (!sortable.Enabled) child.RawAttributes["data-eq-sort-off"] = "1";
+        // The words a reader hears while the keyboard sorts (#1564), which the controller reads from the list the
+        // item was picked up from. A list with none says nothing.
+        if (sortable.Announcements is { } words)
+        {
+            child.RawAttributes["data-eq-sort-say-instructions"] = words.Instructions;
+            child.RawAttributes["data-eq-sort-say-picked-up"] = words.PickedUp;
+            child.RawAttributes["data-eq-sort-say-moved"] = words.Moved;
+            child.RawAttributes["data-eq-sort-say-moved-into"] = words.MovedInto;
+            child.RawAttributes["data-eq-sort-say-refused"] = words.Refused;
+            child.RawAttributes["data-eq-sort-say-dropped"] = words.Dropped;
+            child.RawAttributes["data-eq-sort-say-dropped-into"] = words.DroppedInto;
+            child.RawAttributes["data-eq-sort-say-put-back"] = words.PutBack;
+        }
+        // The list's own look of a carried item (#1602), each member it sets, which the controller lays over the
+        // browser's theme when it lifts an item from this list (SortPlacement.Look, the arithmetic both targets
+        // run). A list with no style of its own writes none, and takes the theme's.
+        if (sortable.Style is { } own)
+        {
+            if (own.LiftedOpacity is { } lifted) child.RawAttributes["data-eq-sort-look-lifted"] = TokenCss.Number(lifted);
+            if (own.CopyOpacity is { } copy) child.RawAttributes["data-eq-sort-look-copy-opacity"] = TokenCss.Number(copy);
+            if (own.CopyElevation is { } level)
+                child.RawAttributes["data-eq-sort-look-copy-elevation"] = level.ToString(CultureInfo.InvariantCulture);
+            if (own.MaxLean is { } lean) child.RawAttributes["data-eq-sort-look-lean"] = TokenCss.Number(lean);
+        }
+        child.CustomEvents["eq-sort-dropped"] = ClientDispatches;
+        if (sortable.OnHovered is not null) child.CustomEvents["eq-sort-hovered"] = ClientDispatches;
+        if (sortable.Accepts is not null) child.CustomEvents["eq-sort-accepts"] = ClientDispatches;
+        return child;
+    }
+
+    /// <summary>
+    /// One item a pointer picks up (#1535, TS twin: <c>lowerSortableItem</c>): its child marked with the
+    /// item's key, and a target for the pointer, which a transparent row above it would otherwise take away
+    /// (`none` inherits), as a drag surface declares itself.
+    /// </summary>
+    private HtmlElement? LowerSortableItem(SortableItem item, bool? horizontalAxis)
+    {
+        if (Lower(item.Child, horizontalAxis, LoweringPath.Child) is not RealizedElement child) return null;
+        child.Style ??= new HtmlStyle();
+        child.Style.PointerEvents = "auto";
+        child.RawAttributes ??= new Dictionary<string, string>();
+        child.RawAttributes["data-eq-sort-item"] = item.Id;
+        // The name the keyboard's steps say, when the item has one of its own (#1538); the controller reads it
+        // before what the item's subtree says.
+        if (item.Name is { Length: > 0 } name) child.RawAttributes["data-eq-sort-name"] = name;
+        // The item's depth in a list whose items have depths (#1594); 0, the top, is written as nothing.
+        if (item.Depth > 0) child.RawAttributes["data-eq-sort-depth"] = item.Depth.ToString(CultureInfo.InvariantCulture);
+        if (!item.Enabled) child.RawAttributes["data-eq-sort-off"] = "1";
+        // The keyboard sorts an item from its focus (#1536): one that takes none of its own (a box, not a
+        // button or a link) becomes a Tab stop. The TS twin decides by the same tags.
+        else if (child.TabIndex is null && child.Tag is not ("button" or "a" or "input" or "select" or "textarea"))
+            child.TabIndex = 0;
+        return child;
     }
 }

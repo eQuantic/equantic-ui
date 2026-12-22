@@ -85,6 +85,56 @@ public class SurfaceSsrTests
     }
 
     /// <summary>
+    /// The input holds what a reader hears the surface hold, the model's reading, and what the surface
+    /// draws is out of the reading order (#1333): a reader heard an empty field and then the code as lines
+    /// of their own. The text is the textarea's content, escaped as text.
+    /// </summary>
+    [Fact]
+    public void ItsInputHoldsTheReading_AndItsDrawingIsHidden()
+    {
+        var root = WebRealizer.Lower(Code("if (a < b)\n  go();", new eQuantic.UI.Code.CodePosition(1, 2)),
+            Theme, 1f, new StyleSink())!.Render();
+        IEnumerable<HtmlNode> Walk(HtmlNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
+
+        var door = Walk(root).Single(node => node.Tag == "textarea");
+        string.Concat(door.Children.Select(child => child.TextContent)).Should().Be("if (a < b)\n  go();");
+        root.Children.First().Attributes.Should().Contain("aria-hidden", "true",
+            "the drawn code is the field's value, not a line of the page");
+        HtmlRenderer.RenderNode(root).Should().Contain("if (a &lt; b)", "the text is written as text");
+    }
+
+    /// <summary>
+    /// A code surface says it is invalid, and why, as a text entry does (#1078, TS twin: the runtime's "a code
+    /// surface says it is invalid, and why"): the door's aria-invalid, and a hidden twin of the description
+    /// its aria-describedby names. Without a description the twin is still there, empty and named by nothing.
+    /// </summary>
+    [Fact]
+    public void AnInvalidSurface_SaysSo_AndIsDescribedByItsTwin()
+    {
+        IEnumerable<HtmlNode> Walk(HtmlNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
+        var code = Code("B0", eQuantic.UI.Code.CodePosition.Start);
+        var said = WebRealizer.Lower(new CodeSurface(code.Child, code.Model)
+        {
+            Label = "Name box",
+            Invalid = true,
+            Description = "Reference isn't valid",
+        }, Theme, 1f, new StyleSink())!.Render();
+        var plain = WebRealizer.Lower(new CodeSurface(code.Child, code.Model) { Label = "Name box" },
+            Theme, 1f, new StyleSink())!.Render();
+
+        var door = Walk(said).Single(node => node.Tag == "textarea");
+        door.Attributes.Should().Contain("aria-invalid", "true").And.Contain("aria-label", "Name box");
+        var twin = Walk(said).Single(node => node.Attributes.TryGetValue("id", out var id) && id == door.Attributes["aria-describedby"]);
+        twin.Attributes.Should().ContainKey("hidden");
+        string.Concat(twin.Children.Select(child => child.TextContent)).Should().Be("Reference isn't valid");
+
+        var quiet = Walk(plain).Single(node => node.Tag == "textarea");
+        quiet.Attributes.Should().NotContainKey("aria-invalid").And.NotContainKey("aria-describedby");
+        Walk(plain).Should().ContainSingle(node => node.Tag == "span" && node.Attributes.ContainsKey("hidden")
+            && node.Attributes.GetValueOrDefault("class") == "eq-desc", "the twin is there from the first paint");
+    }
+
+    /// <summary>
     /// What a surface offers at its caret is the input's LISTBOX (#297), written as the client
     /// writes it (TS twin: lowerCodeSurface): the list stands at its origin over the code, its rows
     /// are numbered options, and the input says it completes from that list and points at the row

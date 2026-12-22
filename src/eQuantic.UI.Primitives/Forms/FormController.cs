@@ -160,6 +160,12 @@ public sealed class FormController
     /// <see cref="SubmitError"/> rather than an unhandled exception — the network failing is a
     /// thing forms do, not a crash.
     /// </para>
+    /// <para>
+    /// A <see cref="ServerValidationException"/>, the refusal a Server Action answers when its
+    /// arguments break their DataAnnotations (#1984), is the server's verdict rather than a failure:
+    /// its messages land on the fields their paths name (<see cref="ApplyServerErrors"/>), and the
+    /// submit answers false.
+    /// </para>
     /// </summary>
     public async Task<bool> SubmitAsync(Func<Task> submit)
     {
@@ -173,6 +179,12 @@ public sealed class FormController
         {
             await submit();
             return true;
+        }
+        catch (ServerValidationException refusal)
+        {
+            // A refusal that names no error at all still says why: its own message is the form's.
+            ApplyServerErrors(refusal.Errors, refusal.Errors.Count == 0 ? refusal.Message : null);
+            return false;
         }
         catch (Exception error)
         {
@@ -190,11 +202,25 @@ public sealed class FormController
     /// The server's verdict, applied: a map of field name to message, plus anything that belongs
     /// to no field. Server-side validation is not a duplicate of the client's — it is the only one
     /// that counts, and this is how its answer gets back onto the form the user is looking at.
+    /// <para>
+    /// An error that names no field of this form, or a field it is not asking, goes to
+    /// <see cref="SubmitError"/>, after
+    /// <paramref name="formError"/>: a verdict about the whole object, or about a path the form
+    /// draws no field for, is still the server's answer, and dropped it left a form that refused
+    /// to submit without saying why.
+    /// </para>
     /// </summary>
     public void ApplyServerErrors(IReadOnlyList<FieldError> errors, string? formError = null)
     {
-        foreach (var error in errors) Field(error.Field)?.Fail(error.Message);
-        SubmitError = formError;
+        var unclaimed = new List<string>();
+        if (formError is not null) unclaimed.Add(formError);
+        foreach (var error in errors)
+        {
+            // A field the form is not asking is not drawn, and its error would make nothing invalid.
+            if (Field(error.Field) is { Relevant: true } named) named.Fail(error.Message);
+            else unclaimed.Add(error.Message);
+        }
+        SubmitError = unclaimed.Count == 0 ? null : string.Join(" ", unclaimed);
         Changed?.Invoke();
     }
 }

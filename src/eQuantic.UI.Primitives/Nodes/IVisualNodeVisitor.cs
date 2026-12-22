@@ -56,6 +56,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     /// reason it stays closed everywhere else.</summary>
     TResult Visit(UiComponent node, TState state);
 
+    /// <summary>A value for a subtree, an app's own as much as the SDK's: ONE method, as for a
+    /// component, and every pass draws its child as if it were not there.</summary>
+    TResult Visit(InheritedComponent node, TState state);
+
     TResult Visit(AdaptiveNode node, TState state);
 
     TResult Visit(Adjustable node, TState state);
@@ -79,6 +83,20 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(Drawing node, TState state);
 
     TResult Visit(DropTarget node, TState state);
+    TResult Visit(Sortable node, TState state);
+    TResult Visit(SortableItem node, TState state);
+    TResult Visit(DropZone node, TState state);
+    TResult Visit(DragItem node, TState state);
+
+    TResult Visit(ContextTarget node, TState state);
+
+    TResult Visit(Listener node, TState state);
+
+    TResult Visit(RawGestureDetector node, TState state);
+
+    TResult Visit(Focus node, TState state);
+
+    TResult Visit(FocusScope node, TState state);
 
     TResult Visit(Flexible node, TState state);
 
@@ -94,6 +112,24 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(InView node, TState state);
 
+    /// <summary>A child built for the room the node has: the realizer runs the builder, in its layout
+    /// pass or right after it, and shows what it answers in the node's one slot.</summary>
+    TResult Visit(LayoutBuilder node, TState state);
+
+    /// <summary>A child built from a value that moves (#1559): the realizer keeps the node's run, hands the builder
+    /// the value at each frame and shows what it answers in the node's one slot.</summary>
+    TResult Visit(AnimatedBuilder node, TState state);
+
+    /// <summary>Children laid out by the app's delegate: the realizer runs it, in its layout pass or right after
+    /// it, and places each child where the delegate says.</summary>
+    TResult Visit(CustomMultiChildLayout node, TState state);
+
+    /// <summary>One child sized and placed by the app's delegate, laid out as a custom layout of one.</summary>
+    TResult Visit(CustomSingleChildLayout node, TState state);
+
+    /// <summary>A child known to a custom layout's delegate by an id; it lays out as its child.</summary>
+    TResult Visit(LayoutId node, TState state);
+
     TResult Visit(Link node, TState state);
 
     TResult Visit(LoopMotion node, TState state);
@@ -105,6 +141,24 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(Pinned node, TState state);
 
     TResult Visit(LiveRegion node, TState state);
+
+    TResult Visit(Group node, TState state);
+
+    TResult Visit(MergeSemantics node, TState state);
+
+    /// <summary>A subtree that fades along a gradient of opacities (#1938): composited as one group, multiplied at
+    /// every point by its mask. Layout-transparent, and it changes no hit test.</summary>
+    TResult Visit(OpacityMask node, TState state);
+
+    TResult Visit(ExcludeSemantics node, TState state);
+
+    TResult Visit(LabelPart node, TState state);
+
+    TResult Visit(DescriptionPart node, TState state);
+
+    /// <summary>A part named by its author (#1935): one stop, a picture named by its label, and nothing it holds
+    /// heard besides. Layout-transparent, and it changes no hit test.</summary>
+    TResult Visit(Semantics node, TState state);
 
     TResult Visit(Positioned node, TState state);
 

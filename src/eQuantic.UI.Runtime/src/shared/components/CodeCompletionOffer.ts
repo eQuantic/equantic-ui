@@ -1,4 +1,5 @@
-import { CodeCompletionAnswer, CodeCompletionItem } from "../runtime-exports";
+import { CodeCompletionAnswer } from "./CodeCompletionAnswer";
+import { CodeCompletionItem } from "./CodeCompletionItem";
 
 export class CodeCompletionOffer {
     constructor(answer: CodeCompletionAnswer, item: CodeCompletionItem) {

@@ -24,12 +24,25 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // The azulejo's comparison with the goldens is Firefox's (CI holds Chrome to them with a script), and its mask
+    // held in a page's state is proved in both engines (#1938). The field guide's collapsing bar rests on three CSS claims
+    // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
+    // numbers it reads are Firefox's as well (#1558).
+    {
+      name: 'firefox',
+      testMatch: /(azulejo|field-guide-collapse)\.spec\.ts/,
+      use: { ...devices['Desktop Firefox'] },
+    },
   ],
   webServer: {
     command: `dotnet run --project ../../samples/DefaultUIDashboard --no-launch-profile --urls http://localhost:${port}`,
     env: {
       // Hot reload's SSE stream keeps the network busy forever — e2e pins PRODUCTION behavior.
       ASPNETCORE_ENVIRONMENT: 'Production',
+      // frame-messages.spec.ts (#2078): the frames screen at localhost frames the app at 127.0.0.1, which
+      // talks only to the frame host this allows; 127.0.0.1 may frame the pages without being one.
+      EQuantic__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
+      EQuantic__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
     },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,

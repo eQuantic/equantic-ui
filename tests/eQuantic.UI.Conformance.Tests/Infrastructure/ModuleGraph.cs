@@ -27,7 +27,7 @@ public static class ModuleGraph
 {
     private const string Cases = "ConformanceCases";
 
-    /// <summary>The framework, the vocabulary and the spreadsheet's engine, whose types a case builds
+    /// <summary>The framework, the vocabulary, the spreadsheet's engine and the mask's, whose types a case builds
     /// as an app does (TranspiledVocabularyConformanceTests), read once for every compilation (#481).</summary>
     private static readonly Lazy<MetadataReference[]> References = new(() =>
         ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -36,6 +36,7 @@ public static class ModuleGraph
             .Select(file => TestReferences.Of(file))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Sheet.SheetController).Assembly.Location))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Masking.MaskFormatter).Assembly.Location))
             .ToArray());
 
     /// <summary>
@@ -44,12 +45,21 @@ public static class ModuleGraph
     /// written (the playground's mode).
     /// </summary>
     public static void AssertSameAsDotNet(string source, bool typeAnnotations,
-        params (string Name, string Statements)[] cases)
+        params (string Name, string Statements)[] cases) => AssertSameAs(null, source, typeAnnotations, cases);
+
+    /// <summary>As <see cref="AssertSameAsDotNet"/>, each answer compared as it crosses the wire: a value's JSON in
+    /// the emitted JavaScript against what <c>EqJson.Options</c> writes for it in .NET.</summary>
+    public static void AssertJsonSameAsDotNet(string source, bool typeAnnotations,
+        params (string Name, string Statements)[] cases) =>
+        AssertSameAs(eQuantic.UI.Server.Json.EqJson.Options, source, typeAnnotations, cases);
+
+    private static void AssertSameAs(JsonSerializerOptions? wire, string source, bool typeAnnotations,
+        (string Name, string Statements)[] cases)
     {
         var bun = JsExecutor.RequireBun();
         var withCases = source + "\n" + CasesClass(cases);
 
-        var expected = JsonSerializer.Deserialize<JsonElement[]>(DotNetAnswers(withCases, cases.Length))!;
+        var expected = JsonSerializer.Deserialize<JsonElement[]>(DotNetAnswers(withCases, cases.Length, wire))!;
 
         var (actualJson, modules) = Run(bun, withCases, cases.Length, typeAnnotations);
         var actual = JsonSerializer.Deserialize<JsonElement[]>(actualJson)!;
@@ -59,7 +69,9 @@ public static class ModuleGraph
             .Where(result => result.Expected != result.Actual)
             .Select(result => $"{result.Name}: .NET {result.Expected}, JavaScript {result.Actual}")
             .ToList();
-        diverging.Should().BeEmpty(
+        // One line for each case that diverges: a collection's BeEmpty names only the first item it finds,
+        // and a fix is proved case by case against every case its old side failed.
+        string.Join("\n", diverging).Should().BeEmpty(
             $"every case answers as .NET does in the emitted {(typeAnnotations ? "TypeScript" : "JavaScript")}. The modules:\n"
             + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));
     }
@@ -75,7 +87,7 @@ public static class ModuleGraph
     /// has, loaded in a context of its own, which is unloaded after, and each case called on it, in the
     /// invariant culture the JavaScript side formats in.
     /// </summary>
-    private static string DotNetAnswers(string source, int count)
+    private static string DotNetAnswers(string source, int count, JsonSerializerOptions? wire)
     {
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options);
         var compilation = CSharpCompilation.Create("ModuleGraphDotNet", [tree], References.Value,
@@ -96,7 +108,7 @@ public static class ModuleGraph
                 try { return type.GetMethod($"Case{i}")!.Invoke(null, null); }
                 catch (System.Reflection.TargetInvocationException) { return "threw"; }
             }).ToArray();
-            return DotNetEvaluator.ToJson(answers);
+            return wire is null ? DotNetEvaluator.ToJson(answers) : JsonSerializer.Serialize(answers, wire);
         }
         finally
         {
@@ -123,7 +135,8 @@ public static class ModuleGraph
                     File.WriteAllText(path, module.TypeScript);
                     return path;
                 }).ToList();
-                var bundled = ModuleBundler.Bundle(bun, dir, entries, Path.Combine(dir, "out"), written, SourceMapMode.None);
+                string? bundled;
+                using (var bundler = new ModuleBundler(bun, dir)) bundled = bundler.Bundle(entries, Path.Combine(dir, "out"), written, SourceMapMode.None);
                 bundled.Should().BeNull($"the emitted modules bundle:\n{bundled}");
                 importDir = "./out";
             }
@@ -142,10 +155,13 @@ public static class ModuleGraph
             File.WriteAllText(Path.Combine(shim, "index.js"), $"export * from '{ConformanceRunner.RuntimeJsUrl()}';\n");
 
             var driver = Path.Combine(dir, "run.mjs");
+            // Each case is a function of its own module, as every method of a static class that holds no state is (#2196).
+            var imports = string.Concat(Enumerable.Range(0, count).Select(i =>
+                $"import {{ {Cases}$case{i} }} from '{importDir}/{Cases}$case{i}.js';\n"));
             File.WriteAllText(driver,
-                $"import {{ {Cases} }} from '{importDir}/{Cases}.js';\n"
+                imports
                 + "const answer = (read) => { try { const value = read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
-                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}.case{i}())"))}]));\n");
+                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}$case{i}())"))}]));\n");
             var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
             code.Should().Be(0, $"the emitted modules load and run:\n{stderr}\n{stdout}\n"
                 + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));

@@ -86,6 +86,9 @@ internal sealed class PhotonAccessibility
             {
                 AccessibilityLabel = node.Label,
                 AccessibilityValue = ValueOf(node),
+                // What describes it, which VoiceOver reads after a pause, as WebKit reads aria-describedby on iOS: a
+                // field's helper or error, or how to sort the item it stands in (#1920, #1596).
+                AccessibilityHint = node.Description,
                 // The binding types this as the raw NSUInteger the selector takes; the enum is
                 // still where the meaning is written.
                 AccessibilityTraits = (ulong)TraitsOf(node),
@@ -124,6 +127,18 @@ internal sealed class PhotonAccessibility
         // setting walks. UIKit carries no LEVEL, so the depth is the outline's business and this
         // reports only that the element is one.
         if (node.HeadingLevel > 0) traits |= UIAccessibilityTrait.Header;
+        // Fence: a field that fails its validation (node.Invalid, #1967) has no trait or property in
+        // UIKit's public API (read in the iPhoneOS 27.2 SDK's UIAccessibility headers). WebKit answers
+        // VoiceOver's private accessibilityInvalidStatus, which an app's own element does not, and
+        // wording the state into the value would ship a word this framework leaves to the platform. So
+        // VoiceOver hears the message the component announces when the error appears, and not the state.
+        //
+        // Fence: a password's field (node.Obscured, #2256) has no trait either. UIKit's public traits have no secure
+        // text field among them (UIAccessibilityConstants.h, iPhoneOS 27.2 SDK), and its one public word for it is
+        // UITextInputTraits' secureTextEntry, which VoiceOver reads from an element that is a UITextInput: Flutter's
+        // text field element is one (TextInputSemanticsObject), and this element is not. The field's value is
+        // already its dots, so the secret is never read out; VoiceOver names the field as a text field. Making the
+        // element a UITextInput, as Flutter's is, is #2419.
         return traits;
     }
 

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -5,9 +7,9 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// The design system's NavigationRail (spec B4, the wide half): the SAME destinations a
 /// <see cref="BottomNavigation"/> shows on a phone, stood on their side for a tablet or a desktop
-/// window. It takes the very same <see cref="NavItem"/> list, so a shell hands one collection to an
-/// <c>AdaptiveNode</c> and the bar becomes a rail when the window gets wide — which is the whole
-/// point of having both.
+/// window. It takes the same <see cref="NavItem"/> shape, built ONCE PER ARM of an <c>AdaptiveNode</c>
+/// (a method the shell calls for each, never one list): an item carries nodes and a node belongs to
+/// one tree (#2043). The bar becomes a rail when the window gets wide, the point of having both.
 /// <para>
 /// 80dp wide, destinations from the top, each one a 56×26 pill + label exactly as the bar draws it:
 /// a destination that changed shape between the two would read as a different app after a rotation.
@@ -28,11 +30,15 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class NavigationRail : StatelessComponent
 {
-    public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null)
+    public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null,
+        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null, VisualNode? leading = null)
     {
         Items = items;
         Selected = selected;
         OnSelect = onSelect;
+        Style = style;
+        DestinationBuilder = destinationBuilder;
+        Leading = leading;
     }
 
     /// <summary>
@@ -53,9 +59,21 @@ public sealed class NavigationRail : StatelessComponent
     public int Selected { get; init; }
     public Action<int>? OnSelect { get; init; }
 
+    /// <summary>This component's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
+    /// <see cref="NavigationTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public NavigationTheme? Style { get; init; }
+
+    /// <summary>
+    /// Draws a destination's LABEL, by its index in <see cref="Items"/>, under the pill. The rail keeps the
+    /// chrome (the pill with the destination's glyph, its badge and the selection) and hands the content the
+    /// colour and the type the label is drawn in; the item's text stays the destination's accessible name.
+    /// Null draws the text.
+    /// </summary>
+    public Func<int, VisualNode>? DestinationBuilder { get; init; }
+
     /// <summary>The rail's header — a FAB or a menu IconButton by convention. It sits ABOVE the
     /// destinations rather than among them, whatever <see cref="Alignment"/> says.</summary>
-    public VisualNode? Leading { get; init; }
+    public VisualNode? Leading { get; }
 
     /// <summary>
     /// Where the destinations sit along the rail. <see cref="MainAlign.Start"/> (the top) is
@@ -69,9 +87,12 @@ public sealed class NavigationRail : StatelessComponent
     {
         var theme = context.Theme;
         var primary = theme.Colors(Variant.Primary);
+        // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
+        var slot = NavigationTheme.Merge(theme.Navigation, Style);
+        var gap = slot?.RailGap ?? Space.S2;
 
         // C16's own gap, not the bar's: a rail stacks its cells 8 apart.
-        var destinations = new Column(gap: Space.S2)
+        var destinations = new Column(gap: gap)
         {
             Width = SizeValue.Fill,
             Cross = CrossAlign.Center,
@@ -82,45 +103,61 @@ public sealed class NavigationRail : StatelessComponent
             var isActive = i == Selected;
             var index = i;
 
-            var glyph = isActive && item.SelectedIcon is { } filled ? filled : item.Icon;
-            var tint = isActive ? primary.OnSubtle : theme.TextMuted;
+            var icon = isActive ? item.SelectedIcon ?? item.Icon : item.Icon;
+            var tint = isActive ? primary.OnSubtle : slot?.InactiveColor ?? theme.TextMuted;
 
             // C16's figures, which are NOT the bar's: a rail's glyph is Dense 20 in a 52×30 pill
             // under a Caption 12 label, where the bar draws Md 24 in 56×26 under an 11/700 one.
             // Built from the bar, the rail was the bar stood on its side — the same class of
             // mistake as reading a sibling's spec for a component that has its own.
-            var icon = new Icon(glyph, IconSize.Dense, tint);
-            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
+            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : icon;
 
             var pill = new Box(new BoxStyle
             {
-                Width = 52,
-                Height = 30,
+                // The selection's tint and the rail's own icon size, handed down to the developer's node
+                // (see BottomNavigation): the destination's icon is drawn where the glyph was.
+                Foreground = tint,
+                Content = new ContentStyle { IconSize = slot?.RailIconSize ?? IconSize.Dense },
+                Width = slot?.RailPillWidth ?? 52,
+                Height = slot?.RailPillHeight ?? 30,
                 Background = isActive ? primary.Subtle : null,
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
+                CornerRadius = new CornerRadii(slot?.PillRadius ?? theme.Shape(ShapeScale.Full)),
+                // C16 speaks B4's selection vocabulary: the press shows the selection's own pill at
+                // 40%, never SurfaceSubtle, which B4 gives the hover, and stays on the pill. The
+                // selected destination's pill already shows, and a press never trades it for another
+                // fill: that would read as the selection going away.
+                Pressed = isActive ? null : new StyleDiff { Background = primary.Subtle.WithOpacity(slot?.PillPressOpacity ?? 0.4f) },
             }, iconNode.Centered());
 
             // The cell is 80×56 and the HIT is the whole cell, so the pressable wraps the cell and
             // not just the pill and its label.
-            var column = new Column(gap: 2)
+            var column = new Column(gap: slot?.PillLabelGap ?? 2)
             {
                 Width = SizeValue.Fill,
-                Height = 56,
+                Height = slot?.RailItemHeight ?? 56,
                 Main = MainAlign.Center,
                 Cross = CrossAlign.Center,
             };
             column.Add(pill);
-            column.Add(new Text(item.Label, TypeRole.Caption,
-                tint, maxLines: 1)
-            {
-                // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
-                StyleOverride = isActive ? new TypeStyle(12, 16, FontWeight.Bold, 0, 1.3f) : null,
-            });
+            // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
+            TypeStyle? type = isActive
+                ? new TypeStyle(slot?.RailSelectedLabelSize ?? 12, slot?.RailSelectedLabelLineHeight ?? 16,
+                    slot?.RailSelectedLabelWeight ?? FontWeight.Bold, 0, 1.3f)
+                : null;
+            // The developer's content, when they drew it, in the colour and the type the label takes;
+            // the item's text otherwise.
+            if (DestinationBuilder is { } builder)
+                column.Add(new Box(new BoxStyle
+                {
+                    Foreground = tint,
+                    Content = new ContentStyle { Role = TypeRole.Caption, Type = type, MaxLines = 1 },
+                }, builder(index)));
+            else
+                column.Add(new Text(item.Label, TypeRole.Caption, tint, maxLines: 1) { StyleOverride = type });
 
             destinations.Add(new Pressable(column, OnSelect is null ? null : () => OnSelect(index))
             {
                 Label = item.Label,
-                PressedBackground = theme.SurfaceSubtle,
                 // The bar's twin in this too: a destination states WHERE YOU ARE, and a rail that
                 // said it only in a tint would be the same bar with a different silence.
                 Role = PressableRole.Destination,
@@ -131,7 +168,7 @@ public sealed class NavigationRail : StatelessComponent
         // The ALIGNMENT belongs to the outer column: it is the one with the rail's full height, so it
         // is the only one with slack to distribute. Setting it on the destinations (which hug their
         // content) would centre nothing at all.
-        var rail = new Column(gap: Space.S2)
+        var rail = new Column(gap: gap)
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
@@ -143,15 +180,15 @@ public sealed class NavigationRail : StatelessComponent
 
         return new Box(new BoxStyle
         {
-            Width = 80,
+            Width = slot?.RailWidth ?? 80,
             Height = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(0, Space.S3),
-            Background = theme.Surface,
+            Padding = EdgeInsets.Symmetric(0, slot?.RailPaddingY ?? Space.S3),
+            Background = slot?.Background ?? theme.Surface,
             // C16: a 1dp Border on the TRAILING edge. It is what separates the rail from the content
             // beside it — without it, a rail on a Surface page has no edge at all, and every shell
             // that wanted one drew its own (the sample and both template shells did exactly that).
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            BorderWidth = slot?.RailBorderWidth ?? 1,
+            BorderColor = slot?.RailBorderColor ?? theme.Border,
             BorderSides = BorderSides.End,
         }, rail);
     }

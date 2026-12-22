@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 67,
+  "bought": "An anchored panel takes its own press (#2322, #989): a press on a panel\u0027s padding or a hint\u0027s text moves no keyboard on the web, as on Photon, and the sheet is told a press begins before the keyboard moves, so the formula bar\u0027s hint comes back only for the press that took the keyboard from it"
+}

@@ -1,4 +1,7 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, DropTarget, EdgeInsets, Flexible, LiveRegion, PickedFile, ProgressBar, Row, SdkStrings, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, UploadStateValue } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { ProgressBar } from "./ProgressBar";
+import { SdkStrings } from "./SdkStrings";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';
@@ -12,22 +15,25 @@ export class FileUpload extends StatefulComponent {
     declare policy: UploadPolicy;
     declare onCompleted: (uploadedFile: UploadedFile) => void;
     declare multiple: boolean;
-    declare label: any;
+    declare title: any;
     declare hint: any;
+    declare style: any;
 
-    constructor(policy?: any, onCompleted?: any, multiple: any = true, label: any = null, hint: any = null, props?: any) {
+    constructor(policy?: any, onCompleted?: any, multiple: any = true, title: any = null, hint: any = null, style: any = null, props?: any) {
         super();
         if (policy !== undefined) this.policy = policy;
         if (onCompleted !== undefined) this.onCompleted = onCompleted;
         if (multiple !== undefined) this.multiple = multiple;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (hint !== undefined) this.hint = hint;
+        if (style !== undefined) this.style = style;
         if (this.multiple === undefined) this.multiple = false;
         this.policy = policy;
         this.onCompleted = onCompleted;
         this.multiple = multiple;
-        this.label = label;
+        this.title = title;
         this.hint = hint;
+        this.style = style;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -37,15 +43,16 @@ export class FileUpload extends StatefulComponent {
         let config = this._config;
         let picker = context.getService('IFilePicker');
         let uploads = context.getService('IUploads');
+        let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');
-        invitation.add(new Text(config.label ?? (config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary, 2, 'center'));
-        invitation.add(new Text(config.hint ?? FileUpload.accepted(config.policy), 'caption', theme.textSecondary, 2, 'center'));
-        invitation.add(new Button(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile, 'secondary', 'small', () => this.choose(picker, uploads), { disabled: !enabled }));
-        let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : 1, borderColor: this._over && enabled ? theme.colors('primary').base : theme.borderStrong, cornerRadius: new CornerRadii(theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
+        invitation.add(FileUpload.part(config.title ?? new Text(config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary));
+        invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
+        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, { disabled: !enabled }));
+        let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         column.add(new DropTarget(area, (files) => this.send(uploads, files), { onDragOverChanged: (over: boolean) => this.setState(() => this._over = over), enabled: enabled }));
-        for (const upload of this._uploads) column.add(this.rowOf(upload, theme));
+        for (const upload of $eq.collections.listWalk(this._uploads)) column.add(this.rowOf(upload, theme));
         column.add(new LiveRegion(new Text(this._announcement, 'caption', theme.textSecondary, 3)));
         return column;
     }
@@ -60,26 +67,30 @@ export class FileUpload extends StatefulComponent {
     }
 
     onUnmount() {
-        for (const subscription of this._subscriptions) subscription.dispose();
-        this._subscriptions.splice(0);
-        for (const upload of this._uploads) upload.pause();
+        for (const subscription of $eq.collections.listWalk(this._subscriptions)) subscription.dispose();
+        $eq.collections.listClear(this._subscriptions);
+        for (const upload of $eq.collections.listWalk(this._uploads)) upload.pause();
+    }
+
+    static part(content: VisualNode, role: $TypeRoleValue, color: ColorToken) {
+        return new Box(new BoxStyle({ foreground: color, content: new ContentStyle({ role: role, maxLines: 2, align: 'center' }) }), content);
     }
 
     rowOf(upload: Upload, theme: any) {
-        let state: UploadStateValue = upload.state;
+        let state: $UploadStateValue = upload.state;
         let failed = state === 'failed';
         let heading = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill });
         heading.add(new Flexible(new Text(upload.file.name, 'label', theme.textPrimary, 1)));
         heading.add(new Text(FileUpload.statusOf(upload), 'caption', failed ? theme.colors('destructive').base : theme.textSecondary, 1));
         let row = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         row.add(heading);
-        row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', { label: SdkStrings.uploadProgress(upload.file.name) }));
-        let error: any; 
-        if (failed && (($0) => (($0 != null && $0.length > 0) && (error = $0, true)))(upload.error)) row.add(new Text(error, 'caption', theme.colors('destructive').base, 3));
+        row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', null, { label: SdkStrings.uploadProgress(upload.file.name) }));
+        let reason: any; 
+        if (failed && (($0) => (($0 != null && $0.length > 0) && (reason = $0, true)))(FileUpload.reasonOf(upload))) row.add(new Text(reason, 'caption', theme.colors('destructive').base, 3));
         let actions = new Row(8);
-        if (state === 'waiting' || state === 'sending') actions.add(new Button(SdkStrings.uploadPause, 'ghost', 'small', upload.pause.bind(upload)));
-        if (state === 'paused') actions.add(new Button(SdkStrings.uploadResume, 'ghost', 'small', upload.resume.bind(upload)));
-        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(SdkStrings.uploadCancel, 'ghost', 'small', upload.cancel.bind(upload)));
+        if (state === 'waiting' || state === 'sending') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadPause), 'ghost', 'small', $eq.delegates.bound(upload, upload.pause)));
+        if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
+        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadCancel), 'ghost', 'small', $eq.delegates.bound(upload, upload.cancel)));
         row.add(actions);
         return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(12), background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')) }), row);
     }
@@ -100,10 +111,10 @@ export class FileUpload extends StatefulComponent {
         let config = this._config;
         let count = config.multiple ? $eq.collections.count(files) : 1;
         this.setState(() => {
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i < count; i = i + 1 | 0) {
                 let upload = uploads.start($eq.collections.item(files, i), config.policy);
-                this._uploads.push(upload);
-                this._subscriptions.push(upload.subscribe(this.changed.bind(this)));
+                $eq.collections.listAdd(this._uploads, upload);
+                $eq.collections.listAdd(this._subscriptions, upload.subscribe($eq.delegates.bound(this, this.changed)));
                 if (upload.state === 'failed') this._announcement = FileUpload.announcement(upload);
             }
         });
@@ -113,7 +124,7 @@ export class FileUpload extends StatefulComponent {
         let arrived = upload.state === 'completed' && !$eq.collections.contains(this._reported, upload, 'item');
         this.setState(() => {
             if (arrived) {
-                this._reported.push(upload);
+                $eq.collections.listAdd(this._reported, upload);
                 this._announcement = FileUpload.announcement(upload);
             } else if (upload.state === 'failed') {
                 this._announcement = FileUpload.announcement(upload);
@@ -124,11 +135,16 @@ export class FileUpload extends StatefulComponent {
     }
 
     static announcement(upload: Upload) {
-        return upload.state === 'completed' ? SdkStrings.uploadAnnounceCompleted(upload.file.name) : SdkStrings.uploadAnnounceFailed(upload.file.name, upload.error ?? '');
+        return upload.state === 'completed' ? SdkStrings.uploadAnnounceCompleted(upload.file.name) : SdkStrings.uploadAnnounceFailed(upload.file.name, FileUpload.reasonOf(upload));
+    }
+
+    static reasonOf(upload: Upload) {
+        let refusal: any; 
+        return (refusal = upload.refusal) != null ? SdkStrings.uploadRefused(upload.policy, refusal) : upload.error ?? '';
     }
 
     static statusOf(upload: Upload) {
-        return (() => { const $s = upload.state; if ($s === 'waiting') return SdkStrings.uploadWaiting; if ($s === 'sending') return SdkStrings.uploadSending(FileUpload.sizeText(upload.sent), FileUpload.sizeText(upload.size)); if ($s === 'paused') return SdkStrings.uploadPaused; if ($s === 'completed') return SdkStrings.uploadCompleted; if ($s === 'cancelled') return SdkStrings.uploadCancelled; return ''; })();
+        return (() => { const $s = upload.state; if ($s === 'waiting') return SdkStrings.uploadWaiting; if ($s === 'sending') return SdkStrings.uploadSending(SdkStrings.uploadSize(upload.sent), SdkStrings.uploadSize(upload.size)); if ($s === 'paused') return SdkStrings.uploadPaused; if ($s === 'completed') return SdkStrings.uploadCompleted; if ($s === 'cancelled') return SdkStrings.uploadCancelled; return ''; })();
     }
 
     static fraction(upload: Upload) {
@@ -136,30 +152,9 @@ export class FileUpload extends StatefulComponent {
     }
 
     static accepted(policy: UploadPolicy) {
-        let formats: string[] = [];
-        for (const filter of policy.filters) {
-            for (const extension of filter.extensions) {
-                let format = $eq.text.toUpper($eq.text.trimStart(extension, '.'), true);
-                if (format.length > 0 && !formats.includes(format)) formats.push(format);
-            }
-        }
-        let size = FileUpload.sizeText(policy.maxSize);
-        return formats.length === 0 ? SdkStrings.uploadAcceptsAny(size) : SdkStrings.uploadAccepts($eq.text.join(', ', formats), size);
-    }
-
-    static sizeText(bytes: bigint) {
-        if (bytes < 1024n) return $eq.text.format(bytes, null) + ' B';
-        let value = Number(bytes) / 1024.0;
-        let unit = 'KB';
-        if (value >= 1024) {
-            value /= 1024;
-            unit = 'MB';
-        }
-        if (value >= 1024) {
-            value /= 1024;
-            unit = 'GB';
-        }
-        return $eq.text.format(value, '0.#', undefined, undefined, 'double') + ' ' + unit;
+        let formats = SdkStrings.uploadFormats(policy);
+        let size = SdkStrings.uploadSize(policy.maxSize);
+        return formats.length === 0 ? SdkStrings.uploadAcceptsAny(size) : SdkStrings.uploadAccepts(formats, size);
     }
 }
 

@@ -16,8 +16,9 @@ namespace eQuantic.UI.Primitives;
 /// file again under the same policy asks the server how much of it already arrived.
 /// </para>
 /// <para>
-/// A file the policy does not accept is refused before a byte is sent, with the reason the server would
-/// have given (<see cref="UploadPolicy.RefusalOf"/>): the upload starts <see cref="UploadState.Failed"/>.
+/// A file the policy does not accept is refused before a byte is sent: the upload starts
+/// <see cref="UploadState.Failed"/>, and <see cref="Refusal"/> names the rule, which the page says in its
+/// culture as the server would (<see cref="UploadPolicy.RefusalOf"/>).
 /// </para>
 /// <para>
 /// Its changes are heard through <see cref="Subscribe"/>, which answers an <see cref="IDisposable"/>
@@ -53,11 +54,27 @@ public abstract class Upload
     public long Size => File.Size;
 
     /// <summary>
-    /// Why the upload <see cref="UploadState.Failed"/>, in English: the server's reason as it gave it
-    /// ("Only .stl, .obj files are accepted here."), the policy's when the file was refused before it was
-    /// sent, or the connection's. Null while it has not failed.
+    /// Why the upload <see cref="UploadState.Failed"/>, when its policy did not refuse the file: the server's
+    /// reason as it gave it, or the connection's, or a target's with nothing to send through (server
+    /// rendering). Null while it has not failed, and when the policy refused the file before it was sent,
+    /// which <see cref="Refusal"/> names.
     /// </summary>
     public abstract string? Error { get; }
+
+    /// <summary>
+    /// The rule of <see cref="Policy"/> that refused the file, so it failed before a byte was sent; null while
+    /// the upload has not failed, and when it failed for a reason <see cref="Error"/> gives. A value rather
+    /// than words, so whoever shows it says it in the page's culture: <c>FileUpload</c> with
+    /// <c>SdkStrings.UploadRefused(upload.Policy, refusal)</c>, the words the server answers with (#2026).
+    /// <para>
+    /// It is the policy's own answer for the file, asked again once the upload failed with no reason of its
+    /// own: every target asks the policy before it sends, so a file the policy refuses is one that failed for
+    /// that reason and no other, and a target that gives a reason (one with nothing to send through) failed for
+    /// that one.
+    /// </para>
+    /// </summary>
+    public UploadRefusal? Refusal =>
+        State == UploadState.Failed && Error is null ? Policy.RefusalOf(File.Name, File.Size) : null;
 
     /// <summary>The file as a Server Action receives it, once <see cref="UploadState.Completed"/>; null
     /// before.</summary>

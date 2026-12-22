@@ -24,6 +24,17 @@ public class ComponentParser
     /// </summary>
     public Dictionary<string, string> DiscoveredResources { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The resource classes the file a recorded compile parses discovers, in order; null
+    /// outside one (#1281).</summary>
+    internal List<KeyValuePair<string, string>>? DiscoveriesSeen { get; set; }
+
+    /// <summary>A resource class found by its catalog id, with its Designer: the first one of an id is kept.</summary>
+    internal void Discover(string id, string designerPath)
+    {
+        DiscoveriesSeen?.Add(new(id, designerPath));
+        DiscoveredResources.TryAdd(id, designerPath);
+    }
+
     /// <summary>The catalogue ids of the build, where it has more than one compilation; null where a
     /// class's own compilation answers (<see cref="Services.ResourceCatalogIds"/>).</summary>
     internal Services.ResourceCatalogIds? ResourceIds { get; set; }
@@ -61,8 +72,9 @@ public class ComponentParser
     public IEnumerable<ComponentDefinition> ParseSource(string sourceCode, string sourcePath = "")
     {
         // The provider knows which language version the surrounding compilation speaks — a tree
-        // that will JOIN it must speak the same one (mixed versions are an ArgumentException).
-        var options = _semanticModelProvider?.JoinOptions ?? Services.ParseDefaults.Options;
+        // that will JOIN it must speak the same one (mixed versions are an ArgumentException) — and
+        // which symbols the project the file belongs to defined (#828).
+        var options = _semanticModelProvider?.OptionsFor(sourcePath) ?? Services.ParseDefaults.Options;
         var tree = CSharpSyntaxTree.ParseText(sourceCode, options, path: sourcePath);
         var root = tree.GetCompilationUnitRoot();
         var results = new List<ComponentDefinition>();
@@ -127,6 +139,21 @@ public class ComponentParser
             });
         }
 
+        // Interfaces whose twin can be written (#1878): a module holding `export interface`, which a type parameter's
+        // constraint names (`T extends IShaped`). A nested one is named by its owner, as every nested type is (#584).
+        foreach (var face in root.DescendantNodes().OfType<InterfaceDeclarationSyntax>().Where(InterfaceTwin.CanBeWritten))
+        {
+            results.Add(new ComponentDefinition
+            {
+                Name = face.TwinTypeName(),
+                SourcePath = sourcePath,
+                SyntaxTree = tree,
+                Namespace = ns ?? "",
+                IsInterfaceTwin = true,
+                ValueTypeSyntax = face,
+            });
+        }
+
         // Discover static utility classes (`static class Format { … }`) used from components — emitted as
         // their own module of static members so `Format.Foo()` resolves at runtime. A NESTED one is a
         // module of its own too, named by its owner (`Section$Copy`, #584), so two sections' `Copy`
@@ -149,7 +176,7 @@ public class ComponentParser
                 // seen here and used nowhere the app compiles (its components are transpiled into
                 // runtime.js at the SDK's own build), so the catalog emitter has no reachable use
                 // to learn it from — and D14 promises the SDK's strings ride every app's catalogs.
-                DiscoveredResources.TryAdd(
+                Discover(
                     CatalogIdOf(helperModel, declared),
                     Services.ResourceClasses.DesignerPathFor(declared));
                 continue;
@@ -162,6 +189,13 @@ public class ComponentParser
             if (IsRuntimeProvided(classDecl)) continue;
             if (classDecl.Modifiers.Any(SyntaxKind.StaticKeyword))
             {
+                // A class that holds no state is a module for each method and each constant it declares (#2196).
+                // A host with no project compilation holds every class whole (<see cref="StaticFunctions.HasFunction"/>).
+                if (helperModel is not null && ProjectSymbol(classDecl, helperModel) is { } stateless && stateless.CrossesAsFunctions())
+                {
+                    results.AddRange(FunctionsOf(classDecl, helperModel, tree, ns, sourcePath));
+                    continue;
+                }
                 results.Add(new ComponentDefinition
                 {
                     Name = classDecl.TwinTypeName(),
@@ -197,14 +231,7 @@ public class ComponentParser
             // the static-helper emission path instead.
             if (c.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
 
-            var bn = BaseName(c);
-            var hasBR = c.Members.OfType<MethodDeclarationSyntax>().Any(m => IsBuildEntryPoint(m, "Render", "Build"));
-            // With the model, the chain decides wherever it binds: a builder whose last step is `Build` derives
-            // from nothing a component does, and was written as one (#1164). The name of a method is the answer
-            // only where a base on the chain does not bind, or there is no model at all.
-            bool direct = model?.GetDeclaredSymbol(c) is INamedTypeSymbol s
-                ? (s.IsUiComponent() || hasBR && !s.BasesBind())
-                : (bn is "StatefulComponent" or "StatelessComponent" or "HtmlElement" or "Flex" or "Container" or "Stack" || hasBR);
+            bool direct = ComponentRule.Is(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
             // A component is known by its twin's name, a nested one by its owner's too, so a top-level
             // component and a nested plain class of the same simple name are never taken for each
             // other (#584); and a nested one crosses where its owner does, as a nested class does.
@@ -273,19 +300,17 @@ public class ComponentParser
             // declares a member. A class that declared none was skipped here while the resolver had
             // it imported, so the bundle could not resolve the module every user of it named. A
             // [ServerOnly] class never crosses, whichever of its declarations says so.
-            if (!PlainClassModule.Is(classDecl, ProjectSymbol(classDecl, model), chains)) continue;
             // Track L D2: a resx Designer is a plain non-static class by shape, and a module of
             // ResourceManager.GetString calls cannot run in a browser — its accessors rewrite to
             // $eq.str at every use site instead. Recorded on the way past (see the static-helper
-            // loop for why the catalog emitter needs to know it exists).
+            // loop for why the catalog emitter needs to know it exists), and kept out by the one rule
+            // below, which the resolver reads too (#824).
             if (helperModel?.GetDeclaredSymbol(classDecl) is INamedTypeSymbol declaredPlain
                 && Services.ResourceClasses.IsResourceClass(declaredPlain))
-            {
-                DiscoveredResources.TryAdd(
+                Discover(
                     CatalogIdOf(helperModel, declaredPlain),
                     Services.ResourceClasses.DesignerPathFor(declaredPlain));
-                continue;
-            }
+            if (!PlainClassModule.Is(classDecl, ProjectSymbol(classDecl, model), chains)) continue;
 
             results.Add(new ComponentDefinition
             {
@@ -317,7 +342,7 @@ public class ComponentParser
                 SyntaxTree = tree,
                 ClassSyntax = classDecl,
                 Namespace = ns ?? "",
-                TypeParameters = classDecl.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()).ToList() ?? new List<string>(),
+                TypeParameters = classDecl.TwinTypeParameters().ToList(),
                 IsAbstract = classDecl.Modifiers.Any(SyntaxKind.AbstractKeyword),
                 BaseClassName = baseType,
             };
@@ -347,7 +372,7 @@ public class ComponentParser
                 // happens to declare a Build would have had that one taken for its own.
                 var buildMethod = classDecl.Members
                     .OfType<MethodDeclarationSyntax>()
-                    .FirstOrDefault(m => IsBuildEntryPoint(m, "Build"));
+                    .FirstOrDefault(m => ComponentRule.IsBuildEntryPoint(m, "Build"));
                 if (buildMethod != null)
                 {
                     definition.BuildMethodNode = buildMethod;
@@ -423,16 +448,21 @@ public class ComponentParser
             if (serverActionAttr != null)
             {
                 string actionName = method.Identifier.ValueText;
-                
-                // Check for Name parameter
+                AttributeArgumentSyntax? timeout = null;
+
+                // Its Name, and how long the browser waits for it (TimeoutSeconds).
                 if (serverActionAttr.ArgumentList != null)
                 {
                     foreach (var arg in serverActionAttr.ArgumentList.Arguments)
                     {
-                        if (arg.NameEquals?.Name.ValueText() == "Name")
+                        switch (arg.NameEquals?.Name.ValueText())
                         {
-                            actionName = arg.Expression.ToString().Trim('"');
-                            break;
+                            case "Name":
+                                actionName = arg.Expression.ToString().Trim('"');
+                                break;
+                            case "TimeoutSeconds":
+                                timeout = arg;
+                                break;
                         }
                     }
                 }
@@ -440,11 +470,15 @@ public class ComponentParser
                 var actionInfo = new ServerActionInfo
                 {
                     MethodName = method.Identifier.ValueText,
-                    ActionId = $"{definition.Name}/{actionName}",
+                    // The component's CLR full name, the one the server registers the action under
+                    // (ComponentIdentity.Of): its simple name let two components share one id (#1290).
+                    ActionId = $"{definition.TypeIdentity}/{actionName}",
                     ReturnType = method.ReturnType.ValueText(),
                     TypeParameters = method.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()).ToList() ?? new List<string>(),
                     IsAsync = method.Modifiers.Any(m => m.ValueText == "async"),
-                    SyntaxNode = method
+                    SyntaxNode = method,
+                    TimeoutArgument = timeout,
+                    TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
                 };
                 
                 foreach (var param in method.ParameterList.Parameters)
@@ -461,6 +495,24 @@ public class ComponentParser
         }
     }
     
+    /// <summary>
+    /// The seconds <c>TimeoutSeconds = …</c> states, read as C# reads an attribute's argument: a constant,
+    /// so <c>2 * 60</c> or a <c>const</c> is read as its value where a model answers, and a literal is read
+    /// where none does. Null where neither can say, which the compiler refuses (EQ2017) rather than guess.
+    /// </summary>
+    private static int? SecondsOf(ExpressionSyntax expression, SemanticModel? model)
+    {
+        var own = model is null ? null
+            : ReferenceEquals(model.SyntaxTree, expression.SyntaxTree) ? model
+            : model.Compilation.ModelOf(expression.SyntaxTree);
+        if (own?.GetConstantValue(expression) is { HasValue: true, Value: int value }) return value;
+
+        (ExpressionSyntax Number, int Sign) written = expression is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negative
+            ? (negative.Operand, -1)
+            : (expression, 1);
+        return written.Number is LiteralExpressionSyntax { Token.Value: int literal } ? literal * written.Sign : null;
+    }
+
     /// <summary>
     /// SERVER-ONLY (<c>[ServerOnly]</c>): the method never crosses to the client, so it is not
     /// parsed, not transpiled and not validated against the client boundary — it may use the whole
@@ -522,6 +574,52 @@ public class ComponentParser
             ? model?.GetDeclaredSymbol(declaration) as INamedTypeSymbol
             : null;
 
+    /// <summary>
+    /// The modules of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>): one for
+    /// each method with a body and each constant, named by the symbol the member declares. A method that stays on
+    /// the server has none, as no twin holds it. The first of them holds the checks of the class, so a refusal of
+    /// the class is said once.
+    /// </summary>
+    private static IEnumerable<ComponentDefinition> FunctionsOf(ClassDeclarationSyntax cls, SemanticModel model,
+        SyntaxTree tree, string? ns, string sourcePath)
+    {
+        var first = true;
+        foreach (var (syntax, symbol) in cls.Members.SelectMany(member => DeclaredFunctions(member, model)))
+        {
+            yield return new ComponentDefinition
+            {
+                Name = symbol.FunctionName(),
+                SourcePath = sourcePath,
+                SyntaxTree = tree,
+                Namespace = ns ?? "",
+                IsStaticFunction = true,
+                ValueTypeSyntax = cls,
+                FunctionSyntax = syntax,
+                ChecksItsClass = first,
+            };
+            first = false;
+        }
+    }
+
+    /// <summary>The methods and the constants one member declares that a function stands for.</summary>
+    private static IEnumerable<(SyntaxNode Syntax, ISymbol Symbol)> DeclaredFunctions(MemberDeclarationSyntax member, SemanticModel model)
+    {
+        switch (member)
+        {
+            case MethodDeclarationSyntax { Body: null, ExpressionBody: null }:
+                yield break;
+            case MethodDeclarationSyntax method:
+                if (!StaysOnTheServer(method, inAComponent: false, model) && model.GetDeclaredSymbol(method) is { } declared)
+                    yield return (method, declared);
+                break;
+            case FieldDeclarationSyntax field when field.Modifiers.Any(SyntaxKind.ConstKeyword):
+                foreach (var variable in field.Declaration.Variables)
+                    if (model.GetDeclaredSymbol(variable) is { } constant)
+                        yield return (variable, constant);
+                break;
+        }
+    }
+
     private bool IsRuntimeProvided(ClassDeclarationSyntax classDecl)
     {
         if (TryGetSemanticModel(classDecl.SyntaxTree)?.GetDeclaredSymbol(classDecl) is { } symbol
@@ -534,9 +632,10 @@ public class ComponentParser
     }
 
     /// <summary>
-    /// Whether <paramref name="node"/> is code no twin is written from: a method, an operator or a
-    /// conversion marked <c>[ServerOnly]</c>, which no twin holds whatever type declares it, and the
-    /// body of a component's <c>[ServerAction]</c>, whose twin is a stub written from its SIGNATURE.
+    /// Whether <paramref name="node"/> is code no twin is written from: a method, an operator, a
+    /// conversion or an event's accessor marked <c>[ServerOnly]</c>, which no twin holds whatever type
+    /// declares it (<see cref="IsServerOnlyAccessor"/>), and the body of a component's <c>[ServerAction]</c>,
+    /// whose twin is a stub written from its SIGNATURE.
     /// <para>
     /// The one rule for what crosses, asked by everything that reads a declaration for the browser:
     /// the parser and the emitters, which leave such code out, and the scans that decide what a module
@@ -559,8 +658,24 @@ public class ComponentParser
             IsServerOnlyMethod((BaseMethodDeclarationSyntax)node, model),
         BlockSyntax or ArrowExpressionClauseSyntax => inAComponent
             && node.Parent is MethodDeclarationSyntax action && IsServerAction(action, model),
+        AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax } accessor => IsServerOnlyAccessor(accessor, model),
         _ => false,
     };
+
+    /// <summary>
+    /// Whether an event's <c>add</c> or <c>remove</c> accessor stays on the server (#1445): marked
+    /// <c>[ServerOnly]</c>. C# refuses <c>[ServerOnly]</c> on the event (CS0592) and takes it on an accessor,
+    /// a method; the twins of a record, a struct and a component came to write an event's accessors, and such
+    /// a body crossed with them. A <c>[ServerAction]</c> on an accessor keeps nothing anywhere: it is refused
+    /// where it is declared (EQ2019, <see cref="Services.ServerMarksOnAccessors"/>). Asked of the accessor's
+    /// symbol, and of its attribute lists by name only where no model holds it.
+    /// </summary>
+    private static bool IsServerOnlyAccessor(AccessorDeclarationSyntax accessor, SemanticModel? model)
+    {
+        if (accessor.AttributeLists.Count == 0) return false;
+        if (SymbolOf(accessor, model) is { } symbol) return PlainClassModule.IsServerOnly(symbol);
+        return accessor.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.IsNamed("ServerOnly"));
+    }
 
     /// <summary>
     /// Whether a method, an operator or a conversion is marked <c>[ServerOnly]</c>, asked of its SYMBOL
@@ -584,8 +699,8 @@ public class ComponentParser
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
 
-    /// <summary>The method's symbol, from a model of its own tree, or null where none holds it.</summary>
-    private static IMethodSymbol? SymbolOf(BaseMethodDeclarationSyntax method, SemanticModel? model)
+    /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
+    private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)
     {
         var own = model is null ? null
             : ReferenceEquals(model.SyntaxTree, method.SyntaxTree) ? model
@@ -607,7 +722,7 @@ public class ComponentParser
     {
         if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return null;
         return SymbolOf(method, model) is { } symbol
-            ? PlainClassModule.ServerActionMark(symbol)?.ApplicationSyntaxReference?.GetSyntax() as AttributeSyntax
+            ? PlainClassModule.ServerActionMark(symbol)?.ReadApplication()?.GetSyntax() as AttributeSyntax
             : PartsOf(method).SelectMany(part => part.AttributeLists).SelectMany(list => list.Attributes)
                 .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
     }
@@ -632,8 +747,8 @@ public class ComponentParser
 
     private void ParseMethods(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
-        // Extract properties
-        var properties = classDecl.Members
+        // Extract properties: a partial one from its implementing half (#1172).
+        var properties = classDecl.TwinMembers()
             .OfType<PropertyDeclarationSyntax>();
         
         foreach (var prop in properties)
@@ -673,7 +788,7 @@ public class ComponentParser
 
             var methodName = method.Identifier.ValueText;
             if (methodName == "CreateState") continue;
-            if (IsBuildEntryPoint(method, "Render", "Build"))
+            if (ComponentRule.IsBuildEntryPoint(method, "Render", "Build"))
             {
                 // Build WINS over Render: a write-once component's contract is Build, and letting a
                 // later Render overwrite it is how the last method in the file decided the page.
@@ -718,53 +833,16 @@ public class ComponentParser
     }
 
     /// <summary>
-    /// Whether this method IS the component's entry point, rather than merely sharing its name.
-    /// <para>
-    /// Matching on the name alone made any method called <c>Render</c> the build method — so a page
-    /// with a <c>private static VisualNode Render(DocBlock block, IAppTheme theme)</c> helper had its
-    /// Build body REPLACED by the helper's, and the helper itself dropped. The emitted
-    /// <c>build(_context)</c> then referenced the helper's parameters, which do not exist in that
-    /// scope, and the page died at hydration on "block is not defined" — while SSR rendered
-    /// correct HTML and answered 200, so a smoke test saw a perfect page.
-    /// </para>
-    /// <para>
-    /// The entry point overrides a public abstract, so it is never static and never private. A
-    /// helper is one or the other, which is exactly what tells them apart without a semantic model.
-    /// </para>
+    /// An <c>HtmlElement</c> subclass's members. Its constructors are read by <see cref="ParseConstructors"/>, the
+    /// component path's: the primitive path kept a reader of its own that stored no constructor's syntax, so no
+    /// body ran, no parameter kept its default and a primary constructor was not read at all (#1837). The rest of
+    /// its members still take the primitive path's own way (#1540, #1541), and the direction that closes them is
+    /// every member parser of the component path.
     /// </summary>
-    private static bool IsBuildEntryPoint(MethodDeclarationSyntax method, params string[] names) =>
-        names.Contains(method.Identifier.ValueText)
-        && !method.Modifiers.Any(SyntaxKind.StaticKeyword)
-        && !method.Modifiers.Any(SyntaxKind.PrivateKeyword);
-
     private void ParsePrimitiveClass(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
         ParseMethods(classDecl, definition);
-
-        // Extract constructors, a static one excepted: it is the type initializer's.
-        var constructors = InstanceConstructors(classDecl);
-
-        foreach (var ctor in constructors)
-        {
-            var ctorDef = new MethodDefinition
-            {
-                Name = ctor.Identifier.ValueText,
-                ReturnType = "void",
-                Body = ctor.Body?.ToString() ?? ctor.ExpressionBody?.Expression.ToString() ?? "",
-                SyntaxNode = null // Marker for constructor helper
-            };
-
-            foreach (var param in ctor.ParameterList.Parameters)
-            {
-                ctorDef.Parameters.Add(new ParameterDefinition
-                {
-                    Name = param.Identifier.ValueText,
-                    Type = param.Type?.ValueText() ?? "object"
-                });
-            }
-
-            definition.Constructors.Add(ctorDef);
-        }
+        ParseConstructors(classDecl, definition);
     }
 
     /// <summary>The constructors that build an instance: every one the class declares but a static
@@ -807,6 +885,7 @@ public class ComponentParser
                 Name = param.Identifier.ValueText,
                 Type = param.Type?.ValueText() ?? "object",
                 DefaultValueNode = param.Default?.Value,
+                Node = param,
             };
 
             if (param.Type is not null
@@ -816,6 +895,7 @@ public class ComponentParser
             {
                 described.IsService = true;
                 described.ServiceKey = service.Name;
+                described.ServiceType = service;
                 // Whether the component can work without it, which decides what an ABSENT capability
                 // does: hand over null as the author allowed, or say which one is missing.
                 if (model.GetDeclaredSymbol(param) is { } parameter)
@@ -868,8 +948,13 @@ public class ComponentParser
         // Standalone or not, the emitter needs the source's own universe: every type DECLARED in
         // this tree. Without a semantic model it is the only ground truth left — a referenced name
         // outside this set cannot be user code, so it must be the runtime vocabulary.
+        // By its twin's name too, which is the name a reference writes and imports (`Cart$Item`,
+        // `function$`): a twin of the tree's own taken for the vocabulary was imported from the runtime.
         foreach (var declared in classDecl.SyntaxTree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
+        {
             definition.DeclaredInSource.Add(declared.Identifier.ValueText);
+            definition.DeclaredInSource.Add(declared.TwinTypeName());
+        }
 
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
         if (model == null) return;
@@ -891,6 +976,7 @@ public class ComponentParser
     /// </summary>
     private void ParseComponentFields(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
+        var model = TryGetSemanticModel(classDecl.SyntaxTree);
         foreach (var field in classDecl.Members.OfType<FieldDeclarationSyntax>())
         {
             var isStatic = field.Modifiers.Any(SyntaxKind.StaticKeyword)
@@ -900,6 +986,7 @@ public class ComponentParser
                 definition.ComponentFields.Add(new StateField
                 {
                     Name = variable.Identifier.ValueText,
+                    Slot = variable.SlotOf(model),
                     Type = field.Declaration.Type.ValueText(),
                     TypeNode = field.Declaration.Type,
                     DefaultValueNode = variable.Initializer?.Value,

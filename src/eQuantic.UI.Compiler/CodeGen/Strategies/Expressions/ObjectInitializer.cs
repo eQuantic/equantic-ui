@@ -69,7 +69,7 @@ internal static class ObjectInitializer
         if (context.Temporaries.CanBind)
         {
             var name = context.Temporaries.Fresh();
-            context.Temporaries.Bind(name);
+            context.Temporaries.Bind(name, TsNamedType.For(type, context));
             var bound = JsExpr.Identifier(name);
             application.Collect(bound, type, initializer);
             var sequence = application.Elements.Aggregate(JsExpr.Binary(bound, "=", construction),
@@ -224,9 +224,8 @@ internal static class ObjectInitializer
     /// writes (declared in the source, or in a namespace it transpiles whole), or a vocabulary node's.</summary>
     private static bool TwinCarries(INamedTypeSymbol type)
     {
-        var ns = type.ContainingNamespace?.ToDisplayString() ?? "";
         return type.Locations.Any(location => location.IsInSource)
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(ns)
-            || Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(ns);
+            || type.IsTranspiledRuntime()
+            || type.IsVocabulary();
     }
 }

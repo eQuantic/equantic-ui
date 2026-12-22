@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -15,12 +16,13 @@ public sealed class SearchField : StatelessComponent
     // The default cannot live IN the signature: a default parameter is a compile-time constant,
     // and the placeholder is SDK vocabulary the localization seam owns (I18N-PLAN D14).
     public SearchField(string query, Action<string>? onChanged = null,
-        string? placeholder = null, Action? onSubmit = null)
+        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null)
     {
         Query = query;
         OnChanged = onChanged;
         Placeholder = placeholder ?? SdkStrings.SearchPlaceholder;
         OnSubmit = onSubmit;
+        Style = style;
     }
 
     public string Query { get; init; }
@@ -28,22 +30,29 @@ public sealed class SearchField : StatelessComponent
     public string Placeholder { get; init; }
     public Action? OnSubmit { get; init; }
 
+    /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
+    /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public InputTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
+        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10).
+        var slot = InputTheme.Merge(theme.Input, Style);
+        var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
+        var fill = slot?.SearchFill ?? theme.SurfaceSubtle;
+        var iconSize = slot?.IconSize ?? IconSize.Dense;
 
         // Fill the pill's content box so Cross=Center truly centers within the 40dp frame.
-        var row = new Row(gap: 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-        row.Add(new Icon(Icons.Search, IconSize.Dense, theme.TextMuted)); // spec B10: Md-20 glyph
-        row.Add(new Flexible(new TextEntry(Query, OnChanged)
-        {
-            Placeholder = Placeholder,
+        var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        row.Add(new Icon(Icons.Search, iconSize, theme.TextMuted)); // spec B10: Md-20 glyph
+        row.Add(new Flexible(new TextEntry(Query, OnChanged,
             // The pill has no visible label, so the placeholder text is PROMOTED to the real
             // accessible name — a placeholder alone vanishes under text and names nothing.
-            Label = Placeholder.Length > 0 ? Placeholder : null,
-            OnSubmit = OnSubmit,
-            Role = TypeRole.BodyM,
-        }, 1));
+            label: Placeholder.Length > 0 ? Placeholder : null,
+            placeholder: Placeholder,
+            onSubmit: OnSubmit,
+            role: TypeRole.BodyM), 1));
         if (Query.Length > 0)
         {
             // B10: "glyph 20 in Full circle, hit 48". It was a bare Pressable around the glyph, so
@@ -55,29 +64,28 @@ public sealed class SearchField : StatelessComponent
             // Touch.MinTarget's own doc says "the framework expands hit-slop symmetrically" and NO
             // realizer implements that — a framework-wide gap this component cannot close alone, and
             // the reason Slider and PageIndicator each size their own target by hand.
-            var side = Sizing.Height(SizeVariant.Medium, context.Density);
             row.Add(new Pressable(
                 new Box(new BoxStyle
                 {
                     Width = Touch.MinTarget,
-                    Height = side,
+                    Height = height,
                     CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-                    Hover = new StyleDiff { Background = theme.SurfaceSubtle.MidpointWith(theme.Border) },
-                }, new Icon(Icons.Close, IconSize.Dense, theme.TextMuted).Centered()),
+                    Hover = new StyleDiff { Background = fill.MidpointWith(theme.Border) },
+                    Pressed = new StyleDiff { Background = theme.Border },
+                }, new Icon(Icons.Close, iconSize, theme.TextMuted).Centered()),
                 () => OnChanged?.Invoke(""))
             {
                 Label = SdkStrings.ClearSearch,
-                PressedBackground = theme.Border,
             });
         }
 
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Height = Sizing.Height(SizeVariant.Medium, context.Density),
-            Background = theme.SurfaceSubtle,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            Padding = EdgeInsets.Symmetric(14, 0),
+            Height = height,
+            Background = fill,
+            CornerRadius = new CornerRadii(slot?.SearchRadius ?? theme.Shape(ShapeScale.Full)),
+            Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? 14, 0),
         }, row);
     }
 }

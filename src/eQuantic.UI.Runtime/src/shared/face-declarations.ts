@@ -1,4 +1,5 @@
 import type { FontFamily, FontFile } from './value-types';
+import { createStyleElement } from '../utils/page-nonce';
 
 /**
  * The faces of the families a page names, declared in the document the first time the runtime sets or
@@ -12,7 +13,8 @@ import type { FontFamily, FontFile } from './value-types';
  * `Roboto+Mono` or a quoted one was a different family depending on the browser. A family the document
  * already has a face of was declared by the server, in the theme's stylesheet or the page's head, and is
  * left as it is. Each file is asked for by its identity, an assembly and a resource, since the browser
- * does not know the hash of its bytes, and the server sends it on to the file's content-addressed URL.
+ * does not know the hash of its bytes, and the server sends it on to the URL a page it renders names the
+ * file by: the content-addressed one for a file the theme serves, its identity with that hash otherwise.
  */
 
 /** The element the document's faces are declared in: the server's head element (C# `FaceSink.ElementId`), or one added here. */
@@ -43,10 +45,11 @@ const dependents = new Map<string, { pages: Set<WeakRef<() => void>>; known: Wea
  * or the document already has a face of it.
  *
  * WHOLE before it is used, as the server declares a family only when it can read every file of it: each
- * file is asked for first, a HEAD that carries no bytes, and the family is declared only when every one is
- * there. A browser asks for a cut only when text is set in it, so a missing italic on a page of upright
- * text would never fail, and the page the browser builds would draw a family the page the server rendered
- * refused. Once declared, the pages that measured text in it before it was there measure again.
+ * file is asked for first, a HEAD that carries no bytes and whose answer is read to its end, and the family
+ * is declared only when every one is there. A browser asks for a cut only when text is set in it, so a
+ * missing italic on a page of upright text would never fail, and the page the browser builds would draw a
+ * family the page the server rendered refused. Once declared, the pages that measured text in it before it
+ * was there measure again.
  */
 export function declareFamily(family: FontFamily | undefined): void {
   if (!family || family.files.length === 0 || seen.has(family)) return;
@@ -72,7 +75,12 @@ export function declareFamily(family: FontFamily | undefined): void {
   void Promise.all(
     family.files.map((file) =>
       fetch(fileUrl(file), { method: 'HEAD' }).then(
-        (answer) => answer.ok,
+        // Read to its end, empty as a HEAD's is: Chromium cancels a request whose answer is left unread
+        // and reports it aborted, on a page that never left (#2385). The status settles it either way.
+        (answer) => answer.text().then(
+          () => answer.ok,
+          () => answer.ok,
+        ),
         () => false,
       ),
     ),
@@ -181,9 +189,7 @@ function documentHas(name: string): boolean {
 function facesSheet(): CSSStyleSheet | null {
   let element = document.getElementById(ELEMENT_ID) as HTMLStyleElement | null;
   if (!element) {
-    element = document.createElement('style');
-    element.id = ELEMENT_ID;
-    document.head.appendChild(element);
+    element = createStyleElement(ELEMENT_ID);
   }
   return element.sheet;
 }

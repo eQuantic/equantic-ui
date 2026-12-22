@@ -20,10 +20,12 @@ public class AnchoredNativeTests
         var itemPressed = false;
         var anchor = new Box(new BoxStyle { Width = 100, Height = 40 });
         var panel = new Pressable(new Box(new BoxStyle { Width = 120, Height = 48 }), () => itemPressed = true);
-        var root = new Column(gap: 0) { Width = SizeValue.Fill };
-        root.Add(new Anchored(anchor, panel) { Open = true, OnDismiss = () => { } });
+        // 24dp in from the viewport's edges, so the panel stands where its placement puts it: one at the edge itself
+        // keeps the viewport's inset (#1933, AnAnchoredPanelStaysInTheViewportTests).
+        var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(24) };
+        root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => { }));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         frame.HitRegions.Should().HaveCount(2, "the scrim and the panel item");
@@ -32,8 +34,8 @@ public class AnchoredNativeTests
         scrim.Bounds.Height.Should().Be(400);
 
         var item = frame.HitRegions[^1];
-        item.Bounds.X.Should().Be(0, "BottomStart aligns the panel to the anchor's start edge");
-        item.Bounds.Y.Should().Be(40 + Anchored.DefaultGap, "the panel sits below the anchor plus the gap");
+        item.Bounds.X.Should().Be(24, "BottomStart aligns the panel to the anchor's start edge");
+        item.Bounds.Y.Should().Be(24 + 40 + Anchored.DefaultGap, "the panel sits below the anchor plus the gap");
         itemPressed.Should().BeFalse();
     }
 
@@ -45,9 +47,9 @@ public class AnchoredNativeTests
         var anchor = new Box(new BoxStyle { Width = 100, Height = 40 });
         var panel = new Pressable(new Box(new BoxStyle { Width = 120, Height = 48 }), () => itemPressed = true);
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
-        root.Add(new Anchored(anchor, panel) { Open = true, OnDismiss = () => dismissed = true });
+        root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => dismissed = true));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // A tap INSIDE the panel routes to the item (topmost-last), never the scrim.
@@ -69,9 +71,9 @@ public class AnchoredNativeTests
         var anchor = new Box(new BoxStyle { Width = 200, Height = 40 });
         var panel = new Pressable(new Box(new BoxStyle { Height = 48, Width = SizeValue.Fill }), () => { });
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
-        root.Add(new Anchored(anchor, panel) { Open = true, MatchAnchorWidth = true });
+        root.Add(new Anchored(anchor, panel, open: true, matchAnchorWidth: true));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         frame.HitRegions[^1].Bounds.Width.Should().BeGreaterThanOrEqualTo(200);
@@ -87,7 +89,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S3) };
         root.Add(menu);
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         frame.HitRegions.Should().HaveCount(1, "closed: only the trigger is pressable");
 
@@ -115,7 +117,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
         root.Add(select);
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var field = frame.HitRegions[0];
 

@@ -63,8 +63,9 @@ public class FirstReleasesTests
     }
 
     /// <summary>
-    /// CI checks out one commit and fetches each tag at depth one, so every release there is a root
-    /// with no history behind it. The answer reads only the releases' trees, so it is the same.
+    /// A release fetched at depth one is a root with no history behind it, the least a checkout can
+    /// hold (CI fetches each tag two deep, so a release commit keeps its parent, #1930). The answer
+    /// reads only the releases' trees, so it is the same.
     /// </summary>
     [Fact]
     public void ACheckoutOfEachReleaseAtDepthOne_AnswersAsTheFullHistoryDoes()
@@ -147,7 +148,7 @@ public class FirstReleasesTests
 
     private static string Git(string root, params string[] arguments)
     {
-        var (exitCode, output, error) = ChildProcess.Run("git", arguments, TimeSpan.FromMinutes(1), root);
+        var (exitCode, output, error) = ChildProcess.Git(arguments, TimeSpan.FromMinutes(1), root);
         exitCode.Should().Be(0, $"git {string.Join(' ', arguments)}: {error}");
         return output;
     }

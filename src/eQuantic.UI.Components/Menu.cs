@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -32,11 +34,14 @@ public sealed class Menu : StatefulComponent
     /// row Enter refuses to run is a lie about what Enter does.</summary>
     private int _highlight;
 
-    public Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null)
+    public Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null)
     {
         Trigger = trigger;
         Items = items;
         OnSelect = onSelect;
+        Style = style;
+        ItemBuilder = itemBuilder;
     }
 
     public VisualNode Trigger { get; private set; }
@@ -47,98 +52,55 @@ public sealed class Menu : StatefulComponent
     public AnchorPlacement Placement { get => _placement; init => _placement = value; }
     private AnchorPlacement _placement = AnchorPlacement.BottomStart;
 
+    /// <summary>
+    /// This menu's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public MenuTheme? Style { get; private set; }
+
+    /// <summary>
+    /// Draws what an item shows, by its index in <see cref="Items"/>. The menu keeps the row: its height, the
+    /// keyboard's highlight, the press and the menu item's role, and the item's <see cref="MenuItem.Label"/>
+    /// stays its accessible name. The content takes the item's colour (the destructive one for a
+    /// <see cref="MenuItem.Destructive"/> item) where it names none. Null draws the item's glyph and label.
+    /// </summary>
+    public Func<int, VisualNode>? ItemBuilder { get; private set; }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not Menu fresh) return;
         Trigger = fresh.Trigger;
         Items = fresh.Items;
         OnSelect = fresh.OnSelect;
+        Style = fresh.Style;
+        ItemBuilder = fresh.ItemBuilder;
         _placement = fresh.Placement;
     }
 
     public override VisualNode Build(ComponentContext context)
     {
-        var theme = context.Theme;
+        var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
 
-        var list = new Column(gap: 0) { Width = SizeValue.Fill };
-        for (var i = 0; i < Items.Count; i++)
-        {
-            var item = Items[i];
-            var index = i;
-
-            var row = new Row(gap: Space.S2)
-            {
-                Cross = CrossAlign.Center,
-                Width = SizeValue.Fill,
-                Height = SizeValue.Fill,
-            };
-            if (item.Icon is { } glyph)
-                row.Add(new Icon(glyph, IconSize.Dense,
-                    item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextSecondary));
-            // ONE line: a menu item is a single line on every platform that has menus, and a label
-            // that does not fit ellipsizes rather than growing the row it lives in — a wrapped
-            // label overflowed a fixed-height row and read as broken text.
-            row.Add(new Text(item.Label, TypeRole.BodyM,
-                item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextPrimary,
-                maxLines: 1));
-
-            var surface = new Box(new BoxStyle
-            {
-                Height = Sizing.Height(SizeVariant.Medium, context.Density),
-                Padding = EdgeInsets.Symmetric(Space.S3, 0),
-                Width = SizeValue.Fill,
-                Opacity = item.Disabled ? theme.DisabledOpacity : null,
-                Background = _open && index == _highlight && !item.Disabled ? theme.SurfaceSubtle : null,
-                Hover = item.Disabled ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-            }, row);
-
-            // A disabled item is still a MENU ITEM — perceivable and announced dimmed, exactly
-            // like every disabled row in a native menu. A bare Box would make it invisible to
-            // assistive tech, which reads as the menu having fewer commands than the screen shows.
-            list.Add(new Pressable(surface, item.Disabled ? null : () => Choose(index))
-            {
-                Disabled = item.Disabled,
-                Role = PressableRole.MenuItem,
-            });
-        }
-
-        var panel = new Box(new BoxStyle
-        {
-            MinWidth = 180,
-            Background = theme.Surface,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            Elevation = 2,
-            Padding = EdgeInsets.Symmetric(0, Space.S1),
-            Clip = true,
-        }, list);
-
-        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel)
-        {
-            Placement = Placement,
-            Open = _open,
-            OnDismiss = () => SetState(() => _open = false),
+        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel,
+            placement: Placement,
+            open: _open,
+            onDismiss: () => SetState(() => _open = false),
             // The full ARIA menu pattern: role=menu + numbered menuitem rows on the panel,
             // haspopup/controls on the trigger, and the keyboard highlight as
             // aria-activedescendant — stated, not merely painted.
-            PanelRole = AnchorPanelRole.Menu,
-            ActiveIndex = _open ? _highlight : -1,
-        };
+            panelRole: AnchorPanelRole.Menu,
+            activeIndex: _open ? _highlight : -1);
 
-        // The keyboard answers while the panel is up, and its chords stay around the tree whether it
-        // is or not, so opening moves nothing in it and the focus stays on the trigger (#567).
-        var live = _open && Items.Count > 0;
-        menu = new Shortcut(menu, KeyChord.ArrowDown, () => SetState(() => _highlight = Step(+1))) { Enabled = live };
-        menu = new Shortcut(menu, KeyChord.ArrowUp, () => SetState(() => _highlight = Step(-1))) { Enabled = live };
-        menu = new Shortcut(menu, KeyChord.Enter, () => Choose(_highlight)) { Enabled = live };
-        return menu;
+        return MenuPanel.WithKeys(menu, _open && Items.Count > 0,
+            () => SetState(() => _highlight = MenuPanel.Step(Items, _highlight, +1)),
+            () => SetState(() => _highlight = MenuPanel.Step(Items, _highlight, -1)),
+            () => Choose(_highlight));
     }
 
     private void Toggle() => SetState(() =>
     {
         _open = !_open;
-        if (_open) _highlight = FirstEnabled();
+        if (_open) _highlight = MenuPanel.FirstEnabled(Items);
     });
 
     private void Choose(int index)
@@ -146,21 +108,5 @@ public sealed class Menu : StatefulComponent
         if (index < 0 || index >= Items.Count || Items[index].Disabled) return;
         OnSelect?.Invoke(index);
         SetState(() => _open = false);
-    }
-
-    private int FirstEnabled()
-    {
-        for (var i = 0; i < Items.Count; i++)
-            if (!Items[i].Disabled) return i;
-        return 0;
-    }
-
-    /// <summary>The next enabled item in <paramref name="direction"/>, stopping at the edge — a
-    /// menu that wraps turns a held arrow key into a roulette.</summary>
-    private int Step(int direction)
-    {
-        for (var i = _highlight + direction; i >= 0 && i < Items.Count; i += direction)
-            if (!Items[i].Disabled) return i;
-        return _highlight;
     }
 }

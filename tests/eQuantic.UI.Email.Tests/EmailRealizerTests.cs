@@ -46,6 +46,17 @@ public class EmailRealizerTests
         html.Should().Contain("<table").And.NotContain("display: flex").And.NotContain("display:flex");
     }
 
+    /// <summary>A labelled Group (#677) reaches a message as the child it holds: its contents are
+    /// written, and the group itself, a reader's stop, has nothing to become in an inbox.</summary>
+    [Fact]
+    public void AGroupReachesAMessageAsTheChildItHolds()
+    {
+        var column = new Column(gap: Space.S2);
+        column.Add(new Text("Braga", TypeRole.Label));
+
+        Html(new Group(column) { Label = "A seguir" }).Should().Be(Html(column));
+    }
+
     [Fact]
     public void ARowLaysItsChildrenOutAsCellsOnOneRow()
     {
@@ -166,6 +177,59 @@ public class EmailRendererTests
         message.PlainText.Should().NotContain("<", "it is text, not markup");
     }
 
+    private static readonly IAppTheme Inverse = PhotonTheme.Instance.With();
+
+    /// <summary>Writes which theme it was built in, so a message shows whose theme a component read.</summary>
+    private sealed class ThemeName : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Text(ReferenceEquals(context.Theme, Inverse) ? "theme=inverse" : "theme=frame");
+    }
+
+    /// <summary>
+    /// A component under a <see cref="Primitives.Theme"/> builds in the theme it holds, in both
+    /// alternatives, and one beside it builds in the message's: the email walk follows the nearest
+    /// Theme as every other target does.
+    /// </summary>
+    [Fact]
+    public void AComponentUnderATheme_BuildsInIt_InBothAlternatives()
+    {
+        var tree = new Column();
+        tree.Add(new Theme(Inverse, new ThemeName()));
+        tree.Add(new ThemeName());
+
+        var message = EmailRenderer.Render(tree, Theme);
+
+        message.Html.Should().Contain("theme=inverse").And.Contain("theme=frame");
+        message.PlainText.Should().Contain("theme=inverse").And.Contain("theme=frame");
+        message.Html.IndexOf("theme=inverse", StringComparison.Ordinal)
+            .Should().BeLessThan(message.Html.IndexOf("theme=frame", StringComparison.Ordinal),
+                "the component under the Theme is the first child");
+    }
+
+    /// <summary>
+    /// A text under a section that names its own faces is written in them inline, its code in the code face,
+    /// and a text beside the section in the message's (#2300): the face of a text is its nearest theme's.
+    /// </summary>
+    [Fact]
+    public void ATextUnderASectionThatNamesItsFaces_IsWrittenInThem()
+    {
+        var section = new Column();
+        section.Add(new Text("Pricing", TypeRole.BodyM));
+        section.Add(new Text("let x = 1;", TypeRole.BodyM, mono: true));
+        var tree = new Column();
+        tree.Add(new Theme(eQuantic.UI.Tests.SubtreeFacesTheme.Section(Theme), section));
+        tree.Add(new Text("Outside", TypeRole.BodyM));
+
+        var html = EmailRenderer.Render(tree, Theme).Html;
+
+        html.Should().Contain("font-family: \"Fraunces\", -apple-system")
+            .And.Contain("font-family: \"Victor Mono\", ui-monospace");
+        var beside = html[..html.IndexOf(">Outside<", StringComparison.Ordinal)];
+        beside[beside.LastIndexOf("<span style=\"", StringComparison.Ordinal)..].Should().Contain("font-family: -apple-system",
+            "the text beside the section is written in the message's face");
+    }
+
     [Fact]
     public void ThePlainTextCarriesLinksAndImageAlts()
     {
@@ -230,10 +294,8 @@ public class EmailMediaTests
     public void TheDarkArtworkIsResolvedTheSameWayColorsAre()
     {
         // One mode, decided once: colors take the light leg, artwork takes the light source.
-        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26)
-        {
-            DarkSource = "https://cdn.example.com/logo-white.png",
-        });
+        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26,
+            darkSource: "https://cdn.example.com/logo-white.png"));
 
         html.Should().Contain("logo.png").And.NotContain("logo-white.png");
     }
@@ -322,16 +384,13 @@ public class EmailReviewFindingsTests
     [Fact]
     public void RunsKeepTheirEmphasisColorAndLink()
     {
-        var text = new Text("")
-        {
-            Spans =
-            [
+        var text = new Text("",
+            spans: [
                 new TextRun("plain "),
                 new TextRun("bold") { Weight = FontWeight.Bold },
                 new TextRun(" and "),
                 new TextRun("a link") { Destination = "https://example.com/x" },
-            ],
-        };
+            ]);
 
         var html = Html(text);
 
@@ -433,15 +492,13 @@ public class EmailSecondWaveTests
 
     [Fact]
     public void TheNodeLevelItalicFlagSlants()
-        => Html(new Text("x", TypeRole.BodyM) { Italic = true }).Should().Contain("font-style: italic");
+        => Html(new Text("x", TypeRole.BodyM, italic: true)).Should().Contain("font-style: italic");
 
     [Fact]
     public void ARunsSizeOverrideIsItsOwn()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }
@@ -505,7 +562,7 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkAroundLinkedRunsRefusesToNestAnchors()
     {
-        var text = new Text("") { Spans = [new TextRun("inner") { Destination = "https://example.com/a" }] };
+        var text = new Text("", spans: [new TextRun("inner") { Destination = "https://example.com/a" }]);
         var act = () => Html(new Link("https://example.com/b", text));
 
         act.Should().Throw<NotSupportedException>().WithMessage("*nest*");
@@ -539,10 +596,8 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkedRunKeepsItsAddressInPlainText()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("Reset your password") { Destination = "https://example.com/reset" }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("Reset your password") { Destination = "https://example.com/reset" }]);
 
         EmailRenderer.Render(text, Theme).PlainText
             .Should().Contain("Reset your password (https://example.com/reset)");
@@ -560,10 +615,8 @@ public class EmailThirdWaveTests
     [Fact]
     public void GradientInkIsFencedNotApproximated()
     {
-        var act = () => Html(new Text("Hero", TypeRole.Heading)
-        {
-            Gradient = new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base),
-        });
+        var act = () => Html(new Text("Hero", TypeRole.Heading,
+            gradient: new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
 
         // A solid stand-in would be a different ink nobody chose.
         act.Should().Throw<NotSupportedException>().WithMessage("*Gradient*");

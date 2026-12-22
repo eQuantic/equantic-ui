@@ -9,9 +9,17 @@
 import { HtmlElement } from '../core/types';
 import type { HtmlNode } from '../core/types';
 import type { ComponentChild, VisualNodeValue } from './nodes';
-import { ComponentInstanceStore, enterPass, exitPass } from './instance-store';
+import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode } from './lowering';
-import { ambientLoweringContext, themedLoweringContext } from './photon-context';
+import {
+  ambientLoweringContext,
+  faceNames,
+  getPhotonTheme,
+  getPhotonTypeScale,
+  setAmbientTheme,
+  themedLoweringContext,
+} from './photon-context';
+import { scopeWhereFacesDiffer } from './lowering/tree';
 import type { AppTheme } from './value-types';
 
 /**
@@ -29,31 +37,52 @@ import type { AppTheme } from './value-types';
 export class VisualNodeComponent extends HtmlElement {
   private readonly node: VisualNodeValue | ComponentChild;
   private readonly theme?: AppTheme;
-  private readonly _instances = new ComponentInstanceStore();
+  private readonly typeScale: number;
+  /** The element trees this bridge builds through when it renders outside a page. Nothing renders it
+   *  again but its own parent, so a mark in them waits for that render, as it always has. */
+  private readonly _instances = new ElementRoots(null);
 
   constructor(
     node: VisualNodeValue | ComponentChild,
     theme?: AppTheme,
-    _typeScale?: number,
+    typeScale = 1,
     props?: unknown,
   ) {
     super(props);
     this.node = node;
     this.theme = theme;
+    this.typeScale = typeScale;
   }
 
   render(): HtmlNode {
-    const context = this.theme ? themedLoweringContext(this.theme) : ambientLoweringContext();
-    // Reconciler pass join (W6 slice 2): inside a host page render this JOINS the page's pass —
-    // the page owns retention (bridges are rebuilt every pass and cannot). Standalone (tests,
-    // direct embedding) this instance's own store carries retention across its renders.
-    enterPass(this._instances, null);
+    const context = this.theme
+      ? themedLoweringContext(this.theme, this.typeScale)
+      : ambientLoweringContext();
+    // The subtree reads ONE theme and one type scale, as the C# realizer's does: a stateless twin
+    // builds from the ambient ones, not from this context, so the bridge's ARE the ambient ones for
+    // the length of this render. A stateless checkbox under a bridge with its own theme drew the
+    // page's colours on the client, over the ones the server had drawn (#701).
+    const ambientTheme = getPhotonTheme();
+    const ambientScale = getPhotonTypeScale();
+    // Inside a host page render this JOINS the page's pass: the page owns the element trees, since
+    // bridges are rebuilt every render and cannot. Standalone (tests, direct embedding) this
+    // instance's own trees keep what it composes across its renders, and every render builds.
+    enterPass(this._instances, null, true);
     try {
+      // Inside the try, so the finally that puts the ambient theme back covers every way out.
+      if (this.theme) setAmbientTheme(this.theme, this.typeScale);
       // Component roots are wire-compatible: the lowering expands them via build() (nodeKind
       // dispatch), so the cast states what the runtime already does.
-      return lowerVisualNode(this.node as VisualNodeValue, context);
+      const lowered = lowerVisualNode(this.node as VisualNodeValue, context);
+      // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where
+      // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
+      // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
+      return this.theme
+        ? (scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)) as HtmlNode)
+        : lowered;
     } finally {
       exitPass();
+      setAmbientTheme(ambientTheme, ambientScale);
     }
   }
 }

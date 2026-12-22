@@ -4,12 +4,25 @@
  * the theme-variable rewrite and the class format are byte-identical to the C# side, so SSR markup
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
- * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design.
+ * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the theme's
+ * two face variables (`THEME_FACE_VARIABLES`), which a section's face scope redeclares (#2300).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
-import { SCROLLED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
+import { createStyleElement } from '../utils/page-nonce';
+import type { HtmlNode } from '../core/types';
+import { reachedInto } from './lowered-records';
+import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
+
+/**
+ * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeFaceVariables`, #2300): the
+ * theme's text and code face variables, which a section's scope redeclares on its child's own element. A parent's
+ * inline tail on that element would be replayed whole over the child's own when the child is lowered again
+ * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
+ */
+export const THEME_FACE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
@@ -20,6 +33,19 @@ export function hashDeclaration(text: string): string {
     hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
   }
   return hash.toString(36);
+}
+
+/**
+ * The class an atomic declaration is drawn by, keyed by its declaration after its pseudo or scroll
+ * family — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and its hash. The names that start `eq-v`
+ * and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that starts as one does
+ * is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+ * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and
+ * its box as one that draws none (#2133).
+ */
+export function atomicClass(key: string): string {
+  const hash = hashDeclaration(key);
+  return /^v[cmx]/.test(hash) ? `eq-_${hash}` : `eq-${hash}`;
 }
 
 // ---- theme variable map (mirror of C# ThemeVarMap — same names, same registration order) ---------
@@ -56,13 +82,22 @@ function hex(color: { r: number; g: number; b: number; a: number }): string {
   return color.a === 255 ? base : base + channel(color.a);
 }
 
-function tokenCss(token: ColorToken): string {
-  const light = hex(token.light);
-  const dark = hex(token.dark);
+/** A pair of legs as CSS: one hex when both modes agree, else `light-dark(…)`. */
+function pairCss(lightLeg: ColorToken['light'], darkLeg: ColorToken['dark']): string {
+  const light = hex(lightLeg);
+  const dark = hex(darkLeg);
   return light === dark ? light : `light-dark(${light}, ${dark})`;
 }
 
-type VarEntry = readonly [tokenValue: string, varName: string];
+/** The token as the realizer writes it, the C# `TokenCss.Value`: a More pair behind the contrast toggles (#1951). */
+function tokenCss(token: ColorToken): string {
+  const standard = pairCss(token.light, token.dark);
+  if (!token.differsAtMore) return standard;
+  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight, token.moreDark)})`;
+}
+
+/** The value the realizer writes, and the theme variable it is read through with its Standard pair as the fallback. */
+type VarEntry = readonly [tokenValue: string, variable: string];
 
 const varMaps = new WeakMap<AppTheme, VarEntry[]>();
 
@@ -76,7 +111,7 @@ function varMapFor(theme: AppTheme): VarEntry[] {
     const value = tokenCss(token);
     if (!seen.has(value)) {
       seen.add(value);
-      entries!.push([value, `--eq-color-${name}`]);
+      entries!.push([value, `var(--eq-color-${name}, ${pairCss(token.light, token.dark)})`]);
     }
   };
 
@@ -90,6 +125,7 @@ function varMapFor(theme: AppTheme): VarEntry[] {
     register(colors.pressed, `${variant}-pressed`);
     register(colors.subtle, `${variant}-subtle`);
     register(colors.onSubtle, `${variant}-on-subtle`);
+    register(colors.hover, `${variant}-hover`);
   }
 
   varMaps.set(theme, entries);
@@ -97,33 +133,61 @@ function varMapFor(theme: AppTheme): VarEntry[] {
 }
 
 /**
- * Substring replacement is WRONG for hex colors: they are variable-length, so an opaque token
- * (`#ffffff`) is a PREFIX of its own translucent form (`#ffffff0a`). Replacing the prefix strands
- * the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is invalid CSS, so the browser drops
- * the declaration and the style silently vanishes. A match only counts when the next character
- * cannot extend the color literal. Mirrors C# ThemeVarMap.ReplaceAtTokenBoundary.
+ * Whether the character at `after` extends a colour literal that ended just before it. Substring replacement is
+ * WRONG for hex colors: they are variable-length, so an opaque token (`#ffffff`) is a PREFIX of its own translucent
+ * form (`#ffffff0a`). Replacing the prefix strands the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is
+ * invalid CSS, so the browser drops the declaration and the style silently vanishes. A match only counts when the
+ * next character cannot extend the color literal. Mirrors C# ThemeVarMap.ExtendsLiteral.
  */
-function replaceAtTokenBoundary(value: string, token: string, replacement: string): string {
-  let out = '';
-  let index = 0;
-  for (;;) {
-    const found = value.indexOf(token, index);
-    if (found < 0) return out + value.slice(index);
-    const after = found + token.length;
-    const extendsLiteral = after < value.length && /[0-9a-fA-F]/.test(value[after]);
-    out += value.slice(index, found) + (extendsLiteral ? token : replacement);
-    index = after;
+function extendsLiteral(value: string, after: number): boolean {
+  return after < value.length && /[0-9a-fA-F]/.test(value[after]);
+}
+
+/** The entries in the order a composite value tries them at each position: the colours written with a More pair
+ * before the plain ones, each group in the order the theme's roles registered (C# ThemeVarMap's `_steppedFirst`). */
+const steppedFirst = new WeakMap<VarEntry[], VarEntry[]>();
+
+function inSteppedOrder(entries: VarEntry[]): VarEntry[] {
+  let ordered = steppedFirst.get(entries);
+  if (!ordered) {
+    const stepped = (entry: VarEntry): boolean => entry[0].startsWith('var(--eq-on-more');
+    ordered = [...entries.filter(stepped), ...entries.filter((entry) => !stepped(entry))];
+    steppedFirst.set(entries, ordered);
   }
+  return ordered;
 }
 
 function rewrite(value: string, entries: VarEntry[]): string {
-  if (!value.includes('light-dark(') && !value.startsWith('#')) return value;
-  for (const [token, varName] of entries) {
-    if (value === token) return `var(${varName}, ${token})`;
-    if (value.includes(token))
-      value = replaceAtTokenBoundary(value, token, `var(${varName}, ${token})`);
+  if (!value.includes('light-dark(') && !value.startsWith('#') && !value.includes('var(--eq-on-more')) return value;
+  // A value that IS a token's is its variable, before any token is looked for inside it: a colour written with its
+  // More pair holds its Standard pair, which can be another role's whole value (C# ThemeVarMap.Rewrite). A value that
+  // holds no token passes through as it is, before it is read position by position.
+  let holdsOne = false;
+  for (const [token, variable] of entries) {
+    if (value === token) return variable;
+    holdsOne ||= value.includes(token);
   }
-  return value;
+  if (!holdsOne) return value;
+  // A composite value is read ONCE, start to end (#2009): at each position the colours written with a More pair are
+  // tried before the plain ones, and a replacement is passed over whole, so no later entry matches inside the
+  // fallback an earlier one just wrote (C# ThemeVarMap.Rewrite).
+  const ordered = inSteppedOrder(entries);
+  let out = '';
+  let index = 0;
+  while (index < value.length) {
+    let matched = false;
+    for (const [token, variable] of ordered) {
+      if (!value.startsWith(token, index)) continue;
+      const after = index + token.length;
+      if (extendsLiteral(value, after)) continue;
+      out += variable;
+      index = after;
+      matched = true;
+      break;
+    }
+    if (!matched) out += value[index++];
+  }
+  return out;
 }
 
 // ---- the rule registry (insert-once CSSOM) --------------------------------------------------------
@@ -149,9 +213,7 @@ function registry(): CSSStyleSheet | null {
     }
   }
   if (!el) {
-    el = document.createElement('style');
-    el.id = 'eq-atomic';
-    document.head.appendChild(el);
+    el = createStyleElement('eq-atomic');
   }
   sheet = el.sheet;
   return sheet;
@@ -182,8 +244,23 @@ function ensureRule(className: string, declaration: string): void {
   }
 }
 
+/**
+ * The class each property and value was atomized to under a theme's variables, so a declaration a render writes
+ * again (every row of a table, every render of a page) is a lookup rather than a rewrite and a hash of its text
+ * (#2284: a re-render of BenchBoard's grid spent about a fifth of its time hashing the same declarations). A
+ * declaration found here has had its rule ensured: what the registry knows is forgotten only with this.
+ */
+let atomizedByTheme = new WeakMap<VarEntry[], Map<string, Map<string, string>>>();
+
+function atomizedUnder(vars: VarEntry[]): Map<string, Map<string, string>> {
+  let atomized = atomizedByTheme.get(vars);
+  if (!atomized) atomizedByTheme.set(vars, (atomized = new Map()));
+  return atomized;
+}
+
 /** Test hook: forget everything (jsdom re-mounts between specs). */
 export function resetAtomizerForTests(): void {
+  atomizedByTheme = new WeakMap();
   known.clear();
   ruleTexts.clear();
   sheet = null;
@@ -212,13 +289,39 @@ export function effectiveStyle(node: { attributes: Record<string, string | undef
   return parts.join('; ');
 }
 
+/**
+ * TEST SEAM, effectiveStyle's twin for a STATE: the declarations an element takes while one family
+ * applies (`':hover'`, {@link CONTROL_FOCUS}, {@link CONTROL_PRESSED}), resolved as effectiveStyle
+ * resolves them. Specs assert what a pressed box turns into, not the hash of the rule that does it.
+ */
+export function stateStyle(node: { attributes: Record<string, string | undefined> }, family: string): string {
+  const parts: string[] = [];
+  for (const cls of (node.attributes['class'] ?? '').split(' ')) {
+    const rule = ruleTexts.get(cls);
+    if (!rule) continue;
+    const tag = rule.indexOf('\u0001');
+    if (tag < 0 || rule.slice(0, tag) !== family) continue;
+    const declaration = rule.slice(tag + 1);
+    const colon = declaration.indexOf(':');
+    parts.push(`${declaration.slice(0, colon)}: ${resolveVars(declaration.slice(colon + 1))}`);
+  }
+  parts.sort();
+  return parts.join('; ');
+}
+
 /** Collapse `var(--x, fallback)` to the fallback — the value the browser computes when the token
  * stylesheet defines --x to the same color (specs assert computed intent, not plumbing). */
 function resolveVars(value: string): string {
   let out = value;
+  let from = 0;
   for (;;) {
-    const start = out.indexOf('var(');
+    const start = out.indexOf('var(', from);
     if (start < 0) return out;
+    // The fraction a collapsing header publishes is the runtime's, not a token a stylesheet defines: it stays.
+    if (out.startsWith('var(--eq-collapse', start)) {
+      from = start + 4;
+      continue;
+    }
     let depth = 0;
     let comma = -1;
     let end = -1;
@@ -269,10 +372,17 @@ export function mergeAtomicDeclaration(
  * draggable's glide to its box's transition list, #511). A state's or the scrolled variant's
  * declaration is not the resting one, and is skipped as effectiveStyle skips it.
  */
+/** Whether `cls` is an atomic class this registry wrote, rather than a semantic one. */
+export function isAtomicClass(cls: string): boolean {
+  return ruleTexts.has(cls);
+}
+
 export function atomicDeclaration(
   node: { attributes: Record<string, string | undefined> },
   prop: string,
 ): string | undefined {
+  // A parent that reads what its child lowered to decides from it: the child is not lowered alone.
+  reachedInto(node as HtmlNode);
   for (const cls of (node.attributes['class'] ?? '').split(' ')) {
     const rule = ruleTexts.get(cls);
     if (rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`)) return rule.slice(prop.length + 1);
@@ -342,6 +452,17 @@ function spellGateUnits(units: number, point: string): string {
     : `${whole}${point}${String(fraction).padStart(4, '0').replace(/0+$/, '')}`;
 }
 
+/**
+ * A threshold as a NAME spells it, or null when the text is not one: digits, then an underscore and at
+ * most four more when the threshold is not whole, spelled exactly as `spellGateUnits` spells it back (no
+ * leading zero, no trailing one). A class that merely starts as a gate's name does reads as none.
+ */
+function readGateName(spelled: string): number | null {
+  if (!/^\d+(_\d{1,4})?$/.test(spelled)) return null;
+  const units = readGateUnits(spelled);
+  return spellGateUnits(units, '_') === spelled ? units : null;
+}
+
 /** A threshold as a NAME spells it — the inverse of `spellGateUnits` with an underscore. */
 function readGateUnits(spelled: string): number {
   const point = spelled.indexOf('_');
@@ -366,11 +487,15 @@ function gatePx(units: number): string {
  * by default and hides from its threshold up, so its condition is the one it is hidden under.
  */
 function gateCondition(gate: string): { media: string; shownOutside: boolean } | null {
-  if (!gate.startsWith('eq-v') || gate.length < 6) return null;
-  const kind = gate[4];
-  const range = gate.slice(5).split('-');
-  const first = readGateUnits(range[0]);
-  const second = range.length > 1 ? readGateUnits(range[1]) : 0;
+  // Only a name the gates' writers spell: `eq-vc600`, `eq-vm600-840`, `eq-vm600`, `eq-vx840`. Anything
+  // else that starts `eq-v` and a kind (an atomic class's hash, #2133) is no gate, and has no condition.
+  const named = /^eq-v([cmx])([^-]+)(?:-([^-]+))?$/.exec(gate);
+  if (!named) return null;
+  const [, kind, from, until] = named;
+  if (until !== undefined && kind !== 'm') return null;
+  const first = readGateName(from);
+  const second = until === undefined ? 0 : readGateName(until);
+  if (first === null || second === null) return null;
   if (kind === 'c') return { media: `(min-width: ${gatePx(first)})`, shownOutside: true };
   // A middle range closes 0.02dp short of the next threshold (the C# `Below`).
   if (kind === 'm' && second > 0)
@@ -381,6 +506,12 @@ function gateCondition(gate: string): { media: string; shownOutside: boolean } |
   if (kind === 'm' || kind === 'x')
     return { media: `(min-width: ${gatePx(first)})`, shownOutside: false };
   return null;
+}
+
+/** The media condition under which a window is at least `dp` wide, spelled as the gates spell it, so a
+ *  reader of the window's width and the gates' CSS cross a threshold at the same width (#1783). */
+export function adaptiveThresholdMedia(dp: number): string {
+  return `(min-width: ${gatePx(gateUnits(dp))})`;
 }
 
 /** Whether a class is an Adaptive arm's gate (`eq-vc600`, `eq-vm600-840`, `eq-vx840`). */
@@ -444,6 +575,9 @@ function addOnce(classes: string[], className: string): void {
   if (!classes.includes(className)) classes.push(className);
 }
 
+/** The family of a CONTROL's hover (C# `StyleSink.ControlHover`, #614). */
+export const CONTROL_HOVER = 'hover';
+
 /** The family of a CONTROL's focus (C# `StyleSink.ControlFocus`). */
 export const CONTROL_FOCUS = 'focus';
 
@@ -451,13 +585,49 @@ export const CONTROL_FOCUS = 'focus';
 export const CONTROL_PRESSED = 'pressed';
 
 /**
+ * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
+ * around it carries SCROLLED_MARKER (C# `StyleSink.HeaderScrolled`, #1769). Not `scrolled`, the
+ * header's own rule's hash (atomizeScrolled): one class names one rule.
+ */
+export const HEADER_SCROLLED = 'header-scrolled';
+
+/**
+ * The family of a HEADER's collapse: a box's `collapsed` diff, each member written as a declaration that interpolates
+ * on the `--eq-collapse` its collapsing header publishes (collapsed-look.ts), applying under a header that carries
+ * COLLAPSE_MARKER (C# `StyleSink.HeaderCollapsed`, #1558).
+ */
+export const HEADER_COLLAPSED = 'header-collapsed';
+
+/**
  * The C# `StyleSink.StateSelector`: a hover is the box's own pseudo-class, and a focus and a press
- * are its control's, selecting every box inside an enabled control in that state. Specificity orders
- * them (hover 0,2,0 under focus 0,3,0 under pressed 0,4,0), never their order in the sheet.
+ * are its control's, selecting every box inside an enabled control in that state and not a box of a
+ * control nested in it (#616). Specificity orders them (hover 0,2,0 under focus 0,3,0 under pressed
+ * 0,4,0), never their order in the sheet; the nesting rule rides in a `:where()`, which weighs nothing.
+ * A header's scroll is (0,1,1), over the resting class and under all three, and is the nearest
+ * header's: exact for a header nested in another, as the C# twin says (#1769).
  */
 export function stateSelector(family: string, className: string): string {
-  if (family === CONTROL_FOCUS) return `.eq-pressable:focus-visible .${className}`;
-  if (family === CONTROL_PRESSED) return `.eq-pressable.eq-pressable:active .${className}`;
+  // (0,2,0), the weight of the box's own :hover it stands for (C# twin, #614).
+  if (family === CONTROL_HOVER)
+    return (
+      `:where(.eq-pressable:hover) .${className}.${className}` +
+      `:not(:where(.eq-pressable:not(:hover) .${className}))`
+    );
+  if (family === CONTROL_FOCUS)
+    return `.eq-pressable:focus-visible .${className}:not(:where(.eq-pressable:focus-visible .eq-pressable .${className}))`;
+  if (family === CONTROL_PRESSED)
+    return (
+      `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
+      `:not(:where(.eq-pressable:not(:active) .${className}))`
+    );
+  if (family === HEADER_SCROLLED)
+    return (
+      `html :where([${SCROLLED_MARKER}]) .${className}` +
+      `:not(:where([${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}]) .${className}))`
+    );
+  // (0,1,2), as the C# twin: over the header's scroll (0,1,1) and under every state, and under a collapsing header
+  // only. Ordinary rules, so a hover wins, which an animation scrubbed by the fraction could not allow.
+  if (family === HEADER_COLLAPSED) return `html body :where([${COLLAPSE_MARKER}]) .${className}`;
   return `.${className}${family}`;
 }
 
@@ -471,7 +641,7 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`${pseudo}|${declaration}`)}`;
+    const className = atomicClass(`${pseudo}|${declaration}`);
     // Stored with the pseudo tag (the C# sink's own \u0001 convention): the class must stay in
     // the map so mergeAtomicDeclaration classifies it as atomic, but effectiveStyle describes
     // the RESTING style and skips the tagged family.
@@ -485,7 +655,7 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
         // can hover. The gate wraps the rule, never the hash: the class string stays identical.
         const selector = stateSelector(pseudo, className);
         const rule =
-          pseudo === ':hover'
+          pseudo === ':hover' || pseudo === CONTROL_HOVER
             ? `@media (hover: hover){${selector}{${declaration}}}`
             : `${selector}{${declaration}}`;
         target?.insertRule(rule, target.cssRules.length);
@@ -514,7 +684,7 @@ export function atomizeScrolled(entries: Record<string, string | undefined>): st
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`scrolled|${declaration}`)}`;
+    const className = atomicClass(`scrolled|${declaration}`);
     // TAGGED, for the reason the pseudo family is: a scroll-linked declaration is not the resting
     // style, so the class must stay in the map (mergeAtomicDeclaration classifies it as atomic)
     // while effectiveStyle, which describes what the element looks like AT REST, skips it. Stored
@@ -576,18 +746,25 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   const vars = varMapFor(getPhotonTheme());
   const classes: string[] = [];
   const custom: string[] = [];
+  const atomized = atomizedUnder(vars);
 
   for (const name of Object.keys(entries)) {
     const value = entries[name];
     if (value === undefined) continue;
-    if (name.startsWith('--')) {
+    if (name.startsWith('--') && !THEME_FACE_VARIABLES.includes(name)) {
       custom.push(`${name}: ${value}`);
       continue;
     }
-    const rewritten = rewrite(value, vars);
-    const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(declaration)}`;
-    ensureRule(className, declaration);
+    let byValue = atomized.get(name);
+    let className = byValue?.get(value);
+    if (className === undefined) {
+      const rewritten = rewrite(value, vars);
+      const declaration = declarationFor(name, rewritten);
+      className = atomicClass(declaration);
+      ensureRule(className, declaration);
+      if (!byValue) atomized.set(name, (byValue = new Map()));
+      byValue.set(value, className);
+    }
     addOnce(classes, className);
   }
 
