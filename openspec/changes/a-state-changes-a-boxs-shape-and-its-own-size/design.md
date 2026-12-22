@@ -278,15 +278,14 @@ what Material's specification says of the morph's motion is unverified and Compo
 Compose's `Button` morphs only through the overload that takes `shapes`; that the token files state a pressed
 shape for every size is what this package follows.
 
-## Open
+## Settled
 
-1. **The estimate.** The plan gave 5. With the control's states reaching Photon's layout, the slot and its twin,
-   and the mirror, this is 8.
-2. **`Width` and `Height` as the names.** They are the box's own members' names, as every member of a diff is,
-   and they do not move layout around the box, which the box's own do. The alternative is a name of its own
-   (`OwnSize`). Kept as the issue has them; the owner's ear.
-3. **The geometry channel's name.** `StyleChannels.Size` now covers the corners. Renaming a flag is free (the
-   number stays); `Geometry` would say it. Not done here.
+1. **The estimate is 8**, where the plan gave 5: the control's states reach Photon's layout, and the web gains the
+   slot and its twin.
+2. **`Width` and `Height` are the names**, the box's own members', as every member of a diff has.
+3. **The geometry channel stays `StyleChannels.Size`.** A member of the vocabulary's enums is never deleted or
+   moved (`EnumValueAbiTests`), and a rename deletes one. Its summary says what it covers.
+4. **#2602 lands in the same pull request**, after this change's commits.
 
 ## Sources, each read on 2026-12-22
 

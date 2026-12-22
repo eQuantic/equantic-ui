@@ -291,15 +291,35 @@ extends.
 Measured: the selector structure of D7, in Chrome 159.0.8154.113, headless, on 2026-12-22. Read in the tree: the
 start. Read in source: everything under "Prior art" and D10.
 
-Not measured: `:hover`, `:active` and `:focus-visible` themselves on a host that generates no box (a headless
-page has no pointer and no focus): task 1.2, in a driven browser. Nothing on Photon, and no build was run.
+Measured, in Chrome 159.0.8154.113 driven through its DevTools protocol (a real pointer and a real focus),
+2026-12-22: the three families of D7 on a host that generates no box (`display: contents`), a field of a label,
+an entry, a plain button and a nested `Control`. Each cell says which look the parts of the field and of the
+nested control took.
 
-## Open
+| What the person does | The field's own parts | The nested control's part |
+|---|---|---|
+| The pointer over the label, the entry or the plain button, or in the gap between two parts | hovered | none |
+| The pointer over the nested control | hovered | hovered |
+| A press held on the label or on the plain button | hovered and pressed, pressed wins | none |
+| A press held on the entry | hovered, focused and pressed, pressed wins | none |
+| A press held on the nested control | hovered | hovered and pressed, pressed wins |
+| Tab to the entry or to the plain button | focused | none |
+| Tab to the nested control | none | focused |
+| The entry clicked, the pointer gone | focused | none |
+| The plain button clicked, the pointer gone | none | none |
+| Anything outside | none | none |
 
-1. **The name `Control`.** `ControlScope` says more and reads worse where it is written. The owner's ear.
-2. **Where a control stops.** Composition (a nested `Control` starts over) or a parameter of the outer one. This
-   design takes composition: it lets one nested control be a part and another not, which a parameter cannot.
-3. **The estimate**: 8.
+Not measured: the same in a second engine (the e2e suite's, in CI), and a touch. Nothing on Photon, and no build
+was run.
+
+## Settled
+
+1. **The name is `Control`.** `ControlScope` says more and reads worse where it is written.
+2. **A control stops by composition**: a nested `Control` starts over. It lets one nested control be a part and
+   another not, which a parameter of the outer one cannot.
+3. **The estimate is 8.**
+4. **The two slices land in one pull request**, #2569's commits first: they edit the same realizers, and the
+   second extends the type the first creates.
 
 ## Sources, each read on 2026-12-22
 

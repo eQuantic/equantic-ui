@@ -6,17 +6,18 @@ themes, the proof on both targets, the documentation. `design.md` names each dec
 build and suite runs through the host's lock, `python3 scripts/one-build-at-a-time.py -- <command>`, kept exactly
 as given.
 
-The slice starts after #2568 and #2569 are on `main`: #2569 moves the control's states into one type both of
-Photon's walks ask, and this slice teaches that type one node.
+The slice is written on #2569's commits, in the same pull request, after #2568: #2569 moves the control's states
+into one type both of Photon's walks ask, and this slice teaches that type one node.
 
 ## 1. Measure what the design rests on
 
 - [ ] 1.1 Pin the start: the interaction suites of both realizers, the variant matrix, the component parity
       fixture and the transpiled pins, on the branch as cut.
-- [ ] 1.2 In a driven browser (the e2e harness, a real pointer and a real focus), on a page with the markup of
+- [x] 1.2 In a driven browser (the e2e harness, a real pointer and a real focus), on a page with the markup of
       `design.md` D7: `:hover`, `:active` and `:focus-visible` on a host that generates no box, with the entry,
       a button inside it and a nested control each focused, hovered and pressed in turn. Chrome and one other
       engine. If a host with no box does not match one of them, the host takes a box and `design.md` says so.
+      (Chrome 159 matches every one. The other engine is 6's browser test, in CI.)
 - [ ] 1.3 Which tests and pins move when a box inside a disabled pressable stops applying its own hover: run the
       suites with that one change alone and list them in `design.md`.
 - [ ] 1.4 The bytes a field's focus look adds to a page's atomic sheet with the selectors of D7, before and
