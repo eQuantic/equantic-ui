@@ -8,16 +8,23 @@ using Microsoft.CodeAnalysis.Operations;
 namespace eQuantic.UI.Native.Generators;
 
 /// <summary>What an app asked of the device, and the sentence it gave for it.</summary>
-internal readonly struct CapabilityDeclaration(string capability, string? reason, Location location)
+internal readonly struct CapabilityDeclaration(string? capability, string? reason, Location location)
 {
-    public string Capability { get; } = capability;
+    /// <summary>The capability's name, or null when it is chosen at run time.</summary>
+    public string? Capability { get; } = capability;
 
     /// <summary>The sentence, or null when it is built at run time.</summary>
     public string? Reason { get; } = reason;
 
-    /// <summary>Whether the manifest can be written from this: the sentence is there, or nobody is ever shown one.</summary>
-    public bool IsComplete => Reason is not null
-        && (Reason.Length > 0 || CapabilityDeclarations.AsksNobody(Capability));
+    /// <summary>
+    /// Why the manifest cannot be written from this, or null when it can: the capability and its sentence are
+    /// there, or nobody is ever shown one. A blank sentence is none, as the builder reads it.
+    /// </summary>
+    public string? Missing =>
+        Capability is null ? "The capability asked for here is chosen at run time"
+        : Reason is null ? $"The reason for {Capability} is built at run time"
+        : string.IsNullOrWhiteSpace(Reason) && !CapabilityDeclarations.AsksNobody(Capability) ? $"The reason for {Capability} is blank"
+        : null;
 
     public Location Location { get; } = location;
 }
@@ -31,20 +38,20 @@ internal readonly struct CapabilityDeclaration(string capability, string? reason
 /// still have the platform files written for it.
 /// </para>
 /// <para>
-/// The price is that the reason must be a constant. That is worth stating plainly rather than
-/// working around: a reason built at run time could not reach the manifest at all, so a missing
-/// permission would be discovered by a user, on a device, when the camera did not open.
+/// The price is that the capability and its reason must be constants. That is worth stating plainly
+/// rather than working around: what is settled at run time could not reach the manifest at all, so a
+/// missing permission would be discovered by a user, on a device, when the camera did not open.
 /// </para>
 /// </summary>
 internal static class CapabilityDeclarations
 {
     private const string BuilderType = "eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder";
 
-    internal static readonly DiagnosticDescriptor ReasonMustBeConstant = new(
-        "EQ3003", "A capability's reason must be a constant",
-        "The reason for {0} is built at run time, and a permission is written into the app's "
-        + "manifest at BUILD time — so this one would never reach the device. Use a literal or a "
-        + "const string.",
+    internal static readonly DiagnosticDescriptor MustBeReadAtBuildTime = new(
+        "EQ3003", "A capability and its reason must be constants",
+        "{0}, and a permission is written into the app's manifest at BUILD time, with the sentence the "
+        + "person reads as they decide — so this one would never reach the device. Use a member of "
+        + "DeviceCapability and a sentence, each written there or in a const.",
         "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor NoApiUsesIt = new(
@@ -82,8 +89,6 @@ internal static class CapabilityDeclarations
             invocation.Arguments.FirstOrDefault(argument => argument.Parameter?.Name == parameter);
 
         var capability = Given("capability") is { } named ? NameOf(named) : invocation.TargetMethod.Name.Substring(3);
-        if (capability is null) return null;
-
         var reason = Given("reason") is { } said ? said.Value.ConstantValue.Value as string : string.Empty;
         return new CapabilityDeclaration(capability, reason, context.Node.GetLocation());
     }
@@ -95,10 +100,13 @@ internal static class CapabilityDeclarations
     /// </summary>
     internal static bool AsksNobody(string capability) => capability is "NetworkStatus";
 
-    /// <summary>The enum member a `Use(DeviceCapability.X, …)` names.</summary>
+    /// <summary>
+    /// The enum member a <c>Use(DeviceCapability.X, …)</c> names, there or through a constant of the app's: it is known
+    /// by its value, as the compiler folds both. Null when the value is known only at run time.
+    /// </summary>
     private static string? NameOf(IArgumentOperation argument) =>
-        argument.Value is IFieldReferenceOperation { Field.ContainingType.Name: "DeviceCapability" } field
-            ? field.Field.Name
+        argument is { Value.ConstantValue: { HasValue: true, Value: { } value }, Parameter.Type: { } type }
+            ? type.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(member => value.Equals(member.ConstantValue))?.Name
             : null;
 
     /// <summary>

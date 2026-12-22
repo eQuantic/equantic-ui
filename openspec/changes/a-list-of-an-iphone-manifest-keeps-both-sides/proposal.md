@@ -1,6 +1,6 @@
 ## Why
 
-Closes #2658 and #2689, sub-issues of #2498.
+Closes #2658, #2689 and #2708, sub-issues of #2498.
 
 An iPhone app that declares a scheme with `builder.Bundle.UrlScheme("acme")` and keeps an `Info.plist` with a scheme of
 its own, a sign-in package's say, was built without the declared one: `acme://` opened nothing, and the build said
@@ -18,6 +18,10 @@ On Android, `builder.Capabilities.UseNetworkStatus()` asked for nothing. The gen
 arguments, and this one has none, since nobody is ever shown a reason for it. The builder refused the empty reason the
 method hands on, so an app that made the call stopped as it started, and one that did not was refused the network's state.
 
+A capability held in a constant of the app's, `Use(Reader, "…")`, asked for nothing on either platform, and the build said
+nothing: the generator knew the spelling `DeviceCapability.Camera` alone. A blank reason, `UseCamera(" ")`, built, and the
+builder stopped the app as it started.
+
 ## What Changes
 
 - The URL types, the schemes an app asks about and what the device must have hold what the app declares in C# and what
@@ -30,6 +34,8 @@ method hands on, so an app that made the call stopped as it started, and one tha
 - An edit of the app's `Info.plist` reaches the app on the next build.
 - `UseNetworkStatus()` is a permission in Android's manifest, needs no reason and stops no app. A declaration is read by
   its parameters, so `Use(reason: "…", capability: DeviceCapability.Camera)` is one too.
+- A capability is known by its constant value, and one chosen at run time, or a blank reason, fails the build with `EQ3003`,
+  whose message says which it is.
 
 ## Capabilities
 
@@ -39,7 +45,7 @@ method hands on, so an app that made the call stopped as it started, and one tha
 
 ### Modified Capabilities
 
-- `native-manifests`: a list of the iPhone's manifest that two sides fill, and a capability nobody is asked about.
+- `native-manifests`: a list of the iPhone's manifest that two sides fill, a capability nobody is asked about, and one the build cannot read.
 
 ## Impact
 

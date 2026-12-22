@@ -44,19 +44,47 @@ public sealed class CapabilityPermissionTests : IDisposable
         var (app, diagnostics) = Built($"builder.Capabilities.{call};");
 
         diagnostics.Should().BeEmpty();
-        app.Assembly.GetAttributes()
-            .Where(attribute => attribute.AttributeClass!.Name == "UsesPermissionAttribute")
-            .Select(attribute => attribute.ConstructorArguments.Single().Value)
-            .Should().BeEquivalentTo(permissions.Select(permission => "android.permission." + permission));
+        Permissions(app).Should().BeEquivalentTo(permissions.Select(permission => "android.permission." + permission));
+    }
+
+    /// <summary>
+    /// A constant of the app's names the capability as its member does (#2708). The generator knew the member's spelling
+    /// alone, so the declaration was dropped without a word.
+    /// </summary>
+    [Fact]
+    public void ACapabilityHeldInAConstant_IsAskedOfAndroid()
+    {
+        var (app, diagnostics) = Built("""
+            const DeviceCapability reader = DeviceCapability.Biometrics;
+            const string why = "Confirms a transfer.";
+            builder.Capabilities.Use(reader, why);
+            """);
+
+        diagnostics.Should().BeEmpty();
+        Permissions(app).Should().Equal("android.permission.USE_BIOMETRIC");
     }
 
     [Theory]
-    [InlineData("UseCamera(\"\")")]
-    [InlineData("Use(DeviceCapability.Camera, \"\")")]
-    [InlineData("UseCamera(System.Environment.MachineName)")]
-    [InlineData("Use(DeviceCapability.NetworkStatus, System.Environment.MachineName)")]
-    public void AReasonThatIsNotThere_IsRefused(string call) =>
-        Built($"builder.Capabilities.{call};").Diagnostics.Should().ContainSingle().Which.Id.Should().Be("EQ3003");
+    [InlineData("UseCamera(\"\")", "The reason for Camera is blank")]
+    [InlineData("UseCamera(\" \")", "The reason for Camera is blank")]
+    [InlineData("Use(DeviceCapability.Camera, \"\")", "The reason for Camera is blank")]
+    [InlineData("UseCamera(System.Environment.MachineName)", "The reason for Camera is built at run time")]
+    [InlineData("Use(DeviceCapability.NetworkStatus, System.Environment.MachineName)", "The reason for NetworkStatus is built at run time")]
+    [InlineData("Use((DeviceCapability)args.Length, \"Reads the code on your card.\")", "The capability asked for here is chosen at run time")]
+    public void WhatTheManifestCannotSay_IsRefused(string call, string why)
+    {
+        var refused = Built($"builder.Capabilities.{call};").Diagnostics.Should().ContainSingle().Which;
+
+        refused.Id.Should().Be("EQ3003");
+        refused.GetMessage().Should().StartWith(why);
+    }
+
+    /// <summary>What the build lets through starts: the builder asks for a reason as the generator does.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void TheBuilder_RefusesTheReasonsTheBuildRefuses(string reason) =>
+        new PhotonCapabilitiesBuilder().Invoking(capabilities => capabilities.UseCamera(reason)).Should().Throw<ArgumentException>();
 
     [Fact]
     public void TheNetworksState_IsNoKeyOfApples()
@@ -76,6 +104,10 @@ public sealed class CapabilityPermissionTests : IDisposable
 
         capabilities.Declared.Should().ContainKey(DeviceCapability.NetworkStatus);
     }
+
+    private static IEnumerable<string> Permissions(Compilation app) => app.Assembly.GetAttributes()
+        .Where(attribute => attribute.AttributeClass!.Name == "UsesPermissionAttribute")
+        .Select(attribute => (string)attribute.ConstructorArguments.Single().Value!);
 
     private static (Compilation App, IReadOnlyList<Diagnostic> Diagnostics) Built(string body)
     {

@@ -17,11 +17,14 @@
 - [ ] 3.1 `CapabilityDeclarations` reads a call by its parameters, and the builder takes the network's state with no reason.
   Verify: `CapabilityPermissionTests`, which fails on the code as it was, with a declaration read by its count of
   arguments, and with any empty reason let through
-- [ ] 3.2 An Android app that declares it has the permission in its merged manifest, and has none without the call
+- [ ] 3.2 A capability is read by its constant value, and one the build cannot read, or a blank reason, is refused where it
+  is declared (#2708). Verify: `CapabilityPermissionTests` and `ACapabilityWithNoApiTests` fail with the member known by its
+  spelling, with a declaration the build cannot read dropped, and with an empty reason alone refused
+- [ ] 3.3 An Android app that declares it has the permission in its merged manifest, and has none without the call
 
 ## 4. Documentation
 
 - [ ] 4.1 The wiki's Photon page says what an app's own `Info.plist` adds to what its C# declares, in every language, under the release's mark, and Upgrading has its entry
 - [ ] 4.2 The wiki's Capabilities page says how the network's state is declared, and its example of a reason is one the
   build reads, in every language
-- [ ] 4.3 One entry for the ledger citing #2658 and #2689, as a file of its own under `docs/ledger/`
+- [ ] 4.3 One entry for the ledger citing #2658, #2689 and #2708, as a file of its own under `docs/ledger/`

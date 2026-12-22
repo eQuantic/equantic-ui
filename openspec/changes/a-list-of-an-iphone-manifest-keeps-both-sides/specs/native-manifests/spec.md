@@ -42,8 +42,10 @@ the next build, with no clean one between them.
 
 `builder.Capabilities.UseNetworkStatus()` SHALL be `android.permission.ACCESS_NETWORK_STATE` in an Android app's manifest
 and nothing in an Apple one, and SHALL NOT stop the app that calls it. A capability a system asks the user about SHALL
-need a constant reason, and the generator SHALL refuse one that is missing, empty or built at run time with `EQ3003`. A
-declaration SHALL be read by the parameters of its call, whatever the number and the order of its arguments.
+need a constant reason, and the generator SHALL refuse one that is missing, blank or built at run time with `EQ3003`. A
+declaration SHALL be read by the parameters of its call, whatever the number and the order of its arguments. A constant of
+the app's SHALL name its capability as the member of `DeviceCapability` does, and a capability chosen at run time SHALL be
+refused with `EQ3003`, never left out without a word.
 
 #### Scenario: The network's state
 
@@ -57,5 +59,16 @@ declaration SHALL be read by the parameters of its call, whatever the number and
 
 #### Scenario: A reason that is not there
 
-- **WHEN** an app writes `UseCamera("")`
-- **THEN** the build fails with `EQ3003` naming `Camera`
+- **WHEN** an app writes `UseCamera("")` or `UseCamera(" ")`
+- **THEN** the build fails with `EQ3003`, which says the reason for `Camera` is blank
+
+#### Scenario: A capability in a constant
+
+- **WHEN** an app writes `Use(Reader, "Reads the code on your card.")`, with `Reader` a constant of value
+  `DeviceCapability.Camera`
+- **THEN** Android's manifest asks for `CAMERA`
+
+#### Scenario: A capability chosen at run time
+
+- **WHEN** the capability handed to `Use` is known only at run time
+- **THEN** the build fails with `EQ3003` at the line, which says so
