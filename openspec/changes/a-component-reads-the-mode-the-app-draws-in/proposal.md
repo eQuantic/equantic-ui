@@ -17,8 +17,8 @@ An app's light and dark switch shows the wrong mode.
 - **`ComponentContext.AppMode`** answers the mode the app draws in. A component that reads it builds again when it changes, and no other does.
 - **`IThemeController.Mode` goes** (**BREAKING**). The controller keeps one member.
 - **`IThemeController.Apply(ThemeMode? mode)`**: null ends the app's choice and follows the system again (**BREAKING** for whoever implements the interface).
-- **An app's choice stands until the app changes it**, on every target. On Windows, iOS and Android the system's next change replaced it.
-- **iOS and Android obey the controller.**
+- **An app's choice stands until the app changes it**, on every target. On Windows the system's next change replaced it.
+- **iOS and Android obey the controller**, and keep the choice when the system's mode changes.
 - **The server answers the mode from one place**, for the page's colors and for its components. `UseInitialThemeMode` gains an overload that takes a function of the request, which replaces registering a controller for that.
 
 A switch, whole:
