@@ -1,0 +1,17 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+index 314524657..d9cac4244 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+@@ -141,12 +141,9 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
+             ImageLoader = imageLoader,
+             IconRasterizer = iconRasterizer,
+             Density = Density.Compact,
+-            SafeAreaInsets = insets.SafeArea,
+-            WindowControlsInsets = insets.Controls,
+         };
+         app.ArmBoundary(host.Boundary);
+         // A culture the app applies while it starts is what the later frames draw, as in the window.
+-        (app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController)?.Attach(host.Invalidate);
+ 
+         var width = (int)options.Width;
+         var height = (int)options.Height;

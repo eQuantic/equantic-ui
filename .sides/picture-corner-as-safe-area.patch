@@ -1,0 +1,13 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+index 314524657..c8023d842 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+@@ -141,7 +141,7 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
+             ImageLoader = imageLoader,
+             IconRasterizer = iconRasterizer,
+             Density = Density.Compact,
+-            SafeAreaInsets = insets.SafeArea,
++            SafeAreaInsets = insets.Controls,
+             WindowControlsInsets = insets.Controls,
+         };
+         app.ArmBoundary(host.Boundary);

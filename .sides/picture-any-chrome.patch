@@ -1,0 +1,13 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+index 314524657..467fec143 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/WindowsPhotonRunner.cs
+@@ -133,7 +133,7 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
+         // What the window also tells its host and a picture does not: a clipboard and how the wheel eases, since nobody
+         // presses or turns anything here and a build's run reads nobody's clipboard; the scale of a screen, since the
+         // picture is one pixel to a dp; and that its frames are recycled, which saves a live app memory and draws nothing.
+-        var insets = WindowInsets.Of(options.Chrome);
++        var insets = WindowInsets.Of(WindowChrome.Unified);
+         var host = new PhotonHost(app.Root(), app.Theme,
+             settings, options.Width, options.Height, textService)
+         {
