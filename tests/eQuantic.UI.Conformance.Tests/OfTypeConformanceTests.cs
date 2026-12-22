@@ -11,6 +11,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// An int and a double of one whole value, and a char and a string of one character, are one value in the browser held
 /// as <c>object</c>, for <c>is</c> as for <c>OfType</c>: the arrays below hold none of them side by side.
 /// </para>
+/// <para><c>Cast&lt;T&gt;()</c> is here beside it: it reads the same element, and refuses where <c>OfType</c> leaves out.</para>
 /// </summary>
 public class OfTypeConformanceTests
 {
@@ -29,6 +30,12 @@ public class OfTypeConformanceTests
         public class Square(int size) : IShape { public int Size { get; } = size; }
         public sealed class Tile(int size) : Square(size), IDisposable { public void Dispose() { } }
         public record Named(string Name);
+        public class Page<TKey>(TKey key) : IEnumerable<string>
+        {
+            public TKey Key { get; } = key;
+            public IEnumerator<string> GetEnumerator() { yield return "a"; yield return "b"; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
 
         public static class All
         {
@@ -104,6 +111,7 @@ public class OfTypeConformanceTests
         ("texts, one missing", """var all = new List<string?> { "a", null, "b" }; return string.Join(",", all.OfType<string>()) + "|" + all.OfType<IComparable>().Count();"""),
         ("chars of a text", """return string.Join(",", "abc".OfType<char>()) + "|" + "abc".OfType<string>().Count();"""),
         ("a class as its base", """var all = new List<Tile> { new(1), new(2) }; return "" + all.OfType<Square>().Sum(s => s.Size) + all.OfType<IDisposable>().Count();"""),
+        ("a sequence with a type argument of its own", """var page = new Page<int>(1); return page.OfType<string>().Count() + "|" + page.OfType<int>().Count();"""),
         ("a base as its class", """var all = new List<Square> { new(1), new Tile(2) }; return "" + all.OfType<Tile>().Sum(s => s.Size);"""));
 
     /// <summary>It is still .NET's iterator: walked when it is read, one element at a time.</summary>
@@ -114,6 +122,31 @@ public class OfTypeConformanceTests
         ("a null source", """object[]? all = null; try { return "" + all!.OfType<int>().Count(); } catch (ArgumentNullException e) { return e.ParamName!; }"""),
         ("under a null-conditional", """object[]? all = All.Kinds(); object[]? none = null; return all?.OfType<long>().Count() + "|" + none?.OfType<long>().Count();"""),
         ("in a query", """var q = from t in All.Kinds().OfType<Tone>() where t == Tone.Cool select t.ToString(); return string.Join(",", q);"""));
+
+    /// <summary>What an array of values is asked for as its own enum, both ways an app writes it.</summary>
+    [Fact]
+    public void AnEnumsValues_AreReadAsMembersAndAsNumbers() => Same(
+        ("typed, as numbers", """return string.Join(",", Enum.GetValues<Tone>().Cast<int>());"""),
+        ("by typeof, as members", """return string.Join(",", Enum.GetValues(typeof(Tone)).Cast<Tone>()) + "|" + Enum.GetValues(typeof(Tone)).Cast<Tone>().Count(t => t == Tone.Cool);"""),
+        ("by typeof, as numbers", """return string.Join(",", Enum.GetValues(typeof(Perm)).Cast<int>());"""),
+        ("by typeof, kept", """return string.Join(",", Enum.GetValues(typeof(Tone)).OfType<Tone>()) + "|" + Enum.GetValues(typeof(Tone)).OfType<Other>().Count();"""),
+        ("numbers as members", """var a = new List<int> { 1, 0 }; return string.Join(",", a.Cast<Tone>()) + "|" + (a.Cast<Tone>().First() == Tone.Cool);"""));
+
+    /// <summary><c>Cast&lt;T&gt;()</c> hands each element on as <c>(T)(object)x</c> reads it. It handed its source back,
+    /// a member and a float still in the box <c>object</c> held them in.</summary>
+    [Fact]
+    public void Cast_ReadsAnElementAsACastDoes() => Same(
+        ("a member", """object[] a = { Tone.Cool }; return string.Join(",", a.Cast<Tone>()) + "|" + (a.Cast<Tone>().First() == Tone.Cool);"""),
+        ("a float", """object[] a = { 0.1f }; return a.Cast<float>().Sum(f => f + 1).ToString(CultureInfo.InvariantCulture);"""),
+        ("one it refuses", """object[] a = { 1, "x" }; try { return "" + a.Cast<int>().ToList().Count; } catch (InvalidCastException) { return "refused"; }"""),
+        ("into object", """var a = new List<Tone> { Tone.Cool }; object o = a.Cast<object>().First(); return o + "|" + (o is Tone) + "|" + (o is Other);"""),
+        ("a missing member, into object", """var a = new List<Tone?> { Tone.Cool, null }; return a.Cast<object?>().Count(x => x is Tone) + "|" + a.Cast<object?>().First();"""),
+        ("strings", """var a = new List<object> { "b", "a" }; return string.Join(",", a.Cast<string>().OrderBy(x => x)) + a.Cast<string>().ToList().Count + a.Cast<string>().ToArray()[0];"""),
+        ("a set", """var a = new HashSet<string> { "b", "a" }; return a.Cast<object>().Count() + "|" + a.Cast<object>().First();"""),
+        ("a value held as data", """object[] a = { new Dot(3) }; return "" + a.Cast<Dot>().First().Size;"""),
+        ("a list, by reference", """var l = new List<int> { 1 }; var a = new List<List<int>> { l }; return a.Cast<object>().First().Equals(l) + "|" + a.Cast<object>().First().Equals(new List<int> { 1 });"""),
+        ("over the source as it is then", """var a = new List<object> { Tone.Cool }; var q = a.Cast<Tone>(); a.Add(Tone.Warm); return "" + q.Count();"""),
+        ("under a null-conditional", """List<object>? a = new() { Tone.Cool, 1 }; return (a?.OfType<Tone>().First() == Tone.Cool) + "|" + a?.Cast<object>().Count();"""));
 
     private static void Same(params (string Name, string Statements)[] cases) =>
         ModuleGraph.AssertSameAsDotNet(Types, false, cases);

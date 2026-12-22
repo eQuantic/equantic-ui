@@ -7,6 +7,7 @@ each one on as a `T`: a member of an enum or a float held in a box SHALL leave i
 the answer, it SHALL be the answer: a value type is no other type than its own. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
 sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed.
+`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of `Tone`, which its argument names.
 
 #### Scenario: A long among ints
 
@@ -30,7 +31,7 @@ sequence that names no element type SHALL fail the build, since nothing says whe
 
 #### Scenario: The numbers of an enum
 
-- **WHEN** browser-side code writes `string.Join(",", Enum.GetValues<Tone>().Cast<int>())`
+- **WHEN** browser-side code writes `string.Join(",", Enum.GetValues<Tone>().Cast<int>())`, or the same over `Enum.GetValues(typeof(Tone))`
 - **THEN** it is `0,1`, as in .NET; it was `warm,cool`
 
 #### Scenario: A sequence with no element type

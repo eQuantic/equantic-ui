@@ -12,7 +12,7 @@
 
 **`Cast` converts by the table every cast goes through** (`ValueFlow.Apply`), and only for what .NET's walk allows. The walk boxes each element and unboxes it as `T`, so an `int` asked for as a `long` is refused there, where C#'s own conversion would widen it: only a boxing, an unboxing, a reference conversion, and an enum with the number under it are converted. Any other pair hands the source on as before.
 
-**No element type and an enum is a build error, not a guess.** `Enum.GetValues(typeof(Tone))` is an `Array` that holds members as their keys, and an `ArrayList` holds boxes. `Cast<Tone>()` over such a sequence keeps handing it back, which is right for the first and is how that idiom has always worked here.
+**No element type and an enum is a build error, not a guess.** An `IEnumerable` may be a list that holds members as their keys, or an `ArrayList` that holds boxes. `Enum.GetValues(typeof(Tone))` is an `Array` too, and its argument says what is in it, so that idiom keeps working and `Cast<int>()` over it answers the numbers. `Cast<Tone>()` over any other such sequence hands it back as before.
 
 ## Risks
 

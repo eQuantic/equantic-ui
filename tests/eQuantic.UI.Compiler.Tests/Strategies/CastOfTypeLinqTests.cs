@@ -25,12 +25,12 @@ public class CastOfTypeLinqTests
 
     // ============ OfType<T> ============
 
-    /// <summary>OfType asks what <c>is string</c> asks, when its query is walked (#685, #2626).</summary>
+    /// <summary>A list of strings says its elements are strings, so what is left to ask is whether one is there.</summary>
     [Fact]
-    public void OfType_WithPrimitiveString_WalksWithATypeofTest()
+    public void OfType_WithTheListsOwnType_AsksWhetherTheElementIsThere()
     {
         var result = TestHelper.ConvertExpression("items.OfType<string>()");
-        result.Should().Be("$eq.query.where(this.items, ($x) => typeof $x === 'string')");
+        result.Should().Be("$eq.query.where(this.items, ($x) => $x != null)");
     }
 
     /// <summary>OfType asks what <c>is int</c> asks, a whole number, when its query is walked.</summary>
@@ -65,6 +65,23 @@ public class CastOfTypeLinqTests
         result.Should().Contain("$eq.query.select(");
     }
 
+    /// <summary>A sequence that says nothing of its elements may hold members as they are, as a list does, or in their
+    /// boxes, as an <c>object[]</c> does, and only the box says its type (#2626).</summary>
+    [Theory]
+    [InlineData("((System.Collections.IEnumerable)items).OfType<Size>()")]
+    [InlineData("((Array)null).OfType<float>()")]
+    public void OfType_OfAMemberOrAFloat_OverASequenceWithNoElementType_IsABuildError(string call) =>
+        TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains("no element type"));
+
+    /// <summary>...and any other type is asked of the element itself, and <c>Enum.GetValues(typeof(Size))</c> says what
+    /// it holds.</summary>
+    [Theory]
+    [InlineData("((System.Collections.IEnumerable)items).OfType<string>()")]
+    [InlineData("Enum.GetValues(typeof(Size)).OfType<Size>()")]
+    [InlineData("Enum.GetValues(typeof(Size)).Cast<int>()")]
+    public void OfType_WhereTheElementCanBeAsked_Builds(string call) =>
+        TestHelper.DiagnosticsFor(call).Should().BeEmpty();
+
     // ============ Real-World Scenarios ============
 
     [Fact]
@@ -79,8 +96,8 @@ public class CastOfTypeLinqTests
     [Fact]
     public void OfType_WithCount_MapsCorrectly()
     {
-        var result = TestHelper.ConvertExpression("items.OfType<string>().Count()");
-        result.Should().Contain("($x) => typeof $x === 'string')");
+        var result = TestHelper.ConvertExpression("items.OfType<bool>().Count()");
+        result.Should().Contain("($x) => typeof $x === 'boolean')");
         result.Should().Contain(".length");
     }
 }

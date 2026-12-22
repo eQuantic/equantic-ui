@@ -36,7 +36,7 @@ public class CastStrategy : IExpressionIrStrategy
     private static JsExpr Cast(ExpressionSyntax source, TypeSyntax? written, JsExpr item, ConversionContext context)
     {
         if (written is null || context.SemanticHelper.GetType(written) is not { } type
-            || context.SemanticHelper.GetType(source).GetEnumerableElementType() is not { } element
+            || OfTypeStrategy.ElementType(source, context) is not { } element
             || context.SemanticModel?.Compilation is not CSharpCompilation compilation)
             return item;
         var conversion = compilation.ClassifyConversion(element, type);

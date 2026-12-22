@@ -36,7 +36,7 @@ public class OfTypeStrategy : IExpressionIrStrategy
         if (Written(context.SemanticHelper.Original(invocation)) is not { } written)
             return JsExpr.Opaque(context.Unhandled(node, "OfType"));
 
-        var element = context.SemanticHelper.GetType(source).GetEnumerableElementType();
+        var element = ElementType(source, context);
         // A sequence that says nothing of its elements may hold a list's members as they are or an object's in their
         // boxes, and only the box says its type, so neither answer can be given.
         if (element is null && context.SemanticHelper.GetType(source) is not null && Boxing.Carries(context.SemanticHelper.GetType(written)))
@@ -70,6 +70,15 @@ public class OfTypeStrategy : IExpressionIrStrategy
         var test = JsExpr.Opaque(PatternConverter.TypeCheck(written, element, Element, context));
         return (test, Boxing.TestsABox(written, element, context) ? JsExpr.Member(item, "value") : item);
     }
+
+    /// <summary>What the source holds its elements as, or null where nothing says. <c>Enum.GetValues(typeof(Tone))</c>
+    /// answers an <c>Array</c>, and its argument says what is in it.</summary>
+    internal static ITypeSymbol? ElementType(ExpressionSyntax source, ConversionContext context) =>
+        context.SemanticHelper.GetType(source).GetEnumerableElementType()
+        ?? (context.SemanticHelper.Original(source) is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: TypeOfExpressionSyntax asked }] } call
+            && context.SemanticHelper.GetSymbol(call) is IMethodSymbol { Name: "GetValues", ContainingType.SpecialType: SpecialType.System_Enum }
+                ? context.SemanticHelper.GetType(asked.Type)
+                : null);
 
     /// <summary>The type argument, where the call is written.</summary>
     internal static TypeSyntax? Written(SyntaxNode call) =>
