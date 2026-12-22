@@ -108,6 +108,9 @@ public sealed class MaterialTheme : IAppTheme
         _ => 999,
     };
 
+    // ---- Spacing — Material 3's layout grid is 4dp as well --------------------------------------
+    public SpaceScale Spacing => SpaceScale.Default;
+
     // ---- Slots (docs/ELEMENT-TREE-PLAN.md §3.10) — M3's component specifications -----------------
     // Material 3 states its sizes per component rather than as one ladder of controls, so the shared
     // `Controls` slot stays the design system's and each family's slot carries its component's: the
