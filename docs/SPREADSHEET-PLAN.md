@@ -512,6 +512,33 @@ Each slice proposes, implements and archives its change in its own pull request.
   through the web's door, six goldens on Photon's reference renderer, and the dashboard's `/sheet` in Chromium. Still
   to come: the other tiers (7e, 7f) and the names in the culture (7g).
 
+- **7e, 7f and 7g, delivered (2026-12-22, [#2211](https://github.com/eQuantic/equantic-ui/issues/2211),
+  [#2212](https://github.com/eQuantic/equantic-ui/issues/2212) and
+  [#2213](https://github.com/eQuantic/equantic-ui/issues/2213), of
+  [#989](https://github.com/eQuantic/equantic-ui/issues/989)).** The last of four pull requests of slice 7, which closes
+  it. The catalogue holds 113 functions in four tiers: to the 42 of the first it adds the conditional sums, the
+  statistics, the logic and the texts (7e), and the dates, the lookups and the references (7f). A function may answer a
+  reference as well as a value, so `C1:INDEX(C1:F1,3)` is a range; it says how it reads each argument, as one value, as
+  many or as where its cells are; and an argument is evaluated when it is read, so `IFS` never computes what it does not
+  choose. Where a function reads many values the arithmetic runs cell by cell (`SUMPRODUCT((A1:A9="x")*B1:B9)`), and
+  nothing spills. A step computes each cell as it orders it, so a cell whose reference is itself computed (`OFFSET`,
+  `INDIRECT`, `CHOOSE`) waits for what it turned out to read, and the six volatile functions are computed in every step.
+  Only what a formula reads makes a cycle, so `=IF(TRUE,1,B1)` in B1 is 1. A date holds Excel's own serial, its 29 February
+  1900 included, is typed in the shapes Excel reads, and `TODAY` and `NOW` read `SheetDocument.Now`, which a
+  test sets. A built-in shows its name in the language of the page (`=SOMA(1,5;2)` in `pt-BR`, `=WENN(…)` in German,
+  Spanish and French too), a formula typed with it is stored in Excel's form, and an app's own function keeps its name.
+  Measured: 3 459 of the fixture's 3 473 formulas agree with the workbook Excel for the web saved, 14 are listed with their
+  reason, and every one answers the same value and the same text on both targets in `en-US`, `pt-BR`, `de-DE` and `fr-FR`.
+  A chain of 100 000 cells with a volatile one in its middle recalculates in 35 ms in .NET and 273 ms in the browser's
+  engine, and one whose middle waits for a computed reference in 36 and 285, under the same budgets of 100 and 400. The
+  whole record is taken in Release on GitHub's Linux runner now. A sum adds as it walks its range, with no list of the
+  cells, so a change of the first of 5 000 running totals recalculates in 85 ms in .NET, from 486 before. 5 000 lookups
+  and 5 000 conditional sums over 5 000 rows take 3.1 s and 7.4 s: each range is read once a step, and an index by value
+  is [#2667](https://github.com/eQuantic/equantic-ui/issues/2667). A page with the calculator downloads 42 KB gzip for the
+  package, from 20 KB. `Random.Shared` crosses to the browser with it. Portugal's names
+  ([#2659](https://github.com/eQuantic/equantic-ui/issues/2659)) and the SDK's own words in French and German
+  ([#2660](https://github.com/eQuantic/equantic-ui/issues/2660)) follow.
+
 ## Fenced, on purpose
 
 Real-time collaboration, pivot tables, charts drawn inside the grid (the chart components already
