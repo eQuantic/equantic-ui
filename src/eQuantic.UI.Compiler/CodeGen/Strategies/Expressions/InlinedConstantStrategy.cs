@@ -15,9 +15,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// glyphs actually referenced (no giant per-pack JS module) and needs no runtime pack registry —
 /// the only import is IconGlyph itself, which the runtime already provides.
 ///
-/// The initializer lives in the PACK's syntax tree (added to the compilation as a reference source),
-/// so it is converted with the pack tree's own semantic model. Triggers ONLY when the field's
-/// initializer is reachable and side-effect-free; otherwise the fallback member-access applies.
+/// The initializer lives in the PACK's syntax tree (added to the app's compilation as a reference source),
+/// so it is converted with the pack tree's own semantic model. A project the app references reads the pack
+/// from its assembly, and its glyph's initializer is found in the app's compilation by the member's name
+/// (#2594). Triggers ONLY when the field's initializer is reachable and side-effect-free; otherwise the
+/// fallback member-access applies.
 /// <para>
 /// A <c>const</c> is written as its value in its C# type (<see cref="ConstantLiteral"/>), reached
 /// through its type (<c>decimal.MaxValue</c>) or, for one with no source here to emit a twin from,
@@ -50,8 +52,9 @@ public class InlinedConstantStrategy : IConversionStrategy
             return context.Converter.ConvertExpression(((MemberAccessExpressionSyntax)node).Expression);
 
         // The initializer's own file's model, which a pack's or a referenced project's file has in
-        // the compilation that holds it.
-        var model = context.SemanticModel!.Compilation.ModelOf(initializer.SyntaxTree) ?? context.SemanticModel;
+        // the compilation that holds it: the app's, where a referenced project's code names the glyph.
+        var model = context.SemanticModel!.Compilation.ModelOf(initializer.SyntaxTree)
+            ?? context.ProjectCompilation?.ModelOf(initializer.SyntaxTree) ?? context.SemanticModel;
         var inlined = context.Converter.ConvertExpressionWithModel(initializer, model);
 
         // The inlined `new IconGlyph(...)` references a runtime-provided type the COMPONENT never
@@ -141,6 +144,22 @@ public class InlinedConstantStrategy : IConversionStrategy
             }
             : null;
 
+    /// <summary>Whether <paramref name="access"/> is written as the glyph it names, so that it names no class:
+    /// what the fence on a package's statics lets through (<see cref="PlatformMemberRead.ReportIfPackageStatic"/>).</summary>
+    internal static bool IsInlinedGlyph(MemberAccessExpressionSyntax access, ConversionContext context) =>
+        TryResolveInlinable(access, context, out _, out _);
+
+    /// <summary>
+    /// Where the app's compilation declares a member this one reads from an assembly. The icon packs' sources are
+    /// among the app's trees and in no other compilation, and a project the app references is a compilation of its
+    /// own (#624), so the glyph it names has no declaration there. They stay out of it: a type declared in a
+    /// compilation's source is one eqc writes a module for, and a pack has none (#2594).
+    /// </summary>
+    private static SyntaxReference? DeclaredInTheApp(ISymbol member, ConversionContext context) =>
+        context.ProjectCompilation?.Assembly.GetTypeByMetadataName(NamedSourceTypes.ClrName(member.ContainingType))
+            ?.GetMembers(member.Name).FirstOrDefault(declared => declared.Kind == member.Kind)
+            ?.ReadDeclarations().FirstOrDefault();
+
     /// <summary>The inlinable initializer for the accessed field, when this is an external constant
     /// of the write-once icon-glyph type with a reachable, side-effect-free value.</summary>
     private static bool TryResolveInlinable(SyntaxNode node, ConversionContext context,
@@ -182,7 +201,7 @@ public class InlinedConstantStrategy : IConversionStrategy
         // reference. Metadata is not empty here — the IL of a field initializer and of a property
         // getter are both in it — but this strategy converts a syntax node, and
         // DeclaringSyntaxReferences has nothing to give for a type that arrived compiled.
-        var declaration = member.ReadDeclarations().FirstOrDefault()?.GetSyntax();
+        var declaration = (member.ReadDeclarations().FirstOrDefault() ?? DeclaredInTheApp(member, context))?.GetSyntax();
         var value = declaration switch
         {
             VariableDeclaratorSyntax { Initializer.Value: { } initialized } => initialized,

@@ -4,10 +4,11 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 
 /// <summary>
 /// A glyph of an icon pack a referenced project names is inlined from its initializer, as the app's own pages inline
-/// it (#2594). The pack's sources joined the app's compilation alone, so a library's compilation read the pack from
+/// it (#2594). The pack's sources are in the app's compilation alone, so a library's compilation reads the pack from
 /// its assembly, which holds no initializer: the module wrote <c>LucideIcons.hand</c>, a name no module declares, and
 /// the page that placed the library's component failed in the browser with <c>ReferenceError: LucideIcons is not
-/// defined</c>, with nothing in the build to say so.
+/// defined</c>, with nothing in the build to say so. The initializer is read from the app's compilation now, and the
+/// pack stays an assembly to the library: what is no glyph of it is refused there as any package's member is.
 /// </summary>
 public sealed class AGlyphALibraryNamesTests
 {
@@ -60,12 +61,111 @@ public sealed class AGlyphALibraryNamesTests
         built.Modules.Should().NotContain("LucideIcons", $"{what}: the pack is read for its glyphs and is no module of the bundle");
     }
 
+    /// <summary>A glyph is inlined wherever the library's code names it, a static class of functions as a component.</summary>
+    [Fact]
+    public void AGlyphNamedByALibrarysFunction_IsInlined()
+    {
+        using var solution = new Solution()
+            .Library("Common", globalUsings: SharedLibrary.Factories, files: [("Marks.cs", """
+                using eQuantic.UI.Lucide;
+                using eQuantic.UI.Primitives;
+
+                namespace Common;
+
+                public static class Marks
+                {
+                    public static IconGlyph Of(bool raised) => raised ? LucideIcons.Hand : LucideIcons.Camera;
+                }
+                """)])
+            .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories,
+                files: [("Screens/Home.cs", Home("Icon(Common.Marks.Of(true))").Replace("new Common.Seal(), ", ""))]);
+        var built = solution.Build(iconPacks: [Lucide]);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Marks$of").Should().Contain("'hand'").And.Contain("'camera'").And.NotContain("LucideIcons");
+    }
+
     /// <summary>
-    /// A save of the page keeps the compilation the build before it loaded, with an icon pack among what a library's
-    /// compilation holds: the pack's file is none of the library's own, and read as one it had every save load cold.
+    /// A pack of somebody else's, whose class holds more than glyphs. The SDK's own packs hold nothing else, and theirs is
+    /// an assembly the fences know as the SDK's.
+    /// </summary>
+    private const string Acme = """
+        using eQuantic.UI.Primitives;
+
+        namespace Acme.Icons;
+
+        public static class AcmeIcons
+        {
+            public static IconGlyph Wave => new("wave", "M1 2h3", IconGlyphStyle.Stroke);
+            public static readonly IconGlyph Fist = new("fist", "M5 6h7");
+            public const string Family = "acme";
+            public static string Label => Family + "!";
+            public static IconGlyph ByName(string name) => name == "wave" ? Wave : Fist;
+        }
+        """;
+
+    /// <summary>A library's component that draws <paramref name="node"/>, over that pack.</summary>
+    private static Solution WithAcme(string node) =>
+        new Solution()
+            .Package("Acme.Icons", ("AcmeIcons.cs", Acme))
+            .Library("Common", references: ["Acme.Icons"], globalUsings: SharedLibrary.Factories, files: [("Seal.cs", $$"""
+                using Acme.Icons;
+                using eQuantic.UI.Primitives;
+                using static Acme.Icons.AcmeIcons;
+
+                namespace Common;
+
+                public sealed class Seal : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => {{node}};
+                }
+                """)])
+            .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs", Home("Text(\"x\")"))]);
+
+    /// <summary>The build, with that pack's directory among the reference sources, as the SDK lists it.</summary>
+    private static Built BuildWithAcme(Solution solution) => solution.Build(iconPacks: [solution.DirectoryOf("Acme.Icons")]);
+
+    /// <summary>What a pack that is not the SDK's holds is written as data where it is a glyph or a constant, in a property
+    /// or in a field: a glyph was refused in a library, as a static of a package.</summary>
+    [Theory]
+    [InlineData("Icon(AcmeIcons.Wave)", "'wave', 'M1 2h3'")]
+    [InlineData("Icon(AcmeIcons.Fist)", "'fist', 'M5 6h7'")]
+    [InlineData("Text(AcmeIcons.Family)", "'acme'")]
+    [InlineData("Text(Family)", "'acme'")]
+    public void AGlyphOrAConstantOfAnotherPack_IsItsData(string node, string data)
+    {
+        using var solution = WithAcme(node);
+        var built = BuildWithAcme(solution);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Seal").Should().Contain(data).And.NotContain("AcmeIcons");
+    }
+
+    /// <summary>
+    /// What a pack declares besides is refused in a library, as every package's static is. With the pack's sources in the
+    /// library's own compilation, its class was one declared in source, which the fences pass because eqc writes its
+    /// module, and none is written for a pack: the build said nothing and the page failed in the browser.
+    /// </summary>
+    [Theory]
+    [InlineData("Icon(AcmeIcons.ByName(\"wave\"))", "ByName")]
+    [InlineData("Icon(ByName(\"wave\"))", "ByName")]
+    [InlineData("Text(AcmeIcons.Label)", "Label")]
+    [InlineData("Text(Label)", "Label")]
+    public void AnotherMemberOfAPack_IsRefused(string node, string member)
+    {
+        using var solution = WithAcme(node);
+        var built = BuildWithAcme(solution);
+
+        built.Failed.Should().BeTrue("the browser has no name for the pack's class");
+        built.Errors.Should().Contain("EQ2004").And.Contain($"'Acme.Icons.AcmeIcons.{member}'");
+    }
+
+    /// <summary>
+    /// A save of the page keeps the compilation the build before it loaded, and compiles nothing of the library, with a
+    /// component of it that draws a pack's glyph.
     /// </summary>
     [Fact]
-    public void ASaveOfThePage_StaysWarm_WhenALibrarysCompilationHoldsAPack()
+    public void ASaveOfThePage_StaysWarm_WhenALibraryNamesAGlyph()
     {
         using var solution = Solution(Home("Text(\"x\")"));
         var cold = solution.Build(iconPacks: [Lucide]);
@@ -81,7 +181,8 @@ public sealed class AGlyphALibraryNamesTests
         saved.Module("Seal").Should().Contain("'hand'");
     }
 
-    /// <summary>A pack edited between two builds is read again by the library that names its glyph, as by the app.</summary>
+    /// <summary>A pack edited between two builds is read again by the library's component that names its glyph: its module
+    /// is written from the pack's file as from its own, and the warm build compiles again what read a changed file.</summary>
     [Fact]
     public void AnEditToAPack_ReachesTheLibraryThatNamesItsGlyph()
     {
@@ -96,7 +197,7 @@ public sealed class AGlyphALibraryNamesTests
         File.WriteAllText(Path.Combine(pack, "LucideIcons.cs"), catalog.Replace("new(\"hand\",", "new(\"palm\","));
         var (after, warm) = solution.Rebuild(before);
 
-        warm.Should().BeFalse("the library's compilation holds the pack as it was");
+        warm.Should().BeTrue("the edit is the body of one property");
         after.Failed.Should().BeFalse(after.Errors);
         after.Module("Seal").Should().Contain("'palm'").And.NotContain("'hand'");
     }

@@ -221,7 +221,7 @@ public sealed class AppBuild
                     if (projects.Count > 0)
                         projectCompilation = ProjectCompilations.Create(assemblyName, allSourceFiles, assemblyPaths,
                             addStandardReferences, projects, Graph(), _options.ReferenceReader,
-                            _appSources?.ParseOptions ?? ParseDefaults.Options, ReferenceSourceFiles(), out built);
+                            _appSources?.ParseOptions ?? ParseDefaults.Options, out built);
                 }
                 catch (Exception ex)
                 {
@@ -366,8 +366,7 @@ public sealed class AppBuild
         _projectSources = previous._projectSources;
         var files = CollectSourceFiles(TextWriter.Null).Where(File.Exists).ToList();
         if (!files.SequenceEqual(before, StringComparer.Ordinal)) return false;
-        var built = previous._built;
-        if (built is not null && built.Any(pair => !IsAsWritten(pair.Value, pair.Key, warm)))
+        if (previous._built is { } built && built.Any(pair => !IsAsWritten(pair.Value, pair.Key)))
             return false;
 
         // A file the compilation holds twice is one a tree replaced by path would leave half stale.
@@ -382,9 +381,6 @@ public sealed class AppBuild
             if (!trees.TryGetValue(file, out var tree)) return false;
             var text = File.ReadAllText(file);
             if (tree.GetText().ToString() == text) continue;
-            // A reference-only source the projects' compilations hold too (an icon pack's): replaced in the app's alone, a
-            // library would go on reading it as it was.
-            if (built is not null && built.Values.Any(project => project.ContainsSyntaxTree(tree))) return false;
             // Parsed as the tree it replaces was: with the symbols and the language version csc compiled
             // the file with (#1401).
             var replacement = CSharpSyntaxTree.ParseText(text, (CSharpParseOptions)tree.Options, path: file);
@@ -433,14 +429,12 @@ public sealed class AppBuild
 
     /// <summary>Whether a referenced project's compilation holds its files as they are on disk: every
     /// tree but its declarations is one of its files, with the same text, and no file is
-    /// missing. A tree whose file was deleted is not among the files, and must not be passed over. A tree
-    /// <paramref name="app"/>'s compilation holds as well is a reference-only source's (#2594), which the
-    /// app's own files are compared with.</summary>
-    private static bool IsAsWritten(Compilation compilation, ReferencedProject project, Compilation app)
+    /// missing. A tree whose file was deleted is not among the files, and must not be passed over.</summary>
+    private static bool IsAsWritten(Compilation compilation, ReferencedProject project)
     {
         var files = project.SourceFiles().Where(File.Exists).ToHashSet(StringComparer.Ordinal);
         var declarations = ProjectCompilations.DeclarationsPath(project);
-        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != declarations && !app.ContainsSyntaxTree(tree)).ToList();
+        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != declarations).ToList();
         return trees.Count == files.Count
             && trees.All(tree => files.Contains(tree.FilePath) && tree.GetText().ToString() == File.ReadAllText(tree.FilePath));
     }
@@ -526,26 +520,23 @@ public sealed class AppBuild
         // Reference-only sources (icon packs etc.): their .cs enter the compilation so the semantic model
         // can reach constant initializers for inlining, but they are NOT in the source directories so
         // nothing here is transpiled to a module.
-        var referenceSources = ReferenceSourceFiles();
-        allSourceFiles.AddRange(referenceSources);
-        if (referenceSources.Count > 0)
-            narration.WriteLine($"   Including {referenceSources.Count} reference-source file(s) for constant inlining");
-        return allSourceFiles;
-    }
-
-    /// <summary>
-    /// The reference-only sources, an icon pack's above all, from the directories the SDK listed: they join the app's
-    /// compilation and every referenced project's (#2594), so a glyph a library names is inlined from its initializer
-    /// as the app's own pages inline it.
-    /// </summary>
-    private List<string> ReferenceSourceFiles()
-    {
-        var files = new List<string>();
         var refSourcesFile = _options.ReferenceSourcesFile;
-        if (string.IsNullOrEmpty(refSourcesFile) || !File.Exists(refSourcesFile)) return files;
-        foreach (var dir in File.ReadAllLines(refSourcesFile).Select(l => l.Trim()).Where(l => l.Length > 0))
-            if (Directory.Exists(dir)) files.AddRange(ProjectCompilationHelper.GetProjectSourceFiles(dir));
-        return files;
+        if (!string.IsNullOrEmpty(refSourcesFile) && File.Exists(refSourcesFile))
+        {
+            var refSourceCount = 0;
+            foreach (var dir in File.ReadAllLines(refSourcesFile).Select(l => l.Trim()).Where(l => l.Length > 0))
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in ProjectCompilationHelper.GetProjectSourceFiles(dir))
+                {
+                    allSourceFiles.Add(file);
+                    refSourceCount++;
+                }
+            }
+            if (refSourceCount > 0)
+                narration.WriteLine($"   Including {refSourceCount} reference-source file(s) for constant inlining");
+        }
+        return allSourceFiles;
     }
 
     /// <summary>

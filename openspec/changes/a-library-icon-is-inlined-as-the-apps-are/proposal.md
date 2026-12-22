@@ -15,11 +15,13 @@ the module kept the name `LucideIcons.hand`, a class no module declares.
 
 ## What Changes
 
-- **A referenced project's compilation holds the packs' sources**, as the app's does, so a glyph a library names is
-  written as its data. It holds whether the app names a glyph of the pack too, or only the library does.
-- **The packs are parsed once** for a build, and every compilation of it shares the trees.
-- **A save stays warm.** A warm build recognises a pack's file in a library's compilation as none of the library's own,
-  and a pack that was edited is read again by the libraries as by the app.
+- **A glyph a library names is read from the app's compilation**, which holds the packs' sources, when the library's own
+  has no declaration of it, so it is written as its data. It holds whether the app names a glyph of the pack too, or only
+  the library does, and for a pack that is not the SDK's, whose glyph a library's module was refused (EQ2004).
+- **The packs stay assemblies to a library.** Their sources do not join its compilation: eqc writes a module for each type
+  a compilation's source declares and none for a pack, so there a pack's helper method would pass the fence that refuses
+  it, and the page would fail in the browser with nothing said by the build.
+- **A pack that was edited reaches the libraries that name its glyphs**, in a warm build as in a cold one.
 
 A developer writes nothing new. eqc alone changes, and no public or developer surface moves.
 
