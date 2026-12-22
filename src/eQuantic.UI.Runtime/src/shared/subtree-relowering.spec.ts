@@ -11,7 +11,7 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Anchored, Column, Flexible, Navigable, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -117,6 +117,18 @@ beforeEach(() => {
   for (const label of Object.keys(bound)) delete bound[label];
 });
 
+/** A cell of a grid that counts its presses. */
+class CellCounter extends StatefulComponent {
+  count = 0;
+
+  build(): VisualNodeValue {
+    return new Pressable(new Text(`inner: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
+      label: 'bump inner',
+      role: 'gridCell',
+    }) as unknown as VisualNodeValue;
+  }
+}
+
 /** A component holding a counter of its own, both with a state that shows. */
 class Holder extends StatefulComponent {
   count = 0;
@@ -201,6 +213,26 @@ describe('a dirty element lowers its own subtree', () => {
     expect(lowered, 'every component of the page lowered').toBe(2);
     expect(container.textContent).toContain('a: 1');
     expect(patched).toBe(whole);
+  });
+
+  // A grid ids its cells below the roots of the rows it is given (#2691), and a component inside a cell, or that is one,
+  // holds nothing the grid wrote below its root.
+  it.each([
+    ['inside a cell', () => new Pressable(column(new Counter('inner')) as never, () => undefined, { label: 'cell', role: 'gridCell' })],
+    ['that is a cell', () => new CellCounter()],
+  ])('lowers a component %s of a grid alone', async (_, cell) => {
+    const page = new Page(
+      () => new Navigable(() => undefined, [row(cell(), new Counter('beside'))] as never, { label: 'Rows' }) as unknown as VisualNodeValue,
+    );
+    const container = mount(page);
+    await nextFrame();
+
+    const { lowered, patched, whole } = await pressAndCompare(page, container, 'bump inner');
+
+    expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    expect(patched).toContain('inner: 1');
+    expect(container.querySelector('[role="gridcell"]')!.id).toMatch(/-0-0$/);
   });
 
   it('lowers each of two components that built, and nothing between them', async () => {

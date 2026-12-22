@@ -1,6 +1,7 @@
 # Proposal
 
-Closes #2565 and #2566, two Bugs under #2498, found while proving #2500, which gives every factory a key.
+Closes #2565 and #2566, two Bugs under #2498, found while proving #2500, which gives every factory a key, and #2691, which
+the review of the change found in the same walk.
 
 ## Why
 
@@ -17,6 +18,9 @@ the web two cases broke that promise.
   went with it, whatever keys the rows carried. Measuring it found the same in the two other containers that lower each
   child inside an element of their own: a `Stack`'s layers in their cells, and a custom layout's children in the wrappers
   its delegate moves.
+- **A row drawn again by itself** (#2691). A composite writes into its rows below their roots: the ids its active
+  descendant names, and a header's `columnheader` roles. A row that is a component of its own state was lowered without
+  the composite around it, and lost them until the page rendered whole.
 
 ## What Changes
 
@@ -32,6 +36,8 @@ the web two cases broke that promise.
 
 A developer writes nothing new. The runtime and the web realizer change, and no public or developer surface moves.
 Photon matches the nodes themselves by their keys, so it had neither defect.
+- **A composite's walk over its rows says what it wrote into**, so a component that stands between a row and its cells is
+  lowered with the composite. One that is a cell, or stands inside one, is still lowered alone.
 
 ## Capabilities
 

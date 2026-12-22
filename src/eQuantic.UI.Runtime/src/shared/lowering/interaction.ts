@@ -770,20 +770,32 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
   return host;
 }
 
-/** Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
- * tree order — the C# twin numbers the same way. */
+/**
+ * Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
+ * tree order — the C# twin numbers the same way. Answers whether it wrote one at `node` or below.
+ *
+ * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
+ * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
+ * inside a cell holds nothing the composite wrote, so each still draws by itself.
+ */
 function numberCells(
   node: HtmlNode,
   role: 'gridcell' | 'treeitem',
   scope: string,
   row: number,
   counter: { next: number },
-): void {
-  if (node.attributes?.role === role) {
+  inCell = false,
+): boolean {
+  const cell = node.attributes?.role === role;
+  if (cell) {
     node.attributes['id'] = navigableCellId(scope, row, counter.next);
     counter.next++;
   }
-  for (const child of node.children ?? []) numberCells(child as HtmlNode, role, scope, row, counter);
+  let below = false;
+  for (const child of node.children ?? [])
+    below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
+  if (below || !(inCell || cell)) reachedInto(node);
+  return below || cell;
 }
 
 /** Whether an event's target is a text field (or inside one): what it receives is the field's, never the
@@ -809,6 +821,8 @@ function isTextSearch(event: KeyboardEvent): boolean {
  * is structural rather than a guess about what a header looks like.
  */
 function markColumnHeaders(rowContent: HtmlNode): void {
+  // Its children are written into, so the component whose root it is cannot be drawn without the grid.
+  reachedInto(rowContent);
   for (const child of rowContent.children ?? []) {
     const cell = child as HtmlNode;
     if (cell.attributes) cell.attributes['role'] = 'columnheader';

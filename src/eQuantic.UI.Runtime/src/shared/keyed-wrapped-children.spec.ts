@@ -60,6 +60,38 @@ class RekeyedRow extends StatefulComponent {
   }
 }
 
+/** A row of two cells that redraws by a state of its own, with nothing above it drawing again. */
+class CountingRow extends StatefulComponent {
+  private count = 0;
+
+  constructor(private readonly role: string | null) {
+    super();
+  }
+
+  adoptConfig(): void {}
+
+  step(): void {
+    this.setState(() => {
+      this.count++;
+    });
+  }
+
+  build(): never {
+    return filled(new Row(0), [press(`counted ${this.count}`, null, this.role ?? undefined), press('beside', null, this.role ?? undefined)]) as never;
+  }
+}
+
+/** A page that draws one composite and never again. */
+class Still extends StatelessComponent {
+  constructor(private readonly drawn: unknown) {
+    super();
+  }
+
+  build(): never {
+    return this.drawn as never;
+  }
+}
+
 /** A page that draws three items in its container's order, and rotates them. */
 class Page extends StatefulComponent {
   order = ['a', 'b', 'c'];
@@ -177,5 +209,37 @@ describe('keyed children a container wraps', () => {
     await nextFrame();
 
     expect(cell(), 'nothing of the row changed since').toBe(rekeyed);
+  });
+});
+
+/**
+ * A composite writes into the rows it is given, below their roots: the id `aria-activedescendant` names, and the role a
+ * header's cells take. A row that is a component draws again by itself, and what was written has to be there after it.
+ */
+describe('a row that is a component, drawn again by itself', () => {
+  const heading = () => filled(new Row(0), [press('heading', null)]);
+  const composites: [string, string, (counting: unknown) => unknown, string | null, string][] = [
+    ["a grid's row", 'id', (counting) => grid([counting]), 'gridCell', '-0-0'],
+    ["a grid's row under a header", 'id', (counting) => new Navigable(() => undefined, [heading(), counting] as never, { label: 'Rows', hasHeaderRow: true }), 'gridCell', '-1-0'],
+    ["a grid's header row", 'role', (counting) => new Navigable(() => undefined, [counting] as never, { label: 'Rows', hasHeaderRow: true }), null, 'columnheader'],
+    ["a tree's item", 'id', (counting) => new Navigable(() => undefined, [counting] as never, { label: 'Items', role: 'tree' }), 'treeItem', '-0-0'],
+  ];
+
+  it.each(composites)('%s keeps the %s its composite gave its cells', async (_, attribute, drawn, role, ending) => {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const counting = new CountingRow(role);
+    new Still(drawn(counting)).mount(container);
+    await nextFrame();
+    const cells = () => ['item counted', 'item beside'].map((label) => container.querySelector(`[aria-label^="${label}"]`)!);
+    const given = cells().map((cell) => cell.getAttribute(attribute));
+    expect(given[0], 'what the composite wrote as the page mounted').toMatch(new RegExp(`${ending}$`));
+
+    counting.step();
+    await nextFrame();
+
+    expect(cells()[0].getAttribute('aria-label'), 'the row drew again').toBe('item counted 1');
+    expect(cells().map((cell) => cell.getAttribute(attribute))).toEqual(given);
   });
 });

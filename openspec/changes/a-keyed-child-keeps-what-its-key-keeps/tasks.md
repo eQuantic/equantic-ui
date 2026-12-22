@@ -10,9 +10,11 @@
 - [ ] 2.1 A grid's row, a stack's cell and a custom layout's wrapper carry their child's key on both producers. Verify: four cases of `keyed-wrapped-children.spec.ts` fail on main's lowerings, and the parity cases `navigable-keyed-rows`, `stack-keyed-layers` and `custom-layout-keyed-children` fail with either producer alone changed
 - [ ] 2.2 That key is the child's own, never one read from what it lowered to. Verify: the row that keyed its own root anew loses its elements with the key read from the lowered child, and the first two parity cases fail with either producer reading it there
 
+- [ ] 2.3 A row that is a component keeps what its composite wrote below its root (#2691). Verify: four cases of `keyed-wrapped-children.spec.ts` fail on main's walk, one of them with the header's cells left out and one with the row's root alone marked, and two cases of `subtree-relowering.spec.ts` fail with every node marked
+
 ## 3. Proof
 
 - [ ] 3.1 The served runtime's delta, measured against the commit the branch leaves main at
 - [ ] 3.2 The runtime's whole suite and the .NET suites
 - [ ] 3.3 A page in a browser whose keyed grid rows rotate, on the bundle the build wrote. Verify: the focused cell is the same element after the rotation
-- [ ] 3.4 The ledger entry under `docs/ledger/`, citing #2565 and #2566
+- [ ] 3.4 The ledger entry under `docs/ledger/`, citing #2565, #2566 and #2691
