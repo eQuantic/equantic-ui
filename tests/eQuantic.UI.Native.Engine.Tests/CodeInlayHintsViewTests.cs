@@ -105,6 +105,23 @@ public class CodeInlayHintsViewTests : IDisposable
         view.ScrollRange.Should().BeGreaterThanOrEqualTo(label.Bounds.X + label.Bounds.Width - (view.Bounds.X + view.Bounds.Width));
     }
 
+    /// <summary>An editor of an app's own hands the lines' cells, and the block is as wide as they are.</summary>
+    [Fact]
+    public void ABlockGivenTheLinesCells_IsAsWideAsThem()
+    {
+        var text = new string('x', 95);
+        var hint = new CodeInlayHint(new CodePosition(0, 95), new string('t', 43));
+        // As wide as the block told how wide its widest line is.
+        float Range(int? widest) => All(Drawn(Host(new CodeBlock(text, "csharp")
+        {
+            LineCells = _ => new CodeLineCells(text, 4, [hint]),
+            WidestLine = widest,
+        }))).Single(node => node.Source is ScrollView { Axis: ScrollAxis.Horizontal }).ScrollRange;
+
+        Range(null).Should().BeGreaterThan(Range(95));
+        Range(null).Should().BeApproximately(Range(95 + hint.Cells), 0.01f);
+    }
+
     /// <summary>A folded header draws its marker after its text and what is said at its end, so the code is as wide as the
     /// three.</summary>
     [Fact]
@@ -181,6 +198,27 @@ public class CodeInlayHintsViewTests : IDisposable
 
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 16), new CodePosition(0, 17));
         ((Text)RunOf(Drawn(Host(editor, theme)), "amount:").Source).Color.Should().Be(theme.TextSecondary, "it is before what is selected");
+    }
+
+    /// <summary>A selection that goes on to the next line has its band under what is said at the end of this one, and one
+    /// that ends with the line, or begins there, has not.</summary>
+    [Theory]
+    [InlineData(4, 1, 0, true)]
+    [InlineData(0, 1, 1, true)]
+    [InlineData(4, 0, 19, false)]
+    [InlineData(19, 1, 1, false)]
+    public void AHintAtTheEndOfALine_IsWrittenAsTheSelectedTextIs_WhenTheSelectionGoesOn(int from, int line, int to, bool covered)
+    {
+        var on = new ColorToken(Color.FromRgb(1, 2, 3));
+        var theme = new DocumentSlotsTests.SlottedTheme(PhotonTheme.Instance) { SelectedText = on };
+        var editor = Editor(Source + "\nx", new CodeInlayHint(new CodePosition(0, 19), "// done"));
+        editor.Editor.Selection = new CodeRange(new CodePosition(0, from), new CodePosition(line, to));
+
+        var label = RunOf(Drawn(Host(editor, theme)), "// done");
+        ((Text)label.Source).Color.Should().Be(covered ? on : theme.TextSecondary);
+        var band = editor.Editor.SelectionBandsIn(0, 0).Single();
+        (band.Right > editor.Editor.CaretRect(new CodePosition(0, 19)).X + editor.Editor.Grid.Cell.Width * 2 && band.X < editor.Editor.CaretRect(new CodePosition(0, 19)).X)
+            .Should().Be(covered, "the ink follows the band");
     }
 
     [Fact]

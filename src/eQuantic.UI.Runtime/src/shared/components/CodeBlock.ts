@@ -8,6 +8,7 @@ import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeInlayHint } from "./CodeInlayHint";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeLineCells } from "./CodeLineCells";
+import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRow } from "./CodeRow";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
@@ -175,7 +176,10 @@ export class CodeBlock extends StatelessComponent {
         let widest = 0;
         let known: any; 
         if ((known = this.widestLine) != null) widest = known; else {
-            for (let index = 0; index < this.document.lineCount; index = index + 1 | 0) widest = Math.max(widest, CodeLineCells.widthOf(this.document.line(index), this.tabSize));
+            for (let index = 0; index < this.document.lineCount; index = index + 1 | 0) {
+                let kept: any; 
+                widest = Math.max(widest, (kept = this.lineCells) != null ? kept(index).width : CodeLineCells.widthOf(this.document.line(index), this.tabSize));
+            }
             let fillers: any; 
             if ((fillers = this.fillerDocument) != null) {
                 for (let index = 0; index < fillers.lineCount; index = index + 1 | 0) widest = Math.max(widest, CodeLineCells.widthOf(fillers.line(index), this.tabSize));
@@ -400,7 +404,8 @@ export class CodeBlock extends StatelessComponent {
             at = end;
         }
         if (at < text.length) this.addStretch(code, cells, at, text.length, ink, metrics, theme, inkAt, inks);
-        for (const hint of $eq.collections.sequenceWalk(cells.hints)) if (hint.position.column >= text.length) code.add(this.hintView(hint, metrics, theme, null));
+        let past = selectable ? this.inkPast(index, text.length, theme) : null;
+        for (const hint of $eq.collections.sequenceWalk(cells.hints)) if (hint.position.column >= text.length) code.add(this.hintView(hint, metrics, theme, past));
         if (text.length === 0) code.add(CodeBlock.run(' ', ink, style));
         let fold: any; 
         if (selectable && this.isFolded(index) && (fold = this.foldAt(index)) != null) code.add(this.foldMarker(fold, metrics, theme));
@@ -563,7 +568,18 @@ export class CodeBlock extends StatelessComponent {
             if (line < start.line || line > end.line) continue;
             $eq.collections.listAdd(stretches, [line === start.line ? start.column : 0, line === end.line ? end.column : length]);
         }
-        return [stretches, this.inverse ? new ColorToken(on.dark, on.dark) : on];
+        return [stretches, this.selectedInk(on)];
+    }
+
+    selectedInk(on: ColorToken) {
+        return this.inverse ? new ColorToken(on.dark, on.dark) : on;
+    }
+
+    inkPast(line: number, length: number, theme: any) {
+        let on: any; 
+        if (length === 0 || !((on = theme.onSelection) != null)) return null;
+        for (const selection of $eq.collections.sequenceWalk(this.selections)) if (CodePosition.opLessThan(selection.start, new CodePosition(line, length)) && selection.end.line > line) return this.selectedInk(on);
+        return null;
     }
 
     inksOn(decorations: CodeDecoration[], selectable: boolean, line: number, length: number, ink: ColorToken, theme: any): [number[] | null, ColorToken[]] {

@@ -453,7 +453,8 @@ public class CodeInlayHintsTests : IDisposable
         var service = new Fixed(Name(0, 0, "h"));
         var editor = Editor("x", service);
         service.Asked.Clear();
-        editor.InlayHints.Delay = TimeSpan.FromMilliseconds(150);
+        // Long beside the time between two keys, which a busy machine stretches.
+        editor.InlayHints.Delay = TimeSpan.FromSeconds(1);
         for (var i = 0; i < 6; i++)
         {
             editor.Type('a');
@@ -545,6 +546,45 @@ public class CodeInlayHintsTests : IDisposable
         editor.InlayHints.Items.Should().BeEmpty();
         editor.Type('x');
         slow.Asked.Should().HaveCount(3, "nothing is asked while they are off");
+    }
+
+    /// <summary>A host may draw the editor from any session's news, and the first of them come before the change itself is
+    /// heard.</summary>
+    [Fact]
+    public void AShorterDocument_HasNoneOfTheOnesBefore_WhoeverDrawsItFirst()
+    {
+        var slow = new Slow();
+        var editor = Editor(Lines(50), slow);
+        slow.Asked[0].Answer.SetResult([Type(40, 2, ": int")]);
+        var drawn = new List<(int, int)>();
+        editor.GoTo.Changed += () => drawn.Add((editor.WidestLine, editor.InlayHints.Items.Count));
+        editor.GoTo.Open(CodeGoToMode.Line);
+        drawn.Clear();
+
+        editor.Document = CodeDocument.FromText("ab");
+
+        drawn.Should().Equal([(2, 0)], "the field closes with the file it was opened over");
+    }
+
+    /// <summary>A key typed with the caret out of view brings it back, which shows lines nobody asked about.</summary>
+    [Fact]
+    public async Task AViewThatMovesAsAKeyIsTyped_AsksNothingBeforeTheTypingRests()
+    {
+        var service = new Fixed();
+        var editor = Editor(Lines(500), service);
+        editor.View = new Rect(0, 8000, 400, 200);
+        editor.InlayHints.Check();
+        service.Asked.Clear();
+        editor.InlayHints.Delay = TimeSpan.FromMilliseconds(150);
+
+        editor.Type('a');
+        editor.View = new Rect(0, 0, 400, 200);
+        service.Asked.Should().BeEmpty("a hint would move the line under who types");
+
+        for (var wait = 0; wait < 400 && service.Asked.Count == 0; wait++) await Task.Delay(25);
+        service.Asked.Should().ContainSingle().Which.Start.Line.Should().Be(0, "it is about the view there is by then");
+        editor.View = new Rect(0, 8000, 400, 200);
+        service.Asked.Should().HaveCount(2, "and a view that moves by itself asks again");
     }
 
     [Fact]

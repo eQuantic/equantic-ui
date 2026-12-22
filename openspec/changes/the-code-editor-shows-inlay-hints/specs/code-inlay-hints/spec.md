@@ -7,7 +7,7 @@ move what follows it on the line along by whole cells: the label's at nine tenth
 one more on each side the hint asks for (`SpaceBefore`, `SpaceAfter`). A tab after a hint SHALL keep the width it had
 without it. The label SHALL read at 4.5:1 or more over its wash in every theme. It SHALL be cut to one line of 43
 characters, and one with nothing to show SHALL be left out. An editor's widest line SHALL count its hints.
-`ShowInlayHints = false` SHALL draw none and ask nothing.
+The light bulb SHALL stand over no hint. `ShowInlayHints = false` SHALL draw none and ask nothing.
 
 #### Scenario: A parameter's name
 
@@ -32,7 +32,8 @@ hint, and after any other whose column follows white space, starts the line, or 
 after it, and before every other. Several at one column SHALL be drawn in the order they were answered, and the caret
 SHALL stand after the last one about what follows. A press on a hint SHALL put the caret at its column, and a pointer
 resting on one SHALL be over no character. A selection's band and a mark SHALL run from where their first character is
-drawn to where their last one ends, so a hint at either end is left out and one inside is covered.
+drawn to where their last one ends, so a hint at either end is left out and one inside is covered. So is one at the end
+of a line whose break is selected with its text, and a hint a selection covers SHALL be drawn in the ink its text takes.
 
 #### Scenario: The arrows step over it
 
@@ -64,7 +65,8 @@ drawn to where their last one ends, so a hint at either end is left out and one 
 Every provider SHALL be asked, and their hints joined, in the providers' order at one place. They SHALL be asked when a
 document opens and when `Check` is called, once 50 ms have passed, 300 ms after the last edit, and once a view that
 shows lines not asked about has rested 50 ms, about the lines in view and as many on each side as the view holds, 30 at
-the least. With no view known the whole document SHALL be asked about. The hints held SHALL be those of the lines last
+the least. A view that moves while an edit's 300 ms go by SHALL not shorten them. With no view known the whole document
+SHALL be asked about. The hints held SHALL be those of the lines last
 asked about: an answer replaces them all, and one about a text edited since SHALL not be taken. A provider that throws
 SHALL be reported (`Failed`) and count as answering none.
 
@@ -77,6 +79,11 @@ SHALL be reported (`Failed`) and count as answering none.
 
 - **WHEN** the view moves to lines not asked about and rests
 - **THEN** the providers are asked about those lines, and what shows stays until they answer
+
+#### Scenario: A key brings its caret back into view
+
+- **WHEN** a key is typed with the caret out of view, and the view goes back to it
+- **THEN** the providers are asked 300 ms after the key, about the lines in view by then
 
 #### Scenario: Typing without a pause
 

@@ -61,14 +61,15 @@ export class CodeActionView {
         let line = editor.caret.line;
         let text = $eq.collections.item(editor.document.lines, line);
         let written = CodeActionView.written(text);
-        let end = editor.caretRect(new CodePosition(line, text.length));
+        let cells = editor.cellsOf(line);
         if (written < text.length) {
             let code = editor.caretRect(new CodePosition(line, written));
+            let indent = Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.endOf(written)) * metrics.columnWidth));
             let indented: any; 
-            if (Math.fround(code.x - size) >= metrics.contentLeft && (indented = CodeActionView.inView(new Rect(Math.fround(code.x - size), code.y, size, size), view)) != null) return indented;
+            if (Math.fround(indent - size) >= metrics.contentLeft && (indented = CodeActionView.inView(new Rect(Math.fround(indent - size), code.y, size, size), view)) != null) return indented;
             for (let near = line - 1 | 0; near <= (line + 1 | 0); near = near + 2 | 0) {
                 if (near < 0 || near >= editor.document.lineCount) continue;
-                if (CodeActionView.written($eq.collections.item(editor.document.lines, near)) < $eq.collections.item(editor.document.lines, near).length) continue;
+                if (CodeActionView.written($eq.collections.item(editor.document.lines, near)) < $eq.collections.item(editor.document.lines, near).length || $eq.collections.count(editor.cellsOf(near).hints) > 0) continue;
                 let top = editor.caretRect(new CodePosition(near, 0)).y;
                 if (Math.abs(Math.fround(Math.abs(Math.fround(top - code.y)) - size)) >= 1) continue;
                 let free: any; 
@@ -76,7 +77,7 @@ export class CodeActionView {
             }
         }
         if (editor.folding.isFolded(line)) return null;
-        return CodeActionView.inView(new Rect(Math.fround(end.x + metrics.columnWidth), end.y, size, size), view);
+        return CodeActionView.inView(new Rect(Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.width + 1 | 0) * metrics.columnWidth)), editor.caretRect(editor.caret).y, size, size), view);
     }
 
     static written(text: string) {

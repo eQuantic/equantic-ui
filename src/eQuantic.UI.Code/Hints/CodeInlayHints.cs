@@ -28,6 +28,8 @@ public sealed class CodeInlayHints
     private int _first;
     private int _last = -1;
     private bool _enabled;
+    // Whether an edit's pause is what is waited for.
+    private bool _typed;
 
     internal CodeInlayHints(CodeEditorController editor)
     {
@@ -76,6 +78,7 @@ public sealed class CodeInlayHints
     public void Check()
     {
         _question.Drop();
+        _typed = false;
         _last = -1;
         if (_enabled && Providers.Count > 0) _question.Start(ViewDelay, Ask);
         else Show([]);
@@ -117,13 +120,17 @@ public sealed class CodeInlayHints
     }
 
     /// <summary>The view shows other lines, or more of them, or the lines in it changed. Within the ones asked about there is
-    /// nothing to ask.</summary>
+    /// nothing to ask, nor while an edit's pause goes by: the question at its end is about the view there is then, and one
+    /// asked sooner, as a key brings its caret back into view, would move the line under who types.</summary>
     internal void Viewed()
     {
-        if (!_enabled || Providers.Count == 0) return;
+        if (!_enabled || _typed || Providers.Count == 0) return;
         var (first, last) = InView();
         if (first < _first || last > _last) _question.Start(ViewDelay, Ask);
     }
+
+    /// <summary>Another document is there: nothing that was said is about it.</summary>
+    internal void Forget() => Hold([]);
 
     /// <summary>Takes an edit the document just took, before anybody is told of it, so the hints always stand in the text
     /// there is.</summary>
@@ -166,13 +173,12 @@ public sealed class CodeInlayHints
     {
         if (change.Replaced)
         {
-            // Another document: nothing that was said is about it.
-            Hold([]);
             Check();
             return;
         }
         // Either way an answer still to come is about the text before.
-        if (_enabled && Providers.Count > 0) _question.Start(Delay, Ask);
+        _typed = _enabled && Providers.Count > 0;
+        if (_typed) _question.Start(Delay, Ask);
         else _question.Drop();
     }
 
@@ -189,6 +195,7 @@ public sealed class CodeInlayHints
     /// <summary>Asks every provider about the lines in view and around them.</summary>
     private void Ask(int number)
     {
+        _typed = false;
         var document = _editor.Document;
         var (first, last) = InView();
         var around = Math.Max(LeastAround, last - first + 1);

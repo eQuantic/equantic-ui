@@ -210,6 +210,7 @@ export class CodeEditorController {
     set document(value: CodeDocument) {
         this.completion.dismiss();
         this._document = value;
+        this.inlayHints.forget();
         this._widths = null;
         this._selection = new CodeRange(this._document.clamp(this._selection.focus));
         $eq.collections.listClear(this._others);

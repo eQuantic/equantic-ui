@@ -19,6 +19,7 @@ export class CodeInlayHints {
         this._first = 0;
         this._last = -1;
         this._enabled = false;
+        this._typed = false;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
         this.viewDelay = $eq.time.timeSpan.fromMilliseconds(50n);
@@ -35,6 +36,7 @@ export class CodeInlayHints {
     _first!: number;
     _last!: number;
     _enabled!: boolean;
+    _typed!: boolean;
     providers!: any[];
     delay!: TimeSpan;
     viewDelay!: TimeSpan;
@@ -58,6 +60,7 @@ export class CodeInlayHints {
 
     check() {
         this._question.drop();
+        this._typed = false;
         this._last = -1;
         if (this._enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask)); else this.show([]);
     }
@@ -91,9 +94,13 @@ export class CodeInlayHints {
     }
 
     viewed() {
-        if (!this._enabled || $eq.collections.count(this.providers) === 0) return;
+        if (!this._enabled || this._typed || $eq.collections.count(this.providers) === 0) return;
         let [first, last] = this.inView();
         if (first < this._first || last > this._last) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask));
+    }
+
+    forget() {
+        return this.hold([]);
     }
 
     carry(edit: CodeEdit) {
@@ -120,11 +127,11 @@ export class CodeInlayHints {
 
     edited(change: CodeChange) {
         if (change.replaced) {
-            this.hold([]);
             this.check();
             return;
         }
-        if (this._enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.delay, $eq.delegates.bound(this, this.ask)); else this._question.drop();
+        this._typed = this._enabled && $eq.collections.count(this.providers) > 0;
+        if (this._typed) this._question.start(this.delay, $eq.delegates.bound(this, this.ask)); else this._question.drop();
     }
 
     inView(): [number, number] {
@@ -136,6 +143,7 @@ export class CodeInlayHints {
     }
 
     ask(number: number) {
+        this._typed = false;
         let document = this._editor.document;
         let [first, last] = this.inView();
         let around = Math.max(CodeInlayHints.leastAround, (last - first | 0) + 1 | 0);

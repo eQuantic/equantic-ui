@@ -93,16 +93,18 @@ internal static class CodeActionView
         var line = editor.Caret.Line;
         var text = editor.Document.Lines[line];
         var written = Written(text);
-        var end = editor.CaretRect(new CodePosition(line, text.Length));
+        // By the cells the line takes, since what is said inside it is not to be covered either (#1124).
+        var cells = editor.CellsOf(line);
         if (written < text.Length)
         {
             var code = editor.CaretRect(new CodePosition(line, written));
-            if (code.X - size >= metrics.ContentLeft && InView(new Rect(code.X - size, code.Y, size, size), view) is { } indented)
+            var indent = metrics.ContentLeft + cells.EndOf(written) * metrics.ColumnWidth;
+            if (indent - size >= metrics.ContentLeft && InView(new Rect(indent - size, code.Y, size, size), view) is { } indented)
                 return indented;
             for (var near = line - 1; near <= line + 1; near += 2)
             {
                 if (near < 0 || near >= editor.Document.LineCount) continue;
-                if (Written(editor.Document.Lines[near]) < editor.Document.Lines[near].Length) continue;
+                if (Written(editor.Document.Lines[near]) < editor.Document.Lines[near].Length || editor.CellsOf(near).Hints.Count > 0) continue;
                 // A line a fold hides stands where its header does.
                 var top = editor.CaretRect(new CodePosition(near, 0)).Y;
                 if (MathF.Abs(MathF.Abs(top - code.Y) - size) >= 1) continue;
@@ -110,7 +112,7 @@ internal static class CodeActionView
             }
         }
         if (editor.Folding.IsFolded(line)) return null;
-        return InView(new Rect(end.X + metrics.ColumnWidth, end.Y, size, size), view);
+        return InView(new Rect(metrics.ContentLeft + (cells.Width + 1) * metrics.ColumnWidth, editor.CaretRect(editor.Caret).Y, size, size), view);
     }
 
     /// <summary>Where <paramref name="text"/>'s first character that is not a blank is, or its length when none

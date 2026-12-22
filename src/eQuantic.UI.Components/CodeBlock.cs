@@ -288,7 +288,7 @@ public sealed class CodeBlock : StatelessComponent
         else
         {
             for (var index = 0; index < Document.LineCount; index++)
-                widest = Math.Max(widest, CodeLineCells.WidthOf(Document.Line(index), TabSize));
+                widest = Math.Max(widest, LineCells is { } kept ? kept(index).Width : CodeLineCells.WidthOf(Document.Line(index), TabSize));
             // The lines drawn from another document are code on these rows too.
             if (FillerDocument is { } fillers)
             {
@@ -773,8 +773,9 @@ public sealed class CodeBlock : StatelessComponent
         }
         if (at < text.Length)
             AddStretch(code, cells, at, text.Length, ink, metrics, theme, inkAt, inks);
+        var past = selectable ? InkPast(index, text.Length, theme) : null;
         foreach (var hint in cells.Hints)
-            if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, null));
+            if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, past));
         // An empty line still needs its height, and a space is the cheapest way to say so.
         if (text.Length == 0) code.Add(Run(" ", ink, style));
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
@@ -1105,7 +1106,20 @@ public sealed class CodeBlock : StatelessComponent
             if (line < start.Line || line > end.Line) continue;
             stretches.Add((line == start.Line ? start.Column : 0, line == end.Line ? end.Column : length));
         }
-        return (stretches, Inverse ? new ColorToken(on.Dark, on.Dark) : on);
+        return (stretches, SelectedInk(on));
+    }
+
+    private ColorToken SelectedInk(ColorToken on) => Inverse ? new ColorToken(on.Dark, on.Dark) : on;
+
+    /// <summary>The ink of what is said past the last character of <paramref name="line"/>, when a selection that covers that
+    /// character goes on to the next line, so its band lies under it too; null when none does or the theme recolours
+    /// nothing.</summary>
+    private ColorToken? InkPast(int line, int length, IAppTheme theme)
+    {
+        if (length == 0 || theme.OnSelection is not { } on) return null;
+        foreach (var selection in Selections)
+            if (selection.Start < new CodePosition(line, length) && selection.End.Line > line) return SelectedInk(on);
+        return null;
     }
 
     /// <summary>

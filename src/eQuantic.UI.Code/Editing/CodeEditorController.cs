@@ -64,6 +64,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             Completion.Dismiss();
             _document = value;
+            // Before any session says it changed: whoever draws from there finds none of the other document's (#1124).
+            InlayHints.Forget();
             _widths = null;
             _selection = new CodeRange(_document.Clamp(_selection.Focus));
             // A file opened has one caret.
