@@ -3,7 +3,8 @@
   `Stack` was given the room between them only when it read as filling where it is written, which a box does and a
   component that builds one, a scroller, a canvas, a theme, an animated builder and an adaptive node do not: each took
   the whole stack's height from its top anchor and ran past the bottom, 721 tall where a box was 637, and was 0 tall
-  in a stack that sizes from its content. The room is now the anchors' to decide, as the web's absolute box is, and
-  nothing is asked of the child: what fills stops at the far anchor, a hugging scroller is capped there, and what has
-  a size of its own keeps it. Measured in Chrome beside Photon for a box, a component, a scroller, a canvas and a
-  theme. Proposed and archived through OpenSpec (`openspec/specs/layout`).
+  in a stack that sizes from its content. The room is now the anchors' to decide, as the web's absolute box is: what
+  fills stops at the far anchor, a hugging scroller is capped there, and what hugs or has a size of its own keeps it.
+  A theme or a direction around a child takes the size the child declares, in a line that stretches too.
+  Measured in Chrome beside Photon for a box, a component, a scroller, a canvas and a theme. Proposed and archived
+  through OpenSpec (`openspec/specs/layout`).

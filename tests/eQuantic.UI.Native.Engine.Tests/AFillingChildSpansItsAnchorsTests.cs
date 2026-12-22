@@ -85,16 +85,115 @@ public class AFillingChildSpansItsAnchorsTests
         Layout(stack).Children[0].Bounds.Height.Should().Be(637);
     }
 
-    /// <summary>The room is the stack's to decide, also where the stack sizes from its content: a component that fills
-    /// spans what the flow gave it, less its anchors.</summary>
-    [Fact]
-    public void InAStackThatSizesFromItsContent_AComponentSpansWhatTheFlowGaveIt()
+    /// <summary>The room is the stack's to decide, also where the stack sizes from its content: what fills spans what the
+    /// flow gave it, less its anchors.</summary>
+    [Theory]
+    [InlineData("box")]
+    [InlineData("component")]
+    [InlineData("a component in a pressable")]
+    [InlineData("scroller")]
+    [InlineData("canvas")]
+    public void InAStackThatSizesFromItsContent_ItSpansWhatTheFlowGaveIt(string kind)
+    {
+        InAStackOf78(new Positioned(Child(kind), top: 4, start: 10, end: 20, bottom: 6), unbounded: true)
+            .Should().Be(new Rect(10, 4, 370, 68));
+        InAStackOf78(new Positioned(Child(kind), top: 4, start: 10, end: 20, bottom: 6), unbounded: false)
+            .Should().Be(new Rect(10, 4, 370, 68));
+    }
+
+    /// <summary>What hugs is as tall as its content there: a column with a <see cref="Flexible"/> in it has no height to
+    /// share, as in CSS, where the anchor's height is no height of the column's.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void InAStackThatSizesFromItsContent_AHuggingColumnIsItsContentsHeight(bool component, bool unbounded)
+    {
+        VisualNode child = component ? new Card() : Hugging(new Column());
+
+        InAStackOf78(new Positioned(child, top: 4, start: 10, bottom: 6), unbounded)
+            .Should().Be(new Rect(10, 4, 30, 32));
+    }
+
+    /// <summary>And in a stack with a height of its own, where a room too small for it takes nothing from its
+    /// <see cref="Flexible"/>.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InAStackWithAHeightOfItsOwn_AHuggingColumnIsWhole_InAWideRoomAndInATightOne(bool component)
+    {
+        foreach (var (top, bottom) in new[] { (4f, 6f), (40f, 40f) })
+        {
+            var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(100) };
+            stack.Add(new Positioned(component ? new Card() : Hugging(new Column()), top: top, start: 10, bottom: bottom));
+
+            var column = LayoutNodeOf<Column>(Layout(stack).Children[0]);
+            column.Bounds.Height.Should().Be(32);
+            column.Children[1].Bounds.Height.Should().Be(12, "the Flexible keeps its content's height");
+        }
+    }
+
+    private static LayoutNode LayoutNodeOf<T>(LayoutNode node) =>
+        node.Source is T ? node : LayoutNodeOf<T>(node.Children[0]);
+
+    /// <summary>Taller than the room, it runs past the far anchor with its <see cref="Flexible"/> whole, and a scroller
+    /// stops there.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InAStackThatSizesFromItsContent_ATallColumnIsWhole_AndAScrollerStopsAtTheAnchor(bool unbounded)
+    {
+        var column = new Column();
+        column.Add(new Primitives.Box(new BoxStyle { Width = 30, Height = 60 }));
+        column.Add(new Flexible(new Primitives.Box(new BoxStyle { Width = 30, Height = 60 })));
+
+        InAStackOf78(new Positioned(column, top: 4, start: 10, bottom: 6), unbounded).Height.Should().Be(120);
+        InAStackOf78(new Positioned(new ScrollView(new Primitives.Box(new BoxStyle { Width = 40, Height = 2000 })),
+            top: 4, start: 10, bottom: 6), unbounded).Height.Should().Be(68);
+    }
+
+    /// <summary>And as wide under a shift, where the web wraps the child in a box that fits its content.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnderAShift_AHuggingRowIsItsContentsWidth(bool aWidthOfItsOwn)
+    {
+        var stack = new Stack { Width = aWidthOfItsOwn ? SizeValue.Fixed(300) : default };
+        stack.Add(new Positioned(Hugging(new Row()), top: 0, start: 10, end: 20) { ShiftY = -0.5f });
+        stack.Add(new Primitives.Box(new BoxStyle { Width = 300, Height = 78 }));
+        var around = new Row();
+        around.Add(stack);
+
+        Layout(around).Children[0].Children[0].Bounds.Width.Should().Be(90);
+    }
+
+    private sealed class Card : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Hugging(new Column());
+    }
+
+    /// <summary>Three boxes 30 wide, 10, 12 and 10 tall, the middle one a <see cref="Flexible"/>'s.</summary>
+    private static FlexNode Hugging(FlexNode line)
+    {
+        line.Add(new Primitives.Box(new BoxStyle { Width = 30, Height = 10 }));
+        line.Add(new Flexible(new Primitives.Box(new BoxStyle { Width = 30, Height = 12 })));
+        line.Add(new Primitives.Box(new BoxStyle { Width = 30, Height = 10 }));
+        return line;
+    }
+
+    /// <summary>Where a child stands in a stack 400 wide and as tall as its flow, 78: under a scroller's unbounded height,
+    /// or in a column that hugs, whose height is its content's.</summary>
+    private static Rect InAStackOf78(Positioned anchored, bool unbounded)
     {
         var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Positioned(new Panel(), top: 4, start: 10, end: 20, bottom: 6));
+        stack.Add(anchored);
         stack.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }));
+        if (unbounded) return Layout(stack, 400, float.PositiveInfinity).Children[0].Bounds;
 
-        Layout(stack, 400, float.PositiveInfinity).Children[0].Bounds.Should().Be(new Rect(10, 4, 370, 68));
+        var column = new Column { Width = SizeValue.Fill };
+        column.Add(stack);
+        return Layout(column).Children[0].Children[0].Bounds;
     }
 
     /// <summary>A shift moves the child by fractions of its own size, and its room is the same.</summary>
@@ -120,5 +219,17 @@ public class AFillingChildSpansItsAnchorsTests
 
         laid.Children[0].Bounds.Height.Should().BeInRange(1, 40, "a badge is as tall as its number");
         laid.Children[1].Bounds.Height.Should().Be(900, "a height of its own is kept past the anchor, as CSS keeps it");
+    }
+
+    /// <summary>A theme or a direction around a child is no box of its own, on the web an attribute of the child's
+    /// element, so the size the child declares is the size of both: a stretch leaves it.</summary>
+    [Fact]
+    public void AValueForASubtree_TakesTheSizeItsChildDeclares()
+    {
+        var row = new Row { Cross = CrossAlign.Stretch, Width = SizeValue.Fill, Height = 100 };
+        row.Add(new Theme(PhotonTheme.Instance, new Primitives.Box(new BoxStyle { Width = 30, Height = 20 })));
+        row.Add(new Directionality(TextDirection.LeftToRight, new Primitives.Box(new BoxStyle { Width = 30, Height = 20 })));
+
+        Layout(row).Children.Select(child => child.Bounds.Height).Should().Equal(20f, 20f);
     }
 }

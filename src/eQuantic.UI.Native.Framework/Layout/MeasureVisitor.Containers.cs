@@ -121,15 +121,37 @@ internal sealed partial class MeasureVisitor
             var child = stack.Children[stackIndex];
             var anchored = child as Positioned ?? PositionedOf(child, measuredChildren[stackIndex])!;
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
-            // An axis it spans is decided by the stack now, whatever the parent left open: a row's
-            // action under a hugging box filled nothing while that axis still read as the content's.
-            if (measuredChildren[stackIndex] is null || room.SpansWidth || room.SpansHeight)
-                measuredChildren[stackIndex] = Measure(
-                    child,
-                    constraints.ForChild(room.Width, room.Height)
-                        .DecidedByContent(stackIndetW && !room.SpansWidth, stackIndetH && !room.SpansHeight)
-                        .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
-                    ctx, at?.ChildAt(stackIndex));
+            if (measuredChildren[stackIndex] is not null && !room.SpansWidth && !room.SpansHeight) continue;
+
+            // An axis it spans is decided by the stack now, whatever the parent left open, for what FILLS
+            // it: a row's action under a hugging box filled nothing while that axis still read as the
+            // content's. What hugs is its content's size, as an auto-sized box is in the web's anchor: a
+            // hugging column has no height to share with a Flexible, nor does a tight room take one from it.
+            var (fillsW, fillsH) = FillsOf(anchored.Child);
+            var asksW = room.SpansWidth && !fillsW && !room.BlockWidth;
+            var asksH = room.SpansHeight && !fillsH;
+            var openW = asksW || (stackIndetW && !room.SpansWidth);
+            var openH = asksH || (stackIndetH && !room.SpansHeight);
+            var laid = InRoom(asksH ? childMaxH : room.Height, openW, openH);
+            if (asksW || asksH)
+            {
+                // What it built says whether it fills, so it is asked once measured, and one that does is
+                // measured again in the room it fills. A scroller stops at the far anchor whatever it says of
+                // its height, since what it holds is what runs past it.
+                var built = SizedBy(SizedBy(laid).Children[0]).Source;
+                var takesW = asksW && DeclaredSizeKind(built, horizontal: true) == SizeKind.Fill;
+                var takesH = asksH && (built is ScrollView || DeclaredSizeKind(built, horizontal: false) == SizeKind.Fill);
+                if (takesW || takesH)
+                    laid = InRoom(asksH && !takesH ? childMaxH : room.Height, openW && !takesW, openH && !takesH);
+            }
+            measuredChildren[stackIndex] = laid;
+
+            LayoutNode InRoom(float roomH, bool contentDecidesW, bool contentDecidesH) => Measure(
+                child,
+                constraints.ForChild(room.Width, roomH)
+                    .DecidedByContent(contentDecidesW, contentDecidesH)
+                    .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
+                ctx, at?.ChildAt(stackIndex));
         }
         result.AdoptAll(measuredChildren);
 

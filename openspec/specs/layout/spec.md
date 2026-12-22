@@ -166,7 +166,7 @@ on every other node's element, on the server and in the twin alike.
 
 ### Requirement: A positioned child that fills spans the stack its flow sized
 
-A `Stack` SHALL be sized by its flow children before its positioned children are measured. A positioned child that fills an axis it is anchored on SHALL span that axis between its anchors, on both targets, also when the stack sizes from its content. The axis it spans SHALL be decided by the stack, whatever the stack's own parent left open. A child anchored at both edges of an axis SHALL be offered the room between them whatever the child is, a component, a scroller, a canvas or a theme as well as a box: what fills SHALL stop at the far anchor, a scroller that hugs its content SHALL be capped there, and what has a size of its own SHALL keep it.
+A `Stack` SHALL be sized by its flow children before its positioned children are measured. A positioned child that fills an axis it is anchored on SHALL span that axis between its anchors, on both targets, also when the stack sizes from its content. The axis it spans SHALL be decided by the stack, whatever the stack's own parent left open. A child anchored at both edges of an axis SHALL be offered the room between them whatever the child is, a component, a scroller, a canvas or a theme as well as a box: what fills SHALL stop at the far anchor, a scroller that hugs its content SHALL be capped there, and what has a size of its own SHALL keep it. What hugs SHALL be its content's height between a top and a bottom, where the stack has the height for it, a component that builds it included, and a room smaller than that SHALL take nothing from it.
 
 #### Scenario: An action behind a row
 
@@ -187,6 +187,11 @@ A `Stack` SHALL be sized by its flow children before its positioned children are
 
 - **WHEN** a component that builds a box filling both axes is positioned at `top: 12, start: 12, end: 30, bottom: 72` in a stack 400 by 721
 - **THEN** it stands at 12, 12 and is 358 by 637 on both targets, and so is a filling scroller, a canvas or a theme there, and on Photon an animated builder and an adaptive node
+
+#### Scenario: A hugging column between two anchors
+
+- **WHEN** a hugging `Column` of boxes 10, 12 and 10 tall, the middle one in a `Flexible`, is positioned at `top: 4, bottom: 6` in a stack 78 tall by its content, or at `top: 40, bottom: 40` in one fixed at 100
+- **THEN** it is 32 tall on both targets, as written or built by a component
 
 ### Requirement: A SafeArea takes its child's size on every target
 

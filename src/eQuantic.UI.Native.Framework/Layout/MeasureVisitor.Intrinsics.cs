@@ -293,7 +293,8 @@ internal sealed partial class MeasureVisitor
     /// <summary>
     /// The node whose declared size a measured child IS: the child, or, through a node that takes
     /// its child's size (a transparent wrapper, an <see cref="Anchored"/>, a component, which is what
-    /// it builds), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
+    /// it builds, a value for a subtree, such as a <see cref="Theme"/>, which the web writes on its child's
+    /// own element), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
     /// options and its notes after the child that sizes it, and they take no part in its size.
     /// <para>
     /// It walks the MEASURED tree, so the size classifier is asked of what was laid out rather than
@@ -309,7 +310,7 @@ internal sealed partial class MeasureVisitor
     {
         var node = measured;
         while (node.Children.Count > 0
-               && (node.Source is Anchored or UiComponent or AnimatedBuilder
+               && (node.Source is Anchored or UiComponent or AnimatedBuilder or InheritedComponent
                    || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
             node = node.Children[0];
         return node;
