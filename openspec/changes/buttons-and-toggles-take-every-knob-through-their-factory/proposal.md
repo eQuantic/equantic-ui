@@ -40,6 +40,8 @@ size a control does not have yet is not in this change (#2570, #2572).
 - `eQuantic.UI.Components`: `Button`, `IconButton`, `Checkbox`, `Chip` and `SegmentedControl`, their factories and the
   `Pressable` and `Link` factories.
 - `eQuantic.UI.Runtime`: the vocabulary's `Pressable` and `Link`, the regenerated twins and the specs that build them.
+- `eQuantic.UI.Design`: the inspector describes an argument its method says nothing of with the words of the property
+  it sets, so a moved knob keeps its description.
 - `eQuantic.UI.Templates`: the two shells whose links say which page the reader is on.
 - `tests/eQuantic.UI.Web.Tests/Coverage/factory-knobs.baseline.txt`.
 - The wiki's Upgrading page and the guide pages that set one of these through an initializer.

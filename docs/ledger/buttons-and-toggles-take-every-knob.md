@@ -6,4 +6,6 @@
   properties are read-only, `Pressable.OnPressed` and `Link.Destination` included, no factory of the family sets anything
   but the node's key after `new`, every call site in the tree passes the knobs by name, the vocabulary's `Pressable` and
   `Link` take them in the C# order, and the 15 lines leave `factory-knobs.baseline.txt`. Nothing draws differently: the
-  parity fixture and the variant matrix did not move ([#2143](https://github.com/eQuantic/equantic-ui/issues/2143)).
+  parity fixture and the variant matrix did not move. The design panel describes an argument its method says nothing
+  of with the words of the property it sets, so a knob keeps its description when it moves
+  ([#2143](https://github.com/eQuantic/equantic-ui/issues/2143)).
