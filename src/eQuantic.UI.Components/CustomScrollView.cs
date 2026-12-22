@@ -13,15 +13,17 @@ namespace eQuantic.UI.Components;
 /// <para>
 /// The windows converge rather than block, as <see cref="ListView"/>'s always have: the first frame builds against a
 /// viewport guess, the realized frame reports the true viewport and offset through the scroll view's out-channels, and
-/// the next frame builds the corrected windows. It builds again only when a sliver's built range moves, so pixels
-/// scroll without a build. The protocol runs here, in the build pass, rather than in layout: the difference from
+/// the next frame builds the corrected windows. The viewport is reported as a <see cref="Size"/>: its extent along the
+/// axis is what a sliver's window is measured in, and its extent across it is the
+/// <see cref="SliverConstraints.CrossAxisExtent"/> every sliver is handed. It builds again only when a sliver's built
+/// range moves or the viewport's size changes, so pixels scroll without a build. The protocol runs here, in the build pass, rather than in layout: the difference from
 /// Flutter the parity table states.
 /// </para>
 /// </summary>
 public sealed class CustomScrollView : StatefulComponent
 {
     private float _offset;
-    private float _viewport;
+    private Size _viewport;
     private IReadOnlyList<SliverGeometry> _built = [];
     private SliverSequence _sequence;
     private SliverContext? _sliverContext;
@@ -50,10 +52,16 @@ public sealed class CustomScrollView : StatefulComponent
     /// <see cref="ListView"/> states its own, a dozen of its rows.</summary>
     internal float ViewportGuess { get => _viewportGuess; init => _viewportGuess = value; }
 
+    /// <summary>The extent across the axis the first frame builds against when the view states no fixed width, before
+    /// the realized frame reports it: a page served before the browser has measured anything still holds the first
+    /// window of a sliver that lays content across the view, and the client corrects it on its first frame.</summary>
+    internal float CrossAxisGuess { get => _crossAxisGuess; init => _crossAxisGuess = value; }
+
     private float _cacheExtent = 250;
     private SizeValue _width;
     private SizeValue _height;
     private float _viewportGuess = 800;
+    private float _crossAxisGuess = 800;
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -64,22 +72,50 @@ public sealed class CustomScrollView : StatefulComponent
         _width = fresh.Width;
         _height = fresh.Height;
         _viewportGuess = fresh.ViewportGuess;
+        _crossAxisGuess = fresh.CrossAxisGuess;
     }
 
-    /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/> in a viewport of
-    /// <paramref name="viewport"/> points: the viewport is what a sliver starting at its top is handed.</summary>
-    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, float viewport,
-        SliverContext context) =>
-        _sequence.LayOut(new SliverConstraints(offset, 0, viewport, viewport + CacheExtent, viewport, CacheExtent), context);
+    /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/>, or at the farthest offset there is when
+    /// the content ends before it. A grid made wider draws more columns and fewer rows, and the scroller brings the offset
+    /// back only once that shorter content is drawn: laid out past its end, no row was in reach and the view stood empty
+    /// for a frame.</summary>
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, SliverContext context)
+    {
+        var laid = LayOutAt(offset, context);
+        if (_viewport.Height <= 0) return laid;
+        var extent = 0f;
+        foreach (var sliver in laid) extent += sliver.Geometry.ScrollExtent;
+        var farthest = Math.Max(0, extent - _viewport.Height);
+        return offset > farthest ? LayOutAt(farthest, context) : laid;
+    }
 
-    private float Viewport() => _viewport > 0 ? _viewport : ViewportGuess;
+    /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/>: the viewport is what a sliver
+    /// starting at its top is handed.</summary>
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOutAt(float offset, SliverContext context)
+    {
+        var viewport = MainAxisExtent();
+        return _sequence.LayOut(
+            new SliverConstraints(offset, 0, viewport, viewport + CacheExtent, viewport, CacheExtent, CrossAxisExtent()),
+            context);
+    }
+
+    /// <summary>The viewport's extent along the axis: the one reported, or the guess until it is.</summary>
+    private float MainAxisExtent() => _viewport.Height > 0 ? _viewport.Height : ViewportGuess;
+
+    /// <summary>The viewport's extent across the axis: the one reported, or, until it is, the view's own width when it
+    /// states a fixed one and the guess when it does not.</summary>
+    private float CrossAxisExtent()
+    {
+        if (_viewport.Width > 0) return _viewport.Width;
+        return Width is { Kind: SizeKind.Fixed, Value: var width } ? width : CrossAxisGuess;
+    }
 
     private void OnScrolled(float offset)
     {
         _offset = offset;
         // The context of the last build: a scroll has no component context of its own, and the slivers lay out here with
         // the theme they were built in.
-        var laid = LayOut(offset, Viewport(), _sliverContext!);
+        var laid = LayOut(offset, _sliverContext!);
         // Pixels moved: a build only when some sliver's built range did too.
         if (SameRanges(laid)) return;
         SetState(() => { });
@@ -93,9 +129,12 @@ public sealed class CustomScrollView : StatefulComponent
         return true;
     }
 
-    private void OnViewportChanged(float viewport)
+    /// <summary>A report that moves either extent by half a point builds again: the height moves every sliver's window,
+    /// and the width what every sliver lays across the view.</summary>
+    private void OnViewportChanged(Size viewport)
     {
-        if (Math.Abs(viewport - _viewport) < 0.5f) return;
+        if (Math.Abs(viewport.Width - _viewport.Width) < 0.5f && Math.Abs(viewport.Height - _viewport.Height) < 0.5f)
+            return;
         SetState(() => _viewport = viewport);
     }
 
@@ -103,7 +142,7 @@ public sealed class CustomScrollView : StatefulComponent
     {
         var sliverContext = new SliverContext(context.Theme);
         _sliverContext = sliverContext;
-        var laid = LayOut(_offset, Viewport(), sliverContext);
+        var laid = LayOut(_offset, sliverContext);
         var built = new List<SliverGeometry>();
         foreach (var sliver in laid) built.Add(sliver.Geometry);
         _built = built;

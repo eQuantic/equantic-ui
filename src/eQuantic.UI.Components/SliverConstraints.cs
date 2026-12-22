@@ -6,8 +6,14 @@ namespace eQuantic.UI.Components;
 /// starts below the viewport's top; how much of the viewport's start the pinned headers before it keep covered; how
 /// much of the viewport remains to paint from where the sliver appears; how much of the viewport and of the cache
 /// beyond its far edge remains from there, which is zero for a sliver that starts past the cache; the viewport's whole
-/// extent; and how far beyond each edge the view keeps content built, so a scroll shows content rather than a blank
-/// margin while the next window builds.
+/// extent; how far beyond each edge the view keeps content built, so a scroll shows content rather than a blank
+/// margin while the next window builds; and the viewport's extent ACROSS the axis.
+/// <para>
+/// <see cref="CrossAxisExtent"/> is Flutter's <c>crossAxisExtent</c>: the width a sliver of a vertical view has to lay
+/// its content across, the room inside the scroller with a scrollbar that takes space left out. It is the last member
+/// and has no default, so a sliver that builds the constraints of others (a group of its own) cannot forget to pass it
+/// on: the compiler names every site that does not.
+/// </para>
 /// <para>
 /// <see cref="Overlap"/> is Flutter's <c>overlap</c>, in the sense it has for a pinned header: the sum of the
 /// <see cref="SliverGeometry.MaxScrollObstructionExtent"/> the slivers before this one answered in the same parent, and
@@ -26,4 +32,5 @@ public sealed record SliverConstraints(
     float RemainingPaintExtent,
     float RemainingCacheExtent,
     float ViewportExtent,
-    float CacheExtent);
+    float CacheExtent,
+    float CrossAxisExtent);
