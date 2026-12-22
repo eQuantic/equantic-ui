@@ -52234,7 +52234,15 @@
             "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
           },
           "events": [],
-          "children": []
+          "children": [
+            {
+              "tag": "#text",
+              "text": "  ",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
         }
       ]
     }
