@@ -153,6 +153,10 @@ const MERGE_CONTROL_ROLES = new Set([
   'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'combobox', 'treeitem',
 ]);
 
+/** What a merge whose stop is a control read: it has all become that control's, so a heading merge around it takes no
+ *  part from it (C# twin: RealizedElement.MergedIntoAControl). */
+const mergedIntoAControl = new WeakSet<HtmlNode>();
+
 /**
  * How a merge is written into the markup it lowered (C# twin: MergedReading, whose summary says why).
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
@@ -184,6 +188,8 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       return;
     }
     if (isMergeControl(node)) return;
+    // An inner merge made one control of all of this, so a heading around it has no part to take from it.
+    if (heading && mergedIntoAControl.has(node)) return;
     const merged = node.attributes['aria-labelledby'];
     if (merged) {
       // An inner merge's group: its parts become this merge's, and the group is no stop of its own any more.
@@ -200,9 +206,9 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
       return;
     }
-    if (heading && namedByAuthor(node) && mergeHolds(node, control, true)) {
-      // A part its author named over a control names the heading by that name and is not hidden, for the same reason. A
-      // group says its name and is then read into.
+    if (heading && namedByAuthor(node) && (!readsAsOne(node) || mergeHolds(node, control, true))) {
+      // A group its author named says its name and is then read into, and a part named over a control says its name
+      // alone. Neither is hidden, for the same reason.
       ids.push(idOf(node, `${prefix}-${next++}`));
       if (readsAsOne(node)) return;
     }
@@ -210,14 +216,16 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       for (const inner of node.children) collect(inner);
       return;
     }
-    if (!saysSomething(node)) return;
-    ids.push(idOf(node, `${prefix}-${next++}`));
+    if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
+    // A picture named with spaces gives no name, and a reader would still land on it.
+    else if (!node.attributes['aria-label'] && !node.attributes['alt']) return;
     node.attributes['aria-hidden'] = 'true';
   };
   collect(child);
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
+    mergedIntoAControl.add(child);
     return null;
   }
   return ids.length > 0 ? ids.join(' ') : null;
@@ -256,16 +264,12 @@ function firstMergeControl(node: HtmlNode): HtmlNode | null {
 }
 
 /** Whether an element is a text with a run that links: runs and nothing else, one of them an `a` (C# twin:
- *  IsLinkedText). A link of its own is a control and holds what it wraps. A run bears an id only when an inner merge
- *  took it, and that text names nothing any more. */
+ *  IsLinkedText). A link of its own is a control and holds what it wraps. */
 function isLinkedText(node: HtmlNode): boolean {
   return (
     node.children.length > 0 &&
     node.children.every(
-      (run) =>
-        (run.tag === 'span' || run.tag === 'a') &&
-        run.attributes['id'] === undefined &&
-        run.children.every((leaf) => leaf.tag === '#text'),
+      (run) => (run.tag === 'span' || run.tag === 'a') && run.children.every((leaf) => leaf.tag === '#text'),
     ) &&
     node.children.some(isMergeControl)
   );

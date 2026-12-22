@@ -997,7 +997,21 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         1,
       ),
     ),
-    // Named by its author over a control, and a linked text an inner merge took first.
+    // Named by its author, over a control or not, and what an inner merge already made one control of.
+    'merge-a-heading-of-a-group-over-a-picture': still(
+      new MergeSemantics(new Group(new Image('/logo.png', 96, 24), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-around-a-merged-group': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Group(new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}), { label: 'Acme' }),
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-a-picture-named-with-spaces': still(
+      new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1),
+    ),
     'merge-a-heading-named-over-a-link': still(
       new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1),
     ),

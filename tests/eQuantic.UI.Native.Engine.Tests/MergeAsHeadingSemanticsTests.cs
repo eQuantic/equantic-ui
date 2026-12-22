@@ -153,14 +153,44 @@ public class MergeAsHeadingSemanticsTests
     }
 
     [Fact]
+    public void AGroupItsAuthorNamed_IsAHeadingByThatName_WithNoControlInIt()
+    {
+        VisualNode Build() => new AppBar(new Group(new Image("logo.png", 96, 24)) { Label = "Acme" });
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1));
+        using var web = Web(Build());
+        var heard = web.Semantics[0];
+        (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
+    }
+
+    [Fact]
     public void APictureNamedWithSpaces_IsNoHeading_OnEitherTarget()
     {
         VisualNode Build() => new AppBar(new Image("logo.png", 96, 24, label: "  "), leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"));
 
         Photon(Build()).Semantics().Should().OnlyContain(stop => stop.HeadingLevel == 0);
         using var web = Web(Build());
-        web.Semantics.Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal(new[] { (SemanticRole.Button, "Back", 0) }, "a picture with no name to give is no stop to land on either");
         web.Html.Should().NotContain("<h1").And.NotContain("role=\"heading\"");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatAnInnerMergeMadeAControlOf_NamesNoHeadingAroundIt(bool grouped)
+    {
+        // A named group over a button, and a text that is a link after one: neither bears a mark of the inner merge.
+        VisualNode Inner() => grouped
+            ? new Group(new Button("Choose")) { Label = "Acme" }
+            : Line(new Button("Choose"), new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]));
+        VisualNode Build() => new MergeSemantics(new MergeSemantics(Inner()), headingLevel: 1);
+
+        Photon(Build()).Semantics().Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        using var web = Web(Build());
+        web.Semantics.Should().NotBeEmpty().And.OnlyContain(stop => stop.HeadingLevel == 0);
+        web.Html.Should().NotContain("role=\"heading\"");
     }
 
     [Fact]

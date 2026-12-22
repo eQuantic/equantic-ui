@@ -134,8 +134,34 @@ describe('a merged subtree that is one heading, in the browser', () => {
     expect([...walk(tree)].some((node) => node.attributes['aria-hidden'] === 'true')).toBe(false);
   });
 
-  it('a picture named with spaces is no heading', () => {
-    expect(headings(lower(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1)))).toHaveLength(0);
+  it('a group its author named names the heading with no control in it', () => {
+    const tree = lower(new MergeSemantics(new Group(line(text('beta')), { label: 'Acme' }), 1));
+
+    expect(tree.attributes['role']).toBe('heading');
+    expect(nameOf(tree, tree)).toBe('Acme beta');
+  });
+
+  it('a picture named with spaces is no heading, and no stop either', () => {
+    const tree = lower(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1));
+
+    expect(headings(tree)).toHaveLength(0);
+    expect([...walk(tree)].find((node) => node.tag === 'img')!.attributes['aria-hidden']).toBe('true');
+  });
+
+  it.each([
+    ['a named group over a control', () => new Group(new Pressable(text('Choose'), () => {}), { label: 'Acme' })],
+    [
+      'a text that is a link, after a control',
+      () =>
+        line(
+          new Pressable(text('Choose'), () => {}),
+          new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+            new TextRun('Acme', null, false, { destination: '/home' }),
+          ]),
+        ),
+    ],
+  ])('%s that an inner merge took names no heading around it', (_, inner) => {
+    expect(headings(lower(new MergeSemantics(new MergeSemantics(inner()), 1)))).toHaveLength(0);
   });
 
   it('a linked text an inner merge took names no heading around it', () => {

@@ -68,6 +68,7 @@ internal static class MergedReading
         {
             // Only its own name: nothing to join, so the control is read as it was.
             if (ids.Count > 1) Set(control, "aria-labelledby", string.Join(" ", ids));
+            if (child is RealizedElement read) read.MergedIntoAControl = true;
             return null;
         }
         return ids.Count > 0 ? string.Join(" ", ids) : null;
@@ -87,6 +88,9 @@ internal static class MergedReading
             return;
         }
         if (IsControl(element)) return;
+        // An inner merge made one control of all of this, so a heading around it has no part to take from it, as
+        // Photon's outer merge hears the control alone.
+        if (heading && element.MergedIntoAControl) return;
         if (Attribute(element, "aria-labelledby") is { Length: > 0 } merged)
         {
             // An inner merge's group: its parts are hidden already and become this merge's, and the group
@@ -105,10 +109,10 @@ internal static class MergedReading
             if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
             return;
         }
-        if (heading && NamedByAuthor(element) && Holds(element, control, namedByAuthor: true))
+        if (heading && NamedByAuthor(element) && (!ReadsAsOne(element) || Holds(element, control, namedByAuthor: true)))
         {
-            // A part its author named over a control (a logo that is a link) names the heading by that name, as Photon
-            // announces the part, and is not hidden, for the same reason. A group says its name and is then read into.
+            // A group its author named says its name and is then read into, and a part named over a control (a logo that
+            // is a link) says its name alone, as Photon announces each. Neither is hidden, for the same reason.
             ids.Add(IdOf(element, $"{prefix}-{next++}"));
             if (ReadsAsOne(element)) return;
         }
@@ -117,19 +121,17 @@ internal static class MergedReading
             foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
             return;
         }
-        if (!SaysSomething(element)) return;
-        ids.Add(IdOf(element, $"{prefix}-{next++}"));
+        if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
+        // A picture named with spaces gives no name, and a reader would still land on it: Photon's merge consumes it.
+        else if (Attribute(element, "aria-label") is not { Length: > 0 } && Attribute(element, "alt") is not { Length: > 0 }) return;
         Set(element, "aria-hidden", "true");
     }
 
     /// <summary>Whether an element is a <see cref="Primitives.Text"/> with a run that links: runs and nothing else, one of them an
-    /// <c>a</c>. A <see cref="Primitives.Link"/> is a control of its own, never a run, and it holds what it wraps. A run
-    /// bears an id only when an inner merge took it, and that text is no longer one to name anything by: its link is the
-    /// inner merge's stop, named by the runs beside it.</summary>
+    /// <c>a</c>. A <see cref="Primitives.Link"/> is a control of its own, never a run, and it holds what it wraps.</summary>
     private static bool IsLinkedText(RealizedElement element) =>
         element.Children.Count > 0
-        && element.Children.All(child => child is RealizedElement { Tag: "span" or "a", Children.Count: 0 } run
-            && Attribute(run, "id") is null)
+        && element.Children.All(child => child is RealizedElement { Tag: "span" or "a", Children.Count: 0 })
         && element.Children.Any(child => child is RealizedElement run && IsControl(run));
 
     /// <summary>Whether an element must be walked into rather than be a part: it holds a control, the merge's
