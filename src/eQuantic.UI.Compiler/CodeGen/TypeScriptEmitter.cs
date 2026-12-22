@@ -1539,9 +1539,12 @@ public class TypeScriptEmitter
         // types and anything the resolver doesn't know.
         foreach (var memberAccess in crossing.OfType<MemberAccessExpressionSyntax>())
         {
-            if (memberAccess.Expression is IdentifierNameSyntax identifier)
+            // A name with its type arguments is written by the symbol it binds, which registers its import
+            // (TypeReceiver). Its shape is read only where no model binds it: a file compiled alone (#2650).
+            if (memberAccess.Expression is SimpleNameSyntax receiver
+                && (receiver is IdentifierNameSyntax || ModelFor(receiver)?.GetSymbolInfo(receiver).Symbol is null))
             {
-                var name = identifier.Identifier.ValueText;
+                var name = receiver.Identifier.ValueText;
                 if (!string.IsNullOrEmpty(name) && char.IsUpper(name[0])
                     && (localNames == null || !localNames.Contains(name)))
                 {

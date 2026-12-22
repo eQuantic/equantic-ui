@@ -42,23 +42,13 @@ public class IdentifierStrategy : IExpressionIrStrategy
         if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
             return JsExpr.Identifier(nested.IntroduceTwin(context));
 
-        // An alias of a static generic class's closed type (`using IntCache = Cache<int>;`, or one named `Cache`, which
-        // the generic class's own name leaves free) reaches that closed type's statics, as its own spelling does
-        // (#1855). A bare name binds a generic class through an alias alone.
-        if (symbol is INamedTypeSymbol aliasedClosed
-            && identifier.Parent is MemberAccessExpressionSyntax aliasAccess && aliasAccess.Expression == identifier
-            && ClosedStatics.Home(aliasedClosed, identifier, context) is { } aliasStatics)
-            return aliasStatics;
-
         // A type named through a using alias is written by its own name and imported by it, as through its
         // namespace (#625): `using F = Falei.Web.Portal.Fold;` then `F.Text(1)` wrote `F.text(1)`, a name
-        // nothing defines. A name that differs from the type's own is only ever an alias.
-        if (symbol is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } aliased && aliased.Name != name
-            && !aliased.IsHostOnly() && aliased.HasTwin())
-        {
-            aliased.RegisterIntroduced(context);
-            return JsExpr.Identifier(aliased.TwinReference());
-        }
+        // nothing defines. A name that differs from the type's own is only ever an alias, and so is a bare name
+        // that binds a generic type (`using Cache = Shelf.Cache<int>;`), whose own spelling writes its arguments.
+        if (symbol is INamedTypeSymbol aliased && (aliased.Name != name || aliased.IsGenericType)
+            && TypeReceiver.Of(aliased, identifier, context) is { } written)
+            return written;
 
         // If it's a type symbol, return as is (to allow EnumStrategy to work), a write of the type (#830).
         if (symbol is ITypeSymbol type)
