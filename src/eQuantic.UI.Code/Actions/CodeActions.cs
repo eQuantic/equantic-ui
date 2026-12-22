@@ -28,13 +28,15 @@ public sealed class CodeActions
     private bool _focused;
     // Whether what is out was asked by the person, which nothing the editor asks by itself may replace.
     private bool _invoked;
-    private int _generation;
-    private CancellationTokenSource? _request;
-    private CancellationTokenSource? _completing;
+    // What can be done, and what an action that was chosen writes, which goes on when the first is dropped.
+    private readonly ProviderQuestion _question;
+    private readonly ProviderQuestion _completing;
 
     internal CodeActions(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
+        _completing = new ProviderQuestion(error => Failed?.Invoke(error));
         editor.Changed += _ => Edited();
         editor.SelectionChanged += _ => Moved();
         editor.Diagnostics.Changed += AskSoon;
@@ -54,10 +56,9 @@ public sealed class CodeActions
         get => _enabled;
         set
         {
-            if (_enabled == value) return;
+            var changed = _enabled != value;
             _enabled = value;
-            if (value) AskSoon();
-            else Dismiss();
+            if (changed) Check();
         }
     }
 
@@ -105,7 +106,7 @@ public sealed class CodeActions
         _editor.Hover.Dismiss();
         // What an input method is still composing goes before the document is asked about.
         if (_editor.Composition is not null) _editor.SetComposition("");
-        _ = Ask(CodeActionTrigger.Invoked, wait: false);
+        Ask(CodeActionTrigger.Invoked, TimeSpan.Zero);
         return true;
     }
 
@@ -154,12 +155,7 @@ public sealed class CodeActions
         var chosen = _offers[Selected];
         Offer([]);
         if (chosen.Action.Edits.Count > 0 || chosen.Action.Run is not null) Apply(chosen.Action);
-        else
-        {
-            var request = new CancellationTokenSource();
-            _completing = request;
-            _ = Complete(chosen, request);
-        }
+        else Complete(chosen);
         return true;
     }
 
@@ -243,8 +239,7 @@ public sealed class CodeActions
     /// <summary>The text changed: what was offered was about another one, and so was what is being completed.</summary>
     private void Edited()
     {
-        ProviderRequest.Cancel(_completing, Failed);
-        _completing = null;
+        _completing.Drop();
         Unsay();
         Dismiss();
         AskSoon();
@@ -263,9 +258,7 @@ public sealed class CodeActions
     /// <summary>Drops what is out.</summary>
     private void Forget()
     {
-        _generation++;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         _invoked = false;
     }
 
@@ -273,92 +266,36 @@ public sealed class CodeActions
     private void AskSoon()
     {
         if (!CanShow || !_focused || IsOpen || _invoked) return;
-        _ = Ask(CodeActionTrigger.Automatic, wait: true);
+        Ask(CodeActionTrigger.Automatic, Delay);
     }
 
-    /// <summary>Asks about the selection, after the pause when <paramref name="wait"/> says so. Whatever was waiting or out
-    /// is cancelled first, and an answer is taken only while its generation is the latest.</summary>
-    private async Task Ask(CodeActionTrigger trigger, bool wait)
+    /// <summary>Asks every provider about the selection, after <paramref name="pause"/>, in the place of whatever was waiting
+    /// or out, and takes what they answered when the last one has.</summary>
+    private void Ask(CodeActionTrigger trigger, TimeSpan pause)
     {
-        Forget();
-        var generation = _generation;
-        var request = new CancellationTokenSource();
-        _request = request;
         _invoked = trigger == CodeActionTrigger.Invoked;
-        if (wait && Delay > TimeSpan.Zero)
+        _question.Start(pause, number =>
         {
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
-        // Back where the editor lives: a timer ends the wait on a thread of its own, and the document and the
-        // providers are the UI thread's.
-        UiThread.Run(() =>
-        {
-            if (generation == _generation) AskEvery(trigger, generation, request.Token);
+            var selection = _editor.Selection;
+            var range = new CodeRange(selection.Start, selection.End);
+            var asked = new CodeActionRequest(_editor.Document, range, _editor.Diagnostics.Over(range), trigger);
+            ICodeActionProvider[] providers = [.. Providers];
+            _question.Every<ICodeActionProvider, IReadOnlyList<CodeAction>>(number, providers,
+                (provider, cancellation) => provider.ActionsAsync(asked, cancellation)!,
+                answers => Answered(trigger, providers, answers));
         });
-    }
-
-    /// <summary>Asks every provider at once, and takes what they answered when the last one has.</summary>
-    private void AskEvery(CodeActionTrigger trigger, int generation, CancellationToken cancellation)
-    {
-        var selection = _editor.Selection;
-        var range = new CodeRange(selection.Start, selection.End);
-        var asked = new CodeActionRequest(_editor.Document, range, _editor.Diagnostics.Over(range), trigger);
-        ICodeActionProvider[] providers = [.. Providers];
-        var answers = new List<IReadOnlyList<CodeAction>>();
-        for (var i = 0; i < providers.Length; i++) answers.Add([]);
-        var owed = providers.Length;
-        if (owed == 0) Answered(trigger, providers, answers);
-        for (var i = 0; i < providers.Length; i++)
-        {
-            var at = i;
-            _ = AskOne(providers[at], asked, cancellation, answer =>
-            {
-                if (generation != _generation) return;
-                answers[at] = answer;
-                owed--;
-                if (owed == 0) Answered(trigger, providers, answers);
-            });
-        }
-    }
-
-    /// <summary>Asks <paramref name="provider"/>, and hands what it offers to <paramref name="answered"/>. One that throws
-    /// offers nothing.</summary>
-    private async Task AskOne(ICodeActionProvider provider, CodeActionRequest asked, CancellationToken cancellation,
-        Action<IReadOnlyList<CodeAction>> answered)
-    {
-        IReadOnlyList<CodeAction> answer = [];
-        try
-        {
-            answer = await provider.ActionsAsync(asked, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() => answered(answer));
     }
 
     /// <summary>Every provider answered: what they offer is offered in the list's order, and listed when the person asked,
     /// or said to be nothing.</summary>
     private void Answered(CodeActionTrigger trigger, IReadOnlyList<ICodeActionProvider> providers,
-        IReadOnlyList<IReadOnlyList<CodeAction>> answers)
+        IReadOnlyList<IReadOnlyList<CodeAction>?> answers)
     {
-        _request = null;
+        _question.Over();
         _invoked = false;
         var offers = new List<CodeActionOffer>();
         for (var i = 0; i < providers.Count; i++)
-            foreach (var action in answers[i]) offers.Add(new CodeActionOffer(action, providers[i]));
+            foreach (var action in answers[i] ?? []) offers.Add(new CodeActionOffer(action, providers[i]));
         // The fixes, then what is preferred, then by kind. The order is stable, so what is alike stays as it was answered.
         Offer(offers
             .OrderBy(offer => offer.Action.Kind == CodeActionKind.QuickFix ? 0 : 1)
@@ -400,29 +337,13 @@ public sealed class CodeActions
 
     /// <summary>Has the provider of <paramref name="chosen"/> fill in its edits, and writes them if the text is still the
     /// one it was chosen in.</summary>
-    private async Task Complete(CodeActionOffer chosen, CancellationTokenSource request)
-    {
-        CodeAction action;
-        try
-        {
-            action = await chosen.Provider.ResolveAsync(chosen.Action, request.Token);
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-            return;
-        }
-        UiThread.Run(() =>
-        {
-            if (!ReferenceEquals(_completing, request)) return;
-            _completing = null;
-            Apply(action);
-        });
-    }
+    private void Complete(CodeActionOffer chosen) => _completing.Start(TimeSpan.Zero, number =>
+        _completing.First<ICodeActionProvider, CodeAction>(number, [chosen.Provider],
+            (provider, cancellation) => provider.ResolveAsync(chosen.Action, cancellation)!, (action, _) =>
+            {
+                _completing.Over();
+                if (action is not null) Apply(action);
+            }));
 
     /// <summary>Writes the edits of <paramref name="action"/>, and then runs what the app gave it. Edits that cannot be
     /// written together write nothing and run nothing.</summary>

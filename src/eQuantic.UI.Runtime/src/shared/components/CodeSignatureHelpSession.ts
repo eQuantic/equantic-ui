@@ -1,19 +1,15 @@
-import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
-import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
-import { CodePosition } from "./CodePosition";
 import { CodeSignature } from "./CodeSignature";
 import { CodeSignatureContext } from "./CodeSignatureContext";
 import { CodeSignatureHelp } from "./CodeSignatureHelp";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeSignatureHelpSession {
     constructor(editor: CodeEditorController) {
         this._editor = null!;
-        this._generation = 0;
-        this._request = null;
+        this._question = null!;
         this._help = null;
         this._signature = 0;
         this._chosen = false;
@@ -24,13 +20,13 @@ export class CodeSignatureHelpSession {
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved());
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
     }
 
     _editor!: CodeEditorController;
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
     _help!: CodeSignatureHelp | null;
     _signature!: number;
     _chosen!: boolean;
@@ -65,15 +61,13 @@ export class CodeSignatureHelpSession {
 
     invoke() {
         if ($eq.collections.count(this.providers) === 0) return false;
-        let $n0: CodeSignatureContext; 
-        this.ask(($n0 = new CodeSignatureContext('invoked'), $n0.isRetrigger = this.isOpen, $n0.active = this.shown(), $n0), false);
+        let $n1: CodeSignatureContext; 
+        this.ask(($n1 = new CodeSignatureContext('invoked'), $n1.isRetrigger = this.isOpen, $n1.active = this.shown(), $n1), $eq.time.timeSpan.zero);
         return true;
     }
 
     dismiss() {
-        this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+        this._question.drop();
         this._answers = [];
         this._owed = 0;
         if (this._help == null) return false;
@@ -103,14 +97,14 @@ export class CodeSignatureHelpSession {
             retriggered = $eq.logic.or(retriggered, provider.retriggerCharacters.includes(typed));
         }
         if (!triggered && !(retriggered && this.isOpen)) return;
-        let $n3: CodeSignatureContext; 
-        this.ask(($n3 = new CodeSignatureContext('character'), $n3.character = typed, $n3.isRetrigger = this.isOpen, $n3.active = this.shown(), $n3), false);
+        let $n4: CodeSignatureContext; 
+        this.ask(($n4 = new CodeSignatureContext('character'), $n4.character = typed, $n4.isRetrigger = this.isOpen, $n4.active = this.shown(), $n4), $eq.time.timeSpan.zero);
     }
 
     moved() {
-        if (this._help == null && this._request == null) return;
-        let $n4: CodeSignatureContext; 
-        this.ask(($n4 = new CodeSignatureContext('contentChange'), $n4.isRetrigger = this.isOpen, $n4.active = this.shown(), $n4), true);
+        if (this._help == null && !this._question.isOut) return;
+        let $n5: CodeSignatureContext; 
+        this.ask(($n5 = new CodeSignatureContext('contentChange'), $n5.isRetrigger = this.isOpen, $n5.active = this.shown(), $n5), this.delay);
     }
 
     edited(change: CodeChange) {
@@ -122,31 +116,11 @@ export class CodeSignatureHelpSession {
         return (help = this._help) != null ? $eq.withPatch(help, { activeSignature: this._signature }) : null;
     }
 
-    async ask(context: CodeSignatureContext, wait: boolean) {
-        let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        let request = $eq.cancellation.source();
-        this._request = request;
-        if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
-            let waited = true;
-            try {
-                await $eq.task.delay(this.delay, request.token);
-            } catch ($e: any) {
-                if ($eq.exceptions.is($e, 'System.OperationCanceledException')) {
-                    waited = false;
-                } else {
-                    throw $e;
-                }
-            }
-            UiThread$run(() => {
-                if (waited && generation === this._generation) this.askEvery(context, generation, request.token);
-            });
-            return;
-        }
-        this.askEvery(context, generation, request.token);
+    ask(context: CodeSignatureContext, pause: TimeSpan) {
+        return this._question.start(pause, (number: number) => this.askEvery(number, context));
     }
 
-    askEvery(context: CodeSignatureContext, generation: number, cancellation: CancellationToken) {
+    askEvery(number: number, context: CodeSignatureContext) {
         let document = this._editor.document;
         let position = this._editor.caret;
         let providers = this.providers.slice();
@@ -159,23 +133,7 @@ export class CodeSignatureHelpSession {
         this._answers = [];
         for (const _ of $eq.collections.listWalk(providers)) $eq.collections.listAdd(this._answers, null);
         this._owed = providers.length;
-        for (let slot = 0; slot < providers.length; slot = slot + 1 | 0) this.askOne(slot, providers[slot], document, position, context, generation, cancellation);
-    }
-
-    async askOne(slot: number, provider: any, document: CodeDocument, position: CodePosition, context: CodeSignatureContext, generation: number, cancellation: CancellationToken) {
-        let answer: CodeSignatureHelp | null = null;
-        let failure: Error | null = null;
-        try {
-            answer = await provider.signatureHelpAsync(document, position, context, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {} else {
-                failure = error;
-            }
-        }
-        UiThread$run(() => {
-            if (!(failure == null)) this.failed?.(failure);
-            if (generation !== this._generation) return;
+        this._question.each(number, providers, (provider, cancellation) => provider.signatureHelpAsync(document, position, context, cancellation), (slot: number, answer) => {
             $eq.collections.listSet(this._answers, slot, (answer != null && answer.signatures != null && $eq.collections.count(answer.signatures) > 0) ? answer : null);
             this._owed = this._owed - 1 | 0;
             this.apply();
@@ -191,7 +149,7 @@ export class CodeSignatureHelpSession {
         }
         if (first == null) {
             if (this._owed > 0) return;
-            this._request = null;
+            this._question.over();
             if (this._help == null) return;
             this._help = null;
             this._signature = 0;
@@ -199,7 +157,7 @@ export class CodeSignatureHelpSession {
             this.changed?.();
             return;
         }
-        if (this._owed === 0) this._request = null;
+        if (this._owed === 0) this._question.over();
         let shown: any; 
         let keep = this._chosen && (shown = this._help) != null && $eq.collections.count(shown.signatures) === $eq.collections.count(first.signatures);
         if (!keep) {

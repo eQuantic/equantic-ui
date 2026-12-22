@@ -21,8 +21,7 @@ namespace eQuantic.UI.Code;
 public sealed class CodeSignatureHelpSession
 {
     private readonly CodeEditorController _editor;
-    private int _generation;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
     private CodeSignatureHelp? _help;
     private int _signature;
     // Whether the person picked the signature shown with the arrows, which a later answer of as many
@@ -35,6 +34,7 @@ public sealed class CodeSignatureHelpSession
     internal CodeSignatureHelpSession(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         // Every edit and every move ends in a selection change: while the panel shows, the providers are
         // asked again about where the caret is now.
         editor.SelectionChanged += _ => Moved();
@@ -82,8 +82,8 @@ public sealed class CodeSignatureHelpSession
     public bool Invoke()
     {
         if (Providers.Count == 0) return false;
-        _ = Ask(new CodeSignatureContext(CodeSignatureTrigger.Invoked) { IsRetrigger = IsOpen, Active = Shown() },
-            wait: false);
+        Ask(new CodeSignatureContext(CodeSignatureTrigger.Invoked) { IsRetrigger = IsOpen, Active = Shown() },
+            TimeSpan.Zero);
         return true;
     }
 
@@ -91,9 +91,7 @@ public sealed class CodeSignatureHelpSession
     /// which is what Escape claims.</summary>
     public bool Dismiss()
     {
-        _generation++;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         _answers = [];
         _owed = 0;
         if (_help is null) return false;
@@ -136,21 +134,20 @@ public sealed class CodeSignatureHelpSession
             retriggered |= provider.RetriggerCharacters.Contains(typed);
         }
         if (!triggered && !(retriggered && IsOpen)) return;
-        _ = Ask(new CodeSignatureContext(CodeSignatureTrigger.Character)
+        Ask(new CodeSignatureContext(CodeSignatureTrigger.Character)
         {
             Character = typed,
             IsRetrigger = IsOpen,
             Active = Shown(),
-        }, wait: false);
+        }, TimeSpan.Zero);
     }
 
     /// <summary>While the panel shows, or a request for it is out, a move or an edit asks again after the
     /// pause.</summary>
     private void Moved()
     {
-        if (_help is null && _request is null) return;
-        _ = Ask(new CodeSignatureContext(CodeSignatureTrigger.ContentChange) { IsRetrigger = IsOpen, Active = Shown() },
-            wait: true);
+        if (_help is null && !_question.IsOut) return;
+        Ask(new CodeSignatureContext(CodeSignatureTrigger.ContentChange) { IsRetrigger = IsOpen, Active = Shown() }, Delay);
     }
 
     /// <summary>A document replaced whole closes the panel: no call in the old one is in the new one.</summary>
@@ -164,39 +161,10 @@ public sealed class CodeSignatureHelpSession
 
     // ---- asking -----------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Asks every provider, after the pause when <paramref name="wait"/> says so. Whatever was waiting or out
-    /// is cancelled first, so one request is out; an answer applies only while its generation is the newest.
-    /// </summary>
-    private async Task Ask(CodeSignatureContext context, bool wait)
-    {
-        var generation = ++_generation;
-        ProviderRequest.Cancel(_request, Failed);
-        var request = new CancellationTokenSource();
-        _request = request;
-        if (wait && Delay > TimeSpan.Zero)
-        {
-            var waited = true;
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                waited = false;
-            }
-            // Back where the editor lives: a timer ends the wait on a thread of its own, and the generation,
-            // the document and the caret are the UI thread's.
-            UiThread.Run(() =>
-            {
-                if (waited && generation == _generation) AskEvery(context, generation, request.Token);
-            });
-            return;
-        }
-        AskEvery(context, generation, request.Token);
-    }
+    /// <summary>Asks every provider, after <paramref name="pause"/>, in the place of whatever was waiting or out.</summary>
+    private void Ask(CodeSignatureContext context, TimeSpan pause) => _question.Start(pause, number => AskEvery(number, context));
 
-    private void AskEvery(CodeSignatureContext context, int generation, CancellationToken cancellation)
+    private void AskEvery(int number, CodeSignatureContext context)
     {
         var document = _editor.Document;
         var position = _editor.Caret;
@@ -212,31 +180,9 @@ public sealed class CodeSignatureHelpSession
         _answers = [];
         foreach (var _ in providers) _answers.Add(null);
         _owed = providers.Count;
-        for (var slot = 0; slot < providers.Count; slot++)
-            _ = AskOne(slot, providers[slot], document, position, context, generation, cancellation);
-    }
-
-    private async Task AskOne(int slot, ICodeSignatureProvider provider, CodeDocument document,
-        CodePosition position, CodeSignatureContext context, int generation, CancellationToken cancellation)
-    {
-        CodeSignatureHelp? answer = null;
-        Exception? failure = null;
-        try
+        _question.Each<ICodeSignatureProvider, CodeSignatureHelp>(number, providers,
+            (provider, cancellation) => provider.SignatureHelpAsync(document, position, context, cancellation), (slot, answer) =>
         {
-            answer = await provider.SignatureHelpAsync(document, position, context, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // Cancelled because a newer request replaced this one: its generation is gone.
-        }
-        catch (Exception error)
-        {
-            failure = error;
-        }
-        UiThread.Run(() =>
-        {
-            if (failure is not null) Failed?.Invoke(failure);
-            if (generation != _generation) return;
             _answers[slot] = answer is { Signatures.Count: > 0 } ? answer : null;
             _owed--;
             Apply();
@@ -261,7 +207,7 @@ public sealed class CodeSignatureHelpSession
             if (_owed > 0) return;
             // Every provider answered none: nothing is out any more, and a move asks nothing until the next
             // trigger.
-            _request = null;
+            _question.Over();
             if (_help is null) return;
             _help = null;
             _signature = 0;
@@ -269,7 +215,7 @@ public sealed class CodeSignatureHelpSession
             Changed?.Invoke();
             return;
         }
-        if (_owed == 0) _request = null;
+        if (_owed == 0) _question.Over();
         // The person's choice holds while the call has as many signatures; the provider's otherwise.
         var keep = _chosen && _help is { } shown && shown.Signatures.Count == first.Signatures.Count;
         if (!keep)

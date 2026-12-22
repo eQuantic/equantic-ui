@@ -1,13 +1,11 @@
-import { $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeEditSet } from "./CodeEditSet";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRenameEdits } from "./CodeRenameEdits";
 import { CodeRenameRefusal } from "./CodeRenameRefusal";
-import { CodeRenameTarget } from "./CodeRenameTarget";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeRename {
     constructor(editor: CodeEditorController) {
@@ -17,8 +15,8 @@ export class CodeRename {
         this._by = 0;
         this._text = '';
         this._held = false;
-        this._generation = 0;
-        this._request = null;
+        this._question = null!;
+        this._refused = null;
         this.providers = [];
         this.hasField = false;
         this.isOpen = false;
@@ -28,6 +26,7 @@ export class CodeRename {
         this.opened = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.moved(true));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved(false));
     }
@@ -38,8 +37,8 @@ export class CodeRename {
     _by!: number;
     _text!: string;
     _held!: boolean;
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
+    _refused!: string | null;
     providers!: any[];
     hasField!: boolean;
     isOpen!: boolean;
@@ -74,9 +73,7 @@ export class CodeRename {
         this._editor.goTo.dismiss();
         if (!(this._editor.composition == null)) this._editor.setComposition('');
         this._at = this._editor.selection.focus;
-        let request = $eq.cancellation.source();
-        this._request = request;
-        this.prepare([...this.providers], 0, null, this._generation, request.token);
+        this._question.start($eq.time.timeSpan.zero, $eq.delegates.bound(this, this.prepare));
         return true;
     }
 
@@ -85,10 +82,11 @@ export class CodeRename {
         if (this._editor.readOnly || this._text === this.name || (!$eq.text.hasNonWhiteSpace(this._text))) return this.close();
         this.isOpen = false;
         this._editor.requestFocus();
-        let request = $eq.cancellation.source();
-        this._request = request;
-        this.changed?.();
-        this.rename([...this.providers], this._by, this._text, null, this._generation, request.token);
+        let name = this._text;
+        this._question.start($eq.time.timeSpan.zero, (number: number) => {
+            this.changed?.();
+            this.rename(number, name);
+        });
         return true;
     }
 
@@ -100,7 +98,7 @@ export class CodeRename {
     }
 
     dismiss() {
-        if (this.isOpen || this._range == null && !(this._request == null)) this.end();
+        if (this.isOpen || this._range == null && this._question.isOut) this.end();
     }
 
     codeFocusChanged(focused: boolean) {
@@ -118,7 +116,7 @@ export class CodeRename {
 
     moved(edited: boolean) {
         this.unsay();
-        if (!this.isOpen && this._request == null) return;
+        if (!this.isOpen && !this._question.isOut) return;
         let selection = this._editor.selection;
         let name: any; 
         if (!edited && (name = this._range) != null && CodePosition.opLessOrEqual(name.start, selection.start) && CodePosition.opLessOrEqual(selection.end, name.end)) return;
@@ -126,9 +124,7 @@ export class CodeRename {
     }
 
     end() {
-        this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+        this._question.drop();
         this._range = null;
         if (!this.isOpen) return;
         this.isOpen = false;
@@ -136,40 +132,32 @@ export class CodeRename {
     }
 
     refuse(reason: string | null) {
-        this._request = null;
+        this._question.over();
         this.end();
         this.refusal = new CodeRenameRefusal(this._editor.selection.focus, reason);
         this.changed?.();
     }
 
-    async prepare(providers: any[], at: number, refused: string | null, generation: number, cancellation: CancellationToken) {
-        let target: CodeRenameTarget | null = null;
-        try {
-            target = await $eq.collections.item(providers, at).prepareAsync(this._editor.document, this._at, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            if ((target != null && target.refusal == null)) {
-                this.open(target.range, target.name, at);
-                return;
-            }
-            let said = CodeRename.said(refused, (target?.refusal ?? null));
-            if ((at + 1 | 0) < $eq.collections.count(providers)) this.prepare(providers, at + 1 | 0, said, generation, cancellation); else { let word: any; if (said == null && (word = this._editor.document.nameAt(this._at)) != null) this.open(word, null, 0); else this.refuse(said); }
+    prepare(number: number) {
+        return this.ask(number, 0, (provider, cancellation) => provider.prepareAsync(this._editor.document, this._at, cancellation), (target) => target.refusal, (target, by: number) => {
+            if (!(target == null)) this.open(target.range, target.name, by); else { let word: any; if (this._refused == null && (word = this._editor.document.nameAt(this._at)) != null) this.open(word, null, 0); else this.refuse(this._refused); }
         });
+    }
+
+    ask<T>(number: number, first: number, ask: (arg1: any, arg2: CancellationToken) => T | null, refusal: (value: T) => string | null, answered: (arg1: T | null, arg2: number) => void) {
+        this._refused = null;
+        this._question.first(number, [...this.providers], ask, answered, (answer) => {
+            let reason = refusal(answer);
+            this._refused = CodeRename.said(this._refused, reason);
+            return reason == null;
+        }, first);
     }
 
     open(range: CodeRange, name: string | null, by: number) {
         let document = this._editor.document;
         let held = new CodeRange(document.clamp(range.start), document.clamp(range.end));
         this._editor.leaveCode();
-        this._request = null;
+        this._question.over();
         this._range = held;
         this._by = by;
         this.name = name ?? document.textIn(held);
@@ -180,26 +168,9 @@ export class CodeRename {
         this.opened?.();
     }
 
-    async rename(providers: any[], at: number, name: string, refused: string | null, generation: number, cancellation: CancellationToken) {
-        let edits: CodeRenameEdits | null = null;
-        try {
-            edits = await $eq.collections.item(providers, at).renameAsync(this._editor.document, this._at, name, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            if ((edits != null && edits.refusal == null)) {
-                this.write(edits);
-                return;
-            }
-            let said = CodeRename.said(refused, (edits?.refusal ?? null));
-            if ((at + 1 | 0) < $eq.collections.count(providers)) this.rename(providers, at + 1 | 0, name, said, generation, cancellation); else this.refuse(said);
+    rename(number: number, name: string) {
+        return this.ask(number, this._by, (provider, cancellation) => provider.renameAsync(this._editor.document, this._at, name, cancellation), (edits) => edits.refusal, (edits, _: number) => {
+            if (!(edits == null)) this.write(edits); else this.refuse(this._refused);
         });
     }
 
@@ -210,7 +181,7 @@ export class CodeRename {
             this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A rename answered edits that overlap, or that stand outside the document.'));
             return;
         }
-        this._request = null;
+        this._question.over();
         this.end();
         this._editor.write(set, () => this.changed?.());
     }

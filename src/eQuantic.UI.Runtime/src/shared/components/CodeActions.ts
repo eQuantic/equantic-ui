@@ -1,4 +1,4 @@
-import { $CodeActionTriggerValue, $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { $CodeActionTriggerValue, $eq, TimeSpan } from "../runtime-exports";
 import { CodeAction } from "./CodeAction";
 import { CodeActionOffer } from "./CodeActionOffer";
 import { CodeActionRequest } from "./CodeActionRequest";
@@ -7,8 +7,7 @@ import { CodeEditSet } from "./CodeEditSet";
 import { CodeKeymap } from "./CodeKeymap";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeActions {
     constructor(editor: CodeEditorController) {
@@ -19,9 +18,8 @@ export class CodeActions {
         this._enabled = false;
         this._focused = false;
         this._invoked = false;
-        this._generation = 0;
-        this._request = null;
-        this._completing = null;
+        this._question = null!;
+        this._completing = null!;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(250n);
         this.isOpen = false;
@@ -30,6 +28,8 @@ export class CodeActions {
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
+        this._completing = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.edited());
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved());
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.askSoon));
@@ -42,9 +42,8 @@ export class CodeActions {
     _enabled!: boolean;
     _focused!: boolean;
     _invoked!: boolean;
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
-    _completing!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
+    _completing!: ProviderQuestion;
     providers!: any[];
     delay!: TimeSpan;
     isOpen!: boolean;
@@ -58,9 +57,9 @@ export class CodeActions {
     }
 
     set enabled(value: boolean) {
-        if (this._enabled === value) return;
+        let changed = this._enabled !== value;
         this._enabled = value;
-        if (value) this.askSoon(); else this.dismiss();
+        if (changed) this.check();
     }
 
     get items(): CodeAction[] {
@@ -83,7 +82,7 @@ export class CodeActions {
         this._editor.completion.dismiss();
         this._editor.hover.dismiss();
         if (!(this._editor.composition == null)) this._editor.setComposition('');
-        this.ask('invoked', false);
+        this.ask('invoked', $eq.time.timeSpan.zero);
         return true;
     }
 
@@ -118,11 +117,7 @@ export class CodeActions {
         if (!this.isOpen || this.selected < 0 || this._editor.readOnly) return false;
         let chosen = $eq.collections.item(this._offers, this.selected);
         this.offer([]);
-        if ($eq.collections.count(chosen.action.edits) > 0 || !(chosen.action.run == null)) this.apply(chosen.action); else {
-            let request = $eq.cancellation.source();
-            this._completing = request;
-            this.complete(chosen, request);
-        }
+        if ($eq.collections.count(chosen.action.edits) > 0 || !(chosen.action.run == null)) this.apply(chosen.action); else this.complete(chosen);
         return true;
     }
 
@@ -183,8 +178,7 @@ export class CodeActions {
     }
 
     edited() {
-        ProviderRequest$cancel(this._completing, this.failed);
-        this._completing = null;
+        this._completing.drop();
         this.unsay();
         this.dismiss();
         this.askSoon();
@@ -199,79 +193,31 @@ export class CodeActions {
     }
 
     forget() {
-        this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+        this._question.drop();
         this._invoked = false;
     }
 
     askSoon() {
         if (!this.canShow || !this._focused || this.isOpen || this._invoked) return;
-        this.ask('automatic', true);
+        this.ask('automatic', this.delay);
     }
 
-    async ask(trigger: $CodeActionTriggerValue, wait: boolean) {
-        this.forget();
-        let generation = this._generation;
-        let request = $eq.cancellation.source();
-        this._request = request;
+    ask(trigger: $CodeActionTriggerValue, pause: TimeSpan) {
         this._invoked = trigger === 'invoked';
-        if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
-            try {
-                await $eq.task.delay(this.delay, request.token);
-            } catch ($e: any) {
-                if ($eq.exceptions.is($e, 'System.OperationCanceledException')) {
-                    return;
-                } else {
-                    throw $e;
-                }
-            }
-        }
-        UiThread$run(() => {
-            if (generation === this._generation) this.askEvery(trigger, generation, request.token);
+        this._question.start(pause, (number: number) => {
+            let selection = this._editor.selection;
+            let range = new CodeRange(selection.start, selection.end);
+            let asked = new CodeActionRequest(this._editor.document, range, this._editor.diagnostics.over(range), trigger);
+            let providers = [...this.providers];
+            this._question.every(number, providers, (provider, cancellation) => provider.actionsAsync(asked, cancellation)!, (answers) => this.answered(trigger, providers, answers));
         });
     }
 
-    askEvery(trigger: $CodeActionTriggerValue, generation: number, cancellation: CancellationToken) {
-        let selection = this._editor.selection;
-        let range = new CodeRange(selection.start, selection.end);
-        let asked = new CodeActionRequest(this._editor.document, range, this._editor.diagnostics.over(range), trigger);
-        let providers = [...this.providers];
-        let answers: any[] = [];
-        for (let i = 0; i < providers.length; i = i + 1 | 0) $eq.collections.listAdd(answers, []);
-        let owed = providers.length;
-        if (owed === 0) this.answered(trigger, providers, answers);
-        for (let i = 0; i < providers.length; i = i + 1 | 0) {
-            let at = i;
-            this.askOne(providers[at], asked, cancellation, (answer) => {
-                if (generation !== this._generation) return;
-                $eq.collections.listSet(answers, at, answer);
-                owed = owed - 1 | 0;
-                if (owed === 0) this.answered(trigger, providers, answers);
-            });
-        }
-    }
-
-    async askOne(provider: any, asked: CodeActionRequest, cancellation: CancellationToken, answered: (value: CodeAction[]) => void) {
-        let answer: CodeAction[] = [];
-        try {
-            answer = await provider.actionsAsync(asked, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => answered(answer));
-    }
-
-    answered(trigger: $CodeActionTriggerValue, providers: any[], answers: CodeAction[][]) {
-        this._request = null;
+    answered(trigger: $CodeActionTriggerValue, providers: any[], answers: (CodeAction[] | null)[]) {
+        this._question.over();
         this._invoked = false;
         let offers: CodeActionOffer[] = [];
-        for (let i = 0; i < $eq.collections.count(providers); i = i + 1 | 0) for (const action of $eq.collections.sequenceWalk($eq.collections.item(answers, i))) $eq.collections.listAdd(offers, new CodeActionOffer(action, $eq.collections.item(providers, i)));
+        for (let i = 0; i < $eq.collections.count(providers); i = i + 1 | 0) for (const action of $eq.collections.sequenceWalk($eq.collections.item(answers, i) ?? [])) $eq.collections.listAdd(offers, new CodeActionOffer(action, $eq.collections.item(providers, i)));
         this.offer($eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((offer) => offer.action.kind === 'quickFix' ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => offer.action.isPreferred ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => (($0) => (({ 'quickFix': 0, 'extract': 1, 'inline': 2, 'rewrite': 3, 'move': 4, 'surround': 5, 'source': 6, 'other': 7 } as Record<string, number>)[$0] ?? $0))(offer.action.kind)); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), offers)));
         if (trigger !== 'invoked') return;
         if (offers.length > 0) this.list(); else {
@@ -299,24 +245,11 @@ export class CodeActions {
         this.changed?.();
     }
 
-    async complete(chosen: CodeActionOffer, request: CancellationTokenSource) {
-        let action = null;
-        try {
-            action = await chosen.provider.resolveAsync(chosen.action, request.token);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => request.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-                return;
-            }
-        }
-        UiThread$run(() => {
-            if (!(this._completing === request)) return;
-            this._completing = null;
-            this.apply(action);
-        });
+    complete(chosen: CodeActionOffer) {
+        return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveAsync(chosen.action, cancellation)!, (action, _: number) => {
+            this._completing.over();
+            if (!(action == null)) this.apply(action);
+        }));
     }
 
     apply(action: CodeAction) {
