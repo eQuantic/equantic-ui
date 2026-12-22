@@ -112,7 +112,7 @@ export class SheetSeries {
                         if (serial >= 1) serial = 0;
                     }
                     let date = SheetValue.fromSerial(serial);
-                    return this._reader.write(date.isInCalendar ? date : SheetValue.fromNumber(serial));
+                    return this._reader.write(date.isInCalendar && (this._time || serial >= 1) ? date : SheetValue.fromNumber(serial));
                 }
             case SheetSeries.nameLine:
                 {
