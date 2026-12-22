@@ -27,9 +27,11 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
 
     public IEnumerable<BackgroundLayer> Visit(SolidBrush brush, int index)
     {
-        var color = TokenCss.Value(brush.Color);
-        yield return new BackgroundLayer($"linear-gradient({color}, {color})", Clip: Area(brush.ClipTo));
+        yield return new BackgroundLayer(ColorImage(TokenCss.Value(brush.Color)), Clip: Area(brush.ClipTo));
     }
+
+    /// <summary>A colour as an image, which is how a layer of one colour stacks above another.</summary>
+    internal static string ColorImage(string color) => $"linear-gradient({color}, {color})";
 
     public IEnumerable<BackgroundLayer> Visit(LinearGradient gradient, int index)
     {

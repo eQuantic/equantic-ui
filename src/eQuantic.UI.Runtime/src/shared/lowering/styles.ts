@@ -752,8 +752,7 @@ function brushLayers(
 ): BackgroundLayer[] {
   switch (brush.brushKind) {
     case 'solid': {
-      const color = tokenValue(brush.color);
-      return [{ image: `linear-gradient(${color}, ${color})`, clip: boxArea(brush.clipTo, 'border') }];
+      return [{ image: colorImage(tokenValue(brush.color)), clip: boxArea(brush.clipTo, 'border') }];
     }
     case 'linear': {
       const line = brush.line;
@@ -841,6 +840,8 @@ function gradientExtentName(extent: RadialExtent): string {
 interface Backgrounds {
   readonly color?: string;
   readonly colorClip: string;
+  /** The bottom colour where it is written as an image, clipped otherwise than the layer above it. */
+  readonly imageColor?: string;
   readonly layers: BackgroundLayer[];
   readonly variants: Record<string, string>;
   readonly sized: boolean;
@@ -859,6 +860,7 @@ function backgrounds(fill: Fill | null | undefined, bordered: boolean, prefix = 
     colorClip = boxArea(bottom.clipTo, 'border');
     first = 1;
   }
+  const imageColor = first === 0 && bottom.brushKind === 'solid' ? tokenValue(bottom.color) : undefined;
   const layers: BackgroundLayer[] = [];
   let index = brushes.slice(first).filter((brush) => brush.brushKind !== 'solid').length;
   for (let i = brushes.length - 1; i >= first; i--) {
@@ -867,7 +869,7 @@ function backgrounds(fill: Fill | null | undefined, bordered: boolean, prefix = 
   }
   const patterned = brushes.some((brush) => brush.brushKind === 'grid' || brush.brushKind === 'drawing' || brush.brushKind === 'image');
   const sized = patterned || layers.some((layer) => (layer.size ?? LAYER_DEFAULTS.size) !== LAYER_DEFAULTS.size);
-  return { color, colorClip, layers, variants, sized };
+  return { color, colorClip, imageColor, layers, variants, sized };
 }
 
 function every(layers: readonly BackgroundLayer[], entry: keyof typeof LAYER_DEFAULTS): string {
@@ -904,6 +906,22 @@ export function backgroundEntries(fill: Fill | null | undefined, bordered = fals
     'background-attachment': listed(layers, 'attachment'),
     ...laid.variants,
   };
+}
+
+/** A colour as an image, which is how a layer of one colour stacks above another (C# `BrushLayers.ColorImage`). */
+function colorImage(color: string): string {
+  return `linear-gradient(${color}, ${color})`;
+}
+
+/**
+ * Mirror of the C# `BackgroundLayers.Blending`: `blend` of the fill's bottom colour, written where that colour is, the
+ * `background-color` or the bottom image of a colour clipped otherwise than the layer above it.
+ */
+export function blendedFill(fill: Fill | null | undefined, blend: (from: string) => string): Record<string, string> {
+  const laid = backgrounds(fill, false);
+  if (laid.imageColor === undefined) return { 'background-color': blend(laid.color ?? 'transparent') };
+  const above = laid.layers.slice(0, -1).map((layer) => layer.image);
+  return { 'background-image': [...above, colorImage(blend(laid.imageColor))].join(', ') };
 }
 
 /** Mirror of the C# `BackgroundLayers.Replacing`: what a state writes so nothing of the resting fill shows through. */

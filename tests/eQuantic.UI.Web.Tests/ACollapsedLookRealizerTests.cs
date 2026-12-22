@@ -99,6 +99,25 @@ public class ACollapsedLookRealizerTests
             $"border-color:{Mix(2, Css(1))}");
     }
 
+    /// <summary>A resting colour clipped otherwise than the layer above it is written as an image of its own, so the blend
+    /// is painted by that image, under the layers, as Photon blends that colour (#2528). Written as a
+    /// <c>background-color</c>, the image would cover it.</summary>
+    [Fact]
+    public void AColourWrittenAsTheBottomImage_BlendsInThatImage()
+    {
+        var lowered = Lowered(new BoxStyle
+        {
+            Background = Brush.Layers(new SolidBrush(Solid(0x10)) { ClipTo = BoxArea.Padding }, new GridPattern(8, Solid(0x30))),
+            Collapsed = new StyleDiff { Background = Solid(0x90) },
+        });
+        var line = Css(0x30);
+        var blend = Mix(0x90, Css(0x10));
+
+        Writes(lowered, $"background-image:linear-gradient(to right, {line} 1px, transparent 1px), "
+            + $"linear-gradient(to bottom, {line} 1px, transparent 1px), linear-gradient({blend}, {blend})");
+        Written(lowered, "background-color").Should().BeEmpty("the colour under the images would be covered");
+    }
+
     [Fact]
     public void ALength_InterpolatesInItsUnit()
     {

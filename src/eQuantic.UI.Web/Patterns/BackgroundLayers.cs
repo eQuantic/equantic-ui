@@ -14,7 +14,7 @@ namespace eQuantic.UI.Web;
 /// </para>
 /// <para>
 /// CSS clips <c>background-color</c> as it clips the bottom image, so a bottom colour whose clip differs from the
-/// layer above it is written as an image of its own.
+/// layer above it is written as an image of its own (<see cref="Blending"/> finds it there).
 /// </para>
 /// </summary>
 internal sealed class BackgroundLayers
@@ -22,6 +22,7 @@ internal sealed class BackgroundLayers
     private readonly List<BackgroundLayer> _layers = [];
     private readonly bool _sized;
     private readonly string _colorClip = BackgroundLayer.DefaultClip;
+    private readonly string? _imageColor;
 
     /// <param name="fill">The box's, container's or text's fill.</param>
     /// <param name="theme">The theme a drawing tile reads its ink from.</param>
@@ -37,6 +38,10 @@ internal sealed class BackgroundLayers
             Color = TokenCss.Value(bottom.Color);
             _colorClip = BrushLayers.Area(bottom.ClipTo);
             first = 1;
+        }
+        else if (layers[0] is SolidBrush clipped)
+        {
+            _imageColor = TokenCss.Value(clipped.Color);
         }
         var painter = new BrushLayers(theme, Variants, prefix, bordered);
         var index = layers.Skip(first).Count(layer => layer is not SolidBrush);
@@ -99,6 +104,16 @@ internal sealed class BackgroundLayers
         yield return ("background-clip", Every(layer => layer.Clip));
         yield return ("background-attachment", Every(layer => layer.Attachment));
     }
+
+    /// <summary>
+    /// The declaration that puts <paramref name="blend"/> of the fill's bottom colour where that colour is written: the
+    /// <c>background-color</c>, blended from <c>transparent</c> where the bottom is no colour, or, for a colour clipped
+    /// otherwise than the layer above it, the images with the bottom one painting the blend.
+    /// </summary>
+    public (string Property, string Value) Blending(Func<string, string> blend) => _imageColor is { } under
+        ? ("background-image", string.Join(", ",
+            _layers.SkipLast(1).Select(layer => layer.Image).Append(BrushLayers.ColorImage(blend(under)))))
+        : ("background-color", blend(Color ?? "transparent"));
 
     /// <summary>Writes the colour, every list and the variants into <paramref name="style"/>.</summary>
     public void WriteInto(HtmlStyle style)

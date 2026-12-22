@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
 import { Color, ColorToken, StyleChannels, Transform2D } from './value-types';
-import { Box, BoxStyle, Pinned, Pressable, ShadowSpec, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
+import {
+  Box, BoxStyle, Brush, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
+} from './vocabulary';
 
 /**
  * A box's `collapsed` diff on the client lowering (C# `BoxStyle.Collapsed`, #1558): each member it names is written
@@ -58,6 +60,22 @@ describe('a box blends into its collapsed look as its header collapses', () => {
         new BoxStyle({ borderWidth: 1, borderColor: solid(1), collapsed: new StyleDiff({ borderColor: solid(2) }) }),
       ),
     ).toBe(`border-color: ${mix(2, css(1))}`);
+  });
+
+  // A colour clipped otherwise than the layer above it is written as an image of its own, so the blend is painted by
+  // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
+  it('blends a colour written as the bottom image in that image', () => {
+    const style = new BoxStyle({
+      background: Brush.layers(new SolidBrush(solid(0x10), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      collapsed: new StyleDiff({ background: solid(0x90) }),
+    });
+    const line = css(0x30);
+    const blend = mix(0x90, css(0x10));
+
+    expect(collapsed(style)).toBe(
+      `background-image: linear-gradient(to right, ${line} 1px, transparent 1px), ` +
+        `linear-gradient(to bottom, ${line} 1px, transparent 1px), linear-gradient(${blend}, ${blend})`,
+    );
   });
 
   it('interpolates a length in its unit', () => {
