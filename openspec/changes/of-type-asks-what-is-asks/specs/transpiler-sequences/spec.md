@@ -5,7 +5,8 @@
 `source.OfType<T>()` SHALL keep exactly the elements `x is T` accepts, asked through the same type test, and SHALL hand
 each one on as a `T`: a member of an enum or a float held in a box SHALL leave it. Where the source's element type says
 the answer, it SHALL be the answer: a value type is no other type than its own, and a type C# converts to `T` in no way
-holds none. An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
+holds none. A source that is a sequence of two types SHALL answer nothing, since .NET walks its enumerator of `object`.
+An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
 `T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
 sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
@@ -65,6 +66,11 @@ such another number, at any depth. A source that is null SHALL be refused by the
 
 - **WHEN** browser-side code runs `OfType<IEnumerable<uint>>()` over a `List<int[]>`, or `OfType<uint[][]>()` over a `List<int[][]>`
 - **THEN** the build fails with EQ1004, since .NET keeps every array and the browser may hold the numbers another way
+
+#### Scenario: A sequence of two types
+
+- **WHEN** browser-side code runs `OfType<Group>()` over `match.Groups`, a sequence of groups and of pairs of a name and a group
+- **THEN** it keeps every group, as in .NET, whichever of the two the assembly names first
 
 #### Scenario: A null array
 

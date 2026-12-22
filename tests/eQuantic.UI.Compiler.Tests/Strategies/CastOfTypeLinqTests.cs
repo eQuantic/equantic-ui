@@ -109,6 +109,20 @@ public class CastOfTypeLinqTests
     public void OfType_OfAnUnrelatedType_KeepsNothing(string call) =>
         TestHelper.ConvertExpression(call).Should().EndWith("($x) => false)");
 
+    /// <summary>A sequence of two types says neither, whichever it names first: a match's groups are one of groups and of
+    /// pairs of a name and a group, and a reference assembly, which a build reads, names the pairs first (#1131).</summary>
+    [Theory]
+    [InlineData("IEnumerable<KeyValuePair<string, Uri>>, IEnumerable<Uri>")]
+    [InlineData("IEnumerable<Uri>, IEnumerable<KeyValuePair<string, Uri>>")]
+    public void OfType_OverASequenceOfTwoTypes_AsksTheElement(string sequences)
+    {
+        var module = TestHelper.ConvertClass($$"""
+            public interface IBoth : {{sequences}};
+            public static int Kept(IBoth both) => both.OfType<string>().Count();
+            """);
+        module.Should().Contain("typeof $x === 'string'").And.NotContain("($x: any) => false").And.NotContain("($x) => false");
+    }
+
     /// <summary>...and any other type is asked of the element itself, and <c>Enum.GetValues(typeof(Size))</c> holds boxes,
     /// which say their type.</summary>
     [Theory]

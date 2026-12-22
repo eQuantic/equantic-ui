@@ -94,12 +94,19 @@ public class OfTypeStrategy : IExpressionIrStrategy
     }
 
     /// <summary>What the source holds its elements as, or null where nothing says. <c>Enum.GetValues(typeof(Tone))</c>
-    /// answers an <c>Array</c>, whose members the runtime boxes, so each is held as an <c>object</c> is.</summary>
+    /// answers an <c>Array</c>, whose members the runtime boxes, so each is held as an <c>object</c> is. A type that is a
+    /// sequence of two types says neither: <c>OfType</c> and <c>Cast</c> walk its enumerator of <c>object</c>, and a
+    /// match's groups are a sequence of groups and of pairs of a name and a group, read from a reference assembly the
+    /// pairs first, so <c>match.Groups.OfType&lt;Group&gt;()</c> held none.</summary>
     internal static ITypeSymbol? ElementType(ExpressionSyntax source, ConversionContext context) =>
-        context.SemanticHelper.GetType(source).GetEnumerableElementType()
-        ?? (IsUntypedValues(source, context)
-            ? context.SemanticModel?.Compilation.GetSpecialType(SpecialType.System_Object)
-            : null);
+        context.SemanticHelper.GetType(source) is { } type && !IsOfTwoTypes(type) && type.GetEnumerableElementType() is { } element
+            ? element
+            : IsUntypedValues(source, context)
+                ? context.SemanticModel?.Compilation.GetSpecialType(SpecialType.System_Object)
+                : null;
+
+    private static bool IsOfTwoTypes(ITypeSymbol type) =>
+        type.AllInterfaces.Count(face => face.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T) > 1;
 
     /// <summary>What an array holds, one <c>Enum.GetValues(typeof(Tone))</c> answers included; null for any other source.</summary>
     internal static ITypeSymbol? HeldByAnArray(ExpressionSyntax source, ConversionContext context) =>

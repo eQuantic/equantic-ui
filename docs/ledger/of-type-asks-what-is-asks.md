@@ -10,6 +10,7 @@
   `Guid` or a delegate, is refused over elements that may be anything, where the shared test would have kept them all. An
   array of an integer is read as one of its other sign and of every enum over either, as the CLR reads it, a list of such
   arrays asked for as arrays of the other is a build error, and a type C# converts to the one asked for in no way holds
-  none. A value tuple held as `object` is an array in the browser, so it passes for a list, as a list of any type does.
+  none. A source that is a sequence of two types says neither of them: a match's groups are one of groups and of pairs of
+  a name and a group, and a reference assembly names the pairs first. A value tuple held as `object` is an array in the browser, so it passes for a list, as a list of any type does.
   Both strategies write the IR. Proposed and archived through OpenSpec (`openspec/specs/transpiler-sequences`,
   `openspec/specs/transpiler-expressions`).
