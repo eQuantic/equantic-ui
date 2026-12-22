@@ -943,7 +943,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Accordion.cs`
 - **Handoff**: content padding 0/16/16
-- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (Tokens.cs:12). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
+- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (`Space.cs`). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
 - **Evidence**:
 
   ```
@@ -1013,7 +1013,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PageIndicator.cs`
 - **Handoff**: gap S2 8
-- **Code**: The dot row is built with Space.S1 = 4 (src/eQuantic.UI.Primitives/Theme/Tokens.cs:10), half the spec'd S2 = 8 (Tokens.cs:11). The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
+- **Code**: The dot row is built with Space.S1 = 4 (`src/eQuantic.UI.Primitives/Theme/Space.cs`), half the spec'd S2 = 8. The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
 - **Evidence**:
 
   ```
@@ -2581,7 +2581,7 @@ the pill's 40 down.
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
   LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
-  Tokens.cs  public const float S1 = 4;
+  Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
 
@@ -2863,7 +2863,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/NodeState/ScrollClock.cs`
 - **Handoff**: Platform-native curves. iOS: exponential decay (normal rate 0.998) + rubber-band overscroll. Android: fling friction + stretch overscroll (scale transform — inside the fence; no glow arc).
-- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs:82 Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
+- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
 - **Evidence**:
 
   ```

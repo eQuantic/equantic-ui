@@ -24,6 +24,29 @@ public class SmoothScrollTests
         }
     }
 
+    /// <summary>A view of 200 over 3000 of content, built with an offset of its own.</summary>
+    private sealed class OpenedAt(float offset) : Primitives.StatefulComponent
+    {
+        public float Offset { get; } = offset;
+
+        public List<float> Reported { get; } = new();
+
+        public override VisualNode Build(ComponentContext context) =>
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
+            {
+                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = Offset, OnScrolled = Reported.Add,
+            };
+    }
+
+    private static PhotonHost Mount(OpenedAt page)
+    {
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        ContentTop(host, 0).Should().Be(-page.Offset);
+        return host;
+    }
+
     private static PhotonHost Mount(bool smooth = true)
     {
         var host = new PhotonHost(new LongPage(), PhotonTheme.Instance, TestSettings.Light, 300, 200)
@@ -86,6 +109,42 @@ public class SmoothScrollTests
         host.Settings = host.Settings with { ReducedMotion = true };
         host.ScrollBy(150, 100, 0, 200);
         ContentTop(host, 16).Should().Be(-200, "smooth scrolling IS movement");
+    }
+
+    /// <summary>The first movement of a view opened at an offset (a restored position, a list opened at an item) glided
+    /// from the top of the content, which jumped there and came back (#2631).</summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(-100)]
+    public void AViewOpenedAtAnOffset_GlidesFromThere(float notch)
+    {
+        var page = new OpenedAt(1000);
+        var host = Mount(page);
+        host.ScrollBy(150, 100, 0, notch).Should().BeTrue();
+
+        for (var t = 16f; t < 4000; t += 16) ContentTop(host, t);
+
+        var (low, high) = notch > 0 ? (1000f, 1100f) : (900f, 1000f);
+        page.Reported.Should().NotBeEmpty().And.OnlyContain(offset => offset >= low && offset <= high);
+        ContentTop(host, 4016).Should().Be(-(1000 + notch));
+    }
+
+    [Fact]
+    public void AFlickOfAViewOpenedAtAnOffset_CarriesOnFromWhereTheFingerLeftIt()
+    {
+        var page = new OpenedAt(1000);
+        var host = Mount(page);
+        host.PressDown(150, 150, kind: PointerKind.Touch);
+        for (var step = 1; step <= 4; step++)
+        {
+            ContentTop(host, step * 16);
+            host.PointerMove(150, 150 - step * 20, PointerKind.Touch);
+        }
+        host.PressUp(150, 70, PointerKind.Touch);
+        for (var t = 80f; t < 4000; t += 16) ContentTop(host, t);
+
+        page.Reported.Should().NotBeEmpty().And.BeInAscendingOrder().And.OnlyContain(offset => offset >= 1000);
+        page.Reported[^1].Should().BeGreaterThan(1080, "the flick went on after the finger's 80");
     }
 
     [Fact]
