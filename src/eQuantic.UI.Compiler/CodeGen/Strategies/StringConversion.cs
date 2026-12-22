@@ -47,7 +47,7 @@ public static class StringConversion
 
     /// <summary>
     /// What a <c>+=</c> of text leaves in its target: what the target held as the text C# would make of it, then
-    /// <paramref name="value"/>, which arrives as text already (<see cref="ValueFlow"/>). Null where the target holds a text
+    /// what is added, which arrives as text already (<see cref="ValueFlow"/>). Null where the target holds a text
     /// for certain, which JavaScript's own <c>+=</c> adds to as C#'s does, and where the compound adds no text at all. A null
     /// target crossed as it was, so <c>s += "a"</c> left <c>nulla</c> and <c>n += 1</c> the number 1 (#2665).
     /// </summary>
