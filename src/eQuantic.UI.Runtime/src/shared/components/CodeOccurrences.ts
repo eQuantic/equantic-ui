@@ -1,4 +1,4 @@
-import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -6,24 +6,23 @@ import { CodeOccurrence } from "./CodeOccurrence";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeWordOccurrenceProvider } from "./CodeWordOccurrenceProvider";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeOccurrences {
     constructor(editor: CodeEditorController) {
         this._editor = null!;
         this._text = new CodeWordOccurrenceProvider();
+        this._question = null!;
         this._items = [];
         this._name = null;
         this._seen = null!;
         this._enabled = false;
-        this._generation = 0;
-        this._request = null;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(50n);
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         this._seen = editor.document;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
@@ -31,12 +30,11 @@ export class CodeOccurrences {
 
     _editor!: CodeEditorController;
     _text!: CodeWordOccurrenceProvider;
+    _question!: ProviderQuestion;
     _items!: CodeOccurrence[];
     _name!: CodeRange | null;
     _seen!: CodeDocument;
     _enabled!: boolean;
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
     providers!: any[];
     delay!: TimeSpan;
     changed!: (() => void) | null;
@@ -47,7 +45,6 @@ export class CodeOccurrences {
     }
 
     set enabled(value: boolean) {
-        if (this._enabled === value) return;
         this._enabled = value;
         if (!value) this.drop();
     }
@@ -58,7 +55,7 @@ export class CodeOccurrences {
 
     check() {
         let name: any; 
-        if ((name = this._name) != null) this.ask(name, false);
+        if ((name = this._name) != null) this.ask(name, $eq.time.timeSpan.zero);
     }
 
     edited(change: CodeChange) {
@@ -78,7 +75,7 @@ export class CodeOccurrences {
         let asked: any; 
         if ((asked = this._name) != null && $eq.equals(asked, name) || this.isShown(name)) return;
         this.drop();
-        this.ask(name, true);
+        this.ask(name, this.delay);
     }
 
     nameOf(selection: CodeRange) {
@@ -92,9 +89,7 @@ export class CodeOccurrences {
     }
 
     drop() {
-        this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+        this._question.drop();
         this._name = null;
         this.show([]);
     }
@@ -105,60 +100,22 @@ export class CodeOccurrences {
         this.changed?.();
     }
 
-    async ask(name: CodeRange, wait: boolean) {
-        let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        let request = $eq.cancellation.source();
-        this._request = request;
+    ask(name: CodeRange, pause: TimeSpan) {
         this._name = name;
-        if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
-            try {
-                await $eq.task.delay(this.delay, request.token);
-            } catch ($e: any) {
-                if ($eq.exceptions.is($e, 'System.OperationCanceledException')) {
-                    return;
-                } else {
-                    throw $e;
-                }
-            }
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            this.askOne([...this.providers, this._text], 0, name, generation, request.token);
-        });
-    }
-
-    async askOne(providers: any[], at: number, name: CodeRange, generation: number, cancellation: CancellationToken) {
-        let document = this._editor.document;
-        let answer: any = null;
-        try {
-            answer = await $eq.collections.item(providers, at).occurrencesAsync(document, name.start, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            if (answer == null && (at + 1 | 0) < $eq.collections.count(providers)) {
-                this.askOne(providers, at + 1 | 0, name, generation, cancellation);
-                return;
-            }
-            this._request = null;
-            this.show(CodeOccurrences.inOrder(answer ?? [], document));
+        this._question.start(pause, (number: number) => {
+            let document = this._editor.document;
+            this._question.first(number, [...this.providers, this._text], (provider, cancellation) => provider.occurrencesAsync(document, name.start, cancellation), (answer, _: number) => {
+                this._question.over();
+                this.show(CodeOccurrences.inOrder(answer ?? [], document));
+            });
         });
     }
 
     static inOrder(answer: CodeOccurrence[], document: CodeDocument) {
         let sorted: CodeOccurrence[] = $eq.collections.listCopy(answer);
         $eq.collections.listSortBy(sorted, (a, b) => {
-            let start = a.range.start.compareTo(b.range.start);
-            if (start !== 0) return start;
-            let end = a.range.end.compareTo(b.range.end);
-            return end !== 0 ? end : Math.sign((($0) => (({ 'text': 0, 'read': 1, 'write': 2 } as Record<string, number>)[$0] ?? $0))(b.kind) - (($0) => (({ 'text': 0, 'read': 1, 'write': 2 } as Record<string, number>)[$0] ?? $0))(a.kind));
+            let place = CodeRange.byPlace(a.range, b.range);
+            return place !== 0 ? place : Math.sign((($0) => (({ 'text': 0, 'read': 1, 'write': 2 } as Record<string, number>)[$0] ?? $0))(b.kind) - (($0) => (({ 'text': 0, 'read': 1, 'write': 2 } as Record<string, number>)[$0] ?? $0))(a.kind));
         }, 'System.Comparison`1[eQuantic.UI.Code.CodeOccurrence]');
         let ordered: CodeOccurrence[] = [];
         for (const item of $eq.collections.listWalk(sorted)) {

@@ -21,10 +21,8 @@ public readonly record struct CodeTextEdit(CodeRange Range, string Text)
         for (var i = 0; i < edits.Count; i++) order.Add(i);
         order.Sort((a, b) =>
         {
-            var start = edits[a].Range.Start.CompareTo(edits[b].Range.Start);
-            if (start != 0) return start;
-            var end = edits[a].Range.End.CompareTo(edits[b].Range.End);
-            return end != 0 ? end : a.CompareTo(b);
+            var place = CodeRange.ByPlace(edits[a].Range, edits[b].Range);
+            return place != 0 ? place : a.CompareTo(b);
         });
         var ordered = new List<CodeTextEdit>();
         foreach (var index in order)

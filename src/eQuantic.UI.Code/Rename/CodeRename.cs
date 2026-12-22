@@ -26,12 +26,14 @@ public sealed class CodeRename
     private string _text = "";
     // Whether the code has lost the keyboard since the field opened, which is the field having it.
     private bool _held;
-    private int _generation;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
+    // The reasons of the providers that refused what is being asked, a line each.
+    private string? _refused;
 
     internal CodeRename(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         editor.Changed += _ => Moved(edited: true);
         editor.SelectionChanged += _ => Moved(edited: false);
     }
@@ -97,9 +99,7 @@ public sealed class CodeRename
         // What an input method is still composing is no part of the name, and goes before the document is asked about.
         if (_editor.Composition is not null) _editor.SetComposition("");
         _at = _editor.Selection.Focus;
-        var request = new CancellationTokenSource();
-        _request = request;
-        _ = Prepare([.. Providers], 0, null, _generation, request.Token);
+        _question.Start(TimeSpan.Zero, Prepare);
         return true;
     }
 
@@ -113,10 +113,12 @@ public sealed class CodeRename
         if (_editor.ReadOnly || _text == Name || string.IsNullOrWhiteSpace(_text)) return Close();
         IsOpen = false;
         _editor.RequestFocus();
-        var request = new CancellationTokenSource();
-        _request = request;
-        Changed?.Invoke();
-        _ = Rename([.. Providers], _by, _text, null, _generation, request.Token);
+        var name = _text;
+        _question.Start(TimeSpan.Zero, number =>
+        {
+            Changed?.Invoke();
+            Rename(number, name);
+        });
         return true;
     }
 
@@ -134,7 +136,7 @@ public sealed class CodeRename
     /// no keyboard back: whatever they went to has it. One already accepted goes on.</summary>
     internal void Dismiss()
     {
-        if (IsOpen || (_range is null && _request is not null)) End();
+        if (IsOpen || (_range is null && _question.IsOut)) End();
     }
 
     /// <summary>
@@ -166,7 +168,7 @@ public sealed class CodeRename
     private void Moved(bool edited)
     {
         Unsay();
-        if (!IsOpen && _request is null) return;
+        if (!IsOpen && !_question.IsOut) return;
         var selection = _editor.Selection;
         if (!edited && _range is { } name && name.Start <= selection.Start && selection.End <= name.End) return;
         // The field goes, and the keyboard was in it.
@@ -176,9 +178,7 @@ public sealed class CodeRename
     /// <summary>Drops what is being asked, and closes the field.</summary>
     private void End()
     {
-        _generation++;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         _range = null;
         if (!IsOpen) return;
         IsOpen = false;
@@ -188,44 +188,36 @@ public sealed class CodeRename
     /// <summary>Ends the rename with nothing written, and says why at the caret.</summary>
     private void Refuse(string? reason)
     {
-        _request = null;
+        _question.Over();
         End();
         Refusal = new CodeRenameRefusal(_editor.Selection.Focus, reason);
         Changed?.Invoke();
     }
 
-    /// <summary>Asks the provider at <paramref name="at"/> where the name is, and the one after it when that one has
-    /// nothing to say or refuses. After the last, the reason of a refusal is told, and with none the word at the caret
-    /// is the name.</summary>
-    private async Task Prepare(IReadOnlyList<ICodeRenameProvider> providers, int at, string? refused, int generation,
-        CancellationToken cancellation)
-    {
-        CodeRenameTarget? target = null;
-        try
+    /// <summary>Asks where the name is. When no provider says, the reason of those that refused is told, and with none the
+    /// word at the caret is the name.</summary>
+    private void Prepare(int number) => Ask<CodeRenameTarget>(number, 0,
+        (provider, cancellation) => provider.PrepareAsync(_editor.Document, _at, cancellation), target => target.Refusal,
+        (target, by) =>
         {
-            target = await providers[at].PrepareAsync(_editor.Document, _at, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            if (target is { Refusal: null })
-            {
-                Open(target.Range, target.Name, at);
-                return;
-            }
-            var said = Said(refused, target?.Refusal);
-            if (at + 1 < providers.Count) _ = Prepare(providers, at + 1, said, generation, cancellation);
-            else if (said is null && _editor.Document.NameAt(_at) is { } word) Open(word, null, 0);
-            else Refuse(said);
+            if (target is not null) Open(target.Range, target.Name, by);
+            else if (_refused is null && _editor.Document.NameAt(_at) is { } word) Open(word, null, 0);
+            else Refuse(_refused);
         });
+
+    /// <summary>Asks the providers one at a time, from the one at <paramref name="first"/>, until one answers without
+    /// refusing (<paramref name="refusal"/>). <paramref name="answered"/> hears that answer and who gave it, or null when
+    /// none did.</summary>
+    private void Ask<T>(int number, int first, Func<ICodeRenameProvider, CancellationToken, Task<T?>> ask, Func<T, string?> refusal,
+        Action<T?, int> answered) where T : class
+    {
+        _refused = null;
+        _question.First<ICodeRenameProvider, T>(number, [.. Providers], ask, answered, answer =>
+        {
+            var reason = refusal(answer);
+            _refused = Said(_refused, reason);
+            return reason is null;
+        }, first);
     }
 
     /// <summary>Opens the field at <paramref name="range"/>, held to the document, with the name in it.</summary>
@@ -234,7 +226,7 @@ public sealed class CodeRename
         var document = _editor.Document;
         var held = new CodeRange(document.Clamp(range.Start), document.Clamp(range.End));
         _editor.LeaveCode();
-        _request = null;
+        _question.Over();
         _range = held;
         _by = by;
         Name = name ?? document.TextIn(held);
@@ -245,37 +237,15 @@ public sealed class CodeRename
         Opened?.Invoke();
     }
 
-    /// <summary>Asks the provider at <paramref name="at"/> for the edits, and the one after it when that one has nothing
-    /// to say or refuses. After the last, nothing is written and the reason is told.</summary>
-    private async Task Rename(IReadOnlyList<ICodeRenameProvider> providers, int at, string name, string? refused,
-        int generation, CancellationToken cancellation)
-    {
-        CodeRenameEdits? edits = null;
-        try
+    /// <summary>Asks for the edits that give the name <paramref name="name"/>, first the provider that said where it is and
+    /// then each after it. When none answers, nothing is written and the reason is told.</summary>
+    private void Rename(int number, string name) => Ask<CodeRenameEdits>(number, _by,
+        (provider, cancellation) => provider.RenameAsync(_editor.Document, _at, name, cancellation), edits => edits.Refusal,
+        (edits, _) =>
         {
-            edits = await providers[at].RenameAsync(_editor.Document, _at, name, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            if (edits is { Refusal: null })
-            {
-                Write(edits);
-                return;
-            }
-            var said = Said(refused, edits?.Refusal);
-            if (at + 1 < providers.Count) _ = Rename(providers, at + 1, name, said, generation, cancellation);
-            else Refuse(said);
+            if (edits is not null) Write(edits);
+            else Refuse(_refused);
         });
-    }
 
     /// <summary>
     /// Writes the edits of the editor's document as one undo step and says so, then hands those of the others to the app,
@@ -298,7 +268,7 @@ public sealed class CodeRename
             return;
         }
         // Over before the edit is heard, which would end it.
-        _request = null;
+        _question.Over();
         End();
         if (_editor.ReadOnly) return;
         _editor.Rewrite(ordered);
