@@ -15,9 +15,6 @@ internal sealed class FormulaTally
     private double _largest;
     private double _smallest;
 
-    /// <summary>A tally that could not be taken.</summary>
-    public FormulaTally(SheetError error) => _error = error;
-
     public FormulaTally(List<SheetValue> values)
     {
         foreach (var value in values)
@@ -33,6 +30,14 @@ internal sealed class FormulaTally
             _sum += value.Number;
             _count++;
         }
+    }
+
+    /// <summary>A tally that could not be taken: every answer is the error.</summary>
+    public static FormulaTally Failed(SheetError error)
+    {
+        var tally = new FormulaTally([]);
+        tally._error = error;
+        return tally;
     }
 
     public SheetValue Sum() => Answer(_sum);
