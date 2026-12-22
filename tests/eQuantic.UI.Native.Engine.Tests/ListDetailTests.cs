@@ -40,7 +40,7 @@ public class ListDetailTests
     [Fact]
     public void OnAPhone_TheListIsTheScreenUntilSomethingIsChosen()
     {
-        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = "Inbox" }, width: 390);
+        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = () => "Inbox" }, width: 390);
 
         texts.Should().Contain("Inbox").And.Contain("First message");
         texts.Should().NotContain(SdkStrings.NothingSelected,
@@ -54,8 +54,8 @@ public class ListDetailTests
     {
         var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { })
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
         }, width: 390);
 
         texts.Should().Contain("The message body").And.Contain("Message detail");
@@ -68,8 +68,8 @@ public class ListDetailTests
     {
         var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"))
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
         }, width: 1100);
 
         texts.Should().Contain("First message", "the list keeps its pane")
@@ -80,7 +80,7 @@ public class ListDetailTests
     [Fact]
     public void OnATablet_NothingChosenShowsTheEmptyState()
     {
-        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = "Inbox" }, width: 1100);
+        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = () => "Inbox" }, width: 1100);
 
         texts.Should().Contain("First message").And.Contain(SdkStrings.NothingSelected);
     }
@@ -97,7 +97,7 @@ public class ListDetailTests
     {
         var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"))
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         }, width);
 
         texts.Contains("First message").Should().Be(twoPanes);
@@ -120,5 +120,85 @@ public class ListDetailTests
 
         host.Semantics().Where(node => node.Current).Should().ContainSingle()
             .Which.Label.Should().Be("First message");
+    }
+
+    /// <summary>
+    /// The titles are builders, like the panes (#2086, extending #366): the component calls a title's builder once
+    /// for each shape that shows its bar, and Photon mounts only the title of the shape the width lays out, once. A
+    /// title built once and handed to both shapes is one call, and this fails on it.
+    /// </summary>
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1100)]
+    public void EachShapeBuildsItsOwnTitle_AndPhotonMountsTheLaidOutOne_Once(float width)
+    {
+        var titles = new List<Probe>();
+
+        VisualNode NewTitle()
+        {
+            var probe = new Probe("Inbox");
+            titles.Add(probe);
+            return probe;
+        }
+
+        var texts = TextsAt(new ListDetail(Inbox, listTitle: NewTitle), width);
+
+        texts.Should().Contain("Inbox");
+        titles.Should().HaveCount(2, "nothing is chosen, so both shapes show the list's bar, and each builds its title");
+        titles.Count(probe => probe.Builds == 1).Should().Be(1, "Photon lays out the one shape the width calls for");
+        titles.Should().OnlyContain(probe => probe.Builds <= 1, "no title is mounted twice");
+    }
+
+    /// <summary>A title of the app's own, a glyph beside the words, is the bar's title and the screen's one
+    /// level-1 heading, named by its words.</summary>
+    [Fact]
+    public void ATitleOfTheAppsOwn_IsTheScreensOneHeading()
+    {
+        var host = new PhotonHost(new ListDetail(Inbox,
+            listTitle: () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") }),
+            PhotonTheme.Instance, TestSettings.Light, 390, 700);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
+        (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Inbox", 1));
+    }
+
+    /// <summary>A string still reads through the builder, and the bar makes it the screen's one heading, as it
+    /// makes any title.</summary>
+    [Fact]
+    public void AStringTitle_ThroughItsBuilder_IsTheScreensOneHeading()
+    {
+        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => "Inbox"),
+            PhotonTheme.Instance, TestSettings.Light, 390, 700);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
+        (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Inbox", 1));
+    }
+
+    /// <summary>A builder that returns nothing draws no bar, as a null title did: <c>() =&gt; open?.Subject</c> for an
+    /// item with no subject reaches the pane as a null node, and a bar around nothing is an empty heading.</summary>
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1100)]
+    public void ATitleBuilderThatReturnsNothing_DrawsNoBar(int width)
+    {
+        string? subject = null;
+        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => subject),
+            PhotonTheme.Instance, TestSettings.Light, width, 700);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.Semantics().Where(node => node.HeadingLevel > 0).Should().BeEmpty("the shape has no title to head it with");
+    }
+
+    private sealed class Probe(string marker) : StatefulComponent
+    {
+        public int Builds { get; private set; }
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            Builds++;
+            return new Text(marker, TypeRole.BodyM);
+        }
     }
 }
