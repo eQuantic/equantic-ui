@@ -3520,14 +3520,16 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
         return AsOneStep(() =>
         {
-            _others.Clear();
             var any = false;
             if (rewrites.Count > EditPerMatch) any = Edit(Stretch(rewrites), Rewritten(rewrites), false);
             else
                 for (var i = rewrites.Count - 1; i >= 0; i--)
                     if (Edit(rewrites[i].Range, rewrites[i].Text, false)) any = true;
-            if (any) Select(kept, keepCell: false);
-            return any;
+            if (!any) return false;
+            // Only once something is written: with nothing to write, every caret stays where it is.
+            _others.Clear();
+            Select(kept, keepCell: false);
+            return true;
         });
     }
 

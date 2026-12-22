@@ -7,9 +7,10 @@ import type { KeyboardConventionValue } from '../shared/enums.generated';
  */
 export function keyboardConvention(): KeyboardConventionValue {
   if (typeof navigator === 'undefined') return 'standard';
+  // A browser whose user agent was overridden may name its platform as an empty text, which names none.
   const platform =
-    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-    navigator.platform ??
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+    navigator.platform ||
     '';
   return /mac|iphone|ipad|ipod/i.test(platform) ? 'apple' : 'standard';
 }

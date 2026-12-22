@@ -120,6 +120,13 @@ public class CodeFindBarTests : IDisposable
 
         public bool Says(string text) => Drawn<Text>(Frame.Root).Any(said => said.Content == text);
 
+        /// <summary>Where the text <paramref name="content"/> is drawn.</summary>
+        public Rect Placed(string content)
+        {
+            static IEnumerable<LayoutNode> Every(LayoutNode node) => node.Children.SelectMany(Every).Prepend(node);
+            return Every(Frame.Root).Single(node => node.Source is Text said && said.Content == content).Bounds;
+        }
+
         /// <summary>The state the choice named <paramref name="label"/> declares: Photon's semantics drop it (#2624).</summary>
         public bool? IsOn(string label) => Drawn<Pressable>(Frame.Root).Single(choice => choice.Label == label).Selected;
 
@@ -335,6 +342,8 @@ public class CodeFindBarTests : IDisposable
     /// <summary>In an editor too narrow for one row the choices stand under the field, and the bar stays inside the
     /// editor.</summary>
     [Theory]
+    [InlineData(300)]
+    [InlineData(320)]
     [InlineData(340)]
     [InlineData(700)]
     public void TheBarFitsItsEditor(float width)
@@ -343,13 +352,38 @@ public class CodeFindBarTests : IDisposable
         screen.Press("h", Command);
 
         var find = screen.Field("Find").Bounds;
-        foreach (var label in new[] { "Find", "Match case", "Regular expression", "Close find bar", "Replace all" })
+        foreach (var label in new[] { "Find", "Show or hide the replacement", "Match case", "Regular expression",
+            "Close find bar", "Replace all" })
         {
             var bounds = label == "Find" ? find : screen.Node(label).Bounds;
             bounds.X.Should().BeGreaterThanOrEqualTo(0, label);
             bounds.Right.Should().BeLessThanOrEqualTo(width, label);
         }
         (screen.Node("Match case").Bounds.Y > find.Bottom).Should().Be(width < 480);
+    }
+
+    /// <summary>What is wrong with a pattern is a sentence, longer than a narrow editor is wide: it wraps in the bar
+    /// and the bar stays inside the editor.</summary>
+    [Theory]
+    [InlineData(300)]
+    [InlineData(340)]
+    [InlineData(700)]
+    public void WhatIsWrongWithAPattern_StaysInsideTheEditor(float width)
+    {
+        var screen = new Screen("one two", KeyboardConvention.Standard, width);
+        screen.Press("f", Command);
+        screen.Press("r", Alt);
+        screen.Type("(one|two|three|four|five");
+        screen.Find.Error.Should().NotBeNull();
+
+        var said = screen.Placed(screen.Find.Error!);
+        said.X.Should().BeGreaterThanOrEqualTo(0);
+        said.Right.Should().BeLessThanOrEqualTo(width);
+        foreach (var label in new[] { "Match case", "Regular expression", "Close find bar" })
+        {
+            screen.Node(label).Bounds.X.Should().BeGreaterThanOrEqualTo(0, label);
+            screen.Node(label).Bounds.Right.Should().BeLessThanOrEqualTo(width, label);
+        }
     }
 
     /// <summary>An app's own search marks the code while the bar is closed or empty, and the bar's takes its place while

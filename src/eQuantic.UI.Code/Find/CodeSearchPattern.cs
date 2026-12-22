@@ -19,6 +19,9 @@ internal sealed class CodeSearchPattern
     /// twin takes the limit and does not hold to it.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(1);
 
+    /// <summary>Holds everywhere but between two characters of one word (<see cref="CodeDocument.IsWordChar"/>).</summary>
+    private const string Edge = @"(?!(?<=[\p{L}\p{Nd}_])[\p{L}\p{Nd}_])";
+
     private readonly CodeSearch _search;
     private readonly Regex? _regex;
     private readonly bool _acrossLines;
@@ -33,9 +36,12 @@ internal sealed class CodeSearchPattern
         var options = RegexOptions.CultureInvariant;
         if (!search.MatchCase) options |= RegexOptions.IgnoreCase;
         if (_acrossLines) options |= RegexOptions.Multiline;
+        var pattern = search.IsRegex ? search.Text : Regex.Escape(search.Text);
         try
         {
-            _regex = new Regex(search.IsRegex ? search.Text : Regex.Escape(search.Text), options, Limit);
+            // As it was typed first, so what is wrong with it is said of it, at the place it is wrong.
+            _regex = new Regex(pattern, options, Limit);
+            if (search.WholeWord) _regex = Whole(pattern, options) ?? _regex;
         }
         catch (ArgumentException refused)
         {
@@ -44,6 +50,28 @@ internal sealed class CodeSearchPattern
         catch (NotSupportedException refused)
         {
             Error = refused.Message;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="pattern"/> between two edges of a word, so where its first match would cut one the expression
+    /// goes on to the longer match it has there, or to the one that begins inside it. Null when it cannot be held
+    /// between them, as one that ends in a comment, which would take what closes it: a match of it that cuts a word is
+    /// left out once it is found (<see cref="Report"/>), and what lay under that match with it.
+    /// </summary>
+    private static Regex? Whole(string pattern, RegexOptions options)
+    {
+        try
+        {
+            return new Regex(Edge + "(?:" + pattern + ")" + Edge, options, Limit);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
         }
     }
 
@@ -112,10 +140,9 @@ internal sealed class CodeSearchPattern
             var at = text.IndexOf(pin, StringComparison.Ordinal);
             while (at >= 0)
             {
-                Report(document, line, at, line, at + pin.Length, null, found);
-                at = at + pin.Length <= text.Length
-                    ? text.IndexOf(pin, at + pin.Length, StringComparison.Ordinal)
-                    : -1;
+                // One left out may lie over one that counts, so the search goes on from the character after its first.
+                var next = Report(document, line, at, line, at + pin.Length, null, found) ? at + pin.Length : at + 1;
+                at = next <= text.Length ? text.IndexOf(pin, next, StringComparison.Ordinal) : -1;
             }
         }
     }
@@ -152,11 +179,15 @@ internal sealed class CodeSearchPattern
         }
     }
 
-    private void Report(CodeDocument document, int startLine, int startColumn, int endLine, int endColumn,
+    /// <summary>Hands <paramref name="found"/> the match unless it cuts a word that must be whole. False when it is left
+    /// out.</summary>
+    private bool Report(CodeDocument document, int startLine, int startColumn, int endLine, int endColumn,
         Match? match, Action<CodeRange, Match?> found)
     {
         var range = new CodeRange(new CodePosition(startLine, startColumn), new CodePosition(endLine, endColumn));
-        if (!_search.WholeWord || !document.CutsWord(range)) found(range, match);
+        if (_search.WholeWord && document.CutsWord(range)) return false;
+        found(range, match);
+        return true;
     }
 
     /// <summary>Whether a pattern may match a line break, by VS Code's rule: it holds one, or <c>\n</c>, <c>\r</c>

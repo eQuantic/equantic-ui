@@ -132,6 +132,21 @@ describe('the groups, numbered as .NET numbers them', () => {
   });
 });
 
+describe('a group only the first reading counts', () => {
+  // .NET's first reading closes `[a-[](]]` at its first `]`, and counts the `(` after it as a group nothing captures.
+  it('has its number and never matches, and the groups after it keep theirs', () => {
+    const match = new Regex('[a-[](]](?<n>x)(y)').match('axy');
+    expect(new Regex('[a-[](]](?<n>x)(y)').getGroupNames()).toEqual(['0', '1', '2', 'n']);
+    expect([match.groups.item(1).value, match.groups.item(2).success, match.groups.item('n').value]).toEqual(['y', false, 'x']);
+    expect(Regex.replace('axy', '[a-[](]](?<n>x)(y)', '${n}$1[$2]')).toBe('xy[]');
+  });
+
+  it('keeps a name of its own', () => {
+    expect(new Regex('[a-[](?<q>]](?<n>x)').match('ax').groups.item('q').success).toBe(false);
+    expect(new Regex('[a-[](?<q>]](?<n>x)').match('ax').groups.item('n').value).toBe('x');
+  });
+});
+
 describe('matching walks the text as .NET walks it', () => {
   it('steps past an empty match', () => {
     expect(new Regex('a*').matches('aaa').count).toBe(2);
@@ -165,6 +180,10 @@ describe('a replacement read by .NET’s rules', () => {
     ['xay', 'a', '[$_|$`|$\']', 'x[xay|x|y]y'],
   ])('%j by %j with %j', (input, pattern, replacement, expected) => {
     expect(Regex.replace(input, pattern, replacement)).toBe(expected);
+  });
+
+  it('reads the whole match as nothing while it is matched, under ECMAScript', () => {
+    expect(Regex.replace('a\0a', '\\k<0>a', '-', ECMASCRIPT)).toBe('-\0-');
   });
 
   it('reads the longest group number under ECMAScript', () => {

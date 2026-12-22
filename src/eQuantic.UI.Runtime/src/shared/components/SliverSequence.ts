@@ -18,7 +18,7 @@ export class SliverSequence {
         let overlap = within.overlap;
         for (const sliver of $eq.collections.sequenceWalk(this.slivers)) {
             let gap = Math.max(0, Math.fround(start - within.scrollOffset));
-            let constraints = new SliverConstraints(Math.max(0, Math.fround(within.scrollOffset - start)), overlap, Math.max(0, Math.fround(within.remainingPaintExtent - gap)), Math.max(0, Math.fround(within.remainingCacheExtent - gap)), within.viewportExtent, within.cacheExtent);
+            let constraints = new SliverConstraints(Math.max(0, Math.fround(within.scrollOffset - start)), overlap, Math.max(0, Math.fround(within.remainingPaintExtent - gap)), Math.max(0, Math.fround(within.remainingCacheExtent - gap)), within.viewportExtent, within.cacheExtent, within.crossAxisExtent);
             let geometry = sliver.layout(constraints, context);
             $eq.collections.listAdd(laid, [constraints, geometry]);
             start = Math.fround(start + geometry.scrollExtent);

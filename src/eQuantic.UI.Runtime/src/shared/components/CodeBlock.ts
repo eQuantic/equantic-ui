@@ -225,7 +225,8 @@ export class CodeBlock extends StatelessComponent {
             body = withGutter;
         }
         if (this.maxHeight > 0) {
-            body = new Box(new BoxStyle({ width: SizeValue.fill, maxHeight: this.maxHeight }), new ScrollView(body, 'vertical', { width: SizeValue.fill, onScrolled: this.onScrolled, onViewportChanged: this.onViewportChanged }));
+            let visibleHeight: any; 
+            body = new Box(new BoxStyle({ width: SizeValue.fill, maxHeight: this.maxHeight }), new ScrollView(body, 'vertical', { width: SizeValue.fill, onScrolled: this.onScrolled, onViewportChanged: (visibleHeight = this.onViewportChanged) != null ? (viewport) => visibleHeight(viewport.height) : null }));
         }
         let slab = new Box(new BoxStyle({ width: SizeValue.fill, background: surface, cornerRadius: new CornerRadii(theme.shape('medium')), clip: true }), body);
         let corner: any; 

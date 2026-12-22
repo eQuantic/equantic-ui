@@ -904,10 +904,10 @@ public sealed class CodeEditor : StatefulComponent
             FillViewport = true,
             // How wide it turned out to be, handed back to the block so the code is never narrower
             // than the space you can click in.
-            OnViewportChanged = width =>
+            OnViewportChanged = viewport =>
             {
-                if (MathF.Abs(width - _viewportWidth) < 1) return;
-                SetState(() => _viewportWidth = width);
+                if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
+                SetState(() => _viewportWidth = viewport.Width);
             },
             // How far it slid, which only what stands at a place in the code reads, the completion list, the card, the
             // panel and the rename's field: a rebuild while one shows, and otherwise a number kept for when one opens.
@@ -962,10 +962,10 @@ public sealed class CodeEditor : StatefulComponent
                 },
                 // Where the editor asks the code to scroll to: a line centred, the view given back (#1083).
                 Request = editor.VerticalScroll,
-                OnViewportChanged = height =>
+                OnViewportChanged = viewport =>
                 {
-                    if (MathF.Abs(height - _viewport) < 1) return;
-                    SetState(() => _viewport = height);
+                    if (MathF.Abs(viewport.Height - _viewport) < 1) return;
+                    SetState(() => _viewport = viewport.Height);
                 },
             });
         }

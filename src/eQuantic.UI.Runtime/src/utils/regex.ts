@@ -269,8 +269,6 @@ function caseless(set: Ranges, behavior: CaseBehavior): Ranges {
 // ---- the parsed pattern --------------------------------------------------------------------------------------
 
 interface CaptureGroup {
-  /** The explicit name, a number's text included, or null for an unnamed group. */
-  readonly name: string | null;
   /** Where its `(` stands, and where its `)` closes it once read. */
   readonly at: number;
   closed: number;
@@ -462,6 +460,15 @@ class Parser extends Reader {
     this.unnamed = 1;
   }
 
+  /**
+   * Every group .NET gives the pattern, by number, with its name: those the first reading counted, one the second found no
+   * group for among them. The first reading closes `[a-[](]]` at its first `]` and counts the `(` that follows.
+   */
+  groups(): Map<number, string> {
+    const names = new Map([...this.names].map(([name, number]) => [number, name]));
+    return new Map([...this.opened.keys()].map((number) => [number, names.get(number) ?? String(number)]));
+  }
+
   private open(number: number, at: number): void {
     if (this.opened.has(number)) return;
     this.opened.set(number, at);
@@ -597,7 +604,7 @@ class Parser extends Reader {
     // `(?)` opens a group, whose first token is then a quantifier that follows nothing.
     if (this.peek() !== '?' || this.pattern[this.pos + 1] === ')') {
       if ((this.options & EXPLICIT_CAPTURE) !== 0) return this.body((body) => ({ kind: 'group', capture: null, body }));
-      return this.capture({ name: null, at, closed: -1, number: this.unnamed++ });
+      return this.capture({ at, closed: -1, number: this.unnamed++ });
     }
     this.pos++;
     if (this.rest === 0) throw this.unrecognizedGroup();
@@ -669,7 +676,7 @@ class Parser extends Reader {
     }
     if ((number === undefined && !balances) || this.rest === 0 || this.pattern[this.pos++] !== close) throw this.unrecognizedGroup();
     if (balances) throw notSupported('A balancing group, (?<name1-name2>…),');
-    return this.capture({ name, at, closed: -1, number: number! });
+    return this.capture({ at, closed: -1, number: number! });
   }
 
   /** A group's name and the number it stands for, undefined for a group the pattern lacks, up to `close` or `or`. */
@@ -1237,8 +1244,11 @@ function write(root: Node): Written {
         else quantifier = `{${node.min},${max}}`;
         return body + quantifier + (node.lazy ? '?' : '');
       }
-      case 'backreference':
-        return `(?:\\${groups.get(node.number) ?? 0})`;
+      case 'backreference': {
+        // The whole match, which ECMAScript's `\k<0>` names, is not closed while it is matched and reads as nothing.
+        const index = groups.get(node.number);
+        return index === undefined ? '(?:)' : `(?:\\${index})`;
+      }
       case 'anchor':
         switch (node.which) {
           case 'start':
@@ -1275,8 +1285,9 @@ function write(root: Node): Written {
 
 interface Compiled {
   readonly regexp: RegExp;
-  /** For each of .NET's group numbers, in order, the browser's. */
+  /** .NET's group numbers, in order. */
   readonly numbers: number[];
+  /** For each of them, the browser's, but for a group .NET counts and the pattern does not hold, which never matches. */
   readonly browserIndex: Map<number, number>;
   /** The names .NET gives the groups, by number. */
   readonly names: Map<number, string>;
@@ -1295,13 +1306,8 @@ function compile(pattern: string, options: number): Compiled {
   }
   refuseWhatDiffers(root, (options & ECMASCRIPT) !== 0);
   const written = write(root);
-  const names = new Map<number, string>([[0, '0']]);
-  const numberByName = new Map<string, number>([['0', 0]]);
-  for (const capture of parser.captures) {
-    const name = capture.name !== null && !/^\d+$/.test(capture.name) ? capture.name : String(capture.number);
-    names.set(capture.number, name);
-    numberByName.set(name, capture.number);
-  }
+  const names = parser.groups();
+  const numberByName = new Map([...names].map(([number, name]) => [name, number]));
   const numbers = [...names.keys()].sort((a, b) => a - b);
   const browserIndex = new Map<number, number>([[0, 0], ...written.groups]);
   // `d`: where each group matched, which a group's Index reads.
@@ -1721,8 +1727,8 @@ export class Regex {
     const groups: [number, RegexGroup][] = [];
     for (const number of this.compiled.numbers) {
       if (number === 0) continue;
-      const browser = this.compiled.browserIndex.get(number) ?? 0;
-      const where = (found as RegExpExecArray & { indices?: ([number, number] | undefined)[] }).indices?.[browser];
+      const browser = this.compiled.browserIndex.get(number);
+      const where = browser === undefined ? undefined : (found as RegExpExecArray & { indices?: ([number, number] | undefined)[] }).indices?.[browser];
       const name = this.compiled.names.get(number)!;
       groups.push([number, where === undefined ? new RegexGroup(text, 0, 0, false, name) : new RegexGroup(text, where[0] + beginning, where[1] - where[0], true, name)]);
     }

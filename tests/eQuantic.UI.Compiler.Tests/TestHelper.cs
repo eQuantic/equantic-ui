@@ -126,7 +126,9 @@ public static class TestHelper
                 TestReferences.Of(Assembly.Load("System.Runtime").Location), // Core Runtime
                 // Where System.Linq's metadata says Dictionary<,> lives: without it, no ToDictionary
                 // binds here, and a test of one met EQ2006 before any strategy saw the call.
-                TestReferences.Of(Assembly.Load("System.Collections").Location)
+                TestReferences.Of(Assembly.Load("System.Collections").Location),
+                // The same for a regular expression, whose refusals are asked of the strategy (#1131).
+                TestReferences.Of(typeof(System.Text.RegularExpressions.Regex).Assembly.Location)
             });
             
         var semanticModel = compilation.GetSemanticModel(tree);

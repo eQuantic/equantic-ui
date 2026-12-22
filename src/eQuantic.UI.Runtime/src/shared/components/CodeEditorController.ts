@@ -2349,11 +2349,12 @@ export class CodeEditorController {
             kept = kept.isEmpty ? new CodeRange(carried.end) : carried;
         }
         return this.asOneStep(() => {
-            $eq.collections.listClear(this._others);
             let any = false;
             if ($eq.collections.count(rewrites) > CodeEditorController.editPerMatch) any = this.edit(CodeEditorController.stretch(rewrites), this.rewritten(rewrites), false); else for (let i = $eq.collections.count(rewrites) - 1 | 0; i >= 0; i = i - 1 | 0) if (this.edit($eq.collections.item(rewrites, i).range, $eq.collections.item(rewrites, i).text, false)) any = true;
-            if (any) this.select(kept, false);
-            return any;
+            if (!any) return false;
+            $eq.collections.listClear(this._others);
+            this.select(kept, false);
+            return true;
         });
     }
 

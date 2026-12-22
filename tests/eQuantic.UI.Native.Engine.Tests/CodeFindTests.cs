@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// the matches, what a replacement writes and where it leaves the caret, and the commands that drive it. The bar's
 /// own tests press its keys.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeFindTests : IDisposable
 {
     private readonly IUiDispatcher? _outer = UiDispatcher.Current;
@@ -41,6 +42,27 @@ public class CodeFindTests : IDisposable
     public void AWholeWordCutsNoWordAtEitherEdge(string text, bool regex) =>
         Found("item items item2 (item)", new CodeSearch(text, WholeWord: true, IsRegex: regex))
             .Should().Be("0:0-0:4 0:18-0:22");
+
+    /// <summary>A match that cuts a word takes nothing from one that does not: the one over it, the longer one the
+    /// same pattern has, and the one after it on the next line.</summary>
+    [Theory]
+    [InlineData("xbar bar bar", "bar bar", false, "0:5-0:12")]
+    [InlineData("xbar bar bar", "bar (bar)", true, "0:5-0:12")]
+    [InlineData("xa\na\na", "a\na", false, "1:0-2:1")]
+    [InlineData("item", "it|item", true, "0:0-0:4")]
+    [InlineData("a.b a.bc", "a.b?", true, "0:0-0:3 0:4-0:6")]
+    [InlineData("items item", "(?x) item # the name", true, "0:6-0:10")]
+    [InlineData("_a a", "^|a", true, "0:0-0:0 0:3-0:4")]
+    public void AMatchThatCutsAWord_HidesNoneThatDoesNot(string text, string looked, bool regex, string expected) =>
+        Found(text, new CodeSearch(looked, WholeWord: true, IsRegex: regex)).Should().Be(expected);
+
+    /// <summary>What is wrong with a pattern is said of the pattern as it was typed, whole word or not.</summary>
+    [Theory]
+    [InlineData("(a")]
+    [InlineData("a)(b")]
+    public void AWholeWordsPattern_IsWrongWhereItWasTyped(string pattern) =>
+        new CodeSearch(pattern, WholeWord: true, IsRegex: true).Error
+            .Should().NotBeNull().And.Be(new CodeSearch(pattern, IsRegex: true).Error);
 
     [Fact]
     public void TheCaseIsIgnoredUnlessItIsAskedFor()
@@ -278,6 +300,20 @@ public class CodeFindTests : IDisposable
         editor.Undo().Should().BeTrue();
         editor.Document.Text.Should().Be(before);
         Show(editor.Selection).Should().Be("3:14-3:14");
+    }
+
+    [Fact]
+    public void AReplacementThatWritesNothing_LeavesEveryCaretWhereItIs()
+    {
+        var editor = Editor("one\ntwo\nthree");
+        editor.Find.Open();
+        editor.Find.Search = new CodeSearch("^", IsRegex: true);
+        editor.Execute(CodeCommand.SelectAllMatches).Should().BeTrue();
+
+        editor.Find.ReplaceAll().Should().BeFalse("nothing is written at the start of a line");
+
+        editor.Selections.Select(Show).Should().BeEquivalentTo("0:0-0:0", "1:0-1:0", "2:0-2:0");
+        editor.History.CanUndo.Should().BeFalse();
     }
 
     /// <summary>Up to a thousand matches are an edit each and more are one edit over their stretch: the text and the
