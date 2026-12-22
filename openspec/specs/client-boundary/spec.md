@@ -227,7 +227,7 @@ its type names. Each site SHALL be told once, never also as a member with no tra
 A type of source, the app's or a referenced project's, for which the build writes no module because it
 or a class it derives from is marked `[ServerOnly]` or is an attribute, or because it is declared inside
 such a type, SHALL fail the build with EQ2010 at every site where client code writes its name: a call, a
-static read, a name qualified by its namespace, `using static`, a method group, a construction, an
+static read, a name qualified by its namespace, a name with its type arguments, `using static`, a method group, a construction, an
 operator, an extension's home, a type test, an `as`, a struct's zero, a local's annotation, a member's
 annotation in a class or a record, and a Server Action's answer or parameter. Each site SHALL be told
 once. A position the module writes as nothing SHALL be free: a component's field or parameter, which is
@@ -248,6 +248,11 @@ declared inside a type that never crosses.
 
 - **WHEN** a page names the app's `[ServerOnly]` types through `App.Model.Vault.Key()`, `Vault.Name`, `new Ledger()`, `Ledger.Open()`, `Key()` under `using static`, `Func<string> f = Vault.Key`, `"x".Sealed()` over a `[ServerOnly]` extension class, `new Secret("x")` of a `[ServerOnly]` record, `new Savings()` over a `[ServerOnly]` base, `o is Ledger`, `o as Ledger`, `default(Amount)` of a `[ServerOnly]` struct, a field of that struct, a local `Ledger? held`, `@nameof(Vault.Key())` of a method named `nameof`, or a Server Action that answers or takes a `Secret`
 - **THEN** each fails the build with one EQ2010 at the page, in the app as in a referenced project
+
+#### Scenario: A server-only generic class
+
+- **WHEN** a page shows `Book<int>.Title()` of the app's `[ServerOnly] public class Book<T>`, by its name, its namespace or a using alias of `Book<int>`
+- **THEN** the build fails with one EQ2010 at the page, where `Book<int>.Title()` built and named a class nothing wrote
 
 #### Scenario: An attribute class
 

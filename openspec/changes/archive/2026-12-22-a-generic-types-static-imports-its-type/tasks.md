@@ -11,8 +11,8 @@
 - [x] 2.1 Every spelling runs as .NET runs it, each alone in a module other than the type's own, with and without annotations
 - [x] 2.2 Each kind of module (a page, a class, a record, a struct, a static class's function) imports the type, the app's and a referenced project's
 - [x] 2.3 A `[ServerOnly]` generic class is refused with one EQ2010 by its name, its namespace and an alias
-- [ ] 2.4 The tests fail on main's compiler, and on one whose collector reads the shape of a generic name
-- [ ] 2.5 The whole suites, and the emission pins
+- [x] 2.4 The tests fail on main's compiler, and on one whose collector reads the shape of a generic name
+- [x] 2.5 The whole suites, and the emission pins
 
 ## 3. Documentation
 

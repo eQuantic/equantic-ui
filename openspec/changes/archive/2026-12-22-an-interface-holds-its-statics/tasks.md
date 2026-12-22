@@ -14,8 +14,8 @@
 - [x] 2.1 Every kind of static by every spelling runs as .NET runs it, for a plain and a generic interface, with and without annotations
 - [x] 2.2 A page, a class, a record and a static class's function import the interface's module, the app's and a referenced project's
 - [x] 2.3 What the browser cannot hold is refused: two overloads, a server-only static, a type argument known only at run time, a compiled interface's static
-- [ ] 2.4 The tests fail on main's compiler, and on one that writes a derived interface's name as the C# does and calls a static property's delegate on `this`
-- [ ] 2.5 The whole suites, and the emission pins
+- [x] 2.4 The tests fail on main's compiler, and on one that writes a derived interface's name as the C# does and calls a static property's delegate on `this`
+- [x] 2.5 The whole suites, and the emission pins
 
 ## 3. Documentation
 

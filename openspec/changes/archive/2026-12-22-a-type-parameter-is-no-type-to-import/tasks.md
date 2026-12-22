@@ -10,8 +10,8 @@
 
 - [x] 2.1 A component's generic methods run as .NET runs them, in TypeScript and in plain JavaScript
 - [x] 2.2 No place a component states a type imports a parameter, in an app's build and in a file compiled alone, and a method that means the type of that name imports it
-- [ ] 2.3 The tests fail on main's compiler, and on one that leaves out every name the component declares as a parameter
-- [ ] 2.4 The whole suites, and the emission pins
+- [x] 2.3 The tests fail on main's compiler, and on one that leaves out every name the component declares as a parameter
+- [x] 2.4 The whole suites, and the emission pins
 
 ## 3. Documentation
 
