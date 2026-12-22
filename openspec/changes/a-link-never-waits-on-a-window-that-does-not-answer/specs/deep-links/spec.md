@@ -26,3 +26,21 @@ link is opened twice.
 
 - **WHEN** a process is started with a link and no window of the app is open
 - **THEN** it opens its window with that link as `Launch`, and the log says nothing of a window
+
+### Requirement: On Windows a window that takes a link comes to the front
+
+A window that takes a link SHALL be restored when it was minimized, to the size it had, and SHALL be brought in front of
+the other windows, before the app hears the link. The process that brings the link SHALL allow it to. The app SHALL write
+nothing for it.
+
+#### Scenario: A minimized app
+
+- **GIVEN** a running app whose window is minimized
+- **WHEN** a process is started with a link
+- **THEN** the window is restored and in front when the app hears the link
+
+#### Scenario: An app behind another window
+
+- **GIVEN** a running app whose window is behind the browser
+- **WHEN** a link into the app is clicked in the browser
+- **THEN** the app's window is in front, at the place and the size it had

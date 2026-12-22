@@ -3,7 +3,9 @@
   other window's answer for good, so a click on a link did nothing while the app was stuck. It waits five
   seconds now, not at all for a window Windows calls hung, and then opens its own window with that link.
   The running window answers before its app handles the link, so an app that is slow with one is not
-  opened twice ([#2734](https://github.com/eQuantic/equantic-ui/issues/2734)). Every native call of the
+  opened twice ([#2734](https://github.com/eQuantic/equantic-ui/issues/2734)). And that window comes to the
+  front, out of the taskbar if it was minimized, where before it took the link behind the browser
+  ([#2742](https://github.com/eQuantic/equantic-ui/issues/2742)). Every native call of the
   Windows shell is a `[LibraryImport]`, and a `[DllImport]` that comes back fails the build
   ([#2735](https://github.com/eQuantic/equantic-ui/issues/2735)). Proposed and archived through OpenSpec
   (`openspec/specs/deep-links`).

@@ -58,13 +58,13 @@ public class WindowsLinkHandOverTests
 
         var relay = new DeepLinkRelay();
         var said = new StringWriter();
-        var console = Console.Out;
+        var console = System.Console.Out;
         var clock = Stopwatch.StartNew();
         Task<bool> starting;
         bool ended;
         try
         {
-            Console.SetOut(said);
+            System.Console.SetOut(said);
             starting = Task.Run(() => WindowsDeepLinks.Start(relay, Link,
                 url => WindowsDeepLinks.ForwardToRunningInstance(className, url)));
             ended = Task.WhenAny(starting, Task.Delay(WindowsDeepLinks.HandOverLimit + Slack)).GetAwaiter().GetResult() == starting;
@@ -72,7 +72,7 @@ public class WindowsLinkHandOverTests
         finally
         {
             clock.Stop();
-            Console.SetOut(console);
+            System.Console.SetOut(console);
             held.Set();
             silent.Join();
         }
@@ -121,6 +121,52 @@ public class WindowsLinkHandOverTests
         sending.GetAwaiter().GetResult().Should().BeTrue("the running window took the link");
         taken.Should().Be(Link.OriginalString);
         answeredFirst.Should().BeTrue("the process that sent the link is let go while the app still handles it");
+    }
+
+    /// <summary>
+    /// A link opened while the app is minimized is a link the person wants to see: the window leaves the taskbar and is in
+    /// front of every other when its app hears the link (#2742). Read inside the callback, so the app that draws its answer
+    /// to the link draws it where the person looks.
+    /// </summary>
+    [WindowsFact]
+    public void AMinimizedWindowThatTakesALink_IsRestoredInFront()
+    {
+        var className = "EQPhoton.Forward." + Guid.NewGuid().ToString("N");
+        var minimized = false;
+        var restored = false;
+        var inFront = false;
+        var window = new PhotonWindow(className, "Forward", 240, 160)
+        {
+            OnCopyData = _ =>
+            {
+                var own = FindWindowW(className, null);
+                restored = !IsIconic(own);
+                inFront = GetForegroundWindow() == own;
+            },
+        };
+        var sending = Task.Run(async () =>
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (window.FramesPresented < 3)
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("The window drew no frame in 30 s.");
+                await Task.Delay(10);
+            }
+            var own = FindWindowW(className, null);
+            ShowWindow(own, SW_MINIMIZE);
+            minimized = IsIconic(own);
+            var took = WindowsDeepLinks.ForwardToRunningInstance(className, Link);
+            // Closed from here, since a window that stayed minimized draws no more frames to count.
+            PostMessageW(own, WM_CLOSE, 0, 0);
+            return took;
+        });
+
+        window.Run(new Box(new BoxStyle()), PhotonTheme.Instance, ThemeMode.Light, maxFrames: 100_000);
+
+        sending.GetAwaiter().GetResult().Should().BeTrue("the running window took the link");
+        minimized.Should().BeTrue("the window was in the taskbar when the link came");
+        restored.Should().BeTrue("a link brings the window out of the taskbar");
+        inFront.Should().BeTrue("and in front of the window the link was clicked in");
     }
 
     /// <summary>Opens a window, takes no message until <paramref name="held"/> is set, and then takes them all.</summary>

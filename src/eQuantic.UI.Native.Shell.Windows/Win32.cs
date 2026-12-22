@@ -37,6 +37,8 @@ internal static unsafe partial class Win32
     public const int CW_USEDEFAULT = unchecked((int)0x80000000);
 
     public const int SW_SHOW = 5;
+    public const int SW_MINIMIZE = 6;
+    public const int SW_RESTORE = 9;
 
     // ---- Messages -----------------------------------------------------------------------------
 
@@ -415,6 +417,18 @@ internal static unsafe partial class Win32
 
     [LibraryImport(User32)]
     public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(uint processId);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsIconic(IntPtr hwnd);
 
     [LibraryImport(User32)]
     public static partial IntPtr GetShellWindow();
