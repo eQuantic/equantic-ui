@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 558,
+  "deltaBytes": 585,
   "bought": "#2651: the class a rectangular array is held as (int[,] and every higher rank): the length of each dimension beside the elements, an element read and written by its indexes with each checked against its own dimension, Length, Rank, GetLength, the walk, Array.Clear, its two factories, and the hydration rule that rebuilds one from the JSON it crosses as; #2666 and #2693: Array.Clear and Array.Resize of an array of one dimension as .NET has them"
 }
