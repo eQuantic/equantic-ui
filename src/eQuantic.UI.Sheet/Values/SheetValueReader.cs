@@ -5,7 +5,8 @@ namespace eQuantic.UI.Sheet;
 /// <summary>
 /// Reads what an input means (#987), in the culture the app runs in, by .NET's own reading and as Excel reads it: one of Excel's error
 /// codes; the culture's word for true or for false, in any case; a number, its group separator taken only where the
-/// culture groups, and a trailing percent dividing it by a hundred; a date, a time or both; text otherwise.
+/// culture groups, and a trailing percent dividing it by a hundred; a date, a time or both, a date before 1 January 1900
+/// being text, as Excel holds no serial for one; text otherwise.
 /// </summary>
 /// <remarks>
 /// .NET reads <c>7,01</c> as 701 in English and <c>7.01</c> as 701 in Portuguese, where Excel reads both as text, so
@@ -67,7 +68,8 @@ public sealed class SheetValueReader
         if (!WrittenAsADate(text)) return SheetValue.FromText(input);
         if (HasClock(text) && TimeOnly.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var time))
             return SheetValue.FromSerial(time.ToTimeSpan().TotalDays);
-        if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var date)) return SheetValue.FromDate(date);
+        if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var date) && date.Year >= 1900)
+            return SheetValue.FromDate(date);
         return SheetValue.FromText(input);
     }
 
