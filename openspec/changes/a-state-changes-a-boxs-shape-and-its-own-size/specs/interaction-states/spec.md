@@ -1,0 +1,102 @@
+## ADDED Requirements
+
+### Requirement: A state changes a box's corners
+
+A `StyleDiff` MAY state `CornerRadius`. While the state is active the box SHALL be drawn with those corners in
+place of its own, on the web and on Photon, in its fill, its border, its shadows and its clip, in every family a
+diff is read in: a hover, a control's focus and press, a header's scroll and a header's collapse, which SHALL
+blend each corner by the header's fraction. A diff that states none SHALL keep the box's corners.
+
+#### Scenario: A button that squares its corners when pressed
+
+- **WHEN** a `Pressable` over a box 40 high with `CornerRadius = new(999)` and
+  `Pressed = new StyleDiff { CornerRadius = new(8) }` is pressed
+- **THEN** the web writes `border-radius: 8px` under the pressed family's selector for the box's class, and
+  Photon draws the box, its border and its shadow with corners of 8
+
+#### Scenario: A pictured press
+
+- **WHEN** the same control is drawn inside `Simulated(SimulatedState.Pressed, …)`
+- **THEN** both targets draw the corners of 8 with nothing held
+
+### Requirement: A state changes a box's own size about its centre
+
+A `StyleDiff` MAY state `Width` and `Height`, each a number. While the state is active the box's own rectangle
+SHALL have that size about the centre of the rectangle layout gave it, what the box holds SHALL be laid out in
+the new rectangle, and nothing outside the box SHALL move: its parent SHALL measure and place it at its resting
+size, on the web and on Photon. A `Transform` in the same diff SHALL apply to the resized rectangle about the same
+centre.
+
+#### Scenario: A handle that grows while its switch is pressed
+
+- **WHEN** a box 52 by 32 holds, 8 from its top and its start, a box with `Width = 16`, `Height = 16` and
+  `Pressed = new StyleDiff { Width = 28, Height = 28 }`, which holds a centred 8 by 8 box, all inside a
+  `Pressable` that is pressed
+- **THEN** on both targets the handle is drawn 28 by 28 from 2,2 to 30,30 in the track, its centre at 16,16
+  where it rested, the 8 by 8 box is centred in it, and the track keeps its rectangle
+
+#### Scenario: Siblings in a row
+
+- **WHEN** a row of a 40 wide box, a 16 by 16 box that states `Hover = new StyleDiff { Width = 28, Height = 28 }`
+  and a 40 wide box, with a gap of 8, is hovered on the middle box
+- **THEN** on both targets the first and the third box and the row keep every coordinate, and the middle box is
+  drawn 28 by 28 about its resting centre
+
+#### Scenario: A thumb that widens from the edge it rests against
+
+- **WHEN** a 27 by 27 box states `Pressed = new StyleDiff { Width = 34, Transform = Transform2D.Translate(3.5f, 0) }`
+  and its control is pressed
+- **THEN** both targets draw it 34 wide with its start edge where it rested
+
+### Requirement: A state's size replaces a size the box states
+
+Every realizer SHALL refuse a box whose state sets `Width` while the box's own `Width` is not a fixed number, and
+likewise `Height`, with the vocabulary's own message naming the member. `BoxStyle.Collapsed` SHALL refuse, where
+it is written, a diff that sets `Width` or `Height`.
+
+#### Scenario: A state's width on a box that hugs
+
+- **WHEN** a box with no `Width` and `Hover = new StyleDiff { Width = 28 }` is realized on the web, by the
+  runtime's twin or on Photon
+- **THEN** each fails with the same message, which names `Width` and says to state the box's own
+
+#### Scenario: A size in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Height = 20 }`
+- **THEN** the construction throws an `ArgumentException` naming `Height`
+
+### Requirement: A state's corners and size glide on the geometry channel
+
+A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
+under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
+corner SHALL be interpolated as it is drawn, held first to half the box's shorter side, on Photon for every box
+and on the web for a box that states its width or its height. A box whose transition does not name the channel
+SHALL change both at once. While a size glides, nothing outside the box SHALL move.
+
+#### Scenario: A full corner half way to a small one
+
+- **WHEN** a box 40 high with `CornerRadius = new(999)`, `Pressed = new StyleDiff { CornerRadius = new(8) }` and a
+  linear transition of 100 ms over `StyleChannels.Size` has been pressed for 50 ms
+- **THEN** both targets draw corners of 14, the web having written the resting corner as 20px
+
+#### Scenario: A handle half way
+
+- **WHEN** the handle of 16 that is 28 when pressed has been pressed for half of a linear transition over
+  `StyleChannels.Size`
+- **THEN** both targets draw it 22 by 22 about its resting centre, and its siblings have not moved
+
+#### Scenario: A box that names no geometry
+
+- **WHEN** the same handle states `Transition = TransitionSpec.Colors()` and is pressed
+- **THEN** the next frame draws it 28 by 28
+
+### Requirement: Less motion draws a state's shape and size at once
+
+While the person has asked for less motion, a state's corners and size SHALL be drawn at once, on the web and
+on Photon, whatever the box's transition names, and the web SHALL keep gliding the channels it glides today.
+
+#### Scenario: A pressed handle under less motion
+
+- **WHEN** the handle with a transition over `StyleChannels.All` is pressed while the setting is on
+- **THEN** Photon's next frame draws it 28 by 28, and the web's rule for the box's transition under
+  `prefers-reduced-motion: reduce` lists no `width`, `height` or `border-radius`
