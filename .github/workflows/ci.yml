@@ -2,46 +2,24 @@ name: CI
 on:
   workflow_dispatch:
 jobs:
-  tests:
+  imports:
     runs-on: windows-latest
-    timeout-minutes: 50
+    timeout-minutes: 30
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: The shell's tests as shipped, then with each part of the fixes taken away
+      - name: Every native import is bound, as shipped and with one name left without its W
         shell: bash
         run: |
           run() {
             echo "== SIDE $1"
-            dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "$2" --logger "console;verbosity=normal" > out.txt 2>&1 || true
-            grep -E "error|Passed |Failed |Skipped |Expected|Total tests|Passed:|Failed:|Skipped:" out.txt | cut -c1-300 | sort -u | head -150 || true
+            dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~WindowsNativeImports" --logger "console;verbosity=normal" > out.txt 2>&1 || true
+            grep -A3 -E "error|Passed |Failed |Skipped |Expected|Total tests|Passed:|Failed:|Skipped:" out.txt | cut -c1-400 | head -40 || true
           }
-          run shipped "FullyQualifiedName~Windows|FullyQualifiedName~HeadlessScreenshot"
-          for side in link-main link-no-reply forward-main forward-no-restore forward-no-front picture-main picture-any-chrome picture-corner-as-safe-area; do
-            git checkout -q -- src
-            git apply .sides/$side.patch
-            run $side "FullyQualifiedName~WindowsLinkHandOver|FullyQualifiedName~HeadlessScreenshot"
-          done
-  processes:
-    runs-on: windows-latest
-    timeout-minutes: 50
-    steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: Two processes of the desktop sample, and a click between them
-        shell: bash
-        run: |
-          for side in shipped forward-main forward-no-allow forward-no-restore forward-no-front link-main; do
-            git checkout -q -- src
-            test $side = shipped || git apply .sides/$side.patch
-            echo "== SIDE $side"
-            dotnet build samples/PhotonDesktop --configuration Release > build.txt 2>&1 || { grep error build.txt | head -5; continue; }
-            timeout 240 pwsh -NoProfile -STA -File .sides/click.ps1 -Exe "$(cygpath -w "$PWD/samples/PhotonDesktop/bin/Release/net10.0/PhotonDesktop.exe")" -Side $side 2>&1 | tail -12 || true
-            taskkill //F //IM PhotonDesktop.exe > /dev/null 2>&1 || true
-          done
+          run shipped
+          sed -i 's/"shlwapi.dll", EntryPoint = "AssocQueryStringW"/"shlwapi.dll"/' src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsLinks.cs
+          git diff --stat
+          run no-w
