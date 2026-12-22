@@ -61,7 +61,7 @@
     "ios-home.png": {
       "target": "ios",
       "sources": {
-        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
@@ -70,7 +70,7 @@
     "ios-transfer.png": {
       "target": "ios",
       "sources": {
-        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
@@ -79,7 +79,7 @@
     "android-transactions.png": {
       "target": "android",
       "sources": {
-        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
@@ -88,7 +88,7 @@
     "android-cards.png": {
       "target": "android",
       "sources": {
-        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
@@ -106,7 +106,7 @@
         "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
         "samples/PhotonDesktop/Studio/Gallery.cs": "3313aeaaa972f103eacb5e0c417102eefc06305126deb44d24057740b16adb02",
-        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/Program.cs": "e2d4d51c5d8f2b6fe5c8dcbc4fa03b97a00ccdf72254601b72cc0d145111f802",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
