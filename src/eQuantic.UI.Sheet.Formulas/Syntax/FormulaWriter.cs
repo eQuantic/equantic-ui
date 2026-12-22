@@ -196,6 +196,7 @@ internal sealed class FormulaWriter
             case FormulaOperator.Greater: return ">";
             case FormulaOperator.LessOrEqual: return "<=";
             case FormulaOperator.GreaterOrEqual: return ">=";
+            case FormulaOperator.Range: return ":";
             default: return "";
         }
     }

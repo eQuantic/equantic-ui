@@ -313,14 +313,14 @@ public class FormulaFixtureSourceTests
                         case FormulaFixtureInputKind.Error: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromError(SheetValue.ErrorOf(input.Text))); break;
                         case FormulaFixtureInputKind.Date: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromSerial(input.Number)); break;
                         case FormulaFixtureInputKind.Formula:
-                            document.SetValue(cell, fixture.WrittenInput(i), evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenInput(i)), cell));
+                            document.SetValue(cell, fixture.WrittenInput(i), evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenInput(i)), cell, FormulaTestSupport.Step()));
                             break;
                     }
                 }
             }
             foreach (var fixture in Table.Cases)
             {
-                var value = evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenFormula), new CellRef(fixture.Row - 1, 1));
+                var value = evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenFormula), new CellRef(fixture.Row - 1, 1), FormulaTestSupport.Step());
                 report.Add(fixture.Id + "\t" + fixture.WrittenFormula + "\t" + value.Kind + "\t" + (value.Kind == SheetValueKind.Error ? SheetValue.CodeOf(value.Error) : value.Kind == SheetValueKind.Text ? value.Text : value.Number.ToString("R", CultureInfo.InvariantCulture)));
             }
 

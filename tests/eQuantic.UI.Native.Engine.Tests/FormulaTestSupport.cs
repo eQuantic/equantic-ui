@@ -19,6 +19,13 @@ internal sealed class FormulaTestSupport
         .With(new FormulaFunction("DATE", [new FormulaParameter("year"), new FormulaParameter("month"), new FormulaParameter("day")],
             args => SheetValue.FromDate(new DateTime((int)args.Number(0), (int)args.Number(1), (int)args.Number(2)))));
 
+    /// <summary>One recalculation as a test gives it: the clock and the dice it names, or a fixed moment and zeros.</summary>
+    public static FormulaStep Step(DateTime? now = null, params double[] dice)
+    {
+        var next = 0;
+        return new FormulaStep(() => now ?? new DateTime(2024, 1, 31, 12, 0, 0), () => next < dice.Length ? dice[next++] : 0);
+    }
+
     public static FormulaNode Parse(string text, FormulaDialect? dialect = null)
     {
         var read = new FormulaParser(text, dialect ?? FormulaDialect.Excel).Parse();
@@ -39,7 +46,7 @@ internal sealed class FormulaTestSupport
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            return new FormulaEvaluator(Document, Catalog).Evaluate(Parse(text), CellRef.ParseA1(at)!.Value);
+            return new FormulaEvaluator(Document, Catalog).Evaluate(Parse(text), CellRef.ParseA1(at)!.Value, Step());
         }
         finally
         {

@@ -156,14 +156,41 @@ internal sealed class FormulaParser
     /// <summary>Two references with white space between them are the cells both hold.</summary>
     private FormulaNode? Intersection()
     {
-        var left = Operand();
+        var left = Reference();
         while (left is not null && Current.Gap.Length > 0 && StartsReference(Current))
         {
-            var right = Operand();
+            var right = Reference();
             if (right is null) return null;
             left = new FormulaBinary(FormulaOperator.Intersect, left, right, "");
         }
         return left;
+    }
+
+    /// <summary>Two references with a <c>:</c> between them span a range, <c>C1:INDEX(C1:F1,3)</c>. Two written cells, two
+    /// columns or two rows are one range, read with their first operand; this is every other pair.</summary>
+    private FormulaNode? Reference()
+    {
+        var left = Operand();
+        while (left is not null && Current.Kind == FormulaTokenKind.Colon)
+        {
+            if (!MayRefer(left)) return Fail(SheetEntryProblem.Misplaced);
+            var gap = Current.Gap;
+            Advance();
+            var right = Operand();
+            if (right is null) return null;
+            if (!MayRefer(right)) return Fail(SheetEntryProblem.Misplaced);
+            left = new FormulaBinary(FormulaOperator.Range, left, right, gap);
+        }
+        return left;
+    }
+
+    /// <summary>Whether a node may answer a reference: what a value written in the formula never does.</summary>
+    private static bool MayRefer(FormulaNode node)
+    {
+        while (node is FormulaGroup group) node = group.Inner;
+        return node is FormulaCell || node is FormulaRange || node is FormulaCall || node is FormulaName
+            || node is FormulaError
+            || node is FormulaBinary { Operator: FormulaOperator.Range or FormulaOperator.Intersect };
     }
 
     private static bool StartsReference(FormulaToken token) =>
@@ -215,9 +242,9 @@ internal sealed class FormulaParser
     {
         var first = Current.Cell!;
         Advance();
-        if (Current.Kind != FormulaTokenKind.Colon) return new FormulaCell(first.Row, first.Col, first.RowAnchored, first.ColAnchored);
+        if (Current.Kind != FormulaTokenKind.Colon || Peek(1).Kind != FormulaTokenKind.Cell)
+            return new FormulaCell(first.Row, first.Col, first.RowAnchored, first.ColAnchored);
         Advance();
-        if (Current.Kind != FormulaTokenKind.Cell) return Fail(SheetEntryProblem.Misplaced);
         var last = Current.Cell!;
         Advance();
         return FormulaRange.Between(FormulaSpan.Cells, first, last);
@@ -293,7 +320,7 @@ internal sealed class FormulaParser
     {
         var token = Current;
         var next = Peek(1);
-        if (next.Kind == FormulaTokenKind.Open && next.Gap.Length == 0) return Call();
+        if (Called(0)) return Call();
 
         if (string.Equals(token.Text, _dialect.TrueWord, StringComparison.OrdinalIgnoreCase))
         {
@@ -306,7 +333,7 @@ internal sealed class FormulaParser
             return new FormulaBoolean(false);
         }
         if (next.Kind == FormulaTokenKind.Colon && ColumnOf(token, out var first, out var firstAnchored)
-            && ColumnOf(Peek(2), out var last, out var lastAnchored))
+            && ColumnOf(Peek(2), out var last, out var lastAnchored) && !Called(2))
         {
             Advance();
             Advance();
@@ -325,6 +352,14 @@ internal sealed class FormulaParser
         }
         Advance();
         return new FormulaName(token.Text.ToUpperInvariant());
+    }
+
+    /// <summary>Whether the name <paramref name="ahead"/> places on is a function's: a parenthesis follows it with nothing
+    /// between.</summary>
+    private bool Called(int ahead)
+    {
+        var next = Peek(ahead + 1);
+        return next.Kind == FormulaTokenKind.Open && next.Gap.Length == 0;
     }
 
     /// <summary>A name directly followed by its argument list. An argument left out is a missing one, and a call with

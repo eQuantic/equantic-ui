@@ -6,18 +6,21 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class OrFunction
 {
     public static FormulaFunction Create() =>
-        new("OR", [new FormulaParameter("logical1"), new FormulaParameter("logical2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Logic);
+        new("OR", [new FormulaParameter("logical1", Reading: FormulaReading.Values), new FormulaParameter("logical2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Logic)
+        {
+            LocalName = () => FormulaNames.OR,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var any = false;
         var some = false;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var truth in args.Booleans(i))
+            foreach (var run in args.TruthRuns(i))
             {
                 any = true;
-                if (truth) some = true;
+                if (run.Value.Number != 0) some = true;
             }
         }
         return any ? SheetValue.FromBoolean(some) : SheetValue.FromError(SheetError.Value);

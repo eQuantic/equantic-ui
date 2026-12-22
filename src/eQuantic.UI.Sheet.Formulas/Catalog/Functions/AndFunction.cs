@@ -6,18 +6,21 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class AndFunction
 {
     public static FormulaFunction Create() =>
-        new("AND", [new FormulaParameter("logical1"), new FormulaParameter("logical2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Logic);
+        new("AND", [new FormulaParameter("logical1", Reading: FormulaReading.Values), new FormulaParameter("logical2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Logic)
+        {
+            LocalName = () => FormulaNames.AND,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var any = false;
         var all = true;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var truth in args.Booleans(i))
+            foreach (var run in args.TruthRuns(i))
             {
                 any = true;
-                if (!truth) all = false;
+                if (run.Value.Number == 0) all = false;
             }
         }
         return any ? SheetValue.FromBoolean(all) : SheetValue.FromError(SheetError.Value);

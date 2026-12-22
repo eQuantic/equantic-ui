@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class ConcatFunction
 {
     public static FormulaFunction Create() =>
-        new("CONCAT", [new FormulaParameter("text1"), new FormulaParameter("text2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Text);
+        new("CONCAT", [new FormulaParameter("text1", Reading: FormulaReading.Values), new FormulaParameter("text2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.CONCAT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var joined = "";
         for (var i = 0; i < args.Count; i++)

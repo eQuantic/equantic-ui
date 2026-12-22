@@ -67,7 +67,7 @@ public sealed class FormulaCalculator : ISheetCalculator
         if (vertex is null || !vertex.Claimed) return SheetValue.Empty;
         if (vertex.Formula is not { } formula) return SheetValue.FromError(SheetError.Name);
         _evaluator ??= new FormulaEvaluator(document, _catalog);
-        return _evaluator.Evaluate(formula, cell);
+        return _evaluator.Evaluate(formula, cell, new FormulaStep(() => DateTime.Now, () => 0));
     }
 
     /// <inheritdoc />

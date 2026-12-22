@@ -137,9 +137,9 @@ public class FormulaFunctionsTests
             .With(new FormulaFunction("NEGATIVEZERO", [], _ => SheetValue.FromNumber(-0.0)));
         var evaluator = new FormulaEvaluator(sheet.Document, catalog);
 
-        evaluator.Evaluate(FormulaTestSupport.Parse("=BROKEN()"), new CellRef(0, 0)).Should().Be(Error(SheetError.Number));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=HUGE()"), new CellRef(0, 0)).Should().Be(Error(SheetError.Number));
-        double.IsNegative(evaluator.Evaluate(FormulaTestSupport.Parse("=NEGATIVEZERO()"), new CellRef(0, 0)).Number)
+        evaluator.Evaluate(FormulaTestSupport.Parse("=BROKEN()"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(Error(SheetError.Number));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=HUGE()"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(Error(SheetError.Number));
+        double.IsNegative(evaluator.Evaluate(FormulaTestSupport.Parse("=NEGATIVEZERO()"), new CellRef(0, 0), FormulaTestSupport.Step()).Number)
             .Should().BeFalse("zero has no sign");
     }
 
