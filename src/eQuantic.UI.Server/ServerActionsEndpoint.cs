@@ -130,13 +130,15 @@ internal sealed class ServerActionsEndpoint
         }
 
         ServerActionRequest? request;
+        BoundedReadStream? body = null;
         try
         {
             // Enable buffering for potential re-reads and limit body size
             context.Request.EnableBuffering();
 
+            body = new BoundedReadStream(context.Request.Body, maxRequestBodySize);
             request = await JsonSerializer.DeserializeAsync<ServerActionRequest>(
-                new BoundedReadStream(context.Request.Body, maxRequestBodySize),
+                body,
                 new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
@@ -144,11 +146,24 @@ internal sealed class ServerActionsEndpoint
                 }
             );
         }
-        catch (BadHttpRequestException ex)
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
             _logger.LogWarning(ex, "Server Action request body exceeded the {MaxSize}-byte limit", maxRequestBodySize);
-            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            context.Response.StatusCode = ex.StatusCode;
             await WriteErrorResponse(context, "Request payload too large.");
+            return;
+        }
+        catch (BadHttpRequestException ex)
+        {
+            // The server throws one type for all it refuses while a body is read, and says which in the status: past
+            // its limit is 413, and one that ended early was logged as past it too (#2731).
+            if (ex.StatusCode == StatusCodes.Status400BadRequest && context.Request.ContentLength is { } length)
+                _logger.LogWarning(ex, "Server Action request body ended after {Read} of the {Length} bytes it announced",
+                    body?.Position ?? 0, length);
+            else
+                _logger.LogWarning(ex, "Server Action request body could not be read: {Reason}", ex.Message);
+            context.Response.StatusCode = ex.StatusCode;
+            await WriteErrorResponse(context, "The request body did not arrive whole.");
             return;
         }
         catch (JsonException ex)
