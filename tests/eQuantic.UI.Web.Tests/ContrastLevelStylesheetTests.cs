@@ -152,4 +152,48 @@ public class ContrastLevelStylesheetTests
         map.Rewrite($"0 0 0 1px {TokenCss.Value(theme.BorderStrong)}, 0 0 0 2px {TokenCss.Value(theme.Border)}")
             .Should().Be($"0 0 0 1px var(--eq-color-border-strong, {standard}), 0 0 0 2px var(--eq-color-border, {standard})");
     }
+
+    private static readonly ColorToken Ink = new(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5));
+
+    /// <summary>
+    /// No browser reports a middle level (#2480), so the web writes a colour from its Standard and More pairs alone: a
+    /// theme whose Border states a Medium pair and a More pair writes the stylesheet, and a page, the theme writes
+    /// without the Medium pair.
+    /// </summary>
+    [Fact]
+    public void AThemeWhoseTokenStatesAMediumPair_WritesWhatItWritesWithoutIt()
+    {
+        var more = Ink.WithMore(Color.FromRgb(0x2A, 0x30, 0x38), Color.FromRgb(0xE8, 0xEE, 0xF4));
+        var withMedium = new BorderTokenTheme(Photon, more.WithMedium(Color.FromRgb(0x44, 0x4A, 0x52), Color.FromRgb(0xCF, 0xD6, 0xDE)));
+        var without = new BorderTokenTheme(Photon, more);
+
+        ThemeStylesheet.Generate(withMedium).Should().Be(ThemeStylesheet.Generate(without),
+            "the stylesheet knows two levels, so a Medium pair adds no block and moves no variable");
+        MoreBlock(ThemeStylesheet.Generate(withMedium)).Should().Contain(
+            $"--eq-color-border: {TokenCss.ValueAt(more, ContrastLevel.More)};");
+        PageCss(withMedium, withMedium.Border).Should().Be(PageCss(without, without.Border),
+            "the page's classes and inline values are the ones it writes without the Medium pair");
+    }
+
+    /// <summary>A token an app states with only a Medium pair paints that pair when the browser reports More, which is
+    /// what the token answers at More: the same text as a token that states it as its More pair.</summary>
+    [Fact]
+    public void AnAppsTokenThatStatesOnlyMedium_IsWrittenWithItsMediumPairAsTheOnePaintedAtMore()
+    {
+        var medium = Color.FromRgb(0x2A, 0x30, 0x38);
+        var dark = Color.FromRgb(0xE8, 0xEE, 0xF4);
+        var onlyMedium = Ink.WithMedium(medium, dark);
+
+        const string expected = "var(--eq-on-more, light-dark(#5f6b7a, #acb7c5)) var(--eq-on-std, light-dark(#2a3038, #e8eef4))";
+        TokenCss.Value(onlyMedium).Should().Be(expected);
+        TokenCss.Value(onlyMedium).Should().Be(TokenCss.Value(Ink.WithMore(medium, dark)));
+        PageCss(Photon, onlyMedium).Should().Contain($"color:{expected}");
+    }
+
+    private static string PageCss(IAppTheme theme, ColorToken ink)
+    {
+        using var tester = new eQuantic.UI.Testing.ComponentTester(theme);
+        tester.Pump(new Column(gap: Space.S2) { new Text("Muted", TypeRole.BodyM, ink) });
+        return tester.Css;
+    }
 }
