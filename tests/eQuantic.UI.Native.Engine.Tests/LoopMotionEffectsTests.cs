@@ -19,6 +19,7 @@ public class LoopMotionEffectsTests
         Width = size,
         Height = size,
         Background = PhotonTheme.Instance.Colors(Variant.Primary).Base,
+        CornerRadius = new CornerRadii(Radius.Full),
     });
 
     private static (DisplayList List, bool Active) RenderAt(VisualNode root, float timeMs, bool reducedMotion = false)
@@ -35,9 +36,7 @@ public class LoopMotionEffectsTests
     private static float[] LayerAlphas(DisplayList list) =>
         list.Commands.ToArray().Where(c => c.Kind == DrawCommandKind.BeginLayer).Select(c => c.StrokeWidth).ToArray();
 
-    /// <summary>Where a dot 20 wide laid out at the origin has its centre. The scale is asked of this point and not of
-    /// the fill's own centre, whose edges the display list moves to whole device pixels (#1344).</summary>
-    private static readonly Point DotCentre = new(10, 10);
+    private static Point Centre(Rect rect) => new(rect.X + (rect.Width / 2), rect.Y + (rect.Height / 2));
 
     [Fact]
     public void ADotThatPulses_IsScaledAboutItsCentre()
@@ -48,9 +47,44 @@ public class LoopMotionEffectsTests
         active.Should().BeTrue("a loop on screen keeps the frame active");
         fill.Transform.M11.Should().BeApproximately(1.25f, 1e-5f, "a quarter of a linear period from 1 to 2");
         fill.Transform.M22.Should().BeApproximately(1.25f, 1e-5f);
-        var drawn = fill.Transform.Transform(DotCentre);
-        drawn.X.Should().BeApproximately(10, 1e-3f, "the scale is about the node's centre, as CSS's transform-origin");
-        drawn.Y.Should().BeApproximately(10, 1e-3f);
+        var centre = Centre(fill.Shape.Rect);
+        var drawn = fill.Transform.Transform(centre);
+        drawn.X.Should().BeApproximately(centre.X, 1e-3f, "the scale is about the node's centre, as CSS's transform-origin");
+        drawn.Y.Should().BeApproximately(centre.Y, 1e-3f);
+    }
+
+    /// <summary>
+    /// Every frame of a pulse draws a round dot about one point, at the size the curve gives, and so does the clip of a
+    /// round box that clips. Snapped to whole device pixels as a rectangle is (#1344), the dot grew in jumps of a pixel,
+    /// was oval by one and left its centre by half of one.
+    /// </summary>
+    [Fact]
+    public void ADotThatPulses_StaysRoundAndCentred_InEveryFrame()
+    {
+        var clipped = new Box(new BoxStyle
+        {
+            Width = 20,
+            Height = 20,
+            CornerRadius = new CornerRadii(Radius.Full),
+            Clip = true,
+        }, Dot());
+        // Ten from the corner, so the dot is whole on the 40 tall page at every size.
+        var page = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new LoopMotion(clipped, LoopEffect.Scale, 1, 1.5f, 1000));
+        foreach (var timeMs in Enumerable.Range(1, 59).Select(frame => frame * 1000f / 60))
+        {
+            var scale = 1 + (timeMs / 2000);
+            var (list, _) = RenderAt(page, timeMs);
+
+            var fill = Fills(list).Single();
+            var drawn = fill.Transform.TransformBounds(fill.Shape.Rect);
+            foreach (var (what, rect) in new[] { ("the dot", drawn), ("its clip", fill.Clip!.Value.Rect) })
+            {
+                rect.Width.Should().BeApproximately(20 * scale, 1e-2f, $"{what} is as wide as the curve says at {timeMs} ms");
+                rect.Height.Should().BeApproximately(20 * scale, 1e-2f, $"{what} is as tall as it is wide at {timeMs} ms");
+                Centre(rect).X.Should().BeApproximately(20, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
+                Centre(rect).Y.Should().BeApproximately(20, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
+            }
+        }
     }
 
     [Fact]
@@ -62,7 +96,7 @@ public class LoopMotionEffectsTests
         var (list, _) = RenderAt(column, timeMs: 500);
 
         var fill = Fills(list).Single();
-        var drawn = fill.Transform.Transform(DotCentre);
+        var drawn = fill.Transform.Transform(Centre(fill.Shape.Rect));
         drawn.X.Should().BeApproximately(10, 1e-3f, "the dot is 20 wide in a column of 200");
         drawn.Y.Should().BeApproximately(10, 1e-3f);
     }

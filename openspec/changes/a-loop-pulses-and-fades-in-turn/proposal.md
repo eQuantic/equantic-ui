@@ -30,6 +30,8 @@ three dots the handoff fades one after another.
   `Reverse` to `alternate`.
 - **Reduce Motion stills them**, as it stills the shimmer: the media query on the web, and the frame's flag on Photon,
   read on every frame. A still loop draws its child unmoved, unscaled and opaque, or nothing where `hideAtRest:` asks.
+- **A round box is a disc on Photon.** A box as wide as it is tall with fully round corners is painted and clipped where
+  it is, and not moved to whole device pixels, so a dot that pulses stays round and about one centre in every frame.
 - **The samples** draw a live dot that pulses and a typing line whose dots fade in turn, on the web and on Photon.
 
 ## Break

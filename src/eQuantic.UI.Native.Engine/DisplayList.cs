@@ -420,9 +420,11 @@ public sealed class DisplayListBuilder
     /// browser snaps a box's background (#1344). Two fills that share an edge on a fractional pixel each covered a
     /// fraction of that pixel, so the one behind showed through the one in front as a hairline: a swipeable row's
     /// red action under its closed surface, on an Android emulator at 2.625 device pixels a dp. On whole pixels each
-    /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do.
+    /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do. A disc is painted where
+    /// it is, as <see cref="FillCircle"/> paints one.
     /// </summary>
-    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
+    public void FillRRect(in RRect shape, in Paint paint) =>
+        Fill(IsDisc(shape) ? shape : new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
 
     private void Fill(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
     {
@@ -448,19 +450,34 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary>
-    /// <paramref name="rect"/> in DEVICE space under the current transform, its edges on whole device pixels where the
-    /// transform keeps it axis-aligned: a clip's and a frosted region's, so each lands where the fill it bounds does
+    /// <paramref name="shape"/>'s rect in DEVICE space under the current transform, its edges on whole device pixels
+    /// where the transform keeps it axis-aligned and it is no disc: a clip's and a frosted region's, so each lands where the fill it bounds does
     /// (#1344). A clip that ended on a fractional pixel took the same fraction off every layer under it, the one in
     /// front and the one behind alike, so a swipeable row's red action still showed through its closed surface after
     /// the fills were snapped, as a browser snaps an overflow clip too.
     /// </summary>
-    private Rect DeviceRect(Rect rect)
+    private Rect DeviceRect(in RRect shape)
     {
-        var device = _current.TransformBounds(rect);
-        if (!AxisAligned(_current)) return device;
+        var device = _current.TransformBounds(shape.Rect);
+        if (!AxisAligned(_current) || IsDisc(shape)) return device;
         var (left, right) = Snap(device.Left, device.Right);
         var (top, bottom) = Snap(device.Top, device.Bottom);
         return Rect.FromLTRB(left, top, right, bottom);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="shape"/> is a disc: as wide as it is tall, its corners round all the way. It has no
+    /// straight edge to share with a neighbour, so nothing shows through at a fractional pixel, and snapping it moves
+    /// its centre by up to half a pixel and makes it oval: a dot that pulses (#713) grew in jumps, off its own centre.
+    /// </summary>
+    private static bool IsDisc(in RRect shape)
+    {
+        const float tolerance = 1e-3f;
+        var (width, height) = (shape.Rect.Width, shape.Rect.Height);
+        if (width <= 0 || MathF.Abs(width - height) > tolerance) return false;
+        var round = (width / 2) - tolerance;
+        var radii = shape.Radii;
+        return radii.TopLeft >= round && radii.TopRight >= round && radii.BottomRight >= round && radii.BottomLeft >= round;
     }
 
     /// <summary>Whether <paramref name="transform"/> keeps a rect's edges on the device's axes: no turn, no skew,
@@ -565,7 +582,7 @@ public sealed class DisplayListBuilder
         var scale = _current.AverageScale();
         if (radius * scale <= 0) return;
         var normalized = shape.Normalized();
-        var deviceRect = DeviceRect(normalized.Rect);
+        var deviceRect = DeviceRect(normalized);
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
@@ -762,7 +779,7 @@ public sealed class DisplayListBuilder
     {
         _clipStack.Push(_clip);
         var normalized = shape.Normalized();
-        var deviceRect = DeviceRect(normalized.Rect);
+        var deviceRect = DeviceRect(normalized);
         var scale = _current.AverageScale();
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,

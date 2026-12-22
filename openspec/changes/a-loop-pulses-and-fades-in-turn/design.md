@@ -68,6 +68,12 @@ arithmetic goes, so there is one formula for a value that moves, and the conform
 
 A frame with a loop on screen keeps `MotionScope.Active`, as `SlideX` does now.
 
+A dot is a box with fully round corners, and the display list moved its edges to whole device pixels as it does a
+rectangle's (#1344), so a pulsing dot grew in jumps of a pixel, was oval by one and left its centre by up to half of one,
+where a browser scales it smoothly. The specification already paints a disc where it is, and only `FillCircle` did. A box
+as wide as it is tall whose corners are round all the way is that disc, in its fill and in its clip. The rule #1344 added
+exists for edges two fills share, and a disc has none.
+
 ### 4. The web keeps the browser's clock
 
 A loop on the web is a CSS animation, which the compositor runs off the main thread and which needs no frame of the

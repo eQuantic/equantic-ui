@@ -4,7 +4,9 @@
   `Reverse`, `None` refused) and a `phase` that puts siblings in turn, all constructor arguments with the factory
   mirroring them, so `fromX`, `toX` and the `HideAtRest` initializer go. Two effects compose by nesting: a pulse ring is
   a `Scale` loop inside a `Fade` loop. Photon reads the loop's value from #1559's `CurveSimulation`, which replaced its
-  own linear offset, and applies it as a translate, a scale about the centre or a group-opacity layer. The web keeps the
+  own linear offset, and applies it as a translate, a scale about the centre or a group-opacity layer. A box with fully
+  round corners is a disc to Photon now, painted and clipped where it is: moved to whole device pixels as a rectangle is
+  (#1344), a pulsing dot grew in jumps, oval and off its centre by half a pixel. The web keeps the
   browser's clock: the generated stylesheet gains `eq-scale` and `eq-fade`, and the shorthand carries the curve as
   `cubic-bezier()`, the phase as a negative delay and `Reverse` as `alternate`. The web's wrapper takes its child's
   bounds, read off what the child lowered to: it spanned the column, so a dot in one would have pulsed about the column's
