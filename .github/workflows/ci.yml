@@ -234,8 +234,9 @@ jobs:
   # run: each group's ref is its own, so the concurrency above never groups it with the run that replaced
   # it, and its macOS jobs waited for the plan's five runners beside the live groups' (#1446: eleven
   # discarded runs on 2026-11-11, and #1378 timed out of the queue twice). Every merge group's run, every
-  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted, the sweeping
-  # run's own included, last. A group the queue still holds keeps its ref, a group that merged is on main,
+  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted or whose pull
+  # request is closed (#2715), the sweeping run's own included, last. A group the queue still holds keeps
+  # its ref and its pull request open, a group that merged is on main,
   # and a lookup that fails any other way cancels nothing. On a pull request or a tag only the self-test
   # runs. Not a required check, so nothing in the ruleset names it, and a sweep the API failed marks its
   # step rather than turning main red: housekeeping nothing waits on.
@@ -244,6 +245,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
 
