@@ -25,6 +25,12 @@ internal static class CodeFindBar
     /// row of their own.</summary>
     private const float OneRowWidth = 480;
 
+    /// <summary>What stands beside the find's field in its row, the bar's padding and its place in the editor counted.</summary>
+    private const float BesideField = 190;
+
+    /// <summary>The least a field is left with: a word can still be read in it.</summary>
+    private const float LeastFieldWidth = 80;
+
     private static readonly KeyboardConvention[] Conventions = [KeyboardConvention.Apple, KeyboardConvention.Standard];
 
     /// <summary>
@@ -39,13 +45,14 @@ internal static class CodeFindBar
         var find = editor.Find;
         var replacing = find.IsReplacing;
         var narrow = available > 0 && available < OneRowWidth;
+        var fieldWidth = narrow ? MathF.Max(LeastFieldWidth, MathF.Min(FieldWidth, available - BesideField)) : FieldWidth;
 
         var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
         if (!editor.ReadOnly)
             row.Add(Press(replacing ? Icons.ChevronDown : Icons.ChevronRight, SdkStrings.ToggleReplace,
                 () => act(() => find.IsReplacing = !replacing)));
         // Enter is the field's own, and goes on; ⇧Enter goes back, as in VS Code's.
-        row.Add(new Shortcut(new Focus(new Box(new BoxStyle { Width = FieldWidth }, new TextEntry(find.Search.Text,
+        row.Add(new Shortcut(new Focus(new Box(new BoxStyle { Width = fieldWidth }, new TextEntry(find.Search.Text,
             typed => act(() => find.Search = find.Search with { Text = typed }),
             label: SdkStrings.Find,
             placeholder: SdkStrings.Find,
@@ -79,7 +86,7 @@ internal static class CodeFindBar
         if (find.Error is { } error)
             bar.Add(new LiveRegion(new Box(new BoxStyle { MaxWidth = OneRowWidth - 2 * Space.S4 },
                 new Text(error, TypeRole.LabelSmall, theme.Colors(Variant.Destructive).Base))));
-        if (replacing) bar.Add(Replacement(editor, act));
+        if (replacing) bar.Add(Replacement(editor, fieldWidth, act));
 
         return Keyed(Coat(theme, bar, SizeValue.Hug), editor, IsFind, act);
     }
@@ -129,11 +136,11 @@ internal static class CodeFindBar
 
     /// <summary>What replaces a match, and the two ways to replace: Enter writes over one, and ⌘Enter on a Mac over
     /// every one, as VS Code has it, beside ⌥⌘Enter in both conventions.</summary>
-    private static VisualNode Replacement(CodeEditorController editor, Action<Action> act)
+    private static VisualNode Replacement(CodeEditorController editor, float fieldWidth, Action<Action> act)
     {
         var find = editor.Find;
         var row = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
-        row.Add(new Shortcut(new Box(new BoxStyle { Width = FieldWidth }, new TextEntry(find.Replacement,
+        row.Add(new Shortcut(new Box(new BoxStyle { Width = fieldWidth }, new TextEntry(find.Replacement,
             typed => act(() => find.Replacement = typed),
             label: SdkStrings.Replace,
             placeholder: SdkStrings.Replace,
