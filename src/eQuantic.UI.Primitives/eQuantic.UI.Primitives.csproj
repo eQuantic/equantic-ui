@@ -12,9 +12,11 @@
 
   <ItemGroup>
     <!-- The colours a theme's palette gives code (CodeInk) are the browser's codeTokenColor: the generator of the
-         runtime's Photon theme writes only what that theme colours on its own, and a test holds the copy. -->
+         runtime's Photon theme writes only what that theme colours on its own, a test holds the copy, and the census of
+         what the catalog draws names those colours apart. -->
     <InternalsVisibleTo Include="eQuantic.UI.Web.Build" />
     <InternalsVisibleTo Include="eQuantic.UI.Web.Tests" />
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
   </ItemGroup>
 
 </Project>
