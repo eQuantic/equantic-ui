@@ -249,7 +249,7 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("en-US", "f4 =$A$1 [1-5]")]
     [InlineData("en-US", "f4 range =A1:$B$2")]
     [InlineData("en-US", "f4 mixed =$A$1:$B$2")]
-    [InlineData("en-US", "names =co => incomplete: CONCAT=CONCAT(@1-3 CONCATENATE=CONCATENATE(@1-3 COUNT=COUNT(@1-3 COUNTA=COUNTA(@1-3 COUNTBLANK=COUNTBLANK(@1-3")]
+    [InlineData("en-US", "names =co => incomplete: COLUMN=COLUMN(@1-3 COLUMNS=COLUMNS(@1-3 CONCAT=CONCAT(@1-3 CONCATENATE=CONCATENATE(@1-3 COUNT=COUNT(@1-3 COUNTA=COUNTA(@1-3 COUNTBLANK=COUNTBLANK(@1-3 COUNTIF=COUNTIF(@1-3 COUNTIFS=COUNTIFS(@1-3")]
     [InlineData("en-US", "names =um => incomplete:")]
     [InlineData("en-US", "hint =SUM(1,2,3, => SUM(..., [number4], [number5], ...) @[number4]")]
     [InlineData("pt-PT", "hint =SUM(1; => SUM(number1; [number2]; ...) @[number2]")]
@@ -260,7 +260,7 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("en-US", "press =B2:B3+D4:E6 | Point | D4:E6 | True | B1 | ")]
     [InlineData("en-US", "noslot  | Enter | none | False | F5 | ")]
     [InlineData("en-US", "f4 pointed =$C$21:$D$22 | Point | C21:D22 | True | C20 | ")]
-    [InlineData("en-US", "list taken =CONCATENATE( | Enter | none | True | D5 | ")]
+    [InlineData("en-US", "list taken =COLUMNS( | Enter | none | True | D5 | ")]
     public void TheAnswersBothSidesShare_AreWhatTheRequirementsSay(string culture, string fragment)
     {
         using var twin = Twin();
