@@ -6,7 +6,8 @@
     python3 .claude/skills/pipeline/usage.py --self-test
 
 <sessions> is every session that orchestrated the delivery, joined by commas: the `sessions` of its
-state, each added by the session that started or resumed it (`${CLAUDE_SESSION_ID}`). An agent named
+state, each added by the session that started or resumed it (`${CLAUDE_SESSION_ID}`), and one named twice
+is read once. An agent named
 twice (a fresh reviewer of a later round takes its predecessor's name) is the one that answered last.
 The transcripts are under `$CLAUDE_CONFIG_DIR/projects` (`~/.claude/projects` by default); the format is
 Claude Code's own and may change, so every field is read defensively and nothing is written.
@@ -100,7 +101,7 @@ def summarise(calls):
 def transcripts(sessions, config):
     """The rows of every session named, joined by commas; None when one of them has no transcript."""
     rows = []
-    for session in [s for s in sessions.split(",") if s]:
+    for session in dict.fromkeys(s for s in sessions.split(",") if s):  # a session that resumed its own is named twice
         found = session_rows(session, config)
         if found is None:
             return None
@@ -226,6 +227,7 @@ def self_test():
         both = transcripts("s1,s2", scratch) or []
         check("every session the state names is read",
               [x[0] for x in both] == ["orchestrator", "2423-engineer", "2423-engineer", "orchestrator", "2423-prover"])
+        check("a session named twice is read once", transcripts("s1,s2,s1", scratch) == both)
         check("a session with no transcript among them is None", transcripts("s1,nope", scratch) is None)
         newer = one(both, "2423-engineer", moment("2026-12-15T10:20:00Z")) or ""
         check("of two agents of one name, the one that answered last is measured",

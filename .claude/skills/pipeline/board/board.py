@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 COUNTS = ("tokens", "tool_uses", "duration_ms")
 TAIL = 256 * 1024
+HANDBACK = "SubagentHandback"  # the tool an agent can answer with instead of a last message
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
@@ -402,7 +403,7 @@ def read_tail(path, window=TAIL):
     except OSError:
         return {}
     while True:
-        found = {}
+        found, answered = {}, None
         offset = max(0, size - window)
         with open(path, "rb") as f:
             f.seek(offset)
@@ -422,7 +423,14 @@ def read_tail(path, window=TAIL):
                 found["branch"] = record["gitBranch"]
             message = record.get("message")
             if "turn" not in found and record.get("type") in ("user", "assistant"):
-                found["turn"] = "ended" if ended_turn(record) else "open"
+                if answered is None:
+                    answered = results(record)
+                    if not answered:
+                        found["turn"] = "ended" if ended_turn(record) else "open"
+                else:  # the last record is a tool's result: the call it answers says whether the turn ended
+                    called = [p.get("name") for p in parts(record, "tool_use") if p.get("id") in answered]
+                    if called:
+                        found["turn"] = "ended" if HANDBACK in called else "open"
             if record.get("type") == "assistant" and isinstance(message, dict):
                 if "usage" not in found and isinstance(message.get("usage"), dict):
                     found["usage"] = message["usage"]
@@ -448,15 +456,25 @@ def read_tail(path, window=TAIL):
     return found
 
 
+def parts(record, kind):
+    message = record.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    return [p for p in content if isinstance(p, dict) and p.get("type") == kind] if isinstance(content, list) else []
+
+
+def results(record):
+    """The ids of the calls a record answers; a call that failed ended nothing, and is left out."""
+    return {p["tool_use_id"] for p in parts(record, "tool_result")
+            if isinstance(p.get("tool_use_id"), str) and not p.get("is_error")}
+
+
 def ended_turn(record):
     """An assistant's answer that ended its turn and called no tool: the agent waits for a message (#1552).
     A tool result, a new prompt or a tool call after it means the agent is working."""
     message = record.get("message")
     if record.get("type") != "assistant" or not isinstance(message, dict):
         return False
-    content = message.get("content")
-    calls = isinstance(content, list) and any(isinstance(p, dict) and p.get("type") == "tool_use" for p in content)
-    return message.get("stop_reason") == "end_turn" and not calls
+    return message.get("stop_reason") == "end_turn" and not parts(record, "tool_use")
 
 
 def doing(tool, tree):
@@ -867,6 +885,21 @@ def _fixture_and_cases(scratch, check):
          "message": {"model": "claude-test", "stop_reason": "end_turn", "usage": {"input_tokens": 1},
                      "content": [{"type": "text", "text": "Done; the report is at x."}]}},
         {"type": "attachment", "timestamp": iso(379), "attachment": {"type": "hook_success"}}])
+
+    # An agent can hand its report back with a tool call: its transcript ends with that call's result (#1552).
+    def answered_call(name, error=False, after=()):
+        path = os.path.join(scratch, "handback.jsonl")
+        call = act("b", 9, name, {})
+        call["message"]["content"][1]["id"] = "t1"
+        result = {"type": "tool_result", "tool_use_id": "t1", "content": "ok", "is_error": error}
+        _jsonl(path, [call, {"type": "user", "timestamp": iso(8), "message": {"content": [result]}}, *after])
+        return read_tail(path).get("turn")
+
+    check("an agent that handed its report back is idle", answered_call(HANDBACK) == "ended")
+    check("a handback that failed, and another tool's result, are work", answered_call(HANDBACK, True) == "open"
+          and answered_call("Read") == "open")
+    check("a message after the handback is work",
+          answered_call(HANDBACK, after=[{"type": "user", "message": {"content": "fix this"}}]) == "open")
 
     # The tail widens: a last line longer than the window hides the tool use before it.
     wide = os.path.join(scratch, "wide.jsonl")

@@ -12,7 +12,8 @@ turns writing or reading JSON by hand (#2423).
 <folder> is the delivery's `.claude/pipelines/<issue>-<slug>/`. A stage's status is one of
 pending, in_progress, completed, failed or not_applicable; `in_progress` stamps the stage's start under
 `measures.stages.<name>` the first time, `completed` and `failed` its end. `step` records what an
-agent's answer reported (its `<usage>`), the shape the board reads. `now` is the current UTC moment.
+agent's answer reported (its `<usage>`), the shape the board reads, and a resumed agent's next answer is
+kept beside the first as `<agent name> (2)`. `now` is the current UTC moment.
 Every write replaces the file whole, so a reader never sees half of one.
 """
 
@@ -98,12 +99,14 @@ def stage(state, name, status, agent_id=None, report=None):
 
 
 def step(state, stage_name, name, tokens, tool_uses, duration_ms):
-    """One agent's answer, under the agent's own name (`2423-engineer-2`): a name already there is
-    refused, since a second answer written over it would lose the first one's tokens."""
+    """One agent's answer, under the agent's own name (`2423-engineer-2`). A resumed agent answers again
+    under the same name: each answer is kept, the second as `2423-engineer-2 (2)`, so none loses its tokens."""
     measures = state.setdefault("measures", {}).setdefault("stages", {}).setdefault(stage_name, {})
-    if name in measures:
-        raise ValueError(f"stage {stage_name!r} already has a step {name!r}: name it by the agent's own name")
-    measures[name] = {"tokens": int(tokens), "tool_uses": int(tool_uses), "duration_ms": int(duration_ms)}
+    key, answer = name, 1
+    while key in measures:
+        answer += 1
+        key = f"{name} ({answer})"
+    measures[key] = {"tokens": int(tokens), "tool_uses": int(tool_uses), "duration_ms": int(duration_ms)}
 
 
 def show(state):
@@ -180,6 +183,11 @@ def self_test():
                                                              "agent_id": "a1", "report": "diagnose.md"})
         check("a step is the shape the board reads as one",
               diagnose["debugger"] == {"tokens": 84430, "tool_uses": 30, "duration_ms": 60000})
+        run([folder, "step", "Diagnose", "debugger", "200", "2", "3"])
+        run([folder, "step", "Diagnose", "debugger", "300", "3", "4"])
+        diagnose = load(folder)["measures"]["stages"]["Diagnose"]
+        check("a resumed agent's answers are all kept",
+              [diagnose.get(k, {}).get("tokens") for k in ("debugger", "debugger (2)", "debugger (3)")] == [84430, 200, 300])
         run([folder, "set", "measures.pr_opened", "now"])
         run([folder, "set", "pull_request", "12"])
         run([folder, "set", "last_ci.commit", "1234e56"])
@@ -196,7 +204,7 @@ def self_test():
               "completed      Diagnose agent a1" in text and "pending        Fix" in text and "pull request #12" in text)
         for bad in (["stage", "Nope", "completed"], ["stage", "Fix", "done"], ["stage", "Fix", "failed", "--who", "x"],
                     ["set", "stages.Fix.status", "completed"], ["set", "pull_request.n", "5"],
-                    ["step", "Diagnose", "debugger", "1", "1", "1"]):
+                    ["step", "Diagnose", "debugger", "many", "1", "1"]):
             try:
                 run([folder] + bad)
                 check(f"{bad} is refused", False)
