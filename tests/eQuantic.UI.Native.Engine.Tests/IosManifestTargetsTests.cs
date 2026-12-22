@@ -53,58 +53,46 @@ public sealed class IosManifestTargetsTests : IDisposable
         ((string?)contributor.Attribute("BeforeTargets")).Should().Be("_WriteAppManifest");
         contributor.Descendants("_PostCompilePartialAppManifest")
             .Select(item => (string?)item.Attribute("Include"))
-            .Should().Equal("$(_EqCompiledAppManifest)");
+            .Should().Equal("$(_EqCapabilityPlist)", "$(_EqCompiledAppManifest)");
         contributor.Descendants("PartialAppManifest").Should().BeEmpty(
             "the early list was compiled long before this runs");
     }
 
     /// <summary>
-    /// The last manifest merged wins a key two of them hold, and Apple's packaging merges the one it compiled
-    /// early, which always holds a name and a version, after every later one. Handed over among those, a name
-    /// the app stated was in the SDK's file and not in the app (found by the review of #878). Apple's steps
-    /// after that one read the compiled manifest under the name it always had.
+    /// The last manifest merged wins a key two of them hold, whole, and Apple's packaging merges the one it compiled
+    /// early, which always holds a name and a version, after every later one. Handed over among those, a name the app
+    /// stated was in the SDK's file and not in the app, so the facts are merged last. The lists are not: merged last, one
+    /// scheme declared in C# replaced every scheme the app's own Info.plist or a package had (both found by the reviews
+    /// of #878). Apple's steps after that one read the compiled manifest under the name it always had.
     /// </summary>
     [Fact]
-    public void ItIsMergedAfterTheManifestAppleCompiled_SoWhatTheAppStatesWins()
+    public void TheFactsAreMergedLast_AndTheListsBeforeTheManifestAppleCompiled()
     {
-        var declared = Path.Combine(_dir, "Capabilities.plist");
-        File.WriteAllText(declared, "");
+        var (lists, facts) = (Path.Combine(_dir, "Capabilities.plist"), Path.Combine(_dir, "Facts.plist"));
+        File.WriteAllText(lists, "");
+        File.WriteAllText(facts, "");
 
-        Merged(declared).Should().Equal("merged: actool.plist;compiled.plist;" + declared, "read next: compiled.plist");
-        File.Delete(declared);
-        Merged(declared).Should().Equal(["merged: actool.plist;compiled.plist", "read next: compiled.plist"],
-            "an app that states nothing changes nothing");
-    }
-
-    /// <summary>
-    /// What a phone's manifest leaves out is named by the ordinary output of a build, not by its detailed log
-    /// alone: this assembly states two facts of a Mac's (see <c>MacAppPackagingTests</c>).
-    /// </summary>
-    [Fact]
-    public void AFactLeftOut_IsNamedByAnOrdinaryBuild()
-    {
-        var tools = AppContext.BaseDirectory;
-        var output = Build("Compile", $"""
-            <UsingTask TaskName="eQuantic.UI.Sdk.Tasks.RunProgram" AssemblyFile="{Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}" />
-            <PropertyGroup>
-              <_EqIconToolDir>{tools}</_EqIconToolDir>
-              <_EqCapabilityPlist>{Path.Combine(_dir, "Capabilities.plist")}</_EqCapabilityPlist>
-            </PropertyGroup>
-            <ItemGroup><IntermediateAssembly Include="{typeof(IosManifestTargetsTests).Assembly.Location}" /></ItemGroup>
-            <Target Name="Compile" />
-            {Target("EQuanticCapabilityManifest")}
-            """);
-
-        output.Should().Contain("LSUIElement is a fact a Mac reads").And.Contain("LSMinimumSystemVersion is a fact a Mac reads");
-        output.Should().NotContain("eqicon: wrote", "the rest of what the tool says is a detail of the log");
+        Merged(lists, facts).Should().Equal($"merged: actool.plist;{lists};compiled.plist;{facts}", "read next: compiled.plist");
+        File.Delete(facts);
+        Merged(lists, facts).Should().Equal([$"merged: actool.plist;{lists};compiled.plist", "read next: compiled.plist"],
+            "an app that states no fact changes nothing of the order");
+        File.Delete(lists);
+        File.WriteAllText(facts, "");
+        Merged(lists, facts).Should().Equal($"merged: actool.plist;compiled.plist;{facts}", "read next: compiled.plist");
+        File.Delete(facts);
+        Merged(lists, facts).Should().Equal(["merged: actool.plist;compiled.plist", "read next: compiled.plist"],
+            "an app that declares nothing changes nothing");
     }
 
     /// <summary>
     /// The manifests in the order the packaging merges them, and the one a later step reads, with stand-ins for
     /// Apple's three steps.
     /// </summary>
-    private string[] Merged(string declared) => Build("_ALaterStep", $"""
-        <PropertyGroup><_EqCapabilityPlist>{declared}</_EqCapabilityPlist></PropertyGroup>
+    private string[] Merged(string lists, string facts) => Build("_ALaterStep", $"""
+        <PropertyGroup>
+          <_EqCapabilityPlist>{lists}</_EqCapabilityPlist>
+          <_EqFactsPlist>{facts}</_EqFactsPlist>
+        </PropertyGroup>
         <Target Name="_CompileAppManifest">
           <PropertyGroup><_TemporaryAppManifest>compiled.plist</_TemporaryAppManifest></PropertyGroup>
           <ItemGroup><_PostCompilePartialAppManifest Include="actool.plist" /></ItemGroup>

@@ -20,7 +20,7 @@
 #
 #   ./scripts/check-ios-launch.sh            # build the sample in Release, then launch it
 #   EQ_IOS_APP=<path>.app ./scripts/...      # launch an app that is already built
-#   EQ_IOS_DECLARED=<path>.plist             # with EQ_IOS_APP: the partial manifest that app's build wrote
+#   EQ_IOS_DECLARED=<folder>                 # with EQ_IOS_APP: the folder that app's build wrote its partial manifests in
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -38,8 +38,7 @@ if [ -z "$app" ]; then
   dotnet build "$root/samples/WalletMobile" -f net10.0-ios -r "$rid" -c Release
   # Read back from what the build wrote, rather than a path spelled here.
   app=$(find "$root/samples/WalletMobile/bin/Release" -maxdepth 4 -path "*/$rid/*" -name "*.app" | head -1)
-  # The sample declares what it asks of the device, so its build writes this file.
-  declared="$root/samples/WalletMobile/obj/eQuantic/Capabilities.plist"
+  declared="$root/samples/WalletMobile/obj/eQuantic"
 fi
 if [ ! -f "$app/Info.plist" ]; then
   echo "::error::no app at $app, so this would launch nothing"
@@ -57,23 +56,27 @@ if [ "$(plist UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes)" !
 fi
 
 # Every key the SDK wrote from the app's own declarations, compared with what the bundle carries.
-# Derived from the partial manifest, never listed here: a key the sample starts declaring is checked
-# the day it is declared.
+# Derived from the partial manifests, never listed here: a key the sample starts declaring is checked
+# the day it is declared. The sample declares what it asks of the device and states facts about itself,
+# so its build writes both files.
 if [ -n "$declared" ]; then
-  if [ ! -f "$declared" ]; then
-    echo "::error::no partial manifest at $declared, so nothing the app declared was checked"
-    exit 1
-  fi
-  missing=$(jq -rn \
-    --argjson declared "$(plutil -convert json -o - "$declared")" \
-    --argjson built "$(plutil -convert json -o - "$app/Info.plist")" \
-    '$declared | to_entries[] | select($built[.key] != .value) | .key')
-  if [ -n "$missing" ]; then
-    echo "::error::$app/Info.plist does not carry what the app declared. Written to $declared and not merged:"
-    echo "$missing"
-    exit 1
-  fi
-  echo "Declared and in the Info.plist: $(plutil -convert json -o - "$declared" | jq -r 'keys | join(", ")')."
+  for file in Capabilities.plist Facts.plist; do
+    manifest="$declared/$file"
+    if [ ! -f "$manifest" ]; then
+      echo "::error::no partial manifest at $manifest, so nothing the app declared in it was checked"
+      exit 1
+    fi
+    missing=$(jq -rn \
+      --argjson declared "$(plutil -convert json -o - "$manifest")" \
+      --argjson built "$(plutil -convert json -o - "$app/Info.plist")" \
+      '$declared | to_entries[] | select($built[.key] != .value) | .key')
+    if [ -n "$missing" ]; then
+      echo "::error::$app/Info.plist does not carry what the app declared. Written to $manifest and not merged:"
+      echo "$missing"
+      exit 1
+    fi
+    echo "Declared and in the Info.plist: $(plutil -convert json -o - "$manifest" | jq -r 'keys | join(", ")')."
+  done
 fi
 
 runtime=${EQ_IOS_RUNTIME:-$(xcrun simctl list runtimes --json | jq -r '

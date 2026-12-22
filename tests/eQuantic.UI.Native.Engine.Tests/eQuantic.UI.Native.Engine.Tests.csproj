@@ -37,6 +37,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The facts an iPhone's manifest leaves out, as the generator and eqicon compile them: neither shows it to
+         this assembly, and a case that wrote the keys again would hold a list of its own. -->
+    <Compile Include="..\..\src\Shared\PhoneFactRule.cs" Link="Shared\PhoneFactRule.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Native.Engine\eQuantic.UI.Native.Engine.csproj" />
     <!-- The build tool, so the entitlements manifest is tested against a REAL assembly: this
          test assembly declares the attributes and the reader reads them back off its own PE file. -->

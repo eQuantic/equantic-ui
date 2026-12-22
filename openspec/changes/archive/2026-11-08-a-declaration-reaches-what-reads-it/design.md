@@ -17,24 +17,31 @@ that out: here the SDK writes the file, so it owes the file only what is true.
 - **Which facts a phone reads is a list of what it does not.** An Apple key an app names through `Key` is one the SDK
   cannot know, and the next one Apple adds should work, so what is left out is named: the three keys the typed
   builder methods write for a Mac.
-- **What a phone leaves out is said twice: by .NET's own mark at the call, and by a line of the build.** A message alone
-  is not enough: `dotnet build`'s terminal logger, the default on a developer's machine, prints no message at any
-  importance, and the console logger CI uses prints one only at high importance. So `Category`, `MinimumSystemVersion`
-  and `Agent` carry `[UnsupportedOSPlatform]` for the phones, as .NET marks an API a platform has no use for, and the
-  compiler reports `CA1416` at the line, with the reason. One `Program.cs` often serves a Mac head and a phone head,
-  and there .NET's own guard, `if (OperatingSystem.IsMacOS())`, says which one the fact is for: the generator reads the
-  call wherever it is written, so the Mac's manifest has it. A fact stated through `Key` has no method to mark, so
-  `eqicon` names it on the error stream, which the build logs at high importance.
-- **What the app states wins, on the phone as on the Mac.** Apple's packaging merges its own manifest, compiled early
-  with a name and a version, after every one handed over late, and the last one merged wins. So the SDK's target puts
-  the compiled one before the app's facts for that one step, and gives it its place back after it.
+- **What a phone leaves out is said at the line, by the compiler.** A line of the build's log is not enough: `dotnet
+  build`'s terminal logger, the default on a developer's machine, prints no message at any importance, and the console
+  logger CI uses prints one only at high importance. So `Category`, `MinimumSystemVersion` and `Agent` carry
+  `[UnsupportedOSPlatform]` for the phones, as .NET marks an API a platform has no use for, and `CA1416` names the call,
+  with the reason. A fact stated through `Key` or `Flag` has no method to mark, so the generator names it, with `EQ3009`,
+  in an iPhone's build. `eqicon` says nothing of its own: one fact is named once, where it is written.
+- **.NET's own guard says which system a line is for.** One `Program.cs` often serves a Mac head and a phone head, and
+  there `if (OperatingSystem.IsMacOS())` keeps the line for the Mac: `CA1416` reads it, and `EQ3009` reads the same
+  branches (`!`, `&&`, `||` and `else`). The generator reads the call wherever it is written, so the Mac's manifest has it.
+- **What the app states wins, on the phone as on the Mac, and a list never replaces another.** Apple's packaging merges
+  its own manifest, compiled early with a name and a version, after every one handed over late, and the last one merged
+  wins a key whole. So the facts stated by name are a partial manifest of their own, `Facts.plist`: the SDK's target puts
+  the compiled one before it for that one step, and gives it its place back after it. The permissions and the schemes stay
+  in `Capabilities.plist`, merged before the compiled one, as they were: merged last, one scheme declared in C# would
+  replace every scheme an app's own `Info.plist` or a package's partial manifest had put there.
 - **Three keys belong to the project.** The app is compiled for `MinimumOSVersion`, signed under `CFBundleIdentifier`
   and launched by `CFBundleExecutable` before the manifest is merged, so another value there would describe an app that
-  was not built. They are left out and named with the property that says them.
+  was not built. They are left out, and `EQ3009` names the property that says each.
 - **A refusal names the way out.** An app with platform code of its own may well use the microphone today. `EQ3008`
   says where it states the permission: Apple's sentence through `builder.Bundle.Key`, Android's through .NET for
   Android's `UsesPermission` attribute.
 
 ## Risks / Trade-offs
 
-- A key that only a Mac reads, stated through `Key`, reaches the phone's manifest, where it does nothing.
+- A key only a Mac reads that the list does not know, stated through `Key`, reaches the phone's manifest, where it does
+  nothing.
+- An app that keeps a list of its own in an `Info.plist` and declares a scheme in C# has its file's list, as before this
+  change: the packaging merges a key whole.

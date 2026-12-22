@@ -55,17 +55,18 @@ if (args.Length > 0 && args[0] == "capabilities")
     var plist = Arg("--plist");
     if (appAssembly is null || plist is null)
     {
-        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--id <app identifier>]");
+        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--facts <out.plist>] [--id <app identifier>]");
         return 1;
     }
 
     if (!File.Exists(appAssembly)) return 0;      // nothing built yet; the build will come back
-    // What the phone's manifest leaves out is said on the error stream, which the build logs at high
-    // importance: a line on the other one is a detail of the log that an ordinary build does not show.
-    var wrote = CapabilityManifest.Write(appAssembly, plist, Arg("--id"), Console.Error.WriteLine);
+    var wrote = CapabilityManifest.Write(appAssembly, plist, Arg("--id"));
     Console.WriteLine(wrote
         ? $"eqicon: wrote {plist}"
         : "eqicon: no device capabilities or URL schemes declared");
+    // And what the app stated about itself by name, in a file the build merges after every other.
+    if (Arg("--facts") is { } facts && PhoneFactManifest.Write(appAssembly, facts))
+        Console.WriteLine($"eqicon: wrote {facts}");
     return 0;
 }
 

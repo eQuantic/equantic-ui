@@ -466,7 +466,8 @@ public class EveryProgramTheSdksStartTests
                     ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
                     ("_EqIconSetDir", "$(MSBuildProjectDirectory)/obj/eQuantic/Assets.xcassets"),
                     ("_EqAssetsGenerated", "$(MSBuildProjectDirectory)/generated $g"),
-                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist")),
+                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist"),
+                    ("_EqFactsPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Facts.plist")),
                 new XElement("ItemGroup", new XElement("IntermediateAssembly", new XAttribute("Include", "obj/Cash$Flow.dll"))),
                 new XElement("ItemGroup", buckets.Select(bucket => new XElement("AndroidResource",
                     new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
@@ -491,7 +492,8 @@ public class EveryProgramTheSdksStartTests
             var icon = directory + "/icon `i`.png";
             Calls(record).Should().Equal([
                 Call("dotnet", tool, "capabilities", "--assembly", "obj/Cash$Flow.dll",
-                    "--plist", directory + "/obj/eQuantic/Capabilities.plist", "--id", "com.acme.cash-flow"),
+                    "--plist", directory + "/obj/eQuantic/Capabilities.plist",
+                    "--facts", directory + "/obj/eQuantic/Facts.plist", "--id", "com.acme.cash-flow"),
                 Call("dotnet", tool, "--source", icon, "--out", directory + "/obj/eQuantic/Assets.xcassets"),
                 Call("dotnet", tool, "--source", icon, "--android", directory + "/generated $g/android/res"),
                 Call("dotnet", tool, "--source", icon, "--android", directory + "/generated $g/android/res"),

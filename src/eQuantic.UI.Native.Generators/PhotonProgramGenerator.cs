@@ -223,6 +223,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         // ---- What the system reads ABOUT the app -----------------------------------------------
         // One more step along the same road: fluent call → assembly attribute → Info.plist. The
         // keys are Apple's; the app author never types one unless they reach for the escape hatch.
+        var iPhone = compilation.GetTypeByMetadataName("UIKit.UIApplication") is not null;
         var facts = new System.Collections.Generic.List<BundleDeclarations.Declaration>();
         foreach (var stated in bundle)
         {
@@ -233,6 +234,9 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
                     BundleDeclarations.ValueMustBeConstant, declaration.Location, declaration.Method));
                 continue;
             }
+            if (iPhone && declaration.LeftOutBecause is { } reason)
+                context.ReportDiagnostic(Diagnostic.Create(
+                    BundleDeclarations.NotInAPhonesManifest, declaration.Location, declaration.Key, reason));
             facts.Add(declaration);
         }
 
@@ -283,8 +287,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         // so a scheme that cannot be read here can never be listed: the app would open the link and
         // be told nothing opens it. That is an error where a manifest is written. On a desktop
         // nothing reads the list, and a scheme built at run time is as good as any other.
-        var phone = compilation.GetTypeByMetadataName("Android.App.ActivityAttribute") is not null
-            || compilation.GetTypeByMetadataName("UIKit.UIApplication") is not null;
+        var phone = iPhone || compilation.GetTypeByMetadataName("Android.App.ActivityAttribute") is not null;
         var openedSchemes = new System.Collections.Generic.SortedSet<string>(System.StringComparer.Ordinal);
         foreach (var stated in opened)
         {

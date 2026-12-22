@@ -22,6 +22,12 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     </ItemGroup>
 
+    <!-- One rule, two callers: the facts an iPhone's manifest leaves out, which this tool does not write and
+         the generator names at the line. -->
+    <ItemGroup>
+        <Compile Include="../Shared/PhoneFactRule.cs" Link="Shared/PhoneFactRule.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\eQuantic.UI.Codegen\eQuantic.UI.Codegen.csproj" />
         <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />

@@ -826,14 +826,15 @@
 
     <!--
         The keys an Apple platform reads, from what the app declared on its builder: the sentence
-        behind each permission, and the URL schemes that open the app. The generator put the
-        declarations on the assembly; this reads them back off the compiled output and writes the
-        partial manifest. One statement in C#, and no app author opens an Info.plist, which is the
+        behind each permission, the URL schemes that open the app, and what the app states about itself
+        by name. The generator put the declarations on the assembly; this reads them back off the
+        compiled output and writes the partial manifests. One statement in C#, and no app author opens an Info.plist, which is the
         promise the whole SDK is making. The app's identifier names its URL type, as the Mac's
         bundle does.
     -->
     <PropertyGroup Condition="'$(_EqPlatform)' == 'ios'">
         <_EqCapabilityPlist>$(_EqIconDir)/Capabilities.plist</_EqCapabilityPlist>
+        <_EqFactsPlist>$(_EqIconDir)/Facts.plist</_EqFactsPlist>
     </PropertyGroup>
 
     <!-- The MSBuild-resolved reference list, for TOOLING rather than for eqc: the native SDK never
@@ -1053,16 +1054,21 @@
         the build, and the compiler then runs before the app's resources are prepared. Measured: an
         app's .resx is no longer embedded in its assembly. So this uses the late list, whose names
         are the iOS SDK's own and carry its underscore. scripts/check-ios-launch.sh compares the
-        built Info.plist with this file, so a release of that SDK that renames them fails there
+        built Info.plist with these files, so a release of that SDK that renames them fails there
         instead of shipping an app without its keys.
 
-        And handed over LAST, because the last manifest merged wins a key two of them hold. Apple's
-        packaging merges the late list first and the manifest it compiled early after it, and that one
-        always holds a name and a version of its own: a fact the app stated about either was in this
-        file and not in the app. So the compiled manifest closes the late list, and this file takes its
-        place at the end, which is the order the Mac's Info.plist keeps: what the app states wins. The
-        place is given back once the bundle's Info.plist is written, because Apple's other steps read
-        the app's identifier and its minimum from the compiled manifest, under that same name.
+        TWO files, because the last manifest merged wins a key two of them hold, and wins it whole.
+        Apple's packaging merges the late list first and the manifest it compiled early after it, and
+        that one always holds a name and a version of its own: a fact the app stated about either was
+        in the SDK's file and not in the app. So the compiled manifest closes the late list, and the
+        facts the app stated by name take its place at the end, which is the order the Mac's Info.plist
+        keeps: what the app states wins. The place is given back once the bundle's Info.plist is
+        written, because Apple's other steps read the app's identifier and its minimum from the compiled
+        manifest, under that same name.
+
+        The permissions and the schemes stay in the late list, before the compiled manifest: a list
+        merged after it replaces the one an app's own Info.plist or a package's partial manifest put
+        there, and a sign-in's redirect never comes back to an app whose scheme went that way.
     -->
     <Target Name="EQuanticCapabilityManifest" AfterTargets="Compile"
             Condition="'$(_EqPlatform)' == 'ios'">
@@ -1071,6 +1077,7 @@
             <_EqCapabilitiesArgument Include="command" Value="capabilities" />
             <_EqCapabilitiesArgument Include="assembly" Option="--assembly" Value="@(IntermediateAssembly)" />
             <_EqCapabilitiesArgument Include="plist" Option="--plist" Value="$(_EqCapabilityPlist)" />
+            <_EqCapabilitiesArgument Include="facts" Option="--facts" Value="$(_EqFactsPlist)" />
             <_EqCapabilitiesArgument Include="id" Option="--id" Value="$(ApplicationId)"
                 Condition="'$(ApplicationId)' != ''" />
         </ItemGroup>
@@ -1082,9 +1089,12 @@
          still has to hand it over. -->
     <Target Name="EQuanticContributeCapabilityManifest" BeforeTargets="_WriteAppManifest"
             Condition="'$(_EqPlatform)' == 'ios'">
-        <PropertyGroup Condition="Exists('$(_EqCapabilityPlist)')">
+        <ItemGroup Condition="Exists('$(_EqCapabilityPlist)')">
+            <_PostCompilePartialAppManifest Include="$(_EqCapabilityPlist)" />
+        </ItemGroup>
+        <PropertyGroup Condition="Exists('$(_EqFactsPlist)')">
             <_EqCompiledAppManifest>$(_TemporaryAppManifest)</_EqCompiledAppManifest>
-            <_TemporaryAppManifest>$(_EqCapabilityPlist)</_TemporaryAppManifest>
+            <_TemporaryAppManifest>$(_EqFactsPlist)</_TemporaryAppManifest>
         </PropertyGroup>
         <ItemGroup Condition="'$(_EqCompiledAppManifest)' != ''">
             <_PostCompilePartialAppManifest Include="$(_EqCompiledAppManifest)" />

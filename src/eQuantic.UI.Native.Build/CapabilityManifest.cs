@@ -35,76 +35,30 @@ public static class CapabilityManifest
     /// the same <c>builder.Workspace.Opens…</c> lines the policy is built from, with the app's own.
     /// </para>
     /// <para>
-    /// And the rest of what the app stated on <c>builder.Bundle</c>, an iPhone's keys and whatever Apple
-    /// adds next, but for the facts only a Mac reads (<see cref="BundleManifest.OnlyAMacReads"/>) and the
-    /// ones the project's file settles (<see cref="BundleManifest.SettledByTheProject"/>), which
-    /// <paramref name="say"/> is told by name.
-    /// </para>
-    /// <para>
-    /// With nothing declared the file is REMOVED, not merely left unwritten: the SDK merges it
-    /// whenever it exists, so one left by an earlier build would go on asking for a permission, or
-    /// answering a scheme, the app has since stopped declaring. And it is written only when what it
-    /// says CHANGED: Apple's packaging rewrites the app's manifest whenever this file is newer, so
-    /// a file touched on every build would cost every build that work.
+    /// What the app stated by name is a file of its own (<see cref="PhoneFactManifest"/>), and how both are kept
+    /// between builds is <see cref="PartialManifest.Save"/>'s.
     /// </para>
     /// </summary>
-    public static bool Write(string assemblyPath, string plistPath, string? identifier = null, Action<string>? say = null)
+    public static bool Write(string assemblyPath, string plistPath, string? identifier = null)
     {
         var declared = Read(assemblyPath);
         var keys = declared
             .Select(pair => (Key: AppleKey(pair.Capability), pair.Reason))
             .Where(entry => entry.Key is not null)
             .ToArray();
-        var facts = BundleManifest.Read(assemblyPath);
-        var schemes = BundleManifest.Schemes(facts);
+        var schemes = BundleManifest.Schemes(BundleManifest.Read(assemblyPath));
         // The schemes the app may ASK about. An iPhone answers canOpenURL only for what is listed
         // here, so the list is what the app's policy hands over beyond the web: what it opened with
         // builder.Workspace.Opens…, and its own.
         var asked = OpenedSchemes.Read(assemblyPath).Union(schemes, StringComparer.Ordinal)
             .Order(StringComparer.Ordinal).ToArray();
-        // The keys this file writes from what the app declared, which a fact stated under one of them
-        // does not write again, as the Mac's Info.plist does not: a plist with a key twice is an error
-        // nowhere, it is whichever the reader reaches last. A permission's sentence is the capability's.
-        var written = new HashSet<string>(keys.Select(key => key.Key!), StringComparer.Ordinal);
-        if (schemes.Length > 0) written.Add("CFBundleURLTypes");
-        if (asked.Length > 0) written.Add("LSApplicationQueriesSchemes");
-        // What the app stated on builder.Bundle, but for what a phone's manifest leaves out, which the
-        // build names rather than dropping it without a word (#878).
-        var stated = new List<BundleManifest.Fact>();
-        foreach (var fact in facts.Where(fact => fact.Kind != BundleManifest.ValueKind.UrlScheme))
-        {
-            if (BundleManifest.OnlyAMacReads(fact.Key))
-                say?.Invoke($"eqicon: {fact.Key} is a fact a Mac reads, and is left out of this phone's manifest");
-            else if (BundleManifest.SettledByTheProject(fact.Key) is { } property)
-                say?.Invoke($"eqicon: {fact.Key} comes from the project's {property} on a phone, and is left out of its manifest");
-            else if (!written.Contains(fact.Key))
-                stated.Add(fact);
-        }
 
-        if (keys.Length == 0 && asked.Length == 0 && stated.Count == 0)
-        {
-            // Asked of the file: Delete answers a missing DIRECTORY with an exception, and a
-            // first build has not made it yet.
-            if (File.Exists(plistPath)) File.Delete(plistPath);
-            return false;
-        }
-
-        var document = PropertyListWriter.Document(plist =>
+        return PartialManifest.Save(plistPath, keys.Length == 0 && asked.Length == 0 ? null : PropertyListWriter.Document(plist =>
         {
             foreach (var (key, reason) in keys) plist.String(key!, reason);
-            foreach (var fact in stated)
-            {
-                if (fact.Kind == BundleManifest.ValueKind.Flag) plist.Bool(fact.Key, fact.Value == "true");
-                else plist.String(fact.Key, fact.Value);
-            }
             BundleManifest.WriteUrlTypes(plist, identifier, schemes);
             if (asked.Length > 0) plist.StringArray("LSApplicationQueriesSchemes", asked);
-        });
-        if (File.Exists(plistPath) && File.ReadAllText(plistPath) == document) return true;
-
-        Directory.CreateDirectory(Path.GetDirectoryName(plistPath)!);
-        File.WriteAllText(plistPath, document);
-        return true;
+        }));
     }
 
     /// <summary>Every capability this assembly declared, with the sentence given for it.</summary>

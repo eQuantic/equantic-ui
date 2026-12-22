@@ -2,7 +2,8 @@
   `UseNotifications`, `UseMicrophone` and `UsePhotoLibraryAdd` go, and the general form is refused with `EQ3008`,
   since they wrote a permission no contract used and both stores reject that
   ([#779](https://github.com/eQuantic/equantic-ui/issues/779)). A fact stated on `builder.Bundle` reaches an iPhone's
-  manifest through the partial manifest the schemes use, over the value Apple's packaging writes by itself, and the
-  build names what only a Mac reads, with `CA1416` at the call
+  manifest, over the value Apple's packaging writes by itself, in a partial manifest of its own that is merged last, so
+  the schemes an app's own `Info.plist` lists stay. The compiler names the line that states one an iPhone leaves out:
+  `CA1416` for a method only a Mac has a use for, `EQ3009` for a key stated by name
   ([#878](https://github.com/eQuantic/equantic-ui/issues/878)). Proposed and archived through OpenSpec
   (`openspec/specs/native-manifests`).

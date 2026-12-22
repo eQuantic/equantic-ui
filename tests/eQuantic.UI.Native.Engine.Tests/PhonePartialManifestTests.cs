@@ -48,25 +48,22 @@ public class PhonePartialManifestTests
     /// <summary>
     /// A fact stated on <c>builder.Bundle</c> reached the Mac and stopped there (#878): an iPhone's
     /// manifest read the schemes and nothing else, so <c>builder.Bundle.Key(...)</c> built green and the
-    /// key was not in the app. A fact only a Mac reads stays out, and the build names it. This assembly
-    /// states a copyright, a display name and two of the Mac's facts (see <c>MacAppPackagingTests</c>).
+    /// key was not in the app. A fact only a Mac reads stays out. This assembly states a copyright, a
+    /// display name and two of the Mac's facts (see <c>MacAppPackagingTests</c>).
     /// </summary>
     [Fact]
-    public void AFactAnIPhoneReads_ReachesTheManifest_AndOneOnlyAMacReadsIsNamed()
+    public void AFactAnIPhoneReads_ReachesTheManifest_AndOneOnlyAMacReadsStaysOut()
     {
         var directory = Scratch();
         try
         {
-            var plist = Path.Combine(directory, "Capabilities.plist");
-            var said = new List<string>();
+            var plist = Path.Combine(directory, "Facts.plist");
 
-            CapabilityManifest.Write(Declaring, plist, say: said.Add).Should().BeTrue();
+            PhoneFactManifest.Write(Declaring, plist).Should().BeTrue();
 
             var written = File.ReadAllText(plist);
             written.Should().Contain("<key>NSHumanReadableCopyright</key>").And.Contain("<key>CFBundleDisplayName</key>");
             written.Should().NotContain("LSUIElement").And.NotContain("LSMinimumSystemVersion");
-            said.Should().ContainSingle(line => line.Contains("LSUIElement"), "the build says so once, by name");
-            said.Should().ContainSingle(line => line.Contains("LSMinimumSystemVersion"));
         }
         finally
         {
@@ -76,11 +73,11 @@ public class PhonePartialManifestTests
 
     /// <summary>
     /// A name the app states is written, though Apple's packaging has one of its own, and the three keys the
-    /// project's file settles before the manifest is merged are left out and named with the property that
-    /// says them: the app is compiled, signed and launched by those (found by the review of #878).
+    /// project's file settles before the manifest is merged are left out: the app is compiled, signed and launched
+    /// by those (found by the review of #878).
     /// </summary>
     [Fact]
-    public void AFactTheProjectSettles_IsLeftOut_NamingTheProperty()
+    public void AFactTheProjectSettles_IsLeftOut()
     {
         var directory = Scratch();
         try
@@ -91,23 +88,71 @@ public class PhonePartialManifestTests
                 [assembly: PhotonBundleKey("MinimumOSVersion", "18.0", PhotonBundleValueKind.Text)]
                 [assembly: PhotonBundleKey("CFBundleExecutable", "Other", PhotonBundleValueKind.Text)]
                 """);
-            var plist = Path.Combine(directory, "Capabilities.plist");
-            var said = new List<string>();
+            var plist = Path.Combine(directory, "Facts.plist");
 
-            CapabilityManifest.Write(assembly, plist, say: said.Add).Should().BeTrue();
+            PhoneFactManifest.Write(assembly, plist).Should().BeTrue();
 
-            System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(plist), "<key>([^<]+)</key>")
-                .Select(match => match.Groups[1].Value).Should().Equal("CFBundleDisplayName");
-            said.Should().HaveCount(3);
-            said.Should().ContainSingle(line => line.Contains("CFBundleIdentifier") && line.Contains("ApplicationId"));
-            said.Should().ContainSingle(line => line.Contains("MinimumOSVersion") && line.Contains("SupportedOSPlatformVersion"));
-            said.Should().ContainSingle(line => line.Contains("CFBundleExecutable") && line.Contains("AssemblyName"));
+            Keys(plist).Should().Equal("CFBundleDisplayName");
         }
         finally
         {
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    /// <summary>
+    /// The lists and the facts are two files, because the facts are merged after an app's own Info.plist and win a key
+    /// both hold, whole: a list among them replaced every scheme a package or the app's file had put there, and its
+    /// sign-in's redirect no longer opened the app (found by the review of #878).
+    /// </summary>
+    [Fact]
+    public void TheSchemesAndTheFacts_AreTwoFiles_SoNoListIsMergedLast()
+    {
+        var directory = Scratch();
+        try
+        {
+            var lists = Path.Combine(directory, "Capabilities.plist");
+            var facts = Path.Combine(directory, "Facts.plist");
+
+            CapabilityManifest.Write(Declaring, lists).Should().BeTrue();
+            PhoneFactManifest.Write(Declaring, facts).Should().BeTrue();
+
+            Keys(lists).Should().BeEquivalentTo("CFBundleURLTypes", "CFBundleURLSchemes", "LSApplicationQueriesSchemes");
+            Keys(facts).Should().BeEquivalentTo("CFBundleDisplayName", "NSHighResolutionCapable", "NSHumanReadableCopyright");
+            File.ReadAllText(facts).Should().NotContain("<array>");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>With nothing stated the file goes, as the other one does: one left by an earlier build would go on
+    /// saying what the app no longer does.</summary>
+    [Fact]
+    public void WithNoFactStated_TheFactsOfAnEarlierBuildAreRemoved()
+    {
+        var directory = Scratch();
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var plist = Path.Combine(directory, "Facts.plist");
+            File.WriteAllText(plist, "<plist><dict><key>CFBundleName</key></dict></plist>");
+
+            PhoneFactManifest.Write(DeclaringNothing, plist).Should().BeFalse();
+
+            File.Exists(plist).Should().BeFalse();
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Every key a manifest holds, in the order it holds them.</summary>
+    private static string[] Keys(string plist) =>
+        System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(plist), "<key>([^<]+)</key>")
+            .Select(match => match.Groups[1].Value).ToArray();
 
     /// <summary>An app's assembly holding <paramref name="declarations"/>, compiled into <paramref name="directory"/>.</summary>
     private static string Declares(string directory, string declarations)
@@ -131,12 +176,11 @@ public class PhonePartialManifestTests
     }
 
     /// <summary>
-    /// A fact stated under a key this file writes from what the app declared is not written a second time:
-    /// a plist with a key twice is an error nowhere, and the reader takes whichever it reaches last (found by
-    /// the review of #878). The Mac's Info.plist keeps the same rule.
+    /// A text stated under a key the app's schemes fill stays out: the facts are merged last, so it would replace the
+    /// list (found by the review of #878). The Mac's Info.plist keeps the same rule.
     /// </summary>
     [Fact]
-    public void AFactUnderAKeyTheManifestWrites_IsNotWrittenTwice()
+    public void AFactUnderAKeyTheSchemesFill_DoesNotReplaceTheList()
     {
         var directory = Scratch();
         try
@@ -147,14 +191,11 @@ public class PhonePartialManifestTests
                 [assembly: PhotonBundleKey("CFBundleURLTypes", "stated", PhotonBundleValueKind.Text)]
                 [assembly: PhotonBundleKey("NSHumanReadableCopyright", "Acme", PhotonBundleValueKind.Text)]
                 """);
-            var plist = Path.Combine(directory, "Capabilities.plist");
+            var plist = Path.Combine(directory, "Facts.plist");
 
-            CapabilityManifest.Write(assembly, plist).Should().BeTrue();
+            PhoneFactManifest.Write(assembly, plist).Should().BeTrue();
 
-            var written = File.ReadAllText(plist);
-            System.Text.RegularExpressions.Regex.Matches(written, "<key>LSApplicationQueriesSchemes</key>").Should().ContainSingle();
-            System.Text.RegularExpressions.Regex.Matches(written, "<key>CFBundleURLTypes</key>").Should().ContainSingle();
-            written.Should().NotContain("<string>stated</string>").And.Contain("<key>NSHumanReadableCopyright</key>");
+            Keys(plist).Should().Equal("NSHumanReadableCopyright");
         }
         finally
         {

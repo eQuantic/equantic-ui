@@ -12,8 +12,8 @@ public class BundleBuilderTests
 {
     /// <summary>
     /// The methods .NET's analyzer names in a phone app (<c>CA1416</c>) are the ones whose key a phone's
-    /// manifest leaves out, asked of both: the mark on the method, and the key each method writes (#878). A
-    /// line of the build's log was the only word on it, and an ordinary build does not show that line.
+    /// manifest leaves out, asked of both: the mark on the method, and the key each method writes (#878). The
+    /// ones stated by name have no method to mark, and are <c>EQ3009</c>'s (<c>AFactAPhoneLeavesOutTests</c>).
     /// </summary>
     [Fact]
     public void TheMethodsOnlyAMacReads_AreMarkedForAPhone_AndNoOtherIs()
@@ -36,7 +36,7 @@ public class BundleBuilderTests
         {
             var bundle = new PhotonBundleBuilder();
             stated[method.Name](bundle);
-            var onlyAMac = bundle.Declared.Keys.Any(eQuantic.UI.Build.BundleManifest.OnlyAMacReads);
+            var onlyAMac = bundle.Declared.Keys.Any(PhoneFactRule.OnlyAMacReads);
 
             method.GetCustomAttributes(typeof(System.Runtime.Versioning.UnsupportedOSPlatformAttribute), false)
                 .Cast<System.Runtime.Versioning.UnsupportedOSPlatformAttribute>()
