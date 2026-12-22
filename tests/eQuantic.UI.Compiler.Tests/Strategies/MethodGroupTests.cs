@@ -116,7 +116,7 @@ public class MethodGroupTests
                 d => d.Code == "EQ2004" && d.Message.Contains("'Pair.Deconstruct' has no JavaScript translation as a delegate"));
         var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
         diagnostics.Should().BeEmpty();
-        js.Should().Contain("($o => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
+        js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
     }
 
     /// <summary>A delegate built from another is .NET's new delegate over its Invoke: a new function, its
