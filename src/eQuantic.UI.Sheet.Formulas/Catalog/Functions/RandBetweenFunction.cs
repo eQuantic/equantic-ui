@@ -19,7 +19,8 @@ internal static class RandBetweenFunction
         var most = args.StrictNumber(1);
         if (least > most) return SheetValue.FromError(SheetError.Number);
         var bottom = Math.Ceiling(least);
-        var top = Math.Max(bottom, Math.Floor(most));
-        return SheetValue.FromNumber(bottom + Math.Floor(args.NextRandom() * (top - bottom + 1)));
+        // How many whole numbers there are to choose from, none between 1.2 and 1.8, where the bottom is the answer.
+        var numbers = Math.Floor(most) - bottom + 1;
+        return SheetValue.FromNumber(bottom + Math.Floor(args.NextRandom() * numbers));
     }
 }

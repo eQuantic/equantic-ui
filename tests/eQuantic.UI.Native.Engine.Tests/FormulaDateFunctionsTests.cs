@@ -96,6 +96,7 @@ public class FormulaDateFunctionsTests
     [InlineData("=EDATE(DATE(2024,3,31),-1.9)", "=DATE(2024,2,29)")]
     [InlineData("=EDATE(DATE(2024,2,29),12)", "=DATE(2025,2,28)")]
     [InlineData("=EDATE(DATE(2024,1,31),-1200)", "=DATE(1924,1,31)")]
+    [InlineData("=EDATE(DATE(2024,1,31)+0.99999999999,1)", "=DATE(2024,2,29)")]
     [InlineData("=EOMONTH(DATE(2024,1,15),1)", "=DATE(2024,2,29)")]
     [InlineData("=EOMONTH(DATE(2024,1,15),-1)", "=DATE(2023,12,31)")]
     [InlineData("=EOMONTH(0,0)", "=DATE(1900,1,31)")]

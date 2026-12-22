@@ -12,8 +12,6 @@ internal sealed class FormulaCalendar
     /// <summary>31 December 9999, the last day Excel holds.</summary>
     public const int LastSerial = 2958465;
 
-    private const double MillisecondsInADay = 86_400_000;
-
     private static readonly int EpochDay = new DateOnly(1899, 12, 30).DayNumber;
 
     private const double HalfASecond = 0.5 / 86_400;
@@ -91,15 +89,13 @@ internal sealed class FormulaCalendar
         return true;
     }
 
-    /// <summary>The day <paramref name="serial"/> is in, its time of day left out, to the millisecond a cell keeps
-    /// (<see cref="SheetValue.Date"/>). False outside the calendar, as <see cref="TryRead"/> is.</summary>
+    /// <summary>The day <paramref name="serial"/> is in, its time of day left out however near midnight it is. False outside
+    /// the calendar, as <see cref="TryRead"/> is.</summary>
     public static bool TryDay(double serial, out FormulaCalendar day)
     {
         day = new FormulaCalendar(0);
         if (!(serial >= 0 && serial < LastSerial + 1)) return false;
-        var whole = Math.Floor(Math.Round(serial * MillisecondsInADay) / MillisecondsInADay);
-        if (whole > LastSerial) return false;
-        day = new FormulaCalendar((int)whole);
+        day = new FormulaCalendar((int)Math.Floor(serial));
         return true;
     }
 
