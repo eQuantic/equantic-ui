@@ -9,6 +9,7 @@ import { CodeGoToNotFound } from "./CodeGoToNotFound";
 import { CodeLocation } from "./CodeLocation";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { CodeSymbol } from "./CodeSymbol";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -682,7 +683,10 @@ export class CodeGoTo {
         this.stopAsking();
         this.unsay();
         if (this._places.length === 0) return;
-        for (const edit of $eq.collections.sequenceWalk(change.edits)) for (let i = 0; i < this._places.length; i = i + 1 | 0) if (this._places[i].document == null) $eq.collections.listSet(this._places, i, $eq.withPatch(this._places[i], { range: edit.carry(this._places[i].range) }));
+        for (const edit of $eq.collections.sequenceWalk(change.edits)) {
+            let shift = new CodeShift(edit);
+            for (let i = 0; i < this._places.length; i = i + 1 | 0) if (this._places[i].document == null) $eq.collections.listSet(this._places, i, $eq.withPatch(this._places[i], { range: shift.carry(this._places[i].range) }));
+        }
         if (!this._open || !CodeGoTo.lists(this._mode)) return;
         this._keepPlace = this._selected >= 0 ? this._entryPlaces[this._selected] : -1;
         this.refresh();

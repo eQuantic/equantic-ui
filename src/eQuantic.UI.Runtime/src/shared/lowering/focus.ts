@@ -44,6 +44,9 @@ export function lowerFocusScope(node: FocusScopeValueNode, context: LoweringCont
   if (typeof document !== 'undefined') {
     const scope = nodeStateFor(positionOf(context.frame, node), FocusNodeState).scopeFor(node.node);
     if (node.traversalEdgeBehavior != null) scope.traversalEdgeBehavior = node.traversalEdgeBehavior;
+    if (node.directionalTraversalEdgeBehavior != null) {
+      scope.directionalTraversalEdgeBehavior = node.directionalTraversalEdgeBehavior;
+    }
     answerFocus(host, new FocusAttachment(scope, node.onFocusChange ?? null, node.autofocus === true));
   }
   const child = lowerNode(node.child, context, null, path + '/0');

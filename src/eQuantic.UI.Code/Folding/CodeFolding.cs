@@ -326,18 +326,21 @@ public sealed class CodeFolding
         }
         var regions = new List<CodeFold>();
         var folded = new List<bool>();
+        var shifts = new List<CodeShift>();
+        foreach (var edit in change.Edits) shifts.Add(new CodeShift(edit));
         for (var i = 0; i < _regions.Count; i++)
         {
             var region = _regions[i];
             var isFolded = _folded[i];
             var kept = true;
-            foreach (var edit in change.Edits)
+            for (var at = 0; at < shifts.Count; at++)
             {
+                var edit = change.Edits[at];
                 var from = edit.Range.Start.Line;
                 var to = edit.Range.End.Line;
                 // An edit that reaches a hidden line shows it.
                 if (isFolded && from <= region.EndLine && to > region.StartLine) isFolded = false;
-                var carried = edit.Carry(new CodeRange(new CodePosition(region.StartLine, 0),
+                var carried = shifts[at].Carry(new CodeRange(new CodePosition(region.StartLine, 0),
                     new CodePosition(region.EndLine, LineEnd)));
                 // An edit from above the header that takes text of the header line, or leaves the header after
                 // text of the line above, removed the header line: the lines above it deleted leave it a line. So
