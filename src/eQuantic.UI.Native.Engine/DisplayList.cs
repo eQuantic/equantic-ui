@@ -443,7 +443,7 @@ public sealed class DisplayListBuilder
     /// fill thinner than a pixel keeps one, so a hairline never vanishes. A <see cref="PushPaintTransform"/> is no part
     /// of the place: it moves what already landed on its pixels.
     /// </summary>
-    private Rect OnDevicePixels(Rect rect)
+    public Rect OnDevicePixels(Rect rect)
     {
         var transform = _placed ?? _current;
         if (!AxisAligned(transform)) return rect;
@@ -605,6 +605,7 @@ public sealed class DisplayListBuilder
     /// drawn under it lands on the device pixels it would land on without it, and is moved from there, as a browser
     /// applies a CSS transform to a box it has already snapped. A dot that pulses (#713) then grows smoothly about one
     /// centre. Snapped again at every size, it grew in jumps of a pixel, was oval by one and left its centre by half.
+    /// A transform about a point of a box takes the point from where the box lands (<see cref="OnDevicePixels"/>).
     /// </summary>
     public void PushPaintTransform(in Matrix2D transform)
     {

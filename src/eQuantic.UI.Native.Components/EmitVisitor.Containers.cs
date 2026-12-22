@@ -229,12 +229,15 @@ internal sealed partial class EmitVisitor
         var value = LoopValue(loop, bounds.Width, s.Motion);
         // A scale of 0 draws nothing, and its matrix has no inverse for the input under it to hit-test through.
         if (value == 0 && loop.Effect == LoopEffect.Scale) return;
+        // The centre a scale keeps is the one the box has where it lands on its pixels, as Chrome keeps it: about the
+        // centre it was laid out with, a ring left the still dot inside it by half a pixel times its growth.
+        var centre = loop.Effect == LoopEffect.Scale ? s.Builder.OnDevicePixels(bounds).Center : default;
         Matrix2D? matrix = value is not { } v ? null : loop.Effect switch
         {
             LoopEffect.SlideX when v != 0 => Matrix2D.Translation(v * bounds.Width, 0),
-            LoopEffect.Scale when v != 1 => Matrix2D.Translation(-bounds.Center.X, -bounds.Center.Y)
+            LoopEffect.Scale when v != 1 => Matrix2D.Translation(-centre.X, -centre.Y)
                 * Matrix2D.Scale(v, v)
-                * Matrix2D.Translation(bounds.Center.X, bounds.Center.Y),
+                * Matrix2D.Translation(centre.X, centre.Y),
             _ => null,
         };
         float? opacity = value is { } o && loop.Effect == LoopEffect.Fade && o < 1 ? MathF.Max(o, 0) : null;
