@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Anchored, Box, Flexible, Group, Pinned, Pressable, Row, Spacer, Text } from '../index';
+import { Anchored, Box, Flexible, Group, Pinned, Positioned, Pressable, Row, Spacer, Stack, Text } from '../index';
 import { UI$flexible } from './components/UI$flexible';
 import { UI$spacer } from './components/UI$spacer';
 import { photonTheme } from './design-system.generated';
@@ -41,6 +41,15 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
   it('starts from its content without a basis, where a weighted child keeps 0%', () => {
     expect(styleOf(new Flexible(new Text('t'), 0))).toContain('flex: 0 1 auto');
     expect(styleOf(new Flexible(new Text('t'), 2))).toContain('flex: 2 1 0%');
+  });
+
+  it('holds a pinned child that fills no height, so an anchor does not span the stack for it (#2590)', () => {
+    const stack = new Stack();
+    const box = new Box({ width: { kind: 'fixed', value: 30 }, height: { kind: 'fill' } } as never);
+    stack.add(Object.assign(new Positioned(new Pinned(box)), { start: 0, bottom: 10 }));
+    const style = effectiveStyle(lowerVisualNode(stack as never, ctx).children[0]) ?? '';
+    expect(style).toContain('bottom: 10px');
+    expect(style).not.toContain('top:');
   });
 
   it('is a grid of one cell whatever its weight, so its child fills it on both axes (#2590)', () => {

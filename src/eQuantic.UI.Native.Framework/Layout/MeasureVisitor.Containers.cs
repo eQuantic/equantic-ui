@@ -686,6 +686,8 @@ internal sealed partial class MeasureVisitor
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (FillsOf(pinned.Child).Width, false),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FillsOf(wrapper.Child),
         _ => (false, false),
     };

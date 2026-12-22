@@ -253,6 +253,20 @@ public class WrapperLayoutTransparencyTests
     }
 
     /// <summary>
+    /// A <see cref="Pinned"/> is as tall as its content whatever it holds, so an anchor does not span the stack for it: one
+    /// anchored at the bottom stood at the stack's top on the web and at its bottom on Photon (#2590; twin: flex-weight.spec.ts).
+    /// </summary>
+    [Fact]
+    public void APinned_FillsNoHeight_SoItStandsAtTheEdgeItIsAnchoredTo()
+    {
+        var stack = new Stack { Height = 90 };
+        stack.Add(new Positioned(new Pinned(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })), start: 0, bottom: 10));
+
+        Render(stack).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "")
+            .Should().Contain("bottom: 10px").And.NotContain("top:");
+    }
+
+    /// <summary>
     /// The browser's `fills` walks every wrapper the vocabulary calls layout-transparent, the rule the
     /// C# `Fills` reads. It cannot read the rule, so its cases are compared to it here: a kind left
     /// out answers "does not fill", which is what a child that does not fill answers, and the served

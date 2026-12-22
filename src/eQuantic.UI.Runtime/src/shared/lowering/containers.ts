@@ -915,7 +915,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
     case 'link':
       return fills((node as unknown as LinkNode).child as VisualNodeValue);
     case 'pinned':
-      return fills((node as unknown as PinnedNode).child as VisualNodeValue);
+      // As tall as its content whatever holds it, so it fills no height (#2590).
+      return { width: fills((node as unknown as PinnedNode).child as VisualNodeValue).width, height: false };
     case 'presence':
       return fills((node as unknown as PresenceNode).child as VisualNodeValue);
     case 'shortcut':

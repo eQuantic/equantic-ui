@@ -7,8 +7,8 @@
 A `Flexible`'s share SHALL be a slot, and a child that declares no size SHALL fill the slot on both axes, on every target,
 whatever the child is: a box, a container, a control, a text. On the cross axis the slot SHALL be the container's extent
 where the container stretches its children, and the child's own size under any other alignment. A child that declares a
-size on an axis SHALL keep it on that axis, from the slot's start, and a `Pinned` SHALL keep its content's height. A node
-that takes its child's size, a component, a control around its content, an anchor, SHALL be laid out in the slot as what it
+size on an axis SHALL keep it on that axis, from the slot's start, and a `Pinned` SHALL keep its content's height, in a
+slot and wherever else it stands, an anchor of a `Stack` included. A node that takes its child's size, a component, a control around its content, an anchor, SHALL be laid out in the slot as what it
 holds is: it SHALL fill the axes that fills and no other. The slot SHALL NOT change what the containers around it
 read as the least width its content needs. There SHALL be no second node and no setting for a child that does not fill: a
 child that keeps its content's size is put in a container that fills the slot and aligns it.
@@ -53,6 +53,11 @@ child that keeps its content's size is put in a container that fills the slot an
 
 - **WHEN** the share holds an `Anchored` whose anchor is a box without a size
 - **THEN** the anchor fills the share, and its panel and its scrim are laid out as they are anywhere else
+
+#### Scenario: A pinned child at a bottom anchor
+
+- **WHEN** a stack 90 tall positions, at `bottom: 10`, a `Pinned` around a box that fills its height and holds 12 of content
+- **THEN** the box is 12 tall and ends 10 above the stack's bottom, on the web and on Photon
 
 ## MODIFIED Requirements
 

@@ -136,13 +136,14 @@ public class LayoutTransparencyTests
     /// A transparent wrapper passes its child's FILL through, to the parent that has to know: a
     /// Stack placing a positioned child that fills spans it between its anchors. The reader that
     /// answers it kept a list of wrappers by hand, and the list had left a SafeArea out, the one
-    /// wrapper a page and a rail usually sit in.
+    /// wrapper a page and a rail usually sit in. A <see cref="Pinned"/> is the one that passes no height, being as
+    /// tall as its content whatever holds it (#2590, the test below).
     /// </summary>
     [Fact]
     public void ATransparentWrapper_PassesItsChildsFill_ToAPositionedSpan()
     {
         var hugged = new List<string>();
-        foreach (var wrapper in Transparent(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })))
+        foreach (var wrapper in Transparent(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })).Where(w => w is not Pinned))
         {
             // Anchored at the top only, 30dp down: a fill spans to the opposite edge, 60dp, where a
             // child the stack does not see filling takes the whole room it was offered, 90.
@@ -153,6 +154,18 @@ public class LayoutTransparencyTests
         }
 
         hugged.Should().BeEmpty("every wrapper the vocabulary calls transparent takes its child's size, a fill included");
+    }
+
+    /// <summary>A <see cref="Pinned"/> around a child that fills is as tall as its content and stands at the edge it is
+    /// anchored to, on the web as on Photon (#2590).</summary>
+    [Fact]
+    public void APinned_FillsNoHeight_AndStandsAtItsAnchor()
+    {
+        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(90) };
+        stack.Add(new Positioned(
+            new Pinned(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill }, FixedBox(30, 12))), start: 0, bottom: 10));
+
+        LayoutEngine.Layout(stack, 400, 400, Ctx).Children[0].Bounds.Should().Be(new Rect(0, 68, 30, 12));
     }
 
     /// <summary>

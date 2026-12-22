@@ -621,6 +621,8 @@ internal sealed partial class WebLoweringVisitor(
         // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
         // it asks for the fill of the child it appears with.
         AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (Fills(pinned.Child).Width, false),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually
