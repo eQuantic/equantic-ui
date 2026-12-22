@@ -812,7 +812,6 @@ public class ComponentParser
             {
                 Name = methodName,
                 ReturnType = method.ReturnType.ValueText(),
-                TypeParameters = method.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()).ToList() ?? new List<string>(),
                 Body = method.Body?.ToString() ?? method.ExpressionBody?.Expression.ToString() ?? "",
                 IsStatic = method.Modifiers.Any(SyntaxKind.StaticKeyword),
                 IsOverride = method.Modifiers.Any(SyntaxKind.OverrideKeyword),

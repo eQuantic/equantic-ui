@@ -1109,23 +1109,9 @@ public class TypeScriptEmitter
                 componentTypes.Add(t);
         }
 
-        // Add property types to imports
+        // A property's declared type, read as every other declaration's is.
         foreach (var prop in component.Properties)
-        {
-            var type = prop.Type;
-            if (type.Contains("<"))
-            {
-                var startIndex = type.IndexOf('<') + 1;
-                var endIndex = type.LastIndexOf('>');
-                if (endIndex > startIndex)
-                {
-                    type = type.Substring(startIndex, endIndex - startIndex);
-                }
-            }
-            if (type.EndsWith("?")) type = type.Substring(0, type.Length - 1);
-            
-            componentTypes.Add(type);
-        }
+            if (prop.Node is { } declared) CollectDeclaredTypeNames(declared.Type, componentTypes);
 
         // CRITICAL: Add base class to component types (for inheritance like "Column extends Flex")
         if (!string.IsNullOrEmpty(component.BaseClassName))
@@ -1502,13 +1488,7 @@ public class TypeScriptEmitter
         
         var creations = crossing.OfType<ObjectCreationExpressionSyntax>();
         foreach (var creation in creations)
-        {
-             var typeName = creation.Type.ValueText();
-             if (typeName.Contains("<")) typeName = typeName.Split('<')[0];
-             // Extract simple name from fully-qualified names (e.g., "System.Collections.Generic.List" → "List")
-             if (typeName.Contains('.')) typeName = typeName.Substring(typeName.LastIndexOf('.') + 1);
-             types.Add(typeName);
-        }
+            if (NamedType(creation.Type) is { } typeName) types.Add(typeName);
 
         // A PARAMETER's type is written into the signature's annotation, and an app type named only
         // there was annotated without being imported: an inherited default's `Draw(Widget w)` was
@@ -1530,7 +1510,7 @@ public class TypeScriptEmitter
         foreach (var implicitCreation in crossing.OfType<ImplicitObjectCreationExpressionSyntax>())
         {
             var created = ModelFor(implicitCreation)?.GetTypeInfo(implicitCreation).Type;
-            if (created is { Name.Length: > 0 }) types.Add(created.Name);
+            if (created is { Name.Length: > 0, TypeKind: not TypeKind.TypeParameter }) types.Add(created.Name);
         }
 
         // EVERY `Upper.member` access roots an import candidate — method calls AND plain static
@@ -1541,8 +1521,10 @@ public class TypeScriptEmitter
         {
             // A name with its type arguments is written by the symbol it binds, which registers its import
             // (TypeReceiver). Its shape is read only where no model binds it: a file compiled alone (#2650).
+            // A type parameter, which a static abstract member is reached through, is no type of a module (#2661).
             if (memberAccess.Expression is SimpleNameSyntax receiver
-                && (receiver is IdentifierNameSyntax || ModelFor(receiver)?.GetSymbolInfo(receiver).Symbol is null))
+                && ModelFor(receiver)?.GetSymbolInfo(receiver).Symbol is var bound
+                && (bound is null || receiver is IdentifierNameSyntax && bound is not ITypeParameterSymbol))
             {
                 var name = receiver.Identifier.ValueText;
                 if (!string.IsNullOrEmpty(name) && char.IsUpper(name[0])
@@ -1557,11 +1539,7 @@ public class TypeScriptEmitter
         // the pattern's type must import exactly like a constructed type. Non-class pattern types
         // added here are dropped by the downstream filters (enums, exceptions, resolver-unknown).
         foreach (var pattern in crossing.OfType<DeclarationPatternSyntax>())
-        {
-            var typeName = pattern.Type.ValueText();
-            if (typeName.Contains('.')) typeName = typeName[(typeName.LastIndexOf('.') + 1)..];
-            types.Add(typeName);
-        }
+            if (NamedType(pattern.Type) is { } typeName) types.Add(typeName);
 
         // DECLARED types carry the only name a TARGET-TYPED `new(...)` ever states
         // (`static readonly MenuPanel Products = new(...)` — the creation itself is nameless), so
@@ -1574,10 +1552,28 @@ public class TypeScriptEmitter
         return types;
     }
 
+    /// <summary>
+    /// The simple name a type is stated by, without its namespace and its type arguments, or none for a type
+    /// parameter: <c>List&lt;T&gt; next</c> made a module import <c>./T</c>, which the runtime's own build refuses,
+    /// and a parameter that has the name of a type of the app's brought that type's module in (#2661). Asked of the
+    /// model, which binds a type parameter in a file compiled alone too, since its declaration is in the file.
+    /// </summary>
+    private string? NamedType(TypeSyntax type)
+    {
+        if (ModelFor(type)?.GetSymbolInfo(type).Symbol is ITypeParameterSymbol) return null;
+        return type switch
+        {
+            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+            AliasQualifiedNameSyntax aliased => aliased.Name.Identifier.ValueText,
+            SimpleNameSyntax simple => simple.Identifier.ValueText,
+            _ => type.ValueText(),
+        };
+    }
+
     /// <summary>Simple type names inside a declared type — through arrays, nullable, generics and
     /// tuples (`(string Role, MenuEntry Entry)[]` contributes <c>MenuEntry</c>). Predefined
-    /// keywords (string/int/…) never surface; downstream filters drop anything unknown.</summary>
-    private static void CollectDeclaredTypeNames(TypeSyntax type, HashSet<string> types)
+    /// keywords (string/int/…) and type parameters never surface; downstream filters drop anything unknown.</summary>
+    private void CollectDeclaredTypeNames(TypeSyntax type, HashSet<string> types)
     {
         switch (type)
         {
@@ -1590,8 +1586,8 @@ public class TypeScriptEmitter
                 foreach (var argument in generic.TypeArgumentList.Arguments) CollectDeclaredTypeNames(argument, types);
                 break;
             case QualifiedNameSyntax qualified: CollectDeclaredTypeNames(qualified.Right, types); break;
-            case IdentifierNameSyntax identifier when char.IsUpper(identifier.Identifier.ValueText[0]):
-                types.Add(identifier.Identifier.ValueText);
+            case IdentifierNameSyntax identifier when char.IsUpper(identifier.Identifier.ValueText[0]) && NamedType(identifier) is { } name:
+                types.Add(name);
                 break;
         }
     }
@@ -3465,9 +3461,8 @@ public class TypeScriptEmitter
         {
             _converter.SetCurrentClass(className);
             var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
-            var generics = method.TypeParameters is { } typeParameters && typeParameters.Any()
-                ? $"<{string.Join(", ", typeParameters)}>" : "";
-            c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName, generics, parameters,
+            c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
+                Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
         }
         else
@@ -3512,11 +3507,8 @@ public class TypeScriptEmitter
                 // A declaration takes no initializer (TS2371): an optional parameter is optional.
                 p.Default is null ? null : "undefined",
                 p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
-        var generics = method.TypeParameterList is { Parameters.Count: > 0 } list
-            ? $"<{string.Join(", ", list.Parameters.Select(t => t.Identifier.ValueText.ToJsIdentifier()))}>"
-            : "";
         var returns = outNames.Count > 0 ? "any" : AbstractReturn(method.ReturnType, model);
-        return (TwinMethodName.Of(method, model) + generics + $"({parameters})", returns);
+        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", returns);
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>
