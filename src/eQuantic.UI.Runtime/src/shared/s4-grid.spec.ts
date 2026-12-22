@@ -21,7 +21,7 @@ describe('S4 grid lowering (C# cross-pin)', () => {
     const node = lowerVisualNode(grid as unknown as VisualNodeValue, ctx);
     const style = effectiveStyle(node);
     expect(style).toContain('display: grid');
-    expect(style).toContain('grid-template-columns: 1fr 3fr 240px');
+    expect(style).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 240px');
     expect(style).toContain('gap: 16px 12px');
     expect(effectiveStyle(node.children[0])).toContain('grid-column: span 2');
     expect(effectiveStyle(node.children[1])).not.toContain('grid-column');
@@ -30,7 +30,7 @@ describe('S4 grid lowering (C# cross-pin)', () => {
   it('auto tracks lower to auto; equal gaps collapse', () => {
     const grid = new Grid([GridTrack.auto, GridTrack.flex()], 8);
     const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));
-    expect(style).toContain('grid-template-columns: auto 1fr');
+    expect(style).toContain('grid-template-columns: auto minmax(0, 1fr)');
     expect(style).toContain('gap: 8px');
   });
 

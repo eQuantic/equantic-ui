@@ -44,9 +44,14 @@ public sealed class ScrollView : SingleChildNode
     /// </summary>
     public Action<float>? OnScrolled { get; init; }
 
-    /// <summary>How tall the viewport turned out to be, reported once it is known. A window over a
-    /// long document is (offset, height) and neither is knowable before layout.</summary>
-    public Action<float>? OnViewportChanged { get; init; }
+    /// <summary>
+    /// The size the viewport turned out to be, reported once it is known and again whenever its width or
+    /// its height changes. Both extents are the room INSIDE the scroller: a scrollbar that takes space is
+    /// not in it. A window over a long document is (offset, extent along the axis), and a sliver that lays
+    /// tiles across the view needs the other extent too (Flutter's <c>crossAxisExtent</c>); none of them is
+    /// knowable before layout.
+    /// </summary>
+    public Action<Size>? OnViewportChanged { get; init; }
 
     /// <summary>
     /// Whether the content fills the viewport: it is stretched to the viewport on both
