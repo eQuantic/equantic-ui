@@ -76,9 +76,9 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 
 ## 8. Documentation, and the change's own record
 
-- [ ] 8.1 The wiki, on a branch of the wiki repository named as this one, in English, Portuguese, Spanish, French and German: `DesignSystem` (how a role states its growth, the three forms, Apple's Body as the worked example of stops), `Photon` and `PhotonInternals` (the type scale as a value, what each shell hands), and the page that documents `ComponentContext` (`TypeScale.Factor`). Under the version mark of the release it ships in.
-- [ ] 8.2 The wiki's `Upgrading` page, in each language: the two lines of the proposal's "What breaks" that an app meets (`MaxScale`, and `context.TypeScale.Factor`).
-- [ ] 8.3 `docs/FLUTTER-PARITY.md`: the row for `MediaQueryData`'s `textScaler` names `TypeScale` and `TypeScaling`, and what each does that the other does not.
+- [x] 8.1 The wiki, on a branch of the wiki repository named as this one, in English, Portuguese, Spanish, French and German: `DesignSystem` (how a role states its growth, the three forms, Apple's Body as the worked example of stops), `Photon` and `PhotonInternals` (the type scale as a value, what each shell hands), and the page that documents `ComponentContext` (`TypeScale.Factor`). Under the version mark of the release it ships in.
+- [x] 8.2 The wiki's `Upgrading` page, in each language: the two lines of the proposal's "What breaks" that an app meets (`MaxScale`, and `context.TypeScale.Factor`).
+- [x] 8.3 `docs/FLUTTER-PARITY.md`: the row for `MediaQueryData`'s `textScaler` names `TypeScale` and `TypeScaling`, and what each does that the other does not.
 - [x] 8.4 The plan (`docs/design-systems/2450-…md`): slice 7's row and text as delivered, G6 closed, G16 with its own slice, section 5's ladder corrected by 5.1's answer, and the sources read on 2026-12-20 added.
 - [x] 8.5 One ledger entry, a file of its own under `docs/ledger/`, citing #343.
 - [ ] 8.6 The company site (`../equantic-web`): search it for what it says of text size, Dynamic Type and accessibility, and open its own pull request where a sentence no longer holds.
