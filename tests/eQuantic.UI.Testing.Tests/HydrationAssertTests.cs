@@ -150,6 +150,29 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A page with a section on another spacing grid hydrates as the server drew it (#2448): the section and the one nested
+    /// in it each carry the space scope on both sides, and what stands outside carries none. The computed pixels are
+    /// <c>tests/e2e/tests/space-scope.spec.ts</c>'s, which no CI job runs; this holds the markup both producers agree on.
+    /// </summary>
+    [Fact]
+    public async Task APageWithSectionsOnOtherSpacingGrids_Hydrates_WithTheirScopes()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/spacing");
+            System.Text.RegularExpressions.Regex.Matches(page, "eq-space-scope").Should().HaveCount(2,
+                "the section and the one nested in it each declare their scale on their own element");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/spacing");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("SpacingPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
     /// <summary>A link escaped in a component with <c>Uri.EscapeDataString</c> is the same on both sides (#1805).</summary>
     [Fact]
     public async Task ALinkEscapedInAComponent_IsTheSameOnBothSides()
