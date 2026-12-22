@@ -38,8 +38,8 @@ public sealed record SliverContext(IAppTheme Theme)
 
     /// <summary>
     /// The node that measures <paramref name="child"/> for this sliver: a <see cref="Measured"/> around it, keyed as it
-    /// is, whose report the view keeps at this sliver's place. One box for each place: a sliver that holds two hands each
-    /// its own context (<see cref="At"/>).
+    /// is, or by this sliver's place when it has no key, whose report the view keeps at that place. One box for each place:
+    /// a sliver that holds two hands each its own context (<see cref="At"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">A second box measured at this place in one build.</exception>
     public VisualNode Measure(VisualNode child) =>

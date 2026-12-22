@@ -55,7 +55,7 @@ internal sealed class SliverExtents
     /// </summary>
     public string PlaceOf(string parent, int index, string? key)
     {
-        if (key is null || key.Length == 0) return parent + "/" + index;
+        if (key is null) return parent + "/" + index;
         var keyed = parent + "#" + key;
         if (!_keys.ContainsKey(keyed)) _keys[keyed] = index;
         return _keys[keyed] == index ? keyed : parent + "/" + index;
@@ -83,8 +83,9 @@ internal sealed class SliverExtents
         _extents[place] = extent;
     }
 
-    /// <summary>The node that measures <paramref name="child"/> for <paramref name="place"/>, keyed as the child is.
-    /// </summary>
+    /// <summary>The node that measures <paramref name="child"/> for <paramref name="place"/>, keyed as the child is, or by
+    /// the place when it has no key: a node tells a size once, so another box of the same height standing where this one
+    /// stood, at a place of its own, has to be another node to be told at all.</summary>
     /// <exception cref="InvalidOperationException">A second box at the same place in one build.</exception>
     public VisualNode Measure(string place, VisualNode child)
     {
@@ -95,6 +96,10 @@ internal sealed class SliverExtents
                 + "Build.");
         _measured.Add(place);
         var report = _report;
-        return new Measured(child, size => report(place, size.Height)) { Key = child.Key };
+        return new Measured(child, size => report(place, size.Height)) { Key = KeyOf(child) ?? place };
     }
+
+    /// <summary>The key a box is matched by, null when it has none: an empty one matches nothing, as in any column.
+    /// </summary>
+    public static string? KeyOf(VisualNode child) => child.Key is { Length: > 0 } key ? key : null;
 }

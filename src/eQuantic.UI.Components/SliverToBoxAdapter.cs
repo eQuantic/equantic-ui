@@ -27,7 +27,7 @@ public sealed class SliverToBoxAdapter : Sliver
 
     public VisualNode Child { get; }
 
-    internal override string? PlaceKey => Child.Key;
+    internal override string? PlaceKey => SliverExtents.KeyOf(Child);
 
     public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
     {
