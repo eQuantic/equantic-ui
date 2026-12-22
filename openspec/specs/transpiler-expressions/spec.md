@@ -840,9 +840,9 @@ one value whatever expression it is written as.
 
 #### Scenario: An out target after code
 
-- **WHEN** `Put(Swap(), out a[^1])` is built, `Swap` assigning another array to `a`
-- **THEN** the build fails with EQ1004, since the element is taken before the call and C# takes it after
-  `Swap` ran
+- **WHEN** `Put(Swap(), out a[^1])` runs, `Swap` assigning another array to `a`
+- **THEN** the last element of the new array is written, as in .NET, since the element is taken after `Swap` ran; the
+  build refused it
 
 ### Requirement: An explicit cast of a double or a float saturates as .NET does
 
@@ -1095,7 +1095,14 @@ Two delegates SHALL be equal when they have the same target and the same method,
 
 ### Requirement: A ref or out argument's element is taken once
 
-An element of an array passed as a `ref` or `out` argument SHALL have its receiver and its position evaluated once, before the call, in the order C# evaluates the arguments, and the call SHALL read it and the write-back write it through that one receiver and position, whether the element is counted from the end or, where its receiver or position runs code, from the start. An argument taken before the call SHALL NOT count as code run ahead of the arguments after it.
+A place passed as a `ref`, an `out` or an `in` argument, an element of an array of any rank or a field, SHALL have its
+receiver and its position evaluated once, where the argument is written, and the call SHALL read it and the write-back
+write it through that one receiver and position, whatever the method, another argument or a function it reaches does to
+the names the place is written with. What the call evaluates before it, the receiver and the arguments written ahead of
+it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and an argument written
+after a reference that could change what it refers to SHALL be evaluated before the value is read. A place whose names
+nothing can move SHALL be named again: a local or a parameter that no other argument and no lambda or local function
+writes, `this`, a constant and a readonly field.
 
 #### Scenario: A ref element counted from the end
 
@@ -1111,6 +1118,32 @@ An element of an array passed as a `ref` or `out` argument SHALL have its receiv
 
 - **WHEN** `Swap(ref Get()[^1], ref Get()[0])` runs over `{ 1, 2, 3 }`
 - **THEN** the array holds `3,2,1` and `Get` ran twice, in order, as in .NET
+
+#### Scenario: A method that moves the index
+
+- **WHEN** `Step(ref Line[N])` runs with `N` at 0, `Step` raising `N` and adding 5 to its parameter
+- **THEN** `Line[0]` is 5, as in .NET; the call wrote `Line[1]`
+
+#### Scenario: A method that replaces the object
+
+- **WHEN** `Replace(ref Cell.V)` runs, `Replace` assigning another object to `Cell`
+- **THEN** the object the call named is written, as in .NET; the new one was
+
+#### Scenario: A call written before the place
+
+- **WHEN** `Add(Next(), ref Line[N])` runs, `Next` raising `N`
+- **THEN** the element at the raised `N` is written, as in .NET, and the same of `Put(Next(), out a[^1])` and of
+  `Take(i, ref g[0, i--])` over a rectangular array, which failed the build with EQ1004
+
+#### Scenario: A call written after a reference
+
+- **WHEN** `AddTo(ref Line[1], Bump())` runs, `Bump` writing `Line[1]`
+- **THEN** the method reads the value `Bump` wrote, as in .NET; it read the one before
+
+#### Scenario: A place nothing moves
+
+- **WHEN** `Swap(ref cells[i], ref cells[j])` runs over locals no other code writes
+- **THEN** the call is written with those names alone, and holds nothing before it
 
 ### Requirement: A value held as object keeps the type its answers depend on
 
@@ -1274,3 +1307,47 @@ SHALL be refused with the call's diagnostic, reported where the group is written
 - **WHEN** `Func<Tints> read = context.Theme.Value<Tints>` is made over a record of a package that
   carries no sources
 - **THEN** the build fails with EQ2020 at the group
+
+### Requirement: A rectangular array holds every element
+
+A rectangular array, `T[,]` and every higher rank, SHALL hold one element for each place its dimensions name. Created by
+its sizes, each element SHALL be its type's default, a struct's each its own. Created by its values, each SHALL be the
+value written at its place. Every form C# reads or writes an element by SHALL reach that element alone, its receiver and
+its indexes evaluated once: a read, an assignment, a compound one, a step, `??=`, `?[…]`, a deconstruction's target, and
+a `ref` or an `out` argument. An index outside its own dimension SHALL throw `IndexOutOfRangeException`, and a negative
+size `OverflowException`, in .NET's words.
+
+#### Scenario: Created by its sizes, then written
+
+- **WHEN** `var g = new int[2, 3]; g[1, 2] = 5; return g[1, 2] + "|" + g[0, 2];`
+- **THEN** it answers `5|0`, as .NET does, where the write threw
+
+#### Scenario: An array of structs
+
+- **WHEN** `var g = new Dot[2, 2]; g[0, 0].X = 4; return g[0, 0].X + "|" + g[0, 1].X;` over a struct `Dot`
+- **THEN** it answers `4|0`
+
+#### Scenario: Indexes that run code
+
+- **WHEN** `g[Next(), Next()] += 10` over `{ { 1, 2, 3 }, { 4, 5, 6 } }`, `Next` answering 0 and then 1
+- **THEN** `g[0, 1]` is 12, and `Next` ran twice
+
+#### Scenario: An element handed by reference
+
+- **WHEN** `int.TryParse("12", out g[0, 1])` and `Swap(ref g[0, 0], ref g[0, 1])`
+- **THEN** each writes the element it names
+
+#### Scenario: A column past its row
+
+- **WHEN** `g[0, 3]` of a `new int[2, 3]`
+- **THEN** it throws `IndexOutOfRangeException`, where a flat position alone would answer the next row's first element
+
+### Requirement: A type test of an array is refused
+
+A type test of an array type, of any rank, by `is`, `as` or a pattern, SHALL fail the build with EQ2004 naming the type:
+the browser's array says nothing of its elements' type.
+
+#### Scenario: A test for an array
+
+- **WHEN** a component writes `o is int[,]`, `o is int[]` or `o as int[,]` of an `object`
+- **THEN** the build fails with EQ2004 naming the type and saying why no test can tell it, where the refusal named a package

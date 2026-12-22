@@ -16,8 +16,8 @@
 - [x] 2.2 Each refusal names what it refuses (`RectangularArrayTests`)
 - [x] 2.3 A page's field reaches the browser's first build, and a Server Action takes one and answers one
 - [x] 2.4 Each call by reference, each clear and each resize runs as .NET runs it (`ByReferenceArgumentConformanceTests`, `ArrayClearAndResizeConformanceTests`)
-- [ ] 2.5 The tests fail on main's compiler, and on one that builds a default once for every element, reads LINQ of one as an array, checks the flat position alone and holds a place without what is written before it
-- [ ] 2.6 The whole suites, and the emission pins
+- [x] 2.5 The tests fail on main's compiler, and on one that builds a default once for every element, reads LINQ of one as an array, checks the flat position alone and holds a place without what is written before it
+- [x] 2.6 The whole suites, and the emission pins
 
 ## 3. Documentation
 
