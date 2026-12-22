@@ -20,7 +20,7 @@
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -30,7 +30,6 @@
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1eviv88{position:relative}
@@ -38,6 +37,7 @@
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -102,7 +102,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -112,7 +112,6 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1eviv88{position:relative}
@@ -120,6 +119,7 @@ SwipeableRow 0 0 480x24
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -184,7 +184,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -194,12 +194,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -266,7 +266,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -276,12 +276,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -348,7 +348,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -358,12 +358,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -430,7 +430,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -440,12 +440,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -512,7 +512,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -523,12 +523,12 @@ SwipeableRow 0 0 480x24
 .eq-15b7nbg{background-color:#00000000}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -594,7 +594,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -605,12 +605,12 @@ SwipeableRow 0 0 480x24
 .eq-15b7nbg{background-color:#00000000}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -676,7 +676,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -687,12 +687,12 @@ SwipeableRow 0 0 480x24
 .eq-15b7nbg{background-color:#00000000}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -758,7 +758,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -769,12 +769,12 @@ SwipeableRow 0 0 480x24
 .eq-15b7nbg{background-color:#00000000}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -840,7 +840,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -850,13 +850,13 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -922,7 +922,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -932,13 +932,13 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1004,7 +1004,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1014,12 +1014,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1086,7 +1086,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1096,12 +1096,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1168,7 +1168,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1178,12 +1178,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
@@ -1250,7 +1250,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1260,12 +1260,12 @@ SwipeableRow 0 0 480x24
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
@@ -1332,7 +1332,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1344,12 +1344,12 @@ SwipeableRow 0 0 480x24
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1414,7 +1414,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1426,12 +1426,12 @@ SwipeableRow 0 0 480x24
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1496,7 +1496,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1508,12 +1508,12 @@ SwipeableRow 0 0 480x24
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
@@ -1578,7 +1578,7 @@ SwipeableRow 0 0 480x24
 </button>
 </div>
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1afasck eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-box eq-1nyfhqw eq-5ew4ww eq-5hocaj eq-akjizx eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-96" data-eq-drag-max="0" data-eq-drag-rest="0">
 <span class="eq-type-bodyl eq-16x7aca">x</span>
 </div>
 </div>
@@ -1590,12 +1590,12 @@ SwipeableRow 0 0 480x24
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1gwdd6k{gap:3px}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
