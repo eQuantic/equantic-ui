@@ -87,8 +87,10 @@ ends, the group numbers and the case (measured in #1131).
   `Regex` to the module's runtime names, and the manifest imports it from `@equantic/runtime/regex.js`. The set's
   names are one namespace and `Group` is the vocabulary's, so the classes a page never names as .NET does carry a
   `Regex` prefix (`RegexMatch`, `RegexGroup`), and the statics are `Regex`'s own, so a page imports one name.
-  `ServedRuntimeCoreTests` fails when the core reaches a module of the list. The core pays 592 bytes gzip for it: what
-  the module shares with the core becomes one more chunk, and .NET's pattern error gains its base type.
+  `ServedRuntimeCoreTests` fails when the core reaches a module of the list. The entry reaches the aggregator besides, as
+  every twin does: the bundler puts together what the same entries reach, so an entry that reached the culture and the
+  exceptions alone took them into a chunk of their own, 551 bytes gzip and one request more on every page. The same
+  tests fail when an entry splits the core. What the core pays is 41 bytes gzip: .NET's pattern error gains its base type.
 
 ## Risks / Trade-offs
 
