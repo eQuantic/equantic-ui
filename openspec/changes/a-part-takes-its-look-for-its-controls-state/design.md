@@ -37,14 +37,14 @@ What is NOT there, and is this slice:
 
 ## Prior art
 
-**Flutter.** A value that varies by state is a `WidgetStateProperty`, a function from the SET of the widget's
+**Flutter.** A value that varies by state is a `WidgetStateProperty`, a function from the SET of the component's
 states to a value, one per member (`ButtonStyle` has sixteen), resolved against `statesController.value` in the
 button's own build (`button_style_button.dart`). The icon's colour is one of them (`iconColor`, falling back to
-`foregroundColor`), so a part beside the label is a member the widget's author thought of. What the widget does
+`foregroundColor`), so a part beside the label is a member the button's author thought of. What the button does
 not build takes what it hands down (`DefaultTextStyle`, `IconTheme`). A text field's decoration is handed
 `isFocused` and `isHovering` as parameters by the field's state, which listens to its focus node and wraps the
 field in a `MouseRegion` (`input_decorator.dart`): a rebuild per hover and per focus. It costs a function per
-member, which nothing can serialize or merge member by member, and a state that only the widget which owns the
+member, which nothing can serialize or merge member by member, and a state that only the component which owns the
 controller can read.
 
 **Jetpack Compose.** The control's state is an object, an `InteractionSource`, that the parts which emit

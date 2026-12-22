@@ -16,7 +16,7 @@ not merged). Every claim about a design system, a framework or a platform names 
 under it tweens between two shapes (`ShapeBorderTween`, on `Curves.fastOutSlowIn`, over the style's
 `animationDuration`). A switch's thumb is no box at all: `_SwitchPainter.paint` draws it, its radius a `lerpDouble`
 between the resting and the pressed radius by the press reaction (`kRadialReactionDuration`, 100 ms), and
-Material 3's numbers are in the widget's config (`activeThumbRadius => 24.0 / 2`, `inactiveThumbRadius => 16.0 / 2`,
+Material 3's numbers are in the switch's own config (`activeThumbRadius => 24.0 / 2`, `inactiveThumbRadius => 16.0 / 2`,
 `pressedThumbRadius => 28.0 / 2`). The same painter draws the Cupertino thumb wider by up to 7 while pressed
 (`_pressedThumbExtension = isCupertino ? reaction.value * 7 : 0`), anchored at the edge it rests against and
 never about its centre. It costs a painter per component: nothing an app composes out of boxes can grow when

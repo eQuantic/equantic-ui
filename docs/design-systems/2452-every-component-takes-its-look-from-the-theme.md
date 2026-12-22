@@ -5,7 +5,8 @@ The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452)
 this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
 [#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567) and 2 (#2568) are
-implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
+implemented, slice 3 (#2569) is designed (2026-12-22, `openspec/changes/a-state-changes-a-boxs-shape-and-its-own-size`,
+together with #2602), and section 6 is the order the slices land in. Two slices of those plans merged while this one was
 written, and were read on `main` at `b760e2941` (section 1.3).
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
@@ -254,7 +255,14 @@ and the shapes. `SizeVariant` gains `XSmall`, appended.
 
 **C6. A state changes a box's shape and its own size.** `StyleDiff` gains the corner radii and the
 box's width and height. The shape glides (Material's button morphs to its pressed shape), and the
-size changes the box about its centre without moving its siblings (Material's switch handle).
+size changes the box about its centre without moving its siblings (Material's switch handle). As
+designed in #2569's change, against Compose's and Flutter's source: a state's size is legal on a box
+that states the size it replaces, and is refused on any other; both glide on the geometry channel
+(`StyleChannels.Size`, which now covers the corners, since `All` is a pinned number); a corner glides
+as it is DRAWN, held to half the box's shorter side first, as Compose's `lerp` of two corner sizes
+does; the part's look mirrors all three (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and
+states the size a state replaces (`PartStyle.Width`, `.Height`); and a thumb that widens from an
+edge (Flutter's Cupertino switch) is the same member beside a `Transform`.
 
 **C7. An anatomy a language chooses is a closed set in the slot.** Where a field's label sits
 (`Above`, `Inside`, `Cutout`, the three Compose names), and what a segmented control does when its
@@ -295,11 +303,12 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, six places; #1383 | a subtree's mode (C8) | 13 |
 | R12 | The code surfaces, the diagram and the chart have a palette and no slot | `CatalogCustomizationTests`' baselines; 18, 14 and 11 `Space.S*` in `CodeBlock`, `CodeCompletionView` and `CodeGoToView` | the `Code` slot, and a package's record in `Values` (C9) | 14, 15 |
 | R13 | A foundation colour, a type role, a spacing step, a shape and a constant written in a component reach no slot | the source count of section 1 | each family's slice moves its own, and its baseline goes to its kept entries | 6 to 12, 14, 15 |
-| R14 | A hover reaches the hovered box alone, so a part inside a control cannot follow the control's hover | `openspec/specs/interaction-states`; Fluent's `subtle` button recolours its icon apart from its label | a control's hover shows on every box inside it, as its press does, and then `ButtonTheme.Icon` | #2602, under #2451, before 6 |
+| R14 | A slot states one part of a button, and only a `Pressable` is a control. (As first written, this row said a hover reaches the hovered box alone. Measured on 2026-12-22, it does not: since #1391 a box inside an enabled pressable takes that control's hover, focus and press on both targets.) | `ButtonTheme` has `Container` alone; `TextInput` keeps its focus in its own state and rebuilds; Fluent's `subtle` button recolours its icon apart from its label, and its field's wrapper takes the hover and the focus within | `ButtonTheme.Icon`; the `Control` node, a control of several nodes whose parts take its states; a disabled control shows none | #2602, under #2451, after 3 and before 6 and 7 |
 | R15 | A fill that is a brush cannot name a role | Apple's prominent glass is tinted with the accent; #2451 types a fill as a brush of tokens | the part look's fill is a brush whose colours are `ThemeColor`s | #2528 |
 | R16 | A focus cannot be drawn as rings inside the box | Fluent's inset `boxShadow` of `colorStrokeFocus2`, two rings for `primary` | the theme's focus indicator and inner shadows, then a member of the part look | #2531, #2482 |
 | R17 | A press cannot spread from the pointer | Material's ripple | the press effect a language states; until then a press is the layer, whole | #2532 |
-| R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff` | 3 |
+| R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
+| R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` is one `TransitionSpec` | a box's transition states a motion per channel | proposed, under #2451, before #1045 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
 
 ## 4. The surface that moves
@@ -311,7 +320,7 @@ lines; this is the whole feature's.
 |---|---|---|---|
 | 1 | nothing public: a suite and a baseline per family | nothing | none |
 | 2 | `PartStyle`, `PartDiff`, `ThemeColor`, `ColorRole`, `VariantStyles`; `ButtonTheme.Container`, a part look per variant, and `.Default`; `MaterialButtons` | `ButtonTheme.LabelWeight`, `.LabelTracking`, `.OutlineWidth`, `.OutlineColor`, `.QuietFill`, `.LinkPaddingX` | `new ButtonTheme { OutlineWidth = 2 }` is the outline kind's border in its part look; an app that set none writes nothing |
-| 3 | `StyleDiff.CornerRadius`, `.Width`, `.Height` | nothing | none |
+| 3 | `StyleDiff.CornerRadius`, `.Width`, `.Height`; `PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`; `PartStyle.Width`, `.Height` | nothing | none; a corner that a rebuild changed now glides under `StyleChannels.Size` and `All` |
 | 4 | `SizeVariant.XSmall` (appended, value 4); the ladder's label style, outline and shapes per size | `ControlsTheme.LabelSize` as a number | `LabelSize = …` is the label's style at that size |
 | 5 | an `Icon` and a `Spinner` of any size | the exception for a size off the four | none: a size that threw is drawn |
 | 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Background = c }` |
@@ -335,7 +344,7 @@ of slot records, which are in a contract assembly. After 1.0 a member leaves onl
 |---|---|---|---|---|
 | C0 the census | none of its own: it reads the tree a component builds, before any realizer, so one run holds every target | the same tree | the same tree | the suite: its enumeration is asserted first (every component of the derived catalog, every slot record), and each baseline only shrinks |
 | C1 to C5 the part look, conditions, kinds, sizes | nothing new to draw: a part look becomes a `BoxStyle`, which the realizer lowers as today; the slot's JSON gains a form for each new kind of member, and the runtime's twin reads it | read directly | read directly; an email has no state | the mirror test (`PartStyle` against `BoxStyle`); `ThemeSlotsTests` (every member of every slot crosses, and `Merge` lays every member); the variant matrix unchanged under `PhotonTheme`; the family's baseline of the census |
-| C6 a state's shape and size | `border-radius`, `width` and `height` in the state's rule, with the box's transition | the corner radii interpolated in the SDF; the box's own rectangle resized about its centre and its children laid out in it, its siblings untouched | none | #2527's suite (`StyleCoverageSuite`), which enumerates every member of `StyleDiff`; a golden of Material's button pressed and of its switch pressed, with an assertion beside each |
+| C6 a state's shape and size | `border-radius` in the state's rule, the drawn radii written; a box a state sizes is a slot of its resting size holding the box, centred, whose `width` and `height` the state's rule sets (measured: a negative margin moves a block parent) | the control's states reach layout through one type both walks ask; the box answers its parent the resting size and lays out its content in the state's rectangle about the same centre; the radii resolved per frame, held to the rectangle | none | #2527's suite (`StyleCoverageSuite`), which enumerates every member of `StyleDiff`; a cross-pin of the handle's rectangles on both targets; a golden of Material's button pressed and of its switch pressed, with an assertion beside each |
 | C7 a label's placement | the label is a box of its own that rests in one of two places and glides between them; a cutout is the border's top side drawn as two runs around the label | the same boxes | above the field | goldens against the token values; the field's accessible name and description unchanged (`openspec/specs/catalog-customization`, "A field's title names it and its helper describes it") |
 | C7 segments that wrap | the row wraps, which it can already | the same | one row | the arrows reach every segment on every line, on both |
 | C8 a subtree's mode | `color-scheme` on the subtree's box: every `light-dark()` below resolves that leg, the contrast pair included (measured, section 7) | the mode of the emit state for the subtree, which every `Resolve(mode, contrast)` already reads | the stated leg, written inline | a cross-pin of the slab on both targets, in light and dark, at Standard and More: #1383's done-when |
@@ -354,11 +363,11 @@ the orchestrator to set against what the board delivered before.
 |---|---|---|---|---|---|
 | 1 | Every look the catalog writes is moved by its theme slot, or is listed with the slice that moves it | Task | 5 | #2567, under #2452 | none |
 | 2 | A part of a component takes its whole look from one value, at rest and in each state, and a button's kinds are recipes | User Story | 8 | #2568, under #2452 | 1; #2469 (it retypes the same records: whichever lands second resolves the conflict) |
-| 3 | A state changes a box's shape and its own size | User Story | 5 | #2569, under #2452 | none (#2527's suite, on `main`, fails on the new members until both realizers draw them) |
+| 3 | A state changes a box's shape and its own size | User Story | 5, designed at 8 | #2569, under #2452 | 2 (the part's look it mirrors; #2527's suite, on `main`, fails on the new members until both realizers draw them) |
 | 4 | A control's size states its type, its outline and its shapes, and there is a fifth size | User Story | 5 | #2570, under #2452 | 2 |
 | 5 | An icon is drawn at the size its language states | User Story | 5 | #2571, under #2451 | none |
-| 6 | Icon buttons, selection controls, chips and progress take every part's look from the theme | User Story | 8 | #2572, under #2452 | 2, 3; 5 for Material's proof |
-| 7 | A text field's every part takes its look from the theme, and its label sits where its language puts it | User Story | 8 | #815, retitled and widened | 2 |
+| 6 | Icon buttons, selection controls, chips and progress take every part's look from the theme | User Story | 8 | #2572, under #2452 | 2, 3, #2602; 5 for Material's proof |
+| 7 | A text field's every part takes its look from the theme, and its label sits where its language puts it | User Story | 8 | #815, retitled and widened | 2, #2602 (the field is a `Control`), #712 (a focus border that takes no room) |
 | 8 | A segmented control states what it does when its segments do not fit, and marks the selected one as its language does | User Story | 5 | #814, retitled and widened | 2 |
 | 9 | Pickers, the calendar and the file upload take every part's look from the theme | User Story | 5 | #2573, under #2452 | 7 |
 | 10 | Navigation takes every part's look from the theme | User Story | 8 | #2574, under #2452 | 2, 3 |
@@ -388,8 +397,15 @@ a golden per kind and state on both targets with an assertion beside each. Deliv
 (`openspec/changes/archive`, `a-part-takes-its-whole-look-from-one-value`), which adds the colour that
 names a role (`ThemeColor`), and the gaps it found are rows R14 to R19 of section 3.
 
-**Slice 3** closes R6. Its first task measures what Compose draws while a switch is pressed and
-while a button morphs, since this plan read the tokens and not the motion.
+**Slice 3** closes R6 and R18. Measured for its design on 2026-12-22, in Compose's source: the button
+morphs each corner as it is drawn (`lerp(a.toPx(shapeSize, density), b.toPx(shapeSize, density), t)`),
+on `MotionSchemeKeyTokens.DefaultEffects`, a spring of 1.0 and 1600, "to prevent any bounce"; the
+switch's thumb is a layout node that takes the pressed handle's size while pressed or dragged,
+measures its content again at each size and places itself at its centre less half its size, on
+`FastSpatial` (0.9 and 1400; 0.6 and 800 in the expressive scheme). Flutter paints the thumb, with
+the radii 8, 12 and 14, and Material Web centres the handle in a container and transitions `height,
+width`. Its change is `openspec/changes/a-state-changes-a-boxs-shape-and-its-own-size`, and it lands
+before #2602, which teaches the same single type of Photon's one more node.
 
 **Slice 4** closes R7: Material's five button sizes from `ButtonXSmallTokens` to
 `ButtonXLargeTokens`, each with its label's role, its outline and its three shapes.
@@ -478,7 +494,10 @@ the measurement its design rests on.
    any file read.
 5. **A state's size on Photon.** C6 resizes a box about its centre without moving its siblings.
    Whether a box whose size changes with a state may hold flexible children is slice 3's to settle,
-   against Compose's switch.
+   against Compose's switch. Settled by #2569's design: it may. Compose measures the thumb's content
+   again at the animated size (`Constraints.fixed(actualSize, actualSize)`), so the box's content,
+   flexible or not, is laid out in the state's rectangle on both targets, and only the box's own
+   size must be stated.
 6. **The names.** `PartStyle`, the placement's three (Compose's `Above`, `Inside`, `Cutout`), the
    node of C8 (a parameter of `Theme`, or a node of its own). The owner's ear.
 7. **Capitals.** `TableTheme.HeaderUppercase` is a look written as a `bool`, and the component
@@ -531,6 +550,11 @@ Read as the page itself:
   <https://raw.githubusercontent.com/ant-design/ant-design/master/components/segmented/style/index.ts>,
   <https://raw.githubusercontent.com/ant-design/ant-design/master/components/button/index.en-US.md>
 - .NET MAUI, visual states: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/visual-states>
+
+Read on 2026-12-22 for slice 3 and #2602, each listed in its change's `design.md`: Compose's
+`Switch.kt`, `Button.kt`, `internal/AnimatedShape.kt`, `Ripple.kt` and nine token files at 41.1.19,
+Flutter's `switch.dart` and `button_style_button.dart`, Material Web's handle and text field, and
+Fluent UI React v9's button, input and switch styles with its token values.
 
 What those pages did not say, so this plan does not claim it: how `WidgetStateMapper` orders its
 entries (its page shows the more specific combination first and does not state a rule); the
