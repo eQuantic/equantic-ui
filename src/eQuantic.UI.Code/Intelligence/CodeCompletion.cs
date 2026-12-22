@@ -655,39 +655,21 @@ public sealed class CodeCompletion
         var offer = _shown[_selected];
         if (offer.Resolving) return;
         offer.Resolving = true;
-        _ = Resolve(offer, _list.Token);
+        Resolve(offer, _list.Token);
     }
 
-    private async Task Resolve(CodeCompletionOffer offer, CancellationToken cancellation)
-    {
-        CodeCompletionItem resolved;
-        try
-        {
-            resolved = await offer.Answer.Provider.ResolveAsync(offer.Item, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // The list it was resolving for closed. Thrown with the list still open, it is the
-            // provider's failure, and goes on to the clause below.
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-            return;
-        }
-
-        UiThread.Run(() =>
+    private void Resolve(CodeCompletionOffer offer, CancellationToken cancellation) =>
+        _ = ProviderRequest.Answer<CodeCompletionItem>(token => offer.Answer.Provider.ResolveAsync(offer.Item, token)!,
+            cancellation, error => Failed?.Invoke(error), resolved =>
         {
             // The list it was resolved for may be gone, and the provider may have had nothing to add.
-            if (!_active || ReferenceEquals(resolved, offer.Item)) return;
+            if (resolved is null || !_active || ReferenceEquals(resolved, offer.Item)) return;
             offer.Item = resolved;
             var at = _shown.IndexOf(offer);
             if (at < 0) return;
             _items[at] = _items[at] with { Item = resolved };
             Changed?.Invoke();
         });
-    }
 
     // ---- what the word is -------------------------------------------------------------------------
 

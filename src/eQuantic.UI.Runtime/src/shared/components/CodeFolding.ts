@@ -1,4 +1,4 @@
-import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeCollapse } from "./CodeCollapse";
 import { CodeDocument } from "./CodeDocument";
@@ -10,8 +10,7 @@ import { CodeRows } from "./CodeRows";
 import { CodeShift } from "./CodeShift";
 import { CodeTextEdit } from "./CodeTextEdit";
 import { IndentationFoldProvider } from "./IndentationFoldProvider";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {
@@ -22,14 +21,14 @@ export class CodeFolding {
         this._collapses = [];
         this._carried = null;
         this._carriedFolded = [];
-        this._generation = 0;
-        this._request = null;
+        this._question = null!;
         this.providers = [];
         this._enabled = true;
         this.delay = $eq.time.timeSpan.fromMilliseconds(200n);
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
@@ -41,8 +40,7 @@ export class CodeFolding {
     _collapses!: CodeCollapse[];
     _carried!: CodeFold[] | null;
     _carriedFolded!: number[];
-    _generation!: number;
-    _request!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
     providers!: any[];
     _enabled!: boolean;
     delay!: TimeSpan;
@@ -61,9 +59,7 @@ export class CodeFolding {
             this.check();
             return;
         }
-        this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+        this._question.drop();
         this._regions = [];
         this._folded = [];
         this.apply();
@@ -96,7 +92,7 @@ export class CodeFolding {
     }
 
     check() {
-        return this.ask(false);
+        return this.ask($eq.time.timeSpan.zero);
     }
 
     fold(line: number) {
@@ -299,11 +295,7 @@ export class CodeFolding {
     }
 
     askAgain() {
-        if (this._editor.hidesFolds) this.ask(true); else {
-            this._generation = this._generation + 1 | 0;
-            ProviderRequest$cancel(this._request, this.failed);
-            this._request = null;
-        }
+        if (this._editor.hidesFolds) this.ask(this.delay); else this._question.drop();
     }
 
     keeping(rewrites: CodeTextEdit[], write: () => boolean) {
@@ -363,62 +355,22 @@ export class CodeFolding {
         return changed;
     }
 
-    async ask(wait: boolean) {
-        let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
+    ask(pause: TimeSpan) {
+        this._question.drop();
         if (!this._enabled) return;
-        let request = $eq.cancellation.source();
-        this._request = request;
-        if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
-            let waited = true;
-            try {
-                await $eq.task.delay(this.delay, request.token);
-            } catch ($e: any) {
-                if ($eq.exceptions.is($e, 'System.OperationCanceledException')) {
-                    waited = false;
-                } else {
-                    throw $e;
+        this._question.start(pause, (number: number) => {
+            let document = this._editor.document;
+            let providers: any[] = $eq.collections.listCopy(this.providers);
+            if (providers.length === 0) $eq.collections.listAdd(providers, new IndentationFoldProvider(this._editor.rules.indentWidth));
+            this._question.every(number, providers, (provider, cancellation) => provider.foldsAsync(document, cancellation)!, (answers) => {
+                let answered: any[] = [];
+                for (const answer of $eq.collections.sequenceWalk(answers)) {
+                    if (answer == null) return;
+                    $eq.collections.listAdd(answered, answer);
                 }
-            }
-            UiThread$run(() => {
-                if (waited && generation === this._generation) this.askEvery(generation, request.token);
+                this.answered(answered, document);
             });
-            return;
-        }
-        await this.askEvery(generation, request.token);
-    }
-
-    async askEvery(generation: number, cancellation: CancellationToken) {
-        let document = this._editor.document;
-        let providers: any[] = $eq.collections.listCopy(this.providers);
-        if (providers.length === 0) $eq.collections.listAdd(providers, new IndentationFoldProvider(this._editor.rules.indentWidth));
-        let asked: any[] = [];
-        for (const provider of $eq.collections.listWalk(providers)) $eq.collections.listAdd(asked, this.askOne(provider, document, cancellation));
-        let answers: any[] = [];
-        for (const one of $eq.collections.listWalk(asked)) {
-            let answer: any; 
-            if (!((answer = (await one)) != null)) return;
-            $eq.collections.listAdd(answers, answer);
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            this.answered(answers, document);
         });
-    }
-
-    async askOne(provider: any, document: CodeDocument, cancellation: CancellationToken) {
-        try {
-            return await provider.foldsAsync(document, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return null;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-                return null;
-            }
-        }
     }
 
     answered(answers: CodeFold[][], document: CodeDocument) {

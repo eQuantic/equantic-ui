@@ -420,6 +420,8 @@
     "PlainTextLanguage": "eQuantic.UI.Code",
     "Popover": "Popover",
     "ProgressBar": "ProgressBar",
+    "ProviderQuestion": "eQuantic.UI.Code",
+    "ProviderRequest$answer": "eQuantic.UI.Code",
     "ProviderRequest$cancel": "eQuantic.UI.Code",
     "PullToRefresh": "PullToRefresh",
     "PythonLanguage": "eQuantic.UI.Code",

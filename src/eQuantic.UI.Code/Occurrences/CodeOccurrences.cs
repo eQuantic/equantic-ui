@@ -19,18 +19,18 @@ public sealed class CodeOccurrences
 {
     private readonly CodeEditorController _editor;
     private readonly CodeWordOccurrenceProvider _text = new();
+    private readonly ProviderQuestion _question;
     private IReadOnlyList<CodeOccurrence> _items = [];
     // The name what shows, or what is asked, is about, and null when nothing is.
     private CodeRange? _name;
     // The document the caret last moved in. A document is immutable, so another reference is an edit.
     private CodeDocument _seen;
     private bool _enabled;
-    private int _generation;
-    private CancellationTokenSource? _request;
 
     internal CodeOccurrences(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         _seen = editor.Document;
         editor.Changed += Edited;
         editor.SelectionChanged += Selected;
@@ -49,7 +49,6 @@ public sealed class CodeOccurrences
         get => _enabled;
         set
         {
-            if (_enabled == value) return;
             _enabled = value;
             if (!value) Drop();
         }
@@ -74,7 +73,7 @@ public sealed class CodeOccurrences
     /// is.</summary>
     public void Check()
     {
-        if (_name is { } name) _ = Ask(name, wait: false);
+        if (_name is { } name) Ask(name, TimeSpan.Zero);
     }
 
     /// <summary>The text changed: what was found is where it no longer is.</summary>
@@ -98,7 +97,7 @@ public sealed class CodeOccurrences
         }
         if ((_name is { } asked && asked == name) || IsShown(name)) return;
         Drop();
-        _ = Ask(name, wait: true);
+        Ask(name, Delay);
     }
 
     /// <summary>The name <paramref name="selection"/> is on or in, or null when it is on none or goes past one.</summary>
@@ -118,9 +117,7 @@ public sealed class CodeOccurrences
     /// <summary>Takes away what shows, and drops what is being asked.</summary>
     private void Drop()
     {
-        _generation++;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         _name = null;
         Show([]);
     }
@@ -132,64 +129,21 @@ public sealed class CodeOccurrences
         Changed?.Invoke();
     }
 
-    /// <summary>Asks about <paramref name="name"/>, after the pause when <paramref name="wait"/> says so. Whatever was
-    /// waiting or out is cancelled first, and an answer is applied only while its generation is the latest.</summary>
-    private async Task Ask(CodeRange name, bool wait)
+    /// <summary>Asks about <paramref name="name"/> after <paramref name="pause"/>, one provider at a time until one answers.
+    /// The last is the text, which always does.</summary>
+    private void Ask(CodeRange name, TimeSpan pause)
     {
-        var generation = ++_generation;
-        ProviderRequest.Cancel(_request, Failed);
-        var request = new CancellationTokenSource();
-        _request = request;
         _name = name;
-        if (wait && Delay > TimeSpan.Zero)
+        _question.Start(pause, number =>
         {
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
-        // Back where the editor lives: a timer ends the wait on a thread of its own, and the document and the
-        // providers are the UI thread's.
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            _ = AskOne([.. Providers, _text], 0, name, generation, request.Token);
-        });
-    }
-
-    /// <summary>Asks the provider at <paramref name="at"/>, and the one after it when that one has nothing to say. The
-    /// last is the text, which always answers.</summary>
-    private async Task AskOne(IReadOnlyList<ICodeOccurrenceProvider> providers, int at, CodeRange name, int generation,
-        CancellationToken cancellation)
-    {
-        var document = _editor.Document;
-        IReadOnlyList<CodeOccurrence>? answer = null;
-        try
-        {
-            answer = await providers[at].OccurrencesAsync(document, name.Start, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            if (answer is null && at + 1 < providers.Count)
-            {
-                _ = AskOne(providers, at + 1, name, generation, cancellation);
-                return;
-            }
-            _request = null;
-            Show(InOrder(answer ?? [], document));
+            var document = _editor.Document;
+            _question.First<ICodeOccurrenceProvider, IReadOnlyList<CodeOccurrence>>(number, [.. Providers, _text],
+                (provider, cancellation) => provider.OccurrencesAsync(document, name.Start, cancellation),
+                (answer, _) =>
+                {
+                    _question.Over();
+                    Show(InOrder(answer ?? [], document));
+                });
         });
     }
 
@@ -201,10 +155,8 @@ public sealed class CodeOccurrences
         // Of two that start together one is left out: the shorter is kept, and of two on one place the one that writes.
         sorted.Sort((a, b) =>
         {
-            var start = a.Range.Start.CompareTo(b.Range.Start);
-            if (start != 0) return start;
-            var end = a.Range.End.CompareTo(b.Range.End);
-            return end != 0 ? end : ((int)b.Kind).CompareTo((int)a.Kind);
+            var place = CodeRange.ByPlace(a.Range, b.Range);
+            return place != 0 ? place : ((int)b.Kind).CompareTo((int)a.Kind);
         });
         var ordered = new List<CodeOccurrence>();
         foreach (var item in sorted)
