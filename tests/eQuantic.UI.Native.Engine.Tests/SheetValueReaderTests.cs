@@ -96,8 +96,55 @@ public class SheetValueReaderTests
         Read("2026-12-10", "en-US").Should().Be(SheetValue.FromDate(new DateTime(2026, 12, 10)));
         Read("Dec 10, 2026", "en-US").Should().Be(SheetValue.FromDate(new DateTime(2026, 12, 10)));
         Read("10/12/2026 14:30", "pt-BR").Should().Be(SheetValue.FromDate(new DateTime(2026, 12, 10, 14, 30, 0)));
-        Read("10/12/2026", "pt-BR").Number.Should().Be(new DateTime(2026, 12, 10).ToOADate(), "a serial is .NET's OLE Automation date, which is Excel's");
+        Read("10/12/2026", "pt-BR").Number.Should().Be(new DateTime(2026, 12, 10).ToOADate(), "from 1 March 1900 on a serial is .NET's OLE Automation date, which is Excel's");
     }
+
+    // ---- Excel's 1900 calendar (#989) ---------------------------------------------------------------
+
+    [Theory]
+    [InlineData("1/1/1900", 1d)]
+    [InlineData("2/28/1900", 59d)]
+    [InlineData("3/1/1900", 61d)]
+    [InlineData("1/1/1900 12:00", 1.5d)]
+    public void TheFirstDaysOf1900_HoldExcelsSerials(string input, double serial) =>
+        Read(input, "en-US").Should().Be(SheetValue.FromSerial(serial),
+            "Excel counts a 29 February 1900, which no calendar had, so the days before 1 March count one less");
+
+    [Theory]
+    [InlineData("12/31/1899")]
+    [InlineData("1/1/1899")]
+    [InlineData("12/31/1899 10:00")]
+    public void ADateBefore1900_IsText_AsExcelReadsIt(string input) =>
+        Read(input, "en-US").Should().Be(SheetValue.FromText(input));
+
+    [Theory]
+    [InlineData(1d, "1/1/1900")]
+    [InlineData(59d, "2/28/1900")]
+    // Serial 60 is Excel's 29 February 1900, a day .NET does not have: it is written as the 28th.
+    [InlineData(60d, "2/28/1900")]
+    [InlineData(61d, "3/1/1900")]
+    [InlineData(45322d, "1/31/2024")]
+    public void ASerial_IsWrittenAsExcelsDay(double serial, string written)
+    {
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            English.Write(SheetValue.FromSerial(serial)).Should().Be(written);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData(1900, 1, 1, 1d)]
+    [InlineData(1900, 2, 28, 59d)]
+    [InlineData(1900, 3, 1, 61d)]
+    [InlineData(2024, 1, 31, 45322d)]
+    public void ADateMadeFromDotNet_HoldsExcelsSerial(int year, int month, int day, double serial) =>
+        SheetValue.FromDate(new DateTime(year, month, day)).Number.Should().Be(serial);
 
     [Fact]
     public void AClockAlone_IsATimeOfDay_ItsFractionOfADay()

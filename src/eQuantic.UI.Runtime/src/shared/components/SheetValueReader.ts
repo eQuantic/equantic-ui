@@ -63,7 +63,7 @@ export class SheetValueReader {
         let time!: TimeOnly; 
         if (SheetValueReader.hasClock(text) && ((time = ($eq.time.timeOnly.tryParse(text))!) !== undefined || ((time = $eq.time.timeOnly.minValue()), false))) return SheetValue.fromSerial(time.toTimeSpan().totalDays);
         let date: any; 
-        if (((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false))) return SheetValue.fromDate(date);
+        if (((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false)) && date.year >= 1900) return SheetValue.fromDate(date);
         return SheetValue.fromText(input);
     }
 
