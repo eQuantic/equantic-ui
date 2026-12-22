@@ -17,20 +17,33 @@ namespace eQuantic.UI.Conformance.Tests;
 /// Every public instance member of <see cref="ColorToken"/> answers in the browser as it answers on .NET (#2464,
 /// <c>design.md</c> decision 11). The members are read off the type by reflection and a reader is written for each,
 /// from its signature, so a member added later is asked without anyone remembering to. Each is read on a token that
-/// steps up at <see cref="ContrastLevel.More"/>, on one that steps up in one mode only, and on one that does not:
+/// steps up at <see cref="ContrastLevel.More"/>, on one that steps up in one mode only, on one that does not, and on
+/// the shapes the middle level makes (#2480): both pairs, a Medium pair alone, a step at More alone, and a More pair
+/// that is back at Standard:
 /// built in the browser by the code eqc writes, and revived from the theme's JSON the server writes, which is where
 /// the twin met it first (<c>token.MoreLight</c> read <c>undefined</c> there, and <c>DiffersAtMore</c> and
 /// <c>Resolve</c> answered nothing at all).
 /// </summary>
 public class ColorTokenMembersConformanceTests
 {
-    /// <summary>The tokens each member is read on, as C# writes them, and the name the reader calls each by.</summary>
+    /// <summary>The tokens each member is read on, as C# writes them, and the name the reader calls each by. A token
+    /// that states only a Medium pair is the one the wire does not carry whole: it is written as its More pair, the fewest
+    /// legs that say what it paints (design.md decision 5), so a token revived from the theme's JSON paints the same
+    /// legs and states one pair fewer, and a <c>WithMore</c> asked of it moves the Medium leg too. That is decision 3's
+    /// stated corner, so the revived reading of it is its six legs, where the browser-built one reads every member.</summary>
     private static readonly (string Name, string Expression)[] Tokens =
     [
         ("Steps", "new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B), Color.FromRgb(0x9C, 0xCB, 0xAB)).WithMore(Color.FromRgb(0x0B, 0x3A, 0x2E), Color.FromRgb(0xC8, 0xF0, 0xD4))"),
         ("StepsInTheLightOnly", "new ColorToken(Color.FromRgba(0x20, 0x40, 0x60, 0xC0), Color.FromRgb(0xE0, 0xE0, 0xE0)).WithMore(Color.FromRgb(0x00, 0x10, 0x20), Color.FromRgb(0xE0, 0xE0, 0xE0))"),
         ("Flat", "new ColorToken(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0x1C, 0x17, 0x15))"),
+        ("StepsTwice", "new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B), Color.FromRgb(0x9C, 0xCB, 0xAB)).WithMedium(Color.FromRgb(0x14, 0x4C, 0x3C), Color.FromRgb(0xB4, 0xDC, 0xC0)).WithMore(Color.FromRgb(0x0B, 0x3A, 0x2E), Color.FromRgb(0xC8, 0xF0, 0xD4))"),
+        ("MediumOnly", "new ColorToken(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5)).WithMedium(Color.FromRgb(0x47, 0x52, 0x61), Color.FromRgb(0xC5, 0xD1, 0xDF))"),
+        ("StepsAtMoreAlone", "new ColorToken(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5)).WithMedium(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5)).WithMore(Color.FromRgb(0x2A, 0x30, 0x38), Color.FromRgb(0xE8, 0xEE, 0xF4))"),
+        ("MoreBackAtStandard", "new ColorToken(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5)).WithMedium(Color.FromRgb(0x47, 0x52, 0x61), Color.FromRgb(0xC5, 0xD1, 0xDF)).WithMore(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5))"),
     ];
+
+    /// <summary>The token the wire carries as the legs it paints, not as the pairs it states.</summary>
+    private const string CarriedAsItsLegs = "MediumOnly";
 
     /// <summary>The members read: every public instance property and method <see cref="ColorToken"/> declares.</summary>
     private static IEnumerable<MemberInfo> Members()
@@ -65,7 +78,7 @@ public class ColorTokenMembersConformanceTests
         var actual = InTheBrowser(source, json);
 
         var lines = expected.Split('\n');
-        lines.Length.Should().BeGreaterThan(Tokens.Length * Members().Count(), "every member is read on every token");
+        lines.Length.Should().BeGreaterThan((Tokens.Length - 1) * Members().Count(), "every member is read on every token the wire carries whole");
         var diverging = lines.Zip(actual.Split('\n'))
             .Where(pair => pair.First != pair.Second)
             .Select(pair => $".NET {pair.First}\n  browser {pair.Second}")
@@ -85,7 +98,9 @@ public class ColorTokenMembersConformanceTests
         var tokens = string.Concat(Tokens.Select(token => $"    public static ColorToken {token.Name}() => {token.Expression};\n"));
         var held = string.Join(", ", Tokens.Select(token => $"ColorToken {token.Name}"));
         var made = string.Join(", ", Tokens.Select(token => $"Samples.{token.Name}()"));
-        var wire = string.Join(" + \"\\n\" + ", Tokens.Select(token => $"\"{token.Name}\\n\" + TokenReader.Read(held.{token.Name})"));
+        var wire = string.Join(" + \"\\n\" + ", Tokens.Select(token => token.Name == CarriedAsItsLegs
+            ? $"\"{token.Name}\\n\" + TokenReader.Legs(held.{token.Name})"
+            : $"\"{token.Name}\\n\" + TokenReader.Read(held.{token.Name})"));
         return $$"""
             using System.Collections.Generic;
             using eQuantic.UI.Primitives;
@@ -114,7 +129,7 @@ public class ColorTokenMembersConformanceTests
             {
                 private static string C(Color c) => c.R + "," + c.G + "," + c.B + "," + c.A;
 
-                private static string T(ColorToken t) => C(t.Light) + " " + C(t.Dark) + " " + C(t.MoreLight) + " " + C(t.MoreDark) + " " + (t.DiffersAtMore ? "steps" : "flat");
+                private static string T(ColorToken t) => C(t.Light) + " " + C(t.Dark) + " " + C(t.MoreLight) + " " + C(t.MoreDark) + " " + C(t.MediumLight) + " " + C(t.MediumDark) + " " + (t.DiffersAtMore ? "steps" : "flat") + " " + (t.DiffersAtMedium ? "middle" : "same");
 
                 private static string B(bool value) => value ? "true" : "false";
 
@@ -126,7 +141,14 @@ public class ColorTokenMembersConformanceTests
                 }
 
                 /// <summary>A token equal to <paramref name="t"/>, built anew from what it answers.</summary>
-                private static ColorToken Copy(ColorToken t) => new ColorToken(t.Light, t.Dark).WithMore(t.MoreLight, t.MoreDark);
+                private static ColorToken Copy(ColorToken t) => new ColorToken(t.Light, t.Dark).WithMore(t.MoreLight, t.MoreDark).WithMedium(t.MediumLight, t.MediumDark);
+
+                /// <summary>A token that paints as <paramref name="t"/> does at Standard and at More, and not at Medium: an
+                /// equality that reads the four older legs alone finds the two equal.</summary>
+                private static ColorToken OffAtMedium(ColorToken t) => new ColorToken(t.Light, t.Dark).WithMore(t.MoreLight, t.MoreDark).WithMedium(t.MediumLight, Color.FromRgb(1, 2, 3));
+
+                /// <summary>What a token paints: its six legs and both flags, with no member asked of it.</summary>
+                public static string Legs(ColorToken token) => T(token);
 
                 public static string Read(ColorToken token)
                 {
@@ -193,9 +215,9 @@ public class ColorTokenMembersConformanceTests
         if (type == typeof(float))
             return [("0.38", "0.38f"), ("1", "1f")];
         if (type == typeof(ColorToken))
-            return [("an equal token", "Copy(token)"), ("another token", "Samples.Other()")];
+            return [("an equal token", "Copy(token)"), ("a token off at Medium alone", "OffAtMedium(token)"), ("another token", "Samples.Other()")];
         if (type == typeof(object))
-            return [("an equal token", "(object)Copy(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\"")];
+            return [("an equal token", "(object)Copy(token)"), ("a token off at Medium alone", "(object)OffAtMedium(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\""), ("a point", "(object)new Point(1f, 2f)")];
         throw new InvalidOperationException(
             $"ColorToken has a member that takes a {type}, and this test has no argument for it: add the values it is read with.");
     }
