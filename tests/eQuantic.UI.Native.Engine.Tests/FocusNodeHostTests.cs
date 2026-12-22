@@ -5,6 +5,7 @@ using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
+using eQuantic.UI.Spreadsheets;
 using FluentAssertions;
 using Xunit;
 
@@ -532,6 +533,50 @@ public class FocusNodeHostTests
         views.Should().HaveCount(2, "the page's view and the editor's own are both on screen");
         foreach (var view in views)
             caret.Should().BeInRange(view.Bounds.Y, view.Bounds.Bottom - code.Surface.Model.Carets[0].Height, "each of them shows the caret");
+    }
+
+    [Fact]
+    public void ASheetScrolledAwayFromItsActiveCell_IsBroughtIntoView_AndThePageStopsThere()
+    {
+        // The active cell is thousands of points above what the sheet shows, so a page scrolled to where the cell would be
+        // leaves the sheet that has the keyboard off screen.
+        var far = new FocusNode();
+        var sheet = new SheetController(rows: 500, cols: 3);
+        var column = Controls(Button("A"));
+        Fill(column, 20);
+        column.Add(new Focus(new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(300) }, focusNode: far));
+        Fill(column, 20);
+        var host = Settle(Host(new ScrollView(column)));
+        sheet.Grid.Scroll!.Wheel(0, 3000, stepped: false, KeyModifiers.None);
+        Settle(host);
+        sheet.InputBounds.Y.Should().BeLessThan(-1000, "the grid was scrolled away from its active cell");
+
+        far.RequestFocus();
+        Frame(host);
+        Frame(host);
+
+        far.HasFocus.Should().BeTrue("the sheet has the keyboard");
+        host.LastFrame!.FocusStops.Single(stop => stop.Sheet is not null).Bounds.Y.Should().BeInRange(0, 400 - sheet.InputBounds.Height,
+            "the edge of the sheet its active cell is past is on screen");
+    }
+
+    [Fact]
+    public void TabsPressedBeforeTheNextFrame_EachScrollFromWhereTheLastOneLeftTheView()
+    {
+        // Both distances are read off one frame, and the second was added to the first: the view went 312 past the button.
+        var column = Controls(Button("A"));
+        Fill(column, 20);
+        column.Add(Button("B"));
+        column.Add(Button("C"));
+        Fill(column, 20);
+        var host = Settle(Host(new ScrollView(column)));
+
+        for (var i = 0; i < 3; i++) host.KeyDown("Tab");
+        Frame(host);
+
+        Held(host).Should().Be("C");
+        var button = host.LastFrame!.FocusStops.Single(stop => stop.Pressable?.Label == "C").Bounds;
+        button.Y.Should().BeInRange(0, 400 - button.Height, "the button that has the keyboard is on screen");
     }
 
     [Fact]

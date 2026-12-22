@@ -52,7 +52,12 @@ public readonly record struct HoverRegion(Rect Bounds, VisualNode Node, Element 
 /// <param name="Axis">The axis it scrolls along.</param>
 /// <param name="Fallback">The node's own <c>Offset</c>, where it stands until the host scrolls it.</param>
 public readonly record struct ScrollRegion(Rect Bounds, Element Element, float MaxOffset, ScrollAxis Axis,
-    float Fallback);
+    float Fallback)
+{
+    /// <summary>The offset this frame drew the view at. The view may have been scrolled since, by a key pressed before the
+    /// next frame, and every box the frame kept inside it stands where this says.</summary>
+    internal float Drawn { get; init; }
+}
 
 /// <summary>
 /// W3: a <see cref="Canvas"/> the host routes pointer events to, in the canvas's OWN coordinates.

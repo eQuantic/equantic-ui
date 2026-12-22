@@ -760,7 +760,7 @@ public sealed partial class PhotonHost
         // The browser scrolls to the textarea a surface takes the keyboard through, which stands where the surface types:
         // brought into view whole, one taller than its view showed one end while its caret stayed past the other (#2400).
         var scrolled = InputOf(stop) is { } input
-            ? RevealRect(stop.Element, input with { X = laid.X + input.X, Y = laid.Y + input.Y }, toScreen)
+            ? RevealRect(stop.Element, Within(laid, input), toScreen)
             : RevealRect(stop.Element, laid, toScreen, ScrollIntoViewMargin);
         NeedsRender |= scrolled;
         return scrolled;
@@ -780,6 +780,18 @@ public sealed partial class PhotonHost
     {
         if (stop.Code is { } code) return code.Model.Carets is { Count: > 0 } carets ? carets[0] : null;
         return stop.Sheet?.Model.InputBounds;
+    }
+
+    /// <summary>
+    /// Where a surface laid out at <paramref name="surface"/> shows <paramref name="input"/>, a box in its own space: where
+    /// it stands, or at the edge it went past. A sheet that scrolls its own grid keeps the keyboard with its active cell
+    /// thousands of points above what it shows, and the page around it was scrolled there, past the sheet.
+    /// </summary>
+    private static Rect Within(Rect surface, Rect input)
+    {
+        var (width, height) = (MathF.Min(input.Width, surface.Width), MathF.Min(input.Height, surface.Height));
+        return new Rect(surface.X + Math.Clamp(input.X, 0, surface.Width - width),
+            surface.Y + Math.Clamp(input.Y, 0, surface.Height - height), width, height);
     }
 
     /// <summary>
@@ -908,7 +920,8 @@ public sealed partial class PhotonHost
     /// <paramref name="rect"/> inside it, as the browser scrolls to what takes the focus: a code viewport scrolls down AND
     /// across for one caret, and a page scrolls to the strip whose button has the keyboard. The innermost goes first, and
     /// each one around it finds the rect where the ones inside it left it. Measured where the last frame drew it, a caret
-    /// three thousand down a code viewport moved the page around it three thousand too. <paramref name="margin"/> is the
+    /// three thousand down a code viewport moved the page around it three thousand too. A view scrolled since that frame, by
+    /// a Tab pressed before the next one, has moved the rect with it. <paramref name="margin"/> is the
     /// room left around the rect, and by default a caret's: a small one that keeps it off the very edge, so the line after
     /// it is seen coming.
     /// </summary>
@@ -922,22 +935,27 @@ public sealed partial class PhotonHost
             depth = region.Element.Depth;
             var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
+            var current = Math.Clamp(ScrollClock.OffsetOf(region.Element) ?? region.Fallback, 0, region.MaxOffset);
+            var since = region.Drawn - current;
             var (start, end, viewStart, viewEnd) = horizontal
-                ? (own.X, own.X + own.Width, viewport.X, viewport.X + viewport.Width)
-                : (own.Y, own.Y + own.Height, viewport.Y, viewport.Y + viewport.Height);
+                ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
+                : (own.Y + since, own.Y + own.Height + since, viewport.Y, viewport.Y + viewport.Height);
 
             var room = MathF.Min(margin ?? (horizontal ? own.Height : own.Height / 2), (viewEnd - viewStart) / 4);
             var delta = 0f;
             if (start < viewStart + room) delta = start - viewStart - room;
             else if (end > viewEnd - room) delta = end - viewEnd + room;
 
-            var current = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
             var offset = Math.Clamp(current + delta, 0, region.MaxOffset);
-            if (offset == current) continue;
-            _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
-            scrolled = true;
+            if (offset != current)
+            {
+                _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
+                scrolled = true;
+            }
+            var shift = region.Drawn - offset;
+            if (shift == 0) continue;
 
-            var moved = horizontal ? Matrix2D.Translation(current - offset, 0) : Matrix2D.Translation(0, current - offset);
+            var moved = horizontal ? Matrix2D.Translation(shift, 0) : Matrix2D.Translation(0, shift);
             var carry = toScreen ?? Matrix2D.Identity;
             toScreen = TransformedAt(regions, i) is { } view && view.Inverse.Invert() is { } forward
                 ? carry * view.Inverse * moved * forward

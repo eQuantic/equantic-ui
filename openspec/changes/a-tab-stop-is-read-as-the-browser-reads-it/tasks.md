@@ -13,6 +13,9 @@
 - [x] 2.2 `PhotonHost.RevealRect` goes up through every scroll view, on screen or not, the innermost first
 - [ ] 2.3 `ASurfaceTallerThanItsView_IsShownWhereItTypes`, `AnEditorThatScrollsItself_InAPageThatScrolls_IsShownWhereItTypes`
   and `AControlInAStripBelowTheFold_IsBroughtIntoView_AcrossAndDown` fail over the old reveal and pass over the new one
+- [ ] 2.4 `ASheetScrolledAwayFromItsActiveCell_IsBroughtIntoView_AndThePageStopsThere` and
+  `TabsPressedBeforeTheNextFrame_EachScrollFromWhereTheLastOneLeftTheView` fail over the first version of the reveal and
+  pass over this one
 
 ## 3. Around the change
 

@@ -65,6 +65,18 @@ SHALL scroll every scroll view that holds it, the innermost first. A walk (Tab, 
   reaches a button the strip does not show
 - **THEN** the strip and the page have both scrolled, and the button is on screen, on the web as on Photon
 
+#### Scenario: A sheet scrolled away from its active cell
+
+- **WHEN** a sheet that scrolls its own grid was scrolled thousands of points past its active cell, stands below the fold of
+  a page that scrolls, and is asked for the keyboard
+- **THEN** the page scrolls to the sheet, at the edge its active cell is past, and no further
+
+#### Scenario: Two Tabs before one frame
+
+- **WHEN** two buttons stand one after the other below the fold on Photon, and the Tabs that reach them are pressed before
+  the next frame
+- **THEN** the page has scrolled once to the second button, which is on screen
+
 ## ADDED Requirements
 
 ### Requirement: A Tab stop on the web is what the browser stops at
