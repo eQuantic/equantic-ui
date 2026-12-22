@@ -113,9 +113,9 @@ internal sealed partial class MeasureVisitor
         var height = ResolveSelf(stack.Height, maxH, contentH, stretched: stretchedH);
         result.Bounds = new Rect(0, 0, width, height);
 
-        // The stack's extent is known now, whatever decided it, and a positioned child that fills
-        // spans the room its anchors leave in it. One a component built is measured again only when
-        // that room is not the one it was first offered.
+        // The stack's extent is known now, whatever decided it, and a positioned child is offered the
+        // room its anchors leave in it. One a component built is measured again only when that room is
+        // not the one it was first offered.
         foreach (var stackIndex in anchoredAt)
         {
             var child = stack.Children[stackIndex];
@@ -123,12 +123,11 @@ internal sealed partial class MeasureVisitor
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
             // An axis it spans is decided by the stack now, whatever the parent left open: a row's
             // action under a hugging box filled nothing while that axis still read as the content's.
-            var decidedW = room.SpansWidth || room.BlockWidth;
-            if (measuredChildren[stackIndex] is null || decidedW || room.SpansHeight)
+            if (measuredChildren[stackIndex] is null || room.SpansWidth || room.SpansHeight)
                 measuredChildren[stackIndex] = Measure(
                     child,
                     constraints.ForChild(room.Width, room.Height)
-                        .DecidedByContent(stackIndetW && !decidedW, stackIndetH && !room.SpansHeight)
+                        .DecidedByContent(stackIndetW && !room.SpansWidth, stackIndetH && !room.SpansHeight)
                         .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
                     ctx, at?.ChildAt(stackIndex));
         }
@@ -628,11 +627,18 @@ internal sealed partial class MeasureVisitor
     }
 
     /// <summary>
-    /// The room a positioned child is measured in. A child that FILLS an axis anchored on one side
-    /// fills from that edge to the opposite one, and anchored on both, the room between them: the
+    /// The room a positioned child is measured in. Anchored on BOTH sides of an axis it is offered the
+    /// room between them, whatever the child is, as the web's anchor is an absolute box pinned at both
+    /// insets: what fills it stops at the far one, a hugging scroller is capped there, and what has a
+    /// size of its own keeps it. Asked of the child as it was written, whether it fills was answered
+    /// for a box and not for a component that builds one, a scroller, a canvas or a theme around it,
+    /// and each of those took the whole stack's height from the top anchor and ran past the bottom (#2595).
+    /// <para>
+    /// A child that FILLS an axis anchored on one side fills from that edge to the opposite one: the
     /// web pins the opposite edge (`left: 50%; right: 0`) for exactly this, so a filling child in a
     /// 400dp stack at <c>StartFraction = 0.5</c> is 200 wide on both targets. The stack's extent is
     /// the one its flow children resolved, so a stack that sizes from its content has edges too.
+    /// </para>
     /// <para>
     /// A child that does not fill, anchored at BOTH the start and the end, takes the room between
     /// them as a block does (#2125): the web's anchor spans its two insets and the block inside it
@@ -648,13 +654,16 @@ internal sealed partial class MeasureVisitor
         Positioned positioned, float maxW, float maxH, float knownW, float knownH)
     {
         var (fillsW, fillsH) = FillsOf(positioned.Child);
-        var spansW = fillsW && !float.IsPositiveInfinity(knownW) && (positioned.AnchorsStart || positioned.AnchorsEnd);
-        var spansH = fillsH && !float.IsPositiveInfinity(knownH) && (positioned.AnchorsTop || positioned.AnchorsBottom);
-        var blockW = !fillsW && !float.IsPositiveInfinity(knownW) && positioned.AnchorsStart && positioned.AnchorsEnd
-            && positioned.ShiftX == 0 && positioned.ShiftY == 0;
+        var betweenW = positioned.AnchorsStart && positioned.AnchorsEnd;
+        var betweenH = positioned.AnchorsTop && positioned.AnchorsBottom;
+        var spansW = !float.IsPositiveInfinity(knownW)
+            && (betweenW || (fillsW && (positioned.AnchorsStart || positioned.AnchorsEnd)));
+        var spansH = !float.IsPositiveInfinity(knownH)
+            && (betweenH || (fillsH && (positioned.AnchorsTop || positioned.AnchorsBottom)));
+        var blockW = spansW && !fillsW && positioned.ShiftX == 0 && positioned.ShiftY == 0;
         var width = maxW;
         var height = maxH;
-        if (spansW || blockW)
+        if (spansW)
         {
             var start = positioned.AnchorsStart ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
             var end = positioned.AnchorsEnd ? (positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;

@@ -1,0 +1,25 @@
+## MODIFIED Requirements
+
+### Requirement: A positioned child that fills spans the stack its flow sized
+
+A `Stack` SHALL be sized by its flow children before its positioned children are measured. A positioned child that fills an axis it is anchored on SHALL span that axis between its anchors, on both targets, also when the stack sizes from its content. The axis it spans SHALL be decided by the stack, whatever the stack's own parent left open. A child anchored at both edges of an axis SHALL be offered the room between them whatever the child is, a component, a scroller, a canvas or a theme as well as a box: what fills SHALL stop at the far anchor, a scroller that hugs its content SHALL be capped there, and what has a size of its own SHALL keep it.
+
+#### Scenario: An action behind a row
+
+- **WHEN** a `Stack` that fills a 400dp width holds `Positioned(Box { Width = 96, Height = Fill }, top: 0, bottom: 0, end: 0)` and a box 78dp tall in its flow
+- **THEN** the stack is 78dp tall, and Photon places the action at x = 304, 96 x 78, as the web's absolute box spans its grid
+
+#### Scenario: Through a component
+
+- **WHEN** the positioned child is built by a component
+- **THEN** it spans the stack's height in the same way
+
+#### Scenario: A swipeable row
+
+- **WHEN** a `SwipeableRow` holds a row 78dp tall, under a box that hugs its height
+- **THEN** its action is 78dp tall on Photon, as on the web
+
+#### Scenario: Any child between two anchors
+
+- **WHEN** a component that builds a box filling both axes is positioned at `top: 12, start: 12, end: 30, bottom: 72` in a stack 400 by 721
+- **THEN** it stands at 12, 12 and is 358 by 637 on both targets, and so is a filling scroller, a canvas or a theme there, and on Photon an animated builder and an adaptive node
