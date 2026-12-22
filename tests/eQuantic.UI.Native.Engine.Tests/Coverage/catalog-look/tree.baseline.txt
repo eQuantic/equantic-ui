@@ -1,0 +1,7 @@
+# The looks the catalog writes that no slot of the theme moves, in tree (CatalogLookTests, #2567). The format is README.md's.
+TreeView  Box.Background  Colors(Primary).Subtle  #813
+TreeView  Box.BorderWidth  2  #813
+TreeView  Box.Height  20  #813
+TreeView  Box.Width  20  #813
+TreeView  Icon.Size  20  #813
+TreeView  Text.Role  BodyM  #813
