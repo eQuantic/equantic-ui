@@ -1,0 +1,8 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.Rectangular = "$eq.collections.rectangular" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.RectangularOf = "$eq.collections.rectangularOf" -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.Priority.get -> int
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.RectangularArrayStrategy() -> void
