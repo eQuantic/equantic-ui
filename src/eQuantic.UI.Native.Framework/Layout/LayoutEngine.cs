@@ -312,6 +312,21 @@ public sealed class LayoutNode
     public float ScrollRange { get; internal set; }
 
     /// <summary>
+    /// What a <see cref="Box"/>, a flex line or a <see cref="Grid"/> keeps between its edge and what it lays out, its border
+    /// left out, in dp on the spacing scale in effect where the node stood when it was measured (#2448): the nearest
+    /// <see cref="Theme"/>'s, whose node the paint walk is past. Zero for every other node. What draws after the measure
+    /// reads this and never the node's own <see cref="EdgeInsets"/>, whose sides may be steps.
+    /// </summary>
+    public ResolvedInsets Padding { get; internal set; }
+
+    /// <summary>
+    /// The one distance a node states for what comes after its measure, in dp on the scale in effect where it stood:
+    /// a <see cref="Pinned"/>'s <see cref="Pinned.Offset"/>, an <see cref="Anchored"/>'s <see cref="Anchored.Gap"/> and a
+    /// <see cref="Sortable"/>'s <see cref="Sortable.Indent"/>. Zero for every other node. Read as <see cref="Padding"/> is.
+    /// </summary>
+    public float Distance { get; internal set; }
+
+    /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
     /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
     /// floating one. Stamped after the scroll view's measure, which is where a header's place is decided; the emit pass hands
@@ -343,6 +358,8 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        Padding = default;
+        Distance = 0f;
         CollapseFraction = null;
         Element = null;
     }
@@ -451,8 +468,8 @@ public static class LayoutEngine
     /// </summary>
     private static void Absolutize(LayoutNode node, float originX, float originY, float windowWidth)
     {
-        node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
-            ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
+        node.Bounds = node.Source is Pinned { Float: true } && node.Children.Count == 1
+            ? new Rect(0, node.Distance, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);

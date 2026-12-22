@@ -1,4 +1,4 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Overlay, Presence, Pressable, Row, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Overlay, Presence, Pressable, Row, SizeValue, Space, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Toast extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Toast';
@@ -33,10 +33,10 @@ export class Toast extends StatelessComponent {
         row.add(new Box(new BoxStyle({ foreground: text, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), this.content));
         let action: any; 
         if ((action = this.action) != null) {
-            row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(8, 4), foreground: text, content: new ContentStyle({ role: 'label' }) }), action), this.onAction));
+            row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), foreground: text, content: new ContentStyle({ role: 'label' }) }), action), this.onAction));
         }
-        let pill = new Box(new BoxStyle({ background: slot?.toastFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.toastShape ?? 'full')), elevation: slot?.toastElevation ?? 3, padding: slot?.toastPadding ?? EdgeInsets.symmetric(16, 12), maxWidth: slot?.toastMaxWidth ?? 480 }), row);
-        let anchor = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center', padding: slot?.toastMargin ?? EdgeInsets.symmetric(16, 24) });
+        let pill = new Box(new BoxStyle({ background: slot?.toastFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.toastShape ?? 'full')), elevation: slot?.toastElevation ?? 3, padding: slot?.toastPadding ?? EdgeInsets.symmetric(Space.fromFloat(16), Space.fromFloat(12)), maxWidth: slot?.toastMaxWidth ?? 480 }), row);
+        let anchor = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center', padding: slot?.toastMargin ?? EdgeInsets.symmetric(Space.fromFloat(16), Space.fromFloat(24)) });
         let announced = new LiveRegion(pill);
         anchor.add(new Presence(announced, 'slideUp'));
         return new Overlay(anchor, false);

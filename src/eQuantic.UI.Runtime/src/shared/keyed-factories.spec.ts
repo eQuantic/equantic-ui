@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { Column } from './vocabulary';
+import { Space } from './value-types';
 import { UI$column } from './components/UI$column';
 import { UI$pressable } from './components/UI$pressable';
 import { UI$text } from './components/UI$text';
@@ -33,7 +34,7 @@ class Items extends StatefulComponent {
   }
 
   build(): Column {
-    return UI$column(0, 'start', 'stretch', false, null, null, undefined, undefined, null,
+    return UI$column(new Space(), 'start', 'stretch', false, null, null, undefined, undefined, null,
       this.order.map((id) =>
         UI$pressable(UI$text(id), () => {}, `item ${id}`, null, false, null, 'button', true, this.keyed ? id : null)));
   }

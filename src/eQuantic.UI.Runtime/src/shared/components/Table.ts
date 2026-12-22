@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, SizeValue, Space, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
 import { Divider } from "./Divider";
 
 export class Table extends StatelessComponent {
@@ -29,7 +29,7 @@ export class Table extends StatelessComponent {
         let tracks = GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex());
         let slot = TableTheme.merge(theme.table, this.style);
         let gap = slot?.columnGap ?? 12;
-        let padding = EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
+        let padding = EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
         let header = new Grid(tracks, gap, null, { width: SizeValue.fill });
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {

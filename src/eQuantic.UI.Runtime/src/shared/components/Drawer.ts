@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, EdgeInsets, KeyChord, ModalTheme, Overlay, Positioned, Presence, Pressable, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, EdgeInsets, KeyChord, ModalTheme, Overlay, Positioned, Presence, Pressable, Shortcut, SizeValue, Space, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
 
 export class Drawer extends StatelessComponent {
@@ -36,9 +36,10 @@ export class Drawer extends StatelessComponent {
         if (!this.open && !context.inFlow) return new Box();
         let layer = new Stack();
         layer.add(new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.onDismiss, { label: SdkStrings.dismiss }));
-        let panel = new Box(new BoxStyle({ width: this.width, height: context.inFlow ? undefined : SizeValue.fill, background: theme.surface, elevation: slot?.drawerElevation ?? 3, padding: slot?.drawerPadding ?? EdgeInsets.all(16) }), this.content);
+        let panel = new Box(new BoxStyle({ width: this.width, height: context.inFlow ? undefined : SizeValue.fill, background: theme.surface, elevation: slot?.drawerElevation ?? 3, padding: slot?.drawerPadding ?? EdgeInsets.all(Space.fromFloat(16)) }), this.content);
         if (context.inFlow) return panel;
-        layer.add(this.edge === 'start' ? new Positioned(new Presence(panel), 0, null, 0, 0) : new Positioned(new Presence(panel), 0, 0, 0));
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+        layer.add(this.edge === 'start' ? new Positioned(new Presence(panel), 0, null, 0, 0) : new Positioned(($n0 = new Presence(panel), $n1 = 0, $n2 = 0, $n3 = 0, $n0), $n1, $n3, $n2));
         let overlay = new Overlay(layer);
         let escape: any; 
         return (escape = this.onDismiss) != null ? new Shortcut(overlay, KeyChord.escape, escape) : overlay;

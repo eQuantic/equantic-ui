@@ -1,4 +1,4 @@
-import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Point, Size, SizeValue, Text } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Point, Size, SizeValue, Space, Text } from "../runtime-exports";
 import { CodeGrid } from "./CodeGrid";
 import { EntryDecorator } from "./EntryDecorator";
 import { EntryLines } from "./EntryLines";
@@ -15,7 +15,7 @@ export class NameBox extends SheetView {
     _decorator: EntryDecorator;
 
     static get padding() {
-        return EdgeInsets.symmetric(8, 5);
+        return EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(5));
     }
 
     declare width: SizeValue;
@@ -33,12 +33,13 @@ export class NameBox extends SheetView {
         let palette = SheetPalette.of(theme);
         let type = theme.type(NameBox.boxType);
         let padding = NameBox.padding;
+        let insets = padding.resolve(theme.spacing);
         let box = this.controller.nameBox;
         let measure = (text: string) => context.measureText(text, type);
-        box.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(4, type.lineHeight), undefined, measure);
+        box.grid = new CodeGrid(new Point(insets.start, insets.top), new Size(4, type.lineHeight), undefined, measure);
         let shown = box.typing ? box.entry.document.line(0) : this.label();
         let text = box.typing ? new EntryLines(box.entry, box.grid, Point.zero, NameBox.boxType, palette, true, []) : new Box(new BoxStyle({ padding: padding }), new Text(shown, NameBox.boxType, palette.cellText, 1));
-        let height = Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom);
+        let height = Math.fround(type.lineHeight + insets.vertical);
         return this._decorator.decorate(theme, this.controller, box, text, measure(shown), height, padding, this._config.width, SdkStrings.nameBox, box.invalid ? SdkStrings.invalidReference : null);
     }
 

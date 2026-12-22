@@ -18,8 +18,10 @@ internal sealed partial class MeasureVisitor
         var (mainMax, crossMax) = horizontal ? (constraints.MaxWidth, constraints.MaxHeight) : (constraints.MaxHeight, constraints.MaxWidth);
         var mainSize = horizontal ? flex.Width : flex.Height;
         var crossSize = horizontal ? flex.Height : flex.Width;
-        var padMain = horizontal ? flex.Padding.Horizontal : flex.Padding.Vertical;
-        var padCross = horizontal ? flex.Padding.Vertical : flex.Padding.Horizontal;
+        var padding = result.Padding = Resolve(flex.Padding);
+        var gap = Resolve(flex.Gap);
+        var padMain = horizontal ? padding.Horizontal : padding.Vertical;
+        var padCross = horizontal ? padding.Vertical : padding.Horizontal;
 
         var mainAvail = mainSize.Kind == SizeKind.Fixed ? mainSize.Value - padMain
             : !float.IsPositiveInfinity(mainMax) ? mainMax - padMain
@@ -116,7 +118,7 @@ internal sealed partial class MeasureVisitor
         var inFlow = 0;
         for (var i = 0; i < children.Count; i++)
             if (!children.IsOutOfFlow(i)) inFlow++;
-        var gapTotal = flex.Gap * MathF.Max(0, inFlow - 1);
+        var gapTotal = gap * MathF.Max(0, inFlow - 1);
 
         // The SLOT a Flexible occupies: its child laid out in a main extent this row granted — a
         // weight's share of the leftover, a zero weight's basis, or what an overflowing line left
@@ -222,7 +224,7 @@ internal sealed partial class MeasureVisitor
                         s.Flex, ctx.TimeMs, s.AnimateChanges, ctx.ReducedMotion) ?? s.Flex;
                     continue;
                 case Spacer fixedSpacer:
-                    mains[i] = fixedSpacer.FixedLength;
+                    mains[i] = Resolve(fixedSpacer.FixedLength);
                     rigidSum += mains[i];
                     continue;
             }
@@ -524,7 +526,7 @@ internal sealed partial class MeasureVisitor
 
         // Pass 3 — arrange along main (alignment applies when no flexible consumed the leftover).
         var free = MathF.Max(0, (main - padMain) - contentMain);
-        var cursor = (horizontal ? flex.Padding.Start : flex.Padding.Top) + flex.Main switch
+        var cursor = (horizontal ? padding.Start : padding.Top) + flex.Main switch
         {
             MainAlign.Center => free / 2,
             MainAlign.End => free,
@@ -545,14 +547,14 @@ internal sealed partial class MeasureVisitor
             if (child is null)
             {
                 // Pure space (Spacer): no layout node, but its extent still advances the cursor.
-                cursor += mains[i] + flex.Gap + betweenExtra;
+                cursor += mains[i] + gap + betweenExtra;
                 continue;
             }
 
             var childCross = horizontal ? child.Bounds.Height : child.Bounds.Width;
             // Spec S1 align-self: a child may override the container's Cross for itself (CSS twin).
             var alignment = children[i].AlignSelf ?? flex.Cross;
-            var crossPos = (horizontal ? flex.Padding.Top : flex.Padding.Start) + alignment switch
+            var crossPos = (horizontal ? padding.Top : padding.Start) + alignment switch
             {
                 CrossAlign.Center => (crossExtent - childCross) / 2,
                 CrossAlign.End => crossExtent - childCross,
@@ -575,7 +577,7 @@ internal sealed partial class MeasureVisitor
                 ? child.Bounds with { X = cursor, Y = crossPos }
                 : child.Bounds with { X = crossPos, Y = cursor };
             result.Adopt(child);
-            cursor += mains[i] + flex.Gap + betweenExtra;
+            cursor += mains[i] + gap + betweenExtra;
         }
 
         result.Bounds = horizontal ? new Rect(0, 0, main, cross) : new Rect(0, 0, cross, main);
@@ -607,9 +609,11 @@ internal sealed partial class MeasureVisitor
         var (mainMax, crossMax) = horizontal ? (constraints.MaxWidth, constraints.MaxHeight) : (constraints.MaxHeight, constraints.MaxWidth);
         var mainSize = horizontal ? flex.Width : flex.Height;
         var crossSize = horizontal ? flex.Height : flex.Width;
-        var padMain = horizontal ? flex.Padding.Horizontal : flex.Padding.Vertical;
-        var padCross = horizontal ? flex.Padding.Vertical : flex.Padding.Horizontal;
-        var runGap = flex.RunGap ?? flex.Gap;
+        var padding = result.Padding = Resolve(flex.Padding);
+        var gap = Resolve(flex.Gap);
+        var padMain = horizontal ? padding.Horizontal : padding.Vertical;
+        var padCross = horizontal ? padding.Vertical : padding.Horizontal;
+        var runGap = flex.RunGap is { } between ? Resolve(between) : gap;
 
         var mainAvail = mainSize.Kind == SizeKind.Fixed ? mainSize.Value - padMain
             : !float.IsPositiveInfinity(mainMax) ? mainMax - padMain
@@ -695,7 +699,7 @@ internal sealed partial class MeasureVisitor
         {
             var childMain = hypothetical[i];
             var childCross = horizontal ? measured[i].Bounds.Height : measured[i].Bounds.Width;
-            var withGap = i > lineStart ? lineMain + flex.Gap + childMain : childMain;
+            var withGap = i > lineStart ? lineMain + gap + childMain : childMain;
             if (i > lineStart && withGap > mainAvail)
             {
                 lines.Add((lineStart, i - lineStart, lineMain, lineCross));
@@ -772,7 +776,7 @@ internal sealed partial class MeasureVisitor
                     }
                     resolved[i] = size;
 
-                    resolvedMain += size + (i > line.Start ? flex.Gap : 0);
+                    resolvedMain += size + (i > line.Start ? gap : 0);
                     resolvedCross = MathF.Max(resolvedCross,
                         horizontal ? measured[i].Bounds.Height : measured[i].Bounds.Width);
                 }
@@ -820,11 +824,11 @@ internal sealed partial class MeasureVisitor
 
         // Arrange line by line.
         var nextAside = 0;
-        var crossCursor = horizontal ? flex.Padding.Top : flex.Padding.Start;
+        var crossCursor = horizontal ? padding.Top : padding.Start;
         foreach (var line in lines)
         {
             var free = MathF.Max(0, (main - padMain) - line.Main);
-            var mainCursor = (horizontal ? flex.Padding.Start : flex.Padding.Top) + flex.Main switch
+            var mainCursor = (horizontal ? padding.Start : padding.Top) + flex.Main switch
             {
                 MainAlign.Center => free / 2,
                 MainAlign.End => free,
@@ -866,7 +870,7 @@ internal sealed partial class MeasureVisitor
                     ? child.Bounds with { X = mainCursor, Y = crossCursor + within }
                     : child.Bounds with { X = crossCursor + within, Y = mainCursor };
                 result.Adopt(child);
-                mainCursor += childMain + flex.Gap + betweenExtra;
+                mainCursor += childMain + gap + betweenExtra;
             }
 
             crossCursor += line.Cross + runGap;

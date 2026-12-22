@@ -1,4 +1,4 @@
-import { $AnchorPlacementValue, Anchored, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, EdgeInsets, MenuTheme, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $AnchorPlacementValue, Anchored, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, EdgeInsets, MenuTheme, Space, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Tooltip extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Tooltip';
@@ -24,8 +24,8 @@ export class Tooltip extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let slot = MenuTheme.merge(theme.menu, this.style);
-        let pill = new Box(new BoxStyle({ background: slot?.tooltipFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.tooltipShape ?? 'small')), padding: slot?.tooltipPadding ?? EdgeInsets.symmetric(8, 4), foreground: slot?.tooltipText ?? theme.textInverse, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), this.message);
-        return new Anchored(this.child, pill, this.placement, null, 4, false, null, false, true, 'none', -1, true);
+        let pill = new Box(new BoxStyle({ background: slot?.tooltipFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.tooltipShape ?? 'small')), padding: slot?.tooltipPadding ?? EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), foreground: slot?.tooltipText ?? theme.textInverse, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), this.message);
+        return new Anchored(this.child, pill, this.placement, null, null, false, null, false, true, 'none', -1, true);
     }
 }
 

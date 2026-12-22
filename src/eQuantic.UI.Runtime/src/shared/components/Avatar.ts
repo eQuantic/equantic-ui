@@ -88,7 +88,8 @@ export class Avatar extends StatelessComponent {
         let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.ringWidth ?? 2, borderColor: slot?.ringColor ?? theme.surface }));
         let stack = new Stack();
         stack.add(face);
-        stack.add(new Positioned(dot, null, 0, 0));
+        let $n1: any; let $n2: any; let $n3: any; 
+        stack.add(new Positioned(($n1 = dot, $n2 = 0, $n3 = 0, $n1), null, $n3, $n2));
         return stack;
     }
 }

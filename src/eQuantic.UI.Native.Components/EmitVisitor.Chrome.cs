@@ -124,7 +124,7 @@ internal sealed partial class EmitVisitor
         }
 
         EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
-            style.Gradient, style.Patterns, style.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
+            style.Gradient, style.Patterns, s.Node.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
 
         // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
         // following the control's own radius — the first Box under the focused Pressable
@@ -182,7 +182,7 @@ internal sealed partial class EmitVisitor
 
     private static void EmitChrome(in EmitState s, Rect bounds, ColorToken? background, CornerRadii radius,
         ColorToken borderColor, float borderWidth,
-        LinearGradient? gradient = null, IReadOnlyList<Pattern>? patterns = null, EdgeInsets padding = default,
+        LinearGradient? gradient = null, IReadOnlyList<Pattern>? patterns = null, ResolvedInsets padding = default,
         RadialGradient? glow = null, BorderSides sides = BorderSides.All, ColorToken? insetHighlight = null)
     {
         if (bounds.IsEmpty) return;

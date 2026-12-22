@@ -1,4 +1,4 @@
-import { $eq, AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
+import { $eq, AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, Space, StatelessComponent, Theme } from "../runtime-exports";
 import { Divider } from "./Divider";
 import { ListItem } from "./ListItem";
 
@@ -25,7 +25,7 @@ export class List extends StatelessComponent {
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
             column.add($eq.collections.item(this.items, i));
-            if (this.dividers && i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('leading', 'horizontal', null, { leadingInset: $eq.collections.item(this.items, i).contentInset(theme) }));
+            if (this.dividers && i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('leading', 'horizontal', null, { leadingInset: Space.fromFloat($eq.collections.item(this.items, i).contentInset(theme)) }));
         }
         return this.style == null ? column : new Theme(theme, column);
     }

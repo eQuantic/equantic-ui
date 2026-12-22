@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TextEntry, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, Pressable, Row, SizeValue, Space, StatelessComponent, StyleDiff, TextEntry, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 
@@ -37,7 +37,7 @@ export class SearchField extends StatelessComponent {
         if (this.query.length > 0) {
             row.add(new Pressable(new Box(new BoxStyle({ width: 48, height: height, cornerRadius: new CornerRadii(theme.shape('full')), hover: new StyleDiff({ background: fill.midpointWith(theme.border) }), pressed: new StyleDiff({ background: theme.border }) }), VisualNodeExtensions.centered(new Icon(IconGlyph.fromIcons('close'), iconSize, theme.textMuted))), () => this.onChanged?.(''), { label: SdkStrings.clearSearch }));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: fill, cornerRadius: new CornerRadii(slot?.searchRadius ?? theme.shape('full')), padding: EdgeInsets.symmetric(slot?.paddingX ?? 14, 0) }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: fill, cornerRadius: new CornerRadii(slot?.searchRadius ?? theme.shape('full')), padding: EdgeInsets.symmetric(Space.fromFloat(slot?.paddingX ?? 14), Space.fromFloat(0)) }), row);
     }
 }
 

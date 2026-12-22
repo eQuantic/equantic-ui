@@ -1,0 +1,59 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Grid.Gap.get -> float
+*REMOVED*eQuantic.UI.Primitives.Grid.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, float gap = 0, float? rowGap = null) -> void
+*REMOVED*eQuantic.UI.Primitives.Grid.RowGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.Anchored.Gap.get -> float
+*REMOVED*eQuantic.UI.Primitives.Pinned.Offset.get -> float
+*REMOVED*eQuantic.UI.Primitives.Pinned.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0) -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Bottom.get -> float?
+*REMOVED*eQuantic.UI.Primitives.Positioned.End.get -> float?
+*REMOVED*eQuantic.UI.Primitives.Positioned.Positioned(eQuantic.UI.Primitives.VisualNode! child, float? top = null, float? end = null, float? bottom = null, float? start = null) -> void
+*REMOVED*eQuantic.UI.Primitives.Positioned.Start.get -> float?
+*REMOVED*eQuantic.UI.Primitives.Positioned.Top.get -> float?
+*REMOVED*eQuantic.UI.Primitives.Row.Row(float gap = 0, eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, float? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
+*REMOVED*const eQuantic.UI.Primitives.Anchored.DefaultGap = 4 -> float
+*REMOVED*eQuantic.UI.Primitives.BoxConstraints.Deflate(eQuantic.UI.Primitives.EdgeInsets insets) -> eQuantic.UI.Primitives.BoxConstraints!
+*REMOVED*eQuantic.UI.Primitives.Sortable.Indent.get -> float
+*REMOVED*eQuantic.UI.Primitives.Spacer.FixedLength.get -> float
+*REMOVED*static eQuantic.UI.Primitives.EdgeInsets.All(float value) -> eQuantic.UI.Primitives.EdgeInsets
+*REMOVED*static eQuantic.UI.Primitives.EdgeInsets.Symmetric(float horizontal, float vertical) -> eQuantic.UI.Primitives.EdgeInsets
+*REMOVED*eQuantic.UI.Primitives.Column.Column(float gap = 0, eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch, bool wrap = false, float? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Bottom.get -> float
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Deconstruct(out float Start, out float Top, out float End, out float Bottom) -> void
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.EdgeInsets(float Start, float Top, float End, float Bottom) -> void
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.End.get -> float
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Horizontal.get -> float
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Start.get -> float
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Top.get -> float
+*REMOVED*eQuantic.UI.Primitives.EdgeInsets.Vertical.get -> float
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Gap.get -> float
+*REMOVED*eQuantic.UI.Primitives.FlexNode.RunGap.get -> float?
+eQuantic.UI.Primitives.BoxConstraints.Deflate(eQuantic.UI.Primitives.ResolvedInsets insets) -> eQuantic.UI.Primitives.BoxConstraints!
+eQuantic.UI.Primitives.EdgeInsets.Deconstruct(out eQuantic.UI.Primitives.Space Start, out eQuantic.UI.Primitives.Space Top, out eQuantic.UI.Primitives.Space End, out eQuantic.UI.Primitives.Space Bottom) -> void
+eQuantic.UI.Primitives.EdgeInsets.EdgeInsets(eQuantic.UI.Primitives.Space Start, eQuantic.UI.Primitives.Space Top, eQuantic.UI.Primitives.Space End, eQuantic.UI.Primitives.Space Bottom) -> void
+eQuantic.UI.Primitives.EdgeInsets.Start.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.EdgeInsets.Top.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.EdgeInsets.End.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.EdgeInsets.Bottom.get -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.EdgeInsets.All(eQuantic.UI.Primitives.Space value) -> eQuantic.UI.Primitives.EdgeInsets
+static eQuantic.UI.Primitives.EdgeInsets.Symmetric(eQuantic.UI.Primitives.Space horizontal, eQuantic.UI.Primitives.Space vertical) -> eQuantic.UI.Primitives.EdgeInsets
+eQuantic.UI.Primitives.EdgeInsets.Resolve(eQuantic.UI.Primitives.SpaceScale! scale, eQuantic.UI.Primitives.LayoutMetrics at = default(eQuantic.UI.Primitives.LayoutMetrics)) -> eQuantic.UI.Primitives.ResolvedInsets
+eQuantic.UI.Primitives.Anchored.Anchored(eQuantic.UI.Primitives.VisualNode! anchor, eQuantic.UI.Primitives.VisualNode! panel, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart, eQuantic.UI.Primitives.Point? at = null, eQuantic.UI.Primitives.Space? gap = null, bool open = false, System.Action? onDismiss = null, bool matchAnchorWidth = false, bool openOnHover = false, eQuantic.UI.Primitives.AnchorPanelRole panelRole = eQuantic.UI.Primitives.AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false, eQuantic.UI.Primitives.BoxStyle? scrimStyle = null, eQuantic.UI.Primitives.TransitionSpec? motion = null) -> void
+eQuantic.UI.Primitives.Anchored.Gap.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.Column.Column(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
+eQuantic.UI.Primitives.FlexNode.Gap.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.FlexNode.RunGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Grid.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space? rowGap = null) -> void
+eQuantic.UI.Primitives.Grid.Gap.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.Grid.RowGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Pinned.Pinned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space offset = default(eQuantic.UI.Primitives.Space)) -> void
+eQuantic.UI.Primitives.Pinned.Offset.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.Positioned.Positioned(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.Space? top = null, eQuantic.UI.Primitives.Space? end = null, eQuantic.UI.Primitives.Space? bottom = null, eQuantic.UI.Primitives.Space? start = null) -> void
+eQuantic.UI.Primitives.Positioned.Top.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Positioned.End.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Positioned.Bottom.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Positioned.Start.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.Row.Row(eQuantic.UI.Primitives.Space gap = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, eQuantic.UI.Primitives.Space? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
+eQuantic.UI.Primitives.Sortable.Indent.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.Spacer.FixedLength.get -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.Spacer.Fixed(eQuantic.UI.Primitives.Space length, string? key = null) -> eQuantic.UI.Primitives.Spacer!

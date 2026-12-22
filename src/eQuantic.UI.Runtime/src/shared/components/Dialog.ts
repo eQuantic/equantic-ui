@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Space, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { DialogAction } from "./DialogAction";
 import { SdkStrings } from "./SdkStrings";
@@ -48,9 +48,9 @@ export class Dialog extends StatelessComponent {
         body.add(texts);
         body.add(actions);
         let scrim = new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.dismissible ? this.onDismiss : null, { disabled: !this.dismissible, label: SdkStrings.dismiss });
-        let elevated = new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: slot?.dialogMaxWidth ?? 480, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.dialogShape ?? 'extraLarge')), elevation: slot?.dialogElevation ?? 5, padding: slot?.dialogPadding ?? EdgeInsets.all(20) }), body);
+        let elevated = new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: slot?.dialogMaxWidth ?? 480, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.dialogShape ?? 'extraLarge')), elevation: slot?.dialogElevation ?? 5, padding: slot?.dialogPadding ?? EdgeInsets.all(Space.fromFloat(20)) }), body);
         if (context.inFlow) return elevated;
-        let centering = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center', padding: EdgeInsets.symmetric(slot?.dialogGutter ?? 24, 0) });
+        let centering = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center', padding: EdgeInsets.symmetric(Space.fromFloat(slot?.dialogGutter ?? 24), Space.fromFloat(0)) });
         centering.add(elevated);
         let layers = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         layers.add(scrim);

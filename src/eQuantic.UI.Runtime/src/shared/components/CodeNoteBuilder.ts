@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, Space, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
@@ -109,7 +109,7 @@ export class CodeNoteBuilder {
     framed(content: VisualNode, height: number, announced: boolean): [VisualNode, number, number] {
         this.fitted();
         let theme = this._context.theme;
-        let card: VisualNode = new Box(new BoxStyle({ width: this._width, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), borderWidth: CodeNoteBuilder.border, borderColor: theme.border, elevation: 2, padding: EdgeInsets.symmetric(CodeNoteBuilder.paddingAcross, CodeNoteBuilder.paddingDown), clip: true }), content);
+        let card: VisualNode = new Box(new BoxStyle({ width: this._width, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), borderWidth: CodeNoteBuilder.border, borderColor: theme.border, elevation: 2, padding: EdgeInsets.symmetric(Space.fromFloat(CodeNoteBuilder.paddingAcross), Space.fromFloat(CodeNoteBuilder.paddingDown)), clip: true }), content);
         if (announced) card = new LiveRegion(card);
         return [card, this._width, height];
     }

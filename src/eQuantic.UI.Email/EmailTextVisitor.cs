@@ -74,7 +74,7 @@ internal sealed class EmailTextVisitor(IAppTheme theme, StringBuilder text) : Em
         var firstChild = true;
         foreach (var child in node.Children)
         {
-            if (!firstChild && node.Gap > 0) text.Append(Newline);
+            if (!firstChild && theme.Spacing.Resolve(node.Gap) > 0) text.Append(Newline);
             firstChild = false;
             child.Accept(this, state);
         }

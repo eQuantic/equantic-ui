@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, ColorToken, CornerRadii, Directionality, EdgeInsets, IconGlyph, Positioned, ScrollView, SizeValue, Stack, StatelessComponent, Text, Vector, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, ColorToken, CornerRadii, Directionality, EdgeInsets, IconGlyph, Positioned, ScrollView, SizeValue, Space, Stack, StatelessComponent, Text, Vector, VisualNodeExtensions } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { MermaidArrowhead } from "./MermaidArrowhead";
 import { MermaidLayout$labelChipWidth } from "./MermaidLayout$labelChipWidth";
@@ -41,7 +41,7 @@ export class Mermaid extends StatelessComponent {
         let node = placed.node;
         if (node.shape === 'diamond') return Mermaid.diamondView(placed, theme);
         let radius = (() => { const $s = node.shape; if ($s === 'circle') return Math.fround(placed.h / 2); if ($s === 'rounded') return Math.fround(placed.h / 2); return 6; })();
-        return new Box(new BoxStyle({ width: placed.w, height: placed.h, background: theme.surface, borderColor: theme.borderStrong, borderWidth: 1, cornerRadius: new CornerRadii(radius), padding: EdgeInsets.symmetric(8, 0) }), VisualNodeExtensions.centered(new Text(node.label, 'label', theme.textPrimary, 2, 'center')));
+        return new Box(new BoxStyle({ width: placed.w, height: placed.h, background: theme.surface, borderColor: theme.borderStrong, borderWidth: 1, cornerRadius: new CornerRadii(radius), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(0)) }), VisualNodeExtensions.centered(new Text(node.label, 'label', theme.textPrimary, 2, 'center')));
     }
 
     static diamondView(placed: MermaidPlacedNode, theme: any) {

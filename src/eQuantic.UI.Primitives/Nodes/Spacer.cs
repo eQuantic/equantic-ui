@@ -12,7 +12,7 @@ public sealed class Spacer : VisualNode
     /// <exception cref="ArgumentOutOfRangeException">A weight below 1.</exception>
     public Spacer(int flex = 1) => Flex = flex;
 
-    private Spacer(float fixedLength)
+    private Spacer(Space fixedLength)
     {
         // The RIGID form has no weight at all, which is the one zero this node holds: it is written
         // here, past the accessor that refuses a zero an app writes.
@@ -39,13 +39,14 @@ public sealed class Spacer : VisualNode
 
     private readonly int _flex;
 
-    public float FixedLength { get; init; }
+    /// <summary>The rigid form's length, a step of the theme's scale or a literal.</summary>
+    public Space FixedLength { get; init; }
 
     /// <summary>Spec B14: weight changes animate over Motion.Base — pair with an animated Flexible
     /// so the RATIO glides (constant denominator) instead of jumping when the counterweight snaps.</summary>
     public bool AnimateChanges { get; init; }
 
-    public static Spacer Fixed(float length, string? key = null) => new(length) { Key = key };
+    public static Spacer Fixed(Space length, string? key = null) => new(length) { Key = key };
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

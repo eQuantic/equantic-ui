@@ -1,4 +1,4 @@
-import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Space, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
 import { FlexibleSpaceBar } from "./FlexibleSpaceBar";
 import { NavigationToolbar } from "./NavigationToolbar";
 import { SliverConstraints } from "./SliverConstraints";
@@ -57,8 +57,8 @@ export class SliverAppBar extends Sliver {
         if (!(flexibleSpace == null) && (background = flexibleSpace.background) != null) {
             stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background));
         }
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
-        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
+        let column = new Column(undefined, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
+        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(Space.fromFloat(slot?.appBarPaddingX ?? 4), Space.fromFloat(0)) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
         let title: any; 
         if (!(flexibleSpace == null) && (title = this.title) != null) column.add(new Flexible(this.expandedTitle(toolbar, title, flexibleSpace.expandedTitleScale)));
         stack.add(column);

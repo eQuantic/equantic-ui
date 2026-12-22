@@ -53,10 +53,11 @@ public sealed class FormulaBar : SheetView
         var palette = SheetPalette.Of(theme);
         var type = theme.Type(BarType);
         var padding = Padding;
+        var insets = padding.Resolve(theme.Spacing);
         Func<string, float> measure = text => context.MeasureText(text, type);
         var bar = Controller.FormulaBar;
         // THE geometry the entry is read on while the bar holds its caret, handed over as it builds.
-        bar.Grid = new CodeGrid(new Point(padding.Start, padding.Top),
+        bar.Grid = new CodeGrid(new Point(insets.Start, insets.Top),
             new Size(Math.Max(measure(" "), 4f), type.LineHeight), Measure: measure);
 
         var editing = Controller.Editing;
@@ -65,7 +66,7 @@ public sealed class FormulaBar : SheetView
             : [.. Controller.Document.Entered(Controller.ActiveCell).Split('\n')];
         var widest = 0f;
         foreach (var line in lines) widest = Math.Max(widest, measure(line));
-        var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;
+        var height = Math.Max(1, lines.Count) * type.LineHeight + insets.Vertical;
 
         VisualNode text = editing
             ? new EntryLines(Controller.Entry, bar.Grid, Point.Zero, BarType, palette, active: bar.HoldsTheCaret,
@@ -126,7 +127,8 @@ public sealed class FormulaBar : SheetView
             {
                 var note = offers.Notes[offers.Notes.Count - 1];
                 hint = note.Child;
-                hintAt = new Point(MathF.Max(0, note.Start ?? 0), note.Top ?? fieldHeight);
+                var scale = context.Theme.Spacing;
+                hintAt = new Point(MathF.Max(0, scale.Resolve(note.Start ?? 0)), scale.Resolve(note.Top ?? fieldHeight));
             }
         }
         else _offers.Forget();

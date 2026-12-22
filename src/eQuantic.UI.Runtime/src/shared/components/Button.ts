@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, CornerRadii, EdgeInsets, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, CornerRadii, EdgeInsets, Pressable, Row, SizeValue, Space, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
 import { ControlMetrics$gap } from "./ControlMetrics$gap";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$icon } from "./ControlMetrics$icon";
@@ -73,7 +73,7 @@ export class Button extends StatelessComponent {
         content.add(this.child);
         let pressedFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.pressed; })();
         let hoverFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.hover; })();
-        let container = new Box(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: slot?.minWidth ?? 64, padding: EdgeInsets.symmetric(padX, 0), background: fill, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: borderColor, foreground: textColor, content: look, hover: inert || hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: inert || pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
+        let container = new Box(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: slot?.minWidth ?? 64, padding: EdgeInsets.symmetric(Space.fromFloat(padX), Space.fromFloat(0)), background: fill, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: borderColor, foreground: textColor, content: look, hover: inert || hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: inert || pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
         return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
     }
 }

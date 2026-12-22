@@ -154,6 +154,15 @@ public static class TokenCss
         return space.Value == 1 ? step : $"calc({step} * {Number(space.Value)})";
     }
 
+    /// <summary>
+    /// A distance less a fixed extent, as the offset a collapsing header pins at: px where the distance is a number of dp,
+    /// and <c>calc(var(--eq-space-s4) - 144px)</c> where it is a step, whose dp only the cascade knows. The TypeScript twin
+    /// is <c>spaceLess</c>.
+    /// </summary>
+    internal static string SpaceLess(Space space, float extent) => space.IsLiteral || space.Value == 0
+        ? Px(space.Value - extent)
+        : $"calc({Space(space)} - {Px(extent)})";
+
     /// <summary>dp → px (1:1 on web; density is the platform's concern).</summary>
     public static string Px(float dp) => dp switch
     {
@@ -176,7 +185,7 @@ public static class TokenCss
     public static string? Padding(EdgeInsets insets) =>
         insets == EdgeInsets.Zero || insets.Start != insets.End
             ? null
-            : $"{Px(insets.Top)} {Px(insets.End)} {Px(insets.Bottom)} {Px(insets.Start)}";
+            : $"{Space(insets.Top)} {Space(insets.End)} {Space(insets.Bottom)} {Space(insets.Start)}";
 
     /// <summary>A padding whose start and end differ, its top and bottom as <c>padding-block</c>; null otherwise.</summary>
     public static string? PaddingBlock(EdgeInsets insets) =>
@@ -189,7 +198,7 @@ public static class TokenCss
     /// <summary>The two sides of one axis, as a logical shorthand writes them: one length when they are equal.</summary>
     internal static string Pair(string first, string second) => first == second ? first : $"{first} {second}";
 
-    private static string Pair(float first, float second) => Pair(Px(first), Px(second));
+    private static string Pair(Space first, Space second) => Pair(Space(first), Space(second));
 
     /// <summary>
     /// The focus ring's place in a box's shadow list (#508). A transparent zero shadow until the
@@ -239,17 +248,17 @@ public static class TokenCss
 
     /// <summary>
     /// One edge of a positioned box: a point offset, a fraction of the containing box, or both
-    /// added (<c>calc(30% - 16px)</c>); null when neither is set. The TS <c>edge()</c> twin writes
+    /// added (<c>calc(30% - 16px)</c>, <c>calc(30% - var(--eq-space-s4))</c>); null when neither is set. The TS <c>edge()</c> twin writes
     /// the same string. A start and an end are written as <c>inset-inline-start</c> and
     /// <c>inset-inline-end</c>, so they are measured from the side the text starts and ends on.
     /// </summary>
-    public static string? Edge(float? point, float? fraction) => (point, fraction) switch
+    public static string? Edge(Space? point, float? fraction) => (point, fraction) switch
     {
         (null, null) => null,
-        ({ } p, null) => Px(p),
+        ({ } p, null) => Space(p),
         (null, { } f) => Percent(f),
-        ({ } p, { } f) when p == 0 => Percent(f),
-        ({ } p, { } f) => $"calc({Percent(f)} {(p < 0 ? "-" : "+")} {Px(Math.Abs(p))})",
+        ({ } p, { } f) when p.Value == 0 => Percent(f),
+        ({ } p, { } f) => $"calc({Percent(f)} {(p.Value < 0 ? "-" : "+")} {Space(p.Value < 0 ? -p : p)})",
     };
 
     /// <summary>

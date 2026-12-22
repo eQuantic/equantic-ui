@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, EdgeInsets, NavigationTheme, SizeValue, StatelessComponent, StyleDiff, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, EdgeInsets, NavigationTheme, SizeValue, Space, StatelessComponent, StyleDiff, VisualNode } from "../runtime-exports";
 import { NavigationToolbar } from "./NavigationToolbar";
 
 export class AppBar extends StatelessComponent {
@@ -26,7 +26,7 @@ export class AppBar extends StatelessComponent {
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions);
         let row = toolbar.build(this.title);
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: slot?.appBarHeight ?? 56, padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0), foreground: toolbar.ink, content: toolbar.contents, scrolled: new StyleDiff({ background: slot?.background ?? theme.surface, elevation: slot?.scrolledElevation ?? 2 }) }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: slot?.appBarHeight ?? 56, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.appBarPaddingX ?? 4), Space.fromFloat(0)), foreground: toolbar.ink, content: toolbar.contents, scrolled: new StyleDiff({ background: slot?.background ?? theme.surface, elevation: slot?.scrolledElevation ?? 2 }) }), row);
     }
 }
 

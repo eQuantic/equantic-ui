@@ -43,7 +43,7 @@ public sealed class Divider : StatelessComponent
     /// mistake. <see cref="List"/> passes the row's own figure; nothing else needs to.
     /// </para>
     /// </summary>
-    public float? LeadingInset { get; init; }
+    public Space? LeadingInset { get; init; }
 
     /// <summary>
     /// This divider's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member

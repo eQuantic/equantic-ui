@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { $eq } from '@equantic/runtime';
 import { StatefulComponent } from '../core/component';
 import type { Component } from '../core/types';
-import { Color, ColorToken, EdgeInsets, Point, Rect } from '../shared/value-types';
+import { Color, ColorToken, EdgeInsets, Point, Rect, Space } from '../shared/value-types';
 import { dateTime, DateTime } from '../utils/datetime';
 import { dec, Decimal } from '../utils/decimal';
 import { Dictionary } from '../utils/dictionary';
@@ -250,9 +250,9 @@ describe('a hot reload gives back each value as it was, or leaves its initialize
     expect(after._at).toBeInstanceOf(Point);
     expect(after._at.dot(new Point(1, 1))).toBe(7);
     expect(after._pad).toBeInstanceOf(EdgeInsets);
-    expect([after._pad.start, after._pad.top, after._pad.end, after._pad.bottom]).toEqual([
-      16, 8, 16, 8,
-    ]);
+    expect([after._pad.start, after._pad.top, after._pad.end, after._pad.bottom]).toEqual(
+      [16, 8, 16, 8].map((side) => Space.fromFloat(side)),
+    );
     expect(after._ink).toBeInstanceOf(ColorToken);
     expect(after._ink.light).toEqual({ r: 1, g: 2, b: 3, a: 255 });
     expect(after._ink.dark).toEqual(Color.white);

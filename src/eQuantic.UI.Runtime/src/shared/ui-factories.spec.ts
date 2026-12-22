@@ -12,6 +12,7 @@ import { UI$text } from './components/UI$text';
 import { Box, BoxStyle, Column, Text, VisualNode } from './vocabulary';
 import { MenuTheme, ModalTheme } from './theme-slots';
 import { Button } from './components/Button';
+import { Space } from './value-types';
 
 /**
  * The declarative factory twin (C# `eQuantic.UI.Components.UI`, transpiled): pages authored
@@ -24,13 +25,13 @@ describe('UI factories (no-new authoring twin)', () => {
     // structurally, so a component in a children slot needs the cast only here in the spec.
     // children is TRAILING (the container contract) — the alignment knobs and the node's key (#2500) sit between it
     // and gap, so it is named the moment a container takes more than a gap.
-    const tree = UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, null, [
+    const tree = UI$column(Space.fromFloat(12), 'start', 'stretch', false, null, null, undefined, undefined, null, [
       UI$text('Count: 0', 'display'),
       UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () => {}) as unknown as VisualNode,
     ]);
 
     expect(tree).toBeInstanceOf(Column);
-    expect(tree.gap).toBe(12);
+    expect(tree.gap).toEqual(Space.fromFloat(12));
     expect(tree.children).toHaveLength(2);
     expect(tree.children[0]).toBeInstanceOf(Text);
     expect(tree.children[1]).toBeInstanceOf(Button);
@@ -51,9 +52,9 @@ describe('UI factories (no-new authoring twin)', () => {
     // Gap and DotBadge exist because `Spacer.Fixed` / `Badge.AsDot` stop compiling in C# wherever
     // the surface is imported. The twin has no such shadowing, so nothing here would notice if the
     // named factory quietly stopped wrapping the right static — these assert the RESULT.
-    const gap = UI$gap(34);
+    const gap = UI$gap(Space.fromFloat(34));
     expect(gap.flex).toBe(0);
-    expect(gap.fixedLength).toBe(34);
+    expect(gap.fixedLength).toEqual(Space.fromFloat(34));
 
     const dot = UI$dotBadge('destructive');
     expect(dot.dot).toBe(true);
@@ -61,7 +62,7 @@ describe('UI factories (no-new authoring twin)', () => {
   });
 
   it('the factory tree renders through the same lowering as constructed nodes', () => {
-    const factoryNode = UI$column(8, 'start', 'stretch', false, null, null, undefined, undefined, null, [
+    const factoryNode = UI$column(Space.fromFloat(8), 'start', 'stretch', false, null, null, undefined, undefined, null, [
       UI$text('hello', 'bodyM'),
     ]).render();
     const constructed = (() => {

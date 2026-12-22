@@ -398,12 +398,13 @@ public sealed partial class PhotonHost
         TickGestures(timeMs);
         // The tree lays out above what the system covers, and a SafeArea at the bottom pads only
         // what the keyboard leaves of the home indicator: the keyboard is already in its way.
-        var height = MathF.Max(0, Height - _viewInsets.Bottom);
+        var covered = _viewInsets.Resolve(_theme.Spacing).Bottom;
+        var height = MathF.Max(0, Height - covered);
         var shorter = height < _laidHeight;
         _laidHeight = height;
         if (_textAt is null || height > _roomBeforeEdit) _roomBeforeEdit = height;
-        var safeArea = _viewInsets.Bottom > 0
-            ? SafeAreaInsets with { Bottom = MathF.Max(0, SafeAreaInsets.Bottom - _viewInsets.Bottom) }
+        var safeArea = covered > 0
+            ? SafeAreaInsets with { Bottom = MathF.Max(0, SafeAreaInsets.Resolve(_theme.Spacing).Bottom - covered) }
             : SafeAreaInsets;
         // A gliding scroll advances BEFORE the frame is realized, so this frame paints where it
         // moved to; while anything is still gliding the host keeps asking for frames.
@@ -893,7 +894,7 @@ public sealed partial class PhotonHost
     private bool Lift(float laidHeight)
     {
         var lift = 0f;
-        var squeezed = _viewInsets.Bottom > 0 || laidHeight < _roomBeforeEdit;
+        var squeezed = _viewInsets.Resolve(_theme.Spacing).Bottom > 0 || laidHeight < _roomBeforeEdit;
         if (squeezed && _textAt is { } editing && _lastFrame is { } frame && !InVerticalScroll(frame, editing))
         {
             var stops = frame.FocusStops;

@@ -1,0 +1,3 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Padding.get -> eQuantic.UI.Primitives.ResolvedInsets
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Distance.get -> float

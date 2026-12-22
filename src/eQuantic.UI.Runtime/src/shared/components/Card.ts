@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, CardTheme, Color, ColorToken, CornerRadii, EdgeInsets, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, CardTheme, Color, ColorToken, CornerRadii, EdgeInsets, SizeValue, Space, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Card extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Card';
@@ -14,7 +14,7 @@ export class Card extends StatelessComponent {
         if (kind !== undefined) this.kind = kind;
         if (style !== undefined) this.style = style;
         if (this.kind === undefined) this.kind = 'elevated';
-        if (this.padding === undefined) this.padding = EdgeInsets.all(16);
+        if (this.padding === undefined) this.padding = EdgeInsets.all(Space.fromFloat(16));
         this.child = child;
         this.kind = kind;
         this.style = style;

@@ -508,11 +508,11 @@ internal sealed partial class WebLoweringVisitor
             {
                 Top = at is { } point ? TokenCss.Px(point.Y) : null,
                 Left = at is { } corner ? TokenCss.Px(corner.X) : null,
-                MarginLeft = at is not null && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                MarginTop = !top && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                MarginBottom = top && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                PaddingTop = !top && bridge ? TokenCss.Px(anchored.Gap) : null,
-                PaddingBottom = top && bridge ? TokenCss.Px(anchored.Gap) : null,
+                MarginLeft = at is not null && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                MarginTop = !top && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                MarginBottom = top && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                PaddingTop = !top && bridge ? TokenCss.Space(anchored.Gap) : null,
+                PaddingBottom = top && bridge ? TokenCss.Space(anchored.Gap) : null,
                 // A hover panel at rest is HIDDEN, not only transparent: opacity takes it out of
                 // sight and leaves it in the accessibility tree, so a reader met a closed tooltip as a
                 // line of its own (#1329). The theme's reveal rules show it on hover and on keyboard
@@ -583,11 +583,11 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerSafeArea(SafeArea safeArea)
     {
-        string Inset(SafeEdges edge, string name, float extra)
+        string Inset(SafeEdges edge, string name, Space extra)
         {
             var env = $"env(safe-area-inset-{name}, 0px)";
-            if (!safeArea.Edges.HasFlag(edge)) return TokenCss.Px(extra);
-            return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
+            if (!safeArea.Edges.HasFlag(edge)) return TokenCss.Space(extra);
+            return extra.Value == 0 ? env : $"calc({env} + {TokenCss.Space(extra)})";
         }
 
         var element = new RealizedElement("div")
@@ -695,7 +695,7 @@ internal sealed partial class WebLoweringVisitor
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout
                 // space; plain pinned stays in flow and pins when scrolling reaches it.
                 Position = pinned.Float ? Position.Fixed : Position.Sticky,
-                Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
+                Top = collapses ? TokenCss.SpaceLess(pinned.Offset, pinned.CollapseExtent) : TokenCss.Space(pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
@@ -1557,8 +1557,8 @@ internal sealed partial class WebLoweringVisitor
                 BoxSizing = "border-box",
                 Display = Display.Grid,
                 GridTemplateColumns = tracks,
-                Gap = rowGap != grid.Gap ? $"{TokenCss.Px(rowGap)} {TokenCss.Px(grid.Gap)}"
-                    : grid.Gap > 0 ? TokenCss.Px(grid.Gap) : null,
+                Gap = rowGap != grid.Gap ? $"{TokenCss.Space(rowGap)} {TokenCss.Space(grid.Gap)}"
+                    : grid.Gap.Value > 0 ? TokenCss.Space(grid.Gap) : null,
                 Width = Size(grid.Width),
                 Height = Size(grid.Height, vertical: true),
                 FlexShrink = Rigid(grid.Width, grid.Height),
@@ -1596,10 +1596,10 @@ internal sealed partial class WebLoweringVisitor
         if (flex.Wrap && run != flex.Gap)
         {
             return horizontal
-                ? $"{TokenCss.Px(run)} {TokenCss.Px(flex.Gap)}"
-                : $"{TokenCss.Px(flex.Gap)} {TokenCss.Px(run)}";
+                ? $"{TokenCss.Space(run)} {TokenCss.Space(flex.Gap)}"
+                : $"{TokenCss.Space(flex.Gap)} {TokenCss.Space(run)}";
         }
-        return flex.Gap > 0 ? TokenCss.Px(flex.Gap) : null;
+        return flex.Gap.Value > 0 ? TokenCss.Space(flex.Gap) : null;
     }
     private HtmlElement LowerFlexible(Flexible flexible, bool? horizontalAxis)
     {
@@ -1654,8 +1654,8 @@ internal sealed partial class WebLoweringVisitor
                 Flex = $"{spacer.Flex} 1 0%",
             }
             : horizontalAxis.Value
-                ? new HtmlStyle { Width = TokenCss.Px(spacer.FixedLength), FlexShrink = "0" }
-                : new HtmlStyle { Height = TokenCss.Px(spacer.FixedLength), FlexShrink = "0" };
+                ? new HtmlStyle { Width = TokenCss.Space(spacer.FixedLength), FlexShrink = "0" }
+                : new HtmlStyle { Height = TokenCss.Space(spacer.FixedLength), FlexShrink = "0" };
         return new RealizedElement("div") { Style = style, AriaHidden = true };
     }
 

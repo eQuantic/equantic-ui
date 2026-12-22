@@ -58,16 +58,17 @@ public sealed class NameBox : SheetView
         var palette = SheetPalette.Of(theme);
         var type = theme.Type(BoxType);
         var padding = Padding;
+        var insets = padding.Resolve(theme.Spacing);
         var box = Controller.NameBox;
         Func<string, float> measure = text => context.MeasureText(text, type);
-        box.Grid = new CodeGrid(new Point(padding.Start, padding.Top), new Size(4f, type.LineHeight), Measure: measure);
+        box.Grid = new CodeGrid(new Point(insets.Start, insets.Top), new Size(4f, type.LineHeight), Measure: measure);
 
         var shown = box.Typing ? box.Entry.Document.Line(0) : Label();
         VisualNode text = box.Typing
             ? new EntryLines(box.Entry, box.Grid, Point.Zero, BoxType, palette, active: true, references: [])
             : new Box(new BoxStyle { Padding = padding },
                 new Text(shown, BoxType, palette.CellText, maxLines: 1));
-        var height = type.LineHeight + padding.Top + padding.Bottom;
+        var height = type.LineHeight + insets.Vertical;
         // A Go To that named nothing: the box is invalid, and described by the words drawn under it (#1078).
         return _decorator.Decorate(theme, Controller, box, text, measure(shown), height, padding, _config.Width,
             SdkStrings.NameBox, box.Invalid ? SdkStrings.InvalidReference : null);

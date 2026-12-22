@@ -27,7 +27,8 @@ export class PullToRefresh extends StatelessComponent {
         indicator.add(new Spinner(slot?.refreshSpinner ?? 20, theme.colors('primary').base));
         let content = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.background }), this.child);
         let stack = new Stack();
-        stack.add(new Positioned(indicator, 0, 0, null, 0));
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+        stack.add(new Positioned(($n0 = indicator, $n1 = 0, $n2 = 0, $n3 = 0, $n0), $n1, $n3, null, $n2));
         stack.add(new Draggable(content, $eq.delegates.bound(this, this.onReleased), 'vertical', 0, PullToRefresh.threshold, this.refreshing || context.inFlow ? PullToRefresh.threshold : 0));
         return new Box(new BoxStyle({ width: SizeValue.fill, clip: true }), stack);
     }

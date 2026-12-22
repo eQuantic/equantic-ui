@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Space, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
@@ -188,14 +188,15 @@ export class CodeEditor extends StatefulComponent {
             }
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
-            let centred = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fill });
+            let centred = new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fill });
             centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {
                 goTo.select(index);
                 if (goTo.accept()) this.notify(editor);
             })));
-            layers.add(new Positioned(centred, 8, 0, null, 0));
+            let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+            layers.add(new Positioned(($n0 = centred, $n1 = 8, $n2 = 0, $n3 = 0, $n0), $n1, $n3, null, $n2));
         } else this._goToTop = 0;
         let keyed: VisualNode = layers;
         keyed = this.goToKey(keyed, 'ArrowDown', goTo.isOpen, () => goTo.selectNext());
@@ -212,8 +213,8 @@ export class CodeEditor extends StatefulComponent {
     }
 
     create() {
-        let $n0: CodeEditorController; 
-        let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
+        let $n4: CodeEditorController; 
+        let editor = ($n4 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n4.readOnly = this.readOnly, $n4);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
@@ -438,22 +439,22 @@ export class CodeEditor extends StatefulComponent {
         let marks: CodeDecoration[] = $eq.collections.listCopy(this.decorations);
         let previewed: any; 
         if ((previewed = editor.goTo.preview) != null && previewed.end.line >= first && previewed.start.line <= last) {
-            let $n4: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n4 = new CodeDecoration(previewed, 'line'), $n4.color = theme.colors('info').subtle, $n4));
+            let $n8: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n8 = new CodeDecoration(previewed, 'line'), $n8.color = theme.colors('info').subtle, $n8));
         }
         let link: any; 
         if ((link = editor.definitions.link) != null && link.end.line >= first && link.start.line <= last) {
-            let $n5: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(link, 'underline'), $n5.color = theme.colors('primary').base, $n5));
+            let $n9: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n9 = new CodeDecoration(link, 'underline'), $n9.color = theme.colors('primary').base, $n9));
         }
         for (const placeholder of $eq.collections.sequenceWalk(editor.snippet.placeholdersIn(first, last))) {
-            let $n6: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(placeholder, 'highlight'), $n6.color = theme.colors('info').subtle, $n6));
+            let $n10: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n10 = new CodeDecoration(placeholder, 'highlight'), $n10.color = theme.colors('info').subtle, $n10));
         }
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
-            let $n7: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard$severityColor(theme, problem.severity), $n7));
+            let $n11: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n11 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n11.color = CodeHoverCard$severityColor(theme, problem.severity), $n11));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));
@@ -569,7 +570,7 @@ export class CodeEditor extends StatefulComponent {
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(false) }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(true) }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('close')), SdkStrings.closeFind, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => this.closeFind(editor) }));
-        return new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), row);
+        return new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), shadow: theme.elevation(2) }), row);
     }
 }
 

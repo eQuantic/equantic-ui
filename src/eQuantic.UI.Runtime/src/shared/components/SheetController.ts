@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, DateTime, Point, Rect, Size } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, DateTime, Point, Rect, Size, SpaceScale } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -295,7 +295,7 @@ export class SheetController {
     get editorRange(): SheetRange {
         let active = this._active;
         if (!this.editing) return new SheetRange(active);
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let wide = Math.fround(Math.fround(Math.fround(this.widestEntryLine() + padding.start) + padding.end) + 2);
         let tall = Math.fround(Math.fround(Math.fround(Math.fround(this.entry.document.lineCount) * this.lineHeight) + padding.top) + padding.bottom);
         let last = this.lastInView();
@@ -320,7 +320,7 @@ export class SheetController {
 
     get cellEditorGrid(): CodeGrid {
         let bounds = this.editorBounds;
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let shown = bounds.intersect(this.body());
         let left = Math.max(Math.fround(bounds.x + padding.start), shown.x);
         let right = Math.fround(Math.min(Math.fround(bounds.right - padding.end), shown.right) - 2);
@@ -1302,7 +1302,7 @@ export class SheetController {
     }
 
     cellGrid(bounds: Rect, slide: number, rise: number) {
-        let padding = this.grid.cellPadding;
+        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
         let origin = new Point(Math.fround(Math.fround(bounds.x + padding.start) - slide), Math.fround(Math.fround(bounds.y + padding.top) - rise));
         let measure: any; 
         return (measure = this.grid.measure) != null ? new CodeGrid(origin, new Size(Math.max(measure(' '), 4), this.lineHeight), undefined, measure) : new CodeGrid(origin, new Size(8, this.lineHeight));

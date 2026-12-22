@@ -50,6 +50,9 @@ public sealed partial class PhotonHost
     private readonly List<Element> _sortNested = [];
     private readonly List<SemanticNode> _sortNames = [];
 
+    /// <summary>Whether the items of the list <see cref="ItemsOf"/> last read have depths: its indent, as it was measured.</summary>
+    private bool _sortDeep;
+
     // ---- the pointer ------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -210,7 +213,7 @@ public sealed partial class PhotonHost
             var horizontal = list.Axis == DragAxis.Horizontal;
             // The depth the pointer asks for, from its travel across since it picked the item up (#1594).
             var travelled = horizontal ? sort.Pointer.Y - sort.Start.Y : sort.Pointer.X - sort.Start.X;
-            var wants = SortPlacement.Wanted(DepthOf(sort.ItemNode), travelled, list.Indent);
+            var wants = SortPlacement.Wanted(DepthOf(sort.ItemNode), travelled, regions[target].Layout.Distance);
             var (index, into) = SpotIn(regions, target, sort, sort.Pointer);
             var before = index > 0 ? _sortIds[index - 1] : null;
             var here = index < _sortIds.Count ? _sortIds[index] : null;
@@ -272,7 +275,7 @@ public sealed partial class PhotonHost
     /// </summary>
     private SortDrop? FirstAccepted(SortGesture sort, Sortable list, int index, int into, int wants)
     {
-        if (into >= 0 || !SortPlacement.HasDepths(list.Indent))
+        if (into >= 0 || !_sortDeep)
         {
             var drop = PlaceDrop(sort, list, index, into, null);
             return list.Accepts?.Invoke(drop) != false ? drop : null;
@@ -311,6 +314,7 @@ public sealed partial class PhotonHost
         _sortIds.Clear();
         _sortDepths.Clear();
         _sortNested.Clear();
+        _sortDeep = SortPlacement.HasDepths(regions[list].Layout.Distance);
         var owner = regions[list].Element;
         var node = (Sortable)regions[list].Node;
         var horizontal = node.Axis == DragAxis.Horizontal;
@@ -327,7 +331,7 @@ public sealed partial class PhotonHost
             if (regions[i].Node is not SortableItem item) continue;
             if (ReferenceEquals(at, carried))
             {
-                if (SortPlacement.HasDepths(node.Indent)) carries = DepthOf(item);
+                if (_sortDeep) carries = DepthOf(item);
                 continue;
             }
             if (carries is { } depth && DepthOf(item) > depth) continue;
@@ -563,7 +567,7 @@ public sealed partial class PhotonHost
             // Its own place, which no guard is asked about: in a list with depths its own depth is always one the place
             // allows (#1594).
             CountIn(regions[list].Element, at);
-            var picked = PlaceDrop(sort, sortable, sort.KeyIndex, -1, SortPlacement.HasDepths(sortable.Indent)
+            var picked = PlaceDrop(sort, sortable, sort.KeyIndex, -1, _sortDeep
                 ? SortPlacement.Depths(DepthOf(item), Above(sort.KeyIndex), Below(sort.KeyIndex))[0]
                 : null);
             sort.KeyDepth = picked.Depth;

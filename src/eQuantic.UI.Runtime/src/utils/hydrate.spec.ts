@@ -8,7 +8,7 @@ import { DateOnly, DateTime, TimeSpan, dateOnly, dateTime } from './datetime';
 import { Dictionary, dictionary } from './dictionary';
 import { HashSet } from './hash-set';
 import { SortedMap, sortedDictionary } from './sorted';
-import { Rect } from '../shared/value-types';
+import { EdgeInsets, Rect, Space } from '../shared/value-types';
 
 describe('typed hydration', () => {
   it('restores the compat scalars from their wire strings', () => {
@@ -226,6 +226,19 @@ describe('typed hydration', () => {
     expect(box.x).toBe(Math.fround(0.1));
     expect(box.width).toBe(Math.fround(10.1));
     expect(box.right).toBe(Math.fround(Math.fround(0.1) + Math.fround(10.1)));
+  });
+
+  // A literal distance crosses as the bare number its member was before it could be a step (#2468), so the spec of a
+  // member that is a Space is handed a number, and a step is handed the object the server wrote.
+  it('rebuilds a distance from the number a literal crosses as, and a step from its rung', () => {
+    const space: HydrationSpec = { of: Space, members: { value: 'single' } };
+    const insets: HydrationSpec = { of: EdgeInsets, members: { start: space, top: space, end: space, bottom: space } };
+
+    expect(hydrate(12.1, space)).toEqual(Space.fromFloat(12.1));
+    expect(hydrate({ step: 's4', value: 2 }, space)).toEqual(new Space('s4', 2));
+    const revived = hydrate({ start: 16, top: { step: 's2', value: 1 }, end: 0, bottom: 4 }, insets) as EdgeInsets;
+    expect(revived).toBeInstanceOf(EdgeInsets);
+    expect(revived).toEqual(new EdgeInsets(16, new Space('s2', 1), 0, 4));
   });
 
   it('passes a value that is already the twin straight through', () => {

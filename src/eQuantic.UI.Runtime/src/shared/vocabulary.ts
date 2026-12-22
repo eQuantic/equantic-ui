@@ -42,6 +42,7 @@ import type {
   EdgeInsetsValue,
   LiveRegionUrgencyValue,
   MainAlignValue,
+  SpaceLike,
   TypeStyleValue,
 } from './nodes';
 import { CanvasPointer } from './canvas-pointer';
@@ -57,6 +58,7 @@ import {
   Point,
   ScrollRequest,
   SizeValue,
+  Space,
   StyleChannels,
   TreePlace,
 } from './value-types';
@@ -361,13 +363,23 @@ export class Box extends VisualNode {
   }
 }
 
+/**
+ * Each distance of `node` as the `Space` its C# member is, where the node states it. Called once the node's config is laid
+ * over it: an initializer hands the number a literal crosses as (`[ConversionPassesThrough]`), and a member read back has
+ * to answer the same on both sides.
+ */
+export function distances<T extends VisualNode>(node: T, ...names: (keyof T)[]): void {
+  const held = node as Record<keyof T, SpaceLike | null | undefined>;
+  for (const name of names) if (held[name] != null) held[name] = Space.from(held[name]);
+}
+
 interface FlexConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: number;
+  gap?: SpaceLike;
   main?: MainAlignValue;
   cross?: CrossAlignValue;
   wrap?: boolean;
-  runGap?: number | null;
+  runGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
@@ -376,10 +388,10 @@ interface FlexConfig extends VisualNodeConfig {
 }
 
 abstract class FlexNode extends VisualNode {
-  gap: number;
+  gap: Space;
   /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
   wrap = false;
-  runGap?: number | null;
+  runGap?: Space | null;
   main: MainAlignValue = 'start';
   /** Per-subclass default (Row=center, Column=stretch — spec A2), set by the BASE ctor: a derived
    * field initializer would run AFTER super() and silently overwrite the config's explicit value
@@ -392,13 +404,14 @@ abstract class FlexNode extends VisualNode {
   cornerRadius: CornerRadii = new CornerRadii();
   children: VisualChild[] = [];
 
-  protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
+  protected constructor(gap: SpaceLike, defaultCross: CrossAlignValue, config?: FlexConfig) {
     super();
-    this.gap = gap;
+    this.gap = Space.from(gap);
     this.cross = defaultCross;
     if (!config) return;
     const { width, height, ...rest } = config;
     Object.assign(this, rest);
+    distances<FlexNode>(this, 'gap', 'runGap');
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
   }
@@ -423,7 +436,7 @@ export class Anchored extends VisualNode {
   placement: AnchorPlacementValue | string = 'bottomStart';
   /** A point of the anchor's box where the panel's corner stands instead of an edge (#1531). */
   at: Point | null = null;
-  gap = 4;
+  gap: Space;
   open = false;
   onDismiss?: (() => void) | null;
   matchAnchorWidth = false;
@@ -445,7 +458,8 @@ export class Anchored extends VisualNode {
     panel: VisualChild,
     placement: AnchorPlacementValue | string = 'bottomStart',
     at: Point | null = null,
-    gap = 4,
+    // Null is `Space.S1`, the number 4 while that is a constant, as the C# constructor reads it.
+    gap: SpaceLike | null = null,
     open = false,
     onDismiss: (() => void) | null = null,
     matchAnchorWidth = false,
@@ -466,7 +480,7 @@ export class Anchored extends VisualNode {
     this.panel = panel;
     this.placement = placement;
     this.at = at;
-    this.gap = gap;
+    this.gap = Space.from(gap ?? 4);
     this.open = open;
     this.onDismiss = onDismiss;
     this.matchAnchorWidth = matchAnchorWidth;
@@ -550,12 +564,14 @@ export class Pinned extends VisualNode {
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
   transition: TransitionSpec | null = null;
 
+  readonly offset: Space;
+
   constructor(
     readonly child: VisualChild,
-    readonly offset = 0,
+    offset: SpaceLike = 0,
     config?: SingleChildNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      offset?: number;
+      offset?: SpaceLike;
       float?: boolean;
       collapseExtent?: number;
       scrolledStyle?: StyleDiff | null;
@@ -563,7 +579,9 @@ export class Pinned extends VisualNode {
     },
   ) {
     super();
+    this.offset = Space.from(offset);
     if (config) Object.assign(this, config);
+    distances<Pinned>(this, 'offset');
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw exception(
@@ -666,8 +684,8 @@ export class GridTrack {
 
 interface GridConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  gap?: number;
-  rowGap?: number | null;
+  gap?: SpaceLike;
+  rowGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
@@ -677,14 +695,14 @@ interface GridConfig extends VisualNodeConfig {
 export class Grid extends VisualNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
-  gap: number;
-  rowGap?: number | null;
+  gap: Space;
+  rowGap?: Space | null;
   padding: EdgeInsetsValue = new EdgeInsets();
   width?: SizeValue;
   height?: SizeValue;
   children: VisualChild[] = [];
 
-  constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
+  constructor(columns: GridTrack[], gap: SpaceLike = 0, rowGap: SpaceLike | null = null, config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
     if (columns?.length > 1 && columns.some((c) => c.repeats))
@@ -692,11 +710,12 @@ export class Grid extends VisualNode {
         'An auto-fill track (GridTrack.AutoFill) is the grid\'s whole column list; it cannot stand beside another track.',
       );
     this.columns = columns;
-    this.gap = gap;
-    this.rowGap = rowGap;
+    this.gap = Space.from(gap);
+    this.rowGap = rowGap === null ? null : Space.from(rowGap);
     if (!config) return;
     const { width, height, ...rest } = config;
     Object.assign(this, rest);
+    distances<Grid>(this, 'gap', 'rowGap');
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
   }
@@ -724,7 +743,7 @@ function flexArgs(
   mainOrConfig: string | FlexConfig | undefined,
   cross: string | undefined,
   wrap: boolean | undefined,
-  runGap: number | null | undefined,
+  runGap: SpaceLike | null | undefined,
   padding: EdgeInsetsValue | null | undefined,
   config: FlexConfig | undefined,
 ): FlexConfig | undefined {
@@ -747,11 +766,11 @@ export class Row extends FlexNode {
   readonly nodeKind = 'row';
 
   constructor(
-    gap = 0,
+    gap: SpaceLike = 0,
     main?: string | FlexConfig,
     cross?: string,
     wrap?: boolean,
-    runGap?: number | null,
+    runGap?: SpaceLike | null,
     padding?: EdgeInsetsValue | null,
     config?: FlexConfig,
   ) {
@@ -763,11 +782,11 @@ export class Column extends FlexNode {
   readonly nodeKind = 'column';
 
   constructor(
-    gap = 0,
+    gap: SpaceLike = 0,
     main?: string | FlexConfig,
     cross?: string,
     wrap?: boolean,
-    runGap?: number | null,
+    runGap?: SpaceLike | null,
     padding?: EdgeInsetsValue | null,
     config?: FlexConfig,
   ) {
@@ -2628,10 +2647,10 @@ export class Stack extends VisualNode {
 export class Positioned extends VisualNode {
   readonly nodeKind = 'positioned';
   child: VisualChild;
-  top: number | null;
-  end: number | null;
-  bottom: number | null;
-  start: number | null;
+  top: Space | null = null;
+  end: Space | null = null;
+  bottom: Space | null = null;
+  start: Space | null = null;
   /** Edges as fractions of the stack (0.3 = 30%), each added to its point offset. */
   topFraction: number | null = null;
   endFraction: number | null = null;
@@ -2645,19 +2664,16 @@ export class Positioned extends VisualNode {
 
   constructor(
     child: VisualChild,
-    top: number | null = null,
-    end: number | null = null,
-    bottom: number | null = null,
-    start: number | null = null,
+    top: SpaceLike | null = null,
+    end: SpaceLike | null = null,
+    bottom: SpaceLike | null = null,
+    start: SpaceLike | null = null,
     config?: SingleChildNodeConfig & ConfigOf<PositionedNode, 'child'>,
   ) {
     super();
     this.child = child;
-    this.top = top;
-    this.end = end;
-    this.bottom = bottom;
-    this.start = start;
-    if (config) Object.assign(this, config);
+    Object.assign(this, { top, end, bottom, start }, config);
+    distances<Positioned>(this, 'top', 'end', 'bottom', 'start');
   }
 }
 
@@ -2729,18 +2745,18 @@ export class Spinner extends VisualNode {
 export class Spacer extends VisualNode {
   readonly nodeKind = 'spacer';
   flex: number;
-  fixedLength: number;
+  fixedLength: Space = Space.from(0);
   /** Spec B14: weight changes animate over Motion.Base (pairs with an animated Flexible). */
   animateChanges = false;
 
   constructor(
     flex = 1,
-    config?: VisualNodeConfig & { flex?: number; fixedLength?: number; animateChanges?: boolean },
+    config?: VisualNodeConfig & { flex?: number; fixedLength?: SpaceLike; animateChanges?: boolean },
   ) {
     super();
     this.flex = flex;
-    this.fixedLength = 0;
     if (config) Object.assign(this, config);
+    distances<Spacer>(this, 'fixedLength');
     // LAST, after the trailing config the C# initializer becomes, as the C# accessor refuses it:
     // a weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
@@ -2748,12 +2764,12 @@ export class Spacer extends VisualNode {
     }
   }
 
-  static fixed(length: number, key: string | null = null): Spacer {
+  static fixed(length: SpaceLike, key: string | null = null): Spacer {
     const spacer = new Spacer();
     // The rigid form's weight, the one zero a spacer holds, written past the constructor's check
     // as the C# writes it past the accessor's.
     spacer.flex = 0;
-    spacer.fixedLength = length;
+    spacer.fixedLength = Space.from(length);
     // The node's key, as `Spacer.Fixed(length, key)` gives it (#2500).
     spacer.key = key;
     return spacer;

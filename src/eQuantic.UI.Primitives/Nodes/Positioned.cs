@@ -16,8 +16,8 @@ public sealed class Positioned : SingleChildNode
 {
     public sealed override string NodeKind => "positioned";
 
-    public Positioned(VisualNode child, float? top = null, float? end = null,
-        float? bottom = null, float? start = null)
+    public Positioned(VisualNode child, Space? top = null, Space? end = null,
+        Space? bottom = null, Space? start = null)
         : base(child)
     {
         Top = top;
@@ -26,10 +26,10 @@ public sealed class Positioned : SingleChildNode
         Start = start;
     }
 
-    public float? Top { get; init; }
-    public float? End { get; init; }
-    public float? Bottom { get; init; }
-    public float? Start { get; init; }
+    public Space? Top { get; init; }
+    public Space? End { get; init; }
+    public Space? Bottom { get; init; }
+    public Space? Start { get; init; }
 
     /// <summary>Distance from the stack's top as a fraction of its height (0.3 = 30%), added to <see cref="Top"/>.</summary>
     public float? TopFraction { get; init; }

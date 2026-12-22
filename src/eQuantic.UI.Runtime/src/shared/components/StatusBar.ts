@@ -1,4 +1,4 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Space, Spacer, Text } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
 import { SheetPalette } from "./SheetPalette";
 import { SheetView } from "./SheetView";
@@ -9,7 +9,7 @@ export class StatusBar extends SheetView {
     _config: StatusBar;
 
     static get padding() {
-        return EdgeInsets.symmetric(8, 4);
+        return EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4));
     }
 
     declare width: SizeValue;
@@ -26,6 +26,7 @@ export class StatusBar extends SheetView {
         let palette = SheetPalette.of(theme);
         let type = theme.type(StatusBar.barType);
         let padding = StatusBar.padding;
+        let insets = padding.resolve(theme.spacing);
         let line = new Row(16);
         let circular: any; 
         if ((circular = this.controller.circular) != null) line.add(StatusBar.words(SdkStrings.circularReference(circular.toA1()), palette));
@@ -39,7 +40,7 @@ export class StatusBar extends SheetView {
             let sum: any; 
             if (summary.numbers > 0 && (sum = summary.sum) != null) line.add(StatusBar.words(SdkStrings.sum(StatusBar.general(sum)), palette));
         }
-        return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom) + 2)), padding: padding, background: palette.headerBackground, borderColor: palette.gridline, borderWidth: 1 }), line);
+        return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(Math.fround(type.lineHeight + insets.vertical) + 2)), padding: padding, background: palette.headerBackground, borderColor: palette.gridline, borderWidth: 1 }), line);
     }
 
     adopts(fresh: SheetView) {

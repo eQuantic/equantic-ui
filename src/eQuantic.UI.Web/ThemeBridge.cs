@@ -337,8 +337,15 @@ public static class ThemeBridge
                 Tokens(sb, tokens);
                 break;
             case EdgeInsets insets:
-                sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
-                  .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
+                sb.Append('[');
+                Distance(sb, insets.Start);
+                sb.Append(',');
+                Distance(sb, insets.Top);
+                sb.Append(',');
+                Distance(sb, insets.End);
+                sb.Append(',');
+                Distance(sb, insets.Bottom);
+                sb.Append(']');
                 break;
             // As the type scale writes a role, its face, slant, mono flag and fluid size included: five numbers lost
             // them in the browser.
@@ -354,6 +361,15 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>A distance as the slots' reader (<c>theme-slots.ts</c>, <c>slotSpace</c>) takes it: a literal is the bare
+    /// number it is, so a theme that states no step sends what it always sent, and a step is its rung and how many times
+    /// over, <c>["s4",2]</c>, for the browser to resolve where it draws.</summary>
+    private static void Distance(StringBuilder sb, Space space)
+    {
+        if (space.IsLiteral) sb.Append(Num(space.Value));
+        else sb.Append("[\"").Append(Camel(space.Step.ToString())).Append("\",").Append(Exact(space.Value)).Append(']');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

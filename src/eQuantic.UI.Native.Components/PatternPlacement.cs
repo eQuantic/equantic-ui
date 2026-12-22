@@ -22,10 +22,10 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
 {
     /// <summary>The areas of a box at <paramref name="bounds"/>, as the layout insets its child
     /// (<c>MeasureVisitor.InsetsOf</c>): the border on the sides it is drawn on, then the padding.</summary>
-    public static PatternPlacement Of(Rect bounds, CornerRadii radius, float borderWidth, BorderSides sides, EdgeInsets padding)
+    public static PatternPlacement Of(Rect bounds, CornerRadii radius, float borderWidth, BorderSides sides, ResolvedInsets padding)
     {
         var width = Math.Max(borderWidth, 0);
-        var border = new EdgeInsets(
+        var border = new ResolvedInsets(
             (sides & BorderSides.Start) != 0 ? width : 0,
             (sides & BorderSides.Top) != 0 ? width : 0,
             (sides & BorderSides.End) != 0 ? width : 0,
@@ -53,7 +53,7 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
         pattern.Attachment == TileAttachment.Window && window is { } against ? against : this[pattern.Area].Rect;
 
     /// <summary><paramref name="area"/> less <paramref name="insets"/>, its corners less the larger inset beside each.</summary>
-    private static RRect Inset(RRect area, EdgeInsets insets)
+    private static RRect Inset(RRect area, ResolvedInsets insets)
     {
         var rect = area.Rect;
         var inner = new Rect(rect.X + insets.Start, rect.Y + insets.Top,

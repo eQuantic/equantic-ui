@@ -10,6 +10,7 @@ import type { SortDropValue, SortableItemNode, SortableNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { lowerNode } from './walk';
 import { FOCUSABLE_TAGS } from './interaction';
+import { getPhotonTheme, spaceScaleOf } from '../photon-context';
 
 /**
  * A list a pointer sorts (#1535, C# twin: LowerSortable): no element of its own, its CHILD marked as the
@@ -37,9 +38,10 @@ export function lowerSortable(
   }
   if (node.nests) child.attributes['data-eq-sort-nests'] = '1';
   // A list whose items have depths (#1594): how far across the axis one depth is indented. C# twin: LowerSortable.
-  // A finite indent above 0, the rule SortPlacement.HasDepths states (the lowering cannot import the twin).
-  if (node.indent !== undefined && Number.isFinite(node.indent) && node.indent > 0)
-    child.attributes['data-eq-sort-indent'] = num(node.indent);
+  // A finite indent above 0, the rule SortPlacement.HasDepths states (the lowering cannot import the twin), in the dp the
+  // scale in effect here gives it, since the controller divides the pointer's travel by it.
+  const indent = spaceScaleOf(context.faces ?? getPhotonTheme()).resolve(node.indent ?? 0);
+  if (Number.isFinite(indent) && indent > 0) child.attributes['data-eq-sort-indent'] = num(indent);
   if (node.enabled === false) child.attributes['data-eq-sort-off'] = '1';
   // The words a reader hears while the keyboard sorts (#1564), which the controller reads from the list the item
   // was picked up from. A list with none says nothing. C# twin: LowerSortable.
