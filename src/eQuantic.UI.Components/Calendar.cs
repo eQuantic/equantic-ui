@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -40,7 +42,7 @@ public sealed class Calendar : StatefulComponent
 
     public Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null,
-        DayOfWeek? firstDayOfWeek = null)
+        DayOfWeek? firstDayOfWeek = null, string? label = null)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -48,6 +50,7 @@ public sealed class Calendar : StatefulComponent
         Max = max;
         Style = style;
         FirstDayOfWeek = firstDayOfWeek;
+        Label = label;
         _month = FirstOfMonth(selected ?? Today());
     }
 
@@ -69,13 +72,8 @@ public sealed class Calendar : StatefulComponent
     /// <summary>
     /// The grid's accessible name. Defaults to the month on screen, which is what a screen reader
     /// needs to hear when focus enters it.
-    /// <para>
-    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept across
-    /// the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.
-    /// </para>
     /// </summary>
-    public string? Label { get => _label; init => _label = value; }
-    private string? _label;
+    public string? Label { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -87,7 +85,7 @@ public sealed class Calendar : StatefulComponent
         Max = fresh.Max;
         Style = fresh.Style;
         FirstDayOfWeek = fresh.FirstDayOfWeek;
-        _label = fresh.Label;
+        Label = fresh.Label;
 
         // A CONTROLLED calendar: the app moved the selection, so the view follows it. Without this
         // the instance adopted the new date and kept showing the old month — the selection was

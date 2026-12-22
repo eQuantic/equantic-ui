@@ -25,17 +25,17 @@ on:
 
 # A new push to a pull request cancels the run of the head it replaces (#1309): a stale run held
 # runners every other pull request waited for. The scarcest kind, macOS, a pull request's run no longer
-# takes at all (#1385). A push to main does the same to the run of the push before it (#1421): since
-# the merge queue, every merge is a push to main whose run repeats the suite the queue just ran on the
-# same tree, and on 2026-11-11 a merge group waited for macOS behind twelve of them, eleven already
-# superseded. What a push to main adds is the convenience feed's packages, and the newest push's
-# packages are the ones it wants. A run on a tag, on a merge group or by hand gets a group of its own
-# run, so nothing ever cancels it or queues it behind another. The reasons live here and not inside
+# takes at all (#1385). Main's runs go one at a time (#1421): a push waits for the run before it, and
+# takes the place of any other that waits. Almost every one ends within a minute, since a push repeats
+# nothing the merge queue passed on the same commit (#2679, the changes job), and the whole run a push
+# sometimes needs is let end, because its end is what saves the caches and the mark that spare the next
+# ones theirs. A run on a tag, on a merge group or by hand gets a group of its own run, so nothing ever
+# cancels it or queues it behind another. The reasons live here and not inside
 # the expressions, where a `#` is not a comment but a parse error that fails the whole workflow before
 # any job starts.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pull-request-{0}', github.event.pull_request.number) || (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'ci-main' || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The workload set every `dotnet workload install` of this workflow installs, the one place its version
 # is written (#2151). An install without a version takes the newest set of the SDK's feature band, so
@@ -62,9 +62,22 @@ jobs:
   # but a MATRIX job skipped as a whole never creates its per-entry checks, and the ruleset waits for
   # them forever: the matrix jobs (`test`, `build-platform-runtimes`) always run and skip their steps,
   # on Ubuntu when their own runner would be Windows with nothing to do.
+  #
+  # A push to main is the one that turns every switch off (#2679). The merge queue ran this whole
+  # workflow on the commit main fast-forwards to, so nothing here answers a second time what it
+  # answered. scripts/queue-proof.sh reads that run, by commit and by each check the ruleset requires,
+  # and a commit it cannot vouch for runs everything. One thing only main's own run gives the others:
+  # the package caches, since a pull request reads main's and never a merge group's. So main also runs
+  # everything when the packages the repository declares, or this pipeline, are not the ones its last
+  # whole run ran with, which `main-ran-whole` marks once that run has passed.
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      whole: ${{ steps.whole.outputs.mark }}
       code: ${{ steps.scope.outputs.code }}
       dotnet_tests: ${{ steps.scope.outputs.dotnet_tests }}
       extension: ${{ steps.scope.outputs.extension }}
@@ -80,14 +93,39 @@ jobs:
       - name: The classifier still classifies
         run: ./scripts/ci-changes.sh --self-test
 
+      - name: Name what main's last whole run ran with
+        id: whole
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          PIPELINE: ${{ hashFiles('.github/workflows/ci.yml', '.github/actions/**', 'scripts/nuget-cache-key.sh') }}
+        run: |
+          packages=$(./scripts/nuget-cache-key.sh)
+          echo "mark=main-ran-whole-$packages-$PIPELINE" >> "$GITHUB_OUTPUT"
+
+      - name: Look for that run's mark
+        id: mark
+        if: steps.whole.outputs.mark != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .main-ran-whole
+          key: ${{ steps.whole.outputs.mark }}
+          lookup-only: true
+
       - name: What this change touches
         id: scope
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
           QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          MARKED: ${{ steps.mark.outputs.cache-hit }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          if [ "$MARKED" = true ] && [ -n "$(./scripts/queue-proof.sh)" ]; then
+            ./scripts/ci-changes.sh --proved | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           paths=$(mktemp)
           case "$EVENT" in
             pull_request)
@@ -223,9 +261,11 @@ jobs:
 
   # The docs guards read the wiki at a pull request's own wiki branch when there is one, and master
   # otherwise (#406), and the checkout that decides it is a script. This proves it against a fixture
-  # wiki, reading each run's page rather than its exit code: the branch it should read, a name that
-  # is only the tail of a branch, a wiki it cannot list (which must fail, not read master), and a
-  # branch name written to run, which must not.
+  # wiki, reading each run's page rather than its exit code: the branch it should read, for a pull
+  # request and for a run dispatched on a branch (#2516), a fork's branch, a name that is only the tail
+  # of a branch, a wiki it cannot list (which must fail, not read master), and a branch name written
+  # to run, which must not. It also reads this file, and fails when a step that checks the wiki out
+  # does not pass every fact the branch is decided from.
   wiki-checkout:
     runs-on: ubuntu-latest
     permissions:
@@ -293,6 +333,12 @@ jobs:
       - name: A tag still reads its commit's macOS proof
         run: ./scripts/commit-proof.sh --self-test
 
+      # And the reader a push to main asks before it repeats anything (#2679): it answers only on a
+      # merge group's run of the same commit in which every check main requires passed, and on anything
+      # else, a read that failed included, it answers nothing and main runs everything.
+      - name: Only the queue's own proof spares main its run
+        run: ./scripts/queue-proof.sh --self-test
+
       - name: Only a job no runner took runs again
         run: ./scripts/rerun-starved-jobs.sh --self-test
 
@@ -320,6 +366,16 @@ jobs:
 
       - name: Type-check and test the runtime (embedded bun)
         run: dotnet build src/eQuantic.UI.Runtime -t:TestRuntime
+
+      # The architecture review's two instruments run once before each major (#2355), so nothing else
+      # compiles them between reviews. This does, with the library they share, in a job a pull request's
+      # own run takes and the ruleset requires, so a change that breaks one fails its pull request and not
+      # the day of the next review.
+      - name: The architecture review's instruments compile
+        shell: bash
+        run: |
+          dotnet build scripts/surface-inventory.cs -p:UseSharedCompilation=false
+          dotnet build scripts/registration-probe.cs -p:UseSharedCompilation=false
 
   # Build platform-specific runtime packages
   package-extension:
@@ -357,24 +413,29 @@ jobs:
 
   build-platform-runtimes:
     needs: [changes, test-runtime]
-    # Runs whenever the runtime's tests passed or were not needed, so its two checks always report;
+    # Runs whenever the runtime's tests passed or were not needed, so its three checks always report;
     # with no code changed it skips its steps, on Ubuntu (see `changes`).
-    if: ${{ !cancelled() && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
-    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os || 'ubuntu-latest' }}
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'proved' && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
+    # The macOS leg packs on Linux too, and `os` there names the platform it packs FOR (#2412): the pack
+    # copies a zip that is committed, and a job on a Mac is one more the pool can leave without a runner,
+    # which fails a merge group. Its `os` stays because the required check is named by it.
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os == 'windows-latest' && 'windows-latest' || 'ubuntu-latest' }}
     env:
       EQ_RUN: ${{ needs.changes.outputs.code != 'false' }}
     strategy:
       matrix:
         include:
-          # Each OS leg packs BOTH architectures of its platform — packing only zips the right
-          # Bun binary, it does not depend on the host arch. The SDK references all six. macOS packs
-          # in the job below, which a pull request's run leaves out (#1385).
+          # Each leg packs BOTH architectures of its platform: packing only zips the right Bun binary,
+          # so it depends on neither the host's system nor its architecture. The SDK references all six.
           - os: ubuntu-latest
             runtime: Linux64
             runtime2: LinuxArm64
           - os: windows-latest
             runtime: Win64
             runtime2: WinArm64
+          - os: macos-latest
+            runtime: Osx64
+            runtime2: OsxArm64
 
     steps:
       - name: Nothing here for this change
@@ -390,40 +451,24 @@ jobs:
           runtime: ${{ matrix.runtime }}
           runtime2: ${{ matrix.runtime2 }}
 
-  # The macOS runtimes, out of the matrix above and under the check's own name (#1385). GitHub Free
-  # runs five macOS jobs at once, and every push to a pull request held four of them, so pull requests
-  # queued behind each other and behind the release's own tag run. The macOS jobs now run where a merge
-  # is decided, the merge queue (#1308), and on main, on a tag and by hand; a pull request's run skips
-  # them, and so does a change that touches no code (#1421). A job skipped by its own `if` reports as
-  # skipped under its name, which satisfies a required check, while a matrix leg cannot be skipped
-  # alone: a job-level `if` cannot read the matrix, and a matrix skipped whole reports under its
-  # unexpanded name, which no required check names.
-  build-platform-runtimes-macos:
-    name: build-platform-runtimes (macos-latest, Osx64, OsxArm64)
-    needs: [changes, test-runtime]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/pack-runtime
-        with:
-          runtime: Osx64
-          runtime2: OsxArm64
-
   # Build core packages (platform-agnostic)
   build-packages:
-    needs: [changes, build-platform-runtimes, build-platform-runtimes-macos]
+    needs: [changes, build-platform-runtimes]
     # macOS: the package set includes the iOS/Android shells, whose target frameworks need
     # platform workloads that only install on a Mac. It builds, packs and checks the packages, and
     # runs no test: the suite ran here a third time, 13 minutes 38 seconds on the run's longest path,
     # for the facts only a Mac answers, which `test-macos` now runs beside it (#1311). A pull
     # request's run skips it, as it skips every macOS job; the merge queue runs it (#1385).
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' && needs.build-platform-runtimes-macos.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}
     runs-on: macos-latest
+    # It runs what it builds, and writes nothing to the repository.
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -560,6 +605,13 @@ jobs:
         shell: bash
         run: dotnet run scripts/check-package-surface.cs -- nupkgs
 
+      # The design engine starts a program its package carries, which no test inside the repository can see
+      # (#2587): a console app that has only the package draws a native frame through it, from its build, its
+      # publish and a single-file publish.
+      - name: The packed design engine draws a frame
+        shell: bash
+        run: ./scripts/check-design-engine-package.sh nupkgs
+
       - name: Upload All NuGet Packages
         uses: actions/upload-artifact@v4
         with:
@@ -591,7 +643,7 @@ jobs:
     # documents still runs `web` and `rest`, whose projects read docs/, the ledger, the design handoff,
     # the wiki and CLAUDE.md; it skips `conformance`, which reads code only. A change to the extension
     # alone runs none of them.
-    if: ${{ !cancelled() && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'proved' && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
     runs-on: ${{ (needs.changes.outputs.dotnet_tests == 'false' || (needs.changes.outputs.code == 'false' && matrix.group == 'conformance')) && 'ubuntu-latest' || matrix.os }}
     env:
       EQ_RUN: ${{ needs.changes.outputs.dotnet_tests != 'false' && !(needs.changes.outputs.code == 'false' && matrix.group == 'conformance') }}
@@ -648,15 +700,18 @@ jobs:
         continue-on-error: true
         env:
           # A pull request that changes what the wiki must say carries its pages on a wiki branch
-          # named like its own, and the guards read that branch; anything else reads master (#406).
-          # Only this repository's pull requests: a branch name is unique here, and only here can
-          # anyone push a wiki branch, while a fork's branch can repeat one of ours and would read
-          # another pull request's pages. Through the environment: a branch name is text someone
-          # else wrote, and `${{ }}` substitution happens before the shell ever sees it.
-          EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
-          # A merge queue's run reads master with the wiki branch of every pull request in its group
-          # merged onto it (#1308); the script asks the API for them, with the run's token.
-          EQ_QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          # named like its own, and the guards read that branch, as does a run dispatched on it;
+          # anything else reads master (#406, #2516). The script decides it from the run's facts,
+          # and its self-test proves each case and that every step like this one passes all four.
+          # Through the environment: a branch name is text someone else wrote, and `${{ }}`
+          # substitution happens before the shell ever sees it.
+          EQ_EVENT: ${{ github.event_name }}
+          EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          EQ_HEAD_REF: ${{ github.head_ref }}
+          EQ_REF: ${{ github.ref }}
+          # A merge queue's run reads master with the wiki branch of every pull request between main
+          # and its head merged onto it (#1308, #2442); the script asks the API for them, with the
+          # run's token.
           EQ_QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
           EQ_QUEUE_REF: ${{ github.event.merge_group.head_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -678,6 +733,10 @@ jobs:
           # Conformance must FAIL (not skip) if no JS engine works on the runner.
           EQ_REQUIRE_JS: "1"
           EQ_TEST_GROUP: ${{ matrix.group }}
+          # The Windows runner's session is the job's own, so the person's settings tests may switch client-area
+          # animations and the high contrast feature there and put them back (#499). Measured on the runner: the
+          # broadcast arrives when the setting is written to the profile, as Settings writes it.
+          EQ_DRIVE_THE_SETTINGS: ${{ matrix.os == 'windows-latest' && '1' || '' }}
         run: |
           set -uo pipefail
           # EVERY project reports, and the step fails at the END. `set -e` with a plain loop stops at
@@ -723,6 +782,44 @@ jobs:
           fi
           exit $status
 
+      # The rule of the edit-to-view step (`samples`), which only the merge queue runs: how many saves are made before a
+      # slow one is a slow machine's (#2710).
+      - name: The edit-to-view rule still discriminates
+        if: ${{ !cancelled() && env.EQ_RUN == 'true' && needs.changes.outputs.code != 'false' && matrix.os == 'ubuntu-latest' && matrix.group == 'rest' }}
+        run: dotnet run scripts/measure-edit-to-view.cs -- --self-test
+
+      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
+      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
+      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
+      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
+      # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
+      # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
+      # its own), the glyphs masked and every text box held to the box Photon laid it in.
+      # On Linux, in one group: nothing here needs a Mac, and on one the browser took the whole machine with it.
+      # Between 2026-12-19 and 2026-12-22 nine merge groups failed because `samples` lost its runner in this step,
+      # each after about 50 minutes and with no log (#2412). Here a pull request's own run holds it too, before
+      # the queue. It runs after a red Test step as well, since a red project must not hide what the browser drew.
+      # The script bounds every wait on the browser and the dashboard and fails naming the one that ran out,
+      # within its own 5 minutes, and this limit bounds what the script cannot, the two builds included (#2402).
+      - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
+        id: goldens
+        if: ${{ !cancelled() && env.EQ_RUN == 'true' && needs.changes.outputs.code != 'false' && matrix.os == 'ubuntu-latest' && matrix.group == 'rest' }}
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          dotnet build samples/DefaultUIDashboard
+          dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
+
+      # Every picture the browser drew is written as it is taken, so a step that failed, a wait that ran out and the
+      # step's own limit included, leaves what was drawn before it.
+      - name: Keep the cross-target pictures when the step fails
+        if: ${{ !cancelled() && steps.goldens.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-target-goldens
+          path: obj/cross-target-goldens
+          if-no-files-found: ignore
 
   # What only a Mac answers (#1311): CoreText, CoreGraphics, Metal, AppKit, the Objective-C runtime and
   # the Apple workloads, which Linux and Windows skip. It ran inside `build-packages` with the whole
@@ -789,9 +886,11 @@ jobs:
         shell: bash
         continue-on-error: true
         env:
-          EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+          EQ_EVENT: ${{ github.event_name }}
+          EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          EQ_HEAD_REF: ${{ github.head_ref }}
+          EQ_REF: ${{ github.ref }}
           # In a merge queue's run, the wiki as the group will leave it, as on the other legs (#1308).
-          EQ_QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           EQ_QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
           EQ_QUEUE_REF: ${{ github.event.merge_group.head_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -816,7 +915,7 @@ jobs:
   # The samples are the consumers that exist — web, desktop, and the mobile one with all three
   # target frameworks — so they are what the pipe can build to make "it works on my machine" say
   # something about anyone else's. Debug, because that is the configuration a developer runs and
-  # the one `IsEQuanticDevMode` wires to project references.
+  # the one `_EqSourceTree` wires to project references.
   samples:
     needs: [changes, test-runtime]
     # macOS is the only runner that can build every target framework the samples declare: ios and
@@ -960,27 +1059,6 @@ jobs:
             fi
           done
           exit $status
-
-      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
-      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
-      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
-      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
-      # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
-      # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
-      # its own), the glyphs masked and every text box held to the box Photon laid it in.
-      # It serves the Debug build above, as it was built.
-      - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
-        if: env.EQ_RUN == 'true'
-        shell: bash
-        run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
-
-      - name: Keep the cross-target pictures when they differ
-        if: failure() && env.EQ_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cross-target-goldens
-          path: obj/cross-target-goldens
-          if-no-files-found: ignore
 
       # A map carries C# only in Debug, and names the project's files rather than the machine's
       # (#352). A Release publish takes no map, and nothing it serves holds a [ServerAction]'s body:
@@ -1182,11 +1260,11 @@ jobs:
   # it on, so the trimmer and the compiler would stop at the first and the rest would go uncounted.
   # TrimmerSingleWarn is off so that a warning of an assembly is reported one by one rather than as "this assembly
   # produced warnings", which a count could not tell apart.
-  # A pull request runs it when it touches what the publish is made of (scripts/ci-changes.sh); a push to main and
-  # a merge group always do, which is where a change to a library the track only shares is met.
+  # A pull request runs it when it touches what the publish is made of (scripts/ci-changes.sh); a merge group
+  # always does, which is where a change to a library the track only shares is met.
   aot-windows:
     needs: [changes]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.aot != 'false') }}
+    if: ${{ !cancelled() && (github.event_name == 'merge_group' || needs.changes.outputs.aot != 'false') }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -1227,7 +1305,7 @@ jobs:
         shell: bash
         run: dotnet run scripts/check-aot-warnings.cs -- aot-publish.log
 
-      # Frames are asked for with `--Photon:MaxFrames`, which the window loop honours and then exits: the same
+      # Frames are asked for with `--Eq:Photon:MaxFrames`, which the window loop honours and then exits: the same
       # request `scripts/check-frame-pools.sh` makes of the Mac window.
       - name: The image starts, draws and exits
         if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
@@ -1265,8 +1343,29 @@ jobs:
         shell: bash
         run: dotnet test benchmarks/harness/BenchBoard.Harness.Tests --configuration Release --blame-hang-timeout 15m --blame-hang-dump-type none
 
-  # GitHub Packages is a convenience feed for every main push — a light ubuntu job so the heavy
-  # macOS build job never dies on the upload (exit 137).
+  # What main's next pushes read before they run everything (#2679, the changes job): that a whole run at
+  # these packages and this pipeline ended, every job that saves a package cache included. Its name says
+  # both, so a change to either starts over. Skipped with the jobs it needs, and when one of them failed.
+  main-ran-whole:
+    needs: [changes, build-packages, test, test-macos, samples, aot-windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Write the mark
+        run: echo "$GITHUB_SHA" > .main-ran-whole
+
+      - name: Save it under main
+        uses: actions/cache/save@v4
+        with:
+          path: .main-ran-whole
+          key: ${{ needs.changes.outputs.whole }}
+
+  # GitHub Packages is a convenience feed that holds each release beside nuget.org: a light ubuntu job so
+  # the heavy macOS build job never dies on the upload (exit 137). It runs on a release's tag and by hand,
+  # never on a push to main (#2679): a version is published once, so between releases every push was
+  # refused all its packages, and the one push that was not, the version's bump, put a release here
+  # before its gate had run.
   publish-github:
     needs: [build-packages, gate-templates, test, test-macos, samples]
     # The cross-OS suite is a GATE, not a report: `needs.test` below. Without it a red Linux or
@@ -1284,7 +1383,7 @@ jobs:
     # template while the public feed correctly never got it, and the two had to be reconciled by
     # hand. A feed that can disagree with the other one is worse than a slow feed.
     #
-    # On an ordinary main push the gate does not run at all (it is tag-only) and this must still
+    # On a run by hand the gate does not run at all (it is tag-only) and this must still
     # publish — a SKIPPED dependency skips the job under the default rule, which is why the results
     # are named one by one instead. `always()` reaches this condition even when a need was skipped;
     # build-packages is then required explicitly, because always() would otherwise publish the
@@ -1302,7 +1401,7 @@ jobs:
     # has watched compile an app.
     if: |
       always()
-      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
       && needs.build-packages.result == 'success'
       && needs.test.result == 'success'
       && needs.test-macos.result == 'success'

@@ -18,7 +18,7 @@ public class InFlowOverlayTests
     private static DisplayList Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 300, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 400, 300, Theme, TestSettings.Light, builder);
         return builder.Build();
     }
 

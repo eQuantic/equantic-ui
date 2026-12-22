@@ -5,24 +5,25 @@
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
  * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the theme's
- * two face variables (`THEME_FACE_VARIABLES`), which a section's face scope redeclares (#2300).
+ * face and spacing variables (`THEME_SCOPE_VARIABLES`), which a section's scope redeclares (#2300, #2448).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
-import { PINNED_MARKER, SCROLLED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
+import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
- * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeFaceVariables`, #2300): the
- * theme's text and code face variables, which a section's scope redeclares on its child's own element. A parent's
- * inline tail on that element would be replayed whole over the child's own when the child is lowered again
- * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
+ * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeScopeVariables`, #2300, #2448): the
+ * theme's text and code face variables and its ten spacing variables, which a section's scope redeclares on its child's
+ * own element. A parent's inline tail on that element would be replayed whole over the child's own when the child is
+ * lowered again alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
  */
-export const THEME_FACE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE];
+export const THEME_SCOPE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
@@ -92,8 +93,8 @@ function pairCss(lightLeg: ColorToken['light'], darkLeg: ColorToken['dark']): st
 /** The token as the realizer writes it, the C# `TokenCss.Value`: a More pair behind the contrast toggles (#1951). */
 function tokenCss(token: ColorToken): string {
   const standard = pairCss(token.light, token.dark);
-  if (!token.moreLight && !token.moreDark) return standard;
-  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`;
+  if (!token.differsAtMore) return standard;
+  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight, token.moreDark)})`;
 }
 
 /** The value the realizer writes, and the theme variable it is read through with its Standard pair as the fallback. */
@@ -313,9 +314,15 @@ export function stateStyle(node: { attributes: Record<string, string | undefined
  * stylesheet defines --x to the same color (specs assert computed intent, not plumbing). */
 function resolveVars(value: string): string {
   let out = value;
+  let from = 0;
   for (;;) {
-    const start = out.indexOf('var(');
+    const start = out.indexOf('var(', from);
     if (start < 0) return out;
+    // The fraction a collapsing header publishes is the runtime's, not a token a stylesheet defines: it stays.
+    if (out.startsWith('var(--eq-collapse', start)) {
+      from = start + 4;
+      continue;
+    }
     let depth = 0;
     let comma = -1;
     let end = -1;
@@ -586,6 +593,13 @@ export const CONTROL_PRESSED = 'pressed';
 export const HEADER_SCROLLED = 'header-scrolled';
 
 /**
+ * The family of a HEADER's collapse: a box's `collapsed` diff, each member written as a declaration that interpolates
+ * on the `--eq-collapse` its collapsing header publishes (collapsed-look.ts), applying under a header that carries
+ * COLLAPSE_MARKER (C# `StyleSink.HeaderCollapsed`, #1558).
+ */
+export const HEADER_COLLAPSED = 'header-collapsed';
+
+/**
  * The C# `StyleSink.StateSelector`: a hover is the box's own pseudo-class, and a focus and a press
  * are its control's, selecting every box inside an enabled control in that state and not a box of a
  * control nested in it (#616). Specificity orders them (hover 0,2,0 under focus 0,3,0 under pressed
@@ -612,6 +626,9 @@ export function stateSelector(family: string, className: string): string {
       `html :where([${SCROLLED_MARKER}]) .${className}` +
       `:not(:where([${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}]) .${className}))`
     );
+  // (0,1,2), as the C# twin: over the header's scroll (0,1,1) and under every state, and under a collapsing header
+  // only. Ordinary rules, so a hover wins, which an animation scrubbed by the fraction could not allow.
+  if (family === HEADER_COLLAPSED) return `html body :where([${COLLAPSE_MARKER}]) .${className}`;
   return `.${className}${family}`;
 }
 
@@ -735,7 +752,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   for (const name of Object.keys(entries)) {
     const value = entries[name];
     if (value === undefined) continue;
-    if (name.startsWith('--') && !THEME_FACE_VARIABLES.includes(name)) {
+    if (name.startsWith('--') && !THEME_SCOPE_VARIABLES.includes(name)) {
       custom.push(`${name}: ${value}`);
       continue;
     }

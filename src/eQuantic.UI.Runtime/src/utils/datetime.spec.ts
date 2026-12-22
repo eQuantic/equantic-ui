@@ -226,12 +226,20 @@ describe("DateTime — a repeated hour's daylight occurrence (#606)", () => {
 
 describe('DateTime — a text read in linear time', () => {
   // Two runs of white space either side of an optional zone made a line of spaces cost the square
-  // of its length: 50,000 of them took 1.5 s (CodeQL).
-  it('refuses a long run of spaces at once', () => {
-    const text = '2026-10-07' + ' '.repeat(100_000) + 'x';
-    const started = performance.now();
+  // of its length (CodeQL). That pattern reads the wire's text since #850 (`fromJson`), and `parse`
+  // reads by hand, so each is held here. The one clock is vitest's limit, and it stands far from both
+  // answers (#2545): a reader that reads once refuses this line in about a millisecond, and the pattern
+  // with two runs took 2.65 s over 50,000 spaces under the runtime the suite runs on, and 88 s over this
+  // line. A quadratic reader fails on the limit by an order of magnitude, and a loaded runner cannot make
+  // a linear one meet it, so no test asserts a time of its own.
+  const text = '2026-10-07' + ' '.repeat(400_000) + 'x';
+
+  it('refuses a long run of spaces at once', { timeout: 10_000 }, () => {
     expect(() => dateTime.parse(text)).toThrow();
-    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it('refuses a long run of spaces at once from the wire', { timeout: 10_000 }, () => {
+    expect(() => dateTime.fromJson(text)).toThrow();
   });
 });
 

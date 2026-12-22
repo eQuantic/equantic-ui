@@ -30,20 +30,14 @@ public class DraggableTests
                 Background = context.Theme.Surface,
             });
 
-            return new Draggable(child, offset => Released = offset)
-            {
-                Axis = Axis,
-                Min = -96,
-                Max = 96,
-                RestOffset = Rest,
-            };
+            return new Draggable(child, offset => Released = offset, axis: Axis, min: -96, max: 96, restOffset: Rest);
         }
     }
 
     private static (PhotonHost Host, Surface Page, RealizeResult Frame) Settled(Surface? page = null)
     {
         page ??= new Surface();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page, host.RenderFrame(new DisplayListBuilder(), 1000));
     }
@@ -168,7 +162,7 @@ public class DraggableTests
     {
         // The component cannot know a fluid track's pixel width; the host can, so it converts.
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];
@@ -184,7 +178,7 @@ public class DraggableTests
     public void AGestureTheCallerPaints_DoesNotAlsoTranslate()
     {
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];
@@ -226,16 +220,14 @@ public class DraggableTests
         public override VisualNode Build(ComponentContext context)
         {
             var child = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 });
-            return new Draggable(child)
-            {
-                Axis = DragAxis.Horizontal,
-                Normalized = true,
-                Follows = false,
-                Min = 0,
-                Max = 1,
-                RestOffset = 0.5f,
-                OnMoved = offset => Moved = offset,
-            };
+            return new Draggable(child,
+                axis: DragAxis.Horizontal,
+                min: 0,
+                max: 1,
+                restOffset: 0.5f,
+                onMoved: offset => Moved = offset,
+                normalized: true,
+                follows: false);
         }
     }
 

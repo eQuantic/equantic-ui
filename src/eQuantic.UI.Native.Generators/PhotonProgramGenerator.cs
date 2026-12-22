@@ -53,7 +53,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
 
         // Whether this app declared an app icon — the SDK makes the property compiler-visible.
         var icon = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
-            options.GlobalOptions.TryGetValue("build_property.EQuanticAppIconSource", out var source)
+            options.GlobalOptions.TryGetValue("build_property.EqAppIconSource", out var source)
             && !string.IsNullOrWhiteSpace(source));
 
         // What the app asked of the device, read from its own fluent calls — see
@@ -407,7 +407,9 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             // app's state with it, instead of building a new one: a rotation, a window resized into
             // split screen or onto a foldable's other display (screen size and smallest screen
             // size), a hardware keyboard attached (and the d-pad or trackball one can bring), the
-            // system's dark mode, a new density.
+            // system's dark mode, a new density, and a new font size, which reaches the host as its
+            // type scale (#499). Measured on an Android 16 emulator: a launcher without the font
+            // scale was relaunched by a new font size, and the app came back on its first tab.
             activity.AppendLine("    ConfigurationChanges =");
             activity.AppendLine("        global::Android.Content.PM.ConfigChanges.Orientation");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.ScreenSize");
@@ -417,7 +419,8 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.KeyboardHidden");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Navigation");
             activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.UiMode");
-            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Density)]");
+            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.Density");
+            activity.AppendLine("        | global::Android.Content.PM.ConfigChanges.FontScale)]");
             if (schemes.Count > 0
                 && compilation.GetTypeByMetadataName("Android.App.IntentFilterAttribute") is not null)
             {

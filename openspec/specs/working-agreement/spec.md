@@ -106,18 +106,25 @@ when a change or a spec is invalid and also when there is nothing to validate at
 ### Requirement: A pull request's docs guards read its own wiki pages
 
 CI SHALL check out the wiki for the documentation guards at the branch named exactly like the pull
-request's head branch when the wiki has one and the pull request comes from this repository, and at
-the wiki's default branch otherwise. In a merge queue's run, CI SHALL read the wiki's default branch
+request's head branch when the wiki has one and the pull request comes from this repository, at the
+branch named exactly like the one a run was dispatched on when the wiki has one, and at the wiki's
+default branch otherwise, a dispatch on a tag included. Each step that checks the wiki out SHALL pass
+the run's event, its pull request's head repository and head branch, and its ref, and the checkout
+SHALL decide the branch from them, where its self-test proves every case. In a merge queue's run, CI SHALL read the wiki's default branch
 with the wiki branch of every pull request already merged whose branch still waits and whose name no
-open pull request uses, and then of every pull request the group puts on main, merged onto it in that
-order, leaving out a pull request from a fork. The branch name SHALL be read as data and never
-interpolated into a command. A waiting branch the default branch already holds SHALL merge as nothing. A
-waiting branch that leaves the wiki between the listing of its branches and its fetch, as the step
-after a pull request lands merges it into the default branch and deletes it, SHALL be read from the
-default branch fetched again, which holds its pages, and the checkout SHALL go on. When the wiki's
-branches cannot be listed, when a group's commits do not end with the pull request its ref names, when
-a branch the wiki still has cannot be fetched, or when two of its wiki branches conflict, the checkout
-SHALL fail and leave nothing behind, rather than read the default branch.
+open pull request uses, and then of every pull request between the target branch's tip and the run's
+head, the ones queued ahead of it that have not merged yet and then its own group's, merged onto it
+in that order, leaving out a pull request from a fork. The range SHALL start at the target branch's
+tip, never at the event's base, which is the queue commit of the entry ahead when that one has not
+merged. The branch name SHALL be read as data and never interpolated into a command. A waiting
+branch the default branch already holds SHALL merge as nothing. A waiting branch that leaves the
+wiki between the listing of its branches and its fetch, as the step after a pull request lands
+merges it into the default branch and deletes it, SHALL be read from the default branch fetched
+again, which holds its pages, and the checkout SHALL go on. When the wiki's branches cannot be
+listed, when the commits between the target branch and the run's head do not end with the pull
+request its ref names, when a branch the wiki still has cannot be fetched, or when two of its wiki
+branches conflict, the checkout SHALL fail and leave nothing behind, rather than read the default
+branch.
 
 #### Scenario: A pull request that carries its wiki pages
 
@@ -126,8 +133,26 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 
 #### Scenario: A run with no wiki branch of its own
 
-- **WHEN** the wiki has no branch of that name, or the run is not a pull request nor a merge group
+- **WHEN** the wiki has no branch of that name, or the run is not a pull request, a merge group nor a
+  run dispatched on a branch
 - **THEN** the guards read the wiki's default branch
+
+#### Scenario: A run dispatched on a pull request's branch
+
+- **WHEN** a run of the workflow is dispatched on a branch, as a pull request that changes the Apple
+  track asks for its macOS jobs, and the wiki has a branch of that name
+- **THEN** the guards read that branch's pages, as the pull request's own run does
+
+#### Scenario: A run dispatched on a tag
+
+- **WHEN** a run is dispatched on a tag named like one of the wiki's branches
+- **THEN** the guards read the wiki's default branch
+
+#### Scenario: A step that does not pass the run's facts
+
+- **WHEN** a step of the workflow that checks the wiki out does not pass one of the facts the branch is
+  decided from
+- **THEN** the checkout's self-test fails, naming the step and the fact
 
 #### Scenario: A pull request from a fork
 
@@ -160,6 +185,13 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 - **WHEN** the queue merged a pull request whose wiki branch nobody has merged into master yet
 - **THEN** the next group's guards read that branch's pages too
 
+#### Scenario: An entry queued behind a pull request that has not merged
+
+- **WHEN** a merge group's entry sits behind a pull request the queue has not merged yet, so the
+  event's base is that pull request's queue commit
+- **THEN** the guards read that pull request's pages too, and not those of an open pull request
+  outside the queue
+
 #### Scenario: A merge group with a fork's pull request
 
 - **WHEN** a pull request in the group comes from a fork whose head branch is named like a wiki branch
@@ -167,7 +199,8 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 
 #### Scenario: A merge group whose commits do not name its pull request
 
-- **WHEN** the group's commits do not end with the pull request its ref names
+- **WHEN** the commits between the target branch and the run's head do not end with the pull
+  request its ref names
 - **THEN** the checkout fails and leaves no directory behind
 
 #### Scenario: Two wiki branches that conflict
@@ -290,13 +323,15 @@ three `build-platform-runtimes`, `build-packages`, `commit-messages`, `openspec`
 lands on: on its own head kept up to date with main, or, once the ruleset merges through GitHub's merge
 queue, on the queue's run of it together with every pull request ahead of it. The CI SHALL run every
 one of those jobs on a merge group, and no job that publishes. Every job in a dependency chain SHALL be
-required, since GitHub counts a job skipped for a failed dependency as passed. The four jobs that run on
-macOS (`test (macos-latest)`, `samples`, `build-packages` and the macOS `build-platform-runtimes`) SHALL
-run on a merge group, a push to main and a run by hand, and SHALL be skipped by their own condition on a
-pull request's run, where each reports as skipped under the name its required check names. On a tag,
-`build-packages` and the macOS `build-platform-runtimes` SHALL run on macOS, while `test (macos-latest)`
-and `samples` SHALL run on Linux under the same names and pass only on the proof of their commit's run on
-main or in the merge queue, as the `release-publishing` spec says.
+required, since GitHub counts a job skipped for a failed dependency as passed. The three jobs that run on
+macOS (`test (macos-latest)`, `samples` and `build-packages`) SHALL run on a merge group, a run by hand and
+a push to main the merge queue did not prove, and SHALL be skipped by their own condition on a pull request's run, where each reports as
+skipped under the name its required check names. No other required job SHALL take a macOS runner: GitHub's
+pool sometimes gives a job none, and one job without a runner fails the whole group. The macOS
+`build-platform-runtimes`, which packs a committed zip, SHALL run on Linux under its check's name. On a tag,
+`build-packages` SHALL run on macOS, while `test (macos-latest)` and `samples` SHALL run on Linux under the
+same names and pass only on the proof of their commit's run in the merge queue, on main or by hand, as the
+`release-publishing` spec says.
 
 #### Scenario: main moved after the CI ran
 
@@ -322,7 +357,7 @@ main or in the merge queue, as the `release-publishing` spec says.
 #### Scenario: A pull request's own run
 
 - **WHEN** a push to a pull request runs the CI
-- **THEN** the four macOS jobs report as skipped under their check names, the required checks are
+- **THEN** the three macOS jobs report as skipped under their check names, the required checks are
   satisfied, and no macOS runner is taken
 
 #### Scenario: A red test in one group
@@ -334,8 +369,13 @@ main or in the merge queue, as the `release-publishing` spec says.
 
 - **WHEN** a `v*` tag runs the CI
 - **THEN** `test (macos-latest)` and `samples` run on Linux under their check names and read their
-  commit's proof, and of the four macOS jobs only `build-packages` and the macOS `build-platform-runtimes`
-  take a macOS runner
+  commit's proof, and of the three macOS jobs only `build-packages` takes a macOS runner
+
+#### Scenario: The macOS runtimes are packed
+
+- **WHEN** a merge group's run packs `eQuantic.UI.Runtime.Osx64` and `.OsxArm64`
+- **THEN** `build-platform-runtimes (macos-latest, Osx64, OsxArm64)` reports from a Linux runner, and each package
+  holds the committed bun zip byte for byte
 
 ### Requirement: A commit message carries no tool's attribution
 
@@ -791,8 +831,9 @@ that packs the packages SHALL run no test.
 ### Requirement: A new push to a pull request cancels the run it replaces
 
 CI SHALL cancel a pull request's run in progress when the same pull request starts a new one, and
-SHALL never cancel, nor queue behind another, a run on main, on a tag, on a merge group or started by
-hand.
+SHALL never cancel, nor queue behind another, a run on a tag, on a merge group or started by hand. Main's
+runs SHALL go one at a time: a push SHALL wait for the run in progress, which SHALL NOT be cancelled, and SHALL
+take the place of any other that waits.
 
 #### Scenario: Two pushes to a pull request
 
@@ -826,18 +867,30 @@ project SHALL fail, and a job SHALL name every red project of its group at its e
 The jobs that restore .NET packages SHALL restore them from a cache keyed on the runner's system, the
 job, and a hash of every line that declares a package or a version (the package items and `...Version`
 properties of the project, props and targets files, `global.json` and the `packages.lock.json` files),
-with no fallback to another key's cache. An edit that declares no package SHALL keep the key. The
-repository's own packages (`equantic.*`) SHALL never be kept in the cache.
+with no fallback to another key's cache. An edit that declares no package SHALL keep the key, and one commit SHALL have one
+key on one system, whatever order a machine's disk gives its files in. The repository's own packages (`equantic.*`) SHALL never be kept in the cache. A pull request reads the caches main's own
+run saved and never a merge group's, so main SHALL run everything, whatever the merge queue proved, until a whole run
+has ended at the packages the repository declares.
 
 #### Scenario: A version changes
 
 - **WHEN** a pull request changes the version of a referenced package
 - **THEN** its jobs miss the cache and restore from nuget.org
 
+#### Scenario: A version change reaches main
+
+- **WHEN** a pull request that changed the version of a referenced package merges through the queue
+- **THEN** main's run is whole and saves the caches of the new key, and the pushes after it repeat nothing again
+
 #### Scenario: A project edit that declares no package
 
 - **WHEN** a pull request adds a property or a `<Compile Remove>` to a project file
 - **THEN** its jobs restore from the same cache as before
+
+#### Scenario: Two machines read one commit
+
+- **WHEN** two Linux runners key the same commit, and their disks list its files in different orders
+- **THEN** both name the same cache, and the mark a whole run of main left is found by the next push
 
 #### Scenario: A package this repository built
 
@@ -1003,9 +1056,8 @@ every path is the VS Code extension's SHALL build the extension and run no .NET 
 and any change the classifier cannot read, SHALL run everything. A change that touches `benchmarks/`, the root README.md, `global.json` or the CI workflow, and any
 change the classifier cannot read, SHALL also run the benchmark harness's tests, which hold the committed
 `benchmarks/REPORT.md` and the README's benchmark section to the report writer's output; that job SHALL NOT be a
-required check. A push, a tag and a manual run SHALL
-run everything. The required checks SHALL report under their names whatever runs, and a push to main
-SHALL cancel the run of the push it replaces.
+required check. A tag, a manual run and a push to main the merge queue did not prove SHALL
+run everything. The required checks SHALL report under their names whatever runs.
 
 #### Scenario: A pull request that changes only documents
 
@@ -1032,7 +1084,7 @@ SHALL cancel the run of the push it replaces.
 #### Scenario: Two merges land in a row
 
 - **WHEN** a second push reaches main while the run of the first is still going
-- **THEN** the first run is cancelled and the second runs whole
+- **THEN** the first run ends, and the second waits for it and then runs, in place of any other push that waited
 
 ### Requirement: A merge group the queue discarded does not keep its run
 
@@ -1094,15 +1146,28 @@ its members.
 
 ### Requirement: A hung samples job ends within its limit
 
-The `samples` job SHALL stop at 60 minutes wherever it builds the samples, and its edit-to-view step at 15,
-so a measurement that hangs on the macOS runner fails the merge group within a known time rather than holding
-the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its
-commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
+The `samples` job SHALL stop at 60 minutes wherever it builds the samples and its edit-to-view step at 15, so a
+measurement that hangs on the macOS runner fails the merge group within a known time rather than holding the runner,
+and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its commit's proof on Linux,
+it SHALL stop at the proof reader's 240 minutes. The cross-target goldens step, which runs in
+`test (ubuntu-latest, rest)`, SHALL stop at 10 minutes. The edit-to-view step SHALL bound every wait it makes on Chrome,
+and SHALL fail naming the one that ran out.
 
 #### Scenario: The edit-to-view step hangs
 
 - **WHEN** the edit-to-view step does not end
 - **THEN** it is stopped 15 minutes after it started, and the job fails with the step's log
+
+#### Scenario: Chrome stops answering the edit-to-view step
+
+- **WHEN** Chrome accepts the connection and never completes the socket's handshake, or never answers a command
+- **THEN** the step fails within 30 seconds of that wait, saying what Chrome did not do
+
+#### Scenario: The cross-target goldens step hangs
+
+- **WHEN** the cross-target goldens step does not end
+- **THEN** it is stopped 10 minutes after it started, the job fails with the step's log, and the step after it keeps
+  every picture the browser had drawn
 
 #### Scenario: The runner cannot end its own step
 
@@ -1127,7 +1192,17 @@ that file, the two told apart by the file's name), remove a change's file left w
 and refuse on `main` or a detached HEAD unless `EQ_API_CHANGE` names the change. `update` SHALL read the path
 the build printed as the shell running it names that path, so it does the same on Windows under Git for
 Windows' bash as on Linux and macOS, and SHALL fail, listing them, when the build reports an entry it cannot
-place in a project's declaration files. `scripts/public-api.sh ship` SHALL fold every Unshipped file into
+place in a project's declaration files.
+
+`update` SHALL read the projects the change touched, those with a changed file in their folder, one a file moved out
+of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL
+read every project when asked with `--all`, when a file every project imports changed, and when there is no main to
+compare with. A project it reads that does not build, for a reason other than a platform the host lacks, SHALL fail
+`update` with the build's own words, and a run that stops before the surface settles, by itself or interrupted, SHALL
+leave no project whose next build says nothing of what is undeclared. `update` SHALL read the analyzer's answer on a
+machine of any language, and SHALL fail while the build still reports an entry it declared nothing for.
+
+`scripts/public-api.sh ship` SHALL fold every Unshipped file into
 `Shipped` and remove the changes' files.
 
 #### Scenario: Two changes each add a public member
@@ -1158,6 +1233,31 @@ place in a project's declaration files. `scripts/public-api.sh ship` SHALL fold 
 
 - **WHEN** the build reports an RS0016 or RS0017 whose path names no project's declaration files
 - **THEN** `update` lists it and exits with a failure, never printing that it declared what changed
+
+#### Scenario: update on a change to one project
+
+- **WHEN** `update` runs on a branch that changed files of one project alone
+- **THEN** it builds that project's surface once a round, compiles no other project again, and prints its name
+
+#### Scenario: A shared source file changes
+
+- **WHEN** the change edits a file of `src/Shared` that a project links
+- **THEN** `update` reads that project, and a change to the root's `Directory.Build.props` reads every one
+
+#### Scenario: A machine that speaks another language
+
+- **WHEN** `update` runs where dotnet answers in Portuguese, on a change that adds a public member
+- **THEN** the member is declared, as on a machine that answers in English
+
+#### Scenario: A type moves from one project to another
+
+- **WHEN** the change moves a source file of a public type from one project's folder to another's
+- **THEN** `update` reads both, so the entry is retired in the one and declared in the other
+
+#### Scenario: A project that references one whose surface moved
+
+- **WHEN** a change adds a public type to one project and a public member that exposes it to another
+- **THEN** one round reads both, and declares the entries of each in its own project's file
 
 ### Requirement: A citation names the file and the code, never the line
 
@@ -1396,13 +1496,21 @@ language, to the page its section moved to.
 
 ### Requirement: A stable major release is preceded by the architecture review
 
-A release that starts a stable major line (1.0.0, then each major after it) SHALL be preceded by the
-architecture review, run from `.claude/skills/architecture-review` over the whole developer surface,
-once the release's coordinator says every delivery that shapes a contract is on `main`. Every finding
-of that review that changes a contract SHALL be filed as an issue under the review's feature, in the
-release's milestone, before the tag, and the tag SHALL wait while one of those issues is open. The
-review SHALL commit the readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs`
-beside its report, under `docs/architecture-review/<version>/`.
+The Workflow section of `CLAUDE.md` and `AGENTS.md` SHALL say, in both copies alike, that a release that
+opens a stable major line (1.0.0, then each major after it) is preceded by the architecture review, run
+from `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes
+a contract is on `main`, and that its tag waits while an issue the review filed for a contract finding is
+open. `CLAUDE.md`'s Version Management section SHALL say the same where it says what a release is, and
+that a minor of a stable line does not wait for the review. The skill SHALL have the review file every
+contract finding as an issue under the review's feature, in the release's milestone, and commit the
+readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs` beside its report, under
+`docs/architecture-review/<version>/`.
+
+#### Scenario: A session prepares the tag of 1.0.0
+
+- **WHEN** a session reads the Workflow section or the Version Management section to tag 1.0.0
+- **THEN** it reads that the architecture review runs from its skill first, once the coordinator says
+  the surface has settled, and that the tag waits while a contract finding of the review is open
 
 #### Scenario: The surface has settled before 1.0
 
@@ -1427,3 +1535,191 @@ beside its report, under `docs/architecture-review/<version>/`.
 
 - **WHEN** the release is 1.1.0
 - **THEN** it does not wait for an architecture review
+
+### Requirement: The cross-target goldens check bounds every wait on the browser
+
+`scripts/check-cross-target-goldens.cs` SHALL bound every wait it makes on Chrome and on the dashboard, and SHALL fail
+naming the wait that ran out and the time it was given. Its run SHALL have a limit of its own, under the step's, that
+bounds the waits together. A DevTools socket that closes SHALL fail every command still waiting on it at once, by name.
+Every picture the browser draws SHALL be written the moment it is taken, so a run cut short leaves what was drawn.
+CI SHALL run it on Linux, in `test (ubuntu-latest, rest)`, wherever the change touches code, a pull request's own run
+included, and never on a macOS runner, where the browser took the machine with it. Its step
+SHALL run after a red test project too.
+
+The check SHALL state to Chrome what the machine would otherwise decide, a fine pointer and rasterization on the GPU's
+path, over SwiftShader, so the scenes are drawn alike on a machine with a mouse and a GPU and on one with neither. It SHALL
+ask Chrome whether it took them, and fail naming the one it did not before it compares a scene. No bound SHALL be widened for a machine.
+
+#### Scenario: The machine has no mouse and no GPU
+
+- **WHEN** the check runs on a CI runner, which has neither
+- **THEN** the page is drawn at a mouse's density and on the GPU's path, where the bounds were measured, as on a Mac
+
+#### Scenario: Chrome does not take what it was told
+
+- **WHEN** Chrome reports no fine pointer, or rasterizes or composites in software
+- **THEN** the run fails saying which, and what Chrome draws with, rather than reporting scenes that moved
+
+#### Scenario: Chrome stops answering
+
+- **WHEN** Chrome does not complete the socket's handshake, or does not answer a navigation, a capture or a script
+- **THEN** the run fails at that wait's bound with `Gave up waiting <time> for <the wait>`, and stops the browser
+
+#### Scenario: Every wait is slow
+
+- **WHEN** each answer comes just inside its own bound, so the run as a whole outlasts its limit
+- **THEN** the run fails at its limit, naming the wait it was in
+
+#### Scenario: A run is cut short
+
+- **WHEN** a wait runs out, or the step's limit stops the run, after some scenes were photographed
+- **THEN** those pictures are in the output folder, and the step after it keeps them
+
+#### Scenario: The check of the waits fails itself
+
+- **WHEN** the self-check every run makes first holds a wait on work that never ends
+- **THEN** the wait fails at its bound and at the run's limit, by name, and a wait that held instead fails the
+  self-check within 5 seconds rather than hanging it
+
+#### Scenario: A pull request changes what the browser draws
+
+- **WHEN** a pull request moves a scene past its golden's bounds in the browser alone
+- **THEN** `test (ubuntu-latest, rest)` fails on the pull request's own run, before it enters the merge queue
+
+### Requirement: Two Upgrading entries under one release merge without a conflict
+
+The wiki's `.gitattributes` SHALL mark every copy of the Upgrading page, in every language it is
+written in, `merge=union`, and the merge queue's checkout of the wiki SHALL merge in git's `diff3`
+conflict style. Two wiki branches that each append an entry under the same release's heading SHALL
+then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
+entry whole, but for the first two entries of a release just opened, which the guards name. The docs
+guards SHALL fail when a copy of Upgrading holds a release's heading twice,
+the same subsection heading twice in one release's section, the same opening bold line twice above
+the section's first subsection, a heading with text right above it, a list item under a line of
+text that neither opens a list nor belongs to one, or its releases out of newest-first order,
+naming the line, and when a copy is not marked `merge=union`.
+
+#### Scenario: Two branches each add an entry
+
+- **WHEN** two branches cut from one commit each append a bullet to "What got simpler" and a
+  section to the newest release of every copy of Upgrading, and one is merged into the other in the
+  `diff3` style
+- **THEN** the merge conflicts on nothing, and each page holds the first branch's entry and then
+  the second's, each whole, and nothing the guards refuse
+
+#### Scenario: The merge queue's checkout reads a group with two entries
+
+- **WHEN** a merge group holds two pull requests whose wiki branches each added an entry under
+  Upgrading's next release, on branches cut before the wiki's master marked the page union
+- **THEN** `scripts/checkout-wiki.sh` merges both onto master, and the page holds both entries, each
+  under its blank line, in the group's order
+
+#### Scenario: A merge in git's default style
+
+- **WHEN** the same two branches merge in git's default conflict style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's heading, which
+  meets the first entry's last line
+
+#### Scenario: Two branches each add the first entry of a release just opened
+
+- **WHEN** the newest release's section holds its "What got simpler" line and nothing else, and two
+  branches each add an entry to it, and merge in the `diff3` style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's bullet, which
+  stands under the first entry's last line
+
+#### Scenario: Two branches each add the release's heading
+
+- **WHEN** two branches each add the same release's heading above the newest, and merge
+- **THEN** the merge conflicts on nothing, and the guards name the heading kept twice
+
+#### Scenario: A copy of Upgrading not marked union
+
+- **WHEN** a copy of Upgrading is not marked `merge=union` by the wiki's `.gitattributes`
+- **THEN** `WikiUpgradingPagesTests` fails naming it, and the merges of the scenarios above conflict
+
+### Requirement: A change to the framework reads what the company site says of it
+
+The Workflow section of `CLAUDE.md` and `AGENTS.md` SHALL say, in both copies alike, that the company's site, equantic.tech, built from `eQuantic/equantic-web` and checked out at `../equantic-web`, describes the framework and shows code written against it. It SHALL also say that:
+
+- a pull request that changes what the framework does, or what an app writes to use it, SHALL search that site's `src/` on its `origin/main` for what it changes;
+- its body SHALL name either the site's pull request that corrects it, or say that the site says nothing it changes;
+- a sentence the change makes false SHALL be corrected at once, in a pull request of the site opened beside this one;
+- what the site can show only once the change is on nuget.org SHALL wait for the site's bump to that release, which follows every release in a pull request of the site's own.
+
+Version Management SHALL name the site's bump as a step after a release. The pull request template SHALL carry the search as a checklist item.
+
+#### Scenario: A session reads the agreement
+
+- **WHEN** a session reads "Documentation and the ledger" in `CLAUDE.md` or in `AGENTS.md`
+- **THEN** it finds the company site, where its repository sits, the search a pull request makes, and what waits for the site's bump
+
+#### Scenario: One copy says the rule and the other does not
+
+- **WHEN** a commit adds or changes the rule in one copy of the Workflow section only
+- **THEN** `WorkflowSectionTests` fails, naming the first line that differs
+
+#### Scenario: A change makes a sentence of the site false
+
+- **WHEN** a pull request renames, replaces or withdraws what the site describes or shows
+- **THEN** the search finds the sentence or the example on the site, and the site's pull request that corrects it is opened beside this one and named in this one's body
+
+#### Scenario: A change the site says nothing of
+
+- **WHEN** the search finds nothing the change alters on the site
+- **THEN** the pull request's body says so, and no pull request of the site is opened
+
+#### Scenario: A capability the site can show only after a release
+
+- **WHEN** a pull request adds an API or a capability that the site's pinned release does not have
+- **THEN** the site shows it in its bump to the release that ships it, and not before, because the site restores the SDK from nuget.org
+
+### Requirement: A push to main repeats nothing the merge queue passed
+
+A push to main SHALL build and test nothing when the merge queue proved its commit, and SHALL take no macOS runner for
+it. A commit is proved when a merge group's run of the CI at that very commit ended each check main's rules require in
+success or skipped, which is what the queue merges on. A run that skipped one rests on the commit before it, which SHALL be
+proved as well: by a run of its own, on a merge group or on a push to main, that passed every required check, or by one that
+rests in its turn on the commit before. The run and its checks SHALL be read from GitHub, by commit and by
+name, and SHALL never be assumed. When there is no such run, when a check of it did not pass, or when a read fails, main
+SHALL run everything.
+
+Main SHALL also run everything when no whole run of main has ended at the packages the repository declares and at the CI's
+own files as the commit holds them. A whole run that passes SHALL leave a mark that names both.
+
+The guards that read a commit's messages, specs and scripts, and the sweep of the merge groups the queue discarded, SHALL
+run on every push to main. The reader SHALL be exercised on every pull request against a stub of the API.
+
+#### Scenario: A pull request merges through the queue
+
+- **WHEN** the queue merges a pull request that changes neither a package's version nor the CI
+- **THEN** main's run reads the queue's run of the commit, and starts no build, no test and no macOS job
+
+#### Scenario: A commit that did not come through the queue
+
+- **WHEN** main gets a commit no merge group ran, as three did on 2026-12-20
+- **THEN** its run is whole
+
+#### Scenario: A change of documents behind a commit nothing proved
+
+- **WHEN** a commit is merged past the queue, a newer push replaces its run, and that push is a change of documents whose run in the queue skipped the macOS jobs
+- **THEN** nothing is proved, and main's run is whole
+
+#### Scenario: A change of documents behind a commit the queue proved
+
+- **WHEN** the queue merges a change of documents, and the commit before it passed every required check in the queue
+- **THEN** main's run starts no build, no test and no macOS job
+
+#### Scenario: The proof cannot be read
+
+- **WHEN** GitHub answers 502 to the read of the queue's run
+- **THEN** main's run is whole, and its `changes` job says what could not be read
+
+#### Scenario: A check the queue's run did not pass
+
+- **WHEN** the queue's run of the commit holds `samples` cancelled, or no `samples` at all
+- **THEN** nothing is proved, and main's run is whole
+
+#### Scenario: The pipeline changes
+
+- **WHEN** a pull request that changes `.github/workflows/ci.yml` merges through the queue
+- **THEN** main's run is whole once, and the pushes after it repeat nothing again

@@ -23,7 +23,7 @@ public class SystemBackTests
 {
     private static PhotonHost Open(VisualNode root, float width = 390, float height = 700)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -91,11 +91,7 @@ public class SystemBackTests
     public void BackClosesAnOpenMenu()
     {
         var closed = 0;
-        var host = Open(new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        });
+        var host = Open(new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++));
 
         host.Back().Should().BeTrue();
         closed.Should().Be(1);
@@ -171,7 +167,7 @@ public class SystemBackTests
         var backs = 0;
         var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         });
 
         host.CanGoBack.Should().BeTrue();
@@ -187,7 +183,7 @@ public class SystemBackTests
         var backs = 0;
         var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         }, width: 1100);
 
         host.CanGoBack.Should().BeFalse();
@@ -198,7 +194,7 @@ public class SystemBackTests
     [Fact]
     public void WithTheListOnScreen_BackIsTheSystems()
     {
-        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = "Inbox" });
+        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = () => "Inbox" });
 
         host.CanGoBack.Should().BeFalse("the list is the first screen, and back from it leaves the app");
     }

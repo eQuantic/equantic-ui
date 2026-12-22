@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Design;
 
@@ -15,7 +16,7 @@ namespace eQuantic.UI.Design;
 /// One editor session: the project's Roslyn compilation, built once, and a compiler driven against
 /// the EDITOR'S buffer on every request.
 /// <para>
-/// This is the whole reason the design host is a process and not a build. <c>eqc</c> reads files and
+/// This is the whole reason the design engine holds a session and is not a build. <c>eqc</c> reads files and
 /// the hot-reload service watches the filesystem, so neither can show you the text you are currently
 /// looking at — only the last text you saved. <see cref="ComponentCompiler.CompileSource"/> takes a
 /// string, and <see cref="Compiler.Services.SemanticModelProvider"/> swaps the buffer's tree in for the file's own by
@@ -25,6 +26,42 @@ namespace eQuantic.UI.Design;
 /// </summary>
 public sealed class DesignSession
 {
+    private readonly DesignEngineOptions _options;
+    private readonly PathAccess _access;
+    private readonly IPaletteSource[] _paletteSources;
+    private readonly IPropertyOptions[] _propertyOptions;
+
+    /// <summary>
+    /// A session with the host's options and the sources it registered. The options say which paths a request may
+    /// name; the sources may be left out, and a session with none offers only what the engine itself knows.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>.
+    /// </exception>
+    public DesignSession(
+        IOptions<DesignEngineOptions> options,
+        IEnumerable<IPaletteSource>? paletteSources = null,
+        IEnumerable<IPropertyOptions>? propertyOptions = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options.Value;
+        _access = new PathAccess(_options);
+        _paletteSources = paletteSources?.ToArray() ?? [];
+        _propertyOptions = propertyOptions?.ToArray() ?? [];
+    }
+
+    /// <summary>
+    /// Whether the host lets <paramref name="path"/> be read, for an operation of its own that takes one in
+    /// <see cref="DesignParams.Arguments"/>. The paths the protocol declares were checked before the operation ran.
+    /// </summary>
+    public bool Allows(string? path) => _access.Allows(path);
+
+    /// <summary>Refuses a request that names a path outside the roots, before any operation reads it.</summary>
+    internal void Require(DesignParams parameters) => _access.Require(parameters);
+
+    /// <summary>The project's compilation with the unsaved buffers applied, or null before <c>initialize</c>.</summary>
+    public Compilation? Compilation => _current;
+
     /// <summary>How long a page has to produce a frame.</summary>
     private static readonly TimeSpan RendererDeadline = TimeSpan.FromSeconds(10);
 
@@ -66,22 +103,26 @@ public sealed class DesignSession
     {
         if (buffers is null || _compilation is null) return;
 
-        var next = buffers
+        var given = buffers.ToList();
+        foreach (var buffer in given)
+            if (!_access.Allows(buffer.Path)) throw PathAccess.Refusal("buffers", buffer.Path);
+
+        var next = given
             .Where(b => !string.IsNullOrEmpty(b.Path))
             .ToDictionary(b => Path.GetFullPath(b.Path), b => b.Text, StringComparer.OrdinalIgnoreCase);
 
         if (next.Count == _open.Count && next.All(entry => _open.TryGetValue(entry.Key, out var had) && had == entry.Value))
             return;
 
-        _open.Clear();
-        foreach (var entry in next) _open[entry.Key] = entry.Value;
-
         var current = _compilation;
-        foreach (var entry in _open)
+        foreach (var entry in next)
         {
-            current = Swap(current, CSharpSyntaxTree.ParseText(entry.Value, Compiler.Services.ParseDefaults.Options, path: entry.Key));
+            current = Swap(current, CSharpSyntaxTree.ParseText(entry.Value ?? "", Compiler.Services.ParseDefaults.Options, path: entry.Key));
         }
 
+        // Taken together, once every buffer has been read: one that cannot be leaves the session as it was.
+        _open.Clear();
+        foreach (var entry in next) _open[entry.Key] = entry.Value ?? "";
         _current = current;
         _compiler.SetProjectCompilation(_current);
     }
@@ -97,11 +138,17 @@ public sealed class DesignSession
     /// </summary>
     public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir, string? runtimeModules = null)
     {
+        // Each path the request names is checked HERE, on the variable that is then read: the project, its reference
+        // list, its generated sources and its runtime manifest are what the session and the compiler read from disk.
+        if (!_access.Allows(projectDir)) throw PathAccess.Refusal(nameof(projectDir), projectDir);
+        if (!_access.Allows(refsFile)) throw PathAccess.Refusal(nameof(refsFile), refsFile);
+        if (!_access.Allows(generatedDir)) throw PathAccess.Refusal(nameof(generatedDir), generatedDir);
+        if (!_access.Allows(runtimeModules)) throw PathAccess.Refusal(nameof(runtimeModules), runtimeModules);
+
         var watch = Stopwatch.StartNew();
-        _projectDir = projectDir;
         // The runtime the preview mounts with holds the code editor's family in modules of their own: a page that names
         // one imports it from the module that exports it, as a built page does (#2196).
-        _compiler.RuntimeModules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
+        var modules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
             ? RuntimeModules.Read(manifest)
             : null;
 
@@ -116,6 +163,8 @@ public sealed class DesignSession
         // `global using Android.*` — which poisons a net10.0 compilation with a namespace its
         // references do not have, and Emit refuses the whole assembly over a file nobody is editing.
         var pinned = string.IsNullOrEmpty(refsFile) ? null : Path.GetDirectoryName(refsFile);
+        // The list's folder is read too, and it is outside the root when the request named the root itself as the list.
+        if (!_access.Allows(pinned)) throw PathAccess.Refusal(nameof(refsFile), refsFile);
         var globalUsings = pinned is not null
             ? Directory.GetFiles(pinned, "*.GlobalUsings.g.cs", SearchOption.TopDirectoryOnly)
             : [];
@@ -126,7 +175,6 @@ public sealed class DesignSession
             ? ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir)
             : ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir));
 
-        _refsFile = refsFile;
         var references = ReadReferences(refsFile);
 
         // A degraded reference set is the one failure that produces WRONG OUTPUT WITH NO ERROR:
@@ -144,8 +192,17 @@ public sealed class DesignSession
             ? Path.GetFileNameWithoutExtension(csproj)
             : "DesignAssembly";
 
-        _compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
+        var compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
             sources, references, assemblyName: assemblyName, addStandardReferences: false));
+
+        // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
+        // it had. What belonged to the last project goes, its unsaved buffers among it.
+        _projectDir = projectDir;
+        _refsFile = refsFile;
+        _compiler.RuntimeModules = modules;
+        _open.Clear();
+        _dependencies.Clear();
+        _compilation = compilation;
         _current = _compilation;
         _compiler.SetProjectCompilation(_current);
 
@@ -174,8 +231,14 @@ public sealed class DesignSession
     /// composition root. A preview under the baseline is honest and never wrong about the shapes;
     /// matching a rebranded palette is a later question, and a visible one.
     /// </para>
+    /// <para>
+    /// The baseline carries Material's colour roles as a record of its values, and a record is written as the
+    /// server writes it for a page, with <see cref="eQuantic.UI.Server.Json.EqJson"/>, so a component that reads a
+    /// role in the preview revives the record a served page would.
+    /// </para>
     /// </summary>
-    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance);
+    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
+        record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
@@ -212,13 +275,14 @@ public sealed class DesignSession
         return File.Exists(above) ? above : null;
     }
 
-    private static List<string> ReadReferences(string? refsFile)
+    private List<string> ReadReferences(string? refsFile)
     {
         if (string.IsNullOrEmpty(refsFile) || !File.Exists(refsFile)) return [];
-        return File.ReadAllLines(refsFile)
-            .Select(line => line.Trim())
-            .Where(path => path.Length > 0 && File.Exists(path))
-            .ToList();
+        var paths = File.ReadAllLines(refsFile).Select(line => line.Trim()).Where(path => path.Length > 0).ToList();
+        // Before any is looked for: asking whether a network path is there already asks that network's server.
+        foreach (var path in paths)
+            if (!_access.AllowsReference(path)) throw PathAccess.Refusal(nameof(refsFile), path);
+        return paths.Where(File.Exists).ToList();
     }
 
     /// <summary>
@@ -227,6 +291,7 @@ public sealed class DesignSession
     /// </summary>
     public DesignMark[] Diagnose(string path, string text)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
@@ -266,6 +331,8 @@ public sealed class DesignSession
     /// </summary>
     public OriginTier Classify(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         var parts = origin.Split('|');
         if (parts.Length != 3) return new OriginTier("foreign", "This element carries no readable origin.", null);
 
@@ -346,6 +413,8 @@ public sealed class DesignSession
     /// </summary>
     public InspectResult? Inspect(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         // ONE resolution, shared with SetProperty. There were two, written weeks apart, and only one
@@ -390,7 +459,7 @@ public sealed class DesignSession
                 written?.Expression.ToString(),
                 true,
                 null,
-                OptionsFor(parameter.Type, written?.Expression, model),
+                OptionsFor(new PropertyContext(parameter.Name, parameter.Type, construction, written?.Expression, model)),
                 ParameterSummary(parameter),
                 MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
         }
@@ -426,7 +495,7 @@ public sealed class DesignSession
                 reachable
                     ? null
                     : "Set through an object initializer, which this factory call does not have. Rewriting it into `new` form is a change to how the file is authored, so it is not done for you.",
-                OptionsFor(property.Type, written?.Right, model),
+                OptionsFor(new PropertyContext(property.Name, property.Type, construction, written?.Right, model)),
                 Summary(property)));
         }
 
@@ -467,6 +536,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult SetProperty(string path, string text, string origin, string property, string value)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         // The value is C# and goes into a C# file; a fragment that does not parse would be written
@@ -727,6 +798,10 @@ public sealed class DesignSession
     /// </summary>
     public NativeFrameResult RenderNative(string path, string text, int width, int height, string? density)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (width is < 1 or > PhotonRendererProcess.LargestSide || height is < 1 or > PhotonRendererProcess.LargestSide)
+            return NativeFrameResult.Refused(
+                $"A frame is between 1 and {PhotonRendererProcess.LargestSide} pixels on each side, not {width}x{height}.");
         if (_current is null) throw new InvalidOperationException("initialize first");
 
         var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
@@ -746,8 +821,8 @@ public sealed class DesignSession
             if (page is not null) break;
         }
 
-        var work = Path.Combine(Path.GetTempPath(), "eqphoton-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(work);
+        // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
+        var work = Directory.CreateTempSubdirectory("eqphoton-").FullName;
         try
         {
             // Emit FIRST, even when no page was found: a buffer with a broken base clause has no
@@ -772,6 +847,12 @@ public sealed class DesignSession
             }
             foreach (var (oldTree, newTree) in rewritten) compilation = compilation.ReplaceSyntaxTree(oldTree, newTree);
 
+            // A Program.cs of top-level statements, which is what the web template writes, compiles into a program and
+            // never into a library. The renderer loads the page out of it and runs no entry point.
+            if (compilation.SyntaxTrees.Any(candidate => candidate.GetRoot() is CompilationUnitSyntax unit
+                    && unit.Members.Any(member => member is GlobalStatementSyntax)))
+                compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
+
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);
             if (!emitted.Success)
@@ -785,7 +866,8 @@ public sealed class DesignSession
             if (page is null)
                 return NativeFrameResult.Refused("This file declares no component — nothing here derives from VisualNode.");
 
-            var renderer = Path.Combine(AppContext.BaseDirectory, "eqphoton.dll");
+            var renderer = PhotonRendererLocation.Find(
+                _options.PhotonRenderer, typeof(DesignSession).Assembly.Location, AppContext.BaseDirectory);
             if (!File.Exists(renderer))
                 return NativeFrameResult.Refused($"The Photon renderer is missing at {renderer}.");
 
@@ -794,30 +876,23 @@ public sealed class DesignSession
                 .Replace("global::", "", StringComparison.Ordinal);
 
             var watch = Stopwatch.StartNew();
-            using var child = Process.Start(new ProcessStartInfo("dotnet")
-            {
-                ArgumentList =
-                {
-                    renderer,
-                    "--assembly", assemblyPath,
-                    "--type", fullName,
-                    "--out", pngPath,
-                    "--width", width.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    "--height", height.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    "--density", density ?? "comfortable",
-                    "--refs", _refsFile ?? "",
-                },
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            })!;
+            using var child = Process.Start(PhotonRendererProcess.Start(
+                renderer, assemblyPath, fullName, pngPath, width, height, density, _refsFile))!;
 
             // The whole reason this is a process: the user's Build() may never return, and ten
             // seconds of nothing is an answer — "your page hung", said to the panel, with the host
             // still alive behind it.
-            var run = ChildOutput.Read(child, RendererDeadline);
+            (bool Ended, string Output, string Error) run = default;
+            try
+            {
+                run = ChildOutput.Read(child, RendererDeadline);
+            }
+            finally
+            {
+                if (!run.Ended) child.Kill(entireProcessTree: true);
+            }
             if (!run.Ended)
             {
-                child.Kill(entireProcessTree: true);
                 return NativeFrameResult.Refused(
                     $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {RendererDeadline.TotalSeconds:F0} seconds: its Build() may not be returning.");
             }
@@ -835,13 +910,15 @@ public sealed class DesignSession
             // Written by the child beside the PNG, because the child dies right after — a click later
             // cannot ask it anything, so everything a click needs travels with the frame.
             var nodesPath = Path.Combine(work, "nodes.json");
-            var nodes = File.Exists(nodesPath)
-                ? System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(File.ReadAllText(nodesPath))
-                : null;
+            var png = PhotonRendererProcess.ReadWritten(pngPath);
+            var written = PhotonRendererProcess.ReadWritten(nodesPath);
+            if (png is null || (written is null && File.Exists(nodesPath)))
+                return NativeFrameResult.Refused("What the renderer wrote is not a frame.");
+            var nodes = written is null ? null : System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(written);
 
             return new NativeFrameResult(
                 true,
-                Convert.ToBase64String(File.ReadAllBytes(pngPath)),
+                Convert.ToBase64String(png),
                 width, height,
                 status.Contains("\"text\":true", StringComparison.Ordinal),
                 null,
@@ -852,6 +929,21 @@ public sealed class DesignSession
         {
             try { Directory.Delete(work, recursive: true); } catch { /* temp cleanup is best-effort */ }
         }
+    }
+
+    /// <summary>
+    /// The buffer an operation a host adds works on: parsed, with the construction <paramref name="origin"/> names and
+    /// the project's semantic model. Null when the origin names another file or is not one.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The session was not initialized.</exception>
+    public DesignDocument? Open(string path, string text, string origin)
+    {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
+        if (_current is null) throw new InvalidOperationException("initialize first");
+        return Locate(path, text, origin) is { } located
+            ? new DesignDocument(located.Tree, located.Source, located.Construction, located.Model)
+            : null;
     }
 
     /// <summary>The construction an origin names, with the model that can answer for it.</summary>
@@ -931,6 +1023,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult MoveChild(string path, string text, string origin, int delta)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
         if (delta is not (-1 or 1)) return EditResult.Refused("A child moves one place at a time.");
 
@@ -971,6 +1065,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult ReorderChild(string path, string text, string origin, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1085,6 +1181,9 @@ public sealed class DesignSession
     /// </summary>
     public EditResult MoveAcross(string path, string text, string origin, string target, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
+        if (!_access.Allows(PathAccess.FileOf(target))) throw PathAccess.Refusal(nameof(target), PathAccess.FileOf(target));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (!SamePath(origin.Split('|')[0], target.Split('|')[0]))
@@ -1262,6 +1361,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult DuplicateChild(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1293,6 +1394,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult RemoveChild(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1319,6 +1422,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult RemoveAt(string path, string text, string origin, string list, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, model) || construction is null)
@@ -1359,6 +1464,8 @@ public sealed class DesignSession
     /// </summary>
     public PaletteEntry[] Palette(string? path = null, string? text = null, string? origin = null, string? list = null)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_current is null) throw new InvalidOperationException("initialize first");
 
         // A list of DATA is offered its own type's ways of being written, not the component surface:
@@ -1374,7 +1481,7 @@ public sealed class DesignSession
         if (_current.GetTypeByMetadataName("eQuantic.UI.Components.UI") is { } framework)
             surfaces.Add((framework, "framework"));
 
-        var entries = new List<PaletteEntry>();
+        var entries = new List<(PaletteEntry Entry, int Rank)>();
         foreach (var (surface, source) in surfaces)
         {
             foreach (var method in surface.GetMembers().OfType<IMethodSymbol>())
@@ -1383,16 +1490,26 @@ public sealed class DesignSession
                 if (!method.ReturnType.IsVisualNode()) continue;
                 if (Snippet(method) is not { } snippet) continue;
 
-                entries.Add(new PaletteEntry(method.Name, snippet, Summary(method.ReturnType), source));
+                entries.Add((new PaletteEntry(method.Name, snippet, Summary(method.ReturnType), source),
+                    source == "app" ? 0 : 1));
             }
+        }
+
+        // What the host registered follows, each source after the one before it. Its entries are offered for a
+        // list of components only, as the framework's are.
+        for (var index = 0; index < _paletteSources.Length; index++)
+        {
+            var rank = 2 + index;
+            entries.AddRange(_paletteSources[index].Entries(_current).Select(entry => (entry, rank)));
         }
 
         // Distinct BEFORE ordering and with the app's entries first, so a name the app defines is the
         // app's own — which is what the generated `global using static` does in the file too.
         return entries
-            .DistinctBy(e => e.Name)
-            .OrderBy(e => e.Source == "app" ? 0 : 1)
-            .ThenBy(e => e.Name, StringComparer.Ordinal)
+            .DistinctBy(e => e.Entry.Name)
+            .OrderBy(e => e.Rank)
+            .ThenBy(e => e.Entry.Name, StringComparer.Ordinal)
+            .Select(e => e.Entry)
             .ToArray();
     }
 
@@ -1473,6 +1590,8 @@ public sealed class DesignSession
     public EditResult InsertChild(
         string path, string text, string origin, int index, string snippet, string? list = null)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var parsed = SyntaxFactory.ParseExpression(snippet);
@@ -1747,7 +1866,7 @@ public sealed class DesignSession
     /// rather than as text, they get the same editor and the same refusals as any other property.
     /// </para>
     /// </summary>
-    private static NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
+    private NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
     {
         if (creation is null) return null;
         if (model.GetTypeInfo(creation).Type is not INamedTypeSymbol type) return null;
@@ -1775,7 +1894,7 @@ public sealed class DesignSession
                 assignment?.Right.ToString(),
                 reachable,
                 null,
-                OptionsFor(member.Type, assignment?.Right, model),
+                OptionsFor(new PropertyContext(member.Name, member.Type, creation, assignment?.Right, model)),
                 Summary(member)));
         }
 
@@ -1791,6 +1910,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult UnsetProperty(string path, string text, string origin, string property)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (property.Split('.') is not [var argumentName, var member])
@@ -1904,20 +2025,28 @@ public sealed class DesignSession
     /// <summary>
     /// The closed set a value may take, WIDENED by what is written there.
     /// <para>
-    /// Half the framework's tokens are not enums at all. <c>Space</c> is a static class of
+    /// Half the framework's tokens are not enums at all. <c>Space</c> holds its steps as
     /// <c>const float</c>, so a <c>float gap</c> parameter is typed as a number and a panel reading
     /// only the type offers a number box — for a value that must come off a 4dp scale. The written
-    /// expression is what says otherwise: <c>Space.S3</c> names a member of a static class, and every
-    /// sibling of the same type is a value that belongs in that slot.
+    /// expression is what says otherwise: <c>Space.S3</c> names a constant of a static class or of a
+    /// value type, and every sibling of the same type is a value that belongs in that slot. An app's
+    /// class that holds constants beside everything else is no scale.
     /// </para>
     /// </summary>
-    private static string[]? OptionsFor(ITypeSymbol type, ExpressionSyntax? written, SemanticModel model)
+    private string[]? OptionsFor(PropertyContext context)
     {
+        var (_, type, _, written, model) = context;
         if (OptionsFor(type) is { } members) return members;
+
+        // What the host registered, in its order: a type the engine knows nothing of (a theme's colour, say), or
+        // values that depend on what is in scope where the construction is written.
+        foreach (var source in _propertyOptions)
+            if (source.For(context) is { } offered) return offered;
 
         if (written is not MemberAccessExpressionSyntax access) return null;
         if (model.GetSymbolInfo(access).Symbol is not IFieldSymbol field) return null;
-        if (!field.IsStatic || field.ContainingType is not { IsStatic: true } scale) return null;
+        if (!field.IsStatic || field.ContainingType is not { } scale) return null;
+        if (!scale.IsStatic && !(field.IsConst && scale is { TypeKind: TypeKind.Struct, SpecialType: SpecialType.None })) return null;
 
         // Qualified the way the AUTHOR qualified it. The panel writes what it offers straight into the
         // file, and the scale's simple name is only certainly in scope if that is how it is already
@@ -2013,6 +2142,7 @@ public sealed class DesignSession
     /// </summary>
     public CompileResult Compile(string path, string text)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var watch = Stopwatch.StartNew();

@@ -18,7 +18,7 @@ import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeDiff';
-    static wordAlpha: number = 0.30000001192092896;
+    static wordAlpha: number = 0.20000000298023224;
     _original: any = null;
     _modified: any = null;
     _openedOriginal: any = null;
@@ -122,12 +122,12 @@ export class CodeDiff extends StatefulComponent {
         let filler = theme.border.withOpacity(Math.fround(0.35));
         let modifiedLines = layout.modified.linesIn(first, last);
         let fillerLines = inline ? layout.modified.sourceLinesIn(first, last) : [0, -1];
-        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._modifiedWidth, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
+        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._modifiedWidth, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
         let ink = CodeBlock.inkFor(this.inverse, theme);
         let modifiedSurface: VisualNode = new CodeSurface(modifiedBlock, modified, { label: this.modifiedCaption ?? SdkStrings.diffModified, caretColor: ink, onChanged: () => this.setState(() => this.notify()) });
-        let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
-            if (Math.abs(Math.fround(width - this._modifiedWidth)) < 1) return;
-            this.setState(() => this._modifiedWidth = width);
+        let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
+            if (Math.abs(Math.fround(viewport.width - this._modifiedWidth)) < 1) return;
+            this.setState(() => this._modifiedWidth = viewport.width);
         } });
         let body = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         if (inline) {
@@ -136,11 +136,11 @@ export class CodeDiff extends StatefulComponent {
             body.add(new Flexible(modifiedScroll));
         } else {
             let originalLines = layout.original.linesIn(first, last);
-            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._originalWidth, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
+            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._originalWidth, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
             let originalSurface: VisualNode = new CodeSurface(originalBlock, original, { label: this.originalCaption ?? SdkStrings.diffOriginal, caretColor: ink, onChanged: () => this.setState(() => {}) });
-            let originalScroll = new ScrollView(originalSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
-                if (Math.abs(Math.fround(width - this._originalWidth)) < 1) return;
-                this.setState(() => this._originalWidth = width);
+            let originalScroll = new ScrollView(originalSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
+                if (Math.abs(Math.fround(viewport.width - this._originalWidth)) < 1) return;
+                this.setState(() => this._originalWidth = viewport.width);
             } });
             let originalSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
             originalSide.add(originalBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.format(source.originalNumber(row.line), null, undefined, undefined, 'int32') : null));
@@ -157,9 +157,9 @@ export class CodeDiff extends StatefulComponent {
             viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(body, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, onScrolled: (offset: number) => {
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
-            }, onViewportChanged: (height: number) => {
-                if (Math.abs(Math.fround(height - this._viewport)) < 1) return;
-                this.setState(() => this._viewport = height);
+            }, onViewportChanged: (viewport) => {
+                if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
+                this.setState(() => this._viewport = viewport.height);
             } }));
         }
         let frame: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, background: CodeBlock.surfaceFor(this.inverse, theme), cornerRadius: new CornerRadii(theme.shape('medium')), clip: true }), viewport);
@@ -275,9 +275,9 @@ export class CodeDiff extends StatefulComponent {
         }
         let bar = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
         let title = this.modifiedCaption ?? this.originalCaption;
-        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, { mono: true })));
-        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, { tabular: true }));
-        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, { tabular: true }));
+        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true })));
+        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
+        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
         bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
         bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
@@ -324,7 +324,7 @@ export class CodeDiff extends StatefulComponent {
         (modifiedSide ? this._modified : this._original)?.requestFocus();
     }
 
-    static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, composition: any) {
+    static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, wordInk: ColorToken, composition: any) {
         let marks: CodeDecoration[] = [];
         let document = modifiedSide ? source.modified : source.original;
         for (const change of $eq.collections.sequenceWalk(source.changes)) {
@@ -336,7 +336,7 @@ export class CodeDiff extends StatefulComponent {
             $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
             for (const inner of $eq.collections.sequenceWalk(change.inner)) {
                 let $n6: CodeDecoration; 
-                $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6));
+                $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6.ink = wordInk, $n6));
             }
         }
         let composing: any; 

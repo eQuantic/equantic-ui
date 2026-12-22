@@ -42,6 +42,7 @@ Plans for work that is still landing. Each names its slices and which are done.
 | [PHONE-CAPABILITIES-PLAN.md](PHONE-CAPABILITIES-PLAN.md) | Track D, second round — a phone's capabilities in C#: the routes to every iOS and Android API, the Swift and Kotlin bridge, on-device AI. Measured against the [platform catalog](platform-catalog/ios.md) ([Android](platform-catalog/android.md)). |
 | [SHARED-COMPONENTS-PLAN.md](SHARED-COMPONENTS-PLAN.md) | The write-once architecture: one vocabulary, realized per target. The plan that produced the current layering. |
 | [STYLE-SEMANTICS-PLAN.md](STYLE-SEMANTICS-PLAN.md) | Track S — CSS-free authoring and the atomic style engine. |
+| [design-systems/](design-systems/README.md) | Any design system in C# (#1035): what every feature of the epic shares, the order of its five features, and the plan of each: the values a theme holds (#2450), what a realizer draws (#2451), and the look every component reads from its slot (#2452). |
 | [CHARTS-PLAN.md](CHARTS-PLAN.md) | The chart library, written once and drawn by both realizers. |
 | [CODE-EDITOR-PLAN.md](CODE-EDITOR-PLAN.md) | Track I — the code editor an IDE is built on: the engine, the protocol, the intelligence. |
 | [SPREADSHEET-PLAN.md](SPREADSHEET-PLAN.md) | The spreadsheet a user can set beside Excel and Google Sheets: the parity bar, the defects measured before it began, the viewport on two axes, the cell editor on the code engine, formulas in an opt-in package. |

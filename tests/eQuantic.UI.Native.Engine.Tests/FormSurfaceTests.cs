@@ -50,7 +50,7 @@ public class FormSurfaceTests
     private static (PhotonHost Host, SignUpPage Page) Open()
     {
         var page = new SignUpPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 480, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 480, 400);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page);
     }
@@ -166,7 +166,7 @@ public class FormSurfaceTests
         var form = new FormController();
         var node = new FormInput(form, "nope", "Nope");
 
-        var host = new PhotonHost(node, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         var render = () => host.RenderFrame(new DisplayListBuilder());
 
         render.Should().NotThrow();

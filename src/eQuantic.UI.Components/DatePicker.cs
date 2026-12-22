@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -33,7 +34,7 @@ public sealed class DatePicker : StatefulComponent
     public DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
-        string? semanticLabel = null)
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -44,6 +45,8 @@ public sealed class DatePicker : StatefulComponent
         Style = style;
         CalendarStyle = calendarStyle;
         FirstDayOfWeek = firstDayOfWeek;
+        TitleHidden = titleHidden;
+        Disabled = disabled;
     }
 
     public DateOnly? Selected { get; private set; }
@@ -67,15 +70,13 @@ public sealed class DatePicker : StatefulComponent
     /// (<see cref="Calendar.FirstDayOfWeek"/>).</summary>
     public DayOfWeek? FirstDayOfWeek { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>Whether the picker takes no input, drawn as the theme draws a disabled field
+    /// (<see cref="TextInput.Disabled"/>).</summary>
+    public bool Disabled { get; private set; }
 
     /// <summary>Whether the title is left out of the drawing for a form that lays its labels out itself; the
     /// field is then named by <see cref="SemanticLabel"/> (<see cref="TextInput.TitleHidden"/>).</summary>
-    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
-    private bool _titleHidden;
+    public bool TitleHidden { get; private set; }
 
     /// <summary>A half of a picker that says the notice for the whole (<see cref="DateTimePicker"/>), so
     /// this one says none: the halves only follow the whole, and the page made one mistake (#1780).</summary>
@@ -117,8 +118,8 @@ public sealed class DatePicker : StatefulComponent
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
         FirstDayOfWeek = fresh.FirstDayOfWeek;
-        _disabled = fresh.Disabled;
-        _titleHidden = fresh.TitleHidden;
+        Disabled = fresh.Disabled;
+        TitleHidden = fresh.TitleHidden;
         _composed = fresh.Composed;
     }
 
@@ -181,17 +182,15 @@ public sealed class DatePicker : StatefulComponent
     /// <summary>A medium window and up: the calendar in a panel anchored under the end of the field.</summary>
     private VisualNode DockedOpener(IAppTheme theme, CalendarTheme? slot, VisualNode panel)
     {
-        VisualNode opener = new Anchored(OpenerGlyph(theme, slot), panel)
-        {
-            Open = _open && !Disabled,
-            OnDismiss = Close,
+        VisualNode opener = new Anchored(OpenerGlyph(theme, slot), panel,
+            open: _open && !Disabled,
+            onDismiss: Close,
             // Under the END of the field, where the opener is: hung from the opener's start, the calendar grew
             // past the field's end and out of the viewport at every width, on a field that spans its column (#1933).
-            Placement = AnchorPlacement.BottomEnd,
+            placement: AnchorPlacement.BottomEnd,
             // A DIALOG, not a listbox: the calendar owns its own keyboard, so focus moves INTO the
             // panel rather than being driven from the field the way a combobox drives its list.
-            PanelRole = AnchorPanelRole.Dialog,
-        };
+            panelRole: AnchorPanelRole.Dialog);
 
         // Esc closes while the panel is up, and it wraps the OPENER because that is what the
         // panel's lifetime belongs to — putting it outside the field would also put a key

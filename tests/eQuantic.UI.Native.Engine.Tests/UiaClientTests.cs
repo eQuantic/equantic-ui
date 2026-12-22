@@ -49,61 +49,24 @@ public unsafe class UiaClientTests
         string FieldValue,
         bool FieldIsReadOnly,
         int HeadingLevel,
-        bool PointFindsSave,
+        Answer UnderSave,
         bool FieldHasKeyboard);
+
+    /// <summary>What answered at a point of the screen: whether it is the element asked about, and what it is, for the
+    /// failure to say (#2628).</summary>
+    private sealed record Answer(bool IsTheElement, string Found);
 
     [WindowsFact]
     public void AClient_ReadsTheWindowsElements_ActsOnThem_AndFindsWhereItPoints()
     {
-        var className = "EQPhoton.Uia." + Guid.NewGuid().ToString("N");
-
-        Exception? windowFailure = null;
-        var window = new Thread(() =>
-        {
-            try
-            {
-                new PhotonWindow(className, "Settings", 420, 560)
-                    .Run(new UiaSettingsPage(), PhotonTheme.Instance, ThemeMode.Light);
-            }
-            catch (Exception error)
-            {
-                windowFailure = error;
-            }
-        });
-        window.SetApartmentState(ApartmentState.STA);
-        window.Start();
-
-        Read? read = null;
-        Exception? clientFailure = null;
-        var client = new Thread(() =>
-        {
-            try
-            {
-                read = ReadThroughUiAutomation(className);
-            }
-            catch (Exception error)
-            {
-                clientFailure = error;
-            }
-            finally
-            {
-                PostMessageW(FindWindowW(className, null), WM_CLOSE, 0, 0);
-            }
-        });
-        client.SetApartmentState(ApartmentState.MTA);
-        client.Start();
-
-        client.Join(TimeSpan.FromMinutes(2)).Should().BeTrue("the client finishes");
-        window.Join(TimeSpan.FromMinutes(1)).Should().BeTrue("the window closes when the client is done");
-        clientFailure.Should().BeNull();
-        windowFailure.Should().BeNull();
+        var read = WithWindow(new UiaSettingsPage(), ReadThroughUiAutomation);
 
         // What the same page tells every bridge, read from a host of its own: the client must meet exactly these.
-        var host = new PhotonHost(new UiaSettingsPage(), PhotonTheme.Instance, ThemeMode.Light, 420, 560);
+        var host = new PhotonHost(new UiaSettingsPage(), PhotonTheme.Instance, TestSettings.Light, 420, 560);
         host.RenderFrame(new DisplayListBuilder());
         var expected = host.Semantics();
 
-        read!.Elements.Select(element => (element.Name, element.ControlType)).Should().Equal(
+        read.Elements.Select(element => (element.Name, element.ControlType)).Should().Equal(
             expected.Select(node => (node.Label, (int)NativeRole.Of(node.Role).Uia)),
             "the client reads the semantics tree in reading order, each node in UI Automation's words");
         read.Elements.Select(element => element.AutomationId).Should().Equal(
@@ -123,8 +86,76 @@ public unsafe class UiaClientTests
         read.ToggleAfter.Should().Be(1, "the toggle ran the checkbox, and the next frame reports it checked");
         read.FieldValue.Should().Be("Ada");
         read.FieldIsReadOnly.Should().BeFalse("a field is typed into");
-        read.PointFindsSave.Should().BeTrue("the element under the button's centre is the button");
+        read.UnderSave.IsTheElement.Should().BeTrue(
+            "the element under the button's centre is the button, and what answered there is {0}", read.UnderSave.Found);
         read.FieldHasKeyboard.Should().BeTrue("SetFocus lands in the field");
+    }
+
+    /// <summary>
+    /// A point of the screen belongs to the window on top there (#2628). With another window over the button, UI
+    /// Automation answers that window's element and the answer says whose it is; with the button's own window on top, it
+    /// answers the button. The first half is what the test above met under the cover Windows puts over the screen while
+    /// it changes the contrast theme.
+    /// </summary>
+    [WindowsFact]
+    public void APointUnderAnotherWindow_SaysWhoseItIs_AndIsTheButtonsOnceItsOwnWindowIsOnTop()
+    {
+        var (covered, onTop) = WithWindow(new UiaSettingsPage(), AskUnderAndOnTop);
+
+        covered.IsTheElement.Should().BeFalse("another window is over the button, and it is {0}", covered.Found);
+        covered.Found.Should().Contain(CoverWindow.Title, "the answer names the window that covered the button");
+        onTop.IsTheElement.Should().BeTrue("the button's own window is on top, and what answered is {0}", onTop.Found);
+    }
+
+    /// <summary>
+    /// Opens <paramref name="page"/> in a real window, on a single-threaded apartment as an app's is, runs
+    /// <paramref name="client"/> over the window's class on a multithreaded one, as an assistive app's calls arrive, and
+    /// closes it.
+    /// </summary>
+    private static T WithWindow<T>(VisualNode page, Func<string, T> client)
+    {
+        var className = "EQPhoton.Uia." + Guid.NewGuid().ToString("N");
+        Exception? windowFailure = null;
+        var window = new Thread(() =>
+        {
+            try
+            {
+                new PhotonWindow(className, "Settings", 420, 560).Run(page, PhotonTheme.Instance, ThemeMode.Light);
+            }
+            catch (Exception error)
+            {
+                windowFailure = error;
+            }
+        });
+        window.SetApartmentState(ApartmentState.STA);
+        window.Start();
+
+        T read = default!;
+        Exception? clientFailure = null;
+        var asking = new Thread(() =>
+        {
+            try
+            {
+                read = client(className);
+            }
+            catch (Exception error)
+            {
+                clientFailure = error;
+            }
+            finally
+            {
+                PostMessageW(FindWindowW(className, null), WM_CLOSE, 0, 0);
+            }
+        });
+        asking.SetApartmentState(ApartmentState.MTA);
+        asking.Start();
+
+        asking.Join(TimeSpan.FromMinutes(2)).Should().BeTrue("the client finishes");
+        window.Join(TimeSpan.FromMinutes(1)).Should().BeTrue("the window closes when the client is done");
+        // The window's first: a client that waited for a window that never opened fails for that window's reason.
+        windowFailure.Should().BeNull();
+        clientFailure.Should().BeNull();
+        return read;
     }
 
     /// <summary>What a client read of the "Name" field through its text pattern (#2180).</summary>
@@ -162,49 +193,9 @@ public unsafe class UiaClientTests
     [WindowsFact]
     public void AClient_ReadsAFieldsTextAndCaret_ThroughTheTextPattern()
     {
-        var className = "EQPhoton.UiaText." + Guid.NewGuid().ToString("N");
-        Exception? windowFailure = null;
-        var window = new Thread(() =>
-        {
-            try
-            {
-                new PhotonWindow(className, "Settings", 420, 560)
-                    .Run(new UiaSettingsPage(), PhotonTheme.Instance, ThemeMode.Light);
-            }
-            catch (Exception error)
-            {
-                windowFailure = error;
-            }
-        });
-        window.SetApartmentState(ApartmentState.STA);
-        window.Start();
+        var read = WithWindow(new UiaSettingsPage(), ReadTextThroughUiAutomation);
 
-        TextRead? read = null;
-        Exception? clientFailure = null;
-        var client = new Thread(() =>
-        {
-            try
-            {
-                read = ReadTextThroughUiAutomation(className);
-            }
-            catch (Exception error)
-            {
-                clientFailure = error;
-            }
-            finally
-            {
-                PostMessageW(FindWindowW(className, null), WM_CLOSE, 0, 0);
-            }
-        });
-        client.SetApartmentState(ApartmentState.MTA);
-        client.Start();
-
-        client.Join(TimeSpan.FromMinutes(2)).Should().BeTrue("the client finishes");
-        window.Join(TimeSpan.FromMinutes(1)).Should().BeTrue("the window closes when the client is done");
-        clientFailure.Should().BeNull();
-        windowFailure.Should().BeNull();
-
-        read!.Supported.Should().Be(1, "SupportedTextSelection_Single");
+        read.Supported.Should().Be(1, "SupportedTextSelection_Single");
         read.Document.Should().Be("Ada");
         read.Visible.Should().Be(1, "the whole text is one visible range");
         read.Caret.Should().BeEmpty("the selection of a field the keyboard landed in is its caret, a range of nothing");
@@ -449,26 +440,16 @@ public unsafe class UiaClientTests
 
             var heading = HeadingLevelOf(Find("Settings"));
 
-            // The element under the save button's centre, in the screen's pixels as UI Automation gave them.
-            var save = Find("Save");
-            var box = default(RECT);
-            Check(((delegate* unmanaged<void*, RECT*, int>)Com.Method((void*)save, 43))((void*)save, &box),
-                "get_CurrentBoundingRectangle");
-            var centre = new POINT { X = (box.Left + box.Right) / 2, Y = (box.Top + box.Bottom) / 2 };
-            void* found = null;
-            Check(((delegate* unmanaged<void*, POINT, void**, int>)Com.Method(automation, 7))(automation, centre, &found),
-                "ElementFromPoint");
-            var same = 0;
-            Check(((delegate* unmanaged<void*, void*, void*, int*, int>)Com.Method(automation, 3))(
-                automation, found, (void*)save, &same), "CompareElements");
-            Com.Release(found);
+            // On top first: at a point of the screen the window on top there answers.
+            ScreenPoint.PutOnTop(hwnd);
+            var underSave = AtTheCentreOf(automation, Find("Save"));
 
             // The keyboard into the field, which the next frame reports.
             var field = Find("Name");
             Check(((delegate* unmanaged<void*, int>)Com.Method((void*)field, 3))((void*)field), "SetFocus");
             var focused = Until(() => Integer(field, 26), has => has != 0, "the field to hold the keyboard") != 0;
 
-            return new Read(elements, before, after, fieldValue, readOnly, heading, same != 0, focused);
+            return new Read(elements, before, after, fieldValue, readOnly, heading, underSave, focused);
         }
         finally
         {
@@ -476,6 +457,68 @@ public unsafe class UiaClientTests
             Com.Release(walker);
             Com.Release(root);
             Com.Release(automation);
+        }
+    }
+
+    /// <summary>
+    /// The save button's centre asked twice: with another window over it, and with its own window put on top.
+    /// </summary>
+    private static (Answer Covered, Answer OnTop) AskUnderAndOnTop(string className)
+    {
+        Com.CoInitializeEx(IntPtr.Zero, CoinitMultithreaded);
+        var hwnd = Until(() => FindWindowW(className, null), hwnd => hwnd != IntPtr.Zero, "the window to open");
+        var automation = Com.Create(CUIAutomation, IUIAutomation);
+        void* root = null;
+        void* walker = null;
+        var held = new List<IntPtr>();
+        try
+        {
+            Check(((delegate* unmanaged<void*, IntPtr, void**, int>)Com.Method(automation, 6))(automation, hwnd, &root),
+                "ElementFromHandle");
+            Check(((delegate* unmanaged<void*, void**, int>)Com.Method(automation, 16))(automation, &walker),
+                "get_RawViewWalker");
+            var (rootOf, walkerOf) = ((IntPtr)root, (IntPtr)walker);
+            var save = Until(() => Children(walkerOf, rootOf, held), elements => elements.Count(Ours) > 0,
+                "the bridge's elements").Where(Ours).Single(element => Text(element, 23) == "Save");
+
+            using var cover = new CoverWindow(hwnd);
+            var covered = AtTheCentreOf(automation, save);
+            ScreenPoint.PutOnTop(hwnd);
+            return (covered, AtTheCentreOf(automation, save));
+        }
+        finally
+        {
+            foreach (var element in held) Com.Release((void*)element);
+            Com.Release(walker);
+            Com.Release(root);
+            Com.Release(automation);
+        }
+    }
+
+    /// <summary>What answers at the centre of <paramref name="element"/>, in the screen's pixels as UI Automation gave
+    /// them. The window on top there answers, so the caller puts its own on top first (<see cref="ScreenPoint"/>).</summary>
+    private static Answer AtTheCentreOf(void* automation, IntPtr element)
+    {
+        var box = default(RECT);
+        Check(((delegate* unmanaged<void*, RECT*, int>)Com.Method((void*)element, 43))((void*)element, &box),
+            "get_CurrentBoundingRectangle");
+        var centre = new POINT { X = (box.Left + box.Right) / 2, Y = (box.Top + box.Bottom) / 2 };
+        void* found = null;
+        Check(((delegate* unmanaged<void*, POINT, void**, int>)Com.Method(automation, 7))(automation, centre, &found),
+            "ElementFromPoint");
+        try
+        {
+            var same = 0;
+            Check(((delegate* unmanaged<void*, void*, void*, int*, int>)Com.Method(automation, 3))(
+                automation, found, (void*)element, &same), "CompareElements");
+            return new Answer(same != 0,
+                $"the element \"{Text((IntPtr)found, 23)}\" of class \"{Text((IntPtr)found, 30)}\" and control type "
+                + $"{Integer((IntPtr)found, 21)}, of {ScreenPoint.ProcessName(Integer((IntPtr)found, 20))}, at "
+                + $"({centre.X}, {centre.Y}), where {ScreenPoint.Describe(ScreenPoint.WindowAt(centre))} is on top");
+        }
+        finally
+        {
+            Com.Release(found);
         }
     }
 

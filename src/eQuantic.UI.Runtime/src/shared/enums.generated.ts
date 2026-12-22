@@ -96,9 +96,11 @@ export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
   | 'function' | 'attribute' | 'property' | 'constant';
 
+export type CollapseModeValue = 'parallax' | 'pin' | 'none';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
-export type ContrastLevelValue = 'standard' | 'more';
+export type ContrastLevelValue = 'standard' | 'more' | 'medium';
 
 export type CrossAlignValue = 'start' | 'center' | 'end' | 'stretch';
 
@@ -111,6 +113,8 @@ export type DeviceCapabilityValue =
 export type DragAxisValue = 'vertical' | 'horizontal';
 
 export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
+
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous' | 'direction';
 
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
@@ -142,7 +146,7 @@ export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 
-export type LoopEffectValue = 'slideX';
+export type LoopEffectValue = 'slideX' | 'scale' | 'fade';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
 
@@ -231,6 +235,9 @@ export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
 export type SizeVariantValue = 'small' | 'medium' | 'large' | 'xLarge';
 
+export type SpaceStepValue =
+  'none' | 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's8' | 's10' | 's12' | 's16';
+
 export type TableCellRoleValue = 'cell' | 'columnHeader' | 'rowHeader';
 
 export type TableRoleValue = 'group' | 'table' | 'grid';
@@ -251,6 +258,10 @@ export type ThemeModeValue = 'light' | 'dark';
 export type TileAttachmentValue = 'box' | 'window';
 
 export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
+
+export type TraversalDirectionValue = 'up' | 'right' | 'down' | 'left';
+
+export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
 
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
@@ -300,6 +311,7 @@ export type {
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
+    CollapseModeValue as $CollapseModeValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,
@@ -307,6 +319,7 @@ export type {
     DeviceCapabilityValue as $DeviceCapabilityValue,
     DragAxisValue as $DragAxisValue,
     FileSaveOutcomeValue as $FileSaveOutcomeValue,
+    FocusRequestKindValue as $FocusRequestKindValue,
     FontWeightValue as $FontWeightValue,
     GestureArenaPhaseValue as $GestureArenaPhaseValue,
     GestureDispositionValue as $GestureDispositionValue,
@@ -353,6 +366,7 @@ export type {
     SheetValueKindValue as $SheetValueKindValue,
     SizeKindValue as $SizeKindValue,
     SizeVariantValue as $SizeVariantValue,
+    SpaceStepValue as $SpaceStepValue,
     TableCellRoleValue as $TableCellRoleValue,
     TableRoleValue as $TableRoleValue,
     TextAlignmentValue as $TextAlignmentValue,
@@ -363,6 +377,8 @@ export type {
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
+    TraversalDirectionValue as $TraversalDirectionValue,
+    TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
     UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,

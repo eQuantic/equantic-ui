@@ -775,7 +775,9 @@ public class TypeScriptEmitter
                         var signature = paramList.Length > 0
                             ? $"{paramList}, {OptionalParam(config, "any")}"
                             : OptionalParam(config, "any");
-                        var statements = new List<JsStatement> { JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"))) };
+                        var statements = new List<JsStatement>();
+                        var resolutions = new List<JsStatement>();
+                        var held = new List<JsStatement>();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -792,21 +794,22 @@ public class TypeScriptEmitter
                                 // the resolve line shipped, the import did not, and the page died on
                                 // "$eq is not defined" the moment it constructed.
                                 component.UsedHelpers.Add(Eq.Import);
-                                // WHERE it lands is the constructor's form. An explicit ctor's body
-                                // does its own wiring (`_clock = clock`), so a local is what it
-                                // reads. A PRIMARY constructor's parameter is an implicit field and
-                                // members reference it as `this.clock`, so a local would leave that
-                                // field undefined and the dependency unreachable from Build.
-                                var target = ctorDef!.IsPrimaryConstructor
-                                    ? $"this.{service.Name.ToCamelCase()}"
-                                    : $"const {service.Name.ToJsIdentifier()}";
+                                // Into a local, before the base's constructor (below). An explicit ctor's body
+                                // does its own wiring (`_clock = clock`), so the local is what it reads. A
+                                // PRIMARY constructor's parameter is an implicit field and members reference it
+                                // as `this.clock`, so the local is held there once the base has run: left in the
+                                // local, the field was undefined and the dependency unreachable from Build.
+                                var local = service.Name.ToJsIdentifier();
+                                var target = $"const {local}";
+                                if (ctorDef!.IsPrimaryConstructor)
+                                    held.Add(JsStatement.Raw($"this.{service.Name.ToCamelCase()} = {local};"));
                                 // The key is written by the one writer of it: an app's own service carries
                                 // the implementation its registration names, so the browser builds the class
                                 // the server's container hands out (#1335).
                                 var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
                                     service.IsRequiredService ? component.Name : null,
                                     (SyntaxNode?)service.Node ?? component.ClassSyntax!);
-                                statements.Add(JsStatement.Raw($"{target} = {Eq.ResolveService}({key});"));
+                                resolutions.Add(JsStatement.Raw($"{target} = {Eq.ResolveService}({key});"));
 
                                 // The twin of CapabilityScope.Require: a component that declared it
                                 // cannot work without this one says so HERE, where the capability is
@@ -816,15 +819,20 @@ public class TypeScriptEmitter
                                 // and the bug only exists there.
                                 if (service.IsRequiredService)
                                 {
-                                    var read = ctorDef.IsPrimaryConstructor
-                                        ? $"this.{service.Name.ToCamelCase()}"
-                                        : service.Name.ToJsIdentifier();
-                                    statements.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
+                                    var read = local;
+                                    resolutions.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
                                         + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
                                         + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
                                         + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');"));
                                 }
                             }
+                            // Every dependency is resolved BEFORE the base's constructor, which resolving reads no `this`
+                            // for, since a base clause may read it (`: base(clock.Now)`, or a primary constructor's
+                            // `: Sized(clock.Now)`): resolved after the call, it was a read before its `const`, or of a
+                            // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
+                            statements.AddRange(resolutions);
+                            statements.AddRange(ComponentSuper(ctorDef, component));
+                            statements.AddRange(held);
                             statements.AddRange(ParameterStores(component, passed, hasCtorBody));
                             _converter.SetCurrentClass(component.Name);
                             foreach (var p in autoDefaults)
@@ -868,7 +876,11 @@ public class TypeScriptEmitter
                     // NOTHING AT ALL when the base supplies it. The fallback below is the honest
                     // stub over an abstract framework base, where no build exists to inherit; over
                     // an app-owned base it would OVERRIDE a working one with a throw.
-                    if (!component.BuildComesFromTheBase)
+                    // Nor in an ABSTRACT component that declares none, or declares it abstract again: its Build stays
+                    // abstract, as the framework base declares it, for the subclass to implement, where the stub over it
+                    // was a build that threw (#2246).
+                    if (!component.BuildComesFromTheBase && !(component.IsAbstract
+                        && (component.BuildMethodNode is null || component.BuildMethodNode.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword))))
                     {
                         var (buildBody, buildSource) = BuildBody(component.BuildMethodNode,
                             JsStatement.Raw("throw new Error('Build method not implemented');"));
@@ -940,7 +952,10 @@ public class TypeScriptEmitter
                 // static member, a method included, and not only before the first read of a static.
                 if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
-            }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters);
+            }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters,
+            // An abstract component is an abstract class, as in C# (#2246): written as a concrete one, a member it
+            // declares abstract was refused (TS1244), and a subclass's `build` met the stub in its place (TS2416).
+            isAbstract: component.IsAbstract);
 
         // Generate component code without imports
         var componentCode = _builder.ToString();
@@ -1209,8 +1224,9 @@ public class TypeScriptEmitter
                 // …unless the RUNTIME provides it. The list exists to stop `import { X } from
                 // "./X"` for a type no module declares; a compat value type is a different case —
                 // no local module, but a real export from @equantic/runtime, and an annotation
-                // that names it (`selected: DateOnly | null`) needs the name to resolve.
-                if (IsRuntimeComponent(cleanType)) coreImports.Add(cleanType);
+                // that names it (`selected: DateOnly | null`) needs the name to resolve. So does a name the
+                // CONVERSION wrote and said the runtime provides: `new Regex(…)` names the regex twin (#1131).
+                if (IsRuntimeComponent(cleanType) || _converter.UsedRuntimeTypes.Contains(cleanType)) coreImports.Add(cleanType);
                 continue;
             }
 
@@ -2399,6 +2415,62 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
+    /// The call a component's constructor makes to its base's (#2246): with the arguments of its <c>: base(…)</c>, or of a
+    /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
+    /// it is written, with the constructor's parameters in scope and <c>this</c> not yet readable. With none where it writes
+    /// none, as over the framework's own components, whose twins take none. A component over a base of its own wrote
+    /// <c>super()</c> whatever it handed, so the base's constructor never received its arguments.
+    /// </summary>
+    private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
+    {
+        var declaration = (SyntaxNode?)constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent;
+        (ArgumentListSyntax List, SyntaxNode At)? call = declaration switch
+        {
+            ConstructorDeclarationSyntax { Initializer: { } chain }
+                when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
+            _ when constructor?.IsPrimaryConstructor == true
+                   && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
+                => (clause.ArgumentList, clause),
+            _ => null,
+        };
+        var super = JsExpr.Identifier("super");
+        if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
+        JsExpr Convert(ExpressionSyntax argument) =>
+            JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
+        var called = ModelFor(found.At)?.GetOperation(found.At);
+        var bound = BoundArguments.Of(called, Convert);
+        if (bound is null)
+            return [JsStatement.Expression(JsExpr.Call(super, found.List.Arguments.Select(argument => Convert(argument.Expression)).ToList()))];
+        // A base component that takes a DEPENDENCY resolves it in its own body from the container, and its twin's signature
+        // leaves it out, as a construction site leaves its argument out (ObjectCreationStrategy): handed on, `: base(clock,
+        // size)` put the clock where the size goes. Only the other arguments are evaluated, in the order they are written,
+        // and passed in their places. A dependency's is never read: the base resolves its own.
+        if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
+            && baseConstructor.ContainingType.IsUiComponent()
+            && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter.Type)).Select(parameter => parameter.Ordinal)
+                .ToHashSet() is { Count: > 0 } dependencies)
+        {
+            var kept = Enumerable.Range(0, bound.ByParameter.Count).Where(ordinal => !dependencies.Contains(ordinal)).ToList();
+            var read = kept.SelectMany(ordinal => bound.ByParameter[ordinal] ?? []).Select(slot => slot.Written).Order().ToList();
+            var held = read.Select(written => JsStatement.Const($"$s{written}", bound.Written[written])).ToList<JsStatement>();
+            var passed = kept.Select(ordinal => bound.ByParameter[ordinal] switch
+            {
+                null => JsExpr.Identifier("undefined"),
+                [var only] when !only.Spread => JsExpr.Identifier($"$s{only.Written}"),
+                var slots => JsExpr.Array(slots.Select(slot => JsExpr.Identifier($"$s{slot.Written}")).ToList<JsExpr>()),
+            }).ToList();
+            while (passed.Count > 0 && passed[^1] is JsIdentifier { Name: "undefined" }) passed.RemoveAt(passed.Count - 1);
+            held.Add(JsStatement.Expression(JsExpr.Call(super, passed)));
+            return held;
+        }
+        if (bound.InWrittenOrder) return [JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder()))];
+        // Named out of the signature's order: each runs where it is written, into a temporary, and lands in its place.
+        var statements = bound.Written.Select((value, i) => JsStatement.Const($"$s{i}", value)).ToList();
+        statements.Add(JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder(i => JsExpr.Identifier($"$s{i}")))));
+        return statements;
+    }
+
+    /// <summary>
     /// A plain class's constructor: its C# constructors as the twin's one (<see cref="TwinConstructor"/>,
     /// #583), the builder a record's twin is built with, which starts the class's state
     /// (<see cref="InstanceState"/>) and runs its base's constructor with its own arguments. It kept the
@@ -2728,9 +2800,16 @@ public class TypeScriptEmitter
     /// An APP's own enum has no union in the runtime — it crosses as its member string, which is
     /// exactly what it is.
     /// </para>
+    /// <para>
+    /// Only an enum the runtime writes a union for is named by one (#2203): a top-level enum, as
+    /// <c>EnumUnionsTsGenerator.UnionsIn</c> chooses them. A nested enum is its owner's and has no union, and a
+    /// <c>file</c> enum's name is no TypeScript name, so each crosses as the member string it is: a private
+    /// <c>Kind</c> nested in a sheet's class was annotated and imported as a <c>$KindValue</c> nothing declares,
+    /// which the runtime's type check refused.
+    /// </para>
     /// </summary>
     internal static string? VocabularyUnionFor(ITypeSymbol type) =>
-        type.IsVocabulary()
+        type.IsVocabulary() && type is INamedTypeSymbol { ContainingType: null, IsFileLocal: false }
             ? UnionName(type.Name)
             : null;
 

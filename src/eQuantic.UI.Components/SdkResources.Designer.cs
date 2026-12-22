@@ -277,6 +277,16 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("Back", Culture)!; }
         }
 
+        internal static string SelectAllRows
+        {
+            get { return ResourceManager.GetString("SelectAllRows", Culture)!; }
+        }
+
+        internal static string SelectRow
+        {
+            get { return ResourceManager.GetString("SelectRow", Culture)!; }
+        }
+
         internal static string NothingSelected
         {
             get { return ResourceManager.GetString("NothingSelected", Culture)!; }

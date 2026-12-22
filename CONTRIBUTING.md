@@ -110,7 +110,10 @@ meets them there before anyone else reads it.
 We are in preview: **break contracts freely and leave nothing behind.** Finish the refactor, delete
 what stopped being used, and write the migration note — every breaking change goes into the release
 notes (the annotated tag's message) and the wiki's
-[Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) page, in both languages.
+[Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) page, in both languages. An entry
+there is a block of its own under the next release's heading, a bullet appended to "What got simpler"
+and a section appended after the others, so it merges beside every other open pull request's entry
+without a conflict: the wiki merges those pages with git's union driver.
 
 **You do not have to remember which contracts you broke — the build does.** Every project that
 ships an assembly declares its public surface in `PublicAPI.Shipped.txt`, and
@@ -121,6 +124,9 @@ RS0017 one that went. After changing a public signature on purpose, declare it:
 ```bash
 ./scripts/public-api.sh update
 ```
+
+It reads the projects your branch touched and prints which. `./scripts/public-api.sh update --all` reads every project,
+for a type that moved and left another project's signature changed with it.
 
 It reads both diagnostics out of the build and writes your change's own file beside each project
 it touched, `PublicAPI.Unshipped.<branch>.txt`, named after your branch so that two pull requests

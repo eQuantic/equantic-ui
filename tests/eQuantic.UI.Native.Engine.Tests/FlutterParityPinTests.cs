@@ -252,10 +252,42 @@ public class FlutterParityPinTests
         ["RenderSliver"] = () => HasMember("Sliver", "Layout") && HasMember("Sliver", "Build")
             && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "RemainingCacheExtent")
             && HasMember("SliverConstraints", "CacheExtent")
-            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt"),
+            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt")
+            // Flutter's overlap and obstruction, and the context a sliver reads beside its constraints (#1558).
+            && HasMember("SliverConstraints", "Overlap") && HasMember("SliverGeometry", "MaxScrollObstructionExtent")
+            && HasMember("SliverContext", "Theme")
+            // Flutter's crossAxisExtent, which a grid counts its columns in (#2066).
+            && HasMember("SliverConstraints", "CrossAxisExtent"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
+        // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
+        // the shrink offset to find (#1558).
+        ["SliverPersistentHeader"] = () => Find("SliverPersistentHeader") is { } header && Find("Sliver")!.IsAssignableFrom(header)
+            && HasMember("SliverPersistentHeader", "MaxExtent") && HasMember("SliverPersistentHeader", "MinExtent")
+            && HasMember("SliverPersistentHeader", "Pinned")
+            && HasMember("BoxStyle", "Collapsed") && HasMember("Pinned", "CollapseExtent")
+            && Nothing("SliverPersistentHeaderDelegate"),
+        // PARTIAL: the collapse is there, floating and snap are not (#2158, #2159).
+        ["SliverAppBar"] = () => Find("SliverAppBar") is { } bar && Find("Sliver")!.IsAssignableFrom(bar)
+            && HasMember("SliverAppBar", "ExpandedHeight") && HasMember("SliverAppBar", "Pinned")
+            && HasMember("SliverAppBar", "FlexibleSpace") && HasMember("SliverAppBar", "Title")
+            && HasMember("FlexibleSpaceBar", "Background") && HasMember("FlexibleSpaceBar", "CollapseMode")
+            && HasMember("FlexibleSpaceBar", "ExpandedTitleScale")
+            && Has("CollapseMode") && Enum.GetNames(Find("CollapseMode")!).SequenceEqual(["Parallax", "Pin", "None"])
+            && !HasMember("SliverAppBar", "Floating") && !HasMember("SliverAppBar", "Snap"),
+        // SAME, run in the build and windowed by rows: the delegate answers the layout, the builder the tiles (#2066).
+        ["SliverGrid"] = () => Find("SliverGrid") is { } grid && Find("Sliver")!.IsAssignableFrom(grid)
+            && HasMember("SliverGrid", "Count") && HasMember("SliverGrid", "GridDelegate")
+            && HasMember("SliverGrid", "ItemBuilder") && HasMember("SliverGridDelegate", "GetLayout")
+            && HasMember("SliverGridLayout", "CrossAxisCount") && HasMember("SliverGridLayout", "MainAxisStride"),
+        ["SliverGridDelegateWithFixedCrossAxisCount"] = () => Find("SliverGridDelegateWithFixedCrossAxisCount") is { } fixedCount
+            && Find("SliverGridDelegate")!.IsAssignableFrom(fixedCount)
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "CrossAxisCount")
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "ChildAspectRatio")
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "MainAxisExtent"),
+        ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
+            && HasMember("SliverMainAxisGroup", "Slivers"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
@@ -293,7 +325,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 40 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -332,8 +364,15 @@ public class FlutterParityPinTests
             && HasMember("StyleDiff", "Transform"),
         ["Align"] = () => HasMember("Positioned", "TopFraction") && HasMember("Positioned", "StartFraction")
             && HasMember("Positioned", "ShiftX") && HasMember("Positioned", "ShiftY"),
+        // DIFFERENT: the delegate keeps the maximum its name states where Flutter's count can exceed it by the spacing
+        // (#2066), and a non-virtualized Grid's AutoFill bounds the minimum, as CSS does.
         ["SliverGridDelegateWithMaxCrossAxisExtent"] = () => HasMember("GridTrack", "AutoFill")
-            && HasMember("GridTrack", "Repeats"),
+            && HasMember("GridTrack", "Repeats")
+            && Find("SliverGridDelegateWithMaxCrossAxisExtent") is { } maxExtent
+            && Find("SliverGridDelegate")!.IsAssignableFrom(maxExtent)
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MaxCrossAxisExtent")
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "ChildAspectRatio")
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MainAxisExtent"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
         ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
@@ -364,6 +403,10 @@ public class FlutterParityPinTests
         ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
             && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
+        // A loop that scales and fades, runs in turn by a phase and back and forth, with no controller (#713).
+        ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
+            && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
+            && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
@@ -381,7 +424,9 @@ public class FlutterParityPinTests
             && HasMember("RawGestureDetector", "Gestures"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Nothing("FocusNode", "FocusScope"),
+        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
+            && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.
         ["InkWell.canRequestFocus"] = () => HasMember("Pressable", "CanRequestFocus")
             && WebRealizerCode().Contains("CanRequestFocus"),
@@ -461,8 +506,15 @@ public class FlutterParityPinTests
             && HasMember("ComponentContext", "TextDirection"),
         // The glyph's flag, which the web turns under right to left (#1569); Photon draws it unmirrored.
         ["IconData.matchTextDirection"] = () => HasMember("IconGlyph", "MatchTextDirection"),
+        // DIFFERENT: the records a theme answers, keyed by type, read typed (#2464).
+        ["ThemeExtension<T>"] = () => HasMember("IAppTheme", "Values") && HasMember("ThemeValues", "Get")
+            && HasMember("ThemeValues", "Of") && HasMember("AppThemeExtensions", "Value"),
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
+        // One record states the person's settings, every member required, and one flag stands for the two Flutter has (#499).
+        ["MediaQueryData"] = () => HasMember("SystemSettings", "Mode") && HasMember("SystemSettings", "Contrast")
+            && HasMember("SystemSettings", "ReducedMotion") && HasMember("SystemSettings", "TypeScale")
+            && HasMember("ComponentContext", "ReducedMotion") && Nothing("MediaQueryData"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
@@ -491,7 +543,7 @@ public class FlutterParityPinTests
                 "NSApplicationWillTerminateNotification",
             }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
-        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
+        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",
             "RendererBinding", "WidgetsBinding"),
         ["View"] = () => Has("WindowChrome"),

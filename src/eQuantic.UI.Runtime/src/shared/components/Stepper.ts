@@ -16,22 +16,34 @@ export class Stepper extends StatelessComponent {
     declare suffix: string;
     declare label: string;
 
-    constructor(value?: any, onChanged: any = null, style: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, style: any = null, min: any = -2147483648, max: any = 2147483647, step: any = 1, size: any = 'medium', disabled: any = false, suffix: any = '', label: any = '', props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (style !== undefined) this.style = style;
+        if (min !== undefined) this.min = min;
+        if (max !== undefined) this.max = max;
+        if (step !== undefined) this.step = step;
+        if (size !== undefined) this.size = size;
+        if (disabled !== undefined) this.disabled = disabled;
+        if (suffix !== undefined) this.suffix = suffix;
+        if (label !== undefined) this.label = label;
         if (this.value === undefined) this.value = 0;
-        if (this.min === undefined) this.min = -2147483648;
-        if (this.max === undefined) this.max = 2147483647;
-        if (this.step === undefined) this.step = 1;
-        if (this.size === undefined) this.size = 'medium';
+        if (this.min === undefined) this.min = 0;
+        if (this.max === undefined) this.max = 0;
+        if (this.step === undefined) this.step = 0;
+        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (this.suffix === undefined) this.suffix = '';
-        if (this.label === undefined) this.label = '';
         this.value = value;
         this.onChanged = onChanged;
         this.style = style;
+        this.min = min;
+        this.max = max;
+        this.step = step;
+        this.size = size;
+        this.disabled = disabled;
+        this.suffix = suffix;
+        this.label = label;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -46,7 +58,7 @@ export class Stepper extends StatelessComponent {
         let row = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         row.add(Stepper.arm(theme, 'minus', height, iconSize, canDecrement, () => this.onChanged?.(this.value - this.step | 0), this.action('Decrease')));
         let reading = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
-        reading.add(new Text(`${$eq.text.format(this.value, null, undefined, undefined, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, { align: 'center', tabular: true, styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
+        reading.add(new Text(`${$eq.text.format(this.value, null, undefined, undefined, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
         row.add(new Box(new BoxStyle({ minWidth: height, height: SizeValue.fill }), reading));
         row.add(Stepper.arm(theme, 'plus', height, iconSize, canIncrement, () => this.onChanged?.(this.value + this.step | 0), this.action('Increase')));
         return new Box(new BoxStyle({ width: SizeValue.hug, height: height, background: this.disabled ? theme.surfaceSubtle : theme.surface, cornerRadius: new CornerRadii(ControlMetrics$radius(context, this.size, ladder)), borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : 1 }), row);

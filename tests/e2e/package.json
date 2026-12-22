@@ -8,12 +8,14 @@
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:ui": "playwright test --ui",
+    "test:space": "playwright test -c playwright.space.config.ts",
     "report": "playwright show-report"
   },
   "keywords": [],
   "author": "eQuantic",
   "license": "MIT",
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.58.1",
     "playwright": "^1.58.1"
   }

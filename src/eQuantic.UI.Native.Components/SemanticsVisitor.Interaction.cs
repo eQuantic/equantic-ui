@@ -44,6 +44,23 @@ internal sealed partial class SemanticsVisitor
                 node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut))));
         }
 
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (web twin:
+        // controlAtRoot, #2319): it announces nothing of its own and lends its name and its state to the control the walk
+        // meets next, so a reader hears one button, named as the control is, that says whether its panel shows.
+        if (LentControl.Of(node, laidOut) is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own, as on the web. What a pressable around
+            // this one lent already stands, and this one fills what it left unsaid: the web writes the outer one's name
+            // and state over the inner one's, and the stop is the outer one's (#2492).
+            var words = node.Label is { Length: > 0 } own ? own : null;
+            _lent = _lent is { } outer
+                ? (outer.Label ?? words, outer.Expanded ?? node.Expanded, outer.Id)
+                : (words, node.Expanded, IdOf(laidOut));
+            return Wraps;
+        }
+        var lent = _lent;
+        _lent = null;
+
         // A check states its state beside the name, never inside it — the exact mirror of the web's
         // aria-checked. Mixed is checkbox-only, ARIA's own rule.
         //
@@ -79,6 +96,7 @@ internal sealed partial class SemanticsVisitor
 #pragma warning restore CS8524
         // PICKED-ness, for the three roles that have it. Before the Selected field existed a Tab and
         // an Option arrived here as plain Buttons whose selection was paint only.
+        var label = lent?.Label ?? node.Label;
         bool? selected = node.Role is PressableRole.Tab or PressableRole.Option or PressableRole.GridCell
             ? node.Selected == true
             // A tree item says whether it is picked only when the tree says so, as the web writes
@@ -88,9 +106,9 @@ internal sealed partial class SemanticsVisitor
         // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
         // label and its content (#1916).
         var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
-        return Announce(Stop(new(role, IdOf(laidOut), laidOut.Bounds,
-            (nameable ? NameOf(laidOut, node.Label) : node.Label) ?? TextWithin(laidOut), null, node.Disabled, check,
-            node.Expanded,
+        return Announce(Stop(new(role, lent?.Id ?? IdOf(laidOut), laidOut.Bounds,
+            (nameable ? NameOf(laidOut, label) : label) ?? TextWithin(laidOut), null, node.Disabled, check,
+            lent?.Expanded ?? node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
             TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
@@ -340,6 +358,12 @@ internal sealed partial class SemanticsVisitor
     public bool Visit(RawGestureDetector node, LayoutNode laidOut) => Wraps;
 
     /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Focus node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(FocusScope node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
     public bool Visit(DropTarget node, LayoutNode laidOut) => Wraps;
     /// <summary>A named list is a labelled GROUP, read and then walked into, as the web's role=group says it
     /// (#1536); an unnamed one wraps its child and says nothing of its own. Once the keyboard's carry has
@@ -425,8 +449,20 @@ internal sealed partial class SemanticsVisitor
     /// through it.</summary>
     public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
 
-    /// <summary>Every Text string under a node, joined — the derived accessible name of a control
-    /// whose author gave it no explicit Label.</summary>
+    /// <summary>What a pressable around a control lent the control it holds (#2319): its label, whether its panel shows,
+    /// and its id, which the control announces as its own. The id is the pressable's because the press is: a reader that
+    /// activates the control activates the pressable that runs it, and the focus the host moves is the pressable's. Set by
+    /// the pressable, taken by the next pressable the walk meets, the control at its root.</summary>
+    private (string? Label, bool? Expanded, int Id)? _lent;
+
+    /// <summary>
+    /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit
+    /// Label, and the words of a part that names or describes another. As the browser computes a name from content, a
+    /// part its author named gives that name and none of what it holds (#2096): a labelled <see cref="Icon"/>,
+    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, a <see cref="Semantics"/> with a label, and a
+    /// labelled <see cref="Group"/>, as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader
+    /// passes over is no part of it.
+    /// </summary>
     internal static string TextWithin(LayoutNode node)
     {
         var parts = new List<string>();
@@ -435,13 +471,41 @@ internal sealed partial class SemanticsVisitor
 
         static void Gather(LayoutNode node, List<string> parts)
         {
-            // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
-            // Content. Here it costs more than a missing announcement — a control whose label happens
-            // to emphasise one word derived NO name at all, and a nameless button is announced as
-            // "button" and nothing else.
-            // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
-            if (node.Source is Text { PlainContent.Length: > 0 } text && !HiddenFromReaders(text))
-                parts.Add(text.PlainContent);
+            switch (node.Source)
+            {
+                case Icon { Label.Length: > 0 } icon:
+                    parts.Add(icon.Label);
+                    return;
+                case Vector { Label.Length: > 0 } vector:
+                    parts.Add(vector.Label);
+                    return;
+                case Image { Label.Length: > 0 } image:
+                    parts.Add(image.Label);
+                    return;
+                case Drawing { Label.Length: > 0 } drawing:
+                    parts.Add(drawing.Label);
+                    return;
+                case Semantics { Label.Length: > 0 } named:
+                    parts.Add(named.Label);
+                    return;
+                // A group its author named, which the web lowers as role="group" with that aria-label, gives its name
+                // as it does there: the harness and a browser take a child's aria-label. A control's own label is not
+                // taken here: the words a control shows are also the value a field or a select reads from them.
+                case Group { Label.Length: > 0 } group:
+                    parts.Add(group.Label);
+                    return;
+                // What a reader passes over, as the web's aria-hidden is.
+                case ExcludeSemantics { Excluding: true }:
+                    return;
+                // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
+                // Content. Here it costs more than a missing announcement — a control whose label happens
+                // to emphasise one word derived NO name at all, and a nameless button is announced as
+                // "button" and nothing else.
+                // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
+                case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
+                    parts.Add(text.PlainContent);
+                    break;
+            }
             foreach (var child in node) Gather(child, parts);
         }
     }

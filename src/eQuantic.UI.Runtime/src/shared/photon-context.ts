@@ -9,7 +9,7 @@ import type { RenderContext } from '../core/types';
 import { resolveService } from '../utils/services';
 import { RouteValues } from './route-values';
 import { getCurrentRoute } from '../router/current-route';
-import { cssFontWeight, isWellFormedFace, type AppTheme } from './value-types';
+import { cssFontWeight, isWellFormedFace, type SpaceScale, type AppTheme } from './value-types';
 import type { TypeStyleValue } from './nodes';
 import type { DensityValue, TextDirectionValue } from './enums.generated';
 import { photonTheme } from './design-system.generated';
@@ -19,6 +19,7 @@ import { declareFamily, dependOnFamily } from './face-declarations';
 import { faceVariable, MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /**
  * What a context made for a component's position reads of it: the element engine's
@@ -88,6 +89,11 @@ export function faceNames(theme: AppTheme): FaceNames {
   return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
 }
 
+/** The spacing scale `theme` states (C# `IAppTheme.Spacing`). */
+export function spaceScaleOf(theme: AppTheme): SpaceScale {
+  return theme.spacing;
+}
+
 /** Whether two themes set text and code in the same faces, which is what a page sees of them. */
 export function sameFaces(a: FaceNames, b: FaceNames): boolean {
   return a.text === b.text && a.mono === b.mono;
@@ -111,8 +117,8 @@ function isPosition(value: AppTheme | ContextPosition | null): value is ContextP
 /**
  * Mirror of the C# `ComponentContext` — what a shared component's `build()` may read (mode-free).
  *
- * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale and density it was
- * given. A POSITION'S (the C# internal constructor, which the element engine calls once per
+ * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale, density and request
+ * for less motion it was given. A POSITION'S (the C# internal constructor, which the element engine calls once per
  * component position) holds none of its own: it reads them from its owner's frame and registers the
  * position as their reader, so the position builds again when they change, and it answers `inFlow`
  * from the tree above it.
@@ -124,6 +130,7 @@ export class ComponentContext {
   private readonly _density: DensityValue;
   private readonly _route: RouteValues;
   private readonly _inFlow: boolean;
+  private readonly _reducedMotion: boolean;
 
   constructor(
     theme: AppTheme | ContextPosition,
@@ -137,9 +144,13 @@ export class ComponentContext {
     route: RouteValues | null = null,
     /** Whether the frame's components were asked to draw in the flow (C# `inFlow`). */
     inFlow = false,
+    /** Whether the person asked for less motion (C# `reducedMotion`); false for a context no host
+        draws at a person's settings. */
+    reducedMotion = false,
   ) {
     this._route = route ?? RouteValues.empty;
     this._inFlow = inFlow;
+    this._reducedMotion = reducedMotion;
     if (isPosition(theme)) {
       this._position = theme;
       this._theme = null!;
@@ -191,6 +202,15 @@ export class ComponentContext {
 
   get density(): DensityValue {
     return this._position ? this.readFrame(this._position).density : this._density;
+  }
+
+  /**
+   * Whether the person asked for less motion (the C# `ComponentContext.ReducedMotion`). A position reads
+   * its owner's frame and is registered as its reader, as for the density, so a frame that hands the
+   * other answer builds it again. A frame's context answers what it was handed.
+   */
+  get reducedMotion(): boolean {
+    return this._position ? this.readFrame(this._position).reducedMotion : this._reducedMotion;
   }
 
   /**
@@ -555,10 +575,12 @@ export function getPhotonTypeScale(): number {
 /**
  * The context handed to shared components' `build(context)` (directly or via lowering expansion): the
  * frame every owner a lowering builds through is handed, with the router's route, which is the one the
- * server drew the page with (#1395).
+ * server drew the page with (#1395), and the frame's answer for less motion, false until the page settles
+ * (#499).
  */
 export function photonComponentContext(): ComponentContext {
-  return new ComponentContext(activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute());
+  return new ComponentContext(
+    activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion());
 }
 
 /** The lowering context for the active theme — default Text color + component expansion context. */
@@ -578,6 +600,7 @@ export function ambientLoweringContext(): LoweringContext {
 export function themedLoweringContext(theme: AppTheme, typeScale = 1): LoweringContext {
   return {
     textPrimary: theme.textPrimary,
-    componentContext: new ComponentContext(theme, typeScale, activeDensity, undefined, getCurrentRoute()),
+    componentContext: new ComponentContext(
+      theme, typeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion()),
   };
 }

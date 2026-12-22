@@ -111,6 +111,23 @@ public class WebRealizerTests
         columnStyle.Should().Contain("align-items: stretch", "Column cross defaults to Stretch (spec A2)");
     }
 
+    /// <summary>A line whose children overflow it starts at its start, as on Photon (#2596): CSS's own center and
+    /// flex-end push the start of what overflows out of reach, and their safe spelling does not.</summary>
+    [Theory]
+    [InlineData(MainAlign.Start, "flex-start")]
+    [InlineData(MainAlign.Center, "safe center")]
+    [InlineData(MainAlign.End, "safe flex-end")]
+    [InlineData(MainAlign.SpaceBetween, "space-between")]
+    public void ALinesMainAxis_NeverPushesItsStartOutOfReach(MainAlign main, string css)
+    {
+        foreach (FlexNode line in new FlexNode[] { new Row { Main = main }, new Column { Main = main } })
+        {
+            line.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
+            Render(line).Attributes["style"]!.Split(';', StringSplitOptions.TrimEntries)
+                .Should().Contain($"justify-content: {css}");
+        }
+    }
+
     [Fact]
     public void Text_LowersToRoleClassedSpan_WithEllipsisContract()
     {
@@ -134,7 +151,7 @@ public class WebRealizerTests
     [Fact]
     public void ItalicText_StatesTheSlant()
     {
-        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM) { Italic = true })
+        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM, italic: true))
             .Attributes["style"]!;
 
         style.Should().Contain("font-style: italic");
@@ -149,16 +166,13 @@ public class WebRealizerTests
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
         var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
-        var text = new Primitives.Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var text = new Primitives.Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("plain "),
                 new TextRun("emphasis") { Italic = true },
                 new TextRun(" and "),
                 new TextRun("code", Mono: true) { StyleOverride = code },
-            ],
-        };
+            ]);
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");

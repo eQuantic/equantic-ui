@@ -127,14 +127,15 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // A select named by its label, drawn or left to the form, the combobox's name on both targets (#1838).
         yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"));
         yield return new("case labelled select, title hidden",
-            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City") { TitleHidden = true });
+            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City",
+                titleHidden: true));
         yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"), Open: true);
         // A label of nothing but spaces is no label: no name and nothing drawn, on both targets (#1988).
         yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "   "));
         yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
-        yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true });
+        yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, disabled: true));
         yield return new("case disabled time-picker",
-            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true });
+            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival", disabled: true));
         yield return new("case menu opened",
             () => new Menu(new Button("More"), [new MenuItem("Rename"), new MenuItem("Delete")], _ => { }), Open: true);
         yield return new("case date-picker opened",
@@ -160,12 +161,10 @@ public class SemanticsParityTests(ITestOutputHelper output)
             anchor.Add(new Text("Find", TypeRole.BodyM));
             anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
             anchor.Add(new TextEntry("", _ => { }, label: "Note"));
-            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option })
-            {
-                Open = true,
-                PanelRole = AnchorPanelRole.Listbox,
-                ActiveIndex = 0,
-            };
+            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option },
+                open: true,
+                panelRole: AnchorPanelRole.Listbox,
+                activeIndex: 0);
         });
         yield return new("case merge a label and an editable combobox",
             () => new MergeSemantics(Line(new Text("Destination", TypeRole.BodyM), EditableComboBox(open: false))));
@@ -210,17 +209,15 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case layer titled beside a label", () => ComponentCatalog.Page(Layer("Settings",
             new LabelPart(new Text("Rename file", TypeRole.Title)))));
         yield return new("case layer titled by a part that says nothing", () => ComponentCatalog.Page(Layer("Settings",
-            new LabelPart(new Text("Rename file", TypeRole.Title) { ExcludeFromSemantics = true }))));
+            new LabelPart(new Text("Rename file", TypeRole.Title, excludeFromSemantics: true)))));
         yield return new("case layer titled by two parts", () => ComponentCatalog.Page(Layer(null, Lines(
             new LabelPart(new Text("Step 2", TypeRole.Label)), new LabelPart(new Text("Payment", TypeRole.Title))))));
         yield return new("case part inside a layer that is no dialog", () => ComponentCatalog.Page(Layer("Editor",
-            new Overlay(new LabelPart(new Text("Saved", TypeRole.BodyM))) { Modal = false })));
+            new Overlay(new LabelPart(new Text("Saved", TypeRole.BodyM)), modal: false))));
         yield return new("case dialog panel titled by its part", () => new Anchored(new Button("Pick"),
-            Lines(new LabelPart(new Text("Pick a day", TypeRole.Title)), new Text("July", TypeRole.BodyM)))
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Dialog,
-        });
+            Lines(new LabelPart(new Text("Pick a day", TypeRole.Title)), new Text("July", TypeRole.BodyM)),
+            open: true,
+            panelRole: AnchorPanelRole.Dialog));
 
         // The other nameables (#1916): a field named by the label beside it and described by the line under it, after
         // the description it carries; a group, a checkbox and a dialog named and described by their parts; and a
@@ -271,7 +268,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
     }
 
     /// <summary>A modal layer holding <paramref name="content"/>, labelled <paramref name="label"/> when it is given.</summary>
-    private static Overlay Layer(string? label, VisualNode content) => new(content) { Label = label };
+    private static Overlay Layer(string? label, VisualNode content) => new(content, label: label);
 
     private static VisualNode Table(TableRole role) =>
         new TableView(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
@@ -301,12 +298,10 @@ public class SemanticsParityTests(ITestOutputHelper output)
                 Selected = i == 1,
             });
         }
-        return new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list)
-        {
-            Open = open,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 1,
-        };
+        return new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
+            open: open,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 1);
     }
 
     /// <summary>A viewport whose cells are added down the columns: both targets read the rows, each row's
@@ -468,7 +463,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // differently would be the machine's culture talking, not the component.
         var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-        var host = new PhotonHost(subject.Build(), Theme, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(subject.Build(), Theme, TestSettings.Light, Width, Height);
         try
         {
             host.RenderFrame(new DisplayListBuilder());

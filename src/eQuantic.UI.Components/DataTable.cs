@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -187,7 +190,7 @@ public sealed class DataTable : StatefulComponent
             return table;
         }
 
-        foreach (var row in _config.Rows) table.Add(Body(theme, tracks, order, row));
+        for (var i = 0; i < _config.Rows.Count; i++) table.Add(Body(theme, tracks, order, _config.Rows[i], i));
         for (var i = 0; i < _config.PendingRows; i++) table.Add(Pending(theme, tracks, order, i));
 
         return table;
@@ -238,6 +241,8 @@ public sealed class DataTable : StatefulComponent
             grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll)
             {
                 Indeterminate = anySelected && _config.Selection.Count < _config.Rows.Count,
+                // Named for what it does: no words are drawn beside it (#2432).
+                Label = SdkStrings.SelectAllRows,
             }), TextAlignment.Center, slot));
         }
 
@@ -363,27 +368,23 @@ public sealed class DataTable : StatefulComponent
 
         // The gesture's offset IS the width: it starts at the width the column has and adds the pointer's
         // travel, clamped to the column's bounds. Nothing follows the pointer: the app's width moves the edge.
-        var surface = new Draggable(edge)
-        {
-            Axis = DragAxis.Horizontal,
-            Follows = false,
-            RestOffset = width,
-            Min = min,
-            Max = max,
-            OnMoved = next => resize(index, next),
-        };
+        var surface = new Draggable(edge,
+            axis: DragAxis.Horizontal,
+            min: min,
+            max: max,
+            restOffset: width,
+            onMoved: next => resize(index, next),
+            follows: false);
 
         return new Adjustable(surface, direction =>
         {
             var next = Math.Min(max, Math.Max(min, width + direction * ResizeStep));
             if (next != width) resize(index, next);
-        })
-        {
-            Role = AdjustableRole.Separator,
-            Axis = DragAxis.Horizontal,
-            Label = SdkStrings.ResizeColumn(column.Header),
-            Value = new RangeValue(width, min, max),
-        };
+        },
+            value: new RangeValue(width, min, max),
+            role: AdjustableRole.Separator,
+            axis: DragAxis.Horizontal,
+            label: SdkStrings.ResizeColumn(column.Header));
     }
 
     /// <summary>The line that says where a carried column lands.</summary>
@@ -469,7 +470,7 @@ public sealed class DataTable : StatefulComponent
 
     // ---- Body ------------------------------------------------------------------------------
 
-    private VisualNode Body(IAppTheme theme, GridTrack[] tracks, List<int> order, DataRow row)
+    private VisualNode Body(IAppTheme theme, GridTrack[] tracks, List<int> order, DataRow row, int rowIndex)
     {
         var selected = _config.Selection?.Contains(row.Key) == true;
         var slot = Slot(theme);
@@ -482,6 +483,8 @@ public sealed class DataTable : StatefulComponent
                 new Checkbox(selected, () => toggle?.Invoke(row))
                 {
                     Disabled = toggle is null,
+                    // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
+                    Label = SdkStrings.SelectRow(rowIndex + 1),
                 }), TextAlignment.Center, slot));
         }
 

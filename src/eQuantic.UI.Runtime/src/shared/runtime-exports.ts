@@ -100,10 +100,17 @@ export {
   ColorToken,
   SizeValue,
   EdgeInsets,
+  // A distance as the theme's scale states it, and the scale (C# `Space`, `SpaceScale`): the twin's class, which the
+  // generated design system's constants of the same name (design-system.generated.ts) do not shadow here.
+  Space,
+  SpaceScale,
+  LayoutMetrics,
+  ResolvedInsets,
   CornerRadii,
   FluidSize,
   FontFamily,
   FontFile,
+  ThemeValues,
   TypeStyle,
   VariantColors,
 } from './value-types';
@@ -215,7 +222,6 @@ export { PickedFile } from './picked-file';
 // A file on its way to the server, which a page names when it holds one to show its progress.
 export { Upload } from './upload';
 export {
-  Space,
   Radius,
   IconSize,
   Touch,
@@ -270,6 +276,9 @@ import { NodeElement } from './components/NodeElement';
 import { registerElementEngine } from './element-engine';
 export { ComponentElement, NodeElement };
 export { InheritedElement } from './components/InheritedElement';
+// The focus nodes are the same case (#1897): `FocusNode` asks whether a node is a scope, so it reads `FocusScopeNode`, which
+// extends it, from here.
+export { FocusScopeNode } from './components/FocusScopeNode';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
 // The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
 // bridge sits in core, under the twins, so they are handed to it here, once loaded.

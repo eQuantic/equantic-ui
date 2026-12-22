@@ -35,14 +35,18 @@ export class Avatar extends StatelessComponent {
         Avatar.$init().tintPalette = value;
     }
 
-    constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, props?: any) {
+    constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, imageSource: any = null, status: any = 'none', props?: any) {
         super();
         if (child !== undefined) this.child = child;
         if (size !== undefined) this.size = size;
         if (name !== undefined) this.name = name;
         if (style !== undefined) this.style = style;
+        if (imageSource !== undefined) this.imageSource = imageSource;
+        if (status !== undefined) this.status = status;
         if (this.size === undefined) this.size = 'small';
         if (this.status === undefined) this.status = 'none';
+        this.imageSource = imageSource;
+        this.status = status;
         this.child = child;
         this.size = size;
         this.name = name;
@@ -57,7 +61,7 @@ export class Avatar extends StatelessComponent {
         let labelSize = ControlMetrics$atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
-            let photo = new Image(source, side, side, 'cover', this.name ?? '', { cornerRadius: new CornerRadii(theme.shape('full')) });
+            let photo = new Image(source, side, side, 'cover', this.name ?? '', null, new CornerRadii(theme.shape('full')));
             return this.status === 'none' ? photo : this.withStatusDot(photo, side, theme);
         }
         let text: any; 
@@ -67,7 +71,7 @@ export class Avatar extends StatelessComponent {
         let hasInitials = !(drawn == null);
         let glyphSize = ControlMetrics$atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
         let child: any; 
-        let face = (child = drawn) != null ? new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
+        let face = (child = drawn) != null ? new Box(new BoxStyle({ maxWidth: side, foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
         let content = VisualNodeExtensions.centered(face);
         let circle = new Box(new BoxStyle({ width: side, height: side, background: hasInitials ? tint.subtle : slot?.avatarFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(theme.shape('full')) }), content);
         return this.status === 'none' ? circle : this.withStatusDot(circle, side, theme);

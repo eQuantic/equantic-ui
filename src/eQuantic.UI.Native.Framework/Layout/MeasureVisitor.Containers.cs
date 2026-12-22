@@ -84,13 +84,18 @@ internal sealed partial class MeasureVisitor
         // anchored top and bottom in a stack that sizes from its content had no edge to fill to,
         // and a swipeable row's action stood its label's height at the top of a taller row.
         var measuredChildren = new LayoutNode[stack.Children.Count];
-        var anchoredAt = new List<int>();
+        // Made by the first child that is anchored. A stack that holds none, a page's stack of open layers, would
+        // pay for each of its children in every frame.
+        (Positioned? Node, Element? At)[]? anchors = null;
         for (var stackIndex = 0; stackIndex < stack.Children.Count; stackIndex++)
         {
             var child = stack.Children[stackIndex];
-            if (child is Positioned)
+            // A component that builds a Positioned is one, and is placed with the others that are.
+            var (built, builtAt) = BuiltAt(child, at?.ChildAt(stackIndex), ctx);
+            if (built is Positioned positioned)
             {
-                anchoredAt.Add(stackIndex);
+                anchors ??= new (Positioned? Node, Element? At)[stack.Children.Count];
+                anchors[stackIndex] = (positioned, builtAt);
                 continue;
             }
             var measured = Measure(
@@ -98,13 +103,6 @@ internal sealed partial class MeasureVisitor
                 constraints.ForChild(childMaxW, childMaxH).DecidedByContent(stackIndetW, stackIndetH),
                 ctx, at?.ChildAt(stackIndex));
             measuredChildren[stackIndex] = measured;
-            // A component that builds a Positioned is one only once it has built, and is placed
-            // with the others that are.
-            if (PositionedOf(child, measured) is not null)
-            {
-                anchoredAt.Add(stackIndex);
-                continue;
-            }
             contentW = MathF.Max(contentW, measured.Bounds.Width);
             contentH = MathF.Max(contentH, measured.Bounds.Height);
         }
@@ -113,36 +111,42 @@ internal sealed partial class MeasureVisitor
         var height = ResolveSelf(stack.Height, maxH, contentH, stretched: stretchedH);
         result.Bounds = new Rect(0, 0, width, height);
 
-        // The stack's extent is known now, whatever decided it, and a positioned child that fills
-        // spans the room its anchors leave in it. One a component built is measured again only when
-        // that room is not the one it was first offered.
-        foreach (var stackIndex in anchoredAt)
+        // The stack's extent is known now, whatever decided it, and a positioned child is offered the
+        // room its anchors leave in it, once: what it is comes from what was built, so nothing is measured
+        // to find out. Measured first to be asked, a builder inside a component was told a height with no
+        // end, and then another, in every frame, and each level of stacks doubled the ones inside it.
+        for (var stackIndex = 0; anchors is not null && stackIndex < anchors.Length; stackIndex++)
         {
-            var child = stack.Children[stackIndex];
-            var anchored = child as Positioned ?? PositionedOf(child, measuredChildren[stackIndex])!;
+            var (anchored, anchoredAt) = anchors[stackIndex];
+            if (anchored is null) continue;
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
-            // An axis it spans is decided by the stack now, whatever the parent left open: a row's
-            // action under a hugging box filled nothing while that axis still read as the content's.
-            var decidedW = room.SpansWidth || room.BlockWidth;
-            if (measuredChildren[stackIndex] is null || decidedW || room.SpansHeight)
-                measuredChildren[stackIndex] = Measure(
-                    child,
-                    constraints.ForChild(room.Width, room.Height)
-                        .DecidedByContent(stackIndetW && !decidedW, stackIndetH && !room.SpansHeight)
-                        .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
-                    ctx, at?.ChildAt(stackIndex));
+
+            // An axis it spans is decided by the stack now, whatever the parent left open, for what FILLS
+            // it: a row's action under a hugging box filled nothing while that axis still read as the
+            // content's. What hugs is its content's size, as an auto-sized box is in the web's anchor: a
+            // hugging column has no height to share with a Flexible, nor does a tight room take one from it.
+            // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
+            // runs past it.
+            var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
+            var hugsW = DeclaredSizeKind(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
+            var hugsH = sized is not ScrollView && DeclaredSizeKind(sized, horizontal: false) != SizeKind.Fill;
+            measuredChildren[stackIndex] = Measure(
+                stack.Children[stackIndex],
+                constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
+                    .DecidedByContent(room.SpansWidth ? hugsW : stackIndetW, room.SpansHeight ? hugsH : stackIndetH)
+                    .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
+                ctx, at?.ChildAt(stackIndex));
         }
         result.AdoptAll(measuredChildren);
 
         for (var i = 0; i < stack.Children.Count; i++)
         {
-            var child = stack.Children[i];
             var measured = result.Children[i];
             var cw = measured.Bounds.Width;
             var ch = measured.Bounds.Height;
             var (alignX, alignY) = AlignOffset(stack.Align, width - cw, height - ch);
 
-            if (PositionedOf(child, measured) is { } positioned)
+            if (anchors?[i].Node is { } positioned)
             {
                 // An edge is its point offset plus its fraction of the stack, the web's
                 // `calc(30% - 16px)`; then the shift moves the child by fractions of its OWN size,
@@ -172,12 +176,11 @@ internal sealed partial class MeasureVisitor
 
         // Spec S7 z-order: children paint (and hit-test, topmost-last) in Layer order — a stable
         // sort keeps declaration order for equal values (flow order = the painter's default).
-        if (AnyLayered(result, stack))
+        if (anchors is not null && AnyLayered(anchors))
         {
             var ordered = new List<(LayoutNode Node, int Z, int I)>(result.Children.Count);
             for (var i = 0; i < result.Children.Count; i++)
-                ordered.Add((result.Children[i],
-                    PositionedOf(stack.Children[i], result.Children[i]) is { } p ? p.Layer : 0, i));
+                ordered.Add((result.Children[i], anchors[i].Node?.Layer ?? 0, i));
             ordered.Sort((a, b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.I.CompareTo(b.I));
 
             var sorted = new LayoutNode[ordered.Count];
@@ -196,11 +199,10 @@ internal sealed partial class MeasureVisitor
 
     /// <summary>Whether any child asked for a layer — the cheap question, asked before the sort that
     /// answering it would otherwise pay for on every Stack in the tree.</summary>
-    private bool AnyLayered(LayoutNode result, Stack stack)
+    private static bool AnyLayered((Positioned? Node, Element? At)[] anchors)
     {
-        for (var i = 0; i < result.Children.Count; i++)
-            if (PositionedOf(stack.Children[i], result.Children[i]) is { Layer: not 0 })
-                return true;
+        foreach (var (node, _) in anchors)
+            if (node is { Layer: not 0 }) return true;
         return false;
     }
 
@@ -277,10 +279,10 @@ internal sealed partial class MeasureVisitor
             Y = horizontal ? 0 : -offset,
         };
 
-        // Spec S7 — Pinned PINNING (vertical v1): a Pinned at content-y y0 shows at y0 - offset;
-        // once that would pass its own Offset from the viewport start, it pins there instead.
-        if (!horizontal && offset > 0)
-            PinSticky(child, accumulatedY: child.Bounds.Y);
+        // A header's place is the web's sticky, at EVERY offset: one that stands above its Offset (less its
+        // CollapseExtent) at rest is drawn there from the first frame, not from the first scroll.
+        if (!horizontal)
+            PinSticky(child, originY: child.Bounds.Y);
 
         return result;
     }
@@ -336,31 +338,74 @@ internal sealed partial class MeasureVisitor
             return node.Source is Text;
         }
 
-        // The wrappers SizedBy walks, and a component, whose node is what it built (#1158): a component that
+        // What SizedBy walks, a component among them, whose node is what it built (#1158): a component that
         // builds a text is a text to the web's flex line, which lays out the element it built.
         static bool TakesItsChildSize(LayoutNode node) =>
-            node.Children.Count == 1
-            && (node.Source is Anchored or UiComponent or AnimatedBuilder
-                || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
+            node.Children.Count == 1 && IsSizedByItsChild(node.Source);
     }
 
-    /// <summary>Walks the scrolled content for Pinned wrappers and clamps their viewport-relative Y
-    /// (v1: vertical, no end-of-container release — that fence joins the compositor polish). Nested
-    /// ScrollViews own their own pinning pass.</summary>
-    private void PinSticky(LayoutNode node, float accumulatedY)
+    /// <summary>
+    /// Draws every <see cref="Pinned"/> of the scrolled content where the web's <c>position: sticky</c> draws it
+    /// (vertical): at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start, where
+    /// <c>flow</c> is where the header stands in flow, <c>extent</c> its own height and <c>end</c> the end of the
+    /// content box of its containing block: the nearest node above it that draws a box (<see cref="DrawsNoBox"/>).
+    /// That node's padding and border are left out of <c>end</c> because a sticky box stays inside its containing
+    /// block's content box, so a header is let go where the content ends and not where the padding does. The walk goes on INTO a header it moved, with its new
+    /// position, so a header inside a pinned header pins inside it. A nested <see cref="ScrollView"/> owns its own pass, and a
+    /// <see cref="Pinned.Float"/> header is fixed to the window, where <see cref="LayoutEngine"/> places it.
+    /// </summary>
+    /// <param name="parent">The node whose children are placed, its bounds still relative to ITS parent.</param>
+    /// <param name="originY">Where <paramref name="parent"/>'s top stands from the viewport's start.</param>
+    /// <param name="end">The end of the content box that holds <paramref name="parent"/>, from the viewport's start:
+    /// the end its children are released at when <paramref name="parent"/> draws no box of its own.</param>
+    private void PinSticky(LayoutNode parent, float originY, float? end = null)
     {
-        foreach (var child in node)
+        var contentEnd = end is { } holder && DrawsNoBox(parent)
+            ? holder
+            : originY + parent.Bounds.Height - BottomInset(parent.Source);
+        foreach (var child in parent)
         {
-            if (child.Source is ScrollView) continue;
-            var viewportY = accumulatedY + child.Bounds.Y;
-            if (child.Source is Pinned pinned && viewportY < pinned.Offset)
+            // A floating header is fixed to the window and scrolls with nothing (LayoutEngine places it).
+            if (child.Source is ScrollView or Pinned { Float: true }) continue;
+            var top = originY + child.Bounds.Y;
+            if (child.Source is Pinned pinned)
             {
-                child.Bounds = child.Bounds with { Y = child.Bounds.Y + (pinned.Offset - viewportY) };
-                continue; // the pinned subtree moves as one — no need to descend
+                var collapse = pinned.CollapseExtent;
+                // Moved toward its line as far as its containing block lets it, and never against it: a header whose
+                // parent ends before it does stays where it stands in flow, as the web's sticky box does.
+                var shown = MathF.Max(top, MathF.Min(pinned.Offset - collapse, contentEnd - child.Bounds.Height));
+                child.Bounds = child.Bounds with { Y = child.Bounds.Y + (shown - top) };
+                top = shown;
+                // The look of what it holds follows how far it has gone up toward that line, read from where it is DRAWN.
+                child.CollapseFraction = collapse > 0 ? Math.Clamp((pinned.Offset - shown) / collapse, 0f, 1f) : null;
             }
-            PinSticky(child, accumulatedY + child.Bounds.Y);
+            PinSticky(child, top, contentEnd);
         }
     }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is a containing block a sticky box can be held by. A component and a wrapper
+    /// that takes its child's size (<see cref="LayoutTransparency"/>) are not: the web draws no box for them (a
+    /// component renders what it built, a wrapper like <see cref="InView"/> is <c>display: contents</c>), so a header
+    /// a component builds is released at the end of the section that holds the component. A <see cref="Pinned"/> is
+    /// one: it is the sticky box, and what it holds is released inside it.
+    /// </summary>
+    private static bool DrawsNoBox(LayoutNode node) =>
+        node.Source is Anchored or UiComponent
+        || node.Source is SingleChildNode wrapper and not Pinned && wrapper.IsLayoutTransparent();
+
+    /// <summary>
+    /// What a node keeps between its bottom edge and the content it lays out: the padding of a flex line, a grid
+    /// or a box, and a box's border where it is drawn (<see cref="InsetsOf"/>). Every other node lays its child out
+    /// edge to edge.
+    /// </summary>
+    private static float BottomInset(VisualNode source) => source switch
+    {
+        Box box => InsetsOf(box.Style).Bottom,
+        FlexNode flex => flex.Padding.Bottom,
+        Grid grid => grid.Padding.Bottom,
+        _ => 0,
+    };
 
     /// <summary>
     /// What a box keeps between its edge and its child: its padding, and its border on every side the
@@ -583,11 +628,18 @@ internal sealed partial class MeasureVisitor
     }
 
     /// <summary>
-    /// The room a positioned child is measured in. A child that FILLS an axis anchored on one side
-    /// fills from that edge to the opposite one, and anchored on both, the room between them: the
+    /// The room a positioned child is measured in. Anchored on BOTH sides of an axis it is offered the
+    /// room between them, whatever the child is, as the web's anchor is an absolute box pinned at both
+    /// insets: what fills it stops at the far one, a hugging scroller is capped there, and what has a
+    /// size of its own keeps it. Asked of the child as it was written, whether it fills was answered
+    /// for a box and not for a component that builds one, a scroller, a canvas or a theme around it,
+    /// and each of those took the whole stack's height from the top anchor and ran past the bottom (#2595).
+    /// <para>
+    /// A child that FILLS an axis anchored on one side fills from that edge to the opposite one: the
     /// web pins the opposite edge (`left: 50%; right: 0`) for exactly this, so a filling child in a
     /// 400dp stack at <c>StartFraction = 0.5</c> is 200 wide on both targets. The stack's extent is
     /// the one its flow children resolved, so a stack that sizes from its content has edges too.
+    /// </para>
     /// <para>
     /// A child that does not fill, anchored at BOTH the start and the end, takes the room between
     /// them as a block does (#2125): the web's anchor spans its two insets and the block inside it
@@ -603,13 +655,16 @@ internal sealed partial class MeasureVisitor
         Positioned positioned, float maxW, float maxH, float knownW, float knownH)
     {
         var (fillsW, fillsH) = FillsOf(positioned.Child);
-        var spansW = fillsW && !float.IsPositiveInfinity(knownW) && (positioned.AnchorsStart || positioned.AnchorsEnd);
-        var spansH = fillsH && !float.IsPositiveInfinity(knownH) && (positioned.AnchorsTop || positioned.AnchorsBottom);
-        var blockW = !fillsW && !float.IsPositiveInfinity(knownW) && positioned.AnchorsStart && positioned.AnchorsEnd
-            && positioned.ShiftX == 0 && positioned.ShiftY == 0;
+        var betweenW = positioned.AnchorsStart && positioned.AnchorsEnd;
+        var betweenH = positioned.AnchorsTop && positioned.AnchorsBottom;
+        var spansW = !float.IsPositiveInfinity(knownW)
+            && (betweenW || (fillsW && (positioned.AnchorsStart || positioned.AnchorsEnd)));
+        var spansH = !float.IsPositiveInfinity(knownH)
+            && (betweenH || (fillsH && (positioned.AnchorsTop || positioned.AnchorsBottom)));
+        var blockW = spansW && !fillsW && positioned.ShiftX == 0 && positioned.ShiftY == 0;
         var width = maxW;
         var height = maxH;
-        if (spansW || blockW)
+        if (spansW)
         {
             var start = positioned.AnchorsStart ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
             var end = positioned.AnchorsEnd ? (positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;

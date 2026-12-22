@@ -37,6 +37,8 @@ export const bases = {
   'System.ArgumentException': 'System.SystemException',
   'System.ArgumentNullException': 'System.ArgumentException',
   'System.ArgumentOutOfRangeException': 'System.ArgumentException',
+  // A pattern .NET's regex parser refuses (utils/regex), the type .NET 7 made public.
+  'System.Text.RegularExpressions.RegexParseException': 'System.ArgumentException',
   'System.ArithmeticException': 'System.SystemException',
   'System.DivideByZeroException': 'System.ArithmeticException',
   'System.OverflowException': 'System.ArithmeticException',

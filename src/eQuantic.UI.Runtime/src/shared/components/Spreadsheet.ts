@@ -1,4 +1,4 @@
-import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Rect, Row, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScrollRequest, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Rect, Row, Size, SizeValue, Stack, TableOffset, TableRange, TableScrollRequest, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeBlock } from "./CodeBlock";
 import { CodeOffers } from "./CodeOffers";
@@ -6,19 +6,18 @@ import { DashedOutline } from "./DashedOutline";
 import { EntryLines } from "./EntryLines";
 import { LeadingSpans } from "./LeadingSpans";
 import { SdkStrings } from "./SdkStrings";
-import { SheetController } from "./SheetController";
 import { SheetDocument } from "./SheetDocument";
 import { SheetGrid } from "./SheetGrid";
 import { SheetPalette } from "./SheetPalette";
 import { SheetRange } from "./SheetRange";
-import { SheetSubscription } from "./SheetSubscription";
 import { SheetValueReader } from "./SheetValueReader";
+import { SheetView } from "./SheetView";
 import { TableScroll } from "./TableScroll";
 import { TableView } from "./TableView";
 import { SheetSurface } from "../sheet-surface-node";
 import { TableViewCell } from "../table-nodes";
 
-export class Spreadsheet extends StatefulComponent {
+export class Spreadsheet extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
     static firstGuess: number = 768;
     _scroll: TableScroll = new TableScroll();
@@ -27,7 +26,6 @@ export class Spreadsheet extends StatefulComponent {
     _document: any = null;
     _digits: number = 1;
     _config: Spreadsheet;
-    _subscription: SheetSubscription;
     static headerWidth: number = 44;
     static headerHeight: number = 26;
     static numberPadding: number = 8;
@@ -44,7 +42,6 @@ export class Spreadsheet extends StatefulComponent {
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
     static cursorKey: string = 'cursor';
-    declare controller: SheetController;
     declare width: SizeValue;
     declare height: SizeValue;
     declare overscan: number;
@@ -58,12 +55,9 @@ export class Spreadsheet extends StatefulComponent {
     }
 
     constructor(controller?: any, props?: any) {
-        super();
-        if (controller !== undefined) this.controller = controller;
+        super(controller);
         if (this.overscan === undefined) this.overscan = 3;
-        this.controller = controller;
         this._config = this;
-        this._subscription = new SheetSubscription(() => this.setState(() => {}));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -99,20 +93,11 @@ export class Spreadsheet extends StatefulComponent {
         return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, borderColor: palette.gridline, borderWidth: 1, clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] }));
     }
 
-    adoptConfig(next: UiComponent) {
-        let fresh: any; 
-        if (!((next instanceof Spreadsheet && (fresh = next, true)))) return;
-        this._subscription.follow(fresh.controller);
-        this.controller = fresh.controller;
-        this._config = fresh;
-    }
-
-    onMount() {
-        return this._subscription.listen(this.controller);
-    }
-
-    onUnmount() {
-        return this._subscription.listen(null);
+    adopts(fresh: SheetView) {
+        let sheet: any; 
+        if (!((fresh instanceof Spreadsheet && (sheet = fresh, true)))) return false;
+        this._config = sheet;
+        return true;
     }
 
     offers(context: BuildContext, numbers: number): [VisualNode | null, Point, number, Positioned[]] {
@@ -132,7 +117,7 @@ export class Spreadsheet extends StatefulComponent {
     }
 
     static cellRoleAt(row: number, column: number) {
-        return row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell';
+        return row === 0 && column === 0 ? 'cell' : row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell';
     }
 
     static inAny(ranges: SheetRange[], cell: CellRef) {
@@ -183,7 +168,7 @@ export class Spreadsheet extends StatefulComponent {
         let [inBand, whole] = this.columnEmphasis(c);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(CellRef.columnName(c), palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), null, { axis: 'horizontal', min: -4000, max: 4000, follows: false, onMoved: (delta: number) => this.previewResize('cols', col, delta), onReleased: (delta: number) => this.commitResize('cols', col, delta) }), 0, 0, null, null, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), (delta: number) => this.commitResize('cols', col, delta), 'horizontal', -4000, 4000, 0, (delta: number) => this.previewResize('cols', col, delta), false, false), 0, 0, null, null, { layer: 1 }));
         return stack;
     }
 
@@ -192,7 +177,7 @@ export class Spreadsheet extends StatefulComponent {
         let [inBand, whole] = this.rowEmphasis(r);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(`${$eq.text.format(r + 1 | 0, null, undefined, undefined, 'int32')}`, palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), null, { axis: 'vertical', min: -4000, max: 4000, follows: false, onMoved: (delta: number) => this.previewResize('rows', row, delta), onReleased: (delta: number) => this.commitResize('rows', row, delta) }), null, null, 0, 0, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, { layer: 1 }));
         return stack;
     }
 

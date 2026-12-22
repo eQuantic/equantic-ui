@@ -117,6 +117,19 @@ public class ScrollViewTests
         node.Children[0].Children[0].Bounds.Height.Should().Be(80, "and so is the text whose size it takes");
     }
 
+    /// <summary>And through a value for its subtree, which is an attribute of the text's own element on the web.</summary>
+    [Fact]
+    public void ATextUnderAThemeInASidewaysViewportThatFills_IsAsTallAsTheViewport()
+    {
+        var node = Layout(new ScrollView(new Theme(PhotonTheme.Instance, new Primitives.Text("row", TypeRole.BodyM)), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
+        });
+
+        node.Children[0].Bounds.Height.Should().Be(80);
+        node.Children[0].Children[0].Bounds.Height.Should().Be(80, "the text is as tall as the theme around it");
+    }
+
     [Fact]
     public void ASidewaysViewportFilledByItsChild_StretchesItBothWays()
     {
@@ -204,7 +217,7 @@ public class ScrollViewTests
         var host = new PhotonHost(new ScrollView(new BuildsAText(), ScrollAxis.Horizontal)
         {
             Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        }, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        }, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
 
@@ -225,6 +238,33 @@ public class ScrollViewTests
         return null;
     }
 
+    /// <summary>
+    /// The viewport is reported as a <see cref="Size"/>, both extents of the room inside the scroller (#2066): a sliver
+    /// that lays tiles across a vertical view needs its width, so a view made wider and no taller reports the new width.
+    /// The web twin of this case is in <c>scroll-viewport.spec.ts</c>.
+    /// </summary>
+    [Fact]
+    public void AVerticalView_ReportsItsSize_AndItsNewWidthWhenOnlyTheWidthChanges()
+    {
+        var seen = new List<Size>();
+        var scroll = new ScrollView(TallContent())
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            OnViewportChanged = seen.Add,
+        };
+        var host = new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 400);
+
+        host.RenderFrame(new DisplayListBuilder());
+        seen.Should().NotBeEmpty("the realized frame reports the viewport it laid out");
+        seen[^1].Should().Be(new Size(300, 400));
+
+        host.Resize(500, 400);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        seen[^1].Should().Be(new Size(500, 400), "a wider viewport is a new size, though its height did not move");
+    }
+
     [Fact]
     public void ScrolledViewport_Golden()
     {
@@ -233,7 +273,7 @@ public class ScrollViewTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(140, 120);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 140, 120);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 140, 120);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

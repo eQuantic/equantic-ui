@@ -125,6 +125,35 @@ public static class TokenCss
     public static string Face(string family, bool mono) =>
         $"\"{family}\", " + (mono ? MonoStack : SansStack);
 
+    /// <summary>
+    /// The custom property a spacing step is read through: <c>--eq-space-s4</c> for <see cref="SpaceStep.S4"/>. Declared on
+    /// <c>:root</c> from the app theme's scale (<see cref="ThemeStylesheet"/>), and again on the child of a
+    /// <see cref="Theme"/> whose scale differs (<see cref="WebLoweringVisitor.SpaceScope"/>), so a step resolves where the
+    /// cascade puts the node. The TypeScript twin is <c>spaceVariable</c>.
+    /// </summary>
+    internal static string SpaceVariable(SpaceStep step) => $"--eq-space-{step.ToString().ToLowerInvariant()}";
+
+    /// <summary>
+    /// What a rung of a scale is declared as: its px, a zero rung too. A step is written <c>calc(var(--eq-space-s4) * 2)</c>,
+    /// where a unitless <c>0</c> is a number and the declaration is invalid, which <see cref="Px"/> writes for zero. The
+    /// runtime's <c>rungValue</c> writes the same text, since a scope's variables are atomic classes hashed from it.
+    /// </summary>
+    internal static string SpaceRung(float dp) => $"{dp.ToString("0.##", CultureInfo.InvariantCulture)}px";
+
+    /// <summary>
+    /// A distance as the CSS length that reaches the page: a LITERAL its px, and a STEP the variable the nearest scale
+    /// declares, <c>var(--eq-space-s4)</c>, <c>calc(var(--eq-space-s2) * 2)</c> where the step is repeated and
+    /// <c>calc(var(--eq-space-s2) * -1)</c> where it is negated. A step of no distance is <c>0</c>, as a literal's is. ONE
+    /// writer for every gap, padding, inset and offset, character for character the runtime's <c>spaceValue</c>: the atomic
+    /// class of a declaration is a hash of this text.
+    /// </summary>
+    public static string Space(Space space)
+    {
+        if (space.IsLiteral || space.Value == 0) return Px(space.Value);
+        var step = $"var({SpaceVariable(space.Step)})";
+        return space.Value == 1 ? step : $"calc({step} * {Number(space.Value)})";
+    }
+
     /// <summary>dp → px (1:1 on web; density is the platform's concern).</summary>
     public static string Px(float dp) => dp switch
     {
@@ -304,10 +333,24 @@ public static class TokenCss
     /// </summary>
     public static string Transition(TransitionSpec spec)
     {
-        var timing = $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}"
-            + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
+        var timing = Timing(spec);
         return string.Join(", ", TransitionProperties(spec.Channels).Select(p => $"{p} {timing}"));
     }
+
+    /// <summary>
+    /// The same list without <paramref name="left"/>'s properties, or null when nothing is left: the members a box's
+    /// collapsed look writes follow the scroll exactly, so they stay out of its transition or each frame's value
+    /// would glide behind the finger (#1558). The TypeScript twin is <c>transitionValue</c>, with its second argument.
+    /// </summary>
+    internal static string? TransitionExcept(TransitionSpec spec, IReadOnlySet<string> left)
+    {
+        var timing = Timing(spec);
+        var kept = TransitionProperties(spec.Channels).Where(p => !left.Contains(p)).Select(p => $"{p} {timing}").ToList();
+        return kept.Count == 0 ? null : string.Join(", ", kept);
+    }
+
+    private static string Timing(TransitionSpec spec) =>
+        $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
 
     private static IEnumerable<string> TransitionProperties(StyleChannels channels)
     {

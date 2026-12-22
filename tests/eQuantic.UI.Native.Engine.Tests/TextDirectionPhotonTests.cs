@@ -53,7 +53,7 @@ public class TextDirectionPhotonTests
             var log = new List<string>();
             var holder = new Holder(new Reader(log, "inside"));
             var host = new PhotonHost(new Column { new Reader(log, "page"), holder }, PhotonTheme.Instance,
-                ThemeMode.Light, 300, 200);
+                TestSettings.Light, 300, 200);
             Frame(host);
             log.Should().Equal("page RightToLeft", "inside LeftToRight");
 
@@ -100,7 +100,7 @@ public class TextDirectionPhotonTests
 
     private static PhotonHost Open(VisualNode root, float width = 360, float height = 200)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -142,7 +142,7 @@ public class TextDirectionPhotonTests
         {
             var commands = UnderReading((string)reading[0]!, (TextDirection?)reading[1], root =>
             {
-                var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 120, 80) { IconRasterizer = rasterizer };
+                var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 120, 80) { IconRasterizer = rasterizer };
                 var builder = new DisplayListBuilder();
                 host.RenderFrame(builder);
                 return builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.Texture).ToArray();
@@ -170,11 +170,9 @@ public class TextDirectionPhotonTests
             Press(host, "ArrowRight");
             Press(host, "ArrowLeft");
             return log.ToArray();
-        }, () => new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }), log.Add)
-        {
-            Label = "Budget",
-            Value = new RangeValue(0.4f, 0, 1),
-        });
+        }, () => new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }), log.Add,
+            value: new RangeValue(0.4f, 0, 1),
+            label: "Budget"));
 
         steps.Should().Equal([1, -1], "Photon binds the keys physically, which is logical left to right");
     }
@@ -216,12 +214,10 @@ public class TextDirectionPhotonTests
             host.PressUp(centre.X - 50, centre.Y);
             return released;
         }, () => new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60, Background = PhotonTheme.Instance.Surface }),
-            reported => released = reported)
-        {
-            Axis = DragAxis.Horizontal,
-            Min = -96,
-            Max = 96,
-        });
+            reported => released = reported,
+            axis: DragAxis.Horizontal,
+            min: -96,
+            max: 96));
 
         offset.Should().Be(-50f, "toward the left is negative on Photon, which lays out left to right for 1.0");
     }

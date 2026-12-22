@@ -23,7 +23,7 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 /// viewport work), keyboard/IME (W4/M4), per-process ObjC lifetimes (the documented spike leak),
 /// arm64-only msgSend bindings.
 /// </summary>
-public sealed class PhotonWindow
+public sealed partial class PhotonWindow : MacPointerHold.ISystem
 {
     private const ulong StyleTitled = 1;
     private const ulong StyleClosable = 2;
@@ -71,10 +71,14 @@ public sealed class PhotonWindow
     private (float X, float Y)? _pointerAt;
     private CursorShape _cursorShown;
 
+    /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
+    private readonly MacPointerHold _hold;
+
     public PhotonWindow(string title, float width = 800, float height = 600,
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
         float minWidth = 0, float minHeight = 0, bool smoothScroll = true)
     {
+        _hold = new MacPointerHold(this);
         _title = title;
         _width = width;
         _height = height;
@@ -101,10 +105,31 @@ public sealed class PhotonWindow
     public int FramesPresented { get; private set; }
 
     /// <summary>
+    /// How the window reads what the person told the system: when it opens, and again whenever macOS announces a change
+    /// (#1382). <see cref="MacSystemSettings.Read"/>; a test replaces it, since no process can switch Increase Contrast or
+    /// Reduce Motion.
+    /// </summary>
+    internal Func<SystemSettings> ReadSettings { get; set; } = MacSystemSettings.Read;
+
+    /// <summary>The settings the window's frame draws at, for a test that drives the system's (#1382); null before the
+    /// window opens. Read on the main thread, the window's.</summary>
+    internal SystemSettings? Settings => _host?.Settings;
+
+    private PhotonHost? _host;
+
+    /// <summary>
     /// Opens the window and runs the event/render loop until the window closes (or
     /// <paramref name="maxFrames"/> presents, when positive — the self-test mode).
     /// </summary>
-    public void Run(VisualNode root, IAppTheme theme, ThemeMode mode = ThemeMode.Light, int maxFrames = 0,
+    /// <param name="root">The tree the window draws.</param>
+    /// <param name="theme">The theme its tokens resolve with.</param>
+    /// <param name="mode">The mode the app fixed, or null to follow the system's light or dark while the window is open.
+    /// Increase Contrast and Reduce Motion are followed either way.</param>
+    /// <param name="maxFrames">When positive, the frames presented before the window closes itself (the self-test).</param>
+    /// <param name="themeController">The app's hand on the light/dark switch, if any.</param>
+    /// <param name="cultureController">The app's hand on the culture, if any.</param>
+    /// <param name="boundary">The window's error boundary.</param>
+    public void Run(VisualNode root, IAppTheme theme, ThemeMode? mode, int maxFrames = 0,
         eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null,
         eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null,
         ComponentBoundary? boundary = null)
@@ -187,11 +212,17 @@ public sealed class PhotonWindow
         // ONE builder for the loop's lifetime: Reset keeps every buffer's capacity, so a steady
         // 120 Hz stops growing fresh lists per frame.
         var frameBuilder = new DisplayListBuilder();
-        var host = new PhotonHost(root, theme, mode, _width, _height, textService, boundary: boundary)
+        // What the person told the system (#499), with the mode the frame draws in laid over it: the
+        // system's, or the one the app fixed. Every token resolves with the contrast (#340), a transition
+        // under Reduce Motion draws its target at once, and a component reads it from its context.
+        var read = ReadSettings;
+        var system = read();
+        var settings = mode is { } fixedMode ? system with { Mode = fixedMode } : system;
+        // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
+        // #499 reads from a real launch (a constant written in their place would print the same line every time).
+        Console.WriteLine($"[photon] settings at start: {settings}");
+        var host = _host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
-            // Increase Contrast, read from the system like the mode (#340): every token resolves
-            // with it, so the palette steps up where the theme says it does.
-            Contrast = Shell.Apple.AppleAppearance.Contrast(),
             // Production owns its frames: nothing retains a RealizeResult past the next render,
             // so each replaced tree feeds the next (LayoutNodePool).
             RecycleFrames = true,
@@ -218,16 +249,35 @@ public sealed class PhotonWindow
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
+        // What lays each later read of the system over the host (#1382): the members the system changed, the mode only
+        // when the app fixed none, and what the app chose kept.
+        var follower = new SystemSettingsFollower(host, system, followsMode: mode is null);
+
         // The app's hand on the light/dark switch, attached now that the host exists: flipping
         // the mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(mode, next =>
+        themeController?.Attach(settings.Mode, next =>
         {
-            host.Mode = next;
-            host.Invalidate();
+            host.Settings = host.Settings with { Mode = next };
         });
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.
         cultureController?.Attach(host.Invalidate);
+
+        // Reads the system again when macOS announces a change, and hands the read to the follower. The line exists only
+        // when a change reached the host: it is what the person's check at System Settings reads. A mode the system
+        // moved reaches the app's switch too, as a switch the app made does, so the switch says what the frame draws.
+        void FollowSystem(string announced)
+        {
+            var before = host.Settings;
+            follower.Follow(read());
+            var now = host.Settings;
+            if (now == before) return;
+            Console.WriteLine($"[photon] the system's settings reached the host ({announced}): {now}");
+            if (now.Mode != before.Mode) themeController?.Apply(now.Mode);
+        }
+
+        // Followed from here until the run ends: a window that is closed follows nothing.
+        using var settingsObserver = new MacSettingsObserver(FollowSystem);
 
         var clock = Stopwatch.StartNew();
 
@@ -270,6 +320,8 @@ public sealed class PhotonWindow
             // nothing claimed becomes text, so Space runs the focused button instead of typing one
             // into whatever field was last touched.
             var handled = host.KeyDown(key, modifiers);
+            // Escape ends a held drag (#1664).
+            if (_hold.Holding) SyncHold(host, _hold.At.X, _hold.At.Y);
             if (!handled && typed.Length > 0) handled = host.TextInput(typed);
             // Drawn straight away rather than left to the next tick: a caret that appears a frame
             // after the click, or a character that shows up late, both read as a slow app.
@@ -469,6 +521,48 @@ public sealed class PhotonWindow
         Cursors.Apply(shape);
     }
 
+    /// <summary>
+    /// Holds the pointer while the host says so, and lets it go when it no longer does (#1664), with the pointer at
+    /// (<paramref name="x"/>, <paramref name="y"/>): where a hold begins. When a hold ends, the cursor shows again
+    /// where it began, with the shape the host answers there.
+    /// </summary>
+    private void SyncHold(PhotonHost host, float x, float y)
+    {
+        if (host.HoldsPointer && !_hold.Holding)
+        {
+            _hold.Begin(x, y);
+        }
+        else if (!host.HoldsPointer && _hold.Holding)
+        {
+            _hold.End();
+            if (_pointerAt is { } at) Cursors.Apply(_cursorShown = host.CursorAt(at.X, at.Y));
+        }
+    }
+
+    void MacPointerHold.ISystem.Detach()
+    {
+        CGAssociateMouseAndMouseCursorPosition(0);
+        // The delta the system gathered before the detach is the last event's, already delivered: read and dropped,
+        // so the first held event does not count it again.
+        CGGetLastMouseDelta(out _, out _);
+        SendVoid(AppKit.Class("NSCursor"), Sel("hide"));
+    }
+
+    void MacPointerHold.ISystem.Attach()
+    {
+        CGAssociateMouseAndMouseCursorPosition(1);
+        SendVoid(AppKit.Class("NSCursor"), Sel("unhide"));
+    }
+
+    /// <summary>Connects the cursor to the mouse (1) or detaches it (0) while the app is in front: detached, the
+    /// cursor stands still and the mouse's events still carry their deltas.</summary>
+    [LibraryImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static partial int CGAssociateMouseAndMouseCursorPosition(int connected);
+
+    /// <summary>The mouse's travel since the last mouse event, which reading resets.</summary>
+    [LibraryImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static partial void CGGetLastMouseDelta(out int deltaX, out int deltaY);
+
     /// <summary>OS event → the host's pointer pipeline. AppKit is bottom-left; the UI is top-left.</summary>
     private void Route(IntPtr e, PhotonHost host)
     {
@@ -526,6 +620,7 @@ public sealed class PhotonWindow
                 // Shift+click extends a sheet/text selection, ⌥ and a press adds a caret, ⌘ and a press follows a
                 // link: the same bits OnKeyDown reads, all four of them.
                 host.PressDown(x, y, (int)SendULong(e, Sel("clickCount")), modifiers, timeMs: timeMs);
+                SyncHold(host, x, y);
                 break;
             case EventTypeLeftMouseUp:
                 if (_contextClickHeld)
@@ -535,11 +630,29 @@ public sealed class PhotonWindow
                     host.PointerCancel(timeMs: timeMs);
                     break;
                 }
+                // A held pointer lifts where it would be had the screen no edge, and its hold ends with the press.
+                if (_hold.Holding) (x, y) = _hold.At;
                 host.PressUp(x, y, timeMs: timeMs);
+                SyncHold(host, x, y);
                 break;
             case EventTypeMouseMoved:
             case EventTypeLeftMouseDragged:
+                // A move with no button down while the pointer is held: the press ended where the window did not see it
+                // (the app was left and came back), so the system took it away. A cancel, and the hold ends.
+                if (_hold.Holding && type == EventTypeMouseMoved)
+                {
+                    host.PointerCancel(timeMs: timeMs);
+                    SyncHold(host, x, y);
+                }
+                // A held pointer moves by each event's own delta, its cursor standing still (#1664).
+                if (_hold.Holding)
+                {
+                    _hold.Moved(SendDouble(e, Sel("deltaX")), SendDouble(e, Sel("deltaY")));
+                    (x, y) = _hold.At;
+                }
                 host.PointerMove(x, y, modifiers: MacKeys.ModifiersOf(SendULong(e, Sel("modifierFlags"))), timeMs: timeMs);
+                SyncHold(host, x, y);
+                if (_hold.Holding) break;
                 _pointerAt = (x, y);
                 Cursors.Apply(_cursorShown = host.CursorAt(x, y));
                 break;

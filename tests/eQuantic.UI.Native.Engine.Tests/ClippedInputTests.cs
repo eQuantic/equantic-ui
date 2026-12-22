@@ -41,7 +41,7 @@ public class ClippedInputTests
     private static (ToolbarOverList Page, PhotonHost Host, RealizeResult Frame) Mount()
     {
         var page = new ToolbarOverList();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 500);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 500);
         host.RenderFrame(new DisplayListBuilder());
         return (page, host, host.RenderFrame(new DisplayListBuilder(), 1000));
     }
@@ -136,7 +136,7 @@ public class ClippedInputTests
     [Fact]
     public void AnOffScreenLinkIsFollowableByPath_AndStillTakesNoTap()
     {
-        var host = new PhotonHost(new LinksOverFooter(), PhotonTheme.Instance, ThemeMode.Light, 390, 220);
+        var host = new PhotonHost(new LinksOverFooter(), PhotonTheme.Instance, TestSettings.Light, 390, 220);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
 
@@ -164,8 +164,9 @@ public class ClippedInputTests
 /// <summary>
 /// A Pressable AROUND a control — the Menu/trigger shape — is ordinary composition. On the web it
 /// needs the outer element to yield (HTML forbids a button inside a button); Photon draws rather
-/// than marking up, so BOTH regions exist and the topmost one wins. This pins that the inner
-/// control keeps its own press, which is what makes the two targets agree about behaviour.
+/// than marking up, so BOTH regions exist and the topmost one takes the pointer. This pins that the
+/// inner control keeps its own press and that the wrapper's runs after it, as the click bubbles on
+/// the web, which is what makes the two targets agree about behaviour (#2494).
 /// </summary>
 public class NestedPressableTests
 {
@@ -179,10 +180,10 @@ public class NestedPressableTests
     }
 
     [Fact]
-    public void TheINNERControl_TakesThePress()
+    public void TheINNERControl_TakesThePress_AndTheWrappersRunsAfterIt()
     {
         var page = new TriggerInsideAWrapper();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
 
@@ -190,7 +191,7 @@ public class NestedPressableTests
         host.PressDown(centre.X, centre.Y);
         host.PressUp(centre.X, centre.Y);
 
-        page.Fired.Should().Equal(["inner"], "the topmost region is the control itself");
+        page.Fired.Should().Equal(["inner", "outer"], "the topmost region is the control itself, and its click goes on out");
     }
 }
 
@@ -215,7 +216,7 @@ public class PressAcrossFramesTests
     private static (OneButton Page, PhotonHost Host, Point Centre) Mount()
     {
         var page = new OneButton();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         return (page, host, frame.HitRegions[^1].Bounds.Center);

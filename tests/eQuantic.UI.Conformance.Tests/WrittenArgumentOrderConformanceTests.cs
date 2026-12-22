@@ -14,6 +14,7 @@ namespace eQuantic.UI.Conformance.Tests;
 public class WrittenArgumentOrderConformanceTests
 {
     private const string Source = """
+        using System;
         using eQuantic.UI.Primitives;
 
         public static class Seq
@@ -22,6 +23,7 @@ public class WrittenArgumentOrderConformanceTests
             public static int Int(int value) { Seen += value; return value; }
             public static string Str(string value) { Seen += value; return value; }
             public static float F(float value) { Seen += value; return value; }
+            public static void Hit() { Seen += "!"; }
         }
 
         public static class Calls
@@ -32,6 +34,16 @@ public class WrittenArgumentOrderConformanceTests
             public static string Listed(int head, params int[] rest) => head + ":" + string.Join(",", rest);
             public static string RefPair(int a, ref int b) { var read = a + "," + b; b = 100; return read; }
             public static string InPair(int a, in int b) => a + "," + b;
+            public static string Pay(int a, Money b) => a + ":" + b.Value;
+            public static int Fail() { Seq.Hit(); throw new InvalidOperationException("initializer"); }
+        }
+
+        // A conversion C# inserts at the parameter, which runs code.
+        public readonly struct Money
+        {
+            public readonly int Value;
+            public Money(int value) { Value = value; }
+            public static implicit operator Money(int value) { Seq.Seen += "M"; return new Money(value); }
         }
 
         // Initializers, where no statement is open to declare a temporary (#1201).
@@ -63,6 +75,58 @@ public class WrittenArgumentOrderConformanceTests
         {
             public string Value;
             public Packed(string tag, params int[] items) { Value = tag + ":" + string.Join(",", items) + ":" + items.Length; }
+        }
+
+        // A read of a static readonly field of a type whose statics are plain fields runs nothing, so a call written
+        // out of its signature's order passes it where it is written (#2470).
+        public static class Steps
+        {
+            public static readonly int Small = 4;
+            public static readonly int Big = 300;
+            public static readonly string Name = "n";
+        }
+
+        // A static constructor runs at the first access, so where the field is read among the arguments is seen.
+        // One type each, so a case meets its constructor first.
+        public static class GuardedFirst
+        {
+            static GuardedFirst() { Seq.Seen += "G"; }
+            public static readonly int Value = 9;
+        }
+
+        // A static initializer that is not a constant runs at the first read, on the twin as in .NET, which runs it at
+        // or before the first access: what it does can never land after an argument written after the read.
+        public static class LazyFirst
+        {
+            public static readonly int Small = Seq.Int(4);
+        }
+
+        public static class LazySecond
+        {
+            public static readonly int Small = Seq.Int(5);
+        }
+
+        public static class LazyInOrder
+        {
+            public static readonly int Small = Seq.Int(6);
+        }
+
+        public static class Throws
+        {
+            public static readonly int Small = Calls.Fail();
+        }
+
+        // A read inside the type's own initializers, which a write further in the same expression follows.
+        public static class Own
+        {
+            public static readonly int Small = 4;
+            public static readonly string Label = Calls.Pair(b: Small, a: Small = 7);
+        }
+
+        public static class GuardedSecond
+        {
+            static GuardedSecond() { Seq.Seen += "H"; }
+            public static readonly int Value = 8;
         }
 
         public static class Shared
@@ -107,6 +171,33 @@ public class WrittenArgumentOrderConformanceTests
             "Seq.Seen = \"\"; var c = new Chained(); return c.Value + \"|\" + Seq.Seen;"),
         ("a static's initializer, named arguments out of order",
             "Seq.Seen = \"\"; var v = Shared.Value; return v + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with no static constructor, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Steps.Small, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with no static constructor, after an argument that runs",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(2), a: Steps.Small); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly text field named after an argument that runs, for a constructor with a params parameter",
+            "Seq.Seen = \"\"; var p = new Packed(items: Seq.Int(2), tag: Steps.Name); return p.Value + \"|\" + Seq.Seen;"),
+        // A conversion that can throw keeps its place among the arguments: it throws where it is written.
+        ("a checked narrowing of a static readonly field, which throws before the argument written after it runs",
+            "Seq.Seen = \"\"; try { checked { Calls.Pair(b: (byte)Steps.Big, a: Seq.Int(1)); } } catch (OverflowException) { } return \"caught|\" + Seq.Seen;"),
+        ("a lazily initialized static readonly field, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: LazyFirst.Small, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a lazily initialized static readonly field, written after the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(1), a: LazySecond.Small); return r + \"|\" + Seq.Seen;"),
+        ("a lazily initialized static readonly field, in the order of the signature",
+            "Seq.Seen = \"\"; var r = Calls.Pair(a: LazyInOrder.Small, b: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field whose initializer throws, named before the argument it follows",
+            "Seq.Seen = \"\"; try { Calls.Pair(b: Throws.Small, a: Seq.Int(1)); } catch (Exception) { } return \"caught|\" + Seq.Seen;"),
+        ("a static readonly field read, with a user-defined conversion at the parameter, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pay(b: Steps.Small, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a constant, with a user-defined conversion at the parameter, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pay(b: 5, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field read in the type's own initializers, which a write further in the expression follows",
+            "return Own.Label;"),
+        ("a static readonly field of a type with a static constructor, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: GuardedFirst.Value, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with a static constructor, after an argument that runs",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(2), a: GuardedSecond.Value); return r + \"|\" + Seq.Seen;"),
         ("a params element named before the parameter it follows",
             "Seq.Seen = \"\"; var r = Calls.Listed(rest: Seq.Int(2), head: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
         ("a constructor's params element named before the parameter it follows",

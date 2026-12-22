@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -82,10 +84,10 @@ public sealed class SegmentedControl : StatelessComponent
                 label.Add(builder(index));
             else
                 label.Add(new Text(Segments[index], TypeRole.Label,
-                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
+                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
+                    transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
                 {
                     StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
-                    Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
                 });
 
             var segment = new Box(new BoxStyle
@@ -130,9 +132,7 @@ public sealed class SegmentedControl : StatelessComponent
         if (Disabled || OnChanged is null || Segments.Count == 0) return track;
         var count = Segments.Count;
         return new Adjustable(track,
-            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-        {
-            Role = AdjustableRole.Radiogroup,
-        };
+            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count),
+            role: AdjustableRole.Radiogroup);
     }
 }

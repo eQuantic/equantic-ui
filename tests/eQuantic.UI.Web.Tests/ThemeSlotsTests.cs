@@ -56,7 +56,13 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Calendar)] = "calendar",
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
+        [nameof(IAppTheme.Spacing)] = "spacing",
+        [nameof(IAppTheme.Values)] = "values",
     };
+
+    /// <summary>A record of the theme's values as the server writes one, in the wire a Server Action's result uses.</summary>
+    private static string Record(object record) =>
+        JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options);
 
     /// <summary>
     /// The theme's JSON names each key once. A slot crosses under its member's camel-cased name beside the
@@ -67,7 +73,7 @@ public class ThemeSlotsTests
     [Fact]
     public void TheThemesJson_NamesEachKeyOnce()
     {
-        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon)));
+        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon), Record));
         var reader = new Utf8JsonReader(json);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var twice = new List<string>();
@@ -82,11 +88,36 @@ public class ThemeSlotsTests
         twice.Should().BeEmpty("a key written twice is read once by the browser, and the other value is lost");
     }
 
+    /// <summary>
+    /// The default scale does not cross as a key (a theme with no opinion sends the payload it always sent), and the browser's
+    /// theme carries it all the same: <c>materializeTheme</c> fills it in and the generated Photon theme states it, which the
+    /// runtime's <c>space-scale.spec.ts</c> holds (transpiled <c>context.Theme.Spacing</c> reads <c>theme.spacing</c>).
+    /// </summary>
+    [Fact]
+    public void TheDefaultScale_CrossesByTheBrowsersOwnDefault_NotByAKey()
+    {
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon));
+
+        json.RootElement.TryGetProperty("spacing", out _).Should().BeFalse();
+        Photon.Spacing.Should().Be(SpaceScale.Default);
+        GeneratedSpacingLine(Photon).Should().Be("  spacing: SpaceScale.default,");
+    }
+
+    [Fact]
+    public void AnotherScale_IsGeneratedAsTheConfigBagTheTwinTakes()
+    {
+        GeneratedSpacingLine(Photon.With(spacing: SpaceScale.OnGrid(6))).Should().Be(
+            "  spacing: new SpaceScale({ s1: 6, s2: 12, s3: 18, s4: 24, s5: 30, s6: 36, s8: 48, s10: 60, s12: 72, s16: 96 }),");
+    }
+
+    private static string GeneratedSpacingLine(IAppTheme theme) =>
+        eQuantic.UI.Web.Build.DesignSystemTsGenerator.Generate(theme).Split('\n').Single(line => line.StartsWith("  spacing:", StringComparison.Ordinal));
+
     [Fact]
     public void EveryMemberOfTheTheme_CrossesToTheBrowser()
     {
         var theme = new EveryMemberTheme(Photon);
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
         var root = json.RootElement;
         var surfaces = root.GetProperty("surfaces");
 
@@ -189,7 +220,7 @@ public class ThemeSlotsTests
     {
         IAppTheme theme = material ? MaterialTheme.Instance : Photon;
         theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
-        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record)))
             bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
 
         var named = new ColorToken[]
@@ -197,7 +228,7 @@ public class ThemeSlotsTests
             new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
             new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
         };
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named }), Record));
         var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
         written.Should().HaveCount(named.Length);
         for (var i = 0; i < named.Length; i++)
@@ -240,6 +271,12 @@ public class ThemeSlotsTests
         code.EnumerateObject().Select(kind => kind.Name)
             .Should().BeEquivalentTo(Enum.GetNames<CodeTokenKind>().Select(name => char.ToLowerInvariant(name[0]) + name[1..]));
     }
+
+    /// <summary>The slots <see cref="AppThemeExtensions.With"/> takes, after the theme it extends: every parameter but the scale
+    /// of the spacing, which is one grid laid over the theme's whole and no record to merge (#2448).</summary>
+    private static IEnumerable<ParameterInfo> SlotParameters() =>
+        typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+            .Where(parameter => parameter.ParameterType != typeof(SpaceScale));
 
     private static IEnumerable<string> Names<T>() => typeof(T).GetProperties()
         .Where(property => property.Name != "EqualityContract")
@@ -313,8 +350,11 @@ public class ThemeSlotsTests
                 if (IsRecord(Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType))
                     Collect(member.PropertyType);
         }
-        // The slots With takes, and every slot record they hold.
-        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1))
+        // The slots With takes (a parameter of a slot's type: the theme's own values are no slot), and every slot
+        // record they hold.
+        var slots = ThemeBridge.SlotProperties().Select(property => property.PropertyType).ToHashSet();
+        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+                     .Where(parameter => slots.Contains(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)))
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
         records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme)]);
 
@@ -509,8 +549,7 @@ public class ThemeSlotsTests
             .Where(role => role.PropertyType == typeof(ColorToken))
             .Select(role => (role.Name, Colour: (ColorToken)role.GetValue(theme)!))
             .ToList();
-        var slotTypes = typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!
-            .GetParameters().Skip(1).Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
+        var slotTypes = SlotParameters().Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
             .ToHashSet();
         var copies = new List<string>();
         foreach (var slot in typeof(IAppTheme).GetProperties().Where(slot => slotTypes.Contains(slot.PropertyType)))
@@ -596,6 +635,9 @@ public class ThemeSlotsTests
 
     // ---- a theme that answers every member ---------------------------------------------------------
 
+    /// <summary>A record of an app's own, carried in a theme's values.</summary>
+    private sealed record BrandInks(ColorToken Forest);
+
     /// <summary>The wrapped theme, with every optional member answered: a face, the selected text's
     /// colour, a spreadsheet slot and a code palette of its own.</summary>
     private sealed class EveryMemberTheme(IAppTheme inner) : IAppTheme
@@ -637,6 +679,10 @@ public class ThemeSlotsTests
         public MarkdownTheme? Markdown => inner.Markdown;
         // PhotonTheme sets no look of a carried item (#1602), so this theme answers one to be carried across.
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
+        // The bridge sends a scale only where it is not the default one, so this theme states another to see it cross.
+        public SpaceScale Spacing => SpaceScale.OnGrid(6);
+        // PhotonTheme carries no record of its own (#2464), so this theme carries one to be carried across.
+        public ThemeValues Values { get; } = ThemeValues.Of(new BrandInks(new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B))));
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);

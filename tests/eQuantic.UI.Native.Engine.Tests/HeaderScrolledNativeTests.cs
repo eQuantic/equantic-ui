@@ -43,7 +43,7 @@ public class HeaderScrolledNativeTests
         };
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
-        Frame(new PhotonHost(root, Theme, ThemeMode.Light, 200, 200), timeMs);
+        Frame(new PhotonHost(root, Theme, TestSettings.Light, 200, 200), timeMs);
 
     private static DrawCommand[] Frame(PhotonHost host, float timeMs = 0)
     {
@@ -153,10 +153,8 @@ public class HeaderScrolledNativeTests
     {
         static VisualNode Menu() => new Pinned(new Anchored(
             new Box(new BoxStyle { Width = 80, Height = 32 }),
-            Link())
-        {
-            Open = true,
-        });
+            Link(),
+            open: true));
 
         Fills(Frame(Page(Menu(), 20)), Dark).Should().BeTrue("the header it was opened from is scrolled");
         Fills(Frame(Page(Menu(), 0)), Dark).Should().BeFalse("and at rest it rests");
@@ -186,7 +184,7 @@ public class HeaderScrolledNativeTests
             frame.Where(c => c.Kind == DrawCommandKind.BeginLayer).Select(c => c.StrokeWidth).DefaultIfEmpty(1f).Single();
 
         var page = new Scrolling();
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, 200, 200);
         Alpha(Frame(host, 0)).Should().Be(1f, "at the top the badge is opaque");
 
         page.ScrollTo(20);

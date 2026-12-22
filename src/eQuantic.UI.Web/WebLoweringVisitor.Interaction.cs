@@ -56,7 +56,8 @@ internal sealed partial class WebLoweringVisitor
     {
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
-        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true);
+        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
+            reducedMotion: outer.ReducedMotion);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -445,51 +446,84 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var fills = Fills(opacityMask.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
-                // column and draw the gradient across that width, where the node's bounds are the child's (found in
-                // Chrome and Firefox, 604 dp wide around a 400 dp box).
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(CapsAt(opacityMask.Child)),
-                Height = fills.Height ? "100%" : null,
-                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
-            },
-        };
-        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        var child = Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(opacityMask.Child, child);
+        style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
+        var element = new RealizedElement("div") { Style = style };
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 
     /// <summary>
-    /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
-    /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
-    /// (fractions of the element's own width — CSS translateX(%) has the same base as the native
-    /// realizer's offset math), duration rides the animation shorthand. `prefers-reduced-motion`
-    /// disables it in the generated stylesheet (the .eq-loop class is the hook).
+    /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
+    /// <c>inPlaceOf</c>). What the wrapper draws it draws over its own box, a mask's gradient, a slide's percentage, the
+    /// centre a scale grows from, and that box is the child's: the 100% of a child that fills, with its cap, and
+    /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
+    /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
+    /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
+    /// Both are read off what the child LOWERED to, because a component says its size only once it has built.
+    /// </summary>
+    private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
+    {
+        var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
+        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
+        return new HtmlStyle
+        {
+            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            MaxWidth = cap,
+            Height = fillsHeight ? "100%" : null,
+        };
+    }
+
+    /// <summary>
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
+    /// GENERATED keyframes of its effect (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom
+    /// properties at the style tail, in the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
+    /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
+    /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
     /// </summary>
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
+        var slide = motion.Effect == LoopEffect.SlideX;
+        var child = Lower(motion.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(motion.Child, child);
+        style.Animation = LoopAnimation(motion);
+        style.CustomProperties = new Dictionary<string, string>
+        {
+            ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+            ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
+        };
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
-            Style = new HtmlStyle
-            {
-                Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
-                CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-loop-from"] = TokenCss.Percent(motion.FromX),
-                    ["--eq-loop-to"] = TokenCss.Percent(motion.ToX),
-                },
-            },
+            Style = style,
         };
-        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// A loop's <c>animation</c> shorthand: its effect's keyframes, the period, the curve's own control points as
+    /// <c>cubic-bezier()</c> (<c>linear</c> when it has none), the phase as a negative delay, which starts the loop that
+    /// far into its period, and <c>alternate</c> for <see cref="AnimationRepeat.Reverse"/>, which plays the way back on
+    /// the same curve backwards, as <see cref="CurveSimulation"/> answers it on Photon. The TypeScript twin is
+    /// <c>loopAnimation</c>.
+    /// </summary>
+    internal static string LoopAnimation(LoopMotion motion)
+    {
+        var keyframes = motion.Effect switch
+        {
+            LoopEffect.SlideX => "eq-slide-x",
+            LoopEffect.Scale => "eq-scale",
+            LoopEffect.Fade => "eq-fade",
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion.Effect, "A loop's effect has no keyframes."),
+        };
+        var timing = motion.Curve is { } curve ? TokenCss.Bezier(curve) : "linear";
+        var delay = motion.Phase == 0 ? "" : $" {TokenCss.Number(-(motion.Phase * motion.DurationMs))}ms";
+        var direction = motion.Repeat == AnimationRepeat.Reverse ? " alternate" : "";
+        return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
     }
     /// <summary>
     /// The cap a FILL child puts on itself, walked the same way <see cref="Fills"/> walks the fill
@@ -511,6 +545,8 @@ internal sealed partial class WebLoweringVisitor
         ContextTarget target => CapsAt(target.Child),
         Listener listener => CapsAt(listener.Child),
         RawGestureDetector detector => CapsAt(detector.Child),
+        Focus focus => CapsAt(focus.Child),
+        FocusScope scope => CapsAt(scope.Child),
         Sortable sortable => CapsAt(sortable.Child),
         SortableItem item => CapsAt(item.Child),
         DropZone zone => CapsAt(zone.Child),
@@ -558,6 +594,36 @@ internal sealed partial class WebLoweringVisitor
             || element.Role == "button"
             || element.Children.Any(WrapsAnInteractive));
 
+    /// <summary>
+    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element another pressable
+    /// lowers to at the content's root, through boxes that only hold it, which Photon reads as that pressable. A
+    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own, whatever role it states
+    /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
+    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
+    /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// </summary>
+    internal static RealizedElement? ControlAtRoot(IComponent node)
+    {
+        var at = node as RealizedElement;
+        while (at is not null)
+        {
+            if (at.Tag is "button" || YieldedPressable(at))
+                return at.Disabled == true || at.AriaDisabled == true ? null : at;
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
+                || at.AriaLabelledBy is not null || at.Children.Count != 1)
+                return null;
+            at = at.Children[0] as RealizedElement;
+        }
+        return null;
+    }
+
+    /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
+    /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
+    private static bool YieldedPressable(RealizedElement element) =>
+        element is { Tag: "span", Role: { } role } && role != "treeitem"
+        && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
@@ -602,6 +668,13 @@ internal sealed partial class WebLoweringVisitor
         // composition, and the trigger is usually a Button. The OUTER one yields: it keeps the
         // press, the child keeps being the real control, and the markup stays legal.
         var wrapping = child is not null && WrapsAnInteractive(child);
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
+        // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
+        // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+            ? ControlAtRoot(child!)
+            : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
@@ -621,11 +694,12 @@ internal sealed partial class WebLoweringVisitor
                 Height = fills.Height ? "100%" : null,
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
-            AriaLabel = pressable.Label,
+            // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
+            AriaLabel = lent is null ? pressable.Label : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
-            AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+            AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = pressable.Expanded,
+            AriaExpanded = lent is null ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
@@ -645,14 +719,22 @@ internal sealed partial class WebLoweringVisitor
 
         // §10 initial focus: the marker the trap controller prefers over the first focusable —
         // static, identical on both producers, so hydration compares equal.
+        if (lent is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
+            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
+            if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
+        }
         if (pressable.InitialFocus)
         {
-            element.RawAttributes ??= new Dictionary<string, string>();
-            element.RawAttributes["data-eq-initial-focus"] = "";
+            var marked = lent ?? element;
+            marked.RawAttributes ??= new Dictionary<string, string>();
+            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
-        // A span that acts as a button says so, and takes the keyboard the same way.
-        if (wrapping)
+        // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
+        if (wrapping && lent is null)
         {
             element.Role = "button";
             if (pressable.Disabled) element.AriaDisabled = true;
@@ -1095,6 +1177,9 @@ internal sealed partial class WebLoweringVisitor
                 ["data-eq-listener"] = ListenerMark(listener.Behavior),
             },
         };
+        // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
+        // lock on it.
+        if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

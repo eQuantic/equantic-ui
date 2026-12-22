@@ -22,6 +22,14 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// restored after it, and handed to the walk a subtree in another theme is written by.</summary>
     private ContentStyle? _content;
 
+    /// <summary>
+    /// The dp a distance is in the theme this message is written in (#2448), which a spacer row, a cell's padding and every
+    /// other length of the message is written as: a literal is itself, a step the rung of the scale of the theme in effect
+    /// (<see cref="Under"/> hands a <see cref="Theme"/>'s to the walk of its subtree). Resolved here and written as px,
+    /// where the web writes a variable: a mail client drops custom properties, so a step has nowhere to be read later.
+    /// </summary>
+    internal float Resolve(Space space) => context.Theme.Spacing.Resolve(space);
+
     /// <inheritdoc/>
     public override Nothing Visit(UiComponent node, Nothing state)
     {
@@ -32,7 +40,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// <inheritdoc/>
     private protected override EmailWalk Under(IAppTheme theme) =>
         new EmailVisitor(new ComponentContext(theme, context.TypeScale, context.Density,
-            route: context.Route, inFlow: context.InFlow), html) { _content = _content };
+            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion), html) { _content = _content };
 
     /// <summary>
     /// A Column is a table with one row per child. Its gap — which no email engine implements as a

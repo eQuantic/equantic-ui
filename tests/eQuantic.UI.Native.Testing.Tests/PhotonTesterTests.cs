@@ -293,4 +293,52 @@ public class PhotonTesterTests
 
         Assert.Empty(tester.Boundary.Contained);
     }
+
+    /// <summary>Shows one node under less motion and another without (#499).</summary>
+    public sealed class Settling : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            Column(children: [Text(context.ReducedMotion ? "Resting" : "Moving")]);
+    }
+
+    [Fact]
+    public void TheMotionSettingATestNames_IsTheOneAComponentReads()
+    {
+        using (var still = new PhotonTester(width: 400, height: 300, reducedMotion: true))
+        {
+            still.Pump(new Settling());
+            Assert.True(still.ReducedMotion);
+            Assert.Equal("Resting", Texts(still.Root).Single());
+        }
+
+        using var moving = new PhotonTester(width: 400, height: 300);
+        moving.Pump(new Settling());
+        Assert.False(moving.ReducedMotion);
+        Assert.Equal("Moving", Texts(moving.Root).Single());
+    }
+
+    [Theory]
+    [InlineData(ContrastLevel.Standard)]
+    [InlineData(ContrastLevel.Medium)]
+    [InlineData(ContrastLevel.More)]
+    public void TheContrastATestNames_IsTheOneTheFramePaintsAt(ContrastLevel contrast)
+    {
+        var primary = PhotonTheme.Instance.Colors(Variant.Primary).Base;
+        // The theme steps Primary up at More in its dark leg (the handoff's), so the frame is painted dark.
+        Assert.NotEqual(primary.Dark, primary.MoreDark);
+        using var tester = new PhotonTester(width: 100, height: 100, mode: ThemeMode.Dark, contrast: contrast);
+        tester.Pump(Column(children: [Box(new BoxStyle { Width = 60, Height = 30, Background = primary })]));
+
+        var pixels = tester.ReadPixelsSrgb();
+        var at = (10 * 100 + 10) * 4;
+        var painted = Color.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]);
+        Assert.Equal(contrast, tester.Contrast);
+        // The handoff defines two levels, so PhotonTheme answers at Medium what it answers at More (#2480).
+        Assert.Equal(contrast switch
+        {
+            ContrastLevel.Standard => primary.Dark,
+            ContrastLevel.Medium or ContrastLevel.More => primary.MoreDark,
+            _ => throw new ArgumentOutOfRangeException(nameof(contrast), contrast, "a level this test names no leg for"),
+        }, painted);
+    }
 }

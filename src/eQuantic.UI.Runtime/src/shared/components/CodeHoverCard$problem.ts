@@ -11,7 +11,7 @@ export function CodeHoverCard$problem(theme: any, problem: CodeDiagnostic, prose
     if ((origin = CodeHoverCard$origin(problem)) != null) $eq.collections.listAdd(runs, new TextRun(`  ${origin}`, theme.textMuted));
     let row = new Row(4, 'start', 'start', false, null, null, { width: SizeValue.fill });
     row.add(new Box(new BoxStyle({ width: CodeHoverCard$mark, padding: new EdgeInsets(0, Math.max(0, Math.fround(Math.fround(proseLine - CodeHoverCard$mark) / 2)), 0, 0) }), new Box(new BoxStyle({ width: CodeHoverCard$mark, height: CodeHoverCard$mark, cornerRadius: new CornerRadii(Math.fround(CodeHoverCard$mark / 2)), background: CodeHoverCard$severityColor(theme, problem.severity) }))));
-    row.add(new Flexible(new Text(CodeHoverCard$said(problem), 'labelSmall', theme.textPrimary, lines, null, false, false, null, 0, { styleOverride: prose, spans: runs })));
+    row.add(new Flexible(new Text(CodeHoverCard$said(problem), 'labelSmall', theme.textPrimary, lines, null, false, false, null, 0, false, false, runs, null, null, { styleOverride: prose })));
     return row;
 }
 

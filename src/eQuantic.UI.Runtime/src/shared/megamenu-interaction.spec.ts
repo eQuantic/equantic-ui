@@ -51,13 +51,7 @@ class MenuHeader extends StatefulComponent {
     panel.add(new Text(this._open === 'products' ? 'PANEL-PRODUCTS' : 'PANEL-NONE', 'label'));
 
     return new Pinned(
-      new Anchored(new Box(new BoxStyle({}), bar), panel, {
-        open: this._open.length > 0,
-        onDismiss: () => this.setState(() => (this._open = '')),
-        scrimStyle: new BoxStyle({}) as unknown as import('./nodes').BoxStyleValue,
-        gap: 0,
-        matchAnchorWidth: true,
-      }),
+      new Anchored(new Box(new BoxStyle({}), bar), panel, 'bottomStart', null, 0, this._open.length > 0, () => this.setState(() => (this._open = '')), true, false, 'none', -1, false, new BoxStyle({}) as unknown as import('./nodes').BoxStyleValue),
     );
   }
 }
