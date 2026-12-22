@@ -9,7 +9,7 @@ import type { RenderContext } from '../core/types';
 import { resolveService } from '../utils/services';
 import { RouteValues } from './route-values';
 import { getCurrentRoute } from '../router/current-route';
-import { cssFontWeight, isWellFormedFace, TypeScale, typeStyleAt, type AppTheme } from './value-types';
+import { cssFontWeight, isWellFormedFace, type SpaceScale, TypeScale, typeStyleAt, type AppTheme } from './value-types';
 import type { TypeStyleValue } from './nodes';
 import type { DensityValue, TextDirectionValue } from './enums.generated';
 import { photonTheme } from './design-system.generated';
@@ -88,6 +88,11 @@ export interface FaceNames {
 export function faceNames(theme: AppTheme): FaceNames {
   const usable = (name: string | undefined) => (isWellFormedFace(name) ? name : null);
   return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
+}
+
+/** The spacing scale `theme` states (C# `IAppTheme.Spacing`). */
+export function spaceScaleOf(theme: AppTheme): SpaceScale {
+  return theme.spacing;
 }
 
 /** Whether two themes set text and code in the same faces, which is what a page sees of them. */

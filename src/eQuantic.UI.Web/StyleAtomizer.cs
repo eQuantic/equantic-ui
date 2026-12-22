@@ -13,7 +13,8 @@ namespace eQuantic.UI.Web;
 /// adds zero bytes of CSS and a handful of short class names, instead of a full inline style string.
 /// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design — but for the
 /// ones a subtree redeclares on its root (<see cref="SubtreeVariables"/>): the theme's two face variables
-/// (#2300) and the length type is a function of (#343), which are atomized like any declaration.
+/// (#2300), its spacing variables (#2448) and the length type is a function of (#343), which are atomized like any
+/// declaration.
 /// The TypeScript runtime carries a byte-identical twin (<c>style-atomizer.ts</c>): both sides hash
 /// the same declaration text to the same class, so SSR markup and client lowering agree by CLASS
 /// IDENTITY and hydration never repaints. The twin pair is cross-pinned by a shared fixture.
@@ -46,9 +47,9 @@ public static class StyleAtomizer
 
     /// <summary>
     /// The custom properties that are declarations like any other, because a subtree redeclares them on its
-    /// child's own element: the theme's text and code face variables, which a section's face scope writes
-    /// (#2300), and <see cref="TokenCss.RemVariable"/>, which a tree lowered at a text size its host stated
-    /// writes (#343). They are no per-element input: a theme has them once, a page a handful, and none carries
+    /// child's own element: the theme's text and code face variables and its ten spacing variables, which a
+    /// section's scope writes (#2300, #2448), and <see cref="TokenCss.RemVariable"/>, which a tree lowered at a text size its host stated
+    /// writes (#343). They are no per-element input: a theme has a dozen, a page a handful, and none carries
     /// a value of one instance. And they cannot stay inline: the runtime lowers a component again alone and
     /// replays what its parents did to its root as an attribute difference, and a <c>style</c> attribute is
     /// replayed whole, so a parent's inline tail wrote back the old value of the child's own variables. A class
@@ -56,7 +57,11 @@ public static class StyleAtomizer
     /// <c>SUBTREE_VARIABLES</c>.
     /// </summary>
     internal static readonly IReadOnlyList<string> SubtreeVariables =
-        [TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable, TokenCss.RemVariable];
+    [
+        TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable,
+        .. Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(TokenCss.SpaceVariable),
+        TokenCss.RemVariable,
+    ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the
     /// ones a subtree redeclares, which <see cref="Atomize"/> made classes of.</summary>

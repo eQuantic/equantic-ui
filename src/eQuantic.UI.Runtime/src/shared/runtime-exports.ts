@@ -100,6 +100,12 @@ export {
   ColorToken,
   SizeValue,
   EdgeInsets,
+  // A distance as the theme's scale states it, and the scale (C# `Space`, `SpaceScale`): the twin's class, which the
+  // generated design system's constants of the same name (design-system.generated.ts) do not shadow here.
+  Space,
+  SpaceScale,
+  LayoutMetrics,
+  ResolvedInsets,
   CornerRadii,
   FluidSize,
   FontFamily,
@@ -219,7 +225,6 @@ export { PickedFile } from './picked-file';
 // A file on its way to the server, which a page names when it holds one to show its progress.
 export { Upload } from './upload';
 export {
-  Space,
   Radius,
   IconSize,
   Touch,

@@ -5,8 +5,8 @@
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
  * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the ones a
- * subtree redeclares on its root (`SUBTREE_VARIABLES`): the theme's two face variables (#2300) and the length
- * type is a function of (#343).
+ * subtree redeclares on its root (`SUBTREE_VARIABLES`): the theme's two face variables (#2300), its spacing
+ * variables (#2448) and the length type is a function of (#343).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
@@ -17,15 +17,21 @@ import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
 import { REM_VARIABLE } from './css-values';
+import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
  * The custom properties atomized like any declaration (C# `StyleAtomizer.SubtreeVariables`): the ones a subtree
- * redeclares on its child's own element, the theme's text and code face variables, which a section's scope writes
- * (#2300), and the length type is a function of, which a bridge at a stated text size writes (#343). A parent's
+ * redeclares on its child's own element: the theme's text and code face variables and its ten spacing variables, which
+ * a section's scope writes (#2300, #2448), and the length type is a function of, which a bridge at a stated text size writes (#343). A parent's
  * inline tail on that element would be replayed whole over the child's own when the child is lowered again
  * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
  */
-export const SUBTREE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, REM_VARIABLE];
+export const SUBTREE_VARIABLES: readonly string[] = [
+  FONT_FAMILY_VARIABLE,
+  FONT_MONO_VARIABLE,
+  ...SPACE_STEPS.map(spaceVariable),
+  REM_VARIABLE,
+];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {

@@ -17,8 +17,9 @@ import {
   getPhotonTheme,
   getAmbientTypeScale,
   setAmbientTheme,
+  spaceScaleOf,
 } from './photon-context';
-import { scopeTypeScale, scopeWhereFacesDiffer } from './lowering/tree';
+import { scopeTypeScale, scopeWhereFacesDiffer, scopeWhereSpacingDiffers } from './lowering/tree';
 import type { AppTheme, TypeScale } from './value-types';
 
 /**
@@ -77,7 +78,11 @@ export class VisualNodeComponent extends HtmlElement {
       // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
       // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
       const scoped = this.theme
-        ? (scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)) as HtmlNode)
+        ? (scopeWhereSpacingDiffers(
+            scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)),
+            this.theme,
+            spaceScaleOf(ambientTheme),
+          ) as HtmlNode)
         : lowered;
       // And at the text size the host stated, which the server wrote on its root (C# twin: `ScopeTypeScale`).
       return scopeTypeScale(scoped, this.typeScale) as HtmlNode;

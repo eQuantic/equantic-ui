@@ -513,7 +513,7 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
 
     const laid = AppThemeExtensions.with(
       theme, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-      null, [section],
+      null, null, [section],
     );
 
     expect(AppThemeExtensions.value(laid, inksName, Inks)).toBe(section);
