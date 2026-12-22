@@ -246,7 +246,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// children come first, then its pinned ones, in child order. Painted later, a header is drawn over the rows that scroll under it,
     /// and its regions, registered later, take the press there. Painted in child order, a header, the first child of
     /// its column, lay under every row and lost its presses to them. A header pins within its parent, sticky's
-    /// containing block, so what it can cover is its parent's content.
+    /// containing block, so what it can cover is its parent's content. One a component here built is raised as one
+    /// written here is (<see cref="IsPinnedHeader"/>).
     /// <para>
     /// What follows the document and not the paint stays at the header's place among its siblings: its focus stops,
     /// which Tab walks in order, its shortcuts, of which the last declared answers a chord, and its live regions, said
@@ -266,7 +267,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         {
             if (IsFixedChrome(child))
                 DeferFixed(inner with { Node = child });
-            else if (child.Source is Pinned)
+            else if (IsPinnedHeader(child))
                 (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument, inner.Press.Fixed?.Count ?? 0));
             else
                 Emit(inner with { Node = child });
@@ -282,6 +283,20 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         while (node.Source is UiComponent && node.Children.Count == 1) node = node.Children[0];
         return node.Source is Pinned { Float: true };
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is a pinned header to its siblings: a <see cref="Pinned"/> written there, or one
+    /// that components and wrappers that draw no box hold there, through any number of them. The web draws no box for
+    /// either, so the sticky element stands among the siblings itself, and Photon already PINS such a header against
+    /// the section that holds it (<c>MeasureVisitor.PinSticky</c>).
+    /// </summary>
+    private static bool IsPinnedHeader(LayoutNode node)
+    {
+        while (node.Source is not Pinned && node.Children.Count == 1
+               && (node.Source is UiComponent || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
+            node = node.Children[0];
+        return node.Source is Pinned;
     }
 
     /// <summary>
