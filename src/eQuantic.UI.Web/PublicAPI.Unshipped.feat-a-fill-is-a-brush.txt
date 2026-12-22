@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Web.TokenCss.Glow(eQuantic.UI.Primitives.RadialGradient glow) -> string!
+*REMOVED*static eQuantic.UI.Web.TokenCss.Gradient(eQuantic.UI.Primitives.LinearGradient gradient) -> string!

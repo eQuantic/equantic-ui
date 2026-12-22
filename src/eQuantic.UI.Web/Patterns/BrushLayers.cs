@@ -182,15 +182,15 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
         var points = new List<(double, Color)>();
         for (var i = 0; i + 1 < stops.Count; i++)
         {
-            var from = stops[i].Color.Resolve(mode, contrast);
-            var to = stops[i + 1].Color.Resolve(mode, contrast);
-            if (from.A == 0 && to.A > 0) from = to with { A = 0 };
-            if (to.A == 0 && from.A > 0) to = from with { A = 0 };
+            var first = stops[i].Color.Resolve(mode, contrast);
+            var last = stops[i + 1].Color.Resolve(mode, contrast);
+            if (first.A == 0 && last.A > 0) first = last with { A = 0 };
+            if (last.A == 0 && first.A > 0) last = first with { A = 0 };
             var (a, b) = ((double)stops[i].Offset!.Value, (double)stops[i + 1].Offset!.Value);
-            if (points.Count == 0 || points[^1] != (a, from)) points.Add((a, from));
-            if (from.A != to.A && from with { A = 0 } != to with { A = 0 })
-                Halve(points, (a, b), (from, to), 0, 1, 6);
-            points.Add((b, to));
+            if (points.Count == 0 || points[^1] != (a, first)) points.Add((a, first));
+            if (first.A != last.A && first with { A = 0 } != last with { A = 0 })
+                Halve(points, (a, b), (first, last), 0, 1, 6);
+            points.Add((b, last));
         }
         if (points.Count == 0)
         {

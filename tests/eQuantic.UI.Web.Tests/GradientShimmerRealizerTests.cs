@@ -358,7 +358,7 @@ public class GradientShimmerRealizerTests
             Background = new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once },
             Hover = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent)) },
         }), Theme, 1f, sink);
-        sink.Css.Should().Contain($":hover{background-image:linear-gradient(to right, {TokenCss.Value(Theme.Scrim)}, #00000000)}")
+        sink.Css.Should().Contain($":hover{{background-image:linear-gradient(to right, {TokenCss.Value(Theme.Scrim)}, #00000000)}}")
             .And.Contain(":hover{background-repeat:repeat}").And.Contain(":hover{background-size:auto}")
             .And.Contain(":hover{background-color:transparent}");
     }
@@ -373,7 +373,7 @@ public class GradientShimmerRealizerTests
             Hover = new StyleDiff { Background = Theme.Surface },
         }), Theme, 1f, sink);
         sink.Css.Should().Contain(":hover{background-image:none}", "or the gradient at rest would paint over the colour")
-            .And.Contain($":hover{background-color:{TokenCss.Value(Theme.Surface)}}");
+            .And.Contain($":hover{{background-color:{TokenCss.Value(Theme.Surface)}}}");
     }
 
     private static string Filled(Brush fill, float borderWidth = 0) =>

@@ -10,7 +10,7 @@ namespace eQuantic.UI.Native.Engine;
 /// A masked layer is the group layer with its mask in the slots a plain layer leaves free, so every walker that
 /// pairs a begin with its end works on it unchanged: <see cref="DrawCommand.Paint"/>'s kind says which gradient
 /// (a plain layer keeps <see cref="PaintKind.Solid"/>) and its two points carry the geometry as
-/// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry it, <see cref="DrawCommand.Shape"/>'s rect is the
+/// <see cref="Paint.GradientStart"/> and <see cref="Paint.GradientEnd"/> carry it, <see cref="DrawCommand.Shape"/>'s rect is the
 /// node's, <see cref="DrawCommand.StrokeWidth"/> is the layer's alpha, and <see cref="DrawCommand.TextureId"/>
 /// names the stop texture, laid out as <see cref="MaskStops"/> says: rows of floats, the resolved offsets in the
 /// first half of the rows and the opacities in the second (<see cref="TextureFormat.R32Float"/>).

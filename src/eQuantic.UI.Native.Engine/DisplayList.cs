@@ -708,7 +708,7 @@ public sealed class DisplayListBuilder
     /// gradient and <paramref name="stops"/> give at that pixel's LOCAL point, and nothing outside
     /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
     /// points are the mask's axis or its centre and radii, in the current local space, exactly as
-    /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
+    /// <see cref="Paint.GradientStart"/> and <see cref="Paint.GradientEnd"/> carry them; its colors are never read.
     /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
     /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
     /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it
