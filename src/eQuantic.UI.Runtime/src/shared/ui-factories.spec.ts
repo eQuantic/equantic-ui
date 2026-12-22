@@ -22,9 +22,9 @@ describe('UI factories (no-new authoring twin)', () => {
   it('column collects its children array through add()', () => {
     // In C# components ARE VisualNodes (UiComponent : VisualNode); the TS twin states that
     // structurally, so a component in a children slot needs the cast only here in the spec.
-    // children is TRAILING (the container contract) — the alignment knobs sit between it and gap,
-    // so it is named the moment a container takes more than a gap.
-    const tree = UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, [
+    // children is TRAILING (the container contract) — the alignment knobs and the node's key (#2500) sit between it
+    // and gap, so it is named the moment a container takes more than a gap.
+    const tree = UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, null, [
       UI$text('Count: 0', 'display'),
       UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () => {}) as unknown as VisualNode,
     ]);
@@ -61,7 +61,7 @@ describe('UI factories (no-new authoring twin)', () => {
   });
 
   it('the factory tree renders through the same lowering as constructed nodes', () => {
-    const factoryNode = UI$column(8, 'start', 'stretch', false, null, null, undefined, undefined, [
+    const factoryNode = UI$column(8, 'start', 'stretch', false, null, null, undefined, undefined, null, [
       UI$text('hello', 'bodyM'),
     ]).render();
     const constructed = (() => {

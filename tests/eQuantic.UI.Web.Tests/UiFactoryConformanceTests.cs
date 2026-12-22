@@ -528,7 +528,8 @@ public class UiFactoryConformanceTests
     /// <c>Shortcut.FocusScoped</c> could only be set as <c>new Shortcut(…) { FocusScoped = true }</c>, against the
     /// rule that trees are written with factories. The knobs <see cref="VisualNode"/> and <see cref="SingleChildNode"/>
     /// carry for every node (<c>Key</c>, <c>Bookmark</c>, <c>AlignSelf</c>, <c>Child</c>…) are the whole vocabulary's
-    /// and are not counted here.
+    /// and are not counted here; <c>Key</c> is every factory's last tail, which
+    /// <see cref="EveryFactoryOfANode_TakesAKey_AsItsLastTail"/> holds.
     /// <para>
     /// The knobs no factory reached when the rule arrived are a LIST rather than a waiver,
     /// <c>Coverage/factory-knobs.baseline.txt</c>, which may ONLY SHRINK, each line with its reason. A knob that is not
@@ -567,6 +568,30 @@ public class UiFactoryConformanceTests
             .Order(StringComparer.Ordinal).ToList();
         Assert.True(unexplained.Count == 0,
             "A baseline line says why its knob is there:\n  " + string.Join("\n  ", unexplained));
+    }
+
+    /// <summary>
+    /// Every factory that builds a node takes the node's key, as its last tail and before a container's
+    /// <c>children</c> (#2500): the identity both targets match a list's children by, which an app could set only
+    /// with <c>new</c> before. The mirrored factories are held to applying it by the tail tests above, as any tail;
+    /// the named ones, which those leave out, are invoked here.
+    /// </summary>
+    [Fact]
+    public void EveryFactoryOfANode_TakesAKey_AsItsLastTail()
+    {
+        var without = new List<string>();
+        foreach (var factory in Surfaces.SelectMany(AllFactoriesOf).Where(factory => typeof(VisualNode).IsAssignableFrom(factory.ReturnType)))
+        {
+            var parameters = factory.GetParameters();
+            var at = parameters.Length > 0 && parameters[^1].Name == "children" ? parameters.Length - 2 : parameters.Length - 1;
+            if (at < 0 || parameters[at] is not { Name: "key", HasDefaultValue: true, DefaultValue: null } key
+                || key.ParameterType != typeof(string))
+                without.Add(Named(factory));
+        }
+
+        without.Should().BeEmpty("a node's key is every factory's last tail, so a tree keys a node without `new`");
+        Gap(8, key: "gap").Key.Should().Be("gap");
+        DotBadge(key: "dot").Key.Should().Be("dot");
     }
 
     private const string KnobsUpdateVariable = "EQ_UPDATE_FACTORY_KNOBS_BASELINE";

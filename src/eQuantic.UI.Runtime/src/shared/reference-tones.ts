@@ -150,7 +150,9 @@ function sameToken(a: ColorToken, b: ColorToken): boolean {
     sameColor(a.light, b.light) &&
     sameColor(a.dark, b.dark) &&
     sameColor(a.moreLight, b.moreLight) &&
-    sameColor(a.moreDark, b.moreDark)
+    sameColor(a.moreDark, b.moreDark) &&
+    sameColor(a.mediumLight, b.mediumLight) &&
+    sameColor(a.mediumDark, b.mediumDark)
   );
 }
 
@@ -166,7 +168,7 @@ export class ReferenceTones {
   static readonly minimumTextContrast = MinimumTextContrast;
 
   /**
-   * A tone for each of `hues`, in their order, each leg (light, dark, and the two at `ContrastLevel.More`) derived
+   * A tone for each of `hues`, in their order, each leg (light, dark, and the two at each of `ContrastLevel.More` and `ContrastLevel.Medium`) derived
    * against the same leg of `surface`.
    */
   static derive(hues: readonly ColorToken[], surface: ColorToken): readonly ColorToken[] {
@@ -176,9 +178,13 @@ export class ReferenceTones {
         return known.tones;
       }
     const tones = hues.map((hue) =>
-      new ColorToken(tone(hue.light, surface.light), tone(hue.dark, surface.dark)).withMore(
+      ColorToken.fromLegs(
+        tone(hue.light, surface.light),
+        tone(hue.dark, surface.dark),
         tone(hue.moreLight, surface.moreLight),
         tone(hue.moreDark, surface.moreDark),
+        tone(hue.mediumLight, surface.mediumLight),
+        tone(hue.mediumDark, surface.mediumDark),
       ),
     );
     const derived: Derived = { hues: [...hues], surface, tones, used: ++clock };
