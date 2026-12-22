@@ -28,7 +28,7 @@ And today two targets do not grow type at all the way a person asked. The web wr
 
 The SDK is in preview, so the old shape goes with no shim.
 
-- `TypeStyle.MaxScale`, and the fifth parameter of its constructor, go. A style written `new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f)` is written `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))`, which grows exactly as it did. `TypeStyle.OfSize`'s `maxScale` parameter becomes `scaling`, and a style that states none grows by the platform's curve where it stopped at 1.3.
+- `TypeStyle.MaxScale`, and the fifth parameter of its constructor, go. A style written `new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f)` is written `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))`, which grows exactly as it did. `TypeStyle.OfSize`'s `maxScale` parameter becomes `scaling` and has no default: a call that left it out stopped at 1.3 and now does not compile (CS7036), so it says `TypeScaling.Linear(1, 1.3f)` to grow as it did, or `TypeScaling.Platform`.
 - `ComponentContext.TypeScale` and `SystemSettings.TypeScale` are no longer a number. A component that read the factor reads `context.TypeScale.Factor`, and a host built by hand states `TypeScale = TypeScale.Proportional(1.3f)`.
 - `TypeStyle.ScaledSize` and `ScaledLineHeight` take that `TypeScale`, and no longer round to half a dp.
 - `TypeStyle.AtWindow(windowWidth)` takes the type scale as well.

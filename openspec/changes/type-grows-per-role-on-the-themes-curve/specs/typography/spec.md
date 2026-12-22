@@ -30,9 +30,9 @@ SHALL be refused, naming the argument.
 - **WHEN** the same two styles are set at a factor of 2, and then of 3
 - **THEN** the first is 39.1dp and the second 34dp, at both
 
-#### Scenario: A style that states nothing
+#### Scenario: A style that grows as its platform grows type
 
-- **WHEN** `TypeStyle.OfSize(16, FontWeight.Regular)` is set on a frame whose platform has no function of its own, at a factor of 1.5
+- **WHEN** `TypeStyle.OfSize(16, FontWeight.Regular, 0, TypeScaling.Platform)` is set on a frame whose platform has no function of its own, at a factor of 1.5
 - **THEN** it is 24dp in a line box of 30dp
 
 #### Scenario: A platform that sizes type by a function of its own
@@ -103,7 +103,7 @@ ceiling, grown.
 
 #### Scenario: A fluid heading at 150%
 
-- **WHEN** `TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54)` is set at a factor of 1.5 on a platform with no function of its own
+- **WHEN** `TypeStyle.OfSize(40, FontWeight.Bold, 0, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54)` is set at a factor of 1.5 on a platform with no function of its own
 - **THEN** Photon lays it out 51dp tall in a 400dp window, 62.999996dp in a 1500dp one (a single's 4.2% of 1500) and 81dp in a 2400dp one
 - **AND** the web writes `font-size: clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))`, which a browser whose default font size is 24px computes to the same three sizes
 
@@ -147,7 +147,7 @@ SHALL be multiplied by a text scale in script. An email SHALL write each style a
 
 #### Scenario: A style a text overrides, and a run
 
-- **WHEN** a `Text` is set in `TypeStyle.OfSize(13, FontWeight.SemiBold)` and holds a run whose override is 12dp tall
+- **WHEN** a `Text` is set in `TypeStyle.OfSize(13, FontWeight.SemiBold, 0, TypeScaling.Platform)` and holds a run whose override is 12dp tall
 - **THEN** the text's element writes `font-size: calc(0.8125 * var(--eq-rem))` and the run's `font-size: calc(0.75 * var(--eq-rem))`, from the server and from the runtime alike
 
 #### Scenario: A fixed style keeps its bytes

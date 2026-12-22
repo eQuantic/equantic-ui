@@ -180,8 +180,8 @@ sizes, a tab's title ("they don't expect the tab titles to increase in size" [P1
 tokens all need it, and a growth of 0 says it with no fourth kind.
 
 The type follows `SizeValue` and its `SizeKind`: one value and a kind, appended to as a language
-needs, pinned by `EnumValueAbiTests`. A record struct, so `default(TypeStyle)` and a style built with
-no scaling grow by the platform's curve, which is the honest default: `TypeStyle.OfSize` took
+needs, pinned by `EnumValueAbiTests`. A record struct, so `default(TypeStyle)` grows by the
+platform's curve, and every constructor and `OfSize` ask for the scaling with no default: `TypeStyle.OfSize` took
 `maxScale = 1.3f`, Photon's reading ceiling written into the vocabulary, and a ceiling of 1.3 on a
 style that stated none keeps a person at 200% from the text size they asked for.
 
