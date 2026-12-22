@@ -4,7 +4,7 @@
 
 - [x] 1.1 `shared/lowering/server-data.ts`: the element that took an entry keeps it, a component handed what another was loaded with takes that one's, and a changed argument is the parent's. Verify: `server-data.spec.ts` passes, and its cases of a list that changes fail with the place alone deciding
 - [x] 1.2 `core/component.ts` answers what the document carries and lands it, and `walk.ts` asks the module for a tree the page keeps. Verify: `server-state.spec.ts` and `element-tree.spec.ts` pass unchanged
-- [ ] 1.3 `HandedMembers.cs` and `ConstructionReads.cs`: eqc writes which members a parent hands a component that loads (`$handed`). Verify: `HydrationMapManifestTests` passes
+- [x] 1.3 `HandedMembers.cs` and `ConstructionReads.cs`: eqc writes which members a parent hands a component that loads (`$handed`). Verify: `HydrationMapManifestTests` passes
 
 ## 2. Proof
 
