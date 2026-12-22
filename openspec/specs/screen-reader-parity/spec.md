@@ -544,8 +544,10 @@ around it. The wrapper SHALL be the one around the place that was pressed, since
 The pair SHALL hold the keyboard at its one stop: a pointer that presses the control SHALL leave the focus there, and a
 wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. A pair whose
 control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, whatever presses the wrappers have, and a
-pointer on it SHALL move no focus. Where a wrapper stands around another, every press SHALL run from the control out, and
-the outermost one's label, state and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
+pointer that presses it SHALL NOT bring the keyboard to it. The control that decides SHALL be the innermost one: a wrapper
+in between that may not take the keyboard SHALL NOT take the pair out of the Tab order when the control it holds may.
+Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
+and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
 #### Scenario: A menu's icon button
 

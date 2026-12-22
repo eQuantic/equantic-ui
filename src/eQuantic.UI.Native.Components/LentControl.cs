@@ -21,8 +21,14 @@ internal static class LentControl
     /// button (#2492).</summary>
     public static LentPress? PressOf(Pressable node, LayoutNode laidOut) =>
         Of(node, laidOut) is { Source: Pressable control, Element: { } position } held
-            ? new LentPress(control, position, PressOf(control, held))
+            ? new LentPress(control, position, PressOf(control, held)) { TakesKeyboard = TakesKeyboard(control, held) }
             : null;
+
+    /// <summary>Whether the keyboard reaches the innermost control of <paramref name="node"/>, itself when it holds none. A
+    /// pressable between the two is asked nothing: on the web one that may not take the keyboard is a span out of the Tab
+    /// order around a button that stays in it.</summary>
+    private static bool TakesKeyboard(Pressable node, LayoutNode laidOut) =>
+        ControlAtRoot(laidOut) is { Source: Pressable control } held ? TakesKeyboard(control, held) : node.CanRequestFocus;
 
     /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
     /// content's root, through the boxes and the components that only hold it, which the web lowers to the

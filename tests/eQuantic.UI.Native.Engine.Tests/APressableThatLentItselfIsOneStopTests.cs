@@ -197,6 +197,36 @@ public class APressableThatLentItselfIsOneStopTests
             .NotContain("tabindex=\"0\"", "and nothing around it is a stop in its place");
     }
 
+    /// <summary>What counts is the innermost control: a pressable between it and the outer one that may not take the
+    /// keyboard itself is not the control, so the keyboard reaches the pair when it reaches what that one holds.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AroundAWrapperThatMayNotTakeTheKeyboard_TheInnermostControlDecides(bool controlTakesIt)
+    {
+        var pressed = new List<string>();
+        VisualNode Tree()
+        {
+            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"))
+            {
+                CanRequestFocus = controlTakesIt,
+            };
+            var between = new Pressable(control, () => pressed.Add("between")) { CanRequestFocus = false };
+            return new Pressable(between, () => pressed.Add("outer")) { Label = "Help" };
+        }
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.LastFrame!.FocusStops.Should().HaveCount(controlTakesIt ? 1 : 0);
+        host.FocusNext().Should().Be(controlTakesIt);
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Html.Should().NotContain("tabindex=\"0\"", "no span is a stop in the control's place");
+        System.Text.RegularExpressions.Regex.Matches(tester.Html, "<button(?![^>]*tabindex=\"-1\")").Should()
+            .HaveCount(controlTakesIt ? 1 : 0, "the web's one stop is the button");
+    }
+
     /// <summary>And a pointer on what the wrapper shows around such a control takes the keyboard from nobody.</summary>
     [Fact]
     public void APointerOnTheWrapperOfAControlThatMayNotTakeTheKeyboard_LeavesTheFocusWhereItIs()
