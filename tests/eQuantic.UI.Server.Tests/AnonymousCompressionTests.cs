@@ -82,7 +82,6 @@ public class AnonymousCompressionTests
         });
         afterAddUI?.Invoke(builder.Services);
         var app = builder.Build();
-        app.UseServerActions();
         app.MapUI();
         await app.StartAsync();
         return app;

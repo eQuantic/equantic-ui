@@ -36,14 +36,6 @@ public class AdditionalTypesTests
     }
     
     [Fact]
-    public void Regex_IsMatch_ConvertsToTest()
-    {
-        var code = "Regex.IsMatch(s, \"^abc\")";
-        var js = ConvertExpression(code);
-        Assert.Equal("new RegExp('^abc').test(s)", js);
-    }
-    
-    [Fact]
     public void HashSet_New_IsTheRuntimesSet()
     {
         var code = "new HashSet<int>()";

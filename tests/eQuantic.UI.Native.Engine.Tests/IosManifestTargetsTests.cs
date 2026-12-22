@@ -35,7 +35,7 @@ public sealed class IosManifestTargetsTests : IDisposable
     [Fact]
     public void TheManifestIsWrittenAfterTheCompiler_AndDoesNotBringItForward()
     {
-        var writer = Target("EQuanticCapabilityManifest");
+        var writer = Target("EqCapabilityManifest");
 
         ((string?)writer.Attribute("AfterTargets")).Should().Be("Compile",
             "the declarations are read off the compiled assembly");
@@ -49,7 +49,7 @@ public sealed class IosManifestTargetsTests : IDisposable
     [Fact]
     public void ItIsHandedOverWhereTheFinalManifestIsWritten()
     {
-        var contributor = Target("EQuanticContributeCapabilityManifest");
+        var contributor = Target("EqContributeCapabilityManifest");
 
         ((string?)contributor.Attribute("BeforeTargets")).Should().Be("_WriteAppManifest");
         contributor.Descendants("_PostCompilePartialAppManifest")
@@ -106,8 +106,8 @@ public sealed class IosManifestTargetsTests : IDisposable
               <Message Importance="high" Text="written" />
               <Touch Files="{built}" AlwaysCreate="true" />
             </Target>
-            {Target("EQuanticContributeCapabilityManifest")}
-            {Target("EQuanticRestoreCompiledManifest")}
+            {Target("EqContributeCapabilityManifest")}
+            {Target("EqRestoreCompiledManifest")}
             """).Trim();
 
         PhoneFactManifest.Write(typeof(IosManifestTargetsTests).Assembly.Location, facts).Should().BeTrue();
@@ -137,8 +137,8 @@ public sealed class IosManifestTargetsTests : IDisposable
         <Target Name="_ALaterStep" DependsOnTargets="_WriteAppManifest">
           <Message Importance="high" Text="read next: $(_TemporaryAppManifest)" />
         </Target>
-        {Target("EQuanticContributeCapabilityManifest")}
-        {Target("EQuanticRestoreCompiledManifest")}
+        {Target("EqContributeCapabilityManifest")}
+        {Target("EqRestoreCompiledManifest")}
         """).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>What an ordinary build of <paramref name="target"/> prints, in a project of <paramref name="body"/> for a phone.</summary>

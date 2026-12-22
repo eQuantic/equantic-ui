@@ -28,6 +28,8 @@ public static class DotNetEvaluator
             typeof(System.Collections.Generic.List<>).Assembly,
             typeof(System.Collections.Generic.Stack<>).Assembly,
             typeof(System.DateOnly).Assembly,
+            // Regex and its matches, for a case that says `using System.Text.RegularExpressions;` (#1131).
+            typeof(System.Text.RegularExpressions.Regex).Assembly,
             // The vocabulary a component is written in, so a case can hand the .NET side the SAME
             // component source the emitter compiles (ExpressionVariableEmissionTests). A reference
             // brings no name into scope: a case that wants it says `using eQuantic.UI.Primitives;`.

@@ -57,12 +57,43 @@ public static class ImageExtensions
         this UIOptions options, 
         Action<ImageOptimizationOptions>? configure = null)
     {
+        // Said once: an app's call and a library's both name the optimizer, and the settings of the first would win
+        // without a word if the second said another (#2366). The same settings register its services once, and other
+        // settings are refused at startup, naming the one that differs.
+        var candidate = new ImageOptimizationOptions();
+        configure?.Invoke(candidate);
+        candidate.Validate();
+        if (Installed.TryGetValue(options, out var earlier))
+        {
+            if (Differing(earlier, candidate) is { } setting)
+                throw new ArgumentException(
+                    $"Image optimization is already used with another {setting}: a library's call and the app's say the "
+                    + "same in both, or the settings of whichever came first would win without a word.", nameof(configure));
+            return options;
+        }
+
+        Installed.Add(options, candidate);
         options.RegisterServices(services => services.AddImageOptimization(configure));
         // No lookup here: the same call registered the services a line above, so there is nothing
         // to check and nothing to hand over.
         options.RegisterEndpoints(MapImageEndpoint);
         return options;
     }
+
+    /// <summary>The settings each shell's optimizer was registered under.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, ImageOptimizationOptions>
+        Installed = new();
+
+    /// <summary>The name of the first setting the two say differently, or null: every setting there is, read from the
+    /// options type, a list by its elements.</summary>
+    private static string? Differing(ImageOptimizationOptions earlier, ImageOptimizationOptions later) =>
+        typeof(ImageOptimizationOptions).GetProperties().Where(property => property.GetIndexParameters().Length == 0)
+            .FirstOrDefault(property => !SameValue(property.GetValue(earlier), property.GetValue(later)))?.Name;
+
+    private static bool SameValue(object? earlier, object? later) =>
+        earlier is System.Collections.IEnumerable first and not string && later is System.Collections.IEnumerable second
+            ? first.Cast<object?>().SequenceEqual(second.Cast<object?>())
+            : Equals(earlier, later);
 
     /// <summary>One owner of the route, which is the only reason this is still a method.</summary>
     private static void MapImageEndpoint(IEndpointRouteBuilder endpoints) =>

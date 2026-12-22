@@ -53,7 +53,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
 
         // Whether this app declared an app icon — the SDK makes the property compiler-visible.
         var icon = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
-            options.GlobalOptions.TryGetValue("build_property.EQuanticAppIconSource", out var source)
+            options.GlobalOptions.TryGetValue("build_property.EqAppIconSource", out var source)
             && !string.IsNullOrWhiteSpace(source));
 
         // What the app asked of the device, read from its own fluent calls — see

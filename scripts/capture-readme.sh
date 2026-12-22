@@ -158,9 +158,9 @@ desktop_frame() {
     local sample="$1" mode="$2" section="$3"
     local out; out="$RAW/desktop-$(lower "$mode")-$(lower "$section").png"
     rm -f "$out"
-    # --Photon:ScreenshotPath draws one settled frame with no window and no GPU, and exits.
-    (cd "$sample/bin/Debug/net10.0" && dotnet PhotonDesktop.dll --Photon:ScreenshotPath "$out" \
-        --Photon:Mode "$mode" --section "$section" --culture en-US) > "$RAW/desktop.log" 2>&1
+    # --Eq:Photon:ScreenshotPath draws one settled frame with no window and no GPU, and exits.
+    (cd "$sample/bin/Debug/net10.0" && dotnet PhotonDesktop.dll --Eq:Photon:ScreenshotPath "$out" \
+        --Eq:Photon:Mode "$mode" --section "$section" --culture en-US) > "$RAW/desktop.log" 2>&1
     drew "$out"
 }
 
