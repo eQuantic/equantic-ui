@@ -19,9 +19,6 @@ public sealed class Anchored : VisualNode
 {
     public override string NodeKind => "anchored";
 
-    /// <summary>Default distance (dp) between the anchor's edge and the panel.</summary>
-    public const float DefaultGap = 4;
-
     /// <summary>
     /// The distance (dp) a panel keeps from the viewport's start and end edges: one its placement would put past an
     /// edge is moved back inside, and one wider than the room between them starts at the start edge's inset (#1933).
@@ -31,10 +28,11 @@ public sealed class Anchored : VisualNode
 
     /// <summary>
     /// Every knob is a parameter the <c>Anchored</c> factory mirrors, so a screen writes
-    /// <c>Anchored(anchor, panel, open: isOpen, onDismiss: Close)</c> and never an initializer (#2140).
+    /// <c>Anchored(anchor, panel, open: isOpen, onDismiss: Close)</c> and never an initializer (#2140). A null
+    /// <paramref name="gap"/> is <see cref="Space.S1"/>.
     /// </summary>
     public Anchored(VisualNode anchor, VisualNode panel, AnchorPlacement placement = AnchorPlacement.BottomStart,
-        Point? at = null, float gap = DefaultGap, bool open = false, Action? onDismiss = null,
+        Point? at = null, Space? gap = null, bool open = false, Action? onDismiss = null,
         bool matchAnchorWidth = false, bool openOnHover = false, AnchorPanelRole panelRole = AnchorPanelRole.None,
         int activeIndex = -1, bool describesAnchor = false, BoxStyle? scrimStyle = null, TransitionSpec? motion = null)
     {
@@ -42,7 +40,7 @@ public sealed class Anchored : VisualNode
         Panel = panel;
         Placement = placement;
         At = at;
-        Gap = gap;
+        Gap = gap ?? Space.S1;
         Open = open;
         OnDismiss = onDismiss;
         MatchAnchorWidth = matchAnchorWidth;
@@ -69,8 +67,8 @@ public sealed class Anchored : VisualNode
     /// </summary>
     public Point? At { get; }
 
-    /// <summary>Distance (dp) between anchor and panel on the placement axis.</summary>
-    public float Gap { get; }
+    /// <summary>Distance between anchor and panel on the placement axis, a step of the theme's scale or a literal.</summary>
+    public Space Gap { get; }
 
     /// <summary>Controlled visibility — components own the state (Menu/Select internally,
     /// Popover through its caller).</summary>

@@ -395,7 +395,7 @@ internal sealed partial class WebLoweringVisitor
                 ClassName = "eq-code-note",
                 RawAttributes = new Dictionary<string, string>
                 {
-                    ["style"] = $"position:absolute;left:{TokenCss.Px(note.Start ?? 0)};top:{TokenCss.Px(note.Top ?? 0)};"
+                    ["style"] = $"position:absolute;left:{TokenCss.Space(note.Start ?? 0)};top:{TokenCss.Space(note.Top ?? 0)};"
                         + "white-space:normal;",
                 },
             };

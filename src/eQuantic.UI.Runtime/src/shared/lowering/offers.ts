@@ -7,7 +7,7 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import type { PositionedNode, SurfaceOffers } from '../nodes';
 import type { LoweringContext } from './registry';
-import { element, prependClass, px } from './styles';
+import { element, prependClass, px, spaceValue } from './styles';
 import { lowerNode } from './walk';
 import { numberItemRows } from './containers';
 
@@ -43,8 +43,8 @@ export function lowerOffers(
       'div',
       {
         position: 'absolute',
-        left: px(positioned.start ?? 0),
-        top: px(positioned.top ?? 0),
+        left: spaceValue(positioned.start ?? 0),
+        top: spaceValue(positioned.top ?? 0),
         'white-space': 'normal',
       },
       [explained],

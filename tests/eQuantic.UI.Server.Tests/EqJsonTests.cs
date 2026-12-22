@@ -61,6 +61,37 @@ public class EqJsonTests
         back.UBig.Should().Be(7);
     }
 
+    private sealed class Laid
+    {
+        public Space Gap { get; set; }
+        public Space? Run { get; set; }
+        public EdgeInsets Padding { get; set; }
+    }
+
+    /// <summary>A literal distance is the bare number its member was before it could be a step (#2468), and a step its rung
+    /// and how many times over. Read back from either, and from the object the browser's twin is.</summary>
+    [Fact]
+    public void ADistance_IsANumberWhereItIsALiteral_AndItsStepWhereItIsOne()
+    {
+        var laid = new Laid
+        {
+            Gap = 12.5f,
+            Padding = new EdgeInsets(new Space(SpaceStep.S4, 1), 8, 0, 2 * new Space(SpaceStep.S2, 1)),
+        };
+
+        var json = JsonSerializer.Serialize(laid, EqJson.Options);
+
+        json.Should().Contain("\"gap\":12.5").And.Contain("\"start\":{\"step\":\"s4\",\"value\":1}").And.Contain("\"top\":8,\"end\":0")
+            .And.Contain("\"bottom\":{\"step\":\"s2\",\"value\":2}");
+        var back = JsonSerializer.Deserialize<Laid>(json, EqJson.Options)!;
+        back.Gap.Should().Be(laid.Gap);
+        back.Run.Should().BeNull();
+        back.Padding.Should().Be(laid.Padding);
+        JsonSerializer.Deserialize<Laid>("{\"gap\":{\"step\":\"none\",\"value\":12}}", EqJson.Options)!.Gap.Should().Be((Space)12);
+        var refused = () => JsonSerializer.Deserialize<Laid>("{\"gap\":\"12px\"}", EqJson.Options);
+        refused.Should().Throw<JsonException>();
+    }
+
     [Fact]
     public void Options_UseCamelCase()
     {

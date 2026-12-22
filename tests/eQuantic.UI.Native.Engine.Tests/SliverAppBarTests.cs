@@ -165,7 +165,7 @@ public class SliverAppBarTests
     [Fact]
     public void ABarThatIsNotPinned_BuildsASpacerOfItsExtent_WherePastTheCache()
     {
-        Bar(pinned: false).Build(At(2000), Context).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(200);
+        Bar(pinned: false).Build(At(2000), Context).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)200);
     }
 
     // ---- the theme's toolbar -------------------------------------------------------------------
@@ -201,7 +201,7 @@ public class SliverAppBarTests
     {
         var pinned = BuiltPinned(Bar(), overlap: 40);
 
-        pinned.Offset.Should().Be(40, "it pins under the headers before it");
+        pinned.Offset.Should().Be((Space)40, "it pins under the headers before it");
         pinned.CollapseExtent.Should().Be(144);
         pinned.ScrolledStyle.Should().BeNull("the bar's boxes follow its collapse, not a threshold");
     }
@@ -213,7 +213,7 @@ public class SliverAppBarTests
 
         box.Style.Height.Should().Be(SizeValue.Fixed(200));
         var pinned = box.Child.Should().BeOfType<Pinned>().Subject;
-        pinned.Offset.Should().Be(40);
+        pinned.Offset.Should().Be((Space)40);
         pinned.CollapseExtent.Should().Be(144);
     }
 
@@ -246,7 +246,7 @@ public class SliverAppBarTests
         var pinned = BuiltPinned(bar, overlap: 40);
 
         var toolbar = TheColumn(pinned).Children[0].Should().BeOfType<Pinned>().Subject;
-        toolbar.Offset.Should().Be(40, "under the headers before the bar, as the bar is");
+        toolbar.Offset.Should().Be((Space)40, "under the headers before the bar, as the bar is");
         toolbar.CollapseExtent.Should().Be(0, "it collapses nothing: the bar's boxes still follow the bar's fraction through it");
         var box = toolbar.Child.Should().BeOfType<Box>().Subject;
         box.Style.Height.Should().Be(SizeValue.Fixed(56));

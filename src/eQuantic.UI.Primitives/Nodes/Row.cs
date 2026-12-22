@@ -16,8 +16,8 @@ public sealed class Row : FlexNode
     /// those is a Box wrapping a flex, and the properties say as much themselves.
     /// </para>
     /// </summary>
-    public Row(float gap = 0, MainAlign main = MainAlign.Start,
-        CrossAlign cross = CrossAlign.Center, bool wrap = false, float? runGap = null,
+    public Row(Space gap = default, MainAlign main = MainAlign.Start,
+        CrossAlign cross = CrossAlign.Center, bool wrap = false, Space? runGap = null,
         EdgeInsets? padding = null)
     {
         Gap = gap;

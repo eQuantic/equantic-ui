@@ -41,8 +41,8 @@ public static class UI
     // ---- Layout containers (children as a collection expression) ----------------------------
 
     /// <summary>Vertical flex without <c>new</c> — <c>Column(gap: Space.S3, children: [ … ])</c>.</summary>
-    public static Column Column(float gap = 0, MainAlign main = MainAlign.Start,
-        CrossAlign cross = CrossAlign.Stretch, bool wrap = false, float? runGap = null,
+    public static Column Column(Space gap = default, MainAlign main = MainAlign.Start,
+        CrossAlign cross = CrossAlign.Stretch, bool wrap = false, Space? runGap = null,
         EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default,
         string? key = null, VisualNode[]? children = null)
     {
@@ -78,8 +78,8 @@ public static class UI
     public static OpacityMask OpacityMask(OpacityGradient gradient, VisualNode child, string? key = null) => new OpacityMask(gradient, child) { Key = key };
 
     /// <summary>Horizontal flex without <c>new</c> — <c>Row(gap: Space.S2, children: [ … ])</c>.</summary>
-    public static Row Row(float gap = 0, MainAlign main = MainAlign.Start,
-        CrossAlign cross = CrossAlign.Center, bool wrap = false, float? runGap = null,
+    public static Row Row(Space gap = default, MainAlign main = MainAlign.Start,
+        CrossAlign cross = CrossAlign.Center, bool wrap = false, Space? runGap = null,
         EdgeInsets? padding = null, SizeValue width = default, SizeValue height = default,
         string? key = null, VisualNode[]? children = null)
     {
@@ -91,7 +91,7 @@ public static class UI
     }
 
     /// <summary>True 2D layout (spec S4) — tracks first, then the auto-flowing children.</summary>
-    public static Grid Grid(IReadOnlyList<GridTrack> columns, float gap = 0, float? rowGap = null,
+    public static Grid Grid(IReadOnlyList<GridTrack> columns, Space gap = default, Space? rowGap = null,
         SizeValue width = default, SizeValue height = default, string? key = null, VisualNode[]? children = null)
     {
         var node = new Grid(columns, gap, rowGap) { Width = width, Height = height, Key = key };
@@ -251,21 +251,21 @@ public static class UI
         new Spacer(flex) { Key = key };
 
     /// <summary>
-    /// A RIGID gap of <paramref name="dp"/> — the one-off rhythm break a container's own
+    /// A RIGID gap of <paramref name="space"/> — the one-off rhythm break a container's own
     /// <c>gap</c> cannot express (a heading that needs 34dp under it while its siblings sit at
     /// 16). Named rather than mirrored, for two reasons: it wraps a static factory
     /// (<c>Spacer.Fixed</c>) instead of a constructor, and the mirrored <c>Spacer(flex)</c> above
     /// SHADOWS the type — inside a file that imports this surface, <c>Spacer.Fixed(34)</c> stops
     /// compiling, so the rigid form needs a name of its own to stay reachable at all.
     /// </summary>
-    public static Spacer Gap(float dp, string? key = null) =>
+    public static Spacer Gap(Space space, string? key = null) =>
         // Fully qualified deliberately: the shadowing this method exists to work around bites
-        // INSIDE this class too — `Spacer.Fixed(dp)` here binds `Spacer` to the method above.
-        eQuantic.UI.Primitives.Spacer.Fixed(dp, key);
+        // INSIDE this class too — `Spacer.Fixed(space)` here binds `Spacer` to the method above.
+        eQuantic.UI.Primitives.Spacer.Fixed(space, key);
 
     /// <summary>Anchors a Stack child to the stack's edges with signed offsets (spec A3).</summary>
-    public static Positioned Positioned(VisualNode child, float? top = null, float? end = null,
-        float? bottom = null, float? start = null, float? topFraction = null, float? endFraction = null,
+    public static Positioned Positioned(VisualNode child, Space? top = null, Space? end = null,
+        Space? bottom = null, Space? start = null, float? topFraction = null, float? endFraction = null,
         float? bottomFraction = null, float? startFraction = null, float shiftX = 0, float shiftY = 0, string? key = null) =>
         new Positioned(child, top, end, bottom, start)
         {
@@ -343,7 +343,7 @@ public static class UI
     /// <param name="collapseExtent">How far the header scrolls past <paramref name="offset"/> before it pins, the
     /// part of it that collapses (<see cref="Primitives.Pinned.CollapseExtent"/>).</param>
     /// <param name="key">The node's identity among its siblings (<see cref="VisualNode.Key"/>).</param>
-    public static Pinned Pinned(VisualNode child, float offset = 0, float collapseExtent = 0, string? key = null) =>
+    public static Pinned Pinned(VisualNode child, Space offset = default, float collapseExtent = 0, string? key = null) =>
         new Pinned(child, offset) { CollapseExtent = collapseExtent, Key = key };
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
@@ -354,7 +354,7 @@ public static class UI
     /// <summary>Floating panel positioned relative to its in-flow anchor (menus, popovers).</summary>
     public static Anchored Anchored(VisualNode anchor, VisualNode panel,
         AnchorPlacement placement = AnchorPlacement.BottomStart, Point? at = null,
-        float gap = Primitives.Anchored.DefaultGap, bool open = false, Action? onDismiss = null,
+        Space? gap = null, bool open = false, Action? onDismiss = null,
         bool matchAnchorWidth = false, bool openOnHover = false,
         AnchorPanelRole panelRole = AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false,
         BoxStyle? scrimStyle = null, TransitionSpec? motion = null, string? key = null) =>
@@ -1043,7 +1043,7 @@ public static class UI
     public static Sortable Sortable(VisualNode child, string id, Action<SortDrop> onDropped,
         SortAnnouncements? announcements = null, SortableTheme? style = null, string group = "",
         DragAxis axis = DragAxis.Vertical, bool nests = false, Action<SortDrop?>? onHovered = null,
-        Func<SortDrop, bool>? accepts = null, bool enabled = true, string label = "", float indent = 0, string? key = null) =>
+        Func<SortDrop, bool>? accepts = null, bool enabled = true, string label = "", Space indent = default, string? key = null) =>
         new Sortable(child, id, onDropped, announcements ?? SdkStrings.Sorting, style)
         {
             Label = label,

@@ -2601,7 +2601,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Tooltip.cs`
 - **Handoff**: "bubble 8dp above, no caret"
-- **Code**: Tooltip never sets Gap, so it takes Anchored.DefaultGap = 4dp — the bubble sits half the specified distance from the glyph.
+- **Code**: Tooltip never sets Gap, so it takes the Anchored constructor's own 4dp — the bubble sits half the specified distance from the glyph.
 - **Evidence**:
 
   ```

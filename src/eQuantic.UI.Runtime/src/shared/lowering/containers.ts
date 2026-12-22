@@ -12,16 +12,17 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpaceLike, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
+import { Space } from '../value-types';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, gapValue, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, spaceLess, spaceValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -292,7 +293,7 @@ function lowerResolvedLayer(
     // the stack's width there and its own content's width here — the same tree, two geometries
     // (C# twin).
     const filling = fills(positioned.child);
-    const has = (point: number | null | undefined, fraction: number | null | undefined) =>
+    const has = (point: SpaceLike | null | undefined, fraction: number | null | undefined) =>
       point != null || fraction != null;
     const spanX = filling.width && has(positioned.start, positioned.startFraction) !== has(positioned.end, positioned.endFraction);
     const spanY = filling.height && has(positioned.top, positioned.topFraction) !== has(positioned.bottom, positioned.bottomFraction);
@@ -702,7 +703,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     'flex-direction': horizontal ? 'row' : 'column',
     // Spec S3 wrap mirror: "row-gap column-gap" in the stacking order of the container's axis.
     'flex-wrap': flex.wrap ? 'wrap' : undefined,
-    gap: gapValue(flex, horizontal),
+    gap: flexGap(flex, horizontal),
     'justify-content': mainAlign(flex.main),
     'align-items': crossAlign(flex.cross),
     width: sizeValue(flex.width),
@@ -795,12 +796,9 @@ function mainAlign(value: FlexNodeValue['main']): string {
   }
 }
 
-function gapValue(flex: FlexNodeValue, horizontal: boolean): string | undefined {
-  const run = flex.runGap ?? flex.gap;
-  if (flex.wrap && run !== flex.gap) {
-    return horizontal ? `${px(run)} ${px(flex.gap)}` : `${px(flex.gap)} ${px(run)}`;
-  }
-  return flex.gap > 0 ? px(flex.gap) : undefined;
+function flexGap(flex: FlexNodeValue, horizontal: boolean): string | undefined {
+  const run = flex.wrap ? (flex.runGap ?? flex.gap) : flex.gap;
+  return horizontal ? gapValue(run, flex.gap) : gapValue(flex.gap, run);
 }
 
 function crossAlign(value: FlexNodeValue['cross']): string {
@@ -1287,7 +1285,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   const top =
     at === null &&
     (node.placement === 'topStart' || node.placement === 'topEnd' || node.placement === 'topCenter');
-  const gap = node.gap ?? 4;
+  const gap = spaceValue(node.gap ?? 4);
   // HOVER BRIDGE (C# twin): hover-open panels carry the gap as PADDING — part of the hoverable
   // area — so crossing it never drops the host's :hover. Click-open panels keep the margin.
   const gapProp = node.openOnHover === true ? 'padding' : 'margin';
@@ -1298,8 +1296,8 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   const panel = element('div', {
     top: at ? px(at.y) : undefined,
     left: at ? px(at.x) : undefined,
-    'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
-    ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
+    'margin-left': at && node.openOnHover !== true ? gap : undefined,
+    ...(top ? { [`${gapProp}-bottom`]: gap } : { [`${gapProp}-top`]: gap }),
     transition: motion ? motionTransition(motion, true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
@@ -1350,10 +1348,11 @@ function anchorPlacementClass(placement: AnchoredNode['placement']): string {
  */
 export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path: string): HtmlNode {
   const extra = node.extra;
-  const inset = (flag: number, name: string, own: number): string => {
+  const inset = (flag: number, name: string, side: SpaceLike): string => {
+    const own = Space.from(side);
     const env = `env(safe-area-inset-${name}, 0px)`;
-    if ((node.edges & flag) === 0) return px(own);
-    return own === 0 ? env : `calc(${env} + ${px(own)})`;
+    if ((node.edges & flag) === 0) return spaceValue(own);
+    return own.value === 0 ? env : `calc(${env} + ${spaceValue(own)})`;
   };
 
   const wrapper = element('div', {
@@ -1423,7 +1422,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   const wrapper = element('div', {
     // Floating chrome (the fixed header) paints above the page; plain pinned stays in flow.
     position: float ? 'fixed' : 'sticky',
-    top: px(collapseExtent > 0 ? Math.fround(node.offset - collapseExtent) : node.offset),
+    top: collapseExtent > 0 ? spaceLess(node.offset, collapseExtent) : spaceValue(node.offset),
     left: float ? '0' : undefined,
     right: float ? '0' : undefined,
     // CHROME, above anything the CONTENT can reach (C# twin's PinnedLayer). Plain pinned sat at 1,
@@ -1556,17 +1555,11 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
             : 'auto',
     )
     .join(' ');
-  const rowGap = grid.rowGap ?? grid.gap;
   const result = element('div', {
     'box-sizing': 'border-box',
     display: 'grid',
     'grid-template-columns': tracks,
-    gap:
-      rowGap !== grid.gap
-        ? `${px(rowGap)} ${px(grid.gap)}`
-        : grid.gap > 0
-          ? px(grid.gap)
-          : undefined,
+    gap: gapValue(grid.rowGap ?? grid.gap, grid.gap),
     width: sizeValue(grid.width),
     height: sizeValue(grid.height, true),
     'flex-shrink': rigid(grid.width, grid.height),
@@ -1606,8 +1599,8 @@ export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null):
             : undefined,
         }
       : horizontalAxis
-        ? { width: px(spacer.fixedLength), 'flex-shrink': '0' }
-        : { height: px(spacer.fixedLength), 'flex-shrink': '0' };
+        ? { width: spaceValue(spacer.fixedLength), 'flex-shrink': '0' }
+        : { height: spaceValue(spacer.fixedLength), 'flex-shrink': '0' };
 
   const node = element('div', style);
   node.attributes['aria-hidden'] = 'true';

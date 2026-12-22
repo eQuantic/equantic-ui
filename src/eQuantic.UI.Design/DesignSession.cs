@@ -1911,8 +1911,8 @@ public sealed class DesignSession
     /// The closed set a value may take, WIDENED by what is written there.
     /// <para>
     /// Half the framework's tokens are not enums at all. <c>Space</c> holds its steps as
-    /// <c>const float</c>, so a <c>float gap</c> parameter is typed as a number and a panel reading
-    /// only the type offers a number box — for a value that must come off a 4dp scale. The written
+    /// <c>const float</c>, and a gap is a <c>Space</c> any number converts to, so a panel reading only
+    /// the type offers a number box — for a value that must come off a 4dp scale. The written
     /// expression is what says otherwise: <c>Space.S3</c> names a constant of a static class or of a
     /// value type, and every sibling of the same type is a value that belongs in that slot. An app's
     /// class that holds constants beside everything else is no scale.

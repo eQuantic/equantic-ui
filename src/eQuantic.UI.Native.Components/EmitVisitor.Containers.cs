@@ -163,7 +163,7 @@ internal sealed partial class EmitVisitor
                 }, panelBox.Child)
                 : new Box(new BoxStyle { MinWidth = s.Node.Bounds.Width }, anchored.Panel);
         var b = s.Node.Bounds;
-        var gap = anchored.Gap;
+        var gap = s.Node.Distance;
         // A panel at a point of the anchor (#1531): its top-left corner there, plus the gap on both axes, as a
         // menu opens where the pointer asked for it.
         layer.Add(anchored.At is { } at

@@ -12,7 +12,7 @@ import { SliverContext } from './components/SliverContext';
 import { SliverGeometry } from './components/SliverGeometry';
 import { photonTheme } from './design-system.generated';
 import { AppThemeExtensions, NavigationTheme } from './theme-slots';
-import { SizeValue, Transform2D } from './value-types';
+import { SizeValue, Space, Transform2D } from './value-types';
 import {
   Box,
   Column,
@@ -102,7 +102,7 @@ describe('a pinned bar, transpiled', () => {
     const pinned = built(bar(), 40);
 
     expect(pinned).toBeInstanceOf(Pinned);
-    expect(pinned.offset).toBe(40);
+    expect(pinned.offset).toEqual(Space.fromFloat(40));
     expect(pinned.collapseExtent).toBe(144);
     expect(pinned.scrolledStyle ?? null).toBeNull();
   });
@@ -194,7 +194,7 @@ describe('a bar that is not pinned, transpiled', () => {
 
     expect((box.style.height as SizeValue).value).toBe(200);
     expect(box.child).toBeInstanceOf(Pinned);
-    expect((box.child as unknown as Pinned).offset).toBe(40);
+    expect((box.child as unknown as Pinned).offset).toEqual(Space.fromFloat(40));
     expect(bar({ pinned: false }).build(at(2000), context)).toBeInstanceOf(Spacer);
   });
 });
@@ -249,7 +249,7 @@ describe('the tree of a bar, transpiled', () => {
     expect(theBar(pinned).style.collapsed).toEqual(new StyleDiff({ elevation: 2 }));
     const toolbar = theColumn(pinned).children[0] as unknown as Pinned;
     expect(toolbar).toBeInstanceOf(Pinned);
-    expect(toolbar.offset).toBe(40);
+    expect(toolbar.offset).toEqual(Space.fromFloat(40));
     expect(toolbar.collapseExtent).toBe(0);
     expect(((toolbar.child as unknown as Box).style.height as SizeValue).value).toBe(56);
   });
@@ -311,8 +311,8 @@ describe('the tree of a bar, transpiled', () => {
       const stack = region.child as unknown as Stack;
       expect(stack.align).toBe('bottomStart');
       const padded = stack.children[0] as unknown as Box;
-      expect(padded.style.padding?.start).toBe(start);
-      expect(padded.style.padding?.bottom).toBe(16);
+      expect(padded.style.padding?.start).toEqual(Space.fromFloat(start));
+      expect(padded.style.padding?.bottom).toEqual(Space.fromFloat(16));
     },
   );
 

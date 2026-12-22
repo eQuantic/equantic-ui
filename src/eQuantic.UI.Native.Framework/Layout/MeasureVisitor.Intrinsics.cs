@@ -52,7 +52,7 @@ internal sealed partial class MeasureVisitor
         CustomMultiChildLayout or CustomSingleChildLayout => 0,
         Spinner spinner => spinner.Size,
         CameraPreview camera => camera.Width,
-        Spacer spacer => spacer.FixedLength,
+        Spacer spacer => Resolve(spacer.FixedLength),
         // A TRANSPARENT wrapper's floor IS its child's, and the three that are not floor at zero:
         // a scroller scrolls instead of growing, an Overlay takes no space in the flow, a
         // Positioned is a contract with a Stack. Which is which is stated ONCE, in
@@ -75,12 +75,13 @@ internal sealed partial class MeasureVisitor
     /// measures it, plus its padding and border.</summary>
     private float BoxMinContent(Box box, Element? element, LayoutContext ctx)
     {
-        if (box.Child is null) return InsetsOf(box.Style).Horizontal;
+        var insets = InsetsOf(box.Style, Resolve(box.Style.Padding)).Horizontal;
+        if (box.Child is null) return insets;
         var around = _content;
         _content = ContentStyle.Merge(around, box.Style.Content);
         try
         {
-            return MinContentWidth(box.Child, element?.ChildAt(0), ctx) + InsetsOf(box.Style).Horizontal;
+            return MinContentWidth(box.Child, element?.ChildAt(0), ctx) + insets;
         }
         finally
         {
@@ -91,7 +92,7 @@ internal sealed partial class MeasureVisitor
     private float RowMinContent(Row row, Element? element, LayoutContext ctx)
     {
         if (row.Width.Kind == SizeKind.Fixed) return row.Width.Value;
-        var total = row.Padding.Horizontal + row.Gap * MathF.Max(0, row.Children.Count - 1);
+        var total = Resolve(row.Padding).Horizontal + Resolve(row.Gap) * MathF.Max(0, row.Children.Count - 1);
         for (var i = 0; i < row.Children.Count; i++)
             total += MinContentWidth(row.Children[i], element?.ChildAt(i), ctx);
         return total;
@@ -103,7 +104,7 @@ internal sealed partial class MeasureVisitor
         var widest = 0f;
         for (var i = 0; i < column.Children.Count; i++)
             widest = MathF.Max(widest, MinContentWidth(column.Children[i], element?.ChildAt(i), ctx));
-        return widest + column.Padding.Horizontal;
+        return widest + Resolve(column.Padding).Horizontal;
     }
 
     /// <summary>The widest single word — text wraps between words and never inside one.</summary>
@@ -174,9 +175,9 @@ internal sealed partial class MeasureVisitor
         return node.Source switch
         {
             Box { Style.Height.Kind: SizeKind.Fill, Style.Width.Kind: not SizeKind.Fixed } box =>
-                (MathF.Max(box.Style.MinHeight, InsetsOf(box.Style).Vertical), InsetsOf(box.Style).Vertical),
-            FlexNode { Height.Kind: SizeKind.Fill, Width.Kind: not SizeKind.Fixed } flex =>
-                (flex.Padding.Vertical, flex.Padding.Vertical),
+                (MathF.Max(box.Style.MinHeight, InsetsOf(box.Style, node.Padding).Vertical), InsetsOf(box.Style, node.Padding).Vertical),
+            FlexNode { Height.Kind: SizeKind.Fill, Width.Kind: not SizeKind.Fixed } =>
+                (node.Padding.Vertical, node.Padding.Vertical),
             LayoutBuilder => (0, 0),
             CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
             ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),

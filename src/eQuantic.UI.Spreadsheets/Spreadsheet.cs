@@ -117,6 +117,8 @@ public sealed class Spreadsheet : SheetView
         var cellType = theme.Type(CellType);
         Func<string, float> measure = text => context.MeasureText(text, cellType);
         _measure = measure;
+        var padding = CellPadding.Resolve(theme.Spacing);
+        _inset = padding.Horizontal;
         _runs.Clear();
         _before.Clear();
         // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings. Only
@@ -132,7 +134,7 @@ public sealed class Spreadsheet : SheetView
         {
             Measure = measure,
             LineHeight = cellType.LineHeight,
-            CellPadding = CellPadding,
+            CellPadding = new EdgeInsets(padding.Start, padding.Top, padding.End, padding.Bottom),
             ResizeGrip = Grip,
         };
 
@@ -441,8 +443,8 @@ public sealed class Spreadsheet : SheetView
     /// <summary>The cells' type measured, this build's.</summary>
     private Func<string, float>? _measure;
 
-    /// <summary>What a cell's padding takes from its width, both sides.</summary>
-    private static float Inset => CellPadding.Start + CellPadding.End;
+    /// <summary>What a cell's padding takes from its width, both sides, on the theme's scale: this build's.</summary>
+    private float _inset;
 
     /// <summary>How many columns to the left an empty cell looks for a text running over it.</summary>
     private const int RunReach = 256;
@@ -488,7 +490,7 @@ public sealed class Spreadsheet : SheetView
         var value = document.GetValue(cell);
         if (value.IsNumeric && _measure is { } measure)
         {
-            var room = document.ColWidth(cell.Col) - Inset;
+            var room = document.ColWidth(cell.Col) - _inset;
             if (measure(shown) > room) shown = Hashes(room, measure);
         }
         var text = new Text(shown, CellType, palette.CellText, maxLines: 1);
@@ -565,7 +567,7 @@ public sealed class Spreadsheet : SheetView
         if (_measure is { } measure && document.GetValue(cell).Kind == SheetValueKind.Text)
         {
             var shown = document.Shown(cell);
-            var needed = shown.Contains('\n') ? 0 : measure(shown) + Inset;
+            var needed = shown.Contains('\n') ? 0 : measure(shown) + _inset;
             var width = document.ColWidth(cell.Col);
             while (width < needed && run - cell.Col < RunReach && run + 1 < document.Cols
                 && !document.HasValue(new CellRef(cell.Row, run + 1)))

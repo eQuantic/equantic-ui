@@ -12,6 +12,7 @@ import { UI$text } from './components/UI$text';
 import { Box, BoxStyle, Column, Text, VisualNode } from './vocabulary';
 import { MenuTheme, ModalTheme } from './theme-slots';
 import { Button } from './components/Button';
+import { Space } from './value-types';
 
 /**
  * The declarative factory twin (C# `eQuantic.UI.Components.UI`, transpiled): pages authored
@@ -30,7 +31,7 @@ describe('UI factories (no-new authoring twin)', () => {
     ]);
 
     expect(tree).toBeInstanceOf(Column);
-    expect(tree.gap).toBe(12);
+    expect(tree.gap).toEqual(Space.fromFloat(12));
     expect(tree.children).toHaveLength(2);
     expect(tree.children[0]).toBeInstanceOf(Text);
     expect(tree.children[1]).toBeInstanceOf(Button);
@@ -53,7 +54,7 @@ describe('UI factories (no-new authoring twin)', () => {
     // named factory quietly stopped wrapping the right static — these assert the RESULT.
     const gap = UI$gap(34);
     expect(gap.flex).toBe(0);
-    expect(gap.fixedLength).toBe(34);
+    expect(gap.fixedLength).toEqual(Space.fromFloat(34));
 
     const dot = UI$dotBadge('destructive');
     expect(dot.dot).toBe(true);

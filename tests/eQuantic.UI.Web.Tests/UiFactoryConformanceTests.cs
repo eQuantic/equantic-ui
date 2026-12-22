@@ -512,7 +512,7 @@ public class UiFactoryConformanceTests
         // children is TRAILING (the container contract), so it is named once a container takes more
         // than a gap — the alignment knobs sit between them.
         var column = Column(Space.S3, children: [Text("a"), Spacer()]);
-        column.Gap.Should().Be(Space.S3);
+        column.Gap.Should().Be((Space)Space.S3);
         column.Children.Should().HaveCount(2);
 
         Row().Children.Should().BeEmpty();

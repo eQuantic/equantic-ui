@@ -7,6 +7,7 @@ import type {
   PointerEvent,
   Rect,
   Size,
+  Space,
   TextEdit,
   TextEditingValue,
 } from './value-types';
@@ -105,11 +106,14 @@ export interface SizeValueValue {
   value: number;
 }
 
+/** A distance on a node: the `Space` a twin holds, or the number of dp a node written by hand states. */
+export type SpaceLike = Space | number;
+
 export interface EdgeInsetsValue {
-  start: number;
-  top: number;
-  end: number;
-  bottom: number;
+  start: SpaceLike;
+  top: SpaceLike;
+  end: SpaceLike;
+  bottom: SpaceLike;
 }
 
 export interface CornerRadiiValue {
@@ -182,7 +186,7 @@ export interface PinnedNode {
   nodeKind: 'pinned';
   key?: string | null;
   child: VisualNodeValue;
-  offset: number;
+  offset: SpaceLike;
   /** Floating chrome: fixed at the viewport edge, above the page (content slides underneath). */
   float?: boolean;
   /** How much of the header scrolls away before it pins (C# `Pinned.CollapseExtent`, #1558). 0 = none. */
@@ -210,7 +214,7 @@ export interface AnchoredNode extends VisualNodeValue {
   placement?: AnchorPlacementValue;
   /** A point of the anchor's box where the panel's corner stands instead of an edge (#1531). */
   at?: Point | null;
-  gap?: number;
+  gap?: SpaceLike;
   open?: boolean;
   onDismiss?: (() => void) | null;
   matchAnchorWidth?: boolean;
@@ -320,8 +324,8 @@ export interface GridNode {
   nodeKind: 'grid';
   key?: string | null;
   columns: GridTrackValue[];
-  gap: number;
-  rowGap?: number | null;
+  gap: SpaceLike;
+  rowGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;
@@ -548,13 +552,13 @@ export interface BoxNode extends VisualNodeValue {
 
 export interface FlexNodeValue extends VisualNodeValue {
   nodeKind: 'row' | 'column';
-  gap: number;
+  gap: SpaceLike;
   main: MainAlignValue;
   cross: CrossAlignValue;
   /** Spec S3: children wrap onto new lines when the main extent overflows. */
   wrap?: boolean;
   /** Spec S3: spacing between wrapped lines; undefined = same as gap. */
-  runGap?: number | null;
+  runGap?: SpaceLike | null;
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;
@@ -718,7 +722,7 @@ export interface SortableNode extends VisualNodeValue {
   axis?: string;
   nests?: boolean;
   /** How far across the axis one depth of the items is indented (C# `Sortable.Indent`, #1594); 0, no depths. */
-  indent?: number;
+  indent?: SpaceLike;
   label?: string;
   onHovered?: ((drop: SortDropValue | null) => void) | null;
   accepts?: ((drop: SortDropValue) => boolean) | null;
@@ -886,7 +890,7 @@ export interface FlexibleNode extends VisualNodeValue {
 export interface SpacerNode extends VisualNodeValue {
   nodeKind: 'spacer';
   flex: number;
-  fixedLength: number;
+  fixedLength: SpaceLike;
   /** Spec B14: weight changes animate Base/standard; omitted on a regression (snap). */
   animateChanges?: boolean;
 }
@@ -1615,10 +1619,10 @@ export interface StackNode extends VisualNodeValue {
 export interface PositionedNode extends VisualNodeValue {
   nodeKind: 'positioned';
   child: VisualNodeValue;
-  top?: number | null;
-  end?: number | null;
-  bottom?: number | null;
-  start?: number | null;
+  top?: SpaceLike | null;
+  end?: SpaceLike | null;
+  bottom?: SpaceLike | null;
+  start?: SpaceLike | null;
   /** Edges as fractions of the stack (0.3 = 30%), each added to its point offset. */
   topFraction?: number | null;
   endFraction?: number | null;

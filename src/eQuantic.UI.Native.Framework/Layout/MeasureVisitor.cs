@@ -78,6 +78,18 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// resolved geometry and never a <see cref="Space"/>.</summary>
     internal float Resolve(Space space) => Spacing.Resolve(space, new LayoutMetrics { WindowWidth = _ctx.WindowWidth });
 
+    /// <summary>The insets in dp where the node being measured stands, each side as <see cref="Resolve(Space)"/> answers it.</summary>
+    internal ResolvedInsets Resolve(EdgeInsets insets) =>
+        insets.Resolve(Spacing, new LayoutMetrics { WindowWidth = _ctx.WindowWidth });
+
+    /// <summary>A node that states a <paramref name="distance"/> read after its measure, with the dp it is here recorded
+    /// on it (<see cref="LayoutNode.Distance"/>).</summary>
+    private LayoutNode Apart(LayoutNode measured, Space distance)
+    {
+        measured.Distance = Resolve(distance);
+        return measured;
+    }
+
     internal MeasureVisitor(LayoutContext context)
     {
         _ctx = context;
@@ -173,8 +185,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
     // of the flow (MeasureFloating).
     public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
-        ? MeasureFloating(node, _ctx, s.At)
-        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        ? Apart(MeasureFloating(node, _ctx, s.At), node.Offset)
+        : Apart(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Offset);
 
     /// <summary>
     /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out
@@ -201,7 +213,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Wave 3: the anchor owns layout; the panel realizes in the realizer's overlay pass.
     public LayoutNode Visit(Anchored node, MeasureState s) =>
-        MeasureWrapper(node, node.Anchor, s.Constraints, _ctx, s.At);
+        Apart(MeasureWrapper(node, node.Anchor, s.Constraints, _ctx, s.At), node.Gap);
 
     public LayoutNode Visit(ScrollView node, MeasureState s) => MeasureScrollView(node, s.Constraints, _ctx, s.At);
 
@@ -296,7 +308,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         foreach (var note in notes)
         {
             var noted = Measure(note, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
-            noted.Bounds = noted.Bounds with { X = note.Start ?? 0, Y = note.Top ?? 0 };
+            noted.Bounds = noted.Bounds with { X = Resolve(note.Start ?? 0), Y = Resolve(note.Top ?? 0) };
             result.Adopt(noted);
         }
         return result;
@@ -310,7 +322,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // A sortable list and its items mark their child and add no box (#1535): the web lowers no element
     // of their own, so Photon lays them out as their children.
     public LayoutNode Visit(Sortable node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        Apart(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Indent);
 
     public LayoutNode Visit(SortableItem node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

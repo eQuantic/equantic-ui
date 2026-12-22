@@ -64,7 +64,7 @@ public class SliverHeaderTests
         var found = new List<float>();
         void Walk(LayoutNode node)
         {
-            if (node.Source is Pinned pinned) found.Add(pinned.Offset);
+            if (node.Source is Pinned pinned) found.Add(pinned.Offset.Value);
             foreach (var child in node.Children) Walk(child);
         }
         Walk(host.LastFrame!.Root);
@@ -143,7 +143,7 @@ public class SliverHeaderTests
         // 250 of cache keeps it built until it is that far past; at the edge it is out.
         header.Layout(At(449), Context).LastBuilt.Should().Be(0);
         header.Layout(At(450), Context).LastBuilt.Should().Be(-1);
-        header.Build(At(2000), Context).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(200,
+        header.Build(At(2000), Context).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)200,
             "the view writes a spacer of its extent in its place");
     }
 
@@ -165,7 +165,7 @@ public class SliverHeaderTests
 
         var node = (Pinned)header.Build(At(0, overlap: 40), Context);
 
-        node.Offset.Should().Be(40, "it pins under the headers before it");
+        node.Offset.Should().Be((Space)40, "it pins under the headers before it");
         node.CollapseExtent.Should().Be(144);
         ((Box)node.Child).Style.Height.Should().Be(SizeValue.Fixed(200));
     }
@@ -232,7 +232,7 @@ public class SliverHeaderTests
 
         geometry.Should().Be(new SliverGeometry(540, 0), "it still answers its extent, and builds none of its slivers");
         var node = (Column)group.Build(At(2000), Context);
-        node.Should().ContainSingle().Which.Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(540);
+        node.Should().ContainSingle().Which.Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)540);
         node.Width.Should().Be(SizeValue.Fill, "the column stands for the group's whole width as well as its extent");
     }
 

@@ -29,7 +29,7 @@ internal static class StyleSample
     private static readonly Type[] Whole =
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
-        typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
+        typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(Space), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
         typeof(IconGlyph),
     ];
 
@@ -73,6 +73,11 @@ internal static class StyleSample
             var at = stage is SizeValue { Kind: SizeKind.Fixed } fixedSize ? fixedSize.Value : 0;
             return [.. Numbers(at).Where(n => n > 0).Select(n => (object?)SizeValue.Fixed((float)n)), SizeValue.Fill, SizeValue.Hug];
         }
+        // A distance is one value however it is written: numbers around the stage's, then a step, which no scale of the
+        // stage's draws at the same length.
+        if (core == typeof(Space))
+            return [.. Numbers(stage is Space { IsLiteral: true } literal ? literal.Value : 0).Select(n => (object?)(Space)(float)n),
+                new Space(SpaceStep.S8, 1)];
         if (core == typeof(TileLength))
         {
             var at = stage is TileLength { IsAuto: false, IsFraction: false } length ? length.Value : 0;

@@ -30,6 +30,9 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// </summary>
     internal float Resolve(Space space) => context.Theme.Spacing.Resolve(space);
 
+    /// <summary>The insets in dp, each side as <see cref="Resolve(Space)"/> answers it.</summary>
+    private ResolvedInsets Resolve(EdgeInsets insets) => insets.Resolve(context.Theme.Spacing);
+
     /// <inheritdoc/>
     public override Nothing Visit(UiComponent node, Nothing state)
     {
@@ -56,13 +59,15 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// </summary>
     public override Nothing Visit(Column node, Nothing state)
     {
-        OpenPadding(node.Padding);
+        var padding = Resolve(node.Padding);
+        var gap = Resolve(node.Gap);
+        OpenPadding(padding);
         html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\">");
         var first = true;
         foreach (var child in node.Children)
         {
-            if (!first && node.Gap > 0)
-                html.Append($"<tr><td style=\"height: {Px(node.Gap)}; line-height: {Px(node.Gap)}; font-size: 0\">&nbsp;</td></tr>");
+            if (!first && gap > 0)
+                html.Append($"<tr><td style=\"height: {Px(gap)}; line-height: {Px(gap)}; font-size: 0\">&nbsp;</td></tr>");
             first = false;
 
             // Per CHILD, because AlignSelf overrides the column's cross for that child alone —
@@ -78,20 +83,22 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             html.Append("</td></tr>");
         }
         html.Append("</table>");
-        ClosePadding(node.Padding);
+        ClosePadding(padding);
         return state;
     }
 
     /// <summary>A Row is exactly one table row; its gap is a spacer CELL with an explicit width.</summary>
     public override Nothing Visit(Row node, Nothing state)
     {
-        OpenPadding(node.Padding);
+        var padding = Resolve(node.Padding);
+        var gap = Resolve(node.Gap);
+        OpenPadding(padding);
         html.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr>");
         var first = true;
         foreach (var child in node.Children)
         {
-            if (!first && node.Gap > 0)
-                html.Append($"<td style=\"width: {Px(node.Gap)}; font-size: 0\">&nbsp;</td>");
+            if (!first && gap > 0)
+                html.Append($"<td style=\"width: {Px(gap)}; font-size: 0\">&nbsp;</td>");
             first = false;
 
             html.Append($"<td style=\"vertical-align: {CrossOf(child.AlignSelf ?? node.Cross)}\">");
@@ -99,7 +106,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             html.Append("</td>");
         }
         html.Append("</tr></table>");
-        ClosePadding(node.Padding);
+        ClosePadding(padding);
         return state;
     }
 
@@ -173,11 +180,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
             cell.Append($"; background-color: {Literal(background, context.Theme)}");
         // Start/End resolve as left/right: an email body is LTR unless the document says otherwise,
         // and direction-aware layout is beyond what this medium can promise.
-        if (node.Style.Padding is { } padding)
-            cell.Append("; padding: ").Append(
-                padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
-                    ? Px(padding.Top)
-                    : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}");
+        cell.Append("; padding: ").Append(Sides(Resolve(node.Style.Padding)));
         // A radius is honoured by the clients that can (Apple Mail, Gmail) and squarely ignored by
         // Word's engine — a degradation, not a divergence: the box is the same box with corners.
         // Per-corner, because CornerRadii is per-corner and collapsing to TopLeft changed shapes.
@@ -286,19 +289,23 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     // ---- what the arms are written with -------------------------------------------------------
 
     /// <summary>Container padding, in the one form every client honours: a one-cell wrapper table.</summary>
-    private void OpenPadding(EdgeInsets padding)
+    private void OpenPadding(ResolvedInsets padding)
     {
-        if (padding == EdgeInsets.Zero) return;
-        var value = padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
-            ? Px(padding.Top)
-            : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}";
-        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr><td style=\"padding: {value}\">");
+        if (padding == default) return;
+        html.Append($"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse: collapse\"><tr><td style=\"padding: {Sides(padding)}\">");
     }
 
-    private void ClosePadding(EdgeInsets padding)
+    private void ClosePadding(ResolvedInsets padding)
     {
-        if (padding != EdgeInsets.Zero) html.Append("</td></tr></table>");
+        if (padding != default) html.Append("</td></tr></table>");
     }
+
+    /// <summary>A padding's value as CSS writes it inline: one length when the four sides agree, else the four, Start and
+    /// End as left and right.</summary>
+    private static string Sides(ResolvedInsets padding) =>
+        padding.Top == padding.End && padding.End == padding.Bottom && padding.Bottom == padding.Start
+            ? Px(padding.Top)
+            : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}";
 
     private static string CrossOf(CrossAlign cross) => cross switch
     {

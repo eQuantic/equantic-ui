@@ -41,6 +41,7 @@ public sealed class StatusBar : SheetView
         var palette = SheetPalette.Of(theme);
         var type = theme.Type(BarType);
         var padding = Padding;
+        var insets = padding.Resolve(theme.Spacing);
 
         var line = new Row(gap: 16);
         if (Controller.Circular is { } circular) line.Add(Words(SdkStrings.CircularReference(circular.ToA1()), palette));
@@ -56,7 +57,7 @@ public sealed class StatusBar : SheetView
         return new Box(new BoxStyle
         {
             Width = _config.Width,
-            Height = SizeValue.Fixed(type.LineHeight + padding.Top + padding.Bottom + 2),
+            Height = SizeValue.Fixed(type.LineHeight + insets.Vertical + 2),
             Padding = padding,
             Background = palette.HeaderBackground,
             BorderColor = palette.Gridline,

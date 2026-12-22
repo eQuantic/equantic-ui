@@ -17,6 +17,7 @@ import { EmittedConfigs$labelled } from './__fixtures__/EmittedConfigs$labelled'
 import { EmittedConfigs$reparented } from './__fixtures__/EmittedConfigs$reparented';
 import { EmittedConfigs$rigid } from './__fixtures__/EmittedConfigs$rigid';
 import { EmittedConfigs$titled } from './__fixtures__/EmittedConfigs$titled';
+import { Space } from './value-types';
 import { Text } from './vocabulary';
 
 describe('a config takes what its C# class lets an initializer set', () => {
@@ -33,7 +34,7 @@ describe('a config takes what its C# class lets an initializer set', () => {
   });
 
   it('a spacer holds the fixed length its initializer sets', () => {
-    expect(EmittedConfigs$rigid().fixedLength).toBe(8);
+    expect(EmittedConfigs$rigid().fixedLength).toEqual(Space.fromFloat(8));
   });
 
   it('a member the constructor also takes holds what the initializer set, over the parameter', () => {

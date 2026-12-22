@@ -382,20 +382,73 @@ export class WebContent {
   }
 }
 
+/**
+ * Mirror of the C# `EdgeInsets`: each side a `Space`, a step of the theme's scale or a literal. A side is an accessor
+ * whose setter takes the number a literal crosses as, because a `with` and an initializer assign the side after the
+ * value is built (`Object.assign`), and a number left there would answer no `step`.
+ */
 export class EdgeInsets {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {}
+  private _start: Space;
+  private _top: Space;
+  private _end: Space;
+  private _bottom: Space;
 
-  static all(value: number): EdgeInsets {
+  constructor(start: Space | number = 0, top: Space | number = 0, end: Space | number = 0, bottom: Space | number = 0) {
+    this._start = Space.from(start);
+    this._top = Space.from(top);
+    this._end = Space.from(end);
+    this._bottom = Space.from(bottom);
+  }
+
+  get start(): Space {
+    return this._start;
+  }
+
+  set start(side: Space | number) {
+    this._start = Space.from(side);
+  }
+
+  get top(): Space {
+    return this._top;
+  }
+
+  set top(side: Space | number) {
+    this._top = Space.from(side);
+  }
+
+  get end(): Space {
+    return this._end;
+  }
+
+  set end(side: Space | number) {
+    this._end = Space.from(side);
+  }
+
+  get bottom(): Space {
+    return this._bottom;
+  }
+
+  set bottom(side: Space | number) {
+    this._bottom = Space.from(side);
+  }
+
+  static all(value: Space | number): EdgeInsets {
     return new EdgeInsets(value, value, value, value);
   }
 
-  static symmetric(horizontal: number, vertical: number): EdgeInsets {
+  static symmetric(horizontal: Space | number, vertical: Space | number): EdgeInsets {
     return new EdgeInsets(horizontal, vertical, horizontal, vertical);
+  }
+
+  /** C#'s `EdgeInsets.Resolve`: the insets in dp on `scale`, with the sums a component computes with. */
+  resolve(scale: SpaceScale, at?: LayoutMetrics): ResolvedInsets {
+    const dp = (side: Space): number => scale.resolve(side, at);
+    return new ResolvedInsets(dp(this.start), dp(this.top), dp(this.end), dp(this.bottom));
+  }
+
+  /** The sides by their C# names, as the server reads an argument back: a value's own keys are how it is kept. */
+  toJSON(): { start: Space; top: Space; end: Space; bottom: Space } {
+    return { start: this.start, top: this.top, end: this.end, bottom: this.bottom };
   }
 }
 
@@ -483,6 +536,11 @@ export class Space {
    * so `default(Space) == 0` is true as it is in C# (utils/equals.ts asks the twin of the other operand for this).
    */
   static readonly $fromNumber = (value: number): Space => new Space('none', value);
+
+  /** C#'s record equality: the same rung as many times over, a literal and a step never the same. */
+  equals(other: unknown): boolean {
+    return other instanceof Space && this.step === other.step && this.value === other.value;
+  }
 
   /** C#'s `IsLiteral`: a literal number of dp, no rung of a scale. */
   get isLiteral(): boolean {
@@ -883,7 +941,7 @@ export class BoxConstraints {
     return new BoxConstraints(0, this.maxWidth, 0, this.maxHeight);
   }
 
-  deflate(insets: EdgeInsets): BoxConstraints {
+  deflate(insets: ResolvedInsets): BoxConstraints {
     // The C# reads `insets.Horizontal`, a float add, so the sum is rounded before it is taken away.
     const horizontal = f(f(insets.start) + f(insets.end));
     const vertical = f(f(insets.top) + f(insets.bottom));

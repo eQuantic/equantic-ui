@@ -6,6 +6,7 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
+import { Space } from './value-types';
 
 /**
  * The weight an app writes is the weight that renders (#680), on the twin. C# cross-pin:
@@ -91,7 +92,7 @@ describe('the Spacer twin refuses a weight below one (C# cross-pin: SpacerWeight
   });
 
   it('keeps the rigid form at weight zero and a weight as written', () => {
-    expect(Spacer.fixed(24)).toMatchObject({ flex: 0, fixedLength: 24 });
+    expect(Spacer.fixed(24)).toMatchObject({ flex: 0, fixedLength: Space.fromFloat(24) });
     expect(new Spacer(3).flex).toBe(3);
   });
 });

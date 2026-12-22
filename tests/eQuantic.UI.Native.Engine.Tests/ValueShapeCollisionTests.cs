@@ -58,15 +58,13 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect", "ResolvedInsets"],
-            "four floats, six unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied encoded RGBA, a box's origin and extent, and the dp "
-            + "four insets resolve to once a theme says what their steps mean. ResolvedInsets JOINED this "
-            + "group asked its own reason rather than let in on theirs: it is what EdgeInsets becomes "
-            + "once a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an EdgeInsets) — "
-            + "EdgeInsets takes a Space in the slice after the one that added it, and nothing resolves "
-            + "to a ResolvedInsets before then — the one with no steps in it, so a layout reads one or "
-            + "the other and never mixes them. "
+            ["CornerRadii", "Curve", "PremultipliedColor", "Rect", "ResolvedInsets"],
+            "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
+            + "points, premultiplied encoded RGBA, a box's origin and extent, and the dp four insets "
+            + "resolve to once a theme says what their steps mean. ResolvedInsets JOINED this group asked "
+            + "its own reason rather than let in on theirs: it is what an EdgeInsets, four of Space, "
+            + "becomes once a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an "
+            + "EdgeInsets), the one with no steps in it. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["FrameTick", "OpacityStop", "Point", "Size"],

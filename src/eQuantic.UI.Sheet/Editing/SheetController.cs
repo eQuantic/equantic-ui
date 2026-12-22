@@ -1756,7 +1756,7 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             var active = _active;
             if (!Editing) return new SheetRange(active);
-            var padding = Grid.CellPadding;
+            var padding = Grid.CellPadding.Resolve(SpaceScale.Default);
             var wide = WidestEntryLine() + padding.Start + padding.End + CodeEditorController.CaretWidth;
             var tall = Entry.Document.LineCount * LineHeight + padding.Top + padding.Bottom;
             var last = LastInView();
@@ -1814,7 +1814,7 @@ public sealed class SheetController : ISheetSurfaceModel
         get
         {
             var bounds = EditorBounds;
-            var padding = Grid.CellPadding;
+            var padding = Grid.CellPadding.Resolve(SpaceScale.Default);
             // Kept inside the part of the editor that SHOWS: its last column or row may be one the view
             // shows only some of, and a caret at the editor's own edge stood past the viewport's.
             var shown = bounds.Intersect(Body());
@@ -1851,7 +1851,7 @@ public sealed class SheetController : ISheetSurfaceModel
 
     private CodeGrid CellGrid(Rect bounds, float slide, float rise)
     {
-        var padding = Grid.CellPadding;
+        var padding = Grid.CellPadding.Resolve(SpaceScale.Default);
         var origin = new Point(bounds.X + padding.Start - slide, bounds.Y + padding.Top - rise);
         // Measured, a cell of the grid is only the room a band leaves for a line's break.
         return Grid.Measure is { } measure

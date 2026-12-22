@@ -3,18 +3,27 @@ namespace eQuantic.UI.Primitives;
 /// <summary>
 /// Padding insets (spec §03: Photon has NO margin — outer space belongs to the parent's Gap/Padding).
 /// Start/End instead of Left/Right so RTL mirroring is a realizer concern (v1 maps Start→left).
+/// <para>
+/// Each side is a <see cref="Space"/>, a step of the theme's scale or a literal number of dp, so two sides have no sum
+/// until a theme says what a step is: <see cref="Resolve"/> answers the insets in dp, with the sums a measure reads.
+/// </para>
 /// </summary>
 [ZeroConstructs("value-types.ts: `constructor(start = 0, top = 0, end = 0, bottom = 0)`.")]
-public readonly record struct EdgeInsets(float Start, float Top, float End, float Bottom)
+public readonly record struct EdgeInsets(Space Start, Space Top, Space End, Space Bottom)
 {
     public static readonly EdgeInsets Zero = default;
 
-    public static EdgeInsets All(float value) => new(value, value, value, value);
-    public static EdgeInsets Symmetric(float horizontal, float vertical) =>
+    public static EdgeInsets All(Space value) => new(value, value, value, value);
+    public static EdgeInsets Symmetric(Space horizontal, Space vertical) =>
         new(horizontal, vertical, horizontal, vertical);
 
-    public float Horizontal => Start + End;
-    public float Vertical => Top + Bottom;
+    /// <summary>
+    /// The insets in dp on <paramref name="scale"/>, as Flutter resolves its <c>EdgeInsetsGeometry</c>: what a component
+    /// that computes with its padding reads, <c>padding.Resolve(context.Theme.Spacing)</c>. <paramref name="at"/> is
+    /// where they are resolved (<see cref="LayoutMetrics"/>), as <see cref="SpaceScale.Resolve"/> takes it.
+    /// </summary>
+    public ResolvedInsets Resolve(SpaceScale scale, LayoutMetrics at = default) =>
+        new(scale.Resolve(Start, at), scale.Resolve(Top, at), scale.Resolve(End, at), scale.Resolve(Bottom, at));
 }
 
 public enum SizeKind : byte

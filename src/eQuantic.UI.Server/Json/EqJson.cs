@@ -48,6 +48,50 @@ public static class EqJson
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.Converters.Add(new SpaceConverter());
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.Space"/> crosses as the browser's twin takes it (#2448): a literal as the bare
+    /// number of dp it is, so an <see cref="eQuantic.UI.Primitives.EdgeInsets"/> of literals in a page's state keeps the
+    /// shape it had when its sides were numbers, and a step as its rung and how many times over,
+    /// <c>{ "step": "s4", "value": 2 }</c>. Read back from either: the browser sends its twin, a literal's included, as the
+    /// object it holds.
+    /// </summary>
+    private sealed class SpaceConverter : JsonConverter<eQuantic.UI.Primitives.Space>
+    {
+        public override void Write(Utf8JsonWriter writer, eQuantic.UI.Primitives.Space value, JsonSerializerOptions options)
+        {
+            if (value.IsLiteral)
+            {
+                writer.WriteNumberValue(value.Value);
+                return;
+            }
+            writer.WriteStartObject();
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(nameof(value.Step)) ?? nameof(value.Step));
+            JsonSerializer.Serialize(writer, value.Step, options);
+            writer.WriteNumber(options.PropertyNamingPolicy?.ConvertName(nameof(value.Value)) ?? nameof(value.Value), value.Value);
+            writer.WriteEndObject();
+        }
+
+        public override eQuantic.UI.Primitives.Space Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number) return reader.GetSingle();
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A distance is read from a number of dp or from its step and value, not from {reader.TokenType}.");
+            var space = default(eQuantic.UI.Primitives.Space);
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                if (string.Equals(name, nameof(space.Step), StringComparison.OrdinalIgnoreCase))
+                    space = space with { Step = JsonSerializer.Deserialize<eQuantic.UI.Primitives.SpaceStep>(ref reader, options) };
+                else if (string.Equals(name, nameof(space.Value), StringComparison.OrdinalIgnoreCase))
+                    space = space with { Value = reader.GetSingle() };
+                else reader.Skip();
+            }
+            return space;
+        }
     }
 
     /// <summary>

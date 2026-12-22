@@ -74,7 +74,8 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
     /// and the style values the vocabulary's roots reach.</summary>
     private static bool IsLookKind(Type type) =>
         type == typeof(ColorToken) || type == typeof(Color) || type == typeof(float) || type == typeof(double)
-        || type == typeof(int) || type == typeof(TypeRole) || type == typeof(EdgeInsets) || type == typeof(SizeValue)
+        || type == typeof(int) || type == typeof(TypeRole) || type == typeof(Space) || type == typeof(EdgeInsets)
+        || type == typeof(SizeValue)
         || StyleValues.Contains(type);
 
     /// <summary>Every value of the vocabulary the style roots reach, to any depth: the values a node's style is made of.</summary>
@@ -123,10 +124,16 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             into.Add(new Look(path, value.ToString()!));
             return;
         }
+        // A literal distance reads as the number it is and a step by its name, so a catalog written in numbers reads as it did.
+        if (value is Space distance)
+        {
+            if (distance != default || says || !Looks) into.Add(new Look(path, Distance(distance)));
+            return;
+        }
         if (value is EdgeInsets insets)
         {
             if (insets != default || says || !Looks)
-                into.Add(new Look(path, $"{Number(insets.Start)},{Number(insets.Top)},{Number(insets.End)},{Number(insets.Bottom)}"));
+                into.Add(new Look(path, $"{Distance(insets.Start)},{Distance(insets.Top)},{Distance(insets.End)},{Distance(insets.Bottom)}"));
             return;
         }
         if (value is IEnumerable and not string && StyleSurface.ElementOf(type) is { } element)
@@ -180,6 +187,10 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         try { return type.GetConstructor(Type.EmptyTypes) is not null || type.IsValueType ? Activator.CreateInstance(type) : null; }
         catch (Exception) { return null; }
     }
+
+    /// <summary>A distance as it is written: a literal its number, a step its name, times its factor where that is not one.</summary>
+    private static string Distance(Space distance) => distance.IsLiteral ? Number(distance.Value)
+        : distance.Value == 1 ? distance.Step.ToString() : $"{Number(distance.Value)}*{distance.Step}";
 
     private static string Number(double value) => Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
 }

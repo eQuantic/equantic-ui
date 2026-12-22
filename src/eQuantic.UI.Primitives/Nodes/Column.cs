@@ -7,8 +7,8 @@ public sealed class Column : FlexNode
 
     /// <summary>The Row constructor's twin — see it for why these are parameters. Cross defaults to
     /// Stretch here, which is a Column's own default and not Row's.</summary>
-    public Column(float gap = 0, MainAlign main = MainAlign.Start,
-        CrossAlign cross = CrossAlign.Stretch, bool wrap = false, float? runGap = null,
+    public Column(Space gap = default, MainAlign main = MainAlign.Start,
+        CrossAlign cross = CrossAlign.Stretch, bool wrap = false, Space? runGap = null,
         EdgeInsets? padding = null)
     {
         Gap = gap;

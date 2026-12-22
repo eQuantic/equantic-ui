@@ -65,8 +65,8 @@ public class ContextMenuTests
 
         var panel = Panel(host);
         panel.Should().NotBeNull();
-        panel!.Value.X.Should().BeApproximately(target.X + 120 + Anchored.DefaultGap, 0.5f);
-        panel.Value.Y.Should().BeApproximately(target.Y + 30 + Anchored.DefaultGap, 0.5f);
+        panel!.Value.X.Should().BeApproximately(target.X + 120 + 4, 0.5f);
+        panel.Value.Y.Should().BeApproximately(target.Y + 30 + 4, 0.5f);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class ContextMenuTests
         host.RenderFrame(new DisplayListBuilder(), 48);
         var panel = Panel(host);
         panel.Should().NotBeNull();
-        panel!.Value.Y.Should().BeApproximately(target.Bottom + Anchored.DefaultGap, 0.5f, "the keyboard asked: the child's bottom edge");
+        panel!.Value.Y.Should().BeApproximately(target.Bottom + 4, 0.5f, "the keyboard asked: the child's bottom edge");
 
         host.KeyDown("ArrowDown").Should().BeTrue("the disabled item is stepped over");
         host.RenderFrame(new DisplayListBuilder(), 64);

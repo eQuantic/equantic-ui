@@ -5,9 +5,9 @@
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
 import type { SortAnnouncementsValue } from './nodes';
-import { SortDrop } from './value-types';
+import { SortDrop, Space } from './value-types';
 import type { SortableTheme } from './theme-slots';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type EqConfig, type VisualChild, VisualNode, distances } from './vocabulary';
 import './lowering/sortable';
 
 /** Mirror of the C# `Sortable` (#1535): a list whose items a pointer puts in order, taking the items of
@@ -24,7 +24,7 @@ export class Sortable extends VisualNode {
   axis = 'vertical';
   nests = false;
   /** How far across the axis one depth of the items is indented; above 0 the items have depths (C# `Sortable.Indent`, #1594). */
-  indent = 0;
+  indent: Space = Space.from(0);
   label = '';
   onHovered: ((drop: SortDrop | null) => void) | null = null;
   accepts: ((drop: SortDrop) => boolean) | null = null;
@@ -45,6 +45,7 @@ export class Sortable extends VisualNode {
     this.announcements = announcements;
     this.style = style;
     if (config) Object.assign(this, config);
+    distances<Sortable>(this, 'indent');
   }
 }
 

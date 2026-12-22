@@ -7,7 +7,7 @@ import { UI$popover } from './components/UI$popover';
 import { UI$tooltip } from './components/UI$tooltip';
 import { Button } from './components/Button';
 import { BoxStyle, Text, TransitionSpec, VisualNode } from './vocabulary';
-import { Point } from './value-types';
+import { Point, Space } from './value-types';
 
 /**
  * Every knob of an anchored panel, an overlay, a popover, a tooltip, a banner and a drawer is a constructor argument
@@ -42,7 +42,7 @@ describe('panels and overlays take every knob through their factory', () => {
 
     expect(anchored.placement).toBe('topEnd');
     expect(anchored.at).toBe(at);
-    expect(anchored.gap).toBe(9);
+    expect(anchored.gap).toEqual(Space.fromFloat(9));
     expect(anchored.open).toBe(true);
     expect(anchored.onDismiss).toBe(dismiss);
     expect(anchored.matchAnchorWidth).toBe(true);
@@ -65,7 +65,7 @@ describe('panels and overlays take every knob through their factory', () => {
 
     expect(anchored.placement).toBe('bottomStart');
     expect(anchored.at).toBeNull();
-    expect(anchored.gap).toBe(4);
+    expect(anchored.gap).toEqual(Space.fromFloat(4));
     expect(anchored.open).toBe(false);
     expect(anchored.panelRole).toBe('none');
     expect(anchored.activeIndex).toBe(-1);

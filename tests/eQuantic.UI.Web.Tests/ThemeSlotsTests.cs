@@ -167,6 +167,18 @@ public class ThemeSlotsTests
         missing.Should().BeEmpty("a slot member the browser never reads is a look the page loses when it hydrates");
     }
 
+    /// <summary>
+    /// Insets in a slot cross with each side as it was given (#2468): a literal is the bare number it always was, and a
+    /// step its rung and how many times over. <c>theme-slots.spec.ts</c> reads this very text.
+    /// </summary>
+    [Fact]
+    public void InsetsOfASlot_CrossALiteralAsItsNumber_AndAStepAsItsRung()
+    {
+        ThemeBridge.SlotJson(new ModalTheme { DialogPadding = new EdgeInsets(new Space(SpaceStep.S4, 1), 2 * new Space(SpaceStep.S2, 1), 8, 2.5f) })
+            .Should().Contain("\"dialogPadding\":[[\"s4\",1],[\"s2\",2],8,2.5]");
+        ThemeBridge.SlotJson(new ModalTheme { DialogPadding = EdgeInsets.Symmetric(24, 8) }).Should().Contain("\"dialogPadding\":[24,8,24,8]");
+    }
+
     private static void Walk(string path, object record, JsonElement written, List<string> missing)
     {
         foreach (var property in SlotMembers(record.GetType()))

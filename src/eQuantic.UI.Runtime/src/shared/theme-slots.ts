@@ -9,12 +9,12 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, SpaceScale, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, Space, SpaceScale, ThemeValues, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import { exception } from '../utils/exceptions';
 import type { ColorValue } from './nodes';
 import { SheetTheme } from './sheet-theme';
-import type { FontWeightValue, ShapeScaleValue, TypeRoleValue } from './enums.generated';
+import type { FontWeightValue, ShapeScaleValue, SpaceStepValue, TypeRoleValue } from './enums.generated';
 
 /** A value per size, each optional (`small` · `medium` · `large` · `xLarge`). */
 export class SizeLadder {
@@ -729,8 +729,10 @@ hashesByValue(SortableTheme);
 type RgbaTuple = readonly [number, number, number, number];
 /** A colour on the wire. */
 export type TokenTuple = readonly [RgbaTuple, RgbaTuple];
+/** A distance on the wire: a literal's number of dp, or a step's rung and how many times over. */
+type SpaceWire = number | readonly [SpaceStepValue, number];
 /** Insets on the wire: `[start, top, end, bottom]`. */
-export type InsetsTuple = readonly [number, number, number, number];
+export type InsetsTuple = readonly [SpaceWire, SpaceWire, SpaceWire, SpaceWire];
 /** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
 type FontFileData = readonly [string, string, number, number, boolean];
 /** A family on the wire: its name where it ships no file, else its name and each of its files. */
@@ -794,10 +796,13 @@ const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3
 export const slotToken = (t: unknown): ColorToken | null =>
   t ? new ColorToken(color((t as TokenTuple)[0]), color((t as TokenTuple)[1])) : null;
 
+/** A distance as the bridge wrote it (C# `ThemeBridge.Distance`). */
+const slotSpace = (wire: SpaceWire): Space => (typeof wire === 'number' ? Space.from(wire) : new Space(wire[0], wire[1]));
+
 export const slotInsets = (t: unknown): EdgeInsets | null => {
   if (!t) return null;
   const [start, top, end, bottom] = t as InsetsTuple;
-  return new EdgeInsets(start, top, end, bottom);
+  return new EdgeInsets(slotSpace(start), slotSpace(top), slotSpace(end), slotSpace(bottom));
 };
 
 /** A slot's type style, read as a role of the scale is, its face, slant, mono flag and fluid size included. */

@@ -15,7 +15,7 @@ import { SliverPersistentHeader } from './components/SliverPersistentHeader';
 import { Sliver } from './components/Sliver';
 import { photonTheme } from './design-system.generated';
 import { Box, BoxStyle, Column, Pinned, Spacer, StyleDiff, Text } from './vocabulary';
-import { SizeValue } from './value-types';
+import { SizeValue, Space } from './value-types';
 
 const VIEWPORT = 600;
 const context = new SliverContext(photonTheme as never);
@@ -64,7 +64,7 @@ describe('a pinned header, transpiled', () => {
     const node = bar().build(at(0, 40), context) as unknown as Pinned;
 
     expect(node).toBeInstanceOf(Pinned);
-    expect(node.offset).toBe(40);
+    expect(node.offset).toEqual(Space.fromFloat(40));
     expect(node.collapseExtent).toBe(144);
     expect(((node.child as Box).style as BoxStyle).height?.value).toBe(200);
   });
@@ -77,7 +77,7 @@ describe('a header that is not pinned, transpiled', () => {
     expect(shape(bar().layout(at(2000), context))).toEqual([200, 0, 0, -1, 0]);
     const spacer = bar().build(at(2000), context) as unknown as Spacer;
     expect(spacer).toBeInstanceOf(Spacer);
-    expect(spacer.fixedLength).toBe(200);
+    expect(spacer.fixedLength).toEqual(Space.fromFloat(200));
   });
 
   it.each([

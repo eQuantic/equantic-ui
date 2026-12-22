@@ -15,17 +15,19 @@ internal sealed partial class MeasureVisitor
         LayoutContext ctx, Element? at)
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
-        var host = ctx.SafeAreaInsets;
-        var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + safeArea.Extra.Top;
-        var bottom = (safeArea.Edges.HasFlag(SafeEdges.Bottom) ? host.Bottom : 0) + safeArea.Extra.Bottom;
-        var start = (safeArea.Edges.HasFlag(SafeEdges.Start) ? host.Start : 0) + safeArea.Extra.Start;
-        var end = (safeArea.Edges.HasFlag(SafeEdges.End) ? host.End : 0) + safeArea.Extra.End;
+        var host = Resolve(ctx.SafeAreaInsets);
+        var extra = Resolve(safeArea.Extra);
+        var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + extra.Top;
+        var bottom = (safeArea.Edges.HasFlag(SafeEdges.Bottom) ? host.Bottom : 0) + extra.Bottom;
+        var start = (safeArea.Edges.HasFlag(SafeEdges.Start) ? host.Start : 0) + extra.Start;
+        var end = (safeArea.Edges.HasFlag(SafeEdges.End) ? host.End : 0) + extra.End;
         // The window controls' corner is HORIZONTAL room only: the toolbar that asks for it IS the
         // strip they float over, so their height is its height, not a margin above it.
         if (safeArea.Edges.HasFlag(SafeEdges.WindowControls))
         {
-            start += ctx.WindowControlsInsets.Start;
-            end += ctx.WindowControlsInsets.End;
+            var controls = Resolve(ctx.WindowControlsInsets);
+            start += controls.Start;
+            end += controls.End;
         }
 
         // Transparent to stretch, like every wrapper: the system's margins shrink the box, they
@@ -149,14 +151,14 @@ internal sealed partial class MeasureVisitor
                 // the web's `translate(-50%, -100%)`. Applied to the laid-out position, so the hit
                 // region follows the drawn box as it does under a CSS transform.
                 var x = positioned.AnchorsStart
-                    ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * width
+                    ? Resolve(positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * width
                     : positioned.AnchorsEnd
-                        ? width - cw - ((positioned.End ?? 0) + (positioned.EndFraction ?? 0) * width)
+                        ? width - cw - (Resolve(positioned.End ?? 0) + (positioned.EndFraction ?? 0) * width)
                         : alignX;
                 var y = positioned.AnchorsTop
-                    ? (positioned.Top ?? 0) + (positioned.TopFraction ?? 0) * height
+                    ? Resolve(positioned.Top ?? 0) + (positioned.TopFraction ?? 0) * height
                     : positioned.AnchorsBottom
-                        ? height - ch - ((positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * height)
+                        ? height - ch - (Resolve(positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * height)
                         : alignY;
                 measured.Bounds = measured.Bounds with
                 {
@@ -362,7 +364,7 @@ internal sealed partial class MeasureVisitor
     {
         var contentEnd = end is { } holder && DrawsNoBox(parent)
             ? holder
-            : originY + parent.Bounds.Height - BottomInset(parent.Source);
+            : originY + parent.Bounds.Height - BottomInset(parent);
         foreach (var child in parent)
         {
             // A floating header is fixed to the window and scrolls with nothing (LayoutEngine places it).
@@ -371,13 +373,14 @@ internal sealed partial class MeasureVisitor
             if (child.Source is Pinned pinned)
             {
                 var collapse = pinned.CollapseExtent;
+                var offset = child.Distance;
                 // Moved toward its line as far as its containing block lets it, and never against it: a header whose
                 // parent ends before it does stays where it stands in flow, as the web's sticky box does.
-                var shown = MathF.Max(top, MathF.Min(pinned.Offset - collapse, contentEnd - child.Bounds.Height));
+                var shown = MathF.Max(top, MathF.Min(offset - collapse, contentEnd - child.Bounds.Height));
                 child.Bounds = child.Bounds with { Y = child.Bounds.Y + (shown - top) };
                 top = shown;
                 // The look of what it holds follows how far it has gone up toward that line, read from where it is DRAWN.
-                child.CollapseFraction = collapse > 0 ? Math.Clamp((pinned.Offset - shown) / collapse, 0f, 1f) : null;
+                child.CollapseFraction = collapse > 0 ? Math.Clamp((offset - shown) / collapse, 0f, 1f) : null;
             }
             PinSticky(child, top, contentEnd);
         }
@@ -399,27 +402,22 @@ internal sealed partial class MeasureVisitor
     /// or a box, and a box's border where it is drawn (<see cref="InsetsOf"/>). Every other node lays its child out
     /// edge to edge.
     /// </summary>
-    private static float BottomInset(VisualNode source) => source switch
-    {
-        Box box => InsetsOf(box.Style).Bottom,
-        FlexNode flex => flex.Padding.Bottom,
-        Grid grid => grid.Padding.Bottom,
-        _ => 0,
-    };
+    private static float BottomInset(LayoutNode node) =>
+        (node.Source is Box box ? InsetsOf(box.Style, node.Padding) : node.Padding).Bottom;
 
     /// <summary>
     /// What a box keeps between its edge and its child: its padding, and its border on every side the
     /// border is drawn on. The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c> insets
     /// its child by its decoration's border too. Photon read the padding alone, so it laid the child
     /// over the border and a hugging box came out two borders smaller than its web twin (#629).
+    /// <paramref name="padding"/> is the style's own, resolved where the box stands (<see cref="LayoutNode.Padding"/>).
     /// </summary>
-    internal static EdgeInsets InsetsOf(BoxStyle style)
+    internal static ResolvedInsets InsetsOf(BoxStyle style, ResolvedInsets padding)
     {
-        var padding = style.Padding;
         var border = style.BorderWidth;
         if (border <= 0) return padding;
         var sides = style.BorderSides;
-        return new EdgeInsets(
+        return new ResolvedInsets(
             padding.Start + ((sides & BorderSides.Start) != 0 ? border : 0),
             padding.Top + ((sides & BorderSides.Top) != 0 ? border : 0),
             padding.End + ((sides & BorderSides.End) != 0 ? border : 0),
@@ -470,7 +468,8 @@ internal sealed partial class MeasureVisitor
         }
 
         // Between the box's edge and its child: the padding, and the border where it is drawn (#629).
-        var insets = InsetsOf(style);
+        result.Padding = Resolve(style.Padding);
+        var insets = InsetsOf(style, result.Padding);
 
         // The indeterminate flags AS INHERITED — what the PARENT said about this axis, before this
         // box restates them for its own child below. A Fill on an axis the parent is sizing from
@@ -656,14 +655,14 @@ internal sealed partial class MeasureVisitor
         var height = maxH;
         if (spansW || blockW)
         {
-            var start = positioned.AnchorsStart ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
-            var end = positioned.AnchorsEnd ? (positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;
+            var start = positioned.AnchorsStart ? Resolve(positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
+            var end = positioned.AnchorsEnd ? Resolve(positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;
             width = MathF.Max(0, knownW - start - end);
         }
         if (spansH)
         {
-            var top = positioned.AnchorsTop ? (positioned.Top ?? 0) + (positioned.TopFraction ?? 0) * knownH : 0;
-            var bottom = positioned.AnchorsBottom ? (positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * knownH : 0;
+            var top = positioned.AnchorsTop ? Resolve(positioned.Top ?? 0) + (positioned.TopFraction ?? 0) * knownH : 0;
+            var bottom = positioned.AnchorsBottom ? Resolve(positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * knownH : 0;
             height = MathF.Max(0, knownH - top - bottom);
         }
         return (width, height, spansW, spansH, blockW);
@@ -700,15 +699,17 @@ internal sealed partial class MeasureVisitor
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
         var result = ctx.Node(grid);
-        var rowGap = grid.RowGap ?? grid.Gap;
-        var padH = grid.Padding.Horizontal;
+        var gap = Resolve(grid.Gap);
+        var rowGap = grid.RowGap is { } between ? Resolve(between) : gap;
+        var padding = result.Padding = Resolve(grid.Padding);
+        var padH = padding.Horizontal;
 
         var avail = grid.Width.Kind == SizeKind.Fixed ? grid.Width.Value - padH
             : !float.IsPositiveInfinity(maxW) ? maxW - padH
             : float.PositiveInfinity;
-        var columns = AutoFilled(grid.Columns, avail, grid.Gap);
+        var columns = AutoFilled(grid.Columns, avail, gap);
         var count = columns.Count;
-        var gapTotal = grid.Gap * MathF.Max(0, count - 1);
+        var gapTotal = gap * MathF.Max(0, count - 1);
 
         // Place children into (column, span) slots — auto-flow with span clamping. An AdaptiveNode's
         // place is its arm's, span included (see LaidOutChildren).
@@ -764,7 +765,7 @@ internal sealed partial class MeasureVisitor
         for (var i = 0; i < placements.Length; i++)
         {
             var (node, c, span, r) = placements[i];
-            var cellW = grid.Gap * (span - 1);
+            var cellW = gap * (span - 1);
             for (var k = c; k < c + span; k++) cellW += widths[k];
             var child = Measure(node, constraints.ForChild(cellW, maxH), ctx, children.At(i));
             // A Fill-width child pins to the cell (the realizer paints the full extent).
@@ -776,9 +777,9 @@ internal sealed partial class MeasureVisitor
 
         // Arrange.
         var xStarts = new float[count];
-        var x = grid.Padding.Start;
-        for (var c = 0; c < count; c++) { xStarts[c] = x; x += widths[c] + grid.Gap; }
-        var y = grid.Padding.Top;
+        var x = padding.Start;
+        for (var c = 0; c < count; c++) { xStarts[c] = x; x += widths[c] + gap; }
+        var y = padding.Top;
         for (var r = 0; r < rowCount; r++)
         {
             for (var i = 0; i < placements.Length; i++)
@@ -790,7 +791,7 @@ internal sealed partial class MeasureVisitor
             y += rowHeights[r] + rowGap;
         }
 
-        var contentW = gapTotal + grid.Padding.Horizontal;
+        var contentW = gapTotal + padding.Horizontal;
         foreach (var w in widths) contentW += w;
         // A hugging axis a FLEX line stretches is the line's, as a stack's is and as the web's grid is in
         // its flex item (#1158); its tracks stay where they were laid.
@@ -806,7 +807,7 @@ internal sealed partial class MeasureVisitor
             SizeKind.Fixed => grid.Height.Value,
             SizeKind.Fill when !float.IsPositiveInfinity(maxH) => maxH,
             SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
-            _ => (rowCount > 0 ? y - rowGap : y) + grid.Padding.Bottom,
+            _ => (rowCount > 0 ? y - rowGap : y) + padding.Bottom,
         };
         result.Bounds = new Rect(0, 0, width, height);
         return result;

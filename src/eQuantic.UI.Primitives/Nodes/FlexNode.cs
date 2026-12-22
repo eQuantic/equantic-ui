@@ -49,7 +49,8 @@ public abstract class FlexNode : VisualNode, IEnumerable<VisualNode>
 
     private readonly List<VisualNode> _children = new();
 
-    public float Gap { get; init; }
+    /// <summary>The distance between two children, a step of the theme's scale or a literal.</summary>
+    public Space Gap { get; init; }
 
     /// <summary>
     /// Spec S3 flow wrapping (the CSS <c>flex-wrap: wrap</c> twin): children that overflow the main
@@ -67,7 +68,7 @@ public abstract class FlexNode : VisualNode, IEnumerable<VisualNode>
     public bool Wrap { get; init; }
 
     /// <summary>Spacing BETWEEN WRAPPED LINES (spec S3). <c>null</c> = same as <see cref="Gap"/>.</summary>
-    public float? RunGap { get; init; }
+    public Space? RunGap { get; init; }
 
     public MainAlign Main { get; init; } = MainAlign.Start;
     public abstract CrossAlign Cross { get; init; }

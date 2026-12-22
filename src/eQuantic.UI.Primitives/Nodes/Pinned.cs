@@ -11,15 +11,15 @@ public sealed class Pinned : SingleChildNode
 {
     public override string NodeKind => "pinned";
 
-    public Pinned(VisualNode child, float offset = 0)
+    public Pinned(VisualNode child, Space offset = default)
         : base(child)
     {
         Offset = offset;
     }
 
 
-    /// <summary>Distance from the viewport's start edge while pinned (dp).</summary>
-    public float Offset { get; init; }
+    /// <summary>Distance from the viewport's start edge while pinned, a step of the theme's scale or a literal.</summary>
+    public Space Offset { get; init; }
 
     /// <summary>
     /// How much of this header scrolls away before it pins (dp), Flutter's <c>maxExtent - minExtent</c>: the header

@@ -113,6 +113,8 @@ export interface CollectionSpec {
 export interface HydratableConstructor {
   readonly prototype: object;
   readonly $hydration?: Readonly<Record<string, HydrationSpec>>;
+  /** What a bare number is as this type, for one the server writes as a number where it is one (a literal `Space`). */
+  readonly $fromNumber?: (value: number) => object;
   /** The members that hold the specs of the type arguments it revives, in their parameters' order. */
   readonly $typeArguments?: readonly string[];
   /** A record's primary constructor's members, where it holds what the wire does not carry. */
@@ -171,6 +173,7 @@ export function hydrate(incoming: unknown, spec: HydrationSpec): unknown {
       closed?: string;
       kinds?: readonly { of: HydratableConstructor; members: Readonly<Record<string, HydrationSpec>> }[];
     };
+    if (typeof incoming === 'number' && of?.$fromNumber !== undefined) return of.$fromNumber(incoming);
     if (typeof incoming !== 'object' || Array.isArray(incoming)) return incoming;
     if (of && incoming instanceof (of as unknown as new (...args: never[]) => object))
       return incoming;
