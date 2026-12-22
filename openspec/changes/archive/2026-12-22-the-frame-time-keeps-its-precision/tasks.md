@@ -9,8 +9,8 @@
 ## 2. Proof
 
 - [x] 2.1 `AFrameTimeKeepsItsPrecisionTests` passes, and each reader fails with its own clock narrowed again
-- [ ] 2.2 The native suite passes, with no golden moved
-- [ ] 2.3 The iOS and Android shells compile
+- [x] 2.2 The native suite passes, with no golden moved
+- [x] 2.3 The iOS and Android shells compile
 
 ## 3. Documentation
 
