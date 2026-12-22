@@ -63,8 +63,9 @@ the code.
 
 The regions and the folded ones SHALL be carried through every edit until the next answer, a folded region
 whose start line is kept staying folded when it arrives unless it would hide a line a selection ends on. An edit
-that changes a hidden line SHALL unfold the regions hiding it, a region whose header line is removed or joined to
-the line above SHALL go, and a selection that moves into a hidden line SHALL unfold the regions hiding it. A
+that changes a hidden line SHALL unfold the regions hiding it, a formatting's aside, which SHALL leave folded what is
+folded and not hide a line a selection ends on. An undo of a formatting is an edit like any other. A region whose
+header line is removed or joined to the line above SHALL go, and a selection that moves into a hidden line SHALL unfold the regions hiding it. A
 command that folds a region over an end of a selection SHALL put that end at the end of the region's header, the
 other end where it was. When what is folded changes, the line at the top of the view SHALL stay at its top. A copy or a cut
 across a folded region SHALL take its hidden lines.
@@ -93,6 +94,11 @@ across a folded region SHALL take its hidden lines.
 
 - **WHEN** the region starting on line 1 is folded, lines 1 to 6 are selected and copied
 - **THEN** the text copied holds lines 1 to 6, the hidden ones among them
+
+#### Scenario: A formatting
+
+- **WHEN** the region starting on line 1 is folded, the caret is on line 0 and the document is formatted, line 4 with it
+- **THEN** the region is folded still
 
 ### Requirement: The keys of folding
 

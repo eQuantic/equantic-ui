@@ -30,8 +30,10 @@ For a developer using the SDK, and for the person in the editor it gives them:
 
 ### Modified Capabilities
 
-None. The keymap gains `CodeCommand.ShowActions`, `FormatDocument` and `FormatSelection`, which `code-keymap`
-already reads from the table.
+- `code-folding`: a formatting leaves folded what is folded, where any other edit of a hidden line unfolds it.
+
+The keymap gains `CodeCommand.ShowActions`, `FormatDocument` and `FormatSelection`, which `code-keymap` already reads
+from the table.
 
 ## Impact
 
