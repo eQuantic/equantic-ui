@@ -361,24 +361,29 @@ jobs:
 
   build-platform-runtimes:
     needs: [changes, test-runtime]
-    # Runs whenever the runtime's tests passed or were not needed, so its two checks always report;
+    # Runs whenever the runtime's tests passed or were not needed, so its three checks always report;
     # with no code changed it skips its steps, on Ubuntu (see `changes`).
     if: ${{ !cancelled() && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
-    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os || 'ubuntu-latest' }}
+    # The macOS leg packs on Linux too, and `os` there names the platform it packs FOR (#2412): the pack
+    # copies a zip that is committed, and a job on a Mac is one more the pool can leave without a runner,
+    # which fails a merge group. Its `os` stays because the required check is named by it.
+    runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os == 'windows-latest' && 'windows-latest' || 'ubuntu-latest' }}
     env:
       EQ_RUN: ${{ needs.changes.outputs.code != 'false' }}
     strategy:
       matrix:
         include:
-          # Each OS leg packs BOTH architectures of its platform — packing only zips the right
-          # Bun binary, it does not depend on the host arch. The SDK references all six. macOS packs
-          # in the job below, which a pull request's run leaves out (#1385).
+          # Each leg packs BOTH architectures of its platform: packing only zips the right Bun binary,
+          # so it depends on neither the host's system nor its architecture. The SDK references all six.
           - os: ubuntu-latest
             runtime: Linux64
             runtime2: LinuxArm64
           - os: windows-latest
             runtime: Win64
             runtime2: WinArm64
+          - os: macos-latest
+            runtime: Osx64
+            runtime2: OsxArm64
 
     steps:
       - name: Nothing here for this change
@@ -394,36 +399,15 @@ jobs:
           runtime: ${{ matrix.runtime }}
           runtime2: ${{ matrix.runtime2 }}
 
-  # The macOS runtimes, out of the matrix above and under the check's own name (#1385). GitHub Free
-  # runs five macOS jobs at once, and every push to a pull request held four of them, so pull requests
-  # queued behind each other and behind the release's own tag run. The macOS jobs now run where a merge
-  # is decided, the merge queue (#1308), and on main, on a tag and by hand; a pull request's run skips
-  # them, and so does a change that touches no code (#1421). A job skipped by its own `if` reports as
-  # skipped under its name, which satisfies a required check, while a matrix leg cannot be skipped
-  # alone: a job-level `if` cannot read the matrix, and a matrix skipped whole reports under its
-  # unexpanded name, which no required check names.
-  build-platform-runtimes-macos:
-    name: build-platform-runtimes (macos-latest, Osx64, OsxArm64)
-    needs: [changes, test-runtime]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/pack-runtime
-        with:
-          runtime: Osx64
-          runtime2: OsxArm64
-
   # Build core packages (platform-agnostic)
   build-packages:
-    needs: [changes, build-platform-runtimes, build-platform-runtimes-macos]
+    needs: [changes, build-platform-runtimes]
     # macOS: the package set includes the iOS/Android shells, whose target frameworks need
     # platform workloads that only install on a Mac. It builds, packs and checks the packages, and
     # runs no test: the suite ran here a third time, 13 minutes 38 seconds on the run's longest path,
     # for the facts only a Mac answers, which `test-macos` now runs beside it (#1311). A pull
     # request's run skips it, as it skips every macOS job; the merge queue runs it (#1385).
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' && needs.build-platform-runtimes-macos.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}
     runs-on: macos-latest
     # It runs what it builds, and writes nothing to the repository.
     permissions:
@@ -746,6 +730,38 @@ jobs:
           fi
           exit $status
 
+      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
+      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
+      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
+      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
+      # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
+      # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
+      # its own), the glyphs masked and every text box held to the box Photon laid it in.
+      # On Linux, in one group: nothing here needs a Mac, and on one the browser took the whole machine with it.
+      # Between 2026-12-19 and 2026-12-22 nine merge groups failed because `samples` lost its runner in this step,
+      # each after about 50 minutes and with no log (#2412). Here a pull request's own run holds it too, before
+      # the queue. It runs after a red Test step as well, since a red project must not hide what the browser drew.
+      # The script bounds every wait on the browser and the dashboard and fails naming the one that ran out,
+      # within its own 5 minutes, and this limit bounds what the script cannot, the two builds included (#2402).
+      - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
+        id: goldens
+        if: ${{ !cancelled() && env.EQ_RUN == 'true' && needs.changes.outputs.code != 'false' && matrix.os == 'ubuntu-latest' && matrix.group == 'rest' }}
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          dotnet build samples/DefaultUIDashboard
+          dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
+
+      # Every picture the browser drew is written as it is taken, so a step that failed, a wait that ran out and the
+      # step's own limit included, leaves what was drawn before it.
+      - name: Keep the cross-target pictures when the step fails
+        if: ${{ !cancelled() && steps.goldens.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-target-goldens
+          path: obj/cross-target-goldens
+          if-no-files-found: ignore
 
   # What only a Mac answers (#1311): CoreText, CoreGraphics, Metal, AppKit, the Objective-C runtime and
   # the Apple workloads, which Linux and Windows skip. It ran inside `build-packages` with the whole
@@ -985,34 +1001,6 @@ jobs:
             fi
           done
           exit $status
-
-      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
-      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
-      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
-      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
-      # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
-      # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
-      # its own), the glyphs masked and every text box held to the box Photon laid it in.
-      # It serves the Debug build above, as it was built. The step takes 17 to 29 seconds, and stops at 10 minutes:
-      # the script bounds every wait on the browser and the dashboard and fails naming the one that ran out, within
-      # its own 5 minutes, and this limit bounds what the script cannot, building it included. A runner that stops
-      # answering honours no step's limit (a merge group's was lost 46 minutes into this step, with no log, #2402,
-      # and three of a probe's the same way, #2412): the job's 60 minutes, which the service enforces, bound that.
-      - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
-        if: env.EQ_RUN == 'true'
-        shell: bash
-        timeout-minutes: 10
-        run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
-
-      # Every picture the browser drew is written as it is taken, so a step that failed, a wait that ran out and the
-      # step's own limit included, leaves what was drawn before it.
-      - name: Keep the cross-target pictures when the step fails
-        if: failure() && env.EQ_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cross-target-goldens
-          path: obj/cross-target-goldens
-          if-no-files-found: ignore
 
       # A map carries C# only in Debug, and names the project's files rather than the machine's
       # (#352). A Release publish takes no map, and nothing it serves holds a [ServerAction]'s body:
