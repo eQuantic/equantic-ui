@@ -19,7 +19,7 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [x] 1.6 Tests, with every number measured on .NET and written into the spec's scenario where it differs in its last digit: the handoff's ten roles at factors of 1, 1.3, 2 and 3; Apple's Body, Large Title and Caption 2 by stops at all twelve factors, each size and line box exact (`n / 17f` as the factor); between two stops and past both ends; a platform function that answers Android's 1.3 table (14 → 18.8, 45 → 45) with the line box at its ratio; a fluid heading at 1.5 at three windows; every refusal, by its message. `EnumValueAbiTests` gains `TypeScalingKind`.
 - [x] 1.7 Every construction of a `TypeStyle` in `src`, `tests` and `samples` states a scaling: `1.3f` becomes `TypeScaling.Linear(1, 1.3f)` wherever the behaviour must not move in this task (the shipped themes change in group 6). `Markdown`'s code style takes its prose's scaling through `WithSize`. `BarChart`'s two products of a line height by the factor become `ScaledLineHeight(context.TypeScale)`.
 - [x] 1.8 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Primitives`: read the diff. It is the four new types, and a `*REMOVED*` line for `MaxScale`, the constructor, `Deconstruct`, `OfSize`, the two `Scaled…(float)`, `AtWindow(float)` and the two `float` type scales, each beside the line that replaces it.
-- [ ] 1.9 Check: `dotnet test tests/eQuantic.UI.Web.Tests` and the vocabulary's own suites. The A/B: with the resolution left as `Size × min(factor, ceiling)`, the stops' test and the platform function's test fail; with the 0.5dp step put back, the 36.55dp scenario fails.
+- [x] 1.9 Check: `dotnet test tests/eQuantic.UI.Web.Tests` and the vocabulary's own suites. The A/B: with the resolution left as `Size × min(factor, ceiling)`, the stops' test and the platform function's test fail; with the 0.5dp step put back, the 36.55dp scenario fails.
 
 ## 2. The twins, and eqc
 
@@ -65,12 +65,12 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [x] 6.1 `docs/design/tokens.json`: each role carries `growth` and `clamp` where it carried `maxScale`, with the handoff's formula; `proposals.json`'s `typeScaling` keeps `modeSwitchFrom` alone, as #2479's. `docs/design/README.md` records that scaled sizes are not held to a 0.5dp step, and why (design.md D2).
 - [x] 6.2 `PhotonTheme.Type` states `TypeScaling.Linear(growth, ceiling)` per role, by design.md D7. `HandoffTokenPinTests` reads `growth` and `clamp` per role, and `DesignTokenTests` the same.
 - [x] 6.3 `MaterialTheme.Type` states `TypeScaling.Platform` for every role.
-- [ ] 6.4 Check: `HandoffTokenPinTests` fails with Display's growth set to 0.5, naming the role and both values; the handoff's "largest size" column (39.1, 39.2, 32, 24, 34, 30, 26, 24, 22, 14) is asserted at a factor of 2; the dashboard sample at 130% in a browser and in `samples/PhotonDesktop` through the tester, looked at.
+- [x] 6.4 Check: `HandoffTokenPinTests` fails with Display's growth set to 0.5, naming the role and both values; the handoff's "largest size" column (39.1, 39.2, 32, 24, 34, 30, 26, 24, 22, 14) is asserted at a factor of 2; the dashboard sample at 130% in a browser and in `samples/PhotonDesktop` through the tester, looked at.
 
 ## 7. The goldens, and the two targets held together
 
-- [ ] 7.1 One screen, the catalog's type specimen, at factors of 1, 1.3 and 53/17, on Photon (`PhotonTester`) and on the web (the goldens' step of 5.9), under `PhotonTheme`. Six goldens, each looked at.
-- [ ] 7.2 The same screen under the test theme that states Apple's styles by stops, at 53/17 on both targets: each text measured, on both, at its table's size.
+- [x] 7.1 One screen, the catalog's type specimen, at factors of 1, 1.3 and 53/17, on Photon (`PhotonTester`) and on the web (the goldens' step of 5.9), under `PhotonTheme`. Six goldens, each looked at.
+- [x] 7.2 The same screen under the test theme that states Apple's styles by stops, at 53/17 on both targets: each text measured, on both, at its table's size.
 - [x] 7.3 A cross-pin: for every role of the two shipped themes at the three factors, Photon's laid-out line box and the web's computed one agree within 0.01.
 - [ ] 7.4 Check: the full local suites before the pull request (`python3 scripts/one-build-at-a-time.py -- dotnet test`, the runtime's `TestRuntime`, the conformance suite whole).
 

@@ -454,6 +454,14 @@ server, at each of the twelve sizes (and once in desktop Safari on this machine)
   also true on Android, which has no keyword. `ThemeStylesheet` writes the rule under it, after the body rule, and says the face again since the
   shorthand resets it. A browser that does not know `@property` (Safari before 16.4) would resolve `1em` at each use: not guarded, named here.
 
+**The dashboard at 130% (task 6.4), looked at.** The sample served from its build and opened in headless Chrome with its own default font size set in its
+preferences, 16px and 21px (a factor of 1.3125, the nearest whole pixel to 130%), 1280px wide. At 21px every text is larger, and as the roles say: the
+page title and the stat figures (Display and Heading, which grow 0.3 and 0.5) grow by a fifth, the body, labels and captions (growth 1) by the full
+31%, and the chrome's fixed boxes (the sidebar's rows, the pills, the toggle) keep their geometry, so a label that no longer fits is cut:
+"Search worksp…" in the search box, the dates in the table ("09:…") and a card's method column running into the date beside it. That is the risk the
+design names ("A layout that cannot fit overflows until #2479"), seen: the type is right and the rows that must stack at a larger size are #2479's. The 16px
+page is the page as it was.
+
 **Android, `TypedValue.applyDimension` (task 4.2).** Two emulators, a class run with `app_process` that makes the system `Resources` at a font
 scale and reads `applyDimension(COMPLEX_UNIT_SP, x, metrics) / density` (density 2.625), with nothing set on the device. API 36: at 1.3, 11, 14, 16,
 22, 28 and 45 become 14.3, 18.8, 20.2, 25, 28.8 and 45; at 2, 22, 26, 28, 35, 37.333332 and 51.285713, exactly the table the design computed from AOSP's
