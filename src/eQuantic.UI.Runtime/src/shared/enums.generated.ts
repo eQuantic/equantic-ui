@@ -119,7 +119,7 @@ export type DragAxisValue = 'vertical' | 'horizontal';
 
 export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
 
-export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous';
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous' | 'direction';
 
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
@@ -261,6 +261,8 @@ export type TileAttachmentValue = 'box' | 'window';
 
 export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
 
+export type TraversalDirectionValue = 'up' | 'right' | 'down' | 'left';
+
 export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
 
 export type TypeRoleValue =
@@ -377,6 +379,7 @@ export type {
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
+    TraversalDirectionValue as $TraversalDirectionValue,
     TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
     UploadRefusalValue as $UploadRefusalValue,

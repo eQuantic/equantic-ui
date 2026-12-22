@@ -35,6 +35,9 @@
 //                     beside the PNG), at the same bound, so a list that stands a few pixels off fails in both its pixels
 //                     and its box, named.
 //
+// What the machine would decide for the browser is stated to it instead (Conditions, below): the pointer, which sets how
+// dense the page is, and the rasterizer. The run asks Chrome whether it took both and fails naming the one it did not (#2412).
+//
 // Every wait on the browser and on the dashboard is bounded and named (#2402): Chrome opening DevTools, its socket, each
 // command's answer (a navigation, a capture, a script), a page loading or settling. A wait that runs out fails the run
 // naming it and the time it was given, and so does the run's own limit, which a run slow at every wait reaches before
@@ -103,9 +106,25 @@ const int ViewportHeight = 4000;
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
-// 17 to 29 seconds whole on the macOS runner, building this program included, and the longest single wait is the
-// dashboard's first answer, 3 minutes.
+// 17 to 29 seconds whole on the macOS runner it had until #2412, building this program included, and the longest single
+// wait is the dashboard's first answer, 3 minutes.
 var RunLimit = TimeSpan.FromMinutes(5);
+
+// What the machine would otherwise decide, stated to Chrome, so the scenes are drawn alike on a Mac with a display and a
+// GPU and on a CI runner with neither (#2412). Both were measured on the first Linux run, where six scenes of eleven failed:
+//   the pointer      the page is as dense as its pointer asks (a mouse: compact), and a machine with no mouse reports none,
+//                    so the lists were set at 13 where the goldens, and a Mac, set them at 11.5;
+//   the rasterizer   Chrome rasterizes on the GPU where it has one and in software where it has none, and the software
+//                    one covers the arc of a rounded corner up to 58/255 away from the goldens, five times a slab's bound.
+//                    SwiftShader is Chrome's own GPU in software, so both machines take the GPU's path. Every scene is then
+//                    within its bound on both, the slabs at 7/255 on the Mac, which draws with Skia's Graphite, and at 10/255
+//                    on the runner, which draws with its Ganesh.
+string[] Conditions =
+[
+    // A fine pointer that hovers: Blink's PointerType 4 and HoverType 2.
+    "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-gpu-rasterization",
+];
 
 string? url = null;
 string? outDir = null;
@@ -171,7 +190,7 @@ try
     await WaitForAnswer($"{url}/azulejo", TimeSpan.FromMinutes(3));
     Say($"the dashboard answers at {url}");
 
-    (chrome, page) = await OpenBrowser();
+    (chrome, page, var devtools) = await OpenBrowser();
     // The viewport's size; its device scale is the one the browser was started with (0 leaves it).
     await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = 0, mobile = false },
         "the viewport's size");
@@ -184,6 +203,13 @@ try
     // Two frames after the load, so what the page drew is on the surface the capture reads.
     await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
         "two frames after /azulejo loaded", awaitPromise: true);
+    // The page's density follows the pointer (see Conditions), so a browser that lost the setting fails here and not as
+    // lists set in a larger face.
+    if (await page.Evaluate("matchMedia('(pointer: fine)').matches", "whether it has a fine pointer")
+        is not JsonValue fine || !fine.GetValue<bool>())
+        throw new InvalidOperationException("Chrome reports no fine pointer, so the page is at a finger's density and the goldens "
+            + "at a mouse's: --blink-settings no longer sets it");
+    await RequireGpuPath(devtools);
     Say("/azulejo loaded");
 
     var probe = await Photograph(page, "fade-probe");
@@ -599,7 +625,7 @@ async Task WaitForAnswer(string address, TimeSpan limit)
     }, limit, $"{address} to answer");
 }
 
-async Task<(Process, Cdp)> OpenBrowser()
+async Task<(Process, Cdp, int)> OpenBrowser()
 {
     var executable = Environment.GetEnvironmentVariable("EQ_CHROME")
         ?? (OperatingSystem.IsMacOS() ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
@@ -611,7 +637,7 @@ async Task<(Process, Cdp)> OpenBrowser()
         // The device scale is the browser's own, so a border of half a pixel is one device pixel as on a screen of that
         // density: the emulated scale of DevTools lays the page out at 1 and rounds such a border up to a whole one.
         $"--force-device-scale-factor={DeviceScale}",
-        $"--window-size={ViewportWidth},{ViewportHeight}", "about:blank" })
+        $"--window-size={ViewportWidth},{ViewportHeight}" }.Concat(Conditions).Append("about:blank"))
         start.ArgumentList.Add(argument);
     var process = Process.Start(start) ?? throw new InvalidOperationException($"{executable} did not start");
     // Until it is handed back, the browser is this method's to stop: a failure on the way (DevTools never listening,
@@ -644,13 +670,35 @@ async Task<(Process, Cdp)> OpenBrowser()
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
             return socket is not null;
         }, TimeSpan.FromSeconds(30), "Chrome to list a page to drive");
-        return (process, await Cdp.Connect(new Uri(socket!), waits));
+        return (process, await Cdp.Connect(new Uri(socket!), waits), devtools);
     }
     catch
     {
         Stop(process);
         throw;
     }
+}
+
+// Asks Chrome itself how it rasterizes, and fails naming it when it is not on the GPU's path, where the bounds were measured:
+// a flag Chrome stopped reading, or a machine it refuses the GPU path on, would otherwise be read as a scene that moved.
+// Asked once a page has been drawn, when the process that draws it is up.
+async Task RequireGpuPath(int devtools)
+{
+    using var http = new HttpClient();
+    var version = await waits.For("Chrome to name its browser's socket", TimeSpan.FromSeconds(30),
+        token => http.GetStringAsync($"http://127.0.0.1:{devtools}/json/version", token));
+    var browser = JsonNode.Parse(version)!["webSocketDebuggerUrl"]!;
+    await using var cdp = await Cdp.Connect(new Uri(browser.GetValue<string>()), waits);
+    var gpu = (await cdp.Send("SystemInfo.getInfo", null, "which rasterizer it draws with"))["gpu"]!;
+    string State(string feature) => gpu["featureStatus"]?[feature]?.GetValue<string>() ?? "not said";
+    var drawsWith = $"rasterization {State("rasterization")}, compositing {State("gpu_compositing")}, Graphite {State("skia_graphite")}, "
+        + $"on {gpu["auxAttributes"]?["glRenderer"]?.GetValue<string>() ?? "no renderer"}";
+    // Both: with the compositor in software the page is drawn in software too, whatever the first one says.
+    if (!State("rasterization").StartsWith("enabled", StringComparison.Ordinal)
+        || !State("gpu_compositing").StartsWith("enabled", StringComparison.Ordinal))
+        throw new InvalidOperationException($"Chrome draws with {drawsWith}: the bounds are measured on its GPU path, and in "
+            + "software it covers the arc of a rounded corner up to 58/255 away from the goldens");
+    Say($"Chrome draws with {drawsWith}");
 }
 
 // Asks again every tenth of a second until the condition holds, as one of the run's waits: bounded, and named when it runs out.
