@@ -1433,7 +1433,7 @@ randbetween.fraction.negative	=RANDBETWEEN(-2.5,-1.5)		-2
 randbetween.range	=AND(RANDBETWEEN(1,10)>=1,RANDBETWEEN(1,10)<=10)		TRUE
 randbetween.range.negative	=AND(RANDBETWEEN(-5,-1)<0,RANDBETWEEN(-5,-1)>=-5)		TRUE
 randbetween.range.across	=AND(RANDBETWEEN(-5,5)>=-5,RANDBETWEEN(-5,5)<=5)		TRUE
-randbetween.whole	=RANDBETWEEN(1,100)=INT(RANDBETWEEN(1,100))		TRUE
+randbetween.whole	=MOD(RANDBETWEEN(1,100),1)		0
 randbetween.text	=RANDBETWEEN("3","3")		3
 randbetween.badtext	=RANDBETWEEN("x",5)		#VALUE!
 randbetween.badtext.top	=RANDBETWEEN(5,"x")		#VALUE!
@@ -1447,7 +1447,7 @@ randbetween.big	=AND(RANDBETWEEN(1,1000000000)>=1,RANDBETWEEN(1,1000000000)<=100
 randbetween.big.same	=RANDBETWEEN(1000000000000,1000000000000)		1000000000000
 randbetween.number	=ISNUMBER(RANDBETWEEN(1,6))		TRUE
 randbetween.int.of	=INT(RANDBETWEEN(1,6)/6)<=1		TRUE
-randbetween.coin	=OR(RANDBETWEEN(0,1)=0,RANDBETWEEN(0,1)=1)		TRUE
+randbetween.coin	=AND(RANDBETWEEN(0,1)>=0,RANDBETWEEN(0,1)<=1)		TRUE
 randbetween.zero.width	=RANDBETWEEN(-1,-1)*-1		1
 randbetween.nested	=RANDBETWEEN(RANDBETWEEN(2,2),RANDBETWEEN(2,2))		2
 randbetween.eps	=RANDBETWEEN(2.0000000000000004,2)		
