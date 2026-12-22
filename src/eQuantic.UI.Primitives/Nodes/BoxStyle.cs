@@ -38,7 +38,7 @@ public readonly record struct BoxStyle
 
     /// <summary>
     /// What the box is filled with: a colour (a <see cref="ColorToken"/> converts to one), a gradient,
-    /// repeating artwork, or several of these over one another (<see cref="Brush.Layers"/>). <c>null</c> =
+    /// repeating artwork, or several of these over one another (<see cref="Brush.Layered"/>). <c>null</c> =
     /// nothing is painted (a layout-only Box).
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit.</exception>
