@@ -87,6 +87,19 @@ public class CodeEditorAdoptConfigTests
         (retained.ColorBrackets, retained.ShowIndentGuides).Should().Be((false, false));
     }
 
+    /// <summary>Whether the scopes around the view stay over it (#1126) is the page's as it is now.</summary>
+    [Fact]
+    public void WhetherTheScopesArePinned_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.PinScopes = false;
+
+        retained.AdoptConfig(fresh);
+
+        retained.PinScopes.Should().BeFalse();
+    }
+
     private sealed class NoHints : ICodeInlayHintProvider
     {
         public Task<IReadOnlyList<CodeInlayHint>?> HintsAsync(CodeDocument document, CodeRange range, CancellationToken cancellation) =>

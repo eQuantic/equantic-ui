@@ -52,6 +52,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Formatting = new CodeFormatting(this);
         SemanticTokens = new CodeSemanticTokens(this);
         InlayHints = new CodeInlayHints(this);
+        PinnedScopes = new CodePinnedScopes(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -66,6 +67,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             _document = value;
             // Before any session says it changed: whoever draws from there finds none of the other document's (#1124).
             InlayHints.Forget();
+            PinnedScopes.Forget();
             _widths = null;
             _selection = new CodeRange(_document.Clamp(_selection.Focus));
             // A file opened has one caret.
@@ -305,6 +307,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// language service to <see cref="CodeInlayHints.Providers"/>.</summary>
     public CodeInlayHints InlayHints { get; }
 
+    /// <summary>The scopes the top of the view is inside, whose first lines stay over the code as it scrolls (#1126), read
+    /// from <see cref="Symbols"/>.</summary>
+    public CodePinnedScopes PinnedScopes { get; }
+
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
     /// service answered there, gone to by a key, a click or a walk. The editor holds one document and never opens
@@ -398,8 +404,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         float? top = null;
         if (_view.Height > 0)
         {
-            if (caret.Y >= _view.Y && caret.Y + caret.Height <= _view.Y + _view.Height) return;
-            var gap = MathF.Max(5 * Grid.Cell.Height, _view.Height * 0.2f);
+            if (InView(caret, position)) return;
+            // Never under the lines pinned over it (#1126).
+            var gap = MathF.Max(PinnedScopes.HeightOver(position.Line), MathF.Max(5 * Grid.Cell.Height, _view.Height * 0.2f));
             top = MathF.Max(0, MathF.Max(caret.Y + caret.Height - _view.Height, caret.Y - gap));
         }
         Scroll(top, Across(caret));
@@ -413,11 +420,23 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         float? top = null;
         if (_view.Height > 0)
         {
-            var inView = caret.Y >= _view.Y && caret.Y + caret.Height <= _view.Y + _view.Height;
-            if (onlyOutside && inView) return;
+            if (onlyOutside && InView(caret, position)) return;
             top = MathF.Max(0, caret.Y + caret.Height / 2 - _view.Height / 2);
         }
         Scroll(top, Across(caret));
+    }
+
+    /// <summary>Whether all of <paramref name="caret"/>, at <paramref name="position"/>, is in the view, and under none of the
+    /// lines pinned over it (#1126).</summary>
+    private bool InView(Rect caret, CodePosition position) =>
+        caret.Y >= _view.Y + PinnedScopes.HeightOver(position.Line) && caret.Y + caret.Height <= _view.Y + _view.Height;
+
+    /// <summary>Brings <paramref name="position"/>'s line to <paramref name="over"/> down from the view's top, whether it is
+    /// in view or not, and the position across into it by the least movement.</summary>
+    internal void RevealUnder(CodePosition position, float over)
+    {
+        var caret = CaretRect(_document.Clamp(position));
+        Scroll(_view.Height > 0 ? MathF.Max(0, caret.Y - over) : null, Across(caret));
     }
 
     /// <summary>Where the view slides across to bring <paramref name="caret"/> into it by the least movement, or
@@ -3509,6 +3528,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Highlighter.LineChanged(_document, line, linesInserted, linesRemoved);
         SemanticTokens.Carry(edit);
         InlayHints.Carry(edit);
+        PinnedScopes.Carry(edit);
         WidthsChanged(line, linesInserted, linesRemoved);
         Diagnostics.Carry(edit);
     }

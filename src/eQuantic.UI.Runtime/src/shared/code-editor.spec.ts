@@ -2041,9 +2041,13 @@ describe('a press under the code', () => {
     const [vertical] = nodesWhere(lowered, (node) => effectiveStyle(node).includes('overflow-y: auto'));
     expect(effectiveStyle(vertical)).toContain('display: flex');
     expect(effectiveStyle(vertical)).toContain('flex-direction: column');
-    const row = effectiveStyle(vertical.children[0]);
-    expect(row, 'the row grows to the viewport and never shrinks under its code').toContain('flex-grow: 1');
-    expect(row).toContain('flex-shrink: 0');
+    // What it holds is the pinned lines, with no height, and the row of the gutter and the code (#1126).
+    const [held] = vertical.children;
+    expect(effectiveStyle(held), 'it grows to the viewport and never shrinks under its code').toContain('flex-grow: 1');
+    expect(effectiveStyle(held)).toContain('flex-shrink: 0');
+    expect(held.children).toHaveLength(2);
+    const row = effectiveStyle(held.children[1]);
+    expect(row, 'and the row in it is as tall as it is').toContain('height: 100%');
     expect(row, 'and stretches the gutter and the sideways scroll view to it').toContain('align-items: stretch');
     const [sideways] = nodesWhere(lowered, (node) => effectiveStyle(node).includes('overflow-x: auto'));
     expect(effectiveStyle(sideways)).toContain('display: flex');
@@ -2077,9 +2081,10 @@ describe('a press under the code', () => {
     // A scroll view straight inside the vertical one took `height: 100%` of it: exactly the viewport, so a
     // file longer than the pane was cut at its bottom instead of scrolling.
     const [vertical] = nodesWhere(lowered, (node) => effectiveStyle(node).includes('overflow-y: auto'));
-    expect(effectiveStyle(vertical.children[0])).toContain('display: flex');
-    expect(effectiveStyle(vertical.children[0])).toContain('flex-direction: row');
-    expect(effectiveStyle(vertical.children[0])).not.toContain('overflow-x: auto');
+    const row = vertical.children[0].children[1];
+    expect(effectiveStyle(row)).toContain('display: flex');
+    expect(effectiveStyle(row)).toContain('flex-direction: row');
+    expect(effectiveStyle(row)).not.toContain('overflow-x: auto');
   });
 });
 

@@ -523,33 +523,7 @@ public sealed class CodeBlock : StatelessComponent
         var isLine = shown.Kind == CodeRowKind.Line;
         var index = shown.Line;
         var label = numberOf is { } number ? number(shown) : isLine ? (FirstLineNumber + index).ToString() : null;
-        var numbers = new Row(gap: Space.S1)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Main = MainAlign.End,
-            Cross = CrossAlign.Center,
-        };
-        if (isLine && MarkerFor(index) is { } mark)
-        {
-            numbers.Add(new Box(new BoxStyle
-            {
-                Width = 7,
-                Height = 7,
-                Background = GutterColor(mark.Kind, theme),
-                CornerRadius = new CornerRadii(Radius.Full),
-            }));
-        }
-        if (label is { } text)
-        {
-            numbers.Add(new Text(text, TypeRole.LabelSmall,
-                Inverse ? CodeInkMuted : theme.TextMuted, maxLines: 1)
-            {
-                Mono = true,
-                Tabular = true,
-                StyleOverride = metrics.Style with { Weight = FontWeight.Regular },
-            });
-        }
+        var numbers = Numbers(label, isLine ? MarkerFor(index) : null, metrics, theme);
 
         // The active line's wash crosses the gutter too: a "you are here" stripe that stops at the
         // first digit reads as a rendering fault rather than as an answer.
@@ -600,6 +574,80 @@ public sealed class CodeBlock : StatelessComponent
                 : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
         }, slot);
+    }
+
+    /// <summary>What a row's gutter says: its number, after the mark on it.</summary>
+    private Row Numbers(string? label, CodeGutterMarker? mark, CodeMetrics metrics, IAppTheme theme)
+    {
+        var numbers = new Row(gap: Space.S1)
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            Main = MainAlign.End,
+            Cross = CrossAlign.Center,
+        };
+        if (mark is { } marked)
+        {
+            numbers.Add(new Box(new BoxStyle
+            {
+                Width = 7,
+                Height = 7,
+                Background = GutterColor(marked.Kind, theme),
+                CornerRadius = new CornerRadii(Radius.Full),
+            }));
+        }
+        if (label is { } text)
+        {
+            numbers.Add(new Text(text, TypeRole.LabelSmall,
+                Inverse ? CodeInkMuted : theme.TextMuted, maxLines: 1)
+            {
+                Mono = true,
+                Tabular = true,
+                StyleOverride = metrics.Style with { Weight = FontWeight.Regular },
+            });
+        }
+        return numbers;
+    }
+
+    /// <summary>
+    /// <paramref name="line"/> drawn by itself over the code (#1126), where its own row is not: its number, and its text
+    /// with the code <paramref name="scrolled"/> across, on the code's surface. It has the colours of the row and what is
+    /// said inside it, and none of what marks a place in it: no selection, no caret's wash, and nothing to press.
+    /// </summary>
+    internal VisualNode PinnedLine(ComponentContext context, int line, float scrolled)
+    {
+        var theme = context.Theme;
+        var metrics = OwnMetrics(context);
+        var cells = CellsOf(line);
+        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = metrics.LineHeight };
+        if (ShowLineNumbers)
+        {
+            // The chevrons' slot stays, so the number stands where the ones under it do.
+            var slot = Folds.Count > 0 || OnFoldPressed is not null ? FoldSlot : 0;
+            row.Add(new Box(new BoxStyle
+            {
+                Width = SizeValue.Fixed(metrics.GutterWidth),
+                Height = SizeValue.Fixed(metrics.LineHeight),
+                Padding = new EdgeInsets(0, 0, slot + Space.S3, 0),
+            }, Numbers((FirstLineNumber + line).ToString(), MarkerFor(line), metrics, theme)));
+        }
+        var text = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(metrics.LineHeight) };
+        text.Add(new Positioned(new Box(new BoxStyle
+        {
+            Width = SizeValue.Fixed(WidthFor(cells.Width * metrics.ColumnWidth, metrics)),
+            Height = SizeValue.Fixed(metrics.LineHeight),
+        }, LineRow(Document, Highlighter ?? new CodeHighlighter(Language), cells, line, metrics, InkFor(Inverse, theme), theme,
+            selectable: false)), top: 0, start: -scrolled));
+        row.Add(new Flexible(new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill, Height = SizeValue.Fixed(metrics.LineHeight), Clip = true,
+        }, text)));
+        return new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fixed(metrics.LineHeight),
+            Background = SurfaceFor(Inverse, theme),
+        }, row);
     }
 
     /// <summary>The region whose header is <paramref name="line"/>, or null. Asked for every row drawn, so the
@@ -870,15 +918,18 @@ public sealed class CodeBlock : StatelessComponent
     /// <paramref name="to"/>, on a whole dp, so a line one dp wide is not spread over two.</summary>
     private Positioned GuideAt(int level, int from, int to, bool stronger, CodeMetrics metrics, IAppTheme theme)
     {
-        var ink = stronger ? theme.TextMuted : theme.BorderStrong;
         return new Positioned(new Box(new BoxStyle
         {
             Width = 1,
             Height = (to - from) * metrics.LineHeight,
-            Background = Inverse ? new ColorToken(ink.Dark, ink.Dark) : ink,
+            Background = OnSurface(stronger ? theme.TextMuted : theme.BorderStrong),
         }), top: metrics.ContentTop + from * metrics.LineHeight,
             start: MathF.Round(metrics.ContentLeft + (level - 1) * TabSize * metrics.ColumnWidth));
     }
+
+    /// <summary><paramref name="ink"/> as it is on the block's surface: a slab that is dark in both modes takes the dark
+    /// one's.</summary>
+    internal ColorToken OnSurface(ColorToken ink) => Inverse ? new ColorToken(ink.Dark, ink.Dark) : ink;
 
     /// <summary>How many rows the block draws: a row per line, until <see cref="Rows"/> says otherwise.</summary>
     private int RowCount => Rows?.RowCount ?? Document.LineCount;

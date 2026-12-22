@@ -2,8 +2,8 @@ namespace eQuantic.UI.Code;
 
 /// <summary>
 /// The symbols of ONE editor's document: where they come from (<see cref="Providers"/>) and the asking.
-/// Going to a symbol asks them (<see cref="CodeGoTo"/>, #1083), and what slice 6 draws from them, a sticky
-/// scroll and a breadcrumb, asks the same providers here rather than each keeping its own.
+/// Going to a symbol asks them (<see cref="CodeGoTo"/>, #1083), and so do the scopes pinned over the code
+/// (<see cref="CodePinnedScopes"/>, #1126), the same providers rather than each keeping its own.
 /// </summary>
 public sealed class CodeSymbols
 {
@@ -20,6 +20,9 @@ public sealed class CodeSymbols
     /// <summary>Raised when a provider throws, with what it threw. The other providers' answers still
     /// count, so a failing provider is otherwise silent.</summary>
     public event Action<Exception>? Failed;
+
+    /// <summary>Says a provider threw at a question another session of this editor asked it.</summary>
+    internal void Fail(Exception error) => Failed?.Invoke(error);
 
     /// <summary>
     /// What every provider answers about the document as it is now, each provider's symbols after the one
