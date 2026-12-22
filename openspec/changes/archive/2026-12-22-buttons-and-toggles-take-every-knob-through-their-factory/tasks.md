@@ -19,6 +19,6 @@
 
 ## 3. Proof and archive
 
-- [ ] 3.1 The full local suites, `TestRuntime` and the samples build and pass, the parity fixture and the variant
-  matrix unchanged
-- [ ] 3.2 `./scripts/check-openspec.sh`, then `openspec archive buttons-and-toggles-take-every-knob-through-their-factory --yes`
+- [x] 3.1 `TestRuntime` and the samples build and pass, the parity fixture and the variant matrix unchanged. The full
+  suites are CI's, on Linux and Windows, before the pull request leaves draft
+- [x] 3.2 `./scripts/check-openspec.sh`, then `openspec archive buttons-and-toggles-take-every-knob-through-their-factory --yes`

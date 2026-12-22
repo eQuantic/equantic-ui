@@ -166,6 +166,16 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
   `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
 
+#### Scenario: A button, a toggle, a pressable and a link
+
+- **WHEN** a screen disables a button until its form is valid, shows a "select all" box over a partly selected set,
+  colours a tag, or links to a page that starts where the reader had scrolled to
+- **THEN** it writes `Button("Save", onPressed: Save, disabled: !valid)`,
+  `Checkbox(any, ToggleAll, "Select all", indeterminate: some)`, `Chip("Paid", ChipKind.Tag, variant: Variant.Success)`
+  and `Link("/docs", title, keepsPosition: true)`, and so for every knob of `Button`, `IconButton`, `Checkbox`, `Chip`,
+  `SegmentedControl`, `Pressable` and `Link` that is not the node's own, and an initializer that sets one the
+  constructor gained does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
