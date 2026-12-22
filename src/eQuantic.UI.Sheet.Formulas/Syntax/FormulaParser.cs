@@ -322,15 +322,10 @@ internal sealed class FormulaParser
         var next = Peek(1);
         if (Called(0)) return Call();
 
-        if (string.Equals(token.Text, _dialect.TrueWord, StringComparison.OrdinalIgnoreCase))
+        if (_dialect.Truth(token.Text) is { } truth)
         {
             Advance();
-            return new FormulaBoolean(true);
-        }
-        if (string.Equals(token.Text, _dialect.FalseWord, StringComparison.OrdinalIgnoreCase))
-        {
-            Advance();
-            return new FormulaBoolean(false);
+            return new FormulaBoolean(truth);
         }
         if (next.Kind == FormulaTokenKind.Colon && ColumnOf(token, out var first, out var firstAnchored)
             && ColumnOf(Peek(2), out var last, out var lastAnchored) && !Called(2))
@@ -366,7 +361,7 @@ internal sealed class FormulaParser
     /// nothing between its parentheses has none.</summary>
     private FormulaNode? Call()
     {
-        var name = Current.Text.ToUpperInvariant();
+        var name = _dialect.Stored(Current.Text);
         Advance();
         Advance();
         if (!Enter()) return null;

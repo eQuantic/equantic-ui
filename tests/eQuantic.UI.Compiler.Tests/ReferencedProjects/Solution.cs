@@ -381,8 +381,19 @@ internal sealed class Solution : IDisposable
             ? Path.Combine(PackageRootOf(project.Name), "lib", "net10.0", project.AssemblyName + ".dll")
             : Path.Combine(directory, "bin", "Debug", "net10.0", project.AssemblyName + ".dll");
         Directory.CreateDirectory(Path.GetDirectoryName(assembly)!);
+        var strings = Strings(project, directory);
         using (var image = File.Create(assembly))
-            compilation.Emit(image).Success.Should().BeTrue($"{project.Name} emits its assembly");
+            compilation.Emit(image, manifestResources: Resources(strings, "")).Success.Should().BeTrue($"{project.Name} emits its assembly");
+        foreach (var culture in strings.Select(file => file.Culture).Where(culture => culture.Length > 0).Distinct())
+        {
+            var name = project.AssemblyName + ".resources";
+            var satellite = Path.Combine(Path.GetDirectoryName(assembly)!, culture, name + ".dll");
+            Directory.CreateDirectory(Path.GetDirectoryName(satellite)!);
+            using var image = File.Create(satellite);
+            CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText($"[assembly: System.Reflection.AssemblyCulture(\"{culture}\")]")],
+                    references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .Emit(image, manifestResources: Resources(strings, culture)).Success.Should().BeTrue($"{project.Name} emits its strings in {culture}");
+        }
         project.Assembly = assembly;
 
         var reference = project.CarriesSources
@@ -394,6 +405,29 @@ internal sealed class Solution : IDisposable
                 .Success.Should().BeTrue($"{project.Name} emits its reference assembly");
         project.ReferenceAssembly = reference;
     }
+
+    /// <summary>The project's string files, each beside the class that reads it, by the name MSBuild embeds a class's strings
+    /// under (the project's, then the folders, then the file's) and the culture of each: what .NET answers from where the
+    /// browser reads a catalogue.</summary>
+    private static List<(string Name, string Culture, string Path)> Strings(Project project, string directory) =>
+        Directory.EnumerateFiles(directory, "*.Designer.cs", SearchOption.AllDirectories)
+            .SelectMany(designer => ResxFiles.VariantsFor(designer).Select(file => (
+                project.Name + "." + Path.GetRelativePath(directory, designer)[..^".Designer.cs".Length].Replace(Path.DirectorySeparatorChar, '.'),
+                file.Culture, file.Path)))
+            .ToList();
+
+    /// <summary>One culture's strings as an assembly's resources, the neutral ones' culture being empty.</summary>
+    private static List<ResourceDescription> Resources(List<(string Name, string Culture, string Path)> strings, string culture) =>
+        strings.Where(file => file.Culture == culture).Select(file => new ResourceDescription(
+            file.Name + (culture.Length == 0 ? "" : "." + culture) + ".resources",
+            () =>
+            {
+                var written = new MemoryStream();
+                using (var writer = new System.Resources.ResourceWriter(written))
+                    foreach (var (key, value) in ResxFiles.Read(file.Path) ?? []) writer.AddResource(key, value);
+                return new MemoryStream(written.ToArray());
+            },
+            isPublic: true)).ToList();
 
     private string ProjectFileOf(string project) => Path.Combine(DirectoryOf(project), project + ".csproj");
 

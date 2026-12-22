@@ -9,7 +9,7 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// </summary>
 /// <remarks>
 /// A cell stores its formula in Excel's own form, <c>=SUM(1.5,2)</c>, whatever the culture; the person types and reads it in
-/// the culture's, <c>=SUM(1,5;2)</c> in Brazil (<see cref="Store"/> and <see cref="Display"/>). A cell on a circular
+/// the culture's, <c>=SOMA(1,5;2)</c> in Brazil (<see cref="Store"/> and <see cref="Display"/>). A cell on a circular
 /// reference holds 0, as Excel shows it, and <see cref="Circular"/> names it.
 /// </remarks>
 public sealed class FormulaCalculator : ISheetCalculator
@@ -98,8 +98,9 @@ public sealed class FormulaCalculator : ISheetCalculator
     /// <summary>The words for true and false the sheet reads and writes.</summary>
     private SheetValueReader Words() => _holder is { } holder ? holder.Reader : SheetValueReader.Default;
 
-    /// <summary>The form the person types in, read now: the culture's punctuation and the sheet's words.</summary>
-    internal FormulaDialect Typed() => FormulaDialect.OfTheCulture(Words());
+    /// <summary>The form the person types in, read now: the culture's punctuation, the sheet's words and the functions'
+    /// names in the interface's language.</summary>
+    internal FormulaDialect Typed() => FormulaDialect.OfTheCulture(Words(), _catalog);
 
     /// <inheritdoc />
     public IReadOnlyList<SheetCellInput> Shift(SheetShift shift) => Rewritten(new FormulaShifter(shift));

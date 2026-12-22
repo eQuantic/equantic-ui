@@ -96,9 +96,10 @@ public static class ConformanceRunner
     /// <summary>
     /// The lines that put the browser side in a culture the way boot does for a page the server
     /// rendered in it: the culture installed with the format data the server writes for it
-    /// (<see cref="eQuantic.UI.Web.CultureFormatBridge"/>), imported from the served bundle.
+    /// (<see cref="eQuantic.UI.Web.CultureFormatBridge"/>), imported from the served bundle, and with the
+    /// <paramref name="strings"/> the build wrote for the culture, by catalogue key, when the case reads any.
     /// </summary>
-    public static string CultureInstall(string culture)
+    public static string CultureInstall(string culture, IReadOnlyDictionary<string, string>? strings = null)
     {
         var url = RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
@@ -106,7 +107,7 @@ public static class ConformanceRunner
         var data = eQuantic.UI.Web.CultureFormatBridge.SerializeJson(
             System.Globalization.CultureInfo.GetCultureInfo(culture));
         return $"import {{ installCulture as $installCulture }} from '{url}';\n"
-            + $"$installCulture({name}, {name}, {{}}, {data});\n";
+            + $"$installCulture({name}, {name}, {System.Text.Json.JsonSerializer.Serialize(strings ?? new Dictionary<string, string>())}, {data});\n";
     }
 
     /// <summary>
