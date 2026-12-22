@@ -153,8 +153,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             return $"{Copied(part)}{(target.Length == 0 ? read : ValueCopies.Assigned(argument.Expression, target, read, context))}";
         });
         var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
-        return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"
-            + $"({string.Join(", ", taken.Select((_, at) => "{" + at + "}"))})", taken);
+        return JsExpr.Call(JsExpr.Arrow(names, JsExpr.Opaque($"({string.Join(", ", assigned)})")), taken);
     }
 
     /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,

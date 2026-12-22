@@ -155,8 +155,8 @@ internal static class ValueCopies
         if (holders.Count == 0 || argument.Parent is not IInvocationOperation call) return holders.Count;
         var storage = argument.Value;
         while (Owner(storage) is { } owner) storage = owner;
-        if (storage is ILocalReferenceOperation { Local.DeclaringSyntaxReferences: var declared }
-            && declared.Any(reference => call.Syntax.Span.Contains(reference.Span)))
+        if (storage is ILocalReferenceOperation { Local: var local }
+            && local.ReadDeclarations().Any(reference => call.Syntax.Span.Contains(reference.Span)))
             return 0;
 
         // A record's own Deconstruct assigns its parts in the record's order, any other call as they are written.

@@ -27,7 +27,10 @@ public class OfTypeStrategy : IConversionStrategy
             var typeName = typeArg.ValueText();
 
             // For primitive types, use typeof; for reference types, use instanceof
-            var test = IsPrimitiveType(typeName) ? $"typeof $x === '{MapToJsType(typeName)}'" : $"$x instanceof {typeName}";
+            // A match or a group is the runtime's class, by a name of the runtime's own that a type test knows (#1131).
+            var test = Types.RegexStrategy.TwinOf(context.SemanticHelper.GetType(typeArg)) is not null
+                ? PatternConverter.TypeCheck(typeArg, "$x", context)
+                : IsPrimitiveType(typeName) ? $"typeof $x === '{MapToJsType(typeName)}'" : $"$x instanceof {typeName}";
 
             // The filter runs when the query is walked, over the source as it is then (#685).
             return Ir.JsExprWriter.Write(Ir.JsExpr.Template(
