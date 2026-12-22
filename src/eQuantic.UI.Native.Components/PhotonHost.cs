@@ -785,7 +785,7 @@ public sealed partial class PhotonHost
         // focused element into view the same way. A wheel still glides; only focus jumps. (Found by
         // the first gallery section tall enough to put a control below the fold: the glide's first
         // frame had not moved, and the walk read the ring off-screen.)
-        var current = ScrollClock.OffsetOf(regions[best].Element) ?? regions[best].Fallback;
+        var current = ScrollOffsetOf(regions[best].Element);
         _scrolls.ScrollTo(regions[best].Element, current + delta, regions[best].MaxOffset);
         NeedsRender = true;
         return true;
@@ -951,7 +951,7 @@ public sealed partial class PhotonHost
             else if (end > viewEnd - margin) delta = end - viewEnd + margin;
             if (delta == 0) continue;
 
-            var current = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+            var current = ScrollOffsetOf(region.Element);
             _scrolls.ScrollTo(region.Element, current + delta, region.MaxOffset);
             scrolled = true;
         }
@@ -2565,7 +2565,7 @@ public sealed partial class PhotonHost
             var delta = horizontal ? (takesAcross ? leftAcross : leftDown) : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset, region.Fallback)) continue;
+            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
@@ -2601,7 +2601,7 @@ public sealed partial class PhotonHost
             (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
             _ => null,
         };
-        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset);
     }
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
@@ -2967,7 +2967,7 @@ public sealed partial class PhotonHost
                 var from = InGestureSpace(space, x, y);
                 var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
                 var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
                 if (_pan is null) _pan = pan;
                 else _panBeside = pan;
                 if (_tablePress is null || _panBeside is not null) break;

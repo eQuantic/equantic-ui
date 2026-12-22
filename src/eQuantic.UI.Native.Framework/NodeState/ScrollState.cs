@@ -7,12 +7,15 @@ namespace eQuantic.UI.Native.Framework;
 /// </summary>
 internal sealed class ScrollState : IDisposable
 {
-    /// <summary>The offset the host scrolled to, or null while nothing has: the node's own
-    /// <c>Offset</c> stands until then.</summary>
-    public float? Offset;
+    /// <summary>Where the view stands: the node's own <c>Offset</c> from its first measure (<see cref="Opened"/>),
+    /// and then where the host scrolled it or the app asked it to go.</summary>
+    public float Offset;
 
-    /// <summary>Where the view glides to, or null when it does not. A view that glides has an
-    /// <see cref="Offset"/>: where it glides from.</summary>
+    /// <summary>Whether the first measure wrote the node's own <c>Offset</c>, which starts the view and never moves
+    /// it again (#2641).</summary>
+    public bool Opened;
+
+    /// <summary>Where the view glides to, or null when it does not.</summary>
     public float? Target;
 
     /// <summary>The version of the last <see cref="Primitives.ScrollRequest"/> the view went to, or null

@@ -29,7 +29,7 @@ public class PinnedScrolledNativeTests
         };
 
     /// <summary>A 200dp window onto a header and a long page, scrolled to <paramref name="offset"/>.</summary>
-    private static ScrollView Page(VisualNode header, float offset) =>
+    private static ScrollView Page(VisualNode header, float offset, ScrollRequest? request = null) =>
         new(new Column(gap: 0)
         {
             header,
@@ -38,6 +38,7 @@ public class PinnedScrolledNativeTests
         {
             Height = 200,
             Offset = offset,
+            Request = request,
         };
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
@@ -148,14 +149,16 @@ public class PinnedScrolledNativeTests
         Fills(Frame(Page(scrolledPanel, offset: 0)), Veil).Should().BeTrue("its own surface has scrolled");
     }
 
-    /// <summary>A page whose scroll a test moves between frames, the shape a reader's scroll has.</summary>
+    /// <summary>A page whose scroll a test moves between frames, asked for as an app asks.</summary>
     private sealed class Scrolling : StatefulComponent
     {
-        public float Offset;
-        public void ScrollTo(float offset) => SetState(() => Offset = offset);
+        private ScrollRequest? _asked;
+
+        public void ScrollTo(float offset) =>
+            SetState(() => _asked = new ScrollRequest((_asked?.Version ?? 0) + 1) { Offset = offset });
 
         public override VisualNode Build(ComponentContext context) =>
-            Page(Header(transition: TransitionSpec.Colors(100)), Offset);
+            Page(Header(transition: TransitionSpec.Colors(100)), 0, _asked);
     }
 
     /// <summary>Under its Transition the veil glides IN and OUT, as the web's background-color glides

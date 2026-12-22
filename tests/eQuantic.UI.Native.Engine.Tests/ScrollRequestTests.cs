@@ -8,8 +8,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// A scroll view goes where the app asks, once per request (<see cref="ScrollView.Request"/>, Flutter's
-/// <c>ScrollController.jumpTo</c>, #1083). Its <see cref="ScrollView.Offset"/> is read until the view is
-/// first scrolled and never after, so before the request no component could move its own view again.
+/// <c>ScrollController.jumpTo</c>, #1083). Its <see cref="ScrollView.Offset"/> is where it starts, read when the
+/// view is first drawn and never after, as the web applies it once (#2641).
 /// </summary>
 public class ScrollRequestTests
 {
@@ -24,6 +24,14 @@ public class ScrollRequestTests
         private int _rows = 40;
         public float Reported = -1;
 
+        /// <summary>The offset the view is built with.</summary>
+        public float Offset { get; init; }
+
+        /// <summary>The offset the view is built with after <see cref="BuildAt"/>.</summary>
+        private float? _offset;
+
+        public void BuildAt(float offset) => SetState(() => _offset = offset);
+
         public void Ask(ScrollRequest? request) => SetState(() => _request = request);
 
         public void Grow(int rows) => SetState(() => _rows = rows);
@@ -35,6 +43,7 @@ public class ScrollRequestTests
             return new ScrollView(rows)
             {
                 Height = SizeValue.Fill,
+                Offset = _offset ?? Offset,
                 Request = _request,
                 OnScrolled = offset => Reported = offset,
             };
@@ -77,6 +86,45 @@ public class ScrollRequestTests
         asked.Reported.Should().Be(600, "and says where it went");
         host.ScrollBy(Width / 2, Height / 2, 0, -100).Should().BeTrue();
         ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(500, "the wheel moves from the end it stands at");
+    }
+
+    /// <summary>An offset starts a view and never moves it (#2641): while nobody had scrolled a view, Photon read its
+    /// offset again on every build, and the page moved where the web's stayed.</summary>
+    [Theory]
+    [InlineData(0, 500)]
+    [InlineData(500, 0)]
+    [InlineData(500, 100)]
+    public void AViewBuiltAgainWithAnotherOffset_StaysWhereItStands(float opened, float then)
+    {
+        var asked = new Asked { Offset = opened };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(opened);
+
+        asked.BuildAt(then);
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(opened, "nobody scrolled it and nothing asked it to go");
+        asked.Reported.Should().Be(opened);
+
+        host.ScrollBy(Width / 2, Height / 2, 0, 40).Should().BeTrue();
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(opened + 40, "a wheel moves it from there");
+        asked.Ask(new ScrollRequest(1) { Offset = 300 });
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(300, "and a request moves it, as it moves any view");
+    }
+
+    /// <summary>A view opened past the end of what it holds stands at the end, and stays there when more arrives: the
+    /// browser clamps the offset as it is applied, and applies it once.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(15, 100)]
+    public void AViewOpenedPastItsContent_StaysAtTheEndWhenMoreArrives(int rows, float end)
+    {
+        var asked = new Asked { Offset = 300 };
+        asked.Grow(rows);
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(end);
+
+        asked.Grow(40);
+
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(end, "the offset was read when the view was first drawn");
     }
 
     /// <summary>A request past the end settles at the end the frame's layout gives it (Copilot on #1091): kept

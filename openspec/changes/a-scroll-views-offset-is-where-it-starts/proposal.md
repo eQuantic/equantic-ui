@@ -1,0 +1,51 @@
+# Proposal
+
+Closes #2641, a sub-issue of #2498.
+
+## Why
+
+`ScrollView.Offset` is documented as where the view starts, read when it is first drawn and never again, and a component
+that moves its view later asks with `Request`. The web keeps that: it applies the offset once, to the element the view's
+position adopts. Photon read the node's offset on every layout until something wrote one on the view's position, so a
+page that built its view again with another offset, with nobody scrolling in between, moved on desktop and mobile and
+stayed on the web.
+
+Two of the SDK's own Photon tests moved their page that way, so the difference was in the tests as a feature.
+
+## Prior art
+
+- **Flutter**: `ScrollPosition` holds its pixels. `ScrollPositionWithSingleContext` takes them from the controller's
+  `initialScrollOffset` when it is created, a controller built again with another one changes nothing, and `jumpTo` moves
+  the view. Content that ends before the pixels brings them back into the range, and content that arrives later does not
+  take them out again.
+- **MAUI**: `ScrollView.ScrollX` and `ScrollY` are read only, and `ScrollToAsync` moves the view.
+- **Blazor**: the browser's element keeps `scrollTop`. An assignment is clamped to what the content can scroll then.
+
+Here the telling stays data in the tree, as everything a component says to a realizer is: `Offset` starts the view and
+`Request` moves it.
+
+## What Changes
+
+- On Photon the first measure of a scroll view writes the node's `Offset` on the view's position, and only the position
+  says where the view stands from then on.
+- **BREAKING** (experimental track): `ScrollRegion.Fallback` and the `fallback` of `ScrollClock.ScrollBy` go. They carried
+  the node's offset to the host for a view nothing had moved, and no view is without its own now.
+- A view opened past the end of its content stands at the end and stays there when more content arrives. Photon went on to
+  the offset once the content held it. The browser did not: it clamps an assignment, and it is given one.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `scrolling`: a scroll view's offset is where it starts, on the web and on Photon.
+
+## Impact
+
+- **Public surface**: the two removals above, in `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`.
+- **Developer surface**: none.
+- **An app that moved its view with `Offset`** on desktop or mobile asks with `Request`, which moves it on the web too.
+- **Tests**: `ScrollRequestTests` on the Photon host with no window, `node-states.spec.ts` for the web.

@@ -137,6 +137,45 @@ describe('a scroll view keeps its state on its position', () => {
     expect(view.scrollTop).toBe(300);
   });
 
+  it('stays where it stands when it is built again with another offset (#2641)', () => {
+    const [position] = positionsOf(new ScrollView(new Text('kept', 'bodyM')));
+    const view = aScrollElement();
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 80 }));
+    commitScrollViewports();
+
+    // Nobody scrolled it: the offset is where the view starts, and only a request moves it.
+    declareScrollViewport(position, { horizontal: false, offset: 500 });
+    commitScrollViewports();
+    expect(view.scrollTop).toBe(80);
+
+    declareScrollViewport(position, { horizontal: false, offset: 500, request: { version: 1, offset: 300 } });
+    commitScrollViewports();
+    expect(view.scrollTop).toBe(300);
+  });
+
+  it('stays at the end when it was opened past what it held and more arrives (#2641)', () => {
+    const [position] = positionsOf(new ScrollView(new Text('kept', 'bodyM')));
+    const view = aScrollElement();
+    // The browser clamps an offset as it is applied, to what the content can scroll then.
+    let range = 100;
+    let top = 0;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(value, range));
+      },
+      configurable: true,
+    });
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 300 }));
+    commitScrollViewports();
+    expect(view.scrollTop).toBe(100);
+
+    range = 600;
+    declareScrollViewport(position, { horizontal: false, offset: 300 });
+    commitScrollViewports();
+    expect(view.scrollTop).toBe(100);
+  });
+
   it('lets go of its observer when its position leaves the tree', () => {
     const owner = specOwner();
     const scroll = new ScrollView(new Text('leaves', 'bodyM'));

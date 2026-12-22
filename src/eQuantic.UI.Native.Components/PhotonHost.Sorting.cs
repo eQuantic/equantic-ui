@@ -443,7 +443,7 @@ public sealed partial class PhotonHost
                 : SortPlacement.EdgeScroll(pointer.Y, box.Top, box.Bottom);
             if (step == 0) return false;
             var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
-            var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+            var offset = ScrollOffsetOf(region.Element);
             return _scrolls.ScrollTo(region.Element, offset + step * frames, region.MaxOffset);
         }
         return false;

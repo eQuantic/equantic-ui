@@ -252,8 +252,10 @@ internal sealed partial class MeasureVisitor
         result.Bounds = new Rect(0, 0, width, height);
 
         var maxOffset = MathF.Max(0, horizontal ? child.Bounds.Width - width : child.Bounds.Height - height);
-        // Scroll compositor v1: where the host scrolled the view wins, read off its position; the
-        // node's programmatic Offset is the default until the user scrolls. The paint walk registers
+        // Scroll compositor v1: where the view stands is its position's to keep, from the first measure on. The
+        // node's own Offset is where it STARTS, written there once, as Flutter's scroll position takes its pixels
+        // from initialScrollOffset and as the web applies it to the element it adopts: read again on every build, a
+        // view nobody had scrolled yet moved when an app built it with another Offset (#2641). The paint walk registers
         // the region with the range this node carries, the range of the measure the tree KEEPS: a
         // scroller measured again (a wrapping line that resolved, a Flexible's ceiling) once kept the
         // range of its first measure, so a viewport capped to 300 around 800 of content stopped
@@ -263,15 +265,20 @@ internal sealed partial class MeasureVisitor
         // wheel's target stops, as a finger stops it. Kept as asked and clamped where it is read: the
         // first measure of a frame may be a provisional one (a Flexible's ceiling, a line not wrapped
         // yet), whose range would have spent the request on the wrong end.
-        if (scroll.Request is { } request
-            && NodeStates.For<ScrollState>(at) is { } state
-            && state.Requested != request.Version)
+        var state = NodeStates.For<ScrollState>(at);
+        if (state is { Opened: false })
+        {
+            state.Opened = true;
+            state.Offset = MathF.Max(0, scroll.Offset);
+        }
+        if (scroll.Request is { } request && state is not null && state.Requested != request.Version)
         {
             state.Requested = request.Version;
             state.Offset = MathF.Max(0, request.Offset);
             state.Target = null;
         }
-        var offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? scroll.Offset, 0, maxOffset);
+        // A tree measured with no elements keeps nothing, so its view stands at its own offset.
+        var offset = Math.Clamp(state?.Offset ?? scroll.Offset, 0, maxOffset);
         result.ScrollRange = maxOffset;
         child.Bounds = child.Bounds with
         {

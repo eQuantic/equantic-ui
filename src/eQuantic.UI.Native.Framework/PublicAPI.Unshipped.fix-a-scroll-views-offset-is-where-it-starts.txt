@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset, float fallback = 0) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset) -> bool

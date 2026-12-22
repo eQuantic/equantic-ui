@@ -38,8 +38,8 @@ public sealed class ScrollClock
     /// </summary>
     public bool Smooth { get; set; } = true;
 
-    /// <summary>The offset the host scrolled the view at <paramref name="at"/> to, or null when it
-    /// never did, or there is no view there.</summary>
+    /// <summary>Where the view at <paramref name="at"/> stands, or null when there is no view there, or none
+    /// measured yet.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
     /// <summary>
@@ -54,7 +54,7 @@ public sealed class ScrollClock
     public static void Settle(Element? at, float standing, float range)
     {
         if (NodeStates.Find<ScrollState>(at) is not { } view) return;
-        if (view.Offset is { } asked && asked != standing) view.Offset = standing;
+        view.Offset = standing;
         var end = MathF.Max(0, range);
         if (view.Target is { } target && (target < 0 || target > end)) view.Target = Math.Clamp(target, 0, end);
     }
@@ -68,7 +68,7 @@ public sealed class ScrollClock
     {
         if (NodeStates.For<ScrollState>(at) is not { } view) return false;
         var next = Math.Clamp(offset, 0, MathF.Max(0, maxOffset));
-        if (view.Offset is { } current && current == next) return false;
+        if (view.Offset == next) return false;
         view.Offset = next;
         view.Target = null;
         return true;
@@ -77,14 +77,13 @@ public sealed class ScrollClock
     /// <summary>
     /// Carries on after the finger lifts, in proportion to how fast it was moving. The glide is
     /// already an exponential decay, so a fling is nothing more than a target far enough away —
-    /// the slowing down comes free and matches every other movement in the app. A view no finger has moved
-    /// has nothing to carry on, and only the finger's own move says where it stands.
+    /// the slowing down comes free and matches every other movement in the app.
     /// </summary>
     public bool Fling(Element at, float velocity, float maxOffset)
     {
         if (!Smooth || MathF.Abs(velocity) < 0.05f) return false;
-        if (NodeStates.For<ScrollState>(at) is not { Offset: { } moved } view) return false;
-        var current = Within(moved, maxOffset);
+        if (NodeStates.For<ScrollState>(at) is not { } view) return false;
+        var current = Within(view.Offset, maxOffset);
         var target = Within(current + velocity * FlingReach, maxOffset);
         if (target == current) return false;
         Glide(view, current, target);
@@ -92,12 +91,11 @@ public sealed class ScrollClock
     }
 
     /// <summary>Adjusts an offset by <paramref name="delta"/> (positive scrolls toward the content
-    /// end), clamped to [0, <paramref name="maxOffset"/>]. A view nothing has moved yet stands at
-    /// <paramref name="fallback"/>, its node's own offset. Returns true when the value changed.</summary>
-    public bool ScrollBy(Element at, float delta, float maxOffset, float fallback = 0)
+    /// end), clamped to [0, <paramref name="maxOffset"/>]. Returns true when the value changed.</summary>
+    public bool ScrollBy(Element at, float delta, float maxOffset)
     {
         if (NodeStates.For<ScrollState>(at) is not { } view) return false;
-        var current = Within(view.Offset ?? fallback, maxOffset);
+        var current = Within(view.Offset, maxOffset);
         var from = Smooth && view.Target is { } pending ? pending : current;
         var next = Within(from + delta, maxOffset);
 
@@ -117,11 +115,9 @@ public sealed class ScrollClock
     private static float Within(float offset, float maxOffset) => Math.Clamp(offset, 0, MathF.Max(0, maxOffset));
 
     /// <summary>
-    /// Sends <paramref name="view"/> from where it stands, written on it, to <paramref name="target"/>. Two views
-    /// do not hold it yet. One that nothing has moved stands at its node's own offset, and unwritten it glided from
-    /// the top of the content (#2631). One an app asked past the end (ScrollView.Request) stands at the end, and
-    /// unwritten it stayed there until the glide had crossed the hidden excess. A movement that moves nothing
-    /// writes nothing.
+    /// Sends <paramref name="view"/> from where it stands, written on it, to <paramref name="target"/>: one an app
+    /// asked past the end (ScrollView.Request) stands at the end, and unwritten it stayed there until the glide had
+    /// crossed the hidden excess. A movement that moves nothing writes nothing.
     /// </summary>
     private void Glide(ScrollState view, float standing, float target)
     {
@@ -170,7 +166,7 @@ public sealed class ScrollClock
         {
             var view = _gliding[i];
             var target = view.Target!.Value;
-            var current = view.Offset!.Value;
+            var current = view.Offset;
             var distance = target - current;
             if (MathF.Abs(distance) < RestingDp)
             {
@@ -188,7 +184,7 @@ public sealed class ScrollClock
 
     private static void Land(ScrollState view)
     {
-        view.Offset = view.Target;
+        view.Offset = view.Target!.Value;
         view.Target = null;
         view.Listed = false;
     }
