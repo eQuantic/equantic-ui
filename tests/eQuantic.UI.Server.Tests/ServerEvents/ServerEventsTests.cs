@@ -404,7 +404,8 @@ public class ServerEventsTests
 
     /// <summary>
     /// The instrument fails when the event it waits for never comes: with a heartbeat every 200 ms, a
-    /// deadline per frame started again at each one and the wait never ended.
+    /// deadline per frame started again at each one and the wait never ended. The test counts turns, not seconds: a
+    /// machine that stops for longer than any limit takes one turn, and the deadline is due with it (#2668).
     /// </summary>
     [Fact]
     public async Task WaitingForAnEventThatNeverComes_FailsAtTheDeadline_HeartbeatsOrNot()
@@ -413,9 +414,9 @@ public class ServerEventsTests
         await using var stream = await app.OpenStreamAsync();
 
         var waiting = stream.NextEventAsync(TimeSpan.FromMilliseconds(700));
-        var first = await Task.WhenAny(waiting, Task.Delay(TimeSpan.FromSeconds(5)));
+        for (var turn = 0; turn < 100 && !waiting.IsCompleted; turn++) await Task.Delay(TimeSpan.FromMilliseconds(100));
 
-        first.Should().BeSameAs(waiting, "the wait gives up at its deadline, heartbeats arriving all along");
+        waiting.IsCompleted.Should().BeTrue("the wait gives up at its deadline, heartbeats arriving all along");
         await waiting.Awaiting(wait => wait).Should().ThrowAsync<Exception>();
     }
 
