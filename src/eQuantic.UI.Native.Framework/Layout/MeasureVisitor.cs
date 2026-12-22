@@ -152,7 +152,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // Spec S6: an AdaptiveNode IS its resolved variant on native — the other variants never measure,
     // never paint (the web keeps them, CSS-gated). A line and a grid lay out the arm in its place
     // (LaidOutChildren); every other parent measures the node through this door, a Stack included,
-    // which reads the arm off the node it measured (PositionedOf).
+    // which asks the arm whether it is a Positioned (BuiltAt).
     public LayoutNode Visit(AdaptiveNode node, MeasureState s) =>
         Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 

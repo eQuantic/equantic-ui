@@ -976,11 +976,12 @@ public static class UI
         };
 
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
-    /// The panes arrive as BUILDERS, one call per shape that shows them; the titles, the wide
+    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them; the wide
     /// placeholder and the threshold are init slots.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
-        Action? onBack = null, ListTheme? style = null, string? key = null) =>
-        new ListDetail(list, detail, onBack, style) { Key = key };
+        Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
+        ListTheme? style = null, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style) { Key = key };
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,
