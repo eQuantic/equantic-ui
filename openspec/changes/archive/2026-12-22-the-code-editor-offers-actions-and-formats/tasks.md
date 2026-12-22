@@ -35,7 +35,7 @@
 ## 7. Proof and documentation
 
 - [x] 7.1 Keystroke sequences on the controller, on Photon and in the browser's DOM
-- [ ] 7.2 The dashboard's code screen hands both providers, driven in a browser
+- [x] 7.2 The dashboard's code screen hands both providers, driven in a browser
 - [x] 7.3 The wiki's CodeEditor page in its five languages, the plan and a ledger entry citing #1122
-- [ ] 7.4 The public API's files, the runtime's delta, and what the company site says of the editor
-- [ ] 7.5 The change archived before the merge
+- [x] 7.4 The public API's files, the runtime's delta, and what the company site says of the editor
+- [x] 7.5 The change archived before the merge
