@@ -293,6 +293,28 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(taking.events['mousedown']).toBeUndefined();
   });
 
+  /** C# twin and Photon: APressableThatLentItselfIsOneStopTests. */
+  it('Pressable that may not take the keyboard is the button it holds, and a press on that button is the button\'s (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const button = { nodeKind: 'pressable', child: words('Help'), onPressed: () => {}, label: 'Help' };
+    const node = lowerVisualNode(
+      { nodeKind: 'pressable', child: button, onPressed: () => {}, canRequestFocus: false } as VisualNodeValue,
+      ctx,
+    );
+    expect([node.tag, node.attributes['role'], node.attributes['tabindex']]).toEqual(['span', undefined, undefined]);
+    expect([node.children[0].tag, node.children[0].attributes['tabindex']]).toEqual(['button', undefined]);
+
+    const wrapper = document.createElement('span');
+    const inside = document.createElement('button');
+    const text = document.createElement('b');
+    wrapper.append(inside);
+    inside.append(text);
+    wrapper.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+    const keeps = (on: Element) => !on.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect([keeps(wrapper), keeps(inside), keeps(text)], 'the wrapper keeps the keyboard where it is, the button takes it')
+      .toEqual([true, false, false]);
+  });
+
   it('Pressable disabled swallows the handler and sets the attribute', () => {
     const pressable: VisualNodeValue = {
       nodeKind: 'pressable',

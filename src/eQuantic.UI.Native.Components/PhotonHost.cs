@@ -2977,6 +2977,7 @@ public sealed partial class PhotonHost
         var regions = _lastFrame.HitRegions;
         _pressSwallowed = false;
         Element? swallowedBy = null;
+        HitRegion? inert = null;
         var landed = HitAt(regions, point);
         // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
         // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
@@ -3004,6 +3005,7 @@ public sealed partial class PhotonHost
                 // eaten by its topmost inert trigger. An ancestor (the inert one lies under its
                 // position) is the owner of the gesture; a stranger underneath stays protected.
                 swallowedBy ??= region.Element;
+                if (!region.Node.Disabled) inert ??= region;
                 continue;
             }
             if (swallowedBy is not null && !IsUnder(swallowedBy, region.Element))
@@ -3017,15 +3019,18 @@ public sealed partial class PhotonHost
             // Pressing a control takes focus off whatever had it — including a field being edited,
             // whose caret must not go on blinking somewhere the user is no longer looking. Unless
             // it may not take the keyboard (Pressable.CanRequestFocus): a row of the list a code
-            // editor shows at its caret is pressed while the code keeps the keyboard.
-            if (region.TakesKeyboard)
+            // editor shows at its caret is pressed while the code keeps the keyboard. The control the pointer
+            // is on answers, though its press is the wrapper's: a button with no press of its own, in a
+            // pressable that may not take the keyboard, still takes it, as on the web (#2646).
+            var stop = StopOf(region, regions);
+            var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
+            if (under.TakesKeyboard)
             {
                 EndEditing();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
                 // and the click leaves no ring behind it. On the control a pressable around it lent
                 // itself to, that pressable's stop: it is the one Tab goes on from, the one a closed
                 // dialog gives the keyboard back to, and the node a reader was told about (#2494).
-                var stop = StopOf(region, regions);
                 Focus(stop.Node, stop.Element, visible: false, id: stop.Id);
             }
             NeedsRender = true;

@@ -31,9 +31,14 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// pressable on the web. Null for a pressable that lent itself to nothing.</summary>
     internal LentPress? Lent { get; init; }
 
-    /// <summary>Whether the keyboard may come here: this pressable may take it, and so may the control it lent itself
-    /// to, which it is.</summary>
+    /// <summary>Whether a press that lands here brings the keyboard: this pressable may take it, and so may the control it
+    /// lent itself to, which it is.</summary>
     internal bool TakesKeyboard => Node.CanRequestFocus && Lent is not { TakesKeyboard: false };
+
+    /// <summary>Whether Tab may stop here: the control this pressable lent itself to answers, and the pressable for itself
+    /// when it lent itself to none. One that may not take the keyboard, around a button that may, is that button's stop,
+    /// and a press on what it shows around the button still leaves the keyboard where it is (#2646).</summary>
+    internal bool IsStop => Lent?.TakesKeyboard ?? Node.CanRequestFocus;
 }
 
 /// <summary>Spec S5/gestures: a hover-reactive region — a Box carrying a Hover diff. The host's

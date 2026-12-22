@@ -45,7 +45,9 @@ public sealed class Pressable : SingleChildNode
     /// row of the list a code editor shows at its caret, pointed at while the person types, whose
     /// press would otherwise take the keyboard from the code and close the list it stands in. On the
     /// web the press is cancelled before the browser moves the focus, and the pressable leaves the
-    /// Tab order; on Photon a press ends no editing and focuses nothing. The press itself still runs.
+    /// Tab order; on Photon a press ends no editing and focuses nothing. The press itself still runs. It
+    /// speaks for this pressable alone: a control inside it keeps its place in the Tab order and takes the
+    /// keyboard on a press of its own (#2646).
     /// </summary>
     public bool CanRequestFocus { get; init; } = true;
 
