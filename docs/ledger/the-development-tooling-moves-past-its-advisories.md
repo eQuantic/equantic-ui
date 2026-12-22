@@ -7,4 +7,5 @@
   benchmark app takes 10.0.16, and its published report keeps the versions it was measured with. The OpenSpec CLI stays
   at 1.13.2 with its `cross-spawn` overridden to 7.1.2, the version OpenSpec's own 2.4.2 asks for: its version 2 was
   measured first, and it brings a `tar` with high advisories of its own and refuses 112 of the 146 specs and changes,
-  because a long requirement became a warning and `--strict` fails on one.
+  because a long requirement became a warning and `--strict` fails on one. The move to it, and the end of the override, is
+  [#2704](https://github.com/eQuantic/equantic-ui/issues/2704).

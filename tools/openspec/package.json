@@ -1,7 +1,7 @@
 {
   "name": "equantic-ui-openspec",
   "private": true,
-  "description": "The OpenSpec CLI this repository pins. Run it through scripts/openspec.sh, which installs it from the lockfile.",
+  "description": "The OpenSpec CLI this repository pins. Run it through scripts/openspec.sh, which installs it from the lockfile. The cross-spawn override is there because this version of the CLI asks for exactly 7.0.6, which carries advisories: it leaves the day the pin moves to a CLI that asks for a patched one itself (#2704).",
   "devDependencies": {
     "@fission-ai/openspec": "1.13.2"
   },
