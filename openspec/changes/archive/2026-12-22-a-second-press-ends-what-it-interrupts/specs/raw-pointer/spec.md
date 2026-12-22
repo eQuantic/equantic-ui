@@ -8,7 +8,8 @@ it the same way. An item of a sortable list or of a drop zone that the pointer c
 nothing dropped, dimmed no more and with no copy over the frame, and the list or the zone it was over SHALL be told it
 left. A surface being dragged SHALL glide back to where its owner put it, and its release SHALL NOT be reported. A
 selection being dragged in a field, in code or in a sheet SHALL stay as it is, and the pointer's next moves SHALL NOT
-change it.
+change it. A control the press held SHALL be drawn at rest from the next frame on, and the host SHALL ask for that
+frame, whatever the press that ended it lands on.
 
 #### Scenario: A second press while an item is carried
 
@@ -25,3 +26,9 @@ change it.
 
 - **WHEN** a drag is selecting text in a field, and a shell cancels the press or another press goes down on a canvas
 - **THEN** the selection stays as it was, and the pointer moving over the field with no button held changes nothing
+
+#### Scenario: A control held pressed when another press lands on nothing
+
+- **WHEN** a press holds a control that may not take the keyboard, and another press goes down where nothing is drawn, or
+  on a control that takes no press
+- **THEN** the host asks for a frame, and that frame draws the control at rest

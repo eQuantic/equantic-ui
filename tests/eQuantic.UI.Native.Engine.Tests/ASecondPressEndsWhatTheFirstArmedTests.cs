@@ -240,6 +240,56 @@ public class ASecondPressEndsWhatTheFirstArmedTests
         released.Should().BeEmpty("a press that never lifted decided nothing");
     }
 
+    /// <summary>A press whose up never came leaves nothing drawn pressed: the press that ends it asks for the frame that
+    /// draws the control at rest, whatever it lands on itself, a control that takes no press included.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AControlHeldPressed_IsDrawnAtRest_WhenAnotherPressGoesDown(bool onAControlThatTakesNoPress)
+    {
+        var look = new BoxStyle
+        {
+            Width = 200, Height = 100, Background = Theme.Surface,
+            Pressed = new StyleDiff { Background = Theme.Colors(Variant.Primary).Pressed },
+        };
+        var row = new Pressable(new Box(look), () => { }) { CanRequestFocus = false };
+        var host = Open(row, new Pressable(Filled(200, 100), () => { }) { Disabled = true });
+        var before = Shown(host, 16);
+        host.PressDown(100, 50);
+        Shown(host, 32).Should().NotEqual(before, "the row is drawn pressed");
+        host.NeedsRender.Should().BeFalse("a held press draws one frame, and waits");
+
+        host.PressDown(100, onAControlThatTakesNoPress ? 150 : OnNothing);
+
+        host.NeedsRender.Should().BeTrue("the row is pressed no more, and a shell draws only the frames it is asked for");
+        Shown(host, 48).Should().Equal(before);
+    }
+
+    /// <summary>A caret stands still while a drag draws a selection. The press that ends the drag asks for the frame that
+    /// sets it blinking again, even where it lands on a control that takes no press and leaves the keyboard alone.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACaretHeldStillByADrag_BlinksAgain_WhenAnotherPressGoesDown(bool inCode)
+    {
+        VisualNode edited = inCode
+            ? new CodeEditor("one two three", "csharp") { ShowLineNumbers = false, Height = SizeValue.Fixed(100) }
+            : new Box(new BoxStyle { Width = 200, Height = 100 }, new TextInput("hello world", _ => { }));
+        var host = Open(edited, new Pressable(Filled(200, 100), () => { }) { Disabled = true });
+        var frame = host.RenderFrame(new DisplayListBuilder(), 16);
+        var at = inCode ? frame.CodeRegions.Single().Bounds : frame.TextRegions.Single().Bounds;
+        host.PressDown(at.X + 20, at.Y + 10);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.NeedsRender.Should().BeFalse();
+        host.IsFrameDue(5000).Should().BeFalse("the caret stands still while the drag is on");
+
+        host.PressDown(100, 150);
+
+        host.NeedsRender.Should().BeTrue("the drag is over, and the caret blinks from the next frame on");
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        host.IsFrameDue(5000).Should().BeTrue();
+    }
+
     /// <summary>What ends the press that was selecting: another press, on a canvas, which leaves the keyboard where it
     /// was; or the shell's own cancel.</summary>
     private static void End(PhotonHost host, bool byAnotherPress)

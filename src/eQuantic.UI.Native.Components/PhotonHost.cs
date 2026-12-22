@@ -3215,6 +3215,9 @@ public sealed partial class PhotonHost
         _contextHold = null;
         CancelPointerSort();
         CancelPointerZone();
+        // A control held pressed is drawn at rest from here on, and a caret a drag held still blinks again: a frame is
+        // owed for either, whatever the press that ended this one lands on.
+        if (_pressed is not null || _dragSelecting || _codeDragging) NeedsRender = true;
         _dragSelecting = false;
         CancelCodePress();
         CancelSheetPress(kind);
