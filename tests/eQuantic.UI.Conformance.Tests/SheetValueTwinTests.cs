@@ -32,6 +32,14 @@ public class SheetValueTwinTests
         "1, Jan 2026", "Thu, 1 Jan 2026", "1, 2, x", "999,999,999,999,999,999", "999.999.999.999.999.999",
         "9,99,99,99,99,99,99,99,999", "999,999,999,999,999,99", "1,000,000,000,000,000,000", "001,000", "0,001",
         "1/1/1900", "2/28/1900", "3/1/1900", "12/31/1899", "1900-01-01", "28/02/1900", "01.01.1899",
+        "2/29/1900", "29/2/1900", "29.2.1900", "29-Feb-1900", "1/31/24", "31/1/29", "1/31/30", "1 - 31 - 2024", "31 Jan 2024",
+        "31/jan/2024", "31 janeiro 2024", "31 janv. 2024", "31. Januar 2024", "5. März 2024", "Septem 5, 2024", "Jan 2024",
+        "1/2024", "1/32", "13/24", "2024/1", "January 31 2024", "January 31,2024", "Jan-31-2024", "Jan. 31, 2024",
+        "Wednesday, January 31, 2024", "quarta-feira, 31 de janeiro de 2024", "1 31 2024", "1/31/2024,", "1/31/2024 12",
+        "2024-01-31T18:00:00", "2024. 01. 31.", "2024/1/31", "Jan 5", "5 jan", "2-1",
+        "1:30 p", "6 PM", "6PM", "1:30PM", "12:00 AM", "1 : 30", "12:", ":30", "25:00", "0:90", "25:75", "0:0:9999", "10000:00",
+        "001:30", "1:30.5", "1:30:15.5", "1:30:15,5", "0:0:0.0001", "13:30 PM", "1:2:3:4", "PM 1:30", "오후 1:30", "午後1:30",
+        "1/31/2024 6:00 PM", "6 PM 1/31/2024", "31/01/2024 18:00", "18:00 31/01/2024", "1/31/2024 25:00", "2/29/1900 12:00",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>
@@ -60,6 +68,10 @@ public class SheetValueTwinTests
     [InlineData("pt-BR")]
     [InlineData("de-DE")]
     [InlineData("fr-FR")]
+    // A short date that begins with the year, and a clock whose afternoon stands before the hour.
+    [InlineData("sv-SE")]
+    [InlineData("ko-KR")]
+    [InlineData("ja-JP")]
     public void EveryInput_MeansTheSameOnBothSides(string culture)
     {
         OnBun();

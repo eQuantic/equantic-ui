@@ -207,16 +207,6 @@ public class SheetValueReaderTests
         default(SheetValue).Should().Be(SheetValue.Empty, "a value never built is the empty one, to equality too");
     }
 
-    [Fact]
-    public void ADateWithPunctuationBeforeItsFirstLetter_IsADate()
-    {
-        // A letter anywhere in the input is .NET's to decide, as the rule says: a comma before the month's name is
-        // no reason to refuse it.
-        Read("1, Jan 2026", "en-US").Should().Be(SheetValue.FromDate(new DateTime(2026, 1, 1)));
-        Read("Thu, 1 Jan 2026", "en-US").Should().Be(SheetValue.FromDate(new DateTime(2026, 1, 1)));
-        Read("1, 2, x", "en-US").Kind.Should().Be(SheetValueKind.Text, "a letter that is no date's leaves it to .NET, which refuses");
-    }
-
     [Theory]
     [InlineData("en-US", "999,999,999,999,999,999", 999999999999999999d)]
     [InlineData("en-US", "1,000,000,000,000,000,000", 1e18)]

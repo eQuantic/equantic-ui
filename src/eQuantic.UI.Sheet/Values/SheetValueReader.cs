@@ -3,19 +3,19 @@ using System.Globalization;
 namespace eQuantic.UI.Sheet;
 
 /// <summary>
-/// Reads what an input means (#987), in the culture the app runs in, by .NET's own reading and as Excel reads it: one of Excel's error
-/// codes; the culture's word for true or for false, in any case; a number, its group separator taken only where the
-/// culture groups, and a trailing percent dividing it by a hundred; a date, a time or both, a date before 1 January 1900
-/// being text, as Excel holds no serial for one; text otherwise.
+/// Reads what an input means (#987), in the culture the app runs in and as Excel reads it: one of Excel's error codes; the
+/// culture's word for true or for false, in any case; a number, its group separator taken only where the culture groups,
+/// and a trailing percent dividing it by a hundred; a date, a time or both in the shapes Excel takes
+/// (<see cref="SheetMomentReader"/>), a date before 1 January 1900 being text, as Excel holds no serial for one; text
+/// otherwise.
 /// </summary>
 /// <remarks>
 /// .NET reads <c>7,01</c> as 701 in English and <c>7.01</c> as 701 in Portuguese, where Excel reads both as text, so
 /// a number written with a group separator is read again as the culture writes it: its whole part must split in the
 /// groups <c>N0</c> writes for a number of its digits. The groups are compared rather than read from the culture's group sizes, which
 /// the browser's twin does not carry. A number misgrouped is text, unless the group separator is also the culture's
-/// date separator, as in German, where <c>1.5</c> is the first of May. A date is tried only for an input whose
-/// marks are the ones a date is written with, so .NET's leniency (<c>7,01</c> as the first of July, <c>1 2</c> as the
-/// second of January) stays out of a cell, and a clock alone is a time of day, its fraction of a day.
+/// date separator, as in German, where <c>1.5</c> is the first of May. A clock alone is a time of day, its fraction of a
+/// day.
 /// </remarks>
 public sealed class SheetValueReader
 {
@@ -23,6 +23,8 @@ public sealed class SheetValueReader
 
     /// <summary>The reader a document starts with: English's words, until a component hands the app's language's.</summary>
     public static SheetValueReader Default { get; } = new();
+
+    private readonly SheetMomentReader _moments = new();
 
     public SheetValueReader(string trueWord = "TRUE", string falseWord = "FALSE")
     {
@@ -65,12 +67,9 @@ public sealed class SheetValueReader
 
         if (misgrouped && NumberFormatInfo.CurrentInfo.NumberGroupSeparator != DateTimeFormatInfo.CurrentInfo.DateSeparator)
             return SheetValue.FromText(input);
-        if (!WrittenAsADate(text)) return SheetValue.FromText(input);
-        if (HasClock(text) && TimeOnly.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var time))
-            return SheetValue.FromSerial(time.ToTimeSpan().TotalDays);
-        if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var date) && date.Year >= 1900)
-            return SheetValue.FromDate(date);
-        return SheetValue.FromText(input);
+        return HasDigit(text) && _moments.TryRead(text, out var serial)
+            ? SheetValue.FromSerial(serial)
+            : SheetValue.FromText(input);
     }
 
     /// <summary>
@@ -184,40 +183,5 @@ public sealed class SheetValueReader
         }
         if (run > 0) groups.Add(run);
         return groups;
-    }
-
-    /// <summary>
-    /// Whether an input is written with a date's marks: with a letter anywhere (a month's name, a clock's AM), .NET decides;
-    /// without one, its numbers must be separated by the culture's date or time separator, a slash, a hyphen or a
-    /// colon, white space alone separating none.
-    /// </summary>
-    private static bool WrittenAsADate(string text)
-    {
-        foreach (var c in text)
-            if (char.IsLetter(c)) return true;
-        var format = DateTimeFormatInfo.CurrentInfo;
-        var marked = false;
-        foreach (var c in text)
-        {
-            if ((c >= '0' && c <= '9') || char.IsWhiteSpace(c)) continue;
-            if (c == '/' || c == '-' || c == ':' || format.DateSeparator.IndexOf(c) >= 0 || format.TimeSeparator.IndexOf(c) >= 0)
-                marked = true;
-            else return false;
-        }
-        return marked;
-    }
-
-    /// <summary>Whether a text holds a clock's marks: a colon, the culture's time separator, or its AM or PM at the end
-    /// (<c>3 PM</c>). .NET's <c>TimeOnly</c> also reads a date's words as midnight, so a text without them is no
-    /// time of day.</summary>
-    private static bool HasClock(string text)
-    {
-        if (text.IndexOf(':') >= 0 || text.IndexOf(DateTimeFormatInfo.CurrentInfo.TimeSeparator, StringComparison.Ordinal) >= 0)
-            return true;
-        // The culture's designators, as a time's picture writes them: the browser holds no AMDesignator.
-        var am = new DateTime(2023, 1, 1, 1, 0, 0).ToString("tt", CultureInfo.CurrentCulture);
-        var pm = new DateTime(2023, 1, 1, 13, 0, 0).ToString("tt", CultureInfo.CurrentCulture);
-        return (am.Length > 0 && text.EndsWith(am, StringComparison.OrdinalIgnoreCase))
-            || (pm.Length > 0 && text.EndsWith(pm, StringComparison.OrdinalIgnoreCase));
     }
 }
