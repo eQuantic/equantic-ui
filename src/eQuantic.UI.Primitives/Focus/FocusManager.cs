@@ -14,6 +14,9 @@ namespace eQuantic.UI.Primitives;
 /// <item><see cref="Traverse"/>: where Tab and Shift+Tab land. Every DECISION about where the focus goes is made here.</item>
 /// <item><see cref="TakeRequest"/> and <see cref="RequestAsked"/>: what a node asked for between frames, applied by
 /// the realizer after the write that follows it.</item>
+/// <item>The function the manager is made with: the box a stop is drawn in, which a move by direction is decided from
+/// (#1898), Flutter's <c>DirectionalFocusTraversalPolicyMixin</c>. It is called only while such a move is decided, so
+/// a realizer that pays for reading geometry (the web) reads none for Tab.</item>
 /// </list>
 /// <para>
 /// The walk, Flutter's reading order without geometry: its scope is the innermost <see cref="FocusScopeNode"/> in the
@@ -62,13 +65,33 @@ public sealed class FocusManager
     /// <summary>What a node asked for since the last <see cref="TakeRequest"/>: the last ask wins.</summary>
     private FocusRequest? _request;
 
+    /// <summary>The box a stop's position is drawn in, in the window's coordinates.</summary>
+    private readonly Func<object, Rect> _boundsOf;
+
+    /// <summary>The boxes measured for the move by direction being decided, by stop: each stop is measured once.</summary>
+    private readonly Dictionary<int, Rect> _boxes = new();
+
+    /// <summary>A history with no step.</summary>
+    private readonly IReadOnlyList<DirectionalStep> _noSteps = new List<DirectionalStep>();
+
+    /// <summary>The stops the moves by direction left, oldest first, each with the way it went.</summary>
+    private IReadOnlyList<DirectionalStep> _steps;
+
+    /// <summary>Where the last move by direction put the focus: the history holds only while the focus is there.</summary>
+    private object? _stepsEnd;
+
     /// <param name="leavesViewAtRoot">Whether a walk past the outermost scope leaves the page (the web, where the
     /// browser's own Tab takes the focus out of it, as Flutter's web embedding does) instead of wrapping to the
     /// first stop (Photon).</param>
-    public FocusManager(bool leavesViewAtRoot)
+    /// <param name="boundsOf">The box the stop at a position is drawn in, in the window's coordinates, as Flutter's
+    /// <c>FocusNode.rect</c> answers it: Photon's frame holds it, and the web reads the element's box. Called only
+    /// while a move by direction is decided, once for each stop that decision looks at.</param>
+    public FocusManager(bool leavesViewAtRoot, Func<object, Rect> boundsOf)
     {
         _leavesViewAtRoot = leavesViewAtRoot;
+        _boundsOf = boundsOf;
         _chain = _none;
+        _steps = _noSteps;
     }
 
     /// <summary>A node asked for the focus, for one to leave, or for it to move, between frames: the realizer owes the
@@ -146,7 +169,11 @@ public sealed class FocusManager
                 scope.FocusedChild = null;
 
         // A stop that held the focus and is gone leaves nothing focused.
-        if (_primary != null && IndexOfStop(_primary) < 0 && !IsModalPosition(_primary)) _primary = null;
+        if (_primary != null && IndexOfStop(_primary) < 0 && !IsModalPosition(_primary))
+        {
+            _primary = null;
+            ForgetSteps();
+        }
         Settle(ChainOf(_primary));
 
         // The ask of a node that was not shown yet, the later of them standing against one made since.
@@ -182,6 +209,9 @@ public sealed class FocusManager
     public void Focused(object? position)
     {
         _primary = position;
+        // The history is of moves by direction with nothing between them: a focus reported anywhere else ends it, so
+        // coming back to where the last one landed does not bring it back.
+        if (!ReferenceEquals(position, _stepsEnd)) ForgetSteps();
         Settle(ChainOf(position));
     }
 
@@ -238,7 +268,14 @@ public sealed class FocusManager
     {
         var request = _request;
         _request = null;
-        return request == null ? null : MoveOf(request);
+        if (request == null) return null;
+        if (request.Kind != FocusRequestKind.Direction) return MoveOf(request);
+        // A move by direction leaves its history when it is applied, never when it is only asked about.
+        var directed = DirectedBy(request);
+        var made = Settled(directed.Move);
+        _steps = directed.Steps;
+        _stepsEnd = made is { } landing ? landing.To : _primary;
+        return made;
     }
 
     /// <summary>The move <paramref name="request"/> comes to on the frame as it stands, or null for none.</summary>
@@ -253,8 +290,16 @@ public sealed class FocusManager
             var position = _stops[at].Position;
             return ReferenceEquals(position, _primary) ? null : new FocusMove(position, false, false);
         }
+        if (request.Kind == FocusRequestKind.Direction) return Settled(DirectedBy(request).Move);
         var move = TraverseFrom(request.Chained ? request.From : _primary, request.Kind == FocusRequestKind.Next);
         if (move.LeavesView) return null;
+        return Settled(move);
+    }
+
+    /// <summary>A walk's answer as a move to apply: none where it lands on the focus, and a clear only when something
+    /// holds the focus.</summary>
+    private FocusMove? Settled(FocusMove move)
+    {
         if (move.To == null) return _primary == null ? null : move;
         return ReferenceEquals(move.To, _primary) ? null : move;
     }
@@ -294,6 +339,316 @@ public sealed class FocusManager
     /// <summary>Where the focus is once <paramref name="request"/> lands: where its move goes, or where the focus is
     /// when it comes to no move.</summary>
     private object? Lands(FocusRequest request) => MoveOf(request) is { } move ? move.To : _primary;
+
+    /// <summary>
+    /// <see cref="FocusNode.FocusInDirection"/>: the move is decided now for its answer and again after the write that
+    /// follows, for the move, as <see cref="AskToMove"/>'s walk is. One asked while an earlier ask has not landed goes
+    /// on from where that one lands, with the history it leaves.
+    /// </summary>
+    internal bool AskInDirection(FocusNode node, TraversalDirection direction)
+    {
+        var chained = _request != null;
+        var from = chained ? Lands(_request!) : _primary;
+        var steps = chained ? StepsAfter(_request!) : CurrentSteps();
+        var move = Directed(from, direction, steps).Move;
+        Ask(new FocusRequest(FocusRequestKind.Direction, node, FocusNode.NextAsk(), chained, from, direction, steps));
+        return move.To != null && !ReferenceEquals(move.To, from);
+    }
+
+    /// <summary>The history starts again: something other than a move by direction moved the focus.</summary>
+    private void ForgetSteps()
+    {
+        _steps = _noSteps;
+        _stepsEnd = null;
+    }
+
+    /// <summary>The history as the focus stands: the steps, while the focus is where the last move by direction put
+    /// it, and none once anything else moved it, or when the target refused that landing.</summary>
+    private IReadOnlyList<DirectionalStep> CurrentSteps() =>
+        _primary != null && ReferenceEquals(_primary, _stepsEnd) ? _steps : _noSteps;
+
+    /// <summary>The history once <paramref name="request"/> lands: the one a move by direction leaves, and for any
+    /// other ask none, unless it moves nothing.</summary>
+    private IReadOnlyList<DirectionalStep> StepsAfter(FocusRequest request)
+    {
+        if (request.Kind == FocusRequestKind.Direction) return DirectedBy(request).Steps;
+        return MoveOf(request) == null ? CurrentSteps() : _noSteps;
+    }
+
+    /// <summary>The move by direction a node asked for: from where the ask before it lands, with the history that one
+    /// leaves, when it was chained; from the focus as it stands otherwise.</summary>
+    private (FocusMove Move, IReadOnlyList<DirectionalStep> Steps) DirectedBy(FocusRequest request) =>
+        request.Chained
+            ? Directed(request.From, request.Direction, request.Steps ?? _noSteps)
+            : Directed(_primary, request.Direction, CurrentSteps());
+
+    /// <summary>
+    /// Where a move by direction from <paramref name="from"/> lands, and the history it leaves, from the history
+    /// <paramref name="steps"/> it starts with: Flutter's <c>inDirection</c>. It decides and moves nothing, and a move
+    /// that finds nowhere to go lands where it started.
+    /// <para>
+    /// The scope is the innermost one around the focused stop, or the modal scope when the focus is outside it. With no
+    /// stop focused there, the first one that way enters. A move the other way on the same axis than the history's goes
+    /// back to the stop the last move left; a move on the other axis forgets the history. Otherwise the search decides,
+    /// and the stop the move leaves joins the history; past the scope's last stop that way, its directional edge does.
+    /// </para>
+    /// </summary>
+    private (FocusMove Move, IReadOnlyList<DirectionalStep> Steps) Directed(object? from, TraversalDirection direction,
+        IReadOnlyList<DirectionalStep> steps)
+    {
+        _boxes.Clear();
+        var at = IndexOfStop(from);
+        FocusScopeNode? scope = at >= 0 ? InnermostScope(_stops[at].Chain) : null;
+        if (_modal != null && (at < 0 || !Under(at, _modal)))
+        {
+            scope = _modal;
+            at = -1;
+        }
+        if (at < 0)
+        {
+            var first = FirstInDirection(scope, direction);
+            return (first >= 0 ? Walked(first) : new FocusMove(from, false, true), _noSteps);
+        }
+        if (steps.Count > 0 && steps[0].Direction != direction)
+        {
+            if (Vertical(steps[0].Direction) == Vertical(direction))
+            {
+                // The way back, unless the stop the last move left is gone, may no longer take the keyboard, or is drawn
+                // on the other side now, a list having sorted: then the search decides, as Flutter's does for a node that
+                // left the tree, so Up never goes down.
+                var back = IndexOfStop(steps[steps.Count - 1].Position);
+                if (back >= 0 && back != at && Candidate(back, scope) && Towards(Box(back).Center, Box(at).Center, direction))
+                    return (Walked(back), Without(steps));
+            }
+            steps = _noSteps;
+        }
+        var found = Search(at, scope, direction, true);
+        if (found >= 0) return (Walked(found), With(steps, _stops[at].Position, direction));
+        return PastDirectionalEdge(scope, at, direction, from, steps);
+    }
+
+    /// <summary>
+    /// A move by direction that found no stop of <paramref name="scope"/> that way, from the stop at <paramref name="at"/>:
+    /// what the scope's directional edge makes of it, Flutter's <c>_onEdgeForDirection</c>. The page's edge, and a
+    /// <see cref="TraversalEdgeBehavior.Stop"/>, keep the focus and the history. A move past the edge starts the history
+    /// again, so a wrap is not undone by retracing a path the focus has left, which Flutter's would do.
+    /// </summary>
+    private (FocusMove Move, IReadOnlyList<DirectionalStep> Steps) PastDirectionalEdge(FocusScopeNode? scope, int at,
+        TraversalDirection direction, object? from, IReadOnlyList<DirectionalStep> steps)
+    {
+        if (scope == null) return (new FocusMove(from, false, true), steps);
+        var behavior = scope.DirectionalTraversalEdgeBehavior;
+        // A modal scope is the end of the walk: with no scope around it to go on in, a parent-scope edge wraps, as
+        // Flutter's falls back to a closed loop where there is no parent.
+        if (ReferenceEquals(scope, _modal) && behavior == TraversalEdgeBehavior.ParentScope)
+            behavior = TraversalEdgeBehavior.ClosedLoop;
+        if (behavior == TraversalEdgeBehavior.Stop) return (new FocusMove(from, false, true), steps);
+        if (behavior == TraversalEdgeBehavior.ClosedLoop)
+        {
+            var wrapped = Search(at, scope, direction, false);
+            return wrapped >= 0 ? (Walked(wrapped), _noSteps) : (new FocusMove(from, false, true), steps);
+        }
+        var outer = ScopeOutside(_stops[at].Chain, scope);
+        var found = Search(at, outer, direction, true);
+        if (found >= 0) return (Walked(found), _noSteps);
+        return PastDirectionalEdge(outer, at, direction, from, steps);
+    }
+
+    /// <summary>
+    /// The stop a move by direction lands on among the traversable stops under <paramref name="scope"/>, from the stop
+    /// at <paramref name="at"/>, or -1: Flutter's <c>_findNextFocusInDirection</c>. Going <paramref name="forward"/>, a
+    /// candidate's centre lies past the stop's edge that way and the nearest wins; the other way, a closed loop's wrap,
+    /// it lies on this side of that edge and the farthest wins. A stop drawn in the very box of the focused one is no
+    /// candidate. The candidates in the stop's band (its column going up or down, its row going left or right) win, by
+    /// the centres' distance along the direction and then across it; with none in the band, the one whose nearer edge
+    /// is closest across the direction wins, then the nearest along it. Every order is stable, so equal distances keep
+    /// the frame's order, as Flutter's merge sort keeps its own.
+    /// </summary>
+    private int Search(int at, FocusScopeNode? scope, TraversalDirection direction, bool forward)
+    {
+        var target = Box(at);
+        var centre = target.Center;
+        var vertical = Vertical(direction);
+        var eligible = new List<int>();
+        foreach (var stop in Candidates(scope))
+            if (stop != at && !SameBox(Box(stop), target) && Past(Box(stop), target, direction, forward)) eligible.Add(stop);
+        if (eligible.Count == 0) return -1;
+        Sort(eligible, (a, b) => vertical ? Compare(Box(a).Center.Y, Box(b).Center.Y) : Compare(Box(a).Center.X, Box(b).Center.X));
+        if (direction == TraversalDirection.Up || direction == TraversalDirection.Left) Reverse(eligible);
+        var inBand = new List<int>();
+        for (var i = 0; i < eligible.Count; i++)
+            if (InBand(Box(eligible[i]), target, vertical)) inBand.Add(eligible[i]);
+        if (inBand.Count > 0)
+        {
+            Sort(inBand, (a, b) => Nearer(Box(a).Center, Box(b).Center, centre, vertical));
+            return forward ? inBand[0] : inBand[inBand.Count - 1];
+        }
+        Sort(eligible, (a, b) => NearerEdge(Box(a), Box(b), centre, vertical));
+        return forward ? eligible[0] : eligible[eligible.Count - 1];
+    }
+
+    /// <summary>The traversable stop a move by direction enters at when no stop of <paramref name="scope"/> has the
+    /// focus, or -1: Flutter's <c>findFirstFocusInDirection</c>, the topmost going down, the bottom-most going up, the
+    /// leftmost going right and the rightmost going left, the first in the frame's order of those that tie.</summary>
+    private int FirstInDirection(FocusScopeNode? scope, TraversalDirection direction)
+    {
+        var stops = Candidates(scope);
+        if (stops.Count == 0) return -1;
+        Sort(stops, (a, b) => Compare(Entry(Box(a), direction), Entry(Box(b), direction)));
+        return stops[0];
+    }
+
+    /// <summary>How far along <paramref name="direction"/> the edge of <paramref name="box"/> that a move entering that
+    /// way meets lies: the least is met first.</summary>
+    private static float Entry(Rect box, TraversalDirection direction)
+    {
+        if (direction == TraversalDirection.Down) return box.Top;
+        if (direction == TraversalDirection.Up) return -box.Bottom;
+        if (direction == TraversalDirection.Right) return box.Left;
+        return -box.Right;
+    }
+
+    /// <summary>The stops of <paramref name="scope"/> a move by direction may land on, in the frame's order.</summary>
+    private List<int> Candidates(FocusScopeNode? scope)
+    {
+        var stops = new List<int>();
+        for (var i = 0; i < _stops.Count; i++)
+            if (Candidate(i, scope)) stops.Add(i);
+        return stops;
+    }
+
+    /// <summary>Whether a move by direction may land on the stop: one Tab reaches in the scope, drawn in a box. A
+    /// control a page hides answers an empty one, at the window's corner, and is nowhere a direction leads.</summary>
+    private bool Candidate(int stop, FocusScopeNode? scope) =>
+        Under(stop, scope) && InModal(stop) && Traversable(stop) && !Box(stop).IsEmpty;
+
+    /// <summary>The box of the stop at <paramref name="stop"/>, measured once for the decision being made.</summary>
+    private Rect Box(int stop)
+    {
+        if (_boxes.TryGetValue(stop, out var known)) return known;
+        var box = _boundsOf(_stops[stop].Position);
+        _boxes[stop] = box;
+        return box;
+    }
+
+    /// <summary>A walk's landing on the stop at <paramref name="stop"/>, which a move by direction brings into view.</summary>
+    private FocusMove Walked(int stop) => new(_stops[stop].Position, false, true);
+
+    private static bool Vertical(TraversalDirection direction) =>
+        direction == TraversalDirection.Up || direction == TraversalDirection.Down;
+
+    /// <summary>Whether <paramref name="centre"/> lies on the <paramref name="direction"/> side of
+    /// <paramref name="from"/>.</summary>
+    private static bool Towards(Point centre, Point from, TraversalDirection direction)
+    {
+        if (direction == TraversalDirection.Up) return centre.Y < from.Y;
+        if (direction == TraversalDirection.Down) return centre.Y > from.Y;
+        if (direction == TraversalDirection.Left) return centre.X < from.X;
+        return centre.X > from.X;
+    }
+
+    /// <summary>Whether <paramref name="box"/>'s centre lies past <paramref name="target"/>'s edge in
+    /// <paramref name="direction"/> (going forward), or on this side of it (going back): Flutter's
+    /// <c>_sortAndFilterVertically</c> and <c>_sortAndFilterHorizontally</c>.</summary>
+    private static bool Past(Rect box, Rect target, TraversalDirection direction, bool forward)
+    {
+        var centre = box.Center;
+        if (direction == TraversalDirection.Up) return forward ? centre.Y <= target.Top : centre.Y >= target.Top;
+        if (direction == TraversalDirection.Down) return forward ? centre.Y >= target.Bottom : centre.Y <= target.Bottom;
+        if (direction == TraversalDirection.Left) return forward ? centre.X <= target.Left : centre.X >= target.Left;
+        return forward ? centre.X >= target.Right : centre.X <= target.Right;
+    }
+
+    /// <summary>Whether <paramref name="box"/> overlaps <paramref name="target"/>'s band, its column for a vertical
+    /// move and its row for a horizontal one: Flutter's <c>!node.rect.intersect(band).isEmpty</c>, the band running
+    /// without end along the move.</summary>
+    private static bool InBand(Rect box, Rect target, bool vertical) => vertical
+        ? Math.Max(box.Left, target.Left) < Math.Min(box.Right, target.Right) && box.Top < box.Bottom
+        : Math.Max(box.Top, target.Top) < Math.Min(box.Bottom, target.Bottom) && box.Left < box.Right;
+
+    /// <summary>Which of two centres is nearer <paramref name="centre"/> along the move, then across it: Flutter's
+    /// <c>_sortByDistancePreferVertical</c> and <c>_sortByDistancePreferHorizontal</c>.</summary>
+    private static int Nearer(Point a, Point b, Point centre, bool vertical)
+    {
+        var dy = Compare(MathF.Abs(a.Y - centre.Y), MathF.Abs(b.Y - centre.Y));
+        var dx = Compare(MathF.Abs(a.X - centre.X), MathF.Abs(b.X - centre.X));
+        if (vertical) return dy != 0 ? dy : dx;
+        return dx != 0 ? dx : dy;
+    }
+
+    /// <summary>Which of two boxes has the edge nearer <paramref name="centre"/> across the move, then the centre nearer
+    /// along it: Flutter's <c>_sortClosestEdgesByDistancePreferHorizontal</c> and
+    /// <c>_sortClosestEdgesByDistancePreferVertical</c>.</summary>
+    private static int NearerEdge(Rect a, Rect b, Point centre, bool vertical)
+    {
+        if (vertical)
+        {
+            var across = Compare(EdgeGap(a.Left, a.Right, centre.X), EdgeGap(b.Left, b.Right, centre.X));
+            return across != 0 ? across : Compare(MathF.Abs(a.Center.Y - centre.Y), MathF.Abs(b.Center.Y - centre.Y));
+        }
+        var acrossRows = Compare(EdgeGap(a.Top, a.Bottom, centre.Y), EdgeGap(b.Top, b.Bottom, centre.Y));
+        return acrossRows != 0 ? acrossRows : Compare(MathF.Abs(a.Center.X - centre.X), MathF.Abs(b.Center.X - centre.X));
+    }
+
+    /// <summary>How far the nearer of two edges, <paramref name="start"/> and <paramref name="end"/>, lies from
+    /// <paramref name="at"/>, the end winning a tie as Flutter's does.</summary>
+    private static float EdgeGap(float start, float end, float at)
+    {
+        var edge = MathF.Abs(start - at) < MathF.Abs(end - at) ? start : end;
+        return MathF.Abs(edge - at);
+    }
+
+    private static int Compare(float a, float b) => a < b ? -1 : a > b ? 1 : 0;
+
+    /// <summary>Whether two boxes are the same box, Flutter's <c>node.rect != target</c>.</summary>
+    private static bool SameBox(Rect a, Rect b) => a.X == b.X && a.Y == b.Y && a.Width == b.Width && a.Height == b.Height;
+
+    /// <summary>Sorts <paramref name="stops"/> by <paramref name="compare"/>, keeping the order of the ones it finds
+    /// equal: an insertion sort, the same on both targets, where a language's own sort need not be stable.</summary>
+    private static void Sort(List<int> stops, Func<int, int, int> compare)
+    {
+        for (var i = 1; i < stops.Count; i++)
+        {
+            var moving = stops[i];
+            var j = i - 1;
+            while (j >= 0 && compare(stops[j], moving) > 0)
+            {
+                stops[j + 1] = stops[j];
+                j--;
+            }
+            stops[j + 1] = moving;
+        }
+    }
+
+    private static void Reverse(List<int> stops)
+    {
+        var last = stops.Count - 1;
+        for (var i = 0; i < last - i; i++)
+        {
+            var kept = stops[i];
+            stops[i] = stops[last - i];
+            stops[last - i] = kept;
+        }
+    }
+
+    /// <summary>The history with one more step: the stop at <paramref name="position"/>, left going
+    /// <paramref name="direction"/>.</summary>
+    private static IReadOnlyList<DirectionalStep> With(IReadOnlyList<DirectionalStep> steps, object position,
+        TraversalDirection direction)
+    {
+        var grown = new List<DirectionalStep>();
+        for (var i = 0; i < steps.Count; i++) grown.Add(steps[i]);
+        grown.Add(new DirectionalStep(position, direction));
+        return grown;
+    }
+
+    /// <summary>The history without its last step.</summary>
+    private static IReadOnlyList<DirectionalStep> Without(IReadOnlyList<DirectionalStep> steps)
+    {
+        var kept = new List<DirectionalStep>();
+        for (var i = 0; i + 1 < steps.Count; i++) kept.Add(steps[i]);
+        return kept;
+    }
 
     /// <summary>Whether this manager's frame has put <paramref name="node"/> in its tree: a frame number alone is
     /// another manager's too.</summary>
