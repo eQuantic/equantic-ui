@@ -93,10 +93,13 @@ public sealed class Button : StatelessComponent
         // look's type at the size the ladder gives, on the typographic line box (1.25), as the spec's size table has it
         // (13/15/16/17, spec A8). Until a rung of the ladder is a whole type (#2570) the type states everything but the size.
         var look = slot.Container?.Of(Variant) ?? new PartStyle();
-        if (look.Type is { } labelType)
+        // A recipe that names a role and no type is the role's type under this theme, at that size too.
+        var labelType = look.Type;
+        if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
+        if (labelType is { } typed)
             look = look with
             {
-                Type = labelType with { Size = labelSize, LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f, Fluid = null },
+                Type = typed with { Size = labelSize, LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f, Fluid = null },
             };
 
         var content = new Row(gap: gap)

@@ -254,6 +254,60 @@ public class ThemeSlotsTests
         .Where(property => property.Name != "EqualityContract")
         .Select(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
 
+    // ---- a slot that is its record's default (#2568's review) -----------------------------------------------------------
+
+    /// <summary>
+    /// The server answers a Button slot, and so does the browser: a slot that IS its record's default is written as the marker
+    /// <c>"default"</c>, which the browser reads as that default, so the members are not repeated in every page and the slot is
+    /// not lost either. A theme that answers none writes none, which is another thing.
+    /// </summary>
+    [Fact]
+    public void ASlotThatIsItsRecordsDefault_CrossesAsAMarker_AndASlotThatIsNoneCrossesNone()
+    {
+        using var photon = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon));
+        photon.RootElement.GetProperty("button").GetString().Should().Be("default");
+        photon.RootElement.GetProperty("controls").ValueKind.Should().Be(JsonValueKind.Object, "a slot with members of its own is still written whole");
+
+        using var none = JsonDocument.Parse(ThemeBridge.SerializeJson(new NoButtonTheme(Photon)));
+        none.RootElement.TryGetProperty("button", out _).Should().BeFalse("a theme that answers no Button slot writes none");
+    }
+
+    [Fact]
+    public void ASlotLaidOverTheDefault_CrossesWhole_BecauseItIsNoLongerTheDefault()
+    {
+        var themed = Photon.With(button: new ButtonTheme { MinWidth = 88 });
+
+        themed.Button!.Container.Should().Be(ButtonTheme.Default.Container, "With lays the slot over the default the theme answers");
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(themed));
+        var button = json.RootElement.GetProperty("button");
+        button.ValueKind.Should().Be(JsonValueKind.Object);
+        button.GetProperty("minWidth").GetSingle().Should().Be(88);
+        button.GetProperty("container").GetProperty("primary").GetProperty("background").GetProperty("role").GetString().Should().Be("base");
+    }
+
+    /// <summary>The wrapped theme with no Button slot, the way an app's own theme answers none.</summary>
+    private sealed class NoButtonTheme(IAppTheme inner) : IAppTheme
+    {
+        public ColorToken Background => inner.Background;
+        public ColorToken Surface => inner.Surface;
+        public ColorToken SurfaceSubtle => inner.SurfaceSubtle;
+        public ColorToken SurfaceHighlight => inner.SurfaceHighlight;
+        public ColorToken Border => inner.Border;
+        public ColorToken BorderStrong => inner.BorderStrong;
+        public ColorToken TextPrimary => inner.TextPrimary;
+        public ColorToken TextSecondary => inner.TextSecondary;
+        public ColorToken TextMuted => inner.TextMuted;
+        public ColorToken TextInverse => inner.TextInverse;
+        public ColorToken FocusRing => inner.FocusRing;
+        public ColorToken LinkColor => inner.LinkColor;
+        public ColorToken Scrim => inner.Scrim;
+        public float DisabledOpacity => inner.DisabledOpacity;
+        public VariantColors Colors(Variant variant) => inner.Colors(variant);
+        public TypeStyle Type(TypeRole role) => inner.Type(role);
+        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public float Shape(ShapeScale scale) => inner.Shape(scale);
+    }
+
     // ---- With ------------------------------------------------------------------------------------
 
     /// <summary>A member of the theme the override left to the interface would answer the interface's
@@ -674,8 +728,7 @@ public class ThemeSlotsTests
         public FontFamily? TextFamily => new("Inter");
         public SheetTheme? Sheet => new() { Gridline = new ColorToken(Color.Black) };
         public ControlsTheme? Controls => inner.Controls;
-        // Photon's Button slot IS its record's default, which the bridge does not write; this theme states one of its own.
-        public ButtonTheme? Button => inner.Button is { } button ? button with { MinWidth = 70 } : null;
+        public ButtonTheme? Button => inner.Button;
         public IconButtonTheme? IconButton => inner.IconButton;
         public InputTheme? Input => inner.Input;
         public SelectionControlsTheme? SelectionControls => inner.SelectionControls;

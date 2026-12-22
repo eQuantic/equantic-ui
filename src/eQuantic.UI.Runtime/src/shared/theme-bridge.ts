@@ -13,6 +13,7 @@ import type { SheetTheme } from './sheet-theme';
 import {
   fontFamily,
   slotBuilders,
+  slotDefaults,
   typeStyle,
   wireToken as token,
   type FontFamilyData,
@@ -55,7 +56,7 @@ export interface ThemeData {
   /** The control ladder, present only when the theme answers one, with the members it names. */
   controls?: SlotData;
   /** The Button's slot, by the same rule. */
-  button?: SlotData;
+  button?: SlotData | 'default';
   /** The form controls' slots (E6b), by the same rule. */
   iconButton?: SlotData;
   input?: SlotData;
@@ -125,8 +126,9 @@ export function materializeTheme(data: ThemeData): AppTheme {
   // as a theme that answers none.
   const slots: Record<string, unknown> = {};
   for (const [name, build] of Object.entries(slotBuilders)) {
-    const slot = (data as unknown as Record<string, SlotData | undefined>)[name];
-    slots[name] = slot ? build(slot) : null;
+    const slot = (data as unknown as Record<string, SlotData | 'default' | undefined>)[name];
+    // `"default"` is the record's own fallback, which the server writes as a marker; absent is a theme that answers none.
+    slots[name] = slot === 'default' ? slotDefaults[name]() : slot ? build(slot) : null;
   }
   const code: Record<string, ColorToken> = {};
   for (const [kind, value] of Object.entries(data.code ?? {})) code[kind] = token(value);

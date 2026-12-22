@@ -30,6 +30,8 @@ public class PartStyleFixtureTests
                 Foreground = Brand,
                 BorderColor = ColorRole.BorderStrong.WithOpacity(0.5f),
                 Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) },
+                // A third is not four decimals: the opacity crosses as the single it is.
+                Pressed = new PartDiff { Background = ColorRole.Pressed.WithOpacity(1f / 3f) },
                 Disabled = new PartDiff
                 {
                     Background = ColorRole.TextPrimary.WithOpacity(0.1f),
@@ -67,7 +69,7 @@ public class PartStyleFixtureTests
                 var name = char.ToLowerInvariant(variant.ToString()[0]) + variant.ToString()[1..];
                 cases.Add($"    {{\"variant\":\"{name}\",\"disabled\":{(disabled ? "true" : "false")},"
                     + $"\"background\":{Legs(box.Background)},\"foreground\":{Legs(box.Foreground)},\"borderColor\":{Legs(box.BorderColor == default ? (ColorToken?)null : box.BorderColor)},"
-                    + $"\"hoverBackground\":{Legs(box.Hover?.Background)}}}");
+                    + $"\"hoverBackground\":{Legs(box.Hover?.Background)},\"pressedBackground\":{Legs(box.Pressed?.Background)}}}");
             }
         text.Append(string.Join(",\n", cases)).Append("\n  ]\n}\n");
         var json = text.ToString();

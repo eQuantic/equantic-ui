@@ -65,7 +65,9 @@ one. `ColorRole` SHALL have a member for every `ColorToken` property of `IAppThe
 ### Requirement: A button's kinds are recipes of its slot
 
 `ButtonTheme.Container` SHALL state the look of a button's container in each variant as a `VariantStyles`: one
-`PartStyle` per value of `Variant`, and `All`, laid under each. A `Button` SHALL draw the look its slot states
+`PartStyle` per value of `Variant`, and `All`, laid under each. Laid over another table, the nearest layer SHALL win
+whole: a variant is read from the upper layer's own member, then its `All`, then the lower layer's own member, then its
+`All`. A `Button` SHALL draw the look its slot states
 for its variant and SHALL decide no part of its look by its variant itself. A member a theme's slot leaves null
 SHALL be `ButtonTheme.Default`'s, which states the SDK's own ten recipes in roles of the theme. A button's own
 `style` SHALL be laid over the theme's slot member by member, so a style that states one variant's whole look
@@ -76,6 +78,11 @@ draws that button as another kind.
 - **WHEN** an app selects `theme.With(button: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } } })`
 - **THEN** an outline button's border is 2 wide and keeps the theme's border colour, and every other variant is
   drawn as before
+
+#### Scenario: A member for every kind beats a recipe's member for one
+
+- **WHEN** a theme's slot states a padding of 12 in `All` and `ButtonTheme.Default` states 6 for `Link`
+- **THEN** a link button is padded by 12
 
 #### Scenario: A kind drawn another way
 
@@ -149,8 +156,9 @@ filled button for `Variant.Primary`, the filled tonal button for `Variant.Second
 Every member of a `PartStyle`, a `PartDiff` and a `VariantStyles` a slot states SHALL cross to the browser in the
 theme the server writes into the shell, under its camel-cased name, a colour as the token it states or as the
 role it names with its opacity and what it is laid over. The browser SHALL resolve a part look as the server
-does. A slot that is its record's `Default` SHALL NOT be written, and the browser SHALL draw it from the same
-value.
+does. A slot that is its record's `Default` SHALL be written as the marker `"default"`, which the browser SHALL
+read as that default, so that a theme that answers it and a theme that answers none stay told apart. A colour that
+holds another SHALL cross a typed boundary and come back equal, its opacity as the single it is.
 
 #### Scenario: A role crosses as a role
 

@@ -188,6 +188,24 @@ public class PartStyleTests
         };
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOutlineStatedAsNone_HasNoWidth_WhateverWidthIsStatedBesideIt(bool disabled)
+    {
+        // A look that names no outline colour over a box with a 1dp border, and one that states a width with none.
+        var none = new PartStyle { BorderColor = ThemeColor.None, BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled);
+        var overTheBox = new PartStyle { BorderColor = ThemeColor.None }.ApplyTo(Anatomy, Theme, disabled: disabled);
+
+        none.BorderWidth.Should().Be(0, "no colour is no line: the server drew a transparent 2dp border where the web drew none");
+        overTheBox.BorderWidth.Should().Be(0, "the box's 1dp border goes with the colour the look takes away");
+        none.BorderColor.Should().Be(default(ColorToken));
+
+        // A width alone is the width, and a colour alone leaves the width where it was.
+        new PartStyle { BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(2);
+        new PartStyle { BorderColor = ColorRole.BorderStrong }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(Anatomy.BorderWidth);
+    }
+
     // ---- disabled -----------------------------------------------------------------------------------------------------
 
     private static PartStyle Filled() => new()

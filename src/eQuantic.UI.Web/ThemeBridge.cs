@@ -169,7 +169,7 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
         }
 
         // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
@@ -259,8 +259,12 @@ public static class ThemeBridge
     internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
         SlotProperties()
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
-            .Where(slot => slot.Item2 is not null && !IsItsRecordsDefault(slot.Item2))
+            .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
+    /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>
+    internal const string DefaultMarker = "default";
 
     /// <summary>
     /// The slot records that state a fallback of their own: a record with a public static <c>Default</c> of its own type
@@ -273,8 +277,12 @@ public static class ThemeBridge
             .Where(fallback => fallback is not null && SlotProperties().Any(slot => slot.PropertyType == fallback.PropertyType))
             .Select(fallback => fallback!.GetValue(null)!);
 
-    /// <summary>Whether the slot IS its record's <c>Default</c>, which is not written: the browser draws it from the same value.</summary>
-    private static bool IsItsRecordsDefault(object slot) =>
+    /// <summary>
+    /// Whether the slot IS its record's <c>Default</c>. Its members are not written, since the browser holds the same value
+    /// (<see cref="Defaults"/>); the slot is written as <see cref="DefaultMarker"/>, which the browser reads as that value, so
+    /// a theme that answers it and a theme that answers none (a slot left out) stay told apart.
+    /// </summary>
+    internal static bool IsItsRecordsDefault(object slot) =>
         slot.GetType().GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) is { } fallback
         && fallback.PropertyType == slot.GetType() && slot.Equals(fallback.GetValue(null));
 
@@ -418,7 +426,8 @@ public static class ThemeBridge
         {
             Comma(sb, ref first);
             Key(sb, "opacity");
-            sb.Append(Num(color.Opacity));
+            // The shortest text that reads back as the same float: four decimals of a third are another single.
+            sb.Append(Exact(color.Opacity));
         }
         if (color.Under is { } under)
         {

@@ -267,7 +267,11 @@ page does not state, and a value nothing can merge member by member.
 
 `VariantStyles` is a `sealed record` in the shape `SizeLadder` already has: one `PartStyle?` per value of
 `Variant`, under its name, and `All`, laid UNDER each. `Of(variant)` is `PartStyle.Merge(All, <its member>)`.
-`Merge` merges member by member, each part look merged in turn. `VariantStyles.Every(look)` answers a table with
+`Merge` merges member by member, each part look merged in turn, and the NEAREST layer wins whole: a variant is read
+from the layer over's own member, then its `All`, then the layer under's own member, then its `All`. So a theme that
+states a member for every kind in `All` is not undone by the one a recipe beneath it states for a single kind (the
+SDK's padding for the link, its outline width): the merged variant member is the under layer's, laid under by the over
+layer's `All`, then the over layer's own, and the merged `All` is `All` over `All`. `VariantStyles.Every(look)` answers a table with
 that look in every member, which is how a named kind replaces whatever variant it is drawn in. A test holds the
 record to the enum: a variant appended later fails until it has its member.
 
@@ -362,8 +366,20 @@ member as a ladder does. The runtime gains their twins in `shared/theme-slots.ts
 `Merge`, since its walk is by reflection.
 
 `ButtonTheme.Default` exists once: `DesignSystemTsGenerator` writes its twin from the C# value, as it writes
-`PhotonTheme`. And the theme's JSON does not repeat it: a slot that IS its record's `Default` is not written,
-since the browser holds the same value. Task 1.4 measures the bytes either way.
+`PhotonTheme`. And the theme's JSON does not repeat it: a slot that IS its record's `Default` is written as the
+marker `"default"`, which the browser reads as the record's own default (`slotDefaults`), since it holds the same
+value; the members are not repeated in every page, and the slot is not lost: a theme that answers it and one that
+answers none (a slot left out) stay told apart, and the generated `photonTheme` answers it too. A slot laid over the
+default (`theme.With(button: …)`) is no longer equal to it and is written whole. Task 1.4 measures the bytes either way.
+
+A colour crosses a typed boundary (a part look in a theme's own record, a page's state, a Server Action's result or
+argument) through the constructor that takes its members by name, `[JsonConstructor]` and the match
+`HydrationSpec` already makes for a get-only member handed to the widest constructor. A type that holds itself (a
+`ThemeColor` over a `ThemeColor`) is named by its twin in the spec, which cannot describe it member by member without
+cutting the nesting where it began; the twin's own `static $hydration` revives the token, the opacity as a single and the
+two colours it holds, however deep. An outline stated as none has a width of 0 in `ApplyTo`, rest and disabled, so
+the server and the browser draw no border for it. The opacity crosses with the file's exact float writer, not four
+decimals.
 
 ### D9. A shipped theme names the role
 

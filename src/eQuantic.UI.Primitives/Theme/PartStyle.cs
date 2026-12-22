@@ -148,6 +148,9 @@ public sealed record PartStyle
             }
         }
 
+        // An outline stated as none has no line to draw, whatever width the look or the box holds: a width beside no colour was
+        // a transparent line on the server and no line on the web, where a border is written only with its colour.
+        var noOutline = borderColor is { } stated && stated.Resolve(theme, variant) is null;
         var corners = CornerRadius ?? (Shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
         var content = Role is null && Type is null && IconSize is null
             ? box.Content
@@ -158,7 +161,7 @@ public sealed record PartStyle
             Background = background is { } fill ? fill.Resolve(theme, variant) : box.Background,
             Foreground = foreground is { } ink ? ink.Resolve(theme, variant) : box.Foreground,
             BorderColor = borderColor is { } outline ? outline.Resolve(theme, variant) ?? default : box.BorderColor,
-            BorderWidth = borderWidth ?? box.BorderWidth,
+            BorderWidth = noOutline ? 0 : borderWidth ?? box.BorderWidth,
             CornerRadius = corners,
             Elevation = elevation ?? box.Elevation,
             Opacity = opacity ?? box.Opacity,

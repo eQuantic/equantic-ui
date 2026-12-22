@@ -272,6 +272,15 @@ public static class DesignSystemTsGenerator
     {
         AppendDataPalette(ts, theme.Data);
         ts.AppendLine();
+        // The fallback a slot record states of its own (C# `ButtonTheme.Default`), written once from the C# value and handed to
+        // the twin of its record, which a component merges under the theme's slot.
+        foreach (var fallback in ThemeBridge.Defaults())
+        {
+            var record = fallback.GetType();
+            ts.AppendLine($"/** C# `{record.Name}.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */");
+            ts.AppendLine($"{record.Name}.defineDefault({Camel(record.Name)}({ThemeBridge.SlotJson(fallback)}));");
+        }
+        ts.AppendLine();
         ts.AppendLine("export const photonTheme: AppTheme = {");
         // Every ColorToken property of the theme CONTRACT, in declaration order — new tokens flow
         // through automatically (and the TS AppTheme interface fails compilation until it catches up).
@@ -305,8 +314,11 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  onSelection: {Token(onSelection)},");
         // The component slots (docs/ELEMENT-TREE-PLAN.md §3.10) the theme fills, each built from the
         // JSON the bridge writes for it, so a materialized theme and this one hold the same records.
+        // A slot that IS its record's default is that default, as the bridge writes it for the browser.
         foreach (var (name, slot) in ThemeBridge.Slots(theme))
-            ts.AppendLine($"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
+            ts.AppendLine(ThemeBridge.IsItsRecordsDefault(slot)
+                ? $"  {name}: {slot.GetType().Name}.default,"
+                : $"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
         ts.AppendLine("  colors(variant: string): VariantColors {");
         ts.AppendLine($"    return variantColors[variant] ?? variantColors.{Camel(nameof(Variant.Primary))};");
         ts.AppendLine("  },");
@@ -326,16 +338,6 @@ public static class DesignSystemTsGenerator
         ts.AppendLine();
         ts.AppendLine("/** The transpiled shape of `PhotonTheme.Instance` references. */");
         ts.AppendLine("export const PhotonTheme = { instance: photonTheme };");
-
-        // The fallback a slot record states of its own (C# `ButtonTheme.Default`), written once from the C# value and handed to
-        // the twin of its record, which a component merges under the theme's slot.
-        foreach (var fallback in ThemeBridge.Defaults())
-        {
-            var record = fallback.GetType();
-            ts.AppendLine();
-            ts.AppendLine($"/** C# `{record.Name}.Default`: what a theme that states no recipe is drawn by. */");
-            ts.AppendLine($"{record.Name}.defineDefault({Camel(record.Name)}({ThemeBridge.SlotJson(fallback)}));");
-        }
     }
 
     /// <summary>The data palette (C# <c>IAppTheme.Data</c>), emitted from the values the theme holds and

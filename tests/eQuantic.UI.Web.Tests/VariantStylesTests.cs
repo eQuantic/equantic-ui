@@ -81,4 +81,71 @@ public class VariantStylesTests
         VariantStyles.Merge(under, null).Should().BeSameAs(under);
         VariantStyles.Merge(null, over).Should().BeSameAs(over);
     }
+
+    // ---- the nearest layer wins whole (#2568's review) -----------------------------------------------------------------
+
+    private static readonly VariantStyles Beneath = new()
+    {
+        All = new PartStyle { Background = ColorRole.Border, BorderWidth = 9 },
+        Primary = new PartStyle { Background = ColorRole.Base },
+        Link = new PartStyle { Padding = EdgeInsets.Symmetric(6, 0) },
+        Outline = new PartStyle { BorderWidth = 1 },
+    };
+
+    [Theory]
+    [InlineData(Variant.Primary, "background")]
+    [InlineData(Variant.Link, "padding")]
+    [InlineData(Variant.Outline, "borderWidth")]
+    public void AMemberStatedForEveryVariant_BeatsWhatTheLayerBeneathStatesForOne(Variant variant, string member)
+    {
+        var all = new VariantStyles
+        {
+            All = new PartStyle { Background = ColorRole.Surface, Padding = EdgeInsets.Symmetric(12, 0), BorderWidth = 3 },
+        };
+
+        var look = VariantStyles.Merge(Beneath, all)!.Of(variant);
+
+        switch (member)
+        {
+            case "background": look.Background.Should().Be((ThemeColor)ColorRole.Surface, "the theme's 'every kind' is nearer than the SDK's primary"); break;
+            case "padding": look.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "the theme's padding for every kind is nearer than the SDK's for the link"); break;
+            default: look.BorderWidth.Should().Be(3, "the theme's outline width for every kind is nearer than the SDK's for the outline"); break;
+        }
+    }
+
+    [Fact]
+    public void ALayersOwnVariant_BeatsItsAll_AndTheLayerBeneathsOwnBeatsItsAll()
+    {
+        var over = new VariantStyles
+        {
+            All = new PartStyle { Background = ColorRole.Surface },
+            Primary = new PartStyle { Background = ColorRole.TextMuted },
+        };
+        var merged = VariantStyles.Merge(Beneath, over)!;
+
+        merged.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.TextMuted, "over's own member is the nearest");
+        merged.Of(Variant.Ghost).Background.Should().Be((ThemeColor)ColorRole.Surface, "over's All beats beneath's All");
+        VariantStyles.Merge(Beneath, null)!.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.Base,
+            "beneath's own member beats beneath's All, as it did");
+    }
+
+    [Fact]
+    public void ThreeLayers_AreTheLayersLaidOneOverTheOtherForEveryVariant()
+    {
+        var middle = new VariantStyles { All = new PartStyle { Background = ColorRole.Surface, Elevation = 2 }, Link = new PartStyle { Elevation = 4 } };
+        var near = new VariantStyles { Primary = new PartStyle { Padding = EdgeInsets.All(5) }, All = new PartStyle { BorderWidth = 2 } };
+
+        var merged = VariantStyles.Merge(VariantStyles.Merge(Beneath, middle), near)!;
+        var other = VariantStyles.Merge(Beneath, VariantStyles.Merge(middle, near))!;
+
+        foreach (var variant in Enum.GetValues<Variant>())
+        {
+            var reference = PartStyle.Merge(PartStyle.Merge(Beneath.Of(variant), middle.Of(variant)), near.Of(variant));
+            merged.Of(variant).Should().Be(reference, $"{variant}: the layers read one over the other");
+            other.Of(variant).Should().Be(reference, $"{variant}: and grouping them differently reads the same");
+        }
+        merged.Of(Variant.Link).Elevation.Should().Be(4);
+        merged.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.Surface, "the middle layer's All beats the beneath's Primary");
+        merged.Of(Variant.Primary).Padding.Should().Be(EdgeInsets.All(5));
+    }
 }

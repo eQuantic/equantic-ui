@@ -20,7 +20,7 @@ import {
   TypeStyle,
   type AppTheme,
 } from './value-types';
-import type { HydratableConstructor } from '../utils/hydrate';
+import type { HydratableConstructor, HydrationSpec } from '../utils/hydrate';
 import { exception } from '../utils/exceptions';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
@@ -230,6 +230,22 @@ export class ThemeColor {
   /** C# `ThemeColor.None`: no colour. */
   static readonly none = new ThemeColor();
 
+  /**
+   * What a colour that crossed the wire (a part look in a page's state, a Server Action's result or a theme's own record) is
+   * revived by, as an in-source record's own `$hydration` is: the members EqJson writes (the C# constructor's own, `Token`,
+   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`), the token and the two colours it holds on this twin again, however
+   * deep they nest, and the opacity as the single it is. The compiler names this twin for a type that holds itself.
+   */
+  static readonly $hydration: Readonly<Record<string, HydrationSpec>> = {
+    token: ColorToken,
+    layer: ThemeColor,
+    under: ThemeColor,
+    opacity: 'single',
+  };
+
+  /** The colour no member of a payload states: a payload that leaves out a null member is still none. */
+  static readonly $zero = (): ThemeColor => new ThemeColor();
+
   /** C# `ThemeColor.Of(role, variant)`: the role of the variant it names, whichever variant the part is drawn in. */
   static of(role: ColorRoleValue, variant: VariantValue): ThemeColor {
     return new ThemeColor({ role, roleVariant: variant });
@@ -419,6 +435,8 @@ export class PartStyle {
       }
     }
 
+    // An outline stated as none has no line to draw, whatever width the look or the box holds (C# `ApplyTo`).
+    const noOutline = borderColor !== null && borderColor.resolve(theme, variant) === null;
     const corners =
       this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : (box.cornerRadius as CornerRadii));
     const content =
@@ -440,7 +458,7 @@ export class PartStyle {
       background: background !== null ? background.resolve(theme, variant) : box.background,
       foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
       borderColor: borderColor !== null ? (borderColor.resolve(theme, variant) ?? undefined) : box.borderColor,
-      borderWidth: borderWidth ?? box.borderWidth,
+      borderWidth: noOutline ? 0 : (borderWidth ?? box.borderWidth),
       cornerRadius: corners,
       elevation: elevation ?? box.elevation,
       opacity: opacity ?? box.opacity,
@@ -492,9 +510,24 @@ export class VariantStyles {
     });
   }
 
-  /** C# `VariantStyles.Merge` (`mergeSlot`). */
+  /** C# `VariantStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
   static merge(under: VariantStyles | null | undefined, over: VariantStyles | null | undefined): VariantStyles | null {
     return mergeSlot(under, over);
+  }
+
+  /**
+   * What `mergeSlot` adds to a member-by-member merge, as C# `VariantStyles.Merge` has it: a variant is read from the layer
+   * over's own member, then its `all`, then the layer under's own member, then its `all`. Each variant's merged member is the
+   * layer under's, laid under by the layer over's `all`, then the layer over's own; `all` stays `all` over `all`.
+   */
+  static afterMerge(merged: object, under: object, over: object): void {
+    const table = merged as unknown as Record<string, PartStyle | null>;
+    const beneath = under as unknown as Record<string, PartStyle | null>;
+    const above = over as unknown as Record<string, PartStyle | null>;
+    for (const variant of Object.keys(table).filter(key => key !== 'all')) {
+      const lower = beneath[variant] ?? null;
+      table[variant] = PartStyle.merge(lower === null ? null : PartStyle.merge(lower, above.all), above[variant] ?? null);
+    }
   }
 }
 slotClasses.add(PartDiff);
@@ -1598,6 +1631,14 @@ export const slotBuilders: Record<string, (data: SlotData) => unknown> = {
   calendar: calendarTheme,
   markdown: markdownTheme,
   sortable: sortableTheme,
+};
+
+/**
+ * What the bridge's marker `"default"` stands for, by the slot's name: the record's own fallback (C# `ThemeBridge.DefaultMarker`),
+ * which the server does not repeat in every page. A slot the payload leaves out is the theme answering none, which is not this.
+ */
+export const slotDefaults: Record<string, () => unknown> = {
+  button: () => ButtonTheme.default,
 };
 
 /**

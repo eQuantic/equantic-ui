@@ -33,6 +33,28 @@ public readonly record struct ThemeColor
 
     internal ThemeColor(ThemeColorNode? node) => _node = node;
 
+    /// <summary>
+    /// The colour whose members are these: what <see cref="Token"/>, <see cref="Role"/>, <see cref="RoleVariant"/>,
+    /// <see cref="Layer"/>, <see cref="Opacity"/> and <see cref="Under"/> read back, so a colour crosses a typed boundary (a
+    /// part look in a theme's own record, in a page's state, in a Server Action's result or argument) and comes back equal.
+    /// Exactly one of the token, the role and the layer is stated, or none for no colour. A colour is written with the
+    /// operations that make one (<see cref="WithOpacity"/>, <see cref="Over"/>, the conversions), never with this, which is
+    /// the mold a serializer reads (the constructor System.Text.Json builds an immutable value through).
+    /// </summary>
+    /// <exception cref="ArgumentException">More than one of the token, the role and the layer is stated, or none is and an
+    /// opacity or a colour beneath is.</exception>
+    [System.Text.Json.Serialization.JsonConstructor]
+    public ThemeColor(ColorToken? token, ColorRole? role, Variant? roleVariant, ThemeColor? layer, float opacity = 1f,
+        ThemeColor? under = null)
+    {
+        var layered = layer is { IsNone: false };
+        var stated = (token is null ? 0 : 1) + (role is null ? 0 : 1) + (layered ? 1 : 0);
+        if (stated > 1) throw new ArgumentException("A colour is a token, a role or a layer, not several of them.", nameof(token));
+        if (stated == 0 && (opacity != 1f || under is { IsNone: false } || roleVariant is not null))
+            throw new ArgumentException("A colour with no token, role or layer has no opacity, variant or colour beneath it.", nameof(token));
+        _node = stated == 0 ? null : new ThemeColorNode(token, role, roleVariant, layered ? layer!.Value._node : null, opacity, under is { IsNone: false } ? under.Value._node : null);
+    }
+
     /// <summary>No colour. Stated in a look, it erases what a look under it states (a fill, an outline); left null, a look
     /// states nothing and keeps what is under it.</summary>
     public static ThemeColor None => default;
