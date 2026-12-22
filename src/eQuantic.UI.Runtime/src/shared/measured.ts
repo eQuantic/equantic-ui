@@ -6,9 +6,11 @@
  * since an element has no size before it exists. The commit reads the size there, and a `ResizeObserver` of its own
  * hears the changes no pass makes: an image that loads, a font that arrives, a window made narrower.
  *
- * The size is the element's COMPUTED width and height: the laid-out numbers, fractions included, where `offsetHeight`
- * rounds them and `getBoundingClientRect` scales them by a transform around the element. A box that is not displayed
- * computes to `auto`, or to the percentage it states where it fills, and neither is a size, so nothing is reported.
+ * The size is a COMPUTED width and height: the laid-out numbers, fractions included, where `offsetHeight` rounds them and
+ * `getBoundingClientRect` scales them by a transform around the element. It is the child's own box that is read, and not
+ * the `div` the node lowers to, which a column stretches to its width whatever the child inside it states. The `div` is
+ * read where the child has no box to read, a run of words, and says when none of it is displayed: it computes to `auto`
+ * then, or to the percentage it states where the child fills, and neither is a size, so nothing is reported.
  */
 
 import type { Element as Position } from './components/Element';
@@ -32,6 +34,8 @@ export class MeasuredState implements NodeState {
   /** What the latest pass handed: a new closure over new state every pass. */
   onChanged: ((size: Size) => void) | null = null;
   view: MeasuredElement | null = null;
+  /** The child's own box, when it has one: the element the size is read from. */
+  box: HTMLElement | null = null;
   observer: ResizeObserver | undefined = undefined;
   reported: Size | undefined = undefined;
 
@@ -48,28 +52,44 @@ export class MeasuredState implements NodeState {
     this.observer.observe(view);
   }
 
-  /** Reports the size the element computes to, when there is one and it is not the one last reported. */
+  /** Reports the size the child is laid out at, when there is one and it is not the one last reported. */
   report(): void {
     const view = this.view;
     if (!view?.isConnected) {
       this.letGo();
       return;
     }
-    const style = getComputedStyle(view);
-    const width = pixels(style.width);
-    const height = pixels(style.height);
-    if (width === null || height === null) return;
-    // A `Size` holds singles, as the C# twin does: compared as C# would compare them.
-    const size = new Size(width, height);
+    const around = sizeOf(view);
+    // Not displayed. Asked of the `div` first, since a length the child states computes to itself, laid out or not.
+    if (!around) return;
+    const box = boxIn(view);
+    this.follow(box);
+    const size = (box && sizeOf(box)) ?? around;
     if (this.reported?.width === size.width && this.reported.height === size.height) return;
     this.reported = size;
     this.onChanged?.(size);
+  }
+
+  /**
+   * Hears `box` beside the `div`, whose width says nothing of a narrower child's. From the next frame on: an element first
+   * observed inside an observer's own callback is one the browser reports as undelivered, to the page's error handler.
+   * Nothing is missed by it, since a frame lays out after its callbacks and the first answer comes with that layout.
+   */
+  private follow(box: HTMLElement | null): void {
+    if (this.box === box) return;
+    if (this.box) this.observer?.unobserve(this.box);
+    this.box = box;
+    if (!box || !this.observer) return;
+    requestAnimationFrame(() => {
+      if (this.box === box) this.observer?.observe(box, { box: 'border-box' });
+    });
   }
 
   /** Stops watching the element. */
   letGo(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.box = null;
     this.view = null;
     watched.delete(this);
   }
@@ -83,6 +103,42 @@ export class MeasuredState implements NodeState {
 /** A computed length as a number of pixels, or null for what is no length (`auto`, a percentage, nothing). */
 function pixels(length: string): number | null {
   return length.endsWith('px') ? Number(length.slice(0, -2)) : null;
+}
+
+/**
+ * The first element inside `parent` that is displayed and has a box of its own, read through what draws none (an InView's
+ * wrapper, the arm of an adaptive node that is shown), or null when there is none, as for a run of words.
+ */
+function boxIn(parent: Element): HTMLElement | null {
+  for (const child of parent.children) {
+    const { display, width } = getComputedStyle(child);
+    if (display === 'none') continue;
+    if (display !== 'contents') return pixels(width) === null ? null : (child as HTMLElement);
+    const inner = boxIn(child);
+    if (inner) return inner;
+  }
+  return null;
+}
+
+/** The size an element computes to, its padding and its border counted, or null when it computes to none. As a `Size`,
+ * which holds singles, so two are compared as C# would compare them. */
+function sizeOf(element: HTMLElement): Size | null {
+  const style = getComputedStyle(element);
+  const width = pixels(style.width);
+  const height = pixels(style.height);
+  if (width === null || height === null) return null;
+  if (style.boxSizing !== 'content-box') return new Size(width, height);
+  return new Size(
+    outer(width, [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth], element.offsetWidth),
+    outer(height, [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth], element.offsetHeight),
+  );
+}
+
+/** A content box's length with its edges, and with the scrollbar chromium leaves out of it and firefox does not: what
+ * the element's rounded length has beyond them, which rounding alone never makes two pixels. */
+function outer(content: number, edges: string[], rounded: number): number {
+  const length = edges.reduce((sum, edge) => sum + (pixels(edge) ?? 0), content);
+  return rounded - length > 2 ? length + Math.round(rounded - length) : length;
 }
 
 /** The positions the latest passes declared, by their position's id, until the commit reads them. */

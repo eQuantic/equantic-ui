@@ -307,6 +307,79 @@ test.describe('the trail log, measured in the browser', () => {
   });
 });
 
+/**
+ * What a `Measured` reports of a child, mounted from the page's own runtime in a column 590 wide that stretches what it
+ * holds, by the import map the page has, before and after `then`. An element observed inside an observer's own callback
+ * leaves sizes undelivered, which a browser tells the page's handler alone and no `pageerror`: it is read as a problem.
+ */
+async function reportsOf(page: Page, child: 'box' | 'arms' | 'words' | 'scroller', then: (page: Page) => Promise<unknown>) {
+  await page.evaluate(async (kind) => {
+    addEventListener('error', (event) => console.error(`window: ${event.message}`));
+    const runtime = (await import('@equantic/runtime' as string)) as Record<string, any>;
+    const { StatefulComponent, Measured, AdaptiveNode, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
+    const box = (width: number, height: number) => new Box(new BoxStyle({ width, height }));
+    const children: Record<string, () => unknown> = {
+      box: () => box(200, 100),
+      // As tall as each other, so the element around them hears nothing when one takes the other's place.
+      arms: () => new AdaptiveNode(box(320, 100), null, box(200, 100)),
+      words: () => new Text('Offer', 'bodyM'),
+      scroller: () => new ScrollView(box(100, 900), 'vertical', { width: SizeValue.fixed(300), height: SizeValue.fixed(120) }),
+    };
+    const reports: number[][] = ((window as any).reports = []);
+    class Probe extends StatefulComponent {
+      build() {
+        const column = new Column();
+        column.add(new Measured(children[kind](), (size: { width: number; height: number }) => reports.push([size.width, size.height])));
+        return column;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'measured-probe';
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 590px; z-index: 99999; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  }, child);
+  const frames = () =>
+    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
+  await frames();
+  await then(page);
+  await frames();
+  return page.evaluate(() => (window as any).reports as number[][]);
+}
+
+const narrow = (page: Page) =>
+  page.locator('#measured-probe').evaluate((host) => {
+    host.style.width = '400px';
+  });
+
+test.describe('a Measured in a column wider than its child', () => {
+  test('it reports the child, once, and nothing when only the column gets narrower', async ({ page }) => {
+    const problems = watch(page);
+    await visit(page);
+    expect(await reportsOf(page, 'box', narrow)).toEqual([[200, 100]]);
+    expect(problems).toEqual([]);
+  });
+
+  test('it reports the arm of an adaptive child that is shown, and the other when the window gets to it', async ({ page }) => {
+    const problems = watch(page);
+    await visit(page);
+    const reports = await reportsOf(page, 'arms', () => page.setViewportSize({ width: 500, height: 900 }));
+    expect(reports).toEqual([
+      [200, 100],
+      [320, 100],
+    ]);
+    expect(problems).toEqual([]);
+  });
+
+  test('a run of words is as wide as the column, which stretches it, as on Photon', async ({ page }) => {
+    const problems = watch(page);
+    await visit(page);
+    const reports = await reportsOf(page, 'words', narrow);
+    expect(reports.map(([width]) => width)).toEqual([590, 400]);
+    expect(problems).toEqual([]);
+  });
+});
+
 // Chromium alone draws a scrollbar that takes space on every system when it is told to, and hides them all by default here,
 // so these cases start a browser of their own. The page's policy takes no inline style, hence the bypass.
 test.describe('a note of wrapped text above a grid, beside a scrollbar that takes space', () => {
@@ -319,8 +392,9 @@ test.describe('a note of wrapped text above a grid, beside a scrollbar that take
     const problems = watch(page);
     await visit(page);
     await page.addStyleTag({
-      content: `[data-eq-scroll] { scrollbar-width: auto !important; scrollbar-color: auto !important }
-        [data-eq-scroll]::-webkit-scrollbar { width: 15px } [data-eq-scroll]::-webkit-scrollbar-thumb { background: gray }`,
+      content: `:is([data-eq-scroll], #measured-probe *) { scrollbar-width: auto !important; scrollbar-color: auto !important }
+        :is([data-eq-scroll], #measured-probe *)::-webkit-scrollbar { width: 15px }
+        :is([data-eq-scroll], #measured-probe *)::-webkit-scrollbar-thumb { background: gray }`,
     });
     await page.getByRole('button', { name: HEADING }).click();
     await view(page).evaluate((element, paragraph) => {
@@ -361,6 +435,21 @@ test.describe('a note of wrapped text above a grid, beside a scrollbar that take
       expect(measured.across - measured.beside, 'the content is taller across the whole width, or nothing comes and goes').toBeGreaterThan(20);
       expect(measured.written, 'what the page wrote in a second with nobody touching it').toBe(0);
       expect(measured.offset, 'the offset is one the content has').toBeLessThanOrEqual(measured.room);
+      expect(problems).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('a Measured counts the bar of a scroller it holds, which its computed width leaves out', async ({ playwright, baseURL }) => {
+    const { browser, page, problems } = await wrapped(playwright as never, baseURL);
+    try {
+      expect(await reportsOf(page, 'scroller', narrow)).toEqual([[300, 120]]);
+      const bar = await page.locator('#measured-probe [data-eq-measured] > *').evaluate((scroller) => {
+        const element = scroller as HTMLElement;
+        return element.offsetWidth - element.clientWidth;
+      });
+      expect(bar, 'the scroller has a bar that takes space').toBeGreaterThan(5);
       expect(problems).toEqual([]);
     } finally {
       await browser.close();

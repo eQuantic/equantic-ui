@@ -25,9 +25,9 @@ function measured(onChanged: (size: Size) => void, child: unknown = box()): Visu
 }
 
 /** What the browser computes for each element, as `getComputedStyle` answers it. */
-const computed = new Map<Element, { width: string; height: string }>();
+const computed = new Map<Element, Partial<CSSStyleDeclaration>>();
 
-const observers: { target?: Element; deliver: () => void }[] = [];
+const observers: { target?: Element; targets: Element[]; deliver: () => void }[] = [];
 
 /** Renders one page again and again, each pass writing its marker on the one element, as the reconciler does. */
 function page(): { element: HTMLElement; write: (node: VisualNodeValue) => HtmlNode } {
@@ -51,6 +51,8 @@ function mark(element: HTMLElement, lowered: HtmlNode): void {
   else element.setAttribute('data-eq-measured', id);
 }
 
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 function sizes(into: [number, number][]): (size: Size) => void {
   return (size) => into.push([size.width, size.height]);
 }
@@ -66,16 +68,21 @@ describe('Measured reports the size its child was laid out at', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        private readonly entry: { target?: Element; deliver: () => void };
+        private readonly entry: (typeof observers)[number];
         constructor(callback: ResizeObserverCallback) {
-          this.entry = { deliver: () => callback([], this as unknown as ResizeObserver) };
+          this.entry = { targets: [], deliver: () => callback([], this as unknown as ResizeObserver) };
           observers.push(this.entry);
         }
         observe(target: Element) {
-          this.entry.target = target;
+          this.entry.target ??= target;
+          this.entry.targets.push(target);
+        }
+        unobserve(target: Element) {
+          this.entry.targets = this.entry.targets.filter((other) => other !== target);
         }
         disconnect() {
           this.entry.target = undefined;
+          this.entry.targets = [];
         }
       },
     );
@@ -142,6 +149,120 @@ describe('Measured reports the size its child was laid out at', () => {
     commitMeasured();
 
     expect(seen).toEqual([[200.5, 100.5]]);
+  });
+
+  /** The element of a `Measured` as a stretching column lays it out, 590 wide, holding `inner` as its child. */
+  function stretched(inner: HTMLElement): { seen: [number, number][]; element: HTMLElement; pass: () => void } {
+    const seen: [number, number][] = [];
+    const { element, write } = page();
+    computed.set(element, { width: '590px', height: '100px', display: 'block' });
+    element.append(inner);
+    const pass = () => {
+      write(measured(sizes(seen)));
+      commitMeasured();
+    };
+    pass();
+    return { seen, element, pass };
+  }
+
+  function drawn(style: Partial<CSSStyleDeclaration>, ...children: HTMLElement[]): HTMLElement {
+    const element = document.createElement('div');
+    element.append(...children);
+    computed.set(element, { display: 'block', boxSizing: 'border-box', ...style });
+    return element;
+  }
+
+  it('the size of a child narrower than the column it stands in, and not of the div around it', async () => {
+    const child = drawn({ width: '200px', height: '100px' });
+    const { seen, element } = stretched(child);
+    expect(seen).toEqual([[200, 100]]);
+
+    // The column is made narrower, and the child is as wide as it was.
+    computed.set(element, { width: '400px', height: '100px', display: 'block' });
+    observers[0].deliver();
+    expect(seen).toEqual([[200, 100]]);
+
+    computed.set(child, { width: '240px', height: '100px', display: 'block', boxSizing: 'border-box' });
+    await nextFrame();
+    expect(observers[0].targets).toContain(child);
+    observers[0].deliver();
+    expect(seen).toEqual([
+      [200, 100],
+      [240, 100],
+    ]);
+  });
+
+  it('the padding and the border of a child whose width does not count them', () => {
+    const { seen } = stretched(
+      drawn({
+        width: '200px',
+        height: '100px',
+        boxSizing: 'content-box',
+        paddingLeft: '10px',
+        paddingRight: '6px',
+        borderLeftWidth: '1px',
+        borderRightWidth: '1px',
+        paddingTop: '4px',
+        paddingBottom: '0px',
+        borderTopWidth: '0px',
+        borderBottomWidth: '2px',
+      }),
+    );
+    expect(seen).toEqual([[218, 106]]);
+  });
+
+  it('the size of the box inside a child that draws none, and of the arm that is shown', () => {
+    const hidden = drawn({ display: 'none', width: '320px', height: '90px' });
+    const shown = drawn({ width: '200px', height: '100px' });
+    const contents = { display: 'contents', width: 'auto', height: 'auto' };
+    const { seen, pass } = stretched(drawn(contents, drawn(contents, hidden), drawn(contents, shown)));
+    expect(seen).toEqual([[200, 100]]);
+
+    // The window crossed a breakpoint: the other arm is shown, and nothing was built.
+    computed.set(hidden, { display: 'block', boxSizing: 'border-box', width: '320px', height: '90px' });
+    computed.set(shown, { display: 'none', width: '200px', height: '100px' });
+    observers[0].deliver();
+    expect(seen).toEqual([
+      [200, 100],
+      [320, 90],
+    ]);
+
+    pass();
+    expect(seen).toHaveLength(2);
+  });
+
+  it('the size of the div around a child that has none of its own, a run of words', () => {
+    const { seen } = stretched(drawn({ display: 'inline', width: 'auto', height: 'auto' }));
+    expect(seen).toEqual([[590, 100]]);
+  });
+
+  it('the size of the element a build put in the place of the child', async () => {
+    const { seen, element } = stretched(drawn({ width: '200px', height: '100px' }));
+    await nextFrame();
+    const next = drawn({ width: '260px', height: '100px' });
+
+    // The child built itself again, and no pass drew the Measured: the element that left is what is heard of.
+    element.replaceChildren(next);
+    observers[0].deliver();
+
+    expect(seen).toEqual([
+      [200, 100],
+      [260, 100],
+    ]);
+    await nextFrame();
+    expect(observers[0].targets).toEqual([element, next]);
+  });
+
+  it('nothing of a child whose stated size is no size, in a part of the page not displayed', () => {
+    const child = drawn({ width: '200px', height: '100px' });
+    const { seen, element } = stretched(child);
+
+    // Not displayed, a length a style states computes to itself, laid out or not.
+    computed.set(element, { width: 'auto', height: 'auto', display: 'block' });
+    computed.set(child, { width: '300px', height: '100px', display: 'block', boxSizing: 'border-box' });
+    observers[0].deliver();
+
+    expect(seen).toEqual([[200, 100]]);
   });
 
   it('nothing of a box that is not displayed, and nothing of one that comes back as it was', () => {

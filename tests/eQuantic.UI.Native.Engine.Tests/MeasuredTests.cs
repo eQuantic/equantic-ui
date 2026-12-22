@@ -50,6 +50,23 @@ public class MeasuredTests
         seen.Should().Equal(new Size(200, 100), new Size(320, 100));
     }
 
+    /// <summary>In a column that stretches what it holds, a box that states its width keeps it and a run of words takes
+    /// the column's: what the browser reports of the same two (<c>sliver-to-box-adapter.spec.ts</c>).</summary>
+    [Theory]
+    [InlineData(true, 200)]
+    [InlineData(false, 400)]
+    public void InAWiderColumn_TheChildsOwnWidthIsReported(bool stated, float width)
+    {
+        var seen = new List<Size>();
+        var column = new Column(gap: 0) { Width = SizeValue.Fixed(400) };
+        column.Add(new Measured(
+            stated ? new Box(new BoxStyle { Width = 200, Height = 100 }) : new Text("Offer", TypeRole.BodyM), seen.Add));
+
+        Draw(column, new ComponentBoundary().Owner());
+
+        seen.Should().ContainSingle().Which.Width.Should().Be(width);
+    }
+
     /// <summary>A tree laid out once is drawn for nobody, as an <see cref="InView"/> says nothing in one.</summary>
     [Fact]
     public void ATreeLaidOutOnce_ReportsNothing()
