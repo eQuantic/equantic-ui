@@ -37,10 +37,8 @@ public class FocusNodeHostTests
     }
 
     private static Pressable Button(string label) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { })
-        {
-            Label = label,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { },
+            label: label);
 
     private static Column Controls(params VisualNode[] children)
     {

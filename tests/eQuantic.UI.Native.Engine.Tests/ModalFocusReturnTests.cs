@@ -32,11 +32,8 @@ public class ModalFocusReturnTests
     }
 
     private static Pressable Button(string label, Action pressed, bool initialFocus = false) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed)
-        {
-            Label = label,
-            InitialFocus = initialFocus,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed,
+            label: label, initialFocus: initialFocus);
 
     /// <summary>Rows with an Edit and a Delete each, and the dialog a Delete opens to confirm, its Cancel
     /// marked as the safe action that takes the focus first.</summary>
@@ -311,9 +308,9 @@ public class ModalFocusReturnTests
         }
 
         private static Pressable Keyed(string label, Action pressed) =>
-            new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed)
+            new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed,
+                label: label)
             {
-                Label = label,
                 Key = label,
             };
     }

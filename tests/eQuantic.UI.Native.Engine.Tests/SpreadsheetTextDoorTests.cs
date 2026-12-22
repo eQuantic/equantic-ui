@@ -158,10 +158,8 @@ public class SpreadsheetTextDoorTests
     // ---- the keyboard leaves a sheet (#732) -------------------------------------------------------------------
 
     private static Pressable Button(string label) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { })
-        {
-            Label = label,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { },
+            label: label);
 
     private static VisualNode Sheet(SheetController sheet) =>
         new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(200) };

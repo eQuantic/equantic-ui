@@ -18,7 +18,7 @@ public class SortableItemDescriptionTests
         "Not there.", "Left {0}.", "Left {0} in {1}.", "Back.");
 
     private static Pressable Card(string name) =>
-        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }) { Label = name };
+        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }, label: name);
 
     /// <summary>A pressable outside any list, then a list of a card, a disabled card, a field, a checkbox a part beside
     /// it describes, an item holding a list of its own, with words of its own, and a card after it, a row merged into

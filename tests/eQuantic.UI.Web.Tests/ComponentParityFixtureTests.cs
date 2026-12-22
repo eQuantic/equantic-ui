@@ -867,10 +867,8 @@ public class ComponentParityFixtureTests
         Pressed = new StyleDiff { Background = Theme.SurfaceSubtle },
     }, ControlStates()), () => { });
 
-    private static Pressable DisabledControlStates() => new(ControlStates().Child, () => { })
-    {
-        Disabled = true,
-    };
+    private static Pressable DisabledControlStates() =>
+        new(ControlStates().Child, () => { }, disabled: true);
 
     private static eQuantic.UI.Spreadsheets.Spreadsheet Sheet()
     {

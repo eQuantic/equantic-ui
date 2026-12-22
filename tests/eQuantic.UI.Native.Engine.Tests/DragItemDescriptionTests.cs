@@ -18,7 +18,7 @@ public class DragItemDescriptionTests
         "Left {0} at {1}.", "Back.");
 
     private static Pressable Block(string name) =>
-        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }) { Label = name };
+        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }, label: name);
 
     /// <summary>A block outside every zone, then a zone holding a zone that is off with a block in it, then a block, a
     /// disabled block and a field; then a pressable and a block after the zone. The zone that is off comes first, so a
