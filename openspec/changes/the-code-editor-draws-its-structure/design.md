@@ -69,6 +69,6 @@ its text. A colour of code is a `CodeTokenKind` the theme answers.
 ## Risks / Trade-offs
 
 - [A theme of an app's own that throws on a kind it does not know] → The Upgrading page names the four, and
-  `CodeInk.For` answers them.
+  a theme that leaves them out falls to the interface's own answer.
 - [A file indented by another width than its language's has guides off its columns] → They are at the tab stops the
   editor's own Tab goes to, and an app that knows better sets the language's `IndentWidth`.
