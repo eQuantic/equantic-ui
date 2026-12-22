@@ -165,6 +165,47 @@ public class AGestureThatTakesAPressEndsTheOthersTests
     }
 
     [Fact]
+    public void ASheetsCell_IsSelected_WhenAFingersHoldOnItAsksForItsMenu()
+    {
+        var heard = new List<string>();
+        var sheet = new SheetController(rows: 6, cols: 2);
+        SheetScrolls.Place(sheet);
+        var host = Open(new ContextTarget(new SheetSurface(Filled(200, 200), sheet), _ => heard.Add("menu")));
+        var held = new Point(SheetScrolls.HeaderWidth + 48, SheetScrolls.HeaderHeight + 2 * 28 + 14);
+
+        host.PressDown(held.X, held.Y, kind: PointerKind.Touch);
+        for (var at = 16f; at < 700; at += 16) host.RenderFrame(new DisplayListBuilder(), at);
+        heard.Should().Equal("menu");
+        host.PressUp(held.X, held.Y, PointerKind.Touch);
+
+        sheet.ActiveCell.Should().Be(new CellRef(2, 0), "what the menu does, it does to the cell it was asked of");
+    }
+
+    /// <summary>A mouse holds an item of a drop zone when the keyboard picks up an item of a list beside it.</summary>
+    [Fact]
+    public void AnItemTheKeyboardPicksUp_IsTheOnlyOneCarried()
+    {
+        var heard = new List<string>();
+        var grid = new Stack { Width = 200, Height = 100 };
+        grid.Add(new Positioned(new DragItem(Filled(200, 80), "event"), top: 0, start: 0));
+        var list = new Column(gap: 0);
+        list.Add(new SortableItem(new Pressable(Filled(200, 80), () => { }) { Label = "item" }, "item"));
+        var page = new Column(gap: 0);
+        page.Add(new DropZone(grid, "day", _ => { }) { OnHovered = _ => heard.Add("zone") });
+        page.Add(new Sortable(list, "list", _ => { }) { OnHovered = _ => heard.Add("list") });
+        var host = Open(page);
+
+        host.PressDown(100, 40);
+        host.KeyDown("Tab");
+        host.Focused?.Label.Should().Be("item");
+        host.KeyDown(" ").Should().BeTrue("Space picks the focused item up");
+        host.PointerMove(100, 60);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        heard.Should().NotContain("zone", "the item the mouse was holding is let go of");
+    }
+
+    [Fact]
     public void ASheetsFillInAScrollView_LeavesNoPanBehind_WhenItsReleaseIsTheSheets()
     {
         var sheet = new SheetController(rows: 6, cols: 2);

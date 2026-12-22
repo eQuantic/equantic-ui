@@ -3222,7 +3222,9 @@ public sealed partial class PhotonHost
         if (_pressed is not null || _dragSelecting || _codeDragging) NeedsRender = true;
         _dragSelecting = false;
         CancelCodePress();
-        CancelSheetPress(kind);
+        // A menu asked for by a hold is asked of the cell under the finger, so a sheet's press goes on to its release, which
+        // selects that cell, as it does in the browser.
+        if (but != BuiltInGestureKind.ContextHold) CancelSheetPress(kind);
         if (but != BuiltInGestureKind.Drag) ReturnDrag();
 
         _pressed = null;
@@ -3233,8 +3235,9 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// One of the gestures the press armed takes it from the others (#2755): each of them ends here, and
-    /// <paramref name="winner"/> asks the arena for the pointer. Every gesture that wins comes through here, so what a press
-    /// armed goes off neither under the gesture that won nor later, under a pointer with no button down.
+    /// <paramref name="winner"/> asks the arena for the pointer. Every gesture that arms after the press comes through here,
+    /// so what a press armed goes off neither under the gesture that won nor later, under a pointer with no button down. A
+    /// press on a table's scrollbar is the scroll's from the start and has nothing to end: <see cref="OpenArena"/> asks for it.
     /// </summary>
     private void TakePress(BuiltInGestureKind winner, PointerKind kind)
     {

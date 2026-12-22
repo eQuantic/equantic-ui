@@ -158,7 +158,7 @@ public sealed partial class PhotonHost
         // The item lifted: the sort takes the pointer, from a recognizer waiting under it too (#1563), and from all the
         // press armed beside it: a finger's hold that lifted the item asks for no menu (#1531), and the table it stands in
         // does not pan under it (#2755). An item the keyboard lifts takes no pointer, and ends what a press armed as well.
-        if (sort.ByKeyboard) EndArmedPress(sort.Kind, BuiltInGestureKind.Sort);
+        if (sort.ByKeyboard) EndArmedPress(sort.Kind);
         else TakePress(BuiltInGestureKind.Sort, sort.Kind);
         return true;
     }
