@@ -154,6 +154,17 @@ public class SheetMomentReaderTests
         value.Number.Should().BeApproximately(serial, 1e-9);
     }
 
+    /// <summary>A date before 1900 has no serial, whoever reads it, and a time stands before a date or after it and never
+    /// inside it.</summary>
+    [Theory]
+    [InlineData("en-US", "1/31/1850")]
+    [InlineData("en-US", "Jan 31, 1899")]
+    [InlineData("pt-BR", "31 de janeiro de 1850")]
+    [InlineData("en-US", "Jan 31, 6:00 2024")]
+    [InlineData("en-US", "31 6:00 Jan 2024")]
+    public void WhatHoldsNoSerial_OrIsBrokenByATime_IsText(string culture, string input) =>
+        Read(input, culture).Should().Be(SheetValue.FromText(input));
+
     [Theory]
     [InlineData("en-US", "1/2", 1, 2)]
     [InlineData("pt-BR", "1/2", 2, 1)]
