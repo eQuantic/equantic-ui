@@ -104,8 +104,8 @@ the pill's 40 down.
   ```
   src/eQuantic.UI.Primitives/Nodes/SafeArea.cs  /// <summary>Added to whatever the host reports — a bar's own padding on top of the inset.</summary>
       public EdgeInsets Extra { get; init; }
-  MeasureVisitor.Containers.cs  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + safeArea.Extra.Top;
-  WebLoweringVisitor.Containers.cs  return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
+  MeasureVisitor.Containers.cs  var top = (safeArea.Edges.HasFlag(SafeEdges.Top) ? host.Top : 0) + extra.Top;
+  WebLoweringVisitor.Containers.cs  return extra.Value == 0 ? env : $"calc({env} + {TokenCss.Space(extra)})";
   ```
 
 ### A5 SafeArea · missing-feature · **unverified**
@@ -116,7 +116,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  MeasureVisitor.Containers.cs  var host = ctx.SafeAreaInsets;
+  MeasureVisitor.Containers.cs  var host = Resolve(ctx.SafeAreaInsets);
   LayoutEngine.cs  public EdgeInsets SafeAreaInsets { get; init; }
   WebLoweringVisitor.Containers.cs  var env = $"env(safe-area-inset-{name}, 0px)";
   src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  const env = `env(safe-area-inset-${name}, 0px)`;
@@ -2580,7 +2580,7 @@ the pill's 40 down.
 
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
-  LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
+  LayoutTypes.cs  public static EdgeInsets Symmetric(Space horizontal, Space vertical) =>
   Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
