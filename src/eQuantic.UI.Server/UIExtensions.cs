@@ -148,6 +148,11 @@ public static class UIExtensions
         // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
         // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
         services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
+        // The root the sections lived under before #2375, refused at start by name, so an app that kept it is told
+        // where its settings went instead of losing them in silence.
+        services.AddOptions<RetiredConfigurationRootOptions>().ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<RetiredConfigurationRootOptions>, RetiredConfigurationRootValidator>());
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.

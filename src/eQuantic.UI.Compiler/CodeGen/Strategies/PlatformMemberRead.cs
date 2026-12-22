@@ -131,7 +131,8 @@ internal static class PlatformMemberRead
     /// deciding: a strategy that claims a node by its spelling (the numeric constants, an instant's statics,
     /// <c>string.Empty</c>, the member access's <c>Guid.Empty</c>) wrote a package's static reached through an
     /// alias named like the platform type as that type's member (#964). The model alone is asked. A constant and
-    /// an enum's member are their values, which the strategies write, and an extension is the call fence's.
+    /// an enum's member are their values, which the strategies write, an icon pack's glyph is its data (#2594),
+    /// and an extension is the call fence's.
     /// A refusal is recorded where it is told, a call's here and a read's by <see cref="ReportIfUntranslated"/>,
     /// so a chain rooted in it is told once, at its root: <c>Status.Make().GetType()</c> told
     /// <c>object.GetType</c> again (Copilot's third review of #964).
@@ -160,6 +161,7 @@ internal static class PlatformMemberRead
         var symbol = context.SemanticHelper.GetSymbol(node);
         return symbol is IPropertySymbol { IsStatic: true } or IFieldSymbol { IsStatic: true, HasConstantValue: false }
             && symbol.ContainingType.IsPackages()
+            && !(node is MemberAccessExpressionSyntax glyph && Expressions.InlinedConstantStrategy.IsInlinedGlyph(glyph, context))
             && ReportIfUntranslated(symbol, node, context);
     }
 

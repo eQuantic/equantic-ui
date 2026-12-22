@@ -27,7 +27,7 @@ public class UIOptions
     /// <summary>
     /// Lets pages served from <paramref name="origins"/> call the app's Server Actions besides its own
     /// host: a page on another domain than its actions. Each is a bare <c>scheme://host[:port]</c>, and
-    /// they add to <c>EQuantic:ServerActions:AllowedOrigins</c> in configuration.
+    /// they add to <c>Eq:ServerActions:AllowedOrigins</c> in configuration.
     /// </summary>
     public UIOptions AllowServerActionOrigins(params string[] origins)
     {
@@ -42,7 +42,7 @@ public class UIOptions
     /// Lets pages served from <paramref name="origins"/> frame the app's pages and talk to them through
     /// <c>IFrameHost</c>: an editor that shows the site to edit it where it is. A message from a page
     /// of any other origin is dropped in the browser, and none is ever posted to one. Each is a bare
-    /// <c>scheme://host[:port]</c>, and they add to <c>EQuantic:FrameHost:AllowedOrigins</c> in
+    /// <c>scheme://host[:port]</c>, and they add to <c>Eq:FrameHost:AllowedOrigins</c> in
     /// configuration. Beside the app's own origin, they are then the only pages that may frame the
     /// app's pages, with the Content-Security-Policy on (they join its <c>frame-ancestors</c>) or off
     /// (each page is written <c>frame-ancestors 'self'</c> and these). A plain <c>http</c> one stops the
@@ -400,7 +400,7 @@ public class UIOptions
     /// component, <see cref="IServerEventPublisher"/> on the server), over one stream per page.
     /// <paramref name="configure"/> says who may subscribe to which topics (a topic no template
     /// matches is refused) and fills the seams an app may need: its own backplane, lifecycle
-    /// handlers, the limits read from <c>EQuantic:ServerEvents</c>.
+    /// handlers, the limits read from <c>Eq:ServerEvents</c>.
     /// </summary>
     public UIOptions UseServerEvents(Action<ServerEventsBuilder> configure)
     {
@@ -428,7 +428,7 @@ public class UIOptions
     /// <paramref name="configure"/> accepts, and its Server Actions receive them as an
     /// <see cref="eQuantic.UI.Primitives.UploadedFile"/>:
     /// <c>ui.UseUploads(uploads =&gt; uploads.Accept(Models))</c>. Where the files are kept and for how
-    /// long is read from <c>EQuantic:Uploads</c>.
+    /// long is read from <c>Eq:Uploads</c>.
     /// </summary>
     public UIOptions UseUploads(Action<UploadsBuilder> configure)
     {
@@ -489,7 +489,7 @@ public class UIOptions
     /// script it writes, so the app states only the origins its own code connects to or is framed by:
     /// <c>ui.UseContentSecurityPolicy(csp =&gt; csp.AllowConnectionsTo("https://api.example.com"))</c>.
     /// What varies per environment, report-only among it, is read from
-    /// <c>EQuantic:ContentSecurityPolicy</c>.
+    /// <c>Eq:ContentSecurityPolicy</c>.
     /// </summary>
     public UIOptions UseContentSecurityPolicy(Action<ContentSecurityPolicyBuilder>? configure = null)
     {

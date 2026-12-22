@@ -60,6 +60,12 @@ public class BclSurfaceAuditTests
             "CancellationTokenSource recvCts = new();", "recvCts"),
         new(typeof(System.Threading.CancellationToken),
             "CancellationToken recvToken = default;", "recvToken"),
+        // A regular expression and what it answers (#1131): the twin reads a pattern as .NET reads it.
+        new(typeof(System.Text.RegularExpressions.Regex), "Regex recvRegex = new(\"a(b)\");", "recvRegex"),
+        new(typeof(System.Text.RegularExpressions.Match), "Match recvMatch = Regex.Match(\"ab\", \"a(b)\");", "recvMatch"),
+        new(typeof(System.Text.RegularExpressions.Group), "Group recvGroup = Regex.Match(\"ab\", \"a(b)\").Groups[1];", "recvGroup"),
+        new(typeof(System.Text.RegularExpressions.MatchCollection), "MatchCollection recvMatches = Regex.Matches(\"abab\", \"a(b)\");", "recvMatches"),
+        new(typeof(System.Text.RegularExpressions.GroupCollection), "GroupCollection recvGroups = Regex.Match(\"ab\", \"a(b)\").Groups;", "recvGroups"),
     ];
 
     private static readonly Type[] StaticSurfaces =
@@ -68,6 +74,7 @@ public class BclSurfaceAuditTests
         typeof(TimeSpan), typeof(DateOnly), typeof(TimeOnly), typeof(string), typeof(int),
         typeof(double), typeof(bool), typeof(char), typeof(long), typeof(decimal), typeof(Array),
         typeof(System.Threading.CancellationToken), typeof(System.Threading.CancellationTokenSource),
+        typeof(System.Text.RegularExpressions.Regex),
     ];
 
     /// <summary>LINQ over a materialized list — the shape client code overwhelmingly uses.</summary>
@@ -337,7 +344,7 @@ public class BclSurfaceAuditTests
         }
 
         var source = "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n"
-            + "using System.Threading;\nusing eQuantic.UI.Primitives;\n\n"
+            + "using System.Text.RegularExpressions;\nusing System.Threading;\nusing eQuantic.UI.Primitives;\n\n"
             + "public sealed class Probe : StatelessComponent\n{\n"
             + "    public override VisualNode Build(ComponentContext context) => new Box();\n"
             + body
