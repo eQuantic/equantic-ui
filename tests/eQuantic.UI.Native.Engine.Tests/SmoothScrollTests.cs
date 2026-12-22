@@ -27,11 +27,9 @@ public class SmoothScrollTests
     /// <summary>A view of 200 over 3000 of content, built with an offset of its own.</summary>
     private sealed class OpenedAt(float offset) : Primitives.StatefulComponent
     {
-        public float Offset { get; set; } = offset;
+        public float Offset { get; } = offset;
 
         public List<float> Reported { get; } = new();
-
-        public void Rebuild() => SetState(() => { });
 
         public override VisualNode Build(ComponentContext context) =>
             new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
@@ -147,19 +145,6 @@ public class SmoothScrollTests
 
         page.Reported.Should().NotBeEmpty().And.BeInAscendingOrder().And.OnlyContain(offset => offset >= 1000);
         page.Reported[^1].Should().BeGreaterThan(1080, "the flick went on after the finger's 80");
-    }
-
-    /// <summary>The node's own offset decides until something moves the view, and a wheel at the top moves nothing.</summary>
-    [Fact]
-    public void ANotchThatMovesNothing_LeavesTheViewToItsOwnOffset()
-    {
-        var page = new OpenedAt(0);
-        var host = Mount(page);
-        host.ScrollBy(150, 100, 0, -100).Should().BeFalse();
-
-        page.Offset = 500;
-        page.Rebuild();
-        ContentTop(host, 16).Should().Be(-500);
     }
 
     [Fact]

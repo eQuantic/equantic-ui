@@ -11,13 +11,13 @@ as 0. A line or a page by the keyboard goes the same way. With smooth scrolling 
 any other means, nothing showed.
 
 Flutter's scroll position holds its pixels from the first frame, set from the controller's `initialScrollOffset`, so
-every activity starts from them. Here the node's offset stands until something moves the view, so an app that builds it
-again with another offset still moves it. What was missing is writing it down when the first movement begins.
+every activity starts from them. Here the node's offset stands until something moves the view. What was missing is
+writing it down when the first movement begins.
 
 ## What Changes
 
 - A glide is sent from where the view stands, and writes it on the view as it starts. A movement that moves nothing
-  writes nothing, so the node's offset still decides.
+  writes nothing.
 - A fling carries on only a view that something has moved. A finger's drag always writes the offset first, so nothing
   an app does changes; it read 0 for a view nothing had moved.
 

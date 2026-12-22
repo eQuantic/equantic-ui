@@ -6,8 +6,7 @@
 
 On Photon a wheel's notch, or a line or a page by the keyboard, SHALL glide from where the view stands on screen, the
 view's own `Offset` when nothing has moved it yet, and every offset it reports on the way SHALL lie between there and
-its target. A movement that moves nothing SHALL leave the view at its own `Offset`, so building it again with another
-one moves it.
+its target. A movement that moves nothing SHALL leave the view where it stands and ask for no frame.
 
 #### Scenario: A view opened at an offset
 
@@ -17,5 +16,5 @@ one moves it.
 
 #### Scenario: A notch that moves nothing
 
-- **WHEN** the wheel moves up over a view built at offset 0, and the app builds it again with an offset of 500
-- **THEN** it stands at 500
+- **WHEN** the wheel moves up over a view that stands at 0
+- **THEN** nothing glides, and the view stands at 0

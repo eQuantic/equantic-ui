@@ -175,7 +175,23 @@ public class NodeStateTests
         var clock = new ScrollClock();
 
         clock.Fling(view, 2, 600).Should().BeFalse();
-        ScrollClock.OffsetOf(view).Should().BeNull("the node's own offset still stands");
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+    }
+
+    /// <summary>A notch against the end a view already stands at sends it nowhere: it writes nothing on the view and
+    /// lists no glide, so no frame is asked for.</summary>
+    [Fact]
+    public void ANotchThatMovesNothing_WritesNothing()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+
+        clock.ScrollBy(view, 100, 600, fallback: 600).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+        clock.Advance(0);
+        clock.Advance(16).Should().BeFalse();
     }
 
     // ---- a drag ----------------------------------------------------------------------------------

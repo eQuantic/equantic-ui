@@ -121,7 +121,7 @@ public sealed class ScrollClock
     /// do not hold it yet. One that nothing has moved stands at its node's own offset, and unwritten it glided from
     /// the top of the content (#2631). One an app asked past the end (ScrollView.Request) stands at the end, and
     /// unwritten it stayed there until the glide had crossed the hidden excess. A movement that moves nothing
-    /// writes nothing, so the node's offset still decides.
+    /// writes nothing.
     /// </summary>
     private void Glide(ScrollState view, float standing, float target)
     {
