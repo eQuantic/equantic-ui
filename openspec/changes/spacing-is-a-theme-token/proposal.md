@@ -77,6 +77,8 @@ public sealed class BrandTheme : IAppTheme
 - `theme-slots`: every spacing member of a component slot is a `Space`, resolved against the theme of
   the component's subtree.
 - `layout`: gaps, paddings, insets and offsets of the layout nodes take a `Space`.
+- `transpiler-vocabulary-values`: a struct of the vocabulary built with an initializer alone holds what the
+  initializer names, and an operator a vocabulary type declares is called in the browser.
 
 ## Impact
 

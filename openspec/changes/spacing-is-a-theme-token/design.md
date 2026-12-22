@@ -155,8 +155,9 @@ and its TS twin in `lowering/styles.ts`. Every writer of a gap, a padding, an in
 atomic class's hash is of the declaration, so it is the same on both sides. `ThemeStylesheet` writes `:root`'s ten
 variables from `theme.Spacing`. `LowerTheme` writes a SPACE SCOPE, the ten variables as custom properties on the
 `Theme`'s child element, where `theme.Value.Spacing` differs (record equality) from the scale in effect, and nothing
-where it is the same; `ScopeRoot` does the same for a bridge drawn in a theme of its own. It needs no class and no
-stylesheet rule: custom properties inherit by themselves. The visitor tracks `_spacing` beside `_faces`, so a
+where it is the same; `ScopeRoot` does the same for a bridge drawn in a theme of its own. The ten are atomic classes
+like any other declaration, beside a marker class (`eq-space-scope`) that keeps an element from being scoped twice, and
+no rule of the stylesheet names them: custom properties inherit by themselves. The visitor tracks `_spacing` beside `_faces`, so a
 nested `Theme` back to the outer scale writes its scope again. Where the lowering sums two sides
 (`insets.Horizontal`), it writes `calc()` when a side is a step and the px when both are literals.
 
