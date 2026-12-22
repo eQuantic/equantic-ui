@@ -114,8 +114,8 @@ committed beside the report, so the next review diffs them against its own.
    lists under every section but "How it works", "Internals" and "Releases". The inventory reads the same pages and
    names them, so the report says what it read.
 8. **What the SDK registers.** The probe's reading first. Then every `IServiceCollection` extension of a contract
-   project (`AddUI` and its siblings), every `IEndpointRouteBuilder` and `IApplicationBuilder` one (`MapUI`,
-   `UseServerActions`…), and every builder an app configures (`builder.Capabilities`, `builder.Entitlements`, the
+   project (`AddUI` and its siblings), every `IEndpointRouteBuilder` and `IApplicationBuilder` one (`MapUI`, which
+   maps the pages, the actions' endpoint and the uploads' and events' endpoints, in one call…), and every builder an app configures (`builder.Capabilities`, `builder.Entitlements`, the
    options classes): what each registers, with which lifetime, what an app may replace, and in which order the calls
    must come. The inventory's list of extension methods names them all.
 

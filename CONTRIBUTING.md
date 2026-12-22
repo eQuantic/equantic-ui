@@ -125,6 +125,9 @@ RS0017 one that went. After changing a public signature on purpose, declare it:
 ./scripts/public-api.sh update
 ```
 
+It reads the projects your branch touched and prints which. `./scripts/public-api.sh update --all` reads every project,
+for a type that moved and left another project's signature changed with it.
+
 It reads both diagnostics out of the build and writes your change's own file beside each project
 it touched, `PublicAPI.Unshipped.<branch>.txt`, named after your branch so that two pull requests
 never write the same file — an addition as itself, a retirement as `*REMOVED*<entry>`. **Read that diff before committing it: it is the API
