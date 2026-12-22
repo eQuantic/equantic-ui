@@ -99,10 +99,12 @@ public sealed class CapabilityPermissionTests : IDisposable
             .Select(path => (MetadataReference)TestReferences.Of(path))
             .Append(TestReferences.Of(typeof(VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(PhotonApplication).Assembly.Location));
+        // EQX0001 suppressed, as eQuantic.UI.Sdk.Native suppresses it for an app that chose the native track.
         CSharpGeneratorDriver.Create(new PhotonProgramGenerator()).RunGeneratorsAndUpdateCompilation(
             CSharpCompilation.Create("App", [CSharpSyntaxTree.ParseText(program, path: "Program.cs"),
                 CSharpSyntaxTree.ParseText(Android, path: "Android.cs")], references,
-                new CSharpCompilationOptions(OutputKind.ConsoleApplication)),
+                new CSharpCompilationOptions(OutputKind.ConsoleApplication)
+                    .WithSpecificDiagnosticOptions([new("EQX0001", ReportDiagnostic.Suppress)])),
             out var app, out var diagnostics);
         return (app, diagnostics);
     }
