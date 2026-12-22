@@ -37,12 +37,7 @@ public sealed class SliverMainAxisGroup : Sliver
         var geometry = Describe(laid, constraints);
         // Always a column of the group's whole extent, even for one sliver: it is what a header pinned in the group is
         // released by, so a group that shared its parent's would let its header go at the wrong end.
-        if (geometry.LastBuilt < geometry.FirstBuilt)
-        {
-            var spacer = new Column { Width = SizeValue.Fill };
-            if (geometry.ScrollExtent > 0) spacer.Add(Spacer.Fixed(geometry.ScrollExtent));
-            return spacer;
-        }
+        if (geometry.LastBuilt < geometry.FirstBuilt) return SliverWindow.Empty(geometry.ScrollExtent);
         return _sequence.Build(laid, context);
     }
 
