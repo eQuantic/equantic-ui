@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Web.MarkupHost.MarkupHost(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
-eQuantic.UI.Web.RenderChannels.ReducedMotion.get -> bool

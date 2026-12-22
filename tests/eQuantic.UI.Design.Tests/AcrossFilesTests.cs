@@ -55,21 +55,7 @@ public sealed class AcrossFilesTests : IDisposable
         File.WriteAllText(_shell, ShellSource);
         File.WriteAllText(Path.Combine(_directory, "Probe.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
 
-        var references = new[]
-            {
-                typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
-                typeof(eQuantic.UI.Components.UI).Assembly,
-                typeof(eQuantic.UI.Primitives.PageAttribute).Assembly,
-                typeof(object).Assembly,
-            }
-            .Concat(AppDomain.CurrentDomain.GetAssemblies())
-            .Where(assembly => !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
-            .Select(assembly => assembly.Location)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-
-        var refsFile = Path.Combine(_directory, "equantic.refs.txt");
-        File.WriteAllLines(refsFile, references);
-        _session.Initialize(_directory, refsFile, generatedDir: null);
+        _session.Initialize(_directory, AppReferences.WriteTo(_directory), generatedDir: null);
     }
 
     public void Dispose()

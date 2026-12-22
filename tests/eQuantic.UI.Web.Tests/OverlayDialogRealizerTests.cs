@@ -76,7 +76,7 @@ public class OverlayDialogRealizerTests
 
         // Actions: right-aligned Medium buttons — Ghost first, Destructive commits.
         var actionsRow = Find(node, n =>
-            n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("justify-content: flex-end"))!;
+            n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("justify-content: safe flex-end"))!;
         var buttons = actionsRow.Children.Where(c => c.Tag == "button").ToList();
         buttons.Should().HaveCount(2);
     }
