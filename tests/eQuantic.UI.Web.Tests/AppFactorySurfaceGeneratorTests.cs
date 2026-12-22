@@ -19,7 +19,7 @@ public class AppFactorySurfaceGeneratorTests
 
     /// <summary>The surface for <paramref name="appCode"/>, and the errors of the app compiled with it.</summary>
     private static (string Source, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<Diagnostic> Errors) RunCompiled(
-        string appCode, string? secondFile = null)
+        string appCode, string? secondFile = null, string assemblyName = "App", string? factories = null)
     {
         var trees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(appCode, path: "App.cs") };
         if (secondFile is not null) trees.Add(CSharpSyntaxTree.ParseText(secondFile, path: "Second.cs"));
@@ -29,11 +29,11 @@ public class AppFactorySurfaceGeneratorTests
             .Select(p => (MetadataReference)TestReferences.Of(p))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.PageAttribute).Assembly.Location));
-        var compilation = CSharpCompilation.Create("App", trees, references,
+        var compilation = CSharpCompilation.Create(assemblyName, trees, references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        var driver = CSharpGeneratorDriver.Create(new AppFactorySurfaceGenerator())
+        var driver = CSharpGeneratorDriver.Create([new AppFactorySurfaceGenerator().AsSourceGenerator()], optionsProvider: new Properties(factories))
             .RunGeneratorsAndUpdateCompilation(compilation, out var withSurface, out _);
         var result = driver.GetRunResult().Results.Single();
 
@@ -42,6 +42,85 @@ public class AppFactorySurfaceGeneratorTests
             : "";
         var errors = withSurface.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         return (generated, result.Diagnostics, errors);
+    }
+
+    /// <summary>The project's compiler-visible property as the compiler hands it: the value it was given, or nothing at all.</summary>
+    private sealed class Properties(string? factories) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(factories);
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+        private sealed class Values(string? factories) : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value) =>
+                (value = key == "build_property.EqGenerateFactorySurface" ? factories : null) is not null;
+        }
+    }
+
+    /// <summary>
+    /// The app's surface reaches every file through a <c>global using static</c>, so its namespace is nobody's to type,
+    /// and components that share none still have one (#2744): a screen linked from another app's folder keeps that
+    /// app's namespace, and with it in the project no component had a factory, with no word said. The surface then lives
+    /// under the assembly's name, written the way .NET names a root namespace.
+    /// </summary>
+    [Theory]
+    [InlineData("Shop.Desk", "Shop.Desk")]
+    [InlineData("my-shop", "my_shop")]
+    [InlineData("3d.new", "_3d._new")]
+    public void ComponentsThatShareNoNamespace_HaveTheirFactories_UnderTheAssemblysName(string assembly, string surface)
+    {
+        var (source, _, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Till.Screens
+            {
+                public sealed class Desk : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Seal(24);
+                }
+            }
+            """, """
+            using eQuantic.UI.Primitives;
+
+            namespace Brand
+            {
+                public sealed class Seal(float size) : StatelessComponent
+                {
+                    public float Size { get; } = size;
+                    public override VisualNode Build(ComponentContext context) => new Text("seal " + Size);
+                }
+            }
+            """, assembly);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain($"global using static {surface}.AppUI;").And.Contain($"namespace {surface};");
+    }
+
+    /// <summary>
+    /// <c>EqGenerateFactorySurface</c> is read here, by the generator it names, and an unwritten one, which the compiler
+    /// hands over as an empty value, asks for the factories as no value does.
+    /// </summary>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    [InlineData("False", false)]
+    public void AnAppThatTurnsTheSurfaceOff_GetsNone(string? written, bool expected)
+    {
+        var (source, _, _) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Seal : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("seal");
+            }
+            """, factories: written);
+
+        (source.Length > 0).Should().Be(expected);
     }
 
     /// <summary>

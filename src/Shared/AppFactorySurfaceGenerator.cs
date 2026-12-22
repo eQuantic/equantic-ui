@@ -78,8 +78,17 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         var referenced = context.CompilationProvider.Combine(projects)
             .Select(static (pair, token) => ReferencedComponents(pair.Left, pair.Right, token));
 
-        context.RegisterSourceOutput(components.Combine(referenced).Combine(context.CompilationProvider),
-            static (spc, pair) => Emit(spc, pair.Left.Left, pair.Left.Right, pair.Right));
+        // An app that composes its own components with `new` says so in its project, and the SDK makes the property
+        // visible here: the assembly this generator is in writes more than the surface, so leaving it out is no switch.
+        var wanted = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            !(options.GlobalOptions.TryGetValue("build_property.EqGenerateFactorySurface", out var written)
+              && string.Equals(written, "false", System.StringComparison.OrdinalIgnoreCase)));
+
+        context.RegisterSourceOutput(components.Combine(referenced).Combine(context.CompilationProvider).Combine(wanted),
+            static (spc, pair) =>
+            {
+                if (pair.Right) Emit(spc, pair.Left.Left.Left, pair.Left.Left.Right, pair.Left.Right);
+            });
     }
 
     /// <summary>The file the SDK writes and hands the compiler: the referenced projects' assembly names, one a line.</summary>
@@ -152,9 +161,11 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         // The surface lives in the namespace the app's components share — the shortest common one,
         // so a project that grew subfolders still gets ONE surface rather than several. A referenced
         // project's namespace is its own and does not narrow it; an app whose only components are a
-        // library's has its surface in the namespace its assembly is named by.
-        var ownNamespaces = byName.Values.Where(c => !c.IsReferenced).Select(c => c.Namespace).ToList();
-        var surfaceNamespace = ownNamespaces.Count > 0 ? CommonNamespace(ownNamespaces) : NamespaceOf(compilation.AssemblyName);
+        // library's has its surface in the namespace its assembly is named by, and so has one whose own
+        // share no namespace: a file it links from another app's folder keeps that app's, and one linked
+        // file took every factory from the app without a word (#2744).
+        var surfaceNamespace = CommonNamespace(byName.Values.Where(c => !c.IsReferenced).Select(c => c.Namespace));
+        if (surfaceNamespace.Length == 0) surfaceNamespace = NamespaceOf(compilation.AssemblyName);
         if (surfaceNamespace.Length == 0) return;
 
         var source = new StringBuilder();
@@ -211,12 +222,17 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         spc.AddSource("AppUI.g.cs", source.ToString());
     }
 
-    /// <summary>The assembly's name as a namespace, or empty when a part of it is no identifier.</summary>
+    /// <summary>
+    /// The namespace an assembly's name says. A name may hold what a namespace does not, <c>my-shop</c> or
+    /// <c>3d-viewer</c>, and the surface of such an app is written under <c>my_shop</c> and <c>_3d_viewer</c>, the
+    /// way .NET names the root namespace of one: nobody types it, since the surface is in every file's scope.
+    /// </summary>
     private static string NamespaceOf(string? assemblyName) =>
-        assemblyName is { Length: > 0 }
-        && assemblyName.Split('.').All(part => SyntaxFacts.IsValidIdentifier(part))
-            ? assemblyName
-            : "";
+        string.Join(".", (assemblyName ?? "").Split(['.'], System.StringSplitOptions.RemoveEmptyEntries).Select(part =>
+        {
+            var name = new string(part.Select(c => SyntaxFacts.IsIdentifierPartCharacter(c) ? c : '_').ToArray());
+            return SyntaxFacts.IsIdentifierStartCharacter(name[0]) && SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "_" + name;
+        }));
 
     /// <summary>The longest namespace prefix every component shares, on dot boundaries.</summary>
     private static string CommonNamespace(IEnumerable<string> namespaces)

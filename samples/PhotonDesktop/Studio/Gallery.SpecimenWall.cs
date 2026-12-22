@@ -16,7 +16,7 @@ public static partial class Gallery
         column.Add(Caption(theme,
             "Scroll the list into the wall, and widen the window: the wall counts its columns from the width it has, and "
             + "builds only the rows in view, six hundred plates or not."));
-        column.Add(new SpecimenWall());
+        column.Add(SpecimenWall());
         return Section(theme, "Specimen wall", column);
     }
 }
