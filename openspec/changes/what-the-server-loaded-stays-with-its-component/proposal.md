@@ -24,28 +24,33 @@ a changed argument never showed.
   instance holds it from then on.
 - **.NET MAUI** has no server render, and a page holds its own state.
 - **What we do.** Both keep loaded state with the instance the element holds. Our stateless component has no instance to
-  keep, so the element holds what the server loaded and hands it to each fresh one. The place names the data only while
-  the browser's tree is still the server's, so two unkeyed siblings of one type are told apart, as they are today.
+  keep, so the element holds what the server loaded and hands it to each fresh one. Neither helps a list with no keys,
+  whose elements stay in place while the arguments move through them: Flutter's row then shows the new item beside the
+  old one's data. What a prefetch loads is decided by the component it runs on, so we also know a component by what it is
+  handed, and such a row takes the data loaded for its own arguments.
 
 ## What Changes
 
-- **The element that took a component's data keeps it**, and a key moves both.
-- **A member the parent hands another value than it did when the data landed is the parent's.** Values are compared as
-  the text they cross the wire in, so a new list of the same items is the same, and one changed in place is not.
-- **An element that enters the tree later** finds the data of its place taken. It takes it back only as the component it
-  was loaded for, by type, key and arguments, once nobody holds it: in its place, or anywhere with its key. The browser
-  cannot run the prefetch again, so a section closed and opened again shows what it showed.
+- **The element that took a component's data keeps it**, and a key moves both, while the component is handed what it was
+  handed when the data landed.
+- **A component handed what another one was loaded with takes that one's data**: the same type, key and arguments. It
+  covers a list with no keys and a component that leaves and comes back. The browser cannot run the prefetch again, so a
+  section closed and opened again shows what it showed.
+- **An element handed what nothing was loaded for keeps its data beside the new argument**, which is the parent's. A row
+  marked as chosen keeps its price, and an element that holds no data has its defaults. Values are compared as the text
+  they cross the wire in, so a new list of the same items is the same, and one changed in place is not.
 - **A navigation** that keeps an element, as a layout's are kept, brings its place a fresh answer, and an element the
   answer says nothing of keeps what it held.
 
 A tree laid out once, which nothing renders again, still takes its data by position.
 
+Without a `Key`, a component the server never saw, at a place that holds data, shows that data beside its own arguments:
+nothing tells it from the same component handed a new argument. The wiki says to give each loader of a changing list its
+`Key`. A stateful component keeps its instance in its place, with what it loaded, as a Flutter `State` does.
+
 A member that starts from a value only this build could have, `DateTime.UtcNow` in a field's initializer, differs on
 every build as a changed argument does, so after the first build it is the browser's. Telling the two apart needs the
 compiler to mark what a constructor's parameter reaches, and a loaded member rarely starts from one.
-
-Without a `Key`, a row whose symbol changes keeps the price its element holds, as a Flutter `State` does without one.
-The wiki says to give each loader of a changing list its `Key`.
 
 ## Capabilities
 

@@ -37,9 +37,9 @@ namespace eQuantic.UI.Primitives;
 /// WHAT WAS LOADED STAYS WITH ITS COMPONENT. The place names the data while the browser's first tree is
 /// still the server's. From then on the element that took it keeps it, so in a list the page changes give
 /// each component that loads a <see cref="VisualNode.Key"/>: the key moves the data with the component.
-/// Without one, a place keeps its data whatever component comes to stand there. A value the parent hands
-/// is always the parent's, and a component the server never drew has only its defaults, since the
-/// browser cannot run its prefetch (#2677).
+/// Without one, a stateless component is known by its arguments, and one the server never drew shows what
+/// its place holds beside them. With one it has only its defaults, since the browser cannot run its
+/// prefetch. A value the parent hands is always the parent's (#2677).
 /// </para>
 /// <para>
 /// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from

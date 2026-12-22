@@ -164,6 +164,27 @@ describe('what the server loaded stays with its component', () => {
     ]);
   });
 
+  it('is known by its arguments where the page gives no key', async () => {
+    const plain = (symbols: string[]) => symbols.map((symbol) => new Quote(symbol));
+
+    expect(
+      await shown(['acme', 'beta'], plain, () => ['beta', 'acme'], () => ['acme'], () => ['beta'], () => ['beta', 'acme', 'beta']),
+    ).toEqual(['acme=10;beta=20;', 'beta=20;acme=10;', 'acme=10;', 'beta=20;', 'beta=20;acme=10;beta=20;']);
+  });
+
+  it('stays at its place, without a key, beside arguments the server loaded nothing for', async () => {
+    const plain = (symbols: string[]) => symbols.map((symbol) => new Quote(symbol));
+
+    expect(await shown(['acme', 'beta'], plain, () => ['acme', 'gamma'])).toEqual(['acme=10;beta=20;', 'acme=10;gamma=20;']);
+  });
+
+  it('is not taken by a component of the same arguments under another key', async () => {
+    const both = (keys: string[]) => keys.map((key) => keyed(new Quote('acme'), key));
+    win.__INITIAL_STATE__ = { 'r0/App.Quote@1.0': { symbol: 'acme', price: 10 } };
+
+    expect(await shown(['a'], both, () => ['b', 'a'])).toEqual(['acme=10;', 'acme=0;acme=10;']);
+  });
+
   it('keeps to the same rules in a component that keeps its instance', async () => {
     const held = (symbols: string[]) => symbols.map((symbol) => keyed(new HeldQuote(symbol), symbol));
 

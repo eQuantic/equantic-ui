@@ -27,11 +27,11 @@ navigation alike, SHALL adopt for each component only the entry that names it.
 ### Requirement: What the server loaded stays with its component
 
 In a tree the page keeps, the element a component's server data landed on SHALL keep it: every fresh instance built there
-SHALL take it, wherever the element's key moves it, and no other element SHALL take it while that one stands. A member
-its parent hands another value than it did when the data landed SHALL hold the parent's value. An element that enters the
-tree later SHALL take data already taken only when nobody holds it any more and its component has the type, the key and
-the arguments it was loaded for, in the place it was loaded for or, with a key, in any. A client navigation that keeps an
-element SHALL hand it the new payload's entry for its place, and an element that entry does not name SHALL keep its own.
+SHALL take it, wherever the element's key moves it, while the component is handed what it was handed when the data
+landed. A component handed anything else SHALL take the data loaded for a component of its type handed the same key and
+arguments, where the page carries one, and otherwise SHALL keep what its element holds. A member its parent hands another
+value than it did when the data landed SHALL hold the parent's value. A client navigation that keeps an element SHALL
+hand it the new payload's entry for its place, and an element that entry does not name SHALL keep its own.
 
 #### Scenario: A keyed list reorders
 
@@ -43,6 +43,11 @@ element SHALL hand it the new payload's entry for its place, and an element that
 
 - **WHEN** a press removes `acme` from the same list
 - **THEN** the page shows `beta=20`, where it showed `acme=10`
+
+#### Scenario: The rows carry no key
+
+- **WHEN** a press removes `acme`, or reverses the list, and the rows carry no `Key`
+- **THEN** every row left shows the price loaded for its own symbol
 
 #### Scenario: A row the server never drew
 
