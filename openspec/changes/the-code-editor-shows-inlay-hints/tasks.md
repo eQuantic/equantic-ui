@@ -20,5 +20,5 @@
 - [x] 4.2 The twin over a real file, by seeded sessions
 - [ ] 4.3 The dashboard's code screen hands a provider, driven in a browser
 - [x] 4.4 The wiki's CodeEditor page in its five languages, the plan and a ledger entry citing #1124
-- [ ] 4.5 The public API's files, the runtime's delta, and what the company site says of the editor
+- [x] 4.5 The public API's files, the runtime's delta, and what the company site says of the editor
 - [ ] 4.6 The change archived before the merge
