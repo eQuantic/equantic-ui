@@ -32,7 +32,8 @@ export type BiometricResultValue =
 
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
-export type BrushKindValue = 'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
+export type BrushKindValue =
+  'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
 
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
@@ -133,7 +134,8 @@ export type GestureArenaPhaseValue = 'open' | 'closed' | 'decided';
 export type GestureDispositionValue = 'accepted' | 'rejected';
 
 export type GradientDirectionValue =
-  'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft' | 'toLeft' | 'toTop' | 'toTopRight' | 'toTopLeft';
+  'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft' | 'toLeft' | 'toTop' | 'toTopRight'
+  | 'toTopLeft';
 
 export type GradientLineKindValue = 'direction' | 'angle' | 'between';
 
@@ -199,16 +201,8 @@ export type PressableRoleValue =
   | 'gridCell' | 'treeItem';
 
 export type RadialExtentKindValue =
-  | 'farthestCorner'
-  | 'closestSide'
-  | 'farthestSide'
-  | 'closestCorner'
-  | 'fraction'
-  | 'dp'
-  | 'closestSideCircle'
-  | 'farthestSideCircle'
-  | 'closestCornerCircle'
-  | 'farthestCornerCircle';
+  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp'
+  | 'closestSideCircle' | 'farthestSideCircle' | 'closestCornerCircle' | 'farthestCornerCircle';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 

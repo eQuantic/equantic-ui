@@ -162,6 +162,252 @@
     },
     "motto": "\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"
   },
+  "looks": {
+    "values": {
+      "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraLooks": {
+        "ink": {
+          "padding": null,
+          "background": null,
+          "foreground": {
+            "isNone": false,
+            "token": {
+              "light": {
+                "r": 27,
+                "g": 94,
+                "b": 75,
+                "a": 255
+              },
+              "dark": {
+                "r": 156,
+                "g": 203,
+                "b": 171,
+                "a": 255
+              },
+              "moreLight": {
+                "r": 11,
+                "g": 58,
+                "b": 46,
+                "a": 255
+              },
+              "moreDark": {
+                "r": 200,
+                "g": 236,
+                "b": 210,
+                "a": 255
+              }
+            },
+            "role": null,
+            "roleVariant": null,
+            "layer": null,
+            "opacity": 1,
+            "under": {
+              "isNone": false,
+              "token": null,
+              "role": "base",
+              "roleVariant": null,
+              "layer": null,
+              "opacity": 1,
+              "under": null
+            }
+          },
+          "borderColor": null,
+          "borderWidth": null,
+          "cornerRadius": null,
+          "shape": null,
+          "elevation": null,
+          "opacity": null,
+          "role": null,
+          "type": null,
+          "iconSize": null,
+          "transition": null,
+          "hover": {
+            "background": {
+              "shape": null,
+              "colors": [
+                {
+                  "isNone": false,
+                  "token": null,
+                  "role": "onBase",
+                  "roleVariant": null,
+                  "layer": null,
+                  "opacity": 0.08,
+                  "under": {
+                    "isNone": false,
+                    "token": null,
+                    "role": "base",
+                    "roleVariant": null,
+                    "layer": null,
+                    "opacity": 1,
+                    "under": null
+                  }
+                }
+              ],
+              "opacity": 1,
+              "isNone": false
+            },
+            "foreground": null,
+            "borderColor": null,
+            "borderWidth": null,
+            "elevation": null,
+            "opacity": null
+          },
+          "focus": null,
+          "pressed": {
+            "background": {
+              "shape": null,
+              "colors": [
+                {
+                  "isNone": false,
+                  "token": null,
+                  "role": "pressed",
+                  "roleVariant": null,
+                  "layer": null,
+                  "opacity": 0.33333334,
+                  "under": null
+                }
+              ],
+              "opacity": 1,
+              "isNone": false
+            },
+            "foreground": null,
+            "borderColor": null,
+            "borderWidth": null,
+            "elevation": null,
+            "opacity": null
+          },
+          "disabled": null
+        }
+      }
+    },
+    "twin": {
+      "name": "CuraLooks",
+      "hydration": "{ ink: { of: PartStyle, members: { padding: { of: EdgeInsets, members: { start: \u0027single\u0027, top: \u0027single\u0027, end: \u0027single\u0027, bottom: \u0027single\u0027 } }, background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, opacity: \u0027single\u0027, role: \u0027enum\u0027, type: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, maxScale: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, iconSize: \u0027single\u0027, transition: { of: TransitionSpec, members: { durationMs: \u0027single\u0027, delayMs: \u0027single\u0027, easing: { members: { x1: \u0027single\u0027, y1: \u0027single\u0027, x2: \u0027single\u0027, y2: \u0027single\u0027 } } } }, hover: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, focus: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, pressed: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, disabled: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } } } } }",
+      "runtime": [
+        "Brush",
+        "CornerRadii",
+        "EdgeInsets",
+        "FluidSize",
+        "FontFamily",
+        "FontFile",
+        "PartDiff",
+        "PartStyle",
+        "ThemeBrush",
+        "ThemeColor",
+        "TransitionSpec",
+        "TypeStyle"
+      ]
+    },
+    "expected": {
+      "foregroundToken": {
+        "light": {
+          "r": 27,
+          "g": 94,
+          "b": 75,
+          "a": 255
+        },
+        "dark": {
+          "r": 156,
+          "g": 203,
+          "b": 171,
+          "a": 255
+        },
+        "moreLight": {
+          "r": 11,
+          "g": 58,
+          "b": 46,
+          "a": 255
+        },
+        "moreDark": {
+          "r": 200,
+          "g": 236,
+          "b": 210,
+          "a": 255
+        },
+        "differsAtMore": true
+      },
+      "foregroundUnder": "base",
+      "hoverRole": "onBase",
+      "hoverOpacity": 0.07999999821186066,
+      "hoverUnder": "base",
+      "pressedOpacity": 0.3333333432674408,
+      "hoverResolved": [
+        [
+          20,
+          94,
+          167,
+          255
+        ],
+        [
+          109,
+          174,
+          240,
+          255
+        ],
+        [
+          20,
+          94,
+          167,
+          255
+        ],
+        [
+          161,
+          199,
+          239,
+          255
+        ],
+        [
+          20,
+          94,
+          167,
+          255
+        ],
+        [
+          161,
+          199,
+          239,
+          255
+        ]
+      ],
+      "foregroundResolved": [
+        [
+          27,
+          94,
+          75,
+          255
+        ],
+        [
+          156,
+          203,
+          171,
+          255
+        ],
+        [
+          11,
+          58,
+          46,
+          255
+        ],
+        [
+          200,
+          236,
+          210,
+          255
+        ],
+        [
+          11,
+          58,
+          46,
+          255
+        ],
+        [
+          200,
+          236,
+          210,
+          255
+        ]
+      ]
+    }
+  },
   "slot": {
     "lead": [
       24,

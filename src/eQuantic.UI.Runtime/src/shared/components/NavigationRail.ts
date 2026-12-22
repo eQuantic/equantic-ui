@@ -1,4 +1,4 @@
-import { $eq, $MainAlignValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $MainAlignValue, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { Badge } from "./Badge";
 import { NavItem } from "./NavItem";
 
@@ -54,7 +54,7 @@ export class NavigationRail extends StatelessComponent {
             let icon = isActive ? item.selectedIcon ?? item.icon : item.icon;
             let tint = isActive ? primary.onSubtle : slot?.inactiveColor ?? theme.textMuted;
             let iconNode = item.badgeCount > 0 ? Badge.over(icon, item.badgeCount) : icon;
-            let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.railIconSize ?? 20 }), width: slot?.railPillWidth ?? 52, height: slot?.railPillHeight ?? 30, background: isActive ? primary.subtle : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), VisualNodeExtensions.centered(iconNode));
+            let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.railIconSize ?? 20 }), width: slot?.railPillWidth ?? 52, height: slot?.railPillHeight ?? 30, background: isActive ? Brush.fromColorToken(primary.subtle) : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), VisualNodeExtensions.centered(iconNode));
             let column = new Column(slot?.pillLabelGap ?? 2, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: slot?.railItemHeight ?? 56, main: 'center', cross: 'center' });
             column.add(pill);
             let type = isActive ? new TypeStyle(slot?.railSelectedLabelSize ?? 12, slot?.railSelectedLabelLineHeight ?? 16, slot?.railSelectedLabelWeight ?? 'bold', 0, Math.fround(1.3)) : null;

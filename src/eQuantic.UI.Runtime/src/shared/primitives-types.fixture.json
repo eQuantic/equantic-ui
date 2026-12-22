@@ -311,6 +311,7 @@
   "TextReading",
   "TextRun",
   "Theme",
+  "ThemeBrush",
   "ThemeColor",
   "ThemeValues",
   "TileLength",
