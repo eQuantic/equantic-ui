@@ -6,7 +6,7 @@ import { readFrameEnvelope, writeFrameEnvelope } from '../frame-envelope';
  * `postMessage` to the parent window and the `message` event.
  *
  * WHO it talks to comes from the server and nowhere else: the origins the app allowed
- * (`AllowFrameHostOrigins`, `EQuantic:FrameHost:AllowedOrigins`), which the shell writes into the
+ * (`AllowFrameHostOrigins`, `Eq:FrameHost:AllowedOrigins`), which the shell writes into the
  * page's configuration as `frameHosts`. A message is heard only when it came from the parent window
  * and the browser says it came from one of them; a post is addressed to each of them by name, so the
  * browser delivers it only to a parent of that origin and drops it for any other. Nothing in a message

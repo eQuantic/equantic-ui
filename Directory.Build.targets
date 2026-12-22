@@ -95,6 +95,21 @@
     </ItemGroup>
 
     <!--
+      `scripts/public-api.sh update` READS THESE PROJECTS' SURFACE (#2615), named between bars in EqReadApiOf.
+      A project already built is compiled again, since an analyzer runs only in a compile: the input below is
+      never there, which is what makes MSBuild run CoreCompile, and CoreCompile alone, where -t:Rebuild cleans
+      and builds everything the project references too. What is undeclared stays a warning for that one build, so
+      the projects that reference this one are read in it as well. Every other build says it as an error.
+    -->
+    <PropertyGroup Condition="'$(_EqDeclaresPublicApi)' == 'true' AND $(EqReadApiOf.Contains('|$(MSBuildProjectName)|'))">
+        <_EqReadsPublicApi>true</_EqReadsPublicApi>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);RS0016;RS0017</WarningsNotAsErrors>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_EqReadsPublicApi)' == 'true'">
+        <CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)the-surface-is-read-again" />
+    </ItemGroup>
+
+    <!--
       AND THE FILES MUST EXIST, which the item group above cannot say. An AdditionalFiles include
       naming a file that is not there produces no item and no complaint, and the analyzer reports
       NOTHING at all until it has one — so a new packable project under src/ compiles green with
@@ -117,9 +132,10 @@
 
       Every project that ships an assembly has a surface class:
         contract      what an app compiles against. The compatibility promise covers it.
-        tool          the SDK's own tools: the compiler and the code writers. A package publishes
-                      them (the site's playground compiles C# through the compiler's), and their
-                      surface serves the SDK. It is never promised.
+        tool          the SDK's own tools: the compiler, the code writers and the design engine. A
+                      package publishes them (the site's playground compiles C# through the
+                      compiler's, an editor composes the design engine), and their surface serves
+                      the SDK's tools. It is never promised.
         experimental  the native track, which 1.0 does not promise yet.
       Derived from the name here and nowhere else, and a project may set _EqSurface itself. A new
       project is contract, the stricter answer and the one the promise covers.
@@ -133,7 +149,7 @@
     -->
     <PropertyGroup Condition="'$(_EqDeclaresPublicApi)' == 'true'">
         <_EqSurface Condition="'$(_EqSurface)' == '' AND $(MSBuildProjectName.StartsWith('eQuantic.UI.Native.'))">experimental</_EqSurface>
-        <_EqSurface Condition="'$(_EqSurface)' == '' AND ('$(MSBuildProjectName)' == 'eQuantic.UI.Compiler' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Codegen')">tool</_EqSurface>
+        <_EqSurface Condition="'$(_EqSurface)' == '' AND ('$(MSBuildProjectName)' == 'eQuantic.UI.Compiler' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Codegen' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Design')">tool</_EqSurface>
         <_EqSurface Condition="'$(_EqSurface)' == ''">contract</_EqSurface>
         <_EqApiDirectory Condition="'$(_EqApiDirectory)' == ''">$(MSBuildProjectDirectory)</_EqApiDirectory>
     </PropertyGroup>
@@ -306,7 +322,7 @@
       A package whose C# reaches the browser (eQuantic.UI.Sheet.Formulas is the first) carries its sources
       under tools/source, and the app's build compiles what its pages reach of them, as it compiles a project
       the app references. What it needs to compile them as the package's own compiler did is the same question
-      the SDK asks a referenced project (EQuanticProjectSources.targets: the Compile items and the
+      the SDK asks a referenced project (EqProjectSources.targets: the Compile items and the
       DefineConstants), asked here of the project itself and written at tools/source's root as
       EqSourceLibrary.marker, which each line of is a path from that root:
 
@@ -327,15 +343,15 @@
       what to pack is how the two come apart.
 
       A program writes the marker, and the paths never cross MSBuild's text (see AddressReadmePictures).
-      EQuanticProjectSources.targets is imported only into a project that holds the declaration and only when
+      EqProjectSources.targets is imported only into a project that holds the declaration and only when
       the SDK is not already importing it for the question, so no project meets it twice. The SDK asks that
       question with CustomAfterMicrosoftCommonTargets set to that very file, as a global property, so the
       guard reads whether the property NAMES it. It cannot read whether the property is empty: MSBuild gives
       it a default (Custom.After.Microsoft.Common.targets) before it imports this file, so a project of this
       tree never found it empty and the import never happened, and packing one failed with MSB4057 (#2207).
     -->
-    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets"
-            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EQuanticProjectSources.targets'))" />
+    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EqProjectSources.targets"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EqProjectSources.targets'))" />
 
     <UsingTask TaskName="WriteSourceLibraryMarker" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
@@ -407,7 +423,7 @@
         <EqSourceLibraryMarker Condition="'$(EqSourceLibraryMarker)' == ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'source-library', 'EqSourceLibrary.marker'))</EqSourceLibraryMarker>
     </PropertyGroup>
 
-    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EQuanticProjectSources"
+    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EqProjectSources"
             Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker')">
         <ItemGroup>
             <_EqSourceLibraryStrings Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
@@ -425,9 +441,9 @@
 
     <!--
       Development helper target: clears NuGet cache for eQuantic packages
-      Usage: dotnet msbuild -t:ClearEQuanticCache
+      Usage: dotnet msbuild -t:EqClearCache
     -->
-    <Target Name="ClearEQuanticCache">
+    <Target Name="EqClearCache">
         <PropertyGroup>
             <_NuGetCache>$(NuGetPackageRoot)</_NuGetCache>
             <_NuGetCache Condition="'$(_NuGetCache)' == ''">$(HOME)/.nuget/packages</_NuGetCache>
@@ -439,12 +455,12 @@
                  arm64 runtime was ever cleared, so a local-feed consumer rebuilt the SDK and kept
                  restoring the stale 1.0.0-dev from the cache. Whatever equantic.ui.* the cache
                  holds is what gets cleared. -->
-            <_EQuanticCacheDirs
+            <_EqCacheDirs
                 Include="$([System.IO.Directory]::GetDirectories('$(_NuGetCache)', 'equantic.*'))"
                 Condition="Exists('$(_NuGetCache)')" />
         </ItemGroup>
 
-        <RemoveDir Directories="@(_EQuanticCacheDirs)" />
+        <RemoveDir Directories="@(_EqCacheDirs)" />
         <Message Text="Cleared eQuantic packages from NuGet cache: $(_NuGetCache)" Importance="high" />
     </Target>
 

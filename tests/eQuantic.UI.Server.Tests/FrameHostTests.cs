@@ -16,7 +16,7 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// The server's half of the channel between a page and the page that frames it (#2078): the origins
 /// allowed to frame the app's pages and talk to them are the app's, stated in <c>Program.cs</c> or in
-/// <c>EQuantic:FrameHost</c>, checked at start, handed to the browser in the page's configuration and
+/// <c>Eq:FrameHost</c>, checked at start, handed to the browser in the page's configuration and
 /// added to the policy's <c>frame-ancestors</c>; and on the server <see cref="IFrameHost"/> is inert,
 /// so a page that takes one renders there as an unframed page.
 /// </summary>
@@ -109,7 +109,7 @@ public class FrameHostTests
 
         var failure = await start.Should().ThrowAsync<OptionsValidationException>(
             "a value the browser's origin can never equal would leave the frame it was written for unheard");
-        failure.Which.Message.Should().Contain($"'{written}'").And.Contain("EQuantic:FrameHost:AllowedOrigins");
+        failure.Which.Message.Should().Contain($"'{written}'").And.Contain("Eq:FrameHost:AllowedOrigins");
     }
 
     [Fact]

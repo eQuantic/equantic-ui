@@ -466,6 +466,10 @@ public static class ConformanceRunner
         // names the class, which a module imports and this program has to as well.
         used.AddRange(Regex.Matches(js, @"\binstanceof (Decimal|DateTime|DateOnly|TimeOnly|TimeSpan|DateTimeOffset)\b")
             .Select(match => match.Groups[1].Value).Distinct());
+        // A regular expression and what it answers are classes of the runtime's too, in a module of their own a page
+        // imports where it names one (#1131).
+        used.AddRange(Regex.Matches(js, @"(?<![\w$.])Regex(?:Match|Group|Capture|MatchCollection|GroupCollection)?\b")
+            .Select(match => match.Value).Distinct());
         // The `$eq` namespace is a browser global; the standalone harness JS imports it explicitly.
         if (js.Contains("$eq.")) used.Insert(0, "$eq");
         if (used.Count == 0) return string.Empty;
