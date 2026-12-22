@@ -73,6 +73,8 @@ public class FlexibleWeightTests
     [Theory]
     [InlineData("a pressable", false, null, null)]
     [InlineData("a pressable", true, "start", "start")]
+    [InlineData("a pressable around a theme", false, null, null)]
+    [InlineData("a pressable around a theme", true, "start", "start")]
     [InlineData("a group", false, null, null)]
     [InlineData("a group", true, "start", "start")]
     [InlineData("an anchor", false, null, null)]
@@ -84,6 +86,7 @@ public class FlexibleWeightTests
         VisualNode wrapped = wrapper switch
         {
             "a pressable" => new Pressable(box, () => { }),
+            "a pressable around a theme" => new Pressable(new Theme(PhotonTheme.Instance, box), () => { }),
             "a group" => new Group(box) { Label = "group" },
             "an anchor" => new Anchored(box, new Text("panel")),
             _ => new Pinned(box),

@@ -70,8 +70,8 @@ the item or narrower, as a browser keeps such a child inside its flex item and l
 fixed or window-relative `SizeValue` it carries (a box's style, a flex container, a grid, a stack, a
 scroller, a canvas, a web frame) or a size its constructor demands (an image, an icon, a vector, a
 drawing, a spinner, a camera preview), read of the node the child measured to: through transparent
-wrappers, through a component to what it built, and through an `AdaptiveNode` to the arm laid out in
-its place. A `ScrollView` SHALL keep
+wrappers and a value for a subtree (a `Theme`, a `Directionality`), through a component to what it built, and
+through an `AdaptiveNode` to the arm laid out in its place. A `ScrollView` SHALL keep
 its declared width only up to the item, as the web's `max-width: 100%` caps it, and SHALL be capped
 itself, through any transparent wrapper and as an arm, so it paints, clips and scrolls at that width,
 its scroll range taken at that width on a single line and on a wrapping one. A child that
@@ -118,6 +118,11 @@ it declares one.
 
 - **WHEN** the first Flexible holds `Pinned(ScrollView { Width = 400 })`, or a horizontal `ScrollView` 400 wide around 800 of content
 - **THEN** the wrapper and the scroller are both 300 wide, and the horizontal scroller's range is 500
+
+#### Scenario: A button around a theme that holds a fixed child
+
+- **WHEN** a `Flexible` in a row 240 wide holds a `Pressable` around a `Theme` around a box 60 wide
+- **THEN** the pressable is 60 wide on Photon, as it is on the web, and the rest of the share takes no press
 
 #### Scenario: A child that declares its size through an arm
 

@@ -66,6 +66,38 @@ public class AFlexiblesChildFillsItsShareTests
         Painted(name).Should().Equal(expected, $"{name}: left, top, width and height in a frame of 240 by 160");
     }
 
+    /// <summary>
+    /// A button in a share is as large as the fixed child it holds, whatever stands between the two and takes its child's
+    /// size: around a subtree's theme it took presses over the whole share here, and on the child alone on the web.
+    /// </summary>
+    [Theory]
+    [InlineData("nothing")]
+    [InlineData("a theme")]
+    [InlineData("a direction")]
+    [InlineData("a wrapper")]
+    [InlineData("an anchor")]
+    public void APressable_IsAsLargeAsTheFixedChildItHolds(string between)
+    {
+        var box = new Box(new BoxStyle { Width = 60, Height = 24 });
+        VisualNode held = between switch
+        {
+            "a theme" => new eQuantic.UI.Primitives.Theme(Theme, box),
+            "a direction" => new Directionality(TextDirection.RightToLeft, box),
+            "a wrapper" => new Group(box),
+            "an anchor" => new Anchored(box, new Text("panel")),
+            _ => box,
+        };
+        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0) { Width = 240, Height = 160 }, new Column(gap: 0) { Width = 240, Height = 160 } })
+        {
+            line.Add(new Flexible(new Pressable(held, () => { })));
+
+            var pressable = LayoutEngine.Layout(line, 400, 400, new LayoutContext(Theme, ApproximateTextMeasurer.Instance)).Children[0].Children[0];
+
+            pressable.Source.Should().BeOfType<Pressable>();
+            (pressable.Bounds.Width, pressable.Bounds.Height).Should().Be((60f, 24f), $"in a {line.GetType().Name} of 240 by 160");
+        }
+    }
+
     [Fact]
     public void TheTable_HoldsEachCaseOnce() =>
         Table.EnumerateObject().Select(entry => entry.Name).Should().Equal(SharesScreen.Cases);

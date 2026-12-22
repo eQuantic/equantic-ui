@@ -6,6 +6,7 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
+import { Theme } from './vocabulary';
 
 /**
  * The weight an app writes is the weight that renders (#680), on the twin. C# cross-pin:
@@ -65,6 +66,7 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
     const wrappers: Record<string, (box: Box) => unknown> = {
       pressable: (box) => new Pressable(box, () => {}),
+      'pressable around a theme': (box) => new Pressable(new Theme({ ...photonTheme }, box) as never, () => {}),
       group: (box) => new Group(box, { label: 'group' }),
       anchor: (box) => new Anchored(box, new Text('panel')),
     };

@@ -250,7 +250,8 @@ internal sealed partial class MeasureVisitor
     /// <summary>
     /// The node whose declared size a measured child IS: the child, or, through a node that takes
     /// its child's size (a transparent wrapper, an <see cref="Anchored"/>, a component, which is what
-    /// it builds), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
+    /// it builds, a value for a subtree, such as a <see cref="Theme"/>, which the web writes on its child's
+    /// own element), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
     /// options and its notes after the child that sizes it, and they take no part in its size.
     /// <para>
     /// It walks the MEASURED tree, so the size classifier is asked of what was laid out rather than
@@ -265,30 +266,23 @@ internal sealed partial class MeasureVisitor
     internal static LayoutNode SizedBy(LayoutNode measured)
     {
         var node = measured;
-        while (IsSizedByItsChild(node)) node = node.Children[0];
+        while (node.Children.Count > 0 && IsSizedByItsChild(node.Source)) node = node.Children[0];
         return node;
     }
 
-    private static bool IsSizedByItsChild(LayoutNode node) =>
-        node.Children.Count > 0
-        && (node.Source is Anchored or UiComponent or AnimatedBuilder
-            || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
+    /// <summary>Whether a measured node is the size of its first child, which is what <see cref="SizedBy"/>
+    /// walks: one that was written with that child, or one that built it.</summary>
+    private static bool IsSizedByItsChild(VisualNode node) =>
+        node is UiComponent or AnimatedBuilder || SizingChildOf(node) is not null;
 
-    /// <summary>
-    /// Whether a measured child keeps its own size on an axis where what holds it, a Flexible's slot or a line that
-    /// stretches, would fill it: one whose node declares a size there (<see cref="DeclaredSize"/>), and, down the
-    /// page, a <see cref="Pinned"/> in flow, which is as tall as its content because it travels inside what holds it.
-    /// </summary>
-    private static bool KeepsItsSize(LayoutNode measured, bool horizontal)
+    /// <summary>The child a node was written with and is the size of, or null when its size is its own.</summary>
+    private static VisualNode? SizingChildOf(VisualNode node) => node switch
     {
-        var node = measured;
-        while (IsSizedByItsChild(node))
-        {
-            if (!horizontal && node.Source is Pinned { Float: false }) return true;
-            node = node.Children[0];
-        }
-        return DeclaredSize.IsKept(node.Source, horizontal);
-    }
+        Anchored anchored => anchored.Anchor,
+        InheritedComponent inherited => inherited.Child,
+        SingleChildNode wrapper when wrapper.IsLayoutTransparent() => wrapper.Child,
+        _ => null,
+    };
 
     /// <summary>
     /// A Flexible's ITEM around its measured child, the one shape the single-line slot and the
@@ -309,6 +303,22 @@ internal sealed partial class MeasureVisitor
         var item = ctx.Node(flexible, horizontal ? child.Bounds with { Width = main } : child.Bounds with { Height = main });
         item.Adopt(child);
         return item;
+    }
+
+    /// <summary>
+    /// Whether a measured child keeps its own size on an axis where what holds it, a Flexible's slot or a line that
+    /// stretches, would fill it: one whose node declares a size there (<see cref="DeclaredSize"/>), and, down the
+    /// page, a <see cref="Pinned"/> in flow, which is as tall as its content because it travels inside what holds it.
+    /// </summary>
+    private static bool KeepsItsSize(LayoutNode measured, bool horizontal)
+    {
+        var node = measured;
+        while (node.Children.Count > 0 && IsSizedByItsChild(node.Source))
+        {
+            if (!horizontal && node.Source is Pinned { Float: false }) return true;
+            node = node.Children[0];
+        }
+        return DeclaredSize.IsKept(node.Source, horizontal);
     }
 
     /// <summary>
