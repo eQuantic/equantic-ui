@@ -1499,6 +1499,20 @@ CI SHALL run it on Linux, in `test (ubuntu-latest, rest)`, wherever the change t
 included, and never on a macOS runner, where the browser took the machine with it. Its step
 SHALL run after a red test project too.
 
+The check SHALL state to Chrome what the machine would otherwise decide, a fine pointer and rasterization on the GPU's
+path, over SwiftShader, so the scenes are drawn alike on a machine with a mouse and a GPU and on one with neither. It SHALL
+ask Chrome whether it took them, and fail naming the one it did not before it compares a scene. No bound SHALL be widened for a machine.
+
+#### Scenario: The machine has no mouse and no GPU
+
+- **WHEN** the check runs on a CI runner, which has neither
+- **THEN** the page is drawn at a mouse's density and on the GPU's path, where the bounds were measured, as on a Mac
+
+#### Scenario: Chrome does not take what it was told
+
+- **WHEN** Chrome reports no fine pointer, or rasterizes or composites in software
+- **THEN** the run fails saying which, and what Chrome draws with, rather than reporting scenes that moved
+
 #### Scenario: Chrome stops answering
 
 - **WHEN** Chrome does not complete the socket's handshake, or does not answer a navigation, a capture or a script

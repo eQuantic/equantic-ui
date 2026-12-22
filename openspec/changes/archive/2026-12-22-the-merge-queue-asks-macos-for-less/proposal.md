@@ -21,6 +21,10 @@ PNGs the native tests already hold on every system. The macOS `build-platform-ru
 
 - The goldens step moves from `samples` to `test (ubuntu-latest, rest)`, with the build of the dashboard it reads. A
   pull request's own run holds it too, which it never did: `samples` is skipped there.
+- The check tells Chrome which pointer and which rasterizer to use, and fails naming the one it did not take. The first
+  Linux run was past the bounds in six scenes of eleven: a runner has no mouse, so the page took a finger's density and
+  set the lists at 13 rather than 11.5, and it has no GPU, so Chrome's software rasterizer drew the arc of a rounded
+  corner up to 58/255 away from the goldens. The bounds stay as they were.
 - The macOS `build-platform-runtimes` packs on Linux, back in the matrix it left when it still took a Mac (#1385), under
   the same check name. A merge group asks for three macOS jobs rather than four, against the five GitHub Free runs at
   once.
@@ -36,7 +40,7 @@ None applies: this is where this repository's CI runs two steps, and it changes 
 
 ## Impact
 
-- `.github/workflows/ci.yml`, `.github/actions/pack-runtime/action.yml`, the comments of
-  `scripts/check-cross-target-goldens.cs`, and `scripts/measure-edit-to-view.cs`.
+- `.github/workflows/ci.yml`, `.github/actions/pack-runtime/action.yml`,
+  `scripts/check-cross-target-goldens.cs` and `scripts/measure-edit-to-view.cs`.
 - Specs: `working-agreement` and `release-publishing`.
 - The Workflow section of `CLAUDE.md` and `AGENTS.md`, which counted four macOS jobs.
