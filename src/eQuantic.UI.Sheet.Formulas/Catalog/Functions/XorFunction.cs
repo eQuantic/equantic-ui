@@ -14,16 +14,8 @@ internal static class XorFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var any = false;
-        var odd = false;
-        for (var i = 0; i < args.Count; i++)
-        {
-            foreach (var run in args.TruthRuns(i))
-            {
-                any = true;
-                if (run.Value.Number != 0 && run.Times % 2 != 0) odd = !odd;
-            }
-        }
-        return any ? SheetValue.FromBoolean(odd) : SheetValue.FromError(SheetError.Value);
+        var truths = args.AllTruths();
+        if (truths.Count == 0) return SheetValue.FromError(SheetError.Value);
+        return SheetValue.FromBoolean(truths.Count(run => run.Value.Number != 0 && run.Times % 2 != 0) % 2 != 0);
     }
 }

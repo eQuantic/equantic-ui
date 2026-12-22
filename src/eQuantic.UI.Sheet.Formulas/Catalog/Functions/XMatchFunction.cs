@@ -17,16 +17,9 @@ internal static class XMatchFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var lookup = args.LookupValue(0);
-        var keys = FormulaTable.Of(args, 1, out var error);
+        var keys = FormulaKeys.Of(args, out var error);
         if (keys is null) return error;
-        var mode = args.Option(2, 0);
-        var order = args.Option(3, 1);
-        if (args.Error != SheetError.None) return SheetValue.Empty;
-        if (!FormulaSearch.Reads(mode, order)) return SheetValue.FromError(SheetError.Value);
-        if (keys.Rows > 1 && keys.Cols > 1) return SheetValue.FromError(SheetError.Value);
-        var at = new FormulaSearch(keys.Vector(), args.Coercion).Find(lookup, mode, order);
-        if (at >= 0) return SheetValue.FromNumber(at + 1);
-        return lookup.Kind == SheetValueKind.Error ? lookup : SheetValue.FromError(SheetError.NotAvailable);
+        var refused = keys.Find(2, out var at);
+        return refused == SheetError.None ? keys.Position(at) : SheetValue.FromError(refused);
     }
 }

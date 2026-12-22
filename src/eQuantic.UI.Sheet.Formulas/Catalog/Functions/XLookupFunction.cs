@@ -21,21 +21,15 @@ internal static class XLookupFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var lookup = args.LookupValue(0);
-        var keys = FormulaTable.Of(args, 1, out var error);
+        var keys = FormulaKeys.Of(args, out var error);
         if (keys is null) return error;
         var answers = FormulaTable.Of(args, 2, out error);
         if (answers is null) return error;
-        var mode = args.Option(4, 0);
-        var order = args.Option(5, 1);
-        if (args.Error != SheetError.None) return SheetValue.Empty;
-        if (!FormulaSearch.Reads(mode, order)) return SheetValue.FromError(SheetError.Value);
-        if (keys.Rows > 1 && keys.Cols > 1) return SheetValue.FromError(SheetError.Value);
-        var down = keys.Rows > 1 || (keys.Cols == 1 && answers.Rows == 1);
-        if (down ? answers.Rows != keys.Rows : answers.Cols != keys.Cols) return SheetValue.FromError(SheetError.Value);
-        var at = new FormulaSearch(keys.Vector(), args.Coercion).Find(lookup, mode, order);
+        var refused = keys.Find(4, out var at);
+        if (refused != SheetError.None) return SheetValue.FromError(refused);
+        var down = keys.Table.Rows > 1 || (keys.Table.Cols == 1 && answers.Rows == 1);
+        if (down ? answers.Rows != keys.Table.Rows : answers.Cols != keys.Table.Cols) return SheetValue.FromError(SheetError.Value);
         if (at >= 0) return down ? answers.Slice(at, -1) : answers.Slice(-1, at);
-        if (lookup.Kind == SheetValueKind.Error) return lookup;
-        return args.IsMissing(3) ? SheetValue.FromError(SheetError.NotAvailable) : args.Argument(3);
+        return keys.Lookup.Kind == SheetValueKind.Error || args.IsMissing(3) ? keys.Missing : args.Argument(3);
     }
 }

@@ -13,16 +13,8 @@ internal static class OrFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var any = false;
-        var some = false;
-        for (var i = 0; i < args.Count; i++)
-        {
-            foreach (var run in args.TruthRuns(i))
-            {
-                any = true;
-                if (run.Value.Number != 0) some = true;
-            }
-        }
-        return any ? SheetValue.FromBoolean(some) : SheetValue.FromError(SheetError.Value);
+        var truths = args.AllTruths();
+        if (truths.Count == 0) return SheetValue.FromError(SheetError.Value);
+        return SheetValue.FromBoolean(truths.Any(run => run.Value.Number != 0));
     }
 }

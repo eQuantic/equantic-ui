@@ -74,6 +74,14 @@ public sealed class FormulaArguments
         return numbers;
     }
 
+    /// <summary>The truths every argument stands for, each read as <see cref="TruthRuns"/> reads it.</summary>
+    internal List<FormulaRun> AllTruths()
+    {
+        var truths = new List<FormulaRun>();
+        for (var i = 0; i < Count; i++) truths.AddRange(TruthRuns(i));
+        return truths;
+    }
+
     /// <summary>The held cells of <paramref name="area"/>, row by row, read once a step.</summary>
     internal FormulaCells Cells(SheetRange area) => _grid.Cells(area);
 

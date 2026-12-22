@@ -13,16 +13,8 @@ internal static class AndFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var any = false;
-        var all = true;
-        for (var i = 0; i < args.Count; i++)
-        {
-            foreach (var run in args.TruthRuns(i))
-            {
-                any = true;
-                if (run.Value.Number == 0) all = false;
-            }
-        }
-        return any ? SheetValue.FromBoolean(all) : SheetValue.FromError(SheetError.Value);
+        var truths = args.AllTruths();
+        if (truths.Count == 0) return SheetValue.FromError(SheetError.Value);
+        return SheetValue.FromBoolean(truths.All(run => run.Value.Number != 0));
     }
 }

@@ -22,7 +22,8 @@ catalogue already holds, or one no formula could call (a name starts with a lett
 digits, underscores and points), SHALL be refused with an `ArgumentException` naming it, and `Without(name)` SHALL
 answer a catalogue without that function, for an app that means to replace it. A parameter SHALL say how its argument is
 read: as one value, as many, or as a reference whose cells are not read. A function's arguments SHALL be read as
-numbers, text, booleans, values, flattened ranges or references, each evaluated only when the function reads it, and the
+numbers, text, booleans, values, flattened ranges or references, each evaluated only when the function reads it (a call
+computed for each place of an array evaluates every argument read as one value), and the
 first error it reads SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`, and the step
 SHALL go on.
 
@@ -118,7 +119,7 @@ SHALL go on.
 
 #### Scenario: A reference no argument names, from a function that is not volatile
 
-- **WHEN** an app's function that is not `Volatile` answers the reference Z9, which none of its arguments names
+- **WHEN** an app's function that is not `Volatile` answers the reference Z9, which none of its arguments reads
 - **THEN** its cell holds `#REF!`
 
 ### Requirement: A formula is stored in Excel's form and shown in the culture's

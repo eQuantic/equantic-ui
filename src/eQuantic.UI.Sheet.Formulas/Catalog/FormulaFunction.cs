@@ -18,7 +18,8 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <param name="Category">The family the function is listed in.</param>
 /// <param name="Volatile">Whether its value can change with nothing it reads having changed, as <c>NOW</c> and
 /// <c>RAND</c> do: a volatile function's cell is calculated in every step. A function that answers cells none of its
-/// arguments names says it is one, or its cell holds <c>#REF!</c>.</param>
+/// arguments reads says it is one, or its cell holds <c>#REF!</c>: an argument read as a <see cref="FormulaReading.Reference"/>
+/// names cells and reads none of them.</param>
 public sealed record FormulaFunction(string Name, IReadOnlyList<FormulaParameter> Parameters,
     Func<FormulaArguments, FormulaOperand> Evaluate, FormulaCategory Category = FormulaCategory.Custom, bool Volatile = false)
 {

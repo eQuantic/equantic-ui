@@ -23,8 +23,9 @@ public sealed class FormulaOperand
     }
 
     /// <summary>A reference to <paramref name="cells"/>, which a function answers as <c>OFFSET</c> and <c>INDEX</c> do. A
-    /// function that is not <see cref="FormulaFunction.Volatile"/> may only answer cells one of its arguments names: nothing
-    /// would recalculate any other, so its cell holds <c>#REF!</c>.</summary>
+    /// function that is not <see cref="FormulaFunction.Volatile"/> may only answer cells one of its arguments reads, and
+    /// one read as a <see cref="FormulaReading.Reference"/> reads none: nothing would recalculate any other, so its cell holds
+    /// <c>#REF!</c>.</summary>
     public static FormulaOperand FromReference(SheetRange cells) => new(SheetValue.Empty, cells, true, null);
 
     /// <summary>The value itself, as an operand.</summary>

@@ -15,9 +15,7 @@ internal static class WeekNumFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var number = args.Number(0);
-        var type = args.Count > 1 ? args.Integer(1) : 1;
-        if (!FormulaCalendar.TryRead(number, out var day)) return SheetValue.FromError(SheetError.Number);
+        if (!WeekdayFunction.TryRead(args, out var day, out var type)) return SheetValue.FromError(SheetError.Number);
         if (type == 21) return SheetValue.FromNumber(IsoWeek(day));
         var first = FormulaCalendar.FirstDayOf(type);
         if (first < 0 || !FormulaCalendar.TrySerial(day.Year, 1, 1, out var january)) return SheetValue.FromError(SheetError.Number);
