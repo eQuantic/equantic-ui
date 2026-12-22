@@ -493,6 +493,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'nested-control-simulated': still(new Simulated(2 | 4, nestedControlStates())),
+    'lent-pressable-focused-simulated': still(
+      new Simulated(4, new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {})),
+    ),
     'draggable-open': still(
       new Draggable(
         new Box(
