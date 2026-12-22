@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
 
@@ -244,7 +245,7 @@ internal sealed partial class MeasureVisitor
         while (true)
         {
             (node, at) = BuiltAt(node, at, ctx);
-            if (SizingChildOf(node) is not { } inside) return node;
+            if (!IsSizedByAWrittenChild(node, out var inside)) return node;
             (node, at) = (inside, at?.ChildAt(0));
         }
     }
@@ -327,16 +328,28 @@ internal sealed partial class MeasureVisitor
     /// <summary>Whether a measured node is the size of its first child, which is what <see cref="SizedBy"/>
     /// walks: one that was written with that child, or one that built it.</summary>
     private static bool IsSizedByItsChild(VisualNode node) =>
-        node is UiComponent or AnimatedBuilder || SizingChildOf(node) is not null;
+        node is UiComponent or AnimatedBuilder || IsSizedByAWrittenChild(node, out _);
 
-    /// <summary>The child a node was written with and is the size of, or null when its size is its own.</summary>
-    private static VisualNode? SizingChildOf(VisualNode node) => node switch
+    /// <summary>Whether a node is the size of a child it was written with, and which child that is. The node's KIND
+    /// answers the first, never what it holds.</summary>
+    private static bool IsSizedByAWrittenChild(VisualNode node, [NotNullWhen(true)] out VisualNode? child)
     {
-        Anchored anchored => anchored.Anchor,
-        InheritedComponent inherited => inherited.Child,
-        SingleChildNode wrapper when wrapper.IsLayoutTransparent() => wrapper.Child,
-        _ => null,
-    };
+        switch (node)
+        {
+            case Anchored anchored:
+                child = anchored.Anchor;
+                return true;
+            case InheritedComponent inherited:
+                child = inherited.Child;
+                return true;
+            case SingleChildNode wrapper when wrapper.IsLayoutTransparent():
+                child = wrapper.Child;
+                return true;
+            default:
+                child = null;
+                return false;
+        }
+    }
 
     /// <summary>
     /// A Flexible's ITEM around its measured child, the one shape the single-line slot and the
