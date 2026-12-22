@@ -106,7 +106,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   const caretInk = tokenValue(node.caretColor ?? theme.textPrimary);
   for (const caret of model.carets) {
     surface.children.push(
-      mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0),
+      mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0, node.scrollPadding),
     );
   }
 
@@ -427,7 +427,8 @@ function surfaceClipboardOf(model: object): CodeSurfaceClipboard {
  *
  * After the render, not during it: the key mutates the controller, the app re-renders, and only then
  * is there a caret element at the new position to scroll to. `nearest` on both axes scrolls the
- * least that works — an editor already fully in view does not drag the page with it.
+ * least that works — an editor already fully in view does not drag the page with it. What the caret
+ * keeps around itself (`CodeSurface.ScrollPadding`) is its `scroll-margin`, which this honours.
  */
 function revealCaret(id: string): void {
   // Scrolling is a courtesy; a keystroke is not. An environment that cannot schedule skips it.

@@ -1352,6 +1352,8 @@ export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
   caretColor?: ColorTokenValue | null;
+  /** The room kept around the caret when it is brought into view (C# `CodeSurface.ScrollPadding`). */
+  scrollPadding?: EdgeInsetsValue;
 }
 
 /** A rectangle the model answers, in the surface's own coordinates. */

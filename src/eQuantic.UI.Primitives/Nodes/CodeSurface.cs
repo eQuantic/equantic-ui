@@ -66,6 +66,13 @@ public sealed class CodeSurface : SingleChildNode
     public ColorToken? CaretColor { get; init; }
 
     /// <summary>
+    /// The room kept around the caret when it is brought into view, Flutter's <c>EditableText.scrollPadding</c>: what a
+    /// scroll view around the surface draws over its own first lines covers them, and a caret brought to the view's edge
+    /// would be under it. None by default.
+    /// </summary>
+    public EdgeInsets ScrollPadding { get; init; }
+
+    /// <summary>
     /// What the surface OFFERS at its caret, a completion list: drawn over the code and its caret at
     /// <see cref="OptionsOrigin"/>, in the surface's own coordinates (the ones the model's rectangles
     /// are in), so it moves with the code as the code scrolls. The surface owns it, rather than a

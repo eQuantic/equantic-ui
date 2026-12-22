@@ -851,9 +851,8 @@ public sealed partial class PhotonHost
 
             var carets = region.Surface.Model.Carets;
             if (carets.Count == 0) continue;
-            var caret = carets[0];
-            var (laid, toScreen) = Laid(regions, i, region.Bounds, caret);
-            scrolled |= RevealRect(region.Element, laid, toScreen);
+            var (laid, toScreen) = Laid(regions, i, region.Bounds, carets[0]);
+            scrolled |= RevealRect(region.Element, laid, toScreen, region.Surface.ScrollPadding);
         }
         return scrolled;
     }
@@ -874,7 +873,7 @@ public sealed partial class PhotonHost
             var carets = surfaces[i].Surface.Model.Carets;
             if (carets.Count == 0) break;
             var (laid, toScreen) = Laid(surfaces, i, surfaces[i].Bounds, carets[0]);
-            return RevealRect(editing, laid, toScreen);
+            return RevealRect(editing, laid, toScreen, surfaces[i].Surface.ScrollPadding);
         }
         var stops = _lastFrame.FocusStops;
         for (var i = 0; i < stops.Count; i++)
@@ -926,11 +925,13 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Scrolls every scroll region that holds <paramref name="at"/>, each on its own axis, the
-    /// least that brings <paramref name="rect"/> inside it — a code viewport scrolls down AND across
+    /// least that brings <paramref name="rect"/> inside it with <paramref name="room"/> around it
+    /// (<see cref="CodeSurface.ScrollPadding"/>) — a code viewport scrolls down AND across
     /// for the same caret, which is why this is not <see cref="ScrollIntoView"/>'s innermost-only
-    /// rule. A small margin keeps the caret off the very edge, so the line after it is seen coming.
+    /// rule. A small margin keeps the caret off the very edge, so the line after it is seen coming, and the
+    /// room it asks for stands in for it where it is more.
     /// </summary>
-    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen)
+    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen, EdgeInsets room)
     {
         var regions = _lastFrame!.ScrollRegions;
         var scrolled = false;
@@ -946,9 +947,11 @@ public sealed partial class PhotonHost
                 : (own.Y, own.Y + own.Height, viewport.Y, viewport.Y + viewport.Height);
 
             var margin = MathF.Min(horizontal ? own.Height : own.Height / 2, (viewEnd - viewStart) / 4);
+            var before = MathF.Max(margin, horizontal ? room.Start : room.Top);
+            var after = MathF.Max(margin, horizontal ? room.End : room.Bottom);
             var delta = 0f;
-            if (start < viewStart + margin) delta = start - viewStart - margin;
-            else if (end > viewEnd - margin) delta = end - viewEnd + margin;
+            if (start < viewStart + before) delta = start - viewStart - before;
+            else if (end > viewEnd - after) delta = end - viewEnd + after;
             if (delta == 0) continue;
 
             var current = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
