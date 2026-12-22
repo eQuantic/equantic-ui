@@ -164,6 +164,36 @@ public class NodeStateTests
         clock.Advance(48).Should().BeFalse();
     }
 
+    /// <summary>A fling carries on what a finger began, and only the finger's move says where the view stands: a view
+    /// nothing moved took 0 for it, whatever offset its node gives it (#2631).</summary>
+    [Fact]
+    public void AViewNothingMoved_HasNoFlingToCarryOn()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+
+        clock.Fling(view, 2, 600).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+    }
+
+    /// <summary>A notch against the end a view already stands at sends it nowhere: it writes nothing on the view and
+    /// lists no glide, so no frame is asked for.</summary>
+    [Fact]
+    public void ANotchThatMovesNothing_WritesNothing()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+
+        clock.ScrollBy(view, 100, 600, fallback: 600).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+        clock.Advance(0);
+        clock.Advance(16).Should().BeFalse();
+    }
+
     // ---- a drag ----------------------------------------------------------------------------------
 
     [Fact]
