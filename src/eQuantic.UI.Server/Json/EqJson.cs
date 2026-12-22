@@ -23,7 +23,7 @@ namespace eQuantic.UI.Server.Json;
 /// integer-like keys (<see cref="DictionaryPairsConverter"/>).
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
-public static class EqJson
+public static partial class EqJson
 {
     /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
     public static readonly JsonSerializerOptions Options = Create(JsonNamingPolicy.CamelCase);
@@ -52,7 +52,8 @@ public static class EqJson
         options.Converters.Add(new ColorTokenConverter());
         options.Converters.Add(new SolidBrushConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
-            .WithAddedModifier(WriteTheKindHeld);
+            .WithAddedModifier(WriteTheKindHeld)
+            .WithAddedModifier(LeaveTheDerivedOut);
     }
 
     /// <summary>
@@ -65,12 +66,26 @@ public static class EqJson
     private static void WriteTheKindHeld(JsonTypeInfo info)
     {
         var type = info.Type;
-        if (!type.IsAbstract || type.Assembly != typeof(Brush).Assembly || !NamesItsKind(type)) return;
+        // A type a converter reads (a fill a Server Action is handed) has no members to say this about.
+        if (info.Kind != JsonTypeInfoKind.Object || !type.IsAbstract || type.Assembly != typeof(Brush).Assembly
+            || !NamesItsKind(type)) return;
         var polymorphism = new JsonPolymorphismOptions();
         foreach (var kind in type.Assembly.GetExportedTypes()
                      .Where(candidate => !candidate.IsAbstract && candidate.IsSubclassOf(type)))
             polymorphism.DerivedTypes.Add(new JsonDerivedType(kind));
         if (polymorphism.DerivedTypes.Count > 0) info.PolymorphismOptions = polymorphism;
+    }
+
+    /// <summary>
+    /// What a fill derives is not data (#2528): its colours are read from its members and a gradient's resolved stops
+    /// from its stops, so neither crosses, and the browser's twins answer both themselves.
+    /// </summary>
+    private static void LeaveTheDerivedOut(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object || !typeof(Brush).IsAssignableFrom(info.Type)) return;
+        for (var i = info.Properties.Count - 1; i >= 0; i--)
+            if (info.Properties[i].AttributeProvider is System.Reflection.PropertyInfo { Name: nameof(Brush.Colors) or nameof(Gradient.Resolved) })
+                info.Properties.RemoveAt(i);
     }
 
     private static bool NamesItsKind(Type type)
@@ -122,14 +137,15 @@ public static class EqJson
             writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
             JsonSerializer.Serialize(writer, value, options);
         }
+    }
 
-        private static JsonElement? Find(JsonElement element, string member)
-        {
-            if (element.ValueKind != JsonValueKind.Object) return null;
-            foreach (var property in element.EnumerateObject())
-                if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
-            return null;
-        }
+    /// <summary>The member of an object named <paramref name="member"/>, in any casing, or null.</summary>
+    private static JsonElement? Find(JsonElement element, string member)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return null;
+        foreach (var property in element.EnumerateObject())
+            if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        return null;
     }
 
     /// <summary>

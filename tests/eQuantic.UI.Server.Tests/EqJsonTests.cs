@@ -241,6 +241,71 @@ public class EqJsonTests
             .Should().Be(new eQuantic.UI.Primitives.SolidBrush(black));
     }
 
+    private static readonly ColorToken Ink = new(Color.FromRgb(0x10, 0x14, 0x18));
+    private static readonly ColorToken Paper = new(Color.FromRgb(0xF4, 0xF1, 0xEA));
+
+    /// <summary>One fill of every kind, with what a kind builds through a factory: an angle, a line between two points, an
+    /// ellipse in dp, a tile's side as a fraction, and layers whose areas differ.</summary>
+    private static readonly Dictionary<string, Brush> Fills = new()
+    {
+        ["a colour"] = Ink,
+        ["a clipped colour"] = new SolidBrush(Ink) { ClipTo = BoxArea.Padding },
+        ["a gradient at an angle"] = Brush.Linear(GradientLine.Angle(30), Ink, new GradientStop(Paper, 0.4f)),
+        ["a gradient between two points"] = Brush.Linear(GradientLine.Between(new Point(0, 0), new Point(1, 0.5f)), Ink, Paper),
+        ["a radial gradient"] = Brush.Radial(new Point(0.2f, 0.8f), RadialExtent.Dp(40, 20), Ink, Paper) with { ClipTo = BoxArea.Content },
+        ["a grid"] = new GridPattern(12, Ink, 2) { Area = BoxArea.Content },
+        ["a drawing"] = new DrawingPattern(new VectorDrawing(0, 0, 8, 8, [new VectorShape("M0 0h8v8z", VectorPaint.Inherit)]),
+            TileLength.Fraction(0.5f), tint: Paper) { Opacity = 0.5f, HorizontalRepeat = TileRepeat.Once },
+        ["an image"] = new ImagePattern("img/linen.png", 120) { Anchor = new Point(1, 0), Offset = new Point(4, -4) },
+        ["layers"] = Brush.Layers(Ink, new GridPattern(8, Paper), Brush.Linear(GradientDirection.ToTop, Ink, Paper)),
+        ["layers clipped together"] = Brush.Layers(Ink, new GridPattern(8, Paper)) with { ClipTo = BoxArea.Padding },
+    };
+
+    public static IEnumerable<object[]> FillRows() => Fills.Keys.Select(name => new object[] { name });
+
+    /// <summary>
+    /// What a Server Action is handed reads back as it was written (#2528), every kind of fill in a style, through the
+    /// options the endpoint reads arguments with. Compared as the wire writes both, so a member read as its default shows.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(FillRows))]
+    public void AFill_AServerActionIsHanded_ReadsBackAsItWasWritten(string name)
+    {
+        var written = JsonSerializer.Serialize(new BoxStyle { Background = Fills[name] }, EqJson.Options);
+
+        var read = JsonSerializer.Deserialize<BoxStyle>(written, ServerActionsEndpoint.ArgumentOptions);
+
+        JsonSerializer.Serialize(read, EqJson.Options).Should().Be(written);
+    }
+
+    [Fact]
+    public void EveryKindOfFill_IsReadBackByARow()
+    {
+        Fills.Values.Select(fill => fill.GetType()).Should().Contain(
+            typeof(Brush).Assembly.GetExportedTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(Brush))),
+            "a kind with no row is one no test says the server can read");
+    }
+
+    /// <summary>What a fill derives is not data: its colours and a gradient's resolved stops stay off the wire.</summary>
+    [Fact]
+    public void WhatAFillDerives_IsNotWritten()
+    {
+        foreach (var (name, fill) in Fills)
+            JsonSerializer.Serialize(fill, EqJson.Options).Should().NotContain("\"colors\"", name)
+                .And.NotContain("\"resolved\"", name);
+    }
+
+    [Theory]
+    [InlineData("""{"brushKind":"linear","line":{"kind":"angle","degrees":1e9},"stops":[{"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}]}""")]
+    [InlineData("""{"brushKind":"layered","layers":[]}""")]
+    [InlineData("""{"brushKind":"grid","cell":0,"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}""")]
+    public void AFillItsTypeRefuses_IsAMalformedArgument(string json)
+    {
+        var read = () => JsonSerializer.Deserialize<Brush>(json, ServerActionsEndpoint.ArgumentOptions);
+
+        read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
     public static IEnumerable<object[]> TokenShapeRows() => TokenShapes.Rows();
 
     /// <summary>

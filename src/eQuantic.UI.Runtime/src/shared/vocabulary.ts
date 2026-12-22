@@ -68,6 +68,7 @@ import type { ContentStyle } from './content-style';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
+import { twinJson } from '../utils/twin-json';
 
 export { StyleChannels } from './value-types';
 
@@ -1405,30 +1406,38 @@ function patched<T extends Brush>(brush: T, patch: object): T {
  *
  * A colour is a brush: C#'s conversion from a `ColorToken` passes through into the construction of a twin, so
  * `BoxStyle`, `StyleDiff` and `FlexNode` take what they are handed through {@link Brush.from}, which makes a bare token
- * a solid. `area` and `clipTo` are accessors over fields, so a layered brush can set them on its layers.
+ * a solid. `area` and `clipTo` are accessors over `$` stores, so a layered brush can set them on its layers.
  */
 export abstract class Brush {
   abstract readonly brushKind: BrushKindName;
 
-  protected _area: BoxAreaValue = 'border';
-  protected _clipTo: BoxAreaValue = 'border';
+  protected $area: BoxAreaValue = 'border';
+  protected $clipTo: BoxAreaValue = 'border';
 
   /** Where the brush is placed: the whole box by default, the padding area for a pattern. */
   get area(): BoxAreaValue {
-    return this._area;
+    return this.$area;
   }
 
   set area(value: BoxAreaValue) {
-    this._area = value;
+    this.$area = value;
   }
 
   /** Where the brush is clipped: the whole box by default. */
   get clipTo(): BoxAreaValue {
-    return this._clipTo;
+    return this.$clipTo;
   }
 
   set clipTo(value: BoxAreaValue) {
-    this._clipTo = value;
+    this.$clipTo = value;
+  }
+
+  /**
+   * What the browser sends a server action (C# `EqJson`): the members under their names, the areas among them, which the
+   * twin keeps in stores behind accessors so a layered brush can set them on its layers.
+   */
+  toJSON(): Record<string, unknown> {
+    return twinJson(this);
   }
 
   /** Every colour the brush paints with, in its own order (C# `Brush.Colors`). */
@@ -1750,22 +1759,22 @@ export class LayeredBrush extends Brush {
   }
 
   override get area(): BoxAreaValue {
-    return this._area;
+    return this.$area;
   }
 
   override set area(value: BoxAreaValue) {
-    const push = this._area !== undefined && this.layers !== undefined;
-    this._area = value;
+    const push = this.$area !== undefined && this.layers !== undefined;
+    this.$area = value;
     if (push) this.placeLayers({ area: value });
   }
 
   override get clipTo(): BoxAreaValue {
-    return this._clipTo;
+    return this.$clipTo;
   }
 
   override set clipTo(value: BoxAreaValue) {
-    const push = this._clipTo !== undefined && this.layers !== undefined;
-    this._clipTo = value;
+    const push = this.$clipTo !== undefined && this.layers !== undefined;
+    this.$clipTo = value;
     if (push) this.placeLayers({ clipTo: value });
   }
 
@@ -1803,7 +1812,7 @@ export abstract class Pattern extends Brush {
 
   constructor() {
     super();
-    this._area = 'padding';
+    this.$area = 'padding';
   }
 }
 
