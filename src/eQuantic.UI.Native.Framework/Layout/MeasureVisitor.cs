@@ -418,8 +418,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Flexible node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
-    // Loop motion is layout-transparent: the offset is a REALIZE-time transform (spec §06 —
-    // transform-only frames never re-lay-out).
+    // Loop motion is layout-transparent: the offset, the scale and the opacity are resolved at REALIZE time (spec §06,
+    // frames that only move never re-lay-out), and the child takes the stretch its parent gives, as it would alone (#713).
     public LayoutNode Visit(LoopMotion node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 

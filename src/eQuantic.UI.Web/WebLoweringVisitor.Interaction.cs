@@ -455,51 +455,84 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var fills = Fills(opacityMask.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
-                // column and draw the gradient across that width, where the node's bounds are the child's (found in
-                // Chrome and Firefox, 604 dp wide around a 400 dp box).
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(CapsAt(opacityMask.Child)),
-                Height = fills.Height ? "100%" : null,
-                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
-            },
-        };
-        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        var child = Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(opacityMask.Child, child);
+        style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
+        var element = new RealizedElement("div") { Style = style };
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 
     /// <summary>
-    /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
-    /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
-    /// (fractions of the element's own width — CSS translateX(%) has the same base as the native
-    /// realizer's offset math), duration rides the animation shorthand. `prefers-reduced-motion`
-    /// disables it in the generated stylesheet (the .eq-loop class is the hook).
+    /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
+    /// <c>inPlaceOf</c>). What the wrapper draws it draws over its own box, a mask's gradient, a slide's percentage, the
+    /// centre a scale grows from, and that box is the child's: the 100% of a child that fills, with its cap, and
+    /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
+    /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
+    /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
+    /// Both are read off what the child LOWERED to, because a component says its size only once it has built.
+    /// </summary>
+    private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
+    {
+        var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
+        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
+        return new HtmlStyle
+        {
+            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            MaxWidth = cap,
+            Height = fillsHeight ? "100%" : null,
+        };
+    }
+
+    /// <summary>
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
+    /// GENERATED keyframes of its effect (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom
+    /// properties at the style tail, in the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
+    /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
+    /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
     /// </summary>
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
+        var slide = motion.Effect == LoopEffect.SlideX;
+        var child = Lower(motion.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(motion.Child, child);
+        style.Animation = LoopAnimation(motion);
+        style.CustomProperties = new Dictionary<string, string>
+        {
+            ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+            ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
+        };
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
-            Style = new HtmlStyle
-            {
-                Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
-                CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-loop-from"] = TokenCss.Percent(motion.FromX),
-                    ["--eq-loop-to"] = TokenCss.Percent(motion.ToX),
-                },
-            },
+            Style = style,
         };
-        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// A loop's <c>animation</c> shorthand: its effect's keyframes, the period, the curve's own control points as
+    /// <c>cubic-bezier()</c> (<c>linear</c> when it has none), the phase as a negative delay, which starts the loop that
+    /// far into its period, and <c>alternate</c> for <see cref="AnimationRepeat.Reverse"/>, which plays the way back on
+    /// the same curve backwards, as <see cref="CurveSimulation"/> answers it on Photon. The TypeScript twin is
+    /// <c>loopAnimation</c>.
+    /// </summary>
+    internal static string LoopAnimation(LoopMotion motion)
+    {
+        var keyframes = motion.Effect switch
+        {
+            LoopEffect.SlideX => "eq-slide-x",
+            LoopEffect.Scale => "eq-scale",
+            LoopEffect.Fade => "eq-fade",
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion.Effect, "A loop's effect has no keyframes."),
+        };
+        var timing = motion.Curve is { } curve ? TokenCss.Bezier(curve) : "linear";
+        var delay = motion.Phase == 0 ? "" : $" {TokenCss.Number(-(motion.Phase * motion.DurationMs))}ms";
+        var direction = motion.Repeat == AnimationRepeat.Reverse ? " alternate" : "";
+        return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
     }
     /// <summary>
     /// The cap a FILL child puts on itself, walked the same way <see cref="Fills"/> walks the fill

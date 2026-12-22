@@ -1,9 +1,0 @@
-#nullable enable
-*REMOVED*static eQuantic.UI.Spreadsheets.SpreadsheetsUI.FormulaBar(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.FormulaBar!
-*REMOVED*static eQuantic.UI.Spreadsheets.SpreadsheetsUI.NameBox(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.NameBox!
-*REMOVED*static eQuantic.UI.Spreadsheets.SpreadsheetsUI.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3) -> eQuantic.UI.Spreadsheets.Spreadsheet!
-*REMOVED*static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.StatusBar!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3, string? key = null) -> eQuantic.UI.Spreadsheets.Spreadsheet!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.FormulaBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.FormulaBar!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.NameBox(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.NameBox!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
