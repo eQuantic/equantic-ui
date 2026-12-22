@@ -35,12 +35,14 @@ internal sealed class CodeOffers
     /// the box <paramref name="around"/> answers for the line it is placed by, the line itself when null: a sheet stands
     /// them beside the cell the entry is typed in, never over its padding. The panel of a call stands at
     /// <paramref name="explained"/>, where the call it explains starts, and at the caret when null, as the code editor
-    /// stands it. A press on a row of the list hands <paramref name="pick"/> that entry's index.
+    /// stands it. A press on a row of the list hands <paramref name="pick"/> that entry's index. The list of actions
+    /// (#1122) stands under <paramref name="bulb"/> when it was opened from the light bulb there, and under the caret
+    /// otherwise.
     /// </summary>
     internal (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Build(
         ComponentContext context, CodeEditorController editor, CodeBlock.CodeMetrics metrics, float viewTop,
         float viewBottom, float viewLeft, float viewWidth, bool notesAbove, bool notesUnderList, Func<Rect, Rect>? around,
-        CodePosition? explained, Action<int> pick)
+        CodePosition? explained, Action<int> pick, Rect? bulb = null)
     {
         Rect Beside(Rect line) => around is null ? line : around(line);
 
@@ -80,11 +82,8 @@ internal sealed class CodeOffers
                 Math.Min(CodeCompletionView.PageRows, items.Count), width, documentationLines,
                 CodeCompletionView.DocumentationLineOf(context, metrics));
 
-            // The page follows the selection past either end, and PageUp and PageDown step by it.
             var selected = completion.Selected;
-            if (selected < _listTop) _listTop = selected;
-            if (selected >= _listTop + rows) _listTop = selected - rows + 1;
-            _listTop = Math.Max(0, Math.Min(_listTop, items.Count - rows));
+            Follow(selected, rows, items.Count);
             completion.PageSize = rows;
 
             listHeight = CodeCompletionView.HeightOf(metrics, rows)
@@ -93,6 +92,24 @@ internal sealed class CodeOffers
                 documentation, documentationShown, pick);
             offeredAt = new Point(x, y);
             highlighted = selected - _listTop;
+            listAbove = above;
+        }
+        else if (editor.Actions.IsOpen)
+        {
+            // What can be done here (#1122), in the same list at the caret, or under the bulb it was opened from.
+            var actions = editor.Actions;
+            var count = actions.Items.Count;
+            var width = CodeCompletionView.WidthOf(metrics, CodeActionView.ColumnsOf(actions.Items));
+            if (viewWidth > 0) width = MathF.Min(width, viewWidth);
+            var (x, y, rows, above, _) = CodeCompletionView.Place(metrics, bulb ?? Beside(editor.CaretRect(editor.Caret)), viewTop,
+                viewBottom, viewLeft, viewWidth, Math.Min(CodeCompletionView.PageRows, count), width, documentation: 0,
+                metrics.LineHeight);
+            Follow(actions.Selected, rows, count);
+            listHeight = CodeCompletionView.HeightOf(metrics, rows);
+            offered = CodeActionView.List(context.Theme, actions, metrics, _listTop, rows, width, above, pick);
+            offeredAt = new Point(x, y);
+            // None that can run, and the keyboard is on none.
+            highlighted = actions.Selected < 0 ? -1 : actions.Selected - _listTop;
             listAbove = above;
         }
         else Forget();
@@ -110,14 +127,15 @@ internal sealed class CodeOffers
                 notes.Add(new Positioned(card, top: at.Y, start: at.X));
         }
 
-        // What was said about nothing found, or nothing renamed (#1121), where the person asked, at the caret where it
-        // was asked, while no card shows, as VS Code's message stands there (#1084).
+        // What was said about nothing found, nothing renamed (#1121) or nothing to do (#1122), where the person asked, at
+        // the caret where it was asked, while no card shows, as VS Code's message stands there (#1084).
         var nothing = editor.GoTo.NotFound;
         var refused = editor.Rename.Refusal;
-        if ((nothing?.At ?? refused?.At) is { } askedAt && !hover.IsOpen && offered is null)
+        if ((nothing?.At ?? refused?.At ?? editor.Actions.NothingAt) is { } askedAt && !hover.IsOpen && offered is null)
         {
             var why = nothing is not null ? CodeGoToView.NotFoundText(nothing)
-                : refused?.Reason is { Length: > 0 } reason ? reason : SdkStrings.CannotRename;
+                : refused is null ? SdkStrings.NoCodeActions
+                : refused.Reason is { Length: > 0 } reason ? reason : SdkStrings.CannotRename;
             var (said, saidWidth, saidHeight) = CodeHoverCard.Message(context, metrics, why, viewWidth);
             if (CodeNoteBuilder.Place(Beside(editor.CaretRect(askedAt)), viewTop, viewBottom, viewLeft, viewWidth,
                     saidWidth, saidHeight, aboveTaken: null, notesAbove) is { } at)
@@ -143,6 +161,15 @@ internal sealed class CodeOffers
         }
 
         return (offered, offeredAt, highlighted, notes);
+    }
+
+    /// <summary>The page of <paramref name="rows"/> rows follows <paramref name="selected"/> past either end of it, in a
+    /// list of <paramref name="count"/>, and PageUp and PageDown step by it.</summary>
+    private void Follow(int selected, int rows, int count)
+    {
+        if (selected >= 0 && selected < _listTop) _listTop = selected;
+        if (selected >= _listTop + rows) _listTop = selected - rows + 1;
+        _listTop = Math.Max(0, Math.Min(_listTop, count - rows));
     }
 
     /// <summary>The list's state is forgotten: no list shows, and the next one opens at its top, as narrow as its

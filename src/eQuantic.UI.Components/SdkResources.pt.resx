@@ -312,6 +312,12 @@
   <data name="CannotRename" xml:space="preserve">
     <value>Não é possível mudar este nome</value>
   </data>
+  <data name="ShowCodeActions" xml:space="preserve">
+    <value>Mostrar ações de código</value>
+  </data>
+  <data name="NoCodeActions" xml:space="preserve">
+    <value>Não há ações de código disponíveis</value>
+  </data>
   <data name="FoldLines" xml:space="preserve">
     <value>Recolher as linhas {0} a {1}</value>
   </data>
