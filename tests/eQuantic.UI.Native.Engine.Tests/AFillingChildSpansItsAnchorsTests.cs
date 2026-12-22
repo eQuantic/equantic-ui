@@ -196,6 +196,115 @@ public class AFillingChildSpansItsAnchorsTests
         return Layout(column).Children[0].Children[0].Bounds;
     }
 
+    /// <summary>A builder is told the room between the anchors and nothing else, whatever it stands in, and runs once
+    /// however many frames are drawn. Measured first to learn whether it fills, one inside a component was told a height
+    /// with no end, where a list of rows never ends, and then the real one; and a component that builds the anchors too
+    /// was told the stack's height as well, three rooms in a frame, so it built its child again in every frame and lost
+    /// what that child held.</summary>
+    [Theory]
+    [InlineData("itself", false)]
+    [InlineData("a component", false)]
+    [InlineData("a theme", false)]
+    [InlineData("a moving value", false)]
+    [InlineData("an adaptive node", false)]
+    [InlineData("a pressable around a component", false)]
+    [InlineData("itself", true)]
+    [InlineData("a component", true)]
+    [InlineData("a theme", true)]
+    public void ABuilderBetweenAnchors_IsToldTheirRoom_AndRunsOnce(string inside, bool aComponentBuildsTheAnchors)
+    {
+        var told = new List<BoxConstraints>();
+        VisualNode builder = new LayoutBuilder(room =>
+        {
+            told.Add(room);
+            return new Primitives.Text("rows", TypeRole.BodyM);
+        });
+        VisualNode child = inside switch
+        {
+            "itself" => builder,
+            "a component" => new Building(builder),
+            "a theme" => new Theme(PhotonTheme.Instance, builder),
+            "a moving value" => new AnimatedBuilder(1, _ => builder),
+            "an adaptive node" => new AdaptiveNode(builder),
+            "a pressable around a component" => new Pressable(new Building(builder), () => { }),
+            _ => throw new ArgumentOutOfRangeException(nameof(inside), inside, "no such place"),
+        };
+        VisualNode anchored = new Positioned(child, top: 10, start: 0, bottom: 10);
+        var stack = new Stack { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(600) };
+        stack.Add(aComponentBuildsTheAnchors ? new Building(anchored) : anchored);
+
+        var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 400, 721);
+        for (var frame = 0; frame < 4; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16f);
+
+        told.Should().Equal(new BoxConstraints(0, 400, 0, 580));
+    }
+
+    /// <summary>What builds the anchored child is no part of where it stands.</summary>
+    [Theory]
+    [InlineData("a component")]
+    [InlineData("a component of a component")]
+    [InlineData("an adaptive node")]
+    [InlineData("a moving value")]
+    public void WhateverBuildsTheAnchors_TheChildStandsBetweenThem(string by)
+    {
+        VisualNode anchored = new Positioned(Filling(), top: 12, start: 12, end: 30, bottom: 72);
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(by switch
+        {
+            "a component" => new Building(anchored),
+            "a component of a component" => new Building(new Building(anchored)),
+            "an adaptive node" => new AdaptiveNode(anchored),
+            "a moving value" => new AnimatedBuilder(1, _ => anchored),
+            _ => throw new ArgumentOutOfRangeException(nameof(by), by, "no such builder"),
+        });
+
+        Layout(stack).Children[0].Bounds.Should().Be(new Rect(12, 12, 358, 637));
+    }
+
+    /// <summary>A stack measures a child between anchors once, so a text six stacks deep is measured as often as one in a
+    /// single stack. Measured to learn what it is and then again in its room, each level doubled the one inside it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StacksInsideStacks_MeasureWhatIsInsideThemAsOftenAsOneDoes(bool aComponentBuildsTheAnchors)
+    {
+        Measured(levels: 6).Should().Be(Measured(levels: 1));
+
+        int Measured(int levels)
+        {
+            VisualNode node = new Primitives.Text("deep", TypeRole.BodyM);
+            for (var level = 0; level < levels; level++)
+            {
+                VisualNode anchored = new Positioned(new Building(node), top: 2, start: 2, bottom: 2);
+                var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+                stack.Add(aComponentBuildsTheAnchors ? new Building(anchored) : anchored);
+                node = stack;
+            }
+
+            var measurer = new CountingMeasurer();
+            LayoutEngine.Layout(node, 400, 721, new LayoutContext(PhotonTheme.Instance, measurer));
+            return measurer.Asked;
+        }
+    }
+
+    private sealed class Building(VisualNode built) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => built;
+    }
+
+    private sealed class CountingMeasurer : ITextMeasurer
+    {
+        private readonly ApproximateTextMeasurer _inner = new();
+
+        public int Asked { get; private set; }
+
+        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            Asked++;
+            return _inner.Measure(content, style, typeScale, maxWidth, maxLines);
+        }
+    }
+
     /// <summary>A shift moves the child by fractions of its own size, and its room is the same.</summary>
     [Fact]
     public void UnderAShift_TheRoomIsTheSame()

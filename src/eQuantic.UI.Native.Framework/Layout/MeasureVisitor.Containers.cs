@@ -84,13 +84,18 @@ internal sealed partial class MeasureVisitor
         // anchored top and bottom in a stack that sizes from its content had no edge to fill to,
         // and a swipeable row's action stood its label's height at the top of a taller row.
         var measuredChildren = new LayoutNode[stack.Children.Count];
-        var anchoredAt = new List<int>();
+        // Made by the first child that is anchored. A stack that holds none, a page's stack of open layers, would
+        // pay for each of its children in every frame.
+        (Positioned? Node, Element? At)[]? anchors = null;
         for (var stackIndex = 0; stackIndex < stack.Children.Count; stackIndex++)
         {
             var child = stack.Children[stackIndex];
-            if (child is Positioned)
+            // A component that builds a Positioned is one, and is placed with the others that are.
+            var (built, builtAt) = BuiltAt(child, at?.ChildAt(stackIndex), ctx);
+            if (built is Positioned positioned)
             {
-                anchoredAt.Add(stackIndex);
+                anchors ??= new (Positioned? Node, Element? At)[stack.Children.Count];
+                anchors[stackIndex] = (positioned, builtAt);
                 continue;
             }
             var measured = Measure(
@@ -98,13 +103,6 @@ internal sealed partial class MeasureVisitor
                 constraints.ForChild(childMaxW, childMaxH).DecidedByContent(stackIndetW, stackIndetH),
                 ctx, at?.ChildAt(stackIndex));
             measuredChildren[stackIndex] = measured;
-            // A component that builds a Positioned is one only once it has built, and is placed
-            // with the others that are.
-            if (PositionedOf(child, measured) is not null)
-            {
-                anchoredAt.Add(stackIndex);
-                continue;
-            }
             contentW = MathF.Max(contentW, measured.Bounds.Width);
             contentH = MathF.Max(contentH, measured.Bounds.Height);
         }
@@ -114,42 +112,28 @@ internal sealed partial class MeasureVisitor
         result.Bounds = new Rect(0, 0, width, height);
 
         // The stack's extent is known now, whatever decided it, and a positioned child is offered the
-        // room its anchors leave in it. One a component built is measured again only when that room is
-        // not the one it was first offered.
-        foreach (var stackIndex in anchoredAt)
+        // room its anchors leave in it, once: what it is comes from what was built, so nothing is measured
+        // to find out. Measured first to be asked, a builder inside a component was told a height with no
+        // end, and then another, in every frame, and each level of stacks doubled the ones inside it.
+        for (var stackIndex = 0; anchors is not null && stackIndex < anchors.Length; stackIndex++)
         {
-            var child = stack.Children[stackIndex];
-            var anchored = child as Positioned ?? PositionedOf(child, measuredChildren[stackIndex])!;
+            var (anchored, anchoredAt) = anchors[stackIndex];
+            if (anchored is null) continue;
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
-            if (measuredChildren[stackIndex] is not null && !room.SpansWidth && !room.SpansHeight) continue;
 
             // An axis it spans is decided by the stack now, whatever the parent left open, for what FILLS
             // it: a row's action under a hugging box filled nothing while that axis still read as the
             // content's. What hugs is its content's size, as an auto-sized box is in the web's anchor: a
             // hugging column has no height to share with a Flexible, nor does a tight room take one from it.
-            var (fillsW, fillsH) = FillsOf(anchored.Child);
-            var asksW = room.SpansWidth && !fillsW && !room.BlockWidth;
-            var asksH = room.SpansHeight && !fillsH;
-            var openW = asksW || (stackIndetW && !room.SpansWidth);
-            var openH = asksH || (stackIndetH && !room.SpansHeight);
-            var laid = InRoom(asksH ? childMaxH : room.Height, openW, openH);
-            if (asksW || asksH)
-            {
-                // What it built says whether it fills, so it is asked once measured, and one that does is
-                // measured again in the room it fills. A scroller stops at the far anchor whatever it says of
-                // its height, since what it holds is what runs past it.
-                var built = SizedBy(SizedBy(laid).Children[0]).Source;
-                var takesW = asksW && DeclaredSizeKind(built, horizontal: true) == SizeKind.Fill;
-                var takesH = asksH && (built is ScrollView || DeclaredSizeKind(built, horizontal: false) == SizeKind.Fill);
-                if (takesW || takesH)
-                    laid = InRoom(asksH && !takesH ? childMaxH : room.Height, openW && !takesW, openH && !takesH);
-            }
-            measuredChildren[stackIndex] = laid;
-
-            LayoutNode InRoom(float roomH, bool contentDecidesW, bool contentDecidesH) => Measure(
-                child,
-                constraints.ForChild(room.Width, roomH)
-                    .DecidedByContent(contentDecidesW, contentDecidesH)
+            // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
+            // runs past it.
+            var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
+            var hugsW = DeclaredSizeKind(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
+            var hugsH = sized is not ScrollView && DeclaredSizeKind(sized, horizontal: false) != SizeKind.Fill;
+            measuredChildren[stackIndex] = Measure(
+                stack.Children[stackIndex],
+                constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
+                    .DecidedByContent(room.SpansWidth ? hugsW : stackIndetW, room.SpansHeight ? hugsH : stackIndetH)
                     .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
                 ctx, at?.ChildAt(stackIndex));
         }
@@ -157,13 +141,12 @@ internal sealed partial class MeasureVisitor
 
         for (var i = 0; i < stack.Children.Count; i++)
         {
-            var child = stack.Children[i];
             var measured = result.Children[i];
             var cw = measured.Bounds.Width;
             var ch = measured.Bounds.Height;
             var (alignX, alignY) = AlignOffset(stack.Align, width - cw, height - ch);
 
-            if (PositionedOf(child, measured) is { } positioned)
+            if (anchors?[i].Node is { } positioned)
             {
                 // An edge is its point offset plus its fraction of the stack, the web's
                 // `calc(30% - 16px)`; then the shift moves the child by fractions of its OWN size,
@@ -193,12 +176,11 @@ internal sealed partial class MeasureVisitor
 
         // Spec S7 z-order: children paint (and hit-test, topmost-last) in Layer order — a stable
         // sort keeps declaration order for equal values (flow order = the painter's default).
-        if (AnyLayered(result, stack))
+        if (anchors is not null && AnyLayered(anchors))
         {
             var ordered = new List<(LayoutNode Node, int Z, int I)>(result.Children.Count);
             for (var i = 0; i < result.Children.Count; i++)
-                ordered.Add((result.Children[i],
-                    PositionedOf(stack.Children[i], result.Children[i]) is { } p ? p.Layer : 0, i));
+                ordered.Add((result.Children[i], anchors[i].Node?.Layer ?? 0, i));
             ordered.Sort((a, b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.I.CompareTo(b.I));
 
             var sorted = new LayoutNode[ordered.Count];
@@ -217,11 +199,10 @@ internal sealed partial class MeasureVisitor
 
     /// <summary>Whether any child asked for a layer — the cheap question, asked before the sort that
     /// answering it would otherwise pay for on every Stack in the tree.</summary>
-    private bool AnyLayered(LayoutNode result, Stack stack)
+    private static bool AnyLayered((Positioned? Node, Element? At)[] anchors)
     {
-        for (var i = 0; i < result.Children.Count; i++)
-            if (PositionedOf(stack.Children[i], result.Children[i]) is { Layer: not 0 })
-                return true;
+        foreach (var (node, _) in anchors)
+            if (node is { Layer: not 0 }) return true;
         return false;
     }
 
@@ -357,12 +338,10 @@ internal sealed partial class MeasureVisitor
             return node.Source is Text;
         }
 
-        // The wrappers SizedBy walks, and a component, whose node is what it built (#1158): a component that
+        // What SizedBy walks, a component among them, whose node is what it built (#1158): a component that
         // builds a text is a text to the web's flex line, which lays out the element it built.
         static bool TakesItsChildSize(LayoutNode node) =>
-            node.Children.Count == 1
-            && (node.Source is Anchored or UiComponent or AnimatedBuilder
-                || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
+            node.Children.Count == 1 && IsSizedByItsChild(node.Source);
     }
 
     /// <summary>

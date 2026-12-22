@@ -5,6 +5,8 @@
   the whole stack's height from its top anchor and ran past the bottom, 721 tall where a box was 637, and was 0 tall
   in a stack that sizes from its content. The room is now the anchors' to decide, as the web's absolute box is: what
   fills stops at the far anchor, a hugging scroller is capped there, and what hugs or has a size of its own keeps it.
+  What the child is comes from what was built, before anything is measured, so it is measured once and a `LayoutBuilder`
+  inside a component there is told that room and no other.
   A theme or a direction around a child takes the size the child declares, in a line that stretches too.
   Measured in Chrome beside Photon for a box, a component, a scroller, a canvas and a theme. Proposed and archived
   through OpenSpec (`openspec/specs/layout`).
