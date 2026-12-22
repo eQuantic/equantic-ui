@@ -90,7 +90,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 The wiki's styling page, in every language it is written in: one paragraph saying that a class names one
+- [x] 7.1 The wiki's styling page, in every language it is written in: one paragraph saying that a class names one
       declaration and a source from data cannot take another's rule, under the version mark of the release this
       ships in, on a wiki branch named like this pull request's.
 - [x] 7.2 A ledger entry under `docs/ledger/`, citing #1947.
