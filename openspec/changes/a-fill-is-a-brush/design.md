@@ -160,7 +160,7 @@ glows; Cura and falei.pt none.
 | Flutter's and Compose's `TileMode`, WinUI's `SpreadMethod`, CSS's `repeating-` forms | `GradientSpread` |
 | CSS's `in <space>`, SwiftUI's `colorSpace`, WinUI's `ColorInterpolationMode` | `ColorInterpolation` |
 | CSS's stop list: positions, a stop with two positions, a transition hint, a hard stop | `GradientStop`: two stops of one colour, `Midpoint`, two stops at one offset |
-| CSS's list of background layers | `Brush.Layers`, written the other way round |
+| CSS's list of background layers | `Brush.Layered`, written the other way round |
 | Flutter's `DecorationImage`, SwiftUI's `ImagePaint`, WinUI's `ImageBrush` | `ImagePattern`, as today |
 | The Design Tokens gradient | any gradient kind's stops; the kind and the line are the consumer's, as the format leaves them |
 
@@ -190,7 +190,7 @@ brush's. `LinearGradient` and `RadialGradient` keep their names and change their
 where each was a struct of two colours).
 
 A brush is written through `Brush`'s static factories, which is the idiom the issues after this one already use
-(`Brush.Layers`, `Brush.Frosted`): `Brush.Linear`, `Brush.Radial`, `Brush.Conic`, `Brush.Layers`. A pattern keeps
+(`Brush.Layered`, `Brush.Frosted`): `Brush.Linear`, `Brush.Radial`, `Brush.Conic`, `Brush.Layered`. A pattern keeps
 its constructor.
 
 **Every brush answers its colours.** `Brush.Colors` is every `ColorToken` the brush paints with, in a stated

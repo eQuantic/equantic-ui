@@ -31,7 +31,7 @@ fails without it, and with the most plausible wrong one.
       for the old shape. `RadialExtent`'s four circles and its radii on a box, with `RadialOpacityGradient` reading
       them there.
 - [ ] 2.3 `Pattern` under `Brush`. `IPatternVisitor`, `PatternKind` and `Pattern.PatternKind` go.
-- [ ] 2.4 `LayeredBrush` and `Brush.Layers`: flattened, an empty list refused.
+- [ ] 2.4 `LayeredBrush` and `Brush.Layered`: flattened, an empty list refused.
 - [ ] 2.5 `BoxStyle.Background`, `StyleDiff.Background` and `FlexNode.Background` take a `Brush?`; `BoxStyle.Gradient`,
       `.Glow`, `.Patterns` and `StyleDiff.Gradient` go; `StyleDiff.IsEmpty` follows. `BoxStyle.Collapsed` refuses a
       `Background` that is not solid. A `Vector`'s hover refuses one too. `Text` takes `Gradient? gradient`.

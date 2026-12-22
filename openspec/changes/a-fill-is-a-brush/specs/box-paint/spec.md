@@ -61,7 +61,7 @@ and SHALL leave a raster tile as it is.
 
 ### Requirement: Layers paint in the order they are written
 
-`Brush.Layers` SHALL paint its brushes in the order given, the last on top, on both targets. A layered brush given
+`Brush.Layered` SHALL paint its brushes in the order given, the last on top, on both targets. A layered brush given
 as a layer SHALL be flattened into the list where it is built, and an empty list or a null layer SHALL be refused
 with an exception naming the parameter. The web SHALL write a solid that is the bottom layer as `background-color`,
 and a solid anywhere else as an image layer of that one colour.

@@ -372,7 +372,22 @@ interface FlexConfig extends VisualNodeConfig {
   cornerRadius?: CornerRadii;
 }
 
-abstract class FlexNode extends VisualNode {
+/** What every container of a list of children is: the list, and the two ways a child enters it. */
+abstract class ContainerNode extends VisualNode {
+  children: VisualChild[] = [];
+
+  add(child: VisualChild): void {
+    this.children.push(child);
+  }
+
+  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
+  with(child: VisualChild): this {
+    this.children.push(child);
+    return this;
+  }
+}
+
+abstract class FlexNode extends ContainerNode {
   gap: number;
   /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
   wrap = false;
@@ -387,7 +402,6 @@ abstract class FlexNode extends VisualNode {
   height?: SizeValue;
   background?: Brush | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  children: VisualChild[] = [];
 
   protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
     super();
@@ -399,16 +413,6 @@ abstract class FlexNode extends VisualNode {
     if (background !== undefined) this.background = sized(Brush.from(background));
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 
@@ -672,7 +676,7 @@ interface GridConfig extends VisualNodeConfig {
 }
 
 /** Mirror of the C# `Grid` (spec S4). */
-export class Grid extends VisualNode {
+export class Grid extends ContainerNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
   gap: number;
@@ -680,7 +684,6 @@ export class Grid extends VisualNode {
   padding: EdgeInsetsValue = new EdgeInsets();
   width?: SizeValue;
   height?: SizeValue;
-  children: VisualChild[] = [];
 
   constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
     super();
@@ -697,16 +700,6 @@ export class Grid extends VisualNode {
     Object.assign(this, rest);
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 
@@ -1489,7 +1482,7 @@ export abstract class Brush {
     return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
   }
 
-  /** C# `Brush.Layers`. */
+  /** C# `Brush.Layered`. */
   static layered(...layers: Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
@@ -3023,12 +3016,11 @@ export class Drawing extends VisualNode {
   }
 }
 
-export class Stack extends VisualNode {
+export class Stack extends ContainerNode {
   readonly nodeKind = 'stack';
   align: string;
   width?: SizeValue;
   height?: SizeValue;
-  children: VisualChild[] = [];
 
   constructor(
     align = 'topStart',
@@ -3040,16 +3032,6 @@ export class Stack extends VisualNode {
     if (config) Object.assign(this, config);
     if (config?.width !== undefined) this.width = SizeValue.from(config.width);
     if (config?.height !== undefined) this.height = SizeValue.from(config.height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 

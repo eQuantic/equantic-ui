@@ -21,6 +21,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// 73.5% of the way along.</item>
 /// <item>The stops mix premultiplied, where Photon mixed them straight: red into transparent read
 /// (128, 0, 0, 128) at its middle, where the browser keeps red, (255, 0, 0, 127).</item>
+/// <item>A line at an angle, with any number of stops, which the handoff's A1 Box asks for and only the
+/// four sides and corners could say before #2528.</item>
 /// </list>
 /// Each case runs on the Reference backend, and on Metal and Vulkan where the host has them, so the
 /// shader and the CPU are held to the same pixels.

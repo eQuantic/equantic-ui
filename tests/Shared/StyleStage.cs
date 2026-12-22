@@ -128,7 +128,8 @@ internal sealed class StyleStage
             var last = i == path.Steps.Count - 1;
             if (last && !step.Each) break;
             var prefix = path.Steps.Take(i + 1).ToList();
-            var held = stage.Get(path.Root, prefix);
+            // For a step into a list, what is held is the LIST: the element the path reaches is looked for in it below.
+            var held = stage.Get(path.Root, step.Each ? [.. path.Steps.Take(i), step with { Each = false, Kind = null }] : prefix);
             if (step.Each)
             {
                 var items = held is System.Collections.IEnumerable list ? list.Cast<object?>().ToList() : [];
