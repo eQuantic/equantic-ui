@@ -11,10 +11,11 @@ import { BuildOwner } from './components/BuildOwner';
 import { photonTheme } from './design-system.generated';
 import { RouteValues } from './route-values';
 import { TypeScale } from './value-types';
-import { ambientLoweringContext, themedLoweringContext } from './photon-context';
+import { ambientLoweringContext } from './photon-context';
 import { lowerVisualNode } from './lowering';
 import { setCurrentRoute } from '../router/current-route';
 import { Column, InFlow, InheritedComponent, Text, Theme } from './vocabulary';
+import { VisualNodeComponent } from './visual-node-component';
 import type { VisualNodeValue } from './nodes';
 import type { VisualNode } from './vocabulary';
 
@@ -191,7 +192,7 @@ describe('the route in the browser', () => {
       };
       expect(JSON.stringify(lowerVisualNode(page(), ambientLoweringContext()))).toContain('slug intro');
       expect(
-        JSON.stringify(lowerVisualNode(page(), themedLoweringContext(photonTheme))),
+        JSON.stringify(new VisualNodeComponent(page(), photonTheme).render()),
         "a bridge with a theme of its own reads the page's route too",
       ).toContain('slug intro');
     } finally {

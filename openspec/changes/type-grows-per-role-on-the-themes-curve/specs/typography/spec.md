@@ -160,6 +160,11 @@ SHALL be multiplied by a text scale in script. An email SHALL write each style a
 - **WHEN** an email is rendered under Photon's theme
 - **THEN** a Body text is written at `17px`, and no `var(--eq-rem)` is in the message
 
+#### Scenario: A size of more than four decimals
+
+- **WHEN** a theme states a role at 40/3 on 52/3, by a table whose stop at 1 is that size, and a page is served and hydrates
+- **THEN** the theme reaches the browser with every digit of the size, the line box and the tracking, the browser accepts the table, and the role's class is the one the server wrote
+
 ### Requirement: The shipped themes state their author's growth
 
 `PhotonTheme` SHALL state, for each of its ten roles, the growth and the ceiling the handoff states

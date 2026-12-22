@@ -217,14 +217,13 @@ public static class ThemeBridge
     /// </summary>
     private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
     {
-        // A fluid role's size, line box and tracking cross whole: the browser divides them into
-        // the unitless line height and the em tracking, and four decimals of each are enough to
-        // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
-        // the common payload stays byte-identical.
-        Func<float, string> exact = s.Fluid is null ? Num : Exact;
-        sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
+        // Every number of a style crosses whole: the browser divides them into the share of the text size, the
+        // unitless line height and the em tracking, and compares a table's stop at 1 with the style's own size.
+        // Four decimals of each moved the quotient's last digit and the class it lands in, and refused the table.
+        // A size of four decimals or fewer reads the same either way.
+        sb.Append('[').Append(Exact(s.Size)).Append(',').Append(Exact(s.LineHeight))
           .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-          .Append(exact(s.Tracking)).Append(',');
+          .Append(Exact(s.Tracking)).Append(',');
         Scaling(sb, s.Scaling);
         // The TAIL rides only when it says something. Five values were lossless for a theme
         // whose roles are all proportional, upright and unnamed — which every shipped one is —
@@ -246,8 +245,8 @@ public static class ThemeBridge
             if (s.Fluid is { } fluid)
             {
                 if (face is null) sb.Append(",null");
-                sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
-                  .Append(',').Append(Num(fluid.Max)).Append(']');
+                sb.Append(",[").Append(Exact(fluid.Min)).Append(',').Append(Exact(fluid.PercentOfWindow))
+                  .Append(',').Append(Exact(fluid.Max)).Append(']');
             }
         }
         sb.Append(']');

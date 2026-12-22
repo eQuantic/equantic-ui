@@ -236,8 +236,8 @@ public static class DesignSystemTsGenerator
         {
             var style = theme.Type(role);
             ts.AppendLine(
-                $"  {Camel(role.ToString())}: new TypeStyle({Num(style.Size)}, {Num(style.LineHeight)}, " +
-                $"'{Camel(style.Weight.ToString())}', {Num(style.Tracking)}, {Scaling(style.Scaling)}),");
+                $"  {Camel(role.ToString())}: new TypeStyle({Exact(style.Size)}, {Exact(style.LineHeight)}, " +
+                $"'{Camel(style.Weight.ToString())}', {Exact(style.Tracking)}, {Scaling(style.Scaling)}),");
         }
         ts.AppendLine("};");
     }
@@ -247,8 +247,8 @@ public static class DesignSystemTsGenerator
     private static string Scaling(TypeScaling scaling) => scaling.Kind switch
     {
         TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
-            ? $"TypeScaling.linear({Num(scaling.Growth)}, {Num(ceiling)})"
-            : $"TypeScaling.linear({Num(scaling.Growth)})",
+            ? $"TypeScaling.linear({Exact(scaling.Growth)}, {Exact(ceiling)})"
+            : $"TypeScaling.linear({Exact(scaling.Growth)})",
         TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table.Select(stop =>
             $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
         _ => "TypeScaling.platform",
@@ -384,6 +384,9 @@ public static class DesignSystemTsGenerator
 
     private static string Num(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
+    /// <summary>A float as the shortest text that reads back as the same float: a type style's numbers, which the twin's
+    /// constructor rounds to the single and the lowering divides, as the theme's wire writes them (<c>ThemeBridge</c>).</summary>
+    private static string Exact(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A float as the double that holds it, every digit kept, as eqc writes a float constant.</summary>
     private static string Single(float value) => ((double)value).ToString("R", CultureInfo.InvariantCulture);

@@ -593,24 +593,14 @@ export function photonComponentContext(): ComponentContext {
     activeTheme, getPhotonTypeScale(), activeDensity, undefined, getCurrentRoute(), false, reducedMotion());
 }
 
-/** The lowering context for the active theme — default Text color + component expansion context. */
+/**
+ * The lowering context for the active theme, which is a bridge's own for the length of its render: the default Text color
+ * and the component expansion context, at the page's density and route, as the server builds every bridge at the
+ * request's (#623).
+ */
 export function ambientLoweringContext(): LoweringContext {
   return {
     textPrimary: activeTheme.textPrimary,
     componentContext: photonComponentContext(),
-  };
-}
-
-/**
- * The lowering context for a bridge given its OWN theme: that theme's tokens at the page's density,
- * in the same ComponentContext the ambient one hands out. A bare `{ theme, typeScale }` carried no
- * density, so a stateful component it expanded drew Comfortable in a Compact page, where the server,
- * which builds every bridge at the request's density (#623), drew Compact.
- */
-export function themedLoweringContext(theme: AppTheme, typeScale: TypeScale = getPhotonTypeScale()): LoweringContext {
-  return {
-    textPrimary: theme.textPrimary,
-    componentContext: new ComponentContext(
-      theme, typeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion()),
   };
 }

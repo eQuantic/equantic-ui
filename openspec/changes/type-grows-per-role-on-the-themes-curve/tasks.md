@@ -61,6 +61,8 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [ ] 5.8 Tests: the string of each form on the server and in vitest, equal byte for byte; the hydration of a page whose theme states Apple's Body by stops, with no divergence; `EmailRendererTests` holds `17px` and no `var(`.
 - [x] 5.9 Check, in the goldens' Chrome, with the browser's own default font size set (the browser's preference, never the page's root, and never `--eq-rem`; name in design.md how the step sets it): the computed `font-size` and `line-height` of every role of `PhotonTheme`, of `MaterialTheme` and of a test theme that states Apple's eleven styles, at 16px, 20.8px and 49.88px (16 × 53/17), against `TypeStyle.ScaledSize` and `ScaledLineHeight` at the same factors, within 0.01px. The A/B: with a role's ceiling left out of its `clamp()`, Display fails at 32px; with one ramp's slope rounded to two decimals, Large Title fails at `AX3`.
 
+- [x] 5.10 The review of the whole branch: a style's numbers cross to the browser with every digit, a growing one's included (`ThemeBridge`, `DesignSystemTsGenerator`); a `VisualNodeComponent` builds its components at the text size it states, with a theme or without, and reads a stated 1 as none; an argument its own type refuses answers 400, as the endpoint's contract says of a malformed one. Each has a test that fails without it.
+
 ## 6. The shipped themes, and the handoff
 
 - [x] 6.1 `docs/design/tokens.json`: each role carries `growth` and `clamp` where it carried `maxScale`, with the handoff's formula; `proposals.json`'s `typeScaling` keeps `modeSwitchFrom` alone, as #2479's. `docs/design/README.md` records that scaled sizes are not held to a 0.5dp step, and why (design.md D2).

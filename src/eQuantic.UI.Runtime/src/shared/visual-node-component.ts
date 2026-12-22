@@ -17,7 +17,6 @@ import {
   getPhotonTheme,
   getAmbientTypeScale,
   setAmbientTheme,
-  themedLoweringContext,
 } from './photon-context';
 import { scopeTypeScale, scopeWhereFacesDiffer } from './lowering/tree';
 import type { AppTheme, TypeScale } from './value-types';
@@ -55,13 +54,12 @@ export class VisualNodeComponent extends HtmlElement {
   }
 
   render(): HtmlNode {
-    const context = this.theme
-      ? themedLoweringContext(this.theme, this.typeScale)
-      : ambientLoweringContext();
     // The subtree reads ONE theme and one type scale, as the C# realizer's does: a stateless twin
     // builds from the ambient ones, not from this context, so the bridge's ARE the ambient ones for
     // the length of this render. A stateless checkbox under a bridge with its own theme drew the
-    // page's colours on the client, over the ones the server had drawn (#701).
+    // page's colours on the client, over the ones the server had drawn (#701). A bridge that states one of the
+    // two keeps the other as it stands around it. A stated factor of 1 states no size: `scopeTypeScale` writes
+    // nothing for it, so the text takes the page's, and what the components compute from it does too (#343).
     const ambientTheme = getPhotonTheme();
     const ambientScale = getAmbientTypeScale();
     // Inside a host page render this JOINS the page's pass: the page owns the element trees, since
@@ -70,10 +68,11 @@ export class VisualNodeComponent extends HtmlElement {
     enterPass(this._instances, null, true);
     try {
       // Inside the try, so the finally that puts the ambient theme back covers every way out.
-      if (this.theme) setAmbientTheme(this.theme, this.typeScale);
+      const stated = this.typeScale?.factor === 1 ? undefined : this.typeScale;
+      setAmbientTheme(this.theme ?? ambientTheme, stated ?? ambientScale);
       // Component roots are wire-compatible: the lowering expands them via build() (nodeKind
       // dispatch), so the cast states what the runtime already does.
-      const lowered = lowerVisualNode(this.node as VisualNodeValue, context);
+      const lowered = lowerVisualNode(this.node as VisualNodeValue, ambientLoweringContext());
       // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where
       // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
       // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).

@@ -83,6 +83,9 @@ page hydrates and the browser's own answer after it. A position SHALL read it fr
 frame, and a frame that hands another answer SHALL build again the components that read a value of
 the frame. A size a component computes from a style SHALL come from `TypeStyle.ScaledSize` or
 `ScaledLineHeight` at that type scale, so it is the size the text is drawn at.
+A tree a `VisualNodeComponent` draws at a type scale its host stated SHALL be built at that scale on
+the server and in the browser, with a theme of its own or without one, and a stated factor of 1 SHALL
+be read as none stated, since its text follows the size around it.
 
 #### Scenario: A component that computes a line's height
 
@@ -98,6 +101,11 @@ the frame. A size a component computes from a style SHALL come from `TypeStyle.S
 
 - **WHEN** the server renders a page whose component writes `context.TypeScale.Factor` as text
 - **THEN** the markup reads 1, whatever the browser that asked for it is set to
+
+#### Scenario: A bridge that states a text size and no theme
+
+- **WHEN** a page draws `new VisualNodeComponent(codeBlock, typeScale: TypeScale.Proportional(1.25f))` and hydrates
+- **THEN** its text and its rows are both at 1.25, as the server wrote them
 
 ### Requirement: The browser's text size is read once, and followed
 

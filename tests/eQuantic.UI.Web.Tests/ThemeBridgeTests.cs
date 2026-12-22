@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Material;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Web.Build;
 using eQuantic.UI.Server.Json;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -54,6 +55,35 @@ public class ThemeBridgeTests
         var json = ThemeBridge.SerializeJson(theme);
 
         json.Should().Contain($"\"display\":[{style.Size.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},{style.LineHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},");
+    }
+
+    /// <summary>
+    /// A style that does not follow the window crosses whole too (#343): every growing style divides its size, line box and
+    /// tracking in the browser, and the twin's constructor compares a table's stop at 1 with the style's own size, so four
+    /// decimals of 40/3 refused the table and the page threw as it booted.
+    /// </summary>
+    [Fact]
+    public void AGrowingRole_CrossesItsNumbersWhole_AndATableTheBrowserAccepts()
+    {
+        const float size = 40f / 3, line = 52f / 3, tracking = -1f / 3;
+        var table = TypeScaling.Stops(new TypeStop(1, size, line), new TypeStop(2, 24, 30));
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(size, line, FontWeight.Bold, tracking, table));
+
+        ThemeBridge.SerializeJson(theme).Should()
+            .Contain("\"display\":[13.333333,17.333334,\"bold\",-0.33333334,[[1,13.333333,17.333334],[2,24,30]]]");
+        DesignSystemTsGenerator.Generate(theme).Should()
+            .Contain("display: new TypeStyle(13.333333, 17.333334, 'bold', -0.33333334, TypeScaling.stops(");
+    }
+
+    /// <summary>A fluid size's floor, share and ceiling cross whole as well: the browser divides each of them (#343).</summary>
+    [Fact]
+    public void AFluidRole_CrossesItsClampWhole()
+    {
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(100f / 3, 40, FontWeight.Bold, 0, TypeScaling.Platform).WithFluidSize(40f / 3, 10f / 3, 100f / 3));
+
+        ThemeBridge.SerializeJson(theme).Should().Contain(",null,[13.333333,3.3333333,33.333332]]");
     }
 
     /// <summary>Every member of the theme reaches the browser: a theme that overrides <c>Code</c> coloured a
