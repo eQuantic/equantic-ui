@@ -43,8 +43,8 @@ internal readonly struct TypeCss(TypeStyle style)
     public string LineHeight()
     {
         if (style.Size <= 0) return TokenCss.Px(style.LineHeight);
-        if (style.Scaling.Kind == TypeScalingKind.Stops)
-            return Ramps(style.Scaling.Table.Select(stop => (stop.Scale, stop.LineHeight)).ToList());
+        if (style.Scaling.Table is { } stops)
+            return Ramps(stops.Select(stop => (stop.Scale, stop.LineHeight)).ToList());
         return style.Fluid is not null || Grows ? Ratio(style.LineHeight, style.Size) : TokenCss.Px(style.LineHeight);
     }
 
@@ -86,7 +86,7 @@ internal readonly struct TypeCss(TypeStyle style)
                     : $"max({Length(floor)}, {grown})";
             }
             case TypeScalingKind.Stops:
-                return Ramps(scaling.Table.Select(stop => (stop.Scale, stop.Size)).ToList());
+                return Ramps(scaling.Table!.Select(stop => (stop.Scale, stop.Size)).ToList());
             default:
                 return $"calc({Number(size / 16f)} * {Rem})";
         }

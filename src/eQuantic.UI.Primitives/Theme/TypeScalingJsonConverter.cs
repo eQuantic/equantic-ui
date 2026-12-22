@@ -5,9 +5,9 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// A <see cref="TypeScaling"/> as JSON, both ways: the object its members make (<c>kind</c>, <c>growth</c>, <c>ceiling</c> and
-/// <c>table</c>), and the scaling that object states, through the factories that refuse what is refused. A scaling holds its
-/// members with an <c>init</c> accessor no one outside calls, which a serializer does not read, so a style a browser sent back
-/// through a Server Action came back as the platform's curve with nothing said: it now comes back as it went. A missing ceiling
+/// <c>table</c>), and the scaling that object states, through the factories that refuse what is refused. A scaling's members
+/// have no accessor that sets them, and its constructor is private, so a serializer left to itself brought a style a browser
+/// sent back through a Server Action as the platform's curve with nothing said: it comes back as it went. A missing ceiling
 /// is <c>null</c> and also a ceiling written as the text <c>Infinity</c>, which is how .NET and the browser spell the number.
 /// </summary>
 internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
@@ -37,6 +37,7 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
                     ceiling = reader.TokenType == JsonTokenType.Null ? null : Number(ref reader);
                     break;
                 case "table":
+                    if (reader.TokenType == JsonTokenType.Null) break;
                     if (reader.TokenType != JsonTokenType.StartArray) throw new JsonException("A table is a list of stops.");
                     while (reader.Read() && reader.TokenType != JsonTokenType.EndArray) table.Add(Stop(ref reader));
                     break;
@@ -90,17 +91,21 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
         writer.WriteNumber("growth", value.Growth);
         if (value.Ceiling is { } ceiling) writer.WriteNumber("ceiling", ceiling);
         else writer.WriteNull("ceiling");
-        writer.WriteStartArray("table");
-        foreach (var stop in value.Table)
+        if (value.Table is { } table)
         {
-            writer.WriteStartObject();
-            writer.WriteNumber("scale", stop.Scale);
-            writer.WriteNumber("size", stop.Size);
-            writer.WriteNumber("lineHeight", stop.LineHeight);
-            writer.WriteEndObject();
-        }
+            writer.WriteStartArray("table");
+            foreach (var stop in table)
+            {
+                writer.WriteStartObject();
+                writer.WriteNumber("scale", stop.Scale);
+                writer.WriteNumber("size", stop.Size);
+                writer.WriteNumber("lineHeight", stop.LineHeight);
+                writer.WriteEndObject();
+            }
 
-        writer.WriteEndArray();
+            writer.WriteEndArray();
+        }
+        else writer.WriteNull("table");
         writer.WriteEndObject();
     }
 }

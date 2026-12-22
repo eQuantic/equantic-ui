@@ -193,6 +193,10 @@ public class ThemeBridgeTests
                     Family: new FontFamily("Fraunces", new FontFile("Cura.App", "eQuantic.UI.Fonts/Fraunces-Italic.ttf", 300, 700, Italic: true)))
                 .WithFluidSize(18, 2.5f, 24);
 
+        /// <summary>A style that grows by a table, whose numbers are no double's: a quotient, and sizes in tenths.</summary>
+        public TypeStyle Caption { get; init; } = new(13.6f, 16.4f, FontWeight.Regular, 0,
+            TypeScaling.Stops(new TypeStop(14f / 17, 11.2f, 14.1f), new TypeStop(1, 13.6f, 16.4f), new TypeStop(53f / 17, 43.3f, 50.2f)));
+
         public string Motto { get; init; } = "</script><script>alert(1)</script>";
     }
 
@@ -327,6 +331,7 @@ public class ThemeBridgeTests
                     ["files"] = new JsonArray([.. type.Lead.Family.Files.Select(file => (JsonNode)$"{file.Assembly}/{file.Resource}/{file.MinWeight}/{file.MaxWeight}/{file.Italic}")]),
                     ["fluid"] = new JsonArray(type.Lead.Fluid!.Value.Min, type.Lead.Fluid.Value.PercentOfWindow, type.Lead.Fluid.Value.Max),
                 },
+                ["caption"] = new JsonArray([.. type.Caption.Scaling.Table!.Select(stop => (JsonNode)new JsonArray(stop.Scale, stop.Size, stop.LineHeight))]),
                 ["motto"] = type.Motto,
             },
             // A slot that holds the same style, as the slot writer writes it (design.md decision 8): the browser reads

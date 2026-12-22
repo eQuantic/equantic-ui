@@ -13,7 +13,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17x308w eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-l4ygpn">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">Choose files</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">Choose files</span>
 </div>
 </div>
 </button>
@@ -38,6 +38,7 @@
 .eq-17x308w{background-color:light-dark(#e9edf261, #242c3661)}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1iu691c{gap:12px}
 .eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
@@ -48,7 +49,7 @@
 .eq-1txto41{text-align:center}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
@@ -65,7 +66,6 @@
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-y9mhin{font-weight:600}
@@ -107,7 +107,7 @@ FileUpload 0 0 480x158
 <button disabled="" class="eq-press">
 <div class="eq-box eq-11kg7e8 eq-17x308w eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-l4ygpn">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">Choose files</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">Choose files</span>
 </div>
 </div>
 </button>
@@ -132,8 +132,8 @@ FileUpload 0 0 480x158
 .eq-16x7aca{display:block}
 .eq-17x308w{background-color:light-dark(#e9edf261, #242c3661)}
 .eq-19dgm5h{gap:8px}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1iu691c{gap:12px}
 .eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
@@ -150,6 +150,7 @@ FileUpload 0 0 480x158
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -159,7 +160,6 @@ FileUpload 0 0 480x158
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-v9un6z{gap:6px}
 .eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-y9mhin{font-weight:600}

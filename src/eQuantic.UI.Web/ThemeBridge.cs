@@ -264,7 +264,7 @@ public static class ThemeBridge
                 break;
             case TypeScalingKind.Stops:
                 sb.Append('[');
-                for (var i = 0; i < scaling.Table.Count; i++)
+                for (var i = 0; i < scaling.Table!.Count; i++)
                 {
                     var stop = scaling.Table[i];
                     if (i > 0) sb.Append(',');

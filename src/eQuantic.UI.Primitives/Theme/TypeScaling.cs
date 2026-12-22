@@ -30,7 +30,7 @@ public readonly record struct TypeScaling
         Kind = kind;
         Growth = growth;
         Ceiling = ceiling;
-        Table = table!;
+        Table = table;
     }
 
     /// <summary>The platform's own curve: the size its own function answers, with the line box and the
@@ -101,37 +101,39 @@ public readonly record struct TypeScaling
     }
 
     /// <summary>Which of the three ways this scaling grows.</summary>
-    public TypeScalingKind Kind { get; private init; }
+    public TypeScalingKind Kind { get; }
 
     /// <summary>A <see cref="Linear"/> scaling's growth; 0 for the other kinds.</summary>
-    public float Growth { get; private init; }
+    public float Growth { get; }
 
     /// <summary>A <see cref="Linear"/> scaling's ceiling, and null when it states none and for the other kinds. Null
     /// and not infinity: a value that crosses to the browser as data, a theme's record holding a style, is JSON, which
-    /// holds no infinity. The members have an <c>init</c> accessor nobody outside calls, so the browser's hydration reads
-    /// them as members to coerce (a growth, a ceiling and a stop's factor arrive as the singles they are).</summary>
-    public float? Ceiling { get; private init; }
+    /// holds no infinity. The four members are auto-properties on purpose: that is how the browser's hydration knows a
+    /// property a value holds from one it computes, and it brings a growth, a ceiling and each number of a stop back as
+    /// the singles they are.</summary>
+    public float? Ceiling { get; }
 
     /// <summary>The most a <see cref="Linear"/> scaling grows to, infinity when it states none: the resolution's own.</summary>
     internal float Limit => Ceiling ?? float.PositiveInfinity;
 
-    /// <summary>The stops of a <see cref="Stops"/> scaling, empty for the other kinds.</summary>
-    public IReadOnlyList<TypeStop> Table { get => field ?? EmptyTable; private init; }
-
-    private static readonly ReadOnlyCollection<TypeStop> EmptyTable = new(Array.Empty<TypeStop>());
+    /// <summary>The stops of a <see cref="Stops"/> scaling, and null for the other kinds, as <see cref="Ceiling"/> is: a
+    /// getter that answered an empty list in place of null is computed to a reader of the assembly, and a table held by a
+    /// theme's record then crossed with every number as the double its text parses to.</summary>
+    public IReadOnlyList<TypeStop>? Table { get; }
 
     /// <summary>The same kind, growth, ceiling and stops.</summary>
     public bool Equals(TypeScaling other) =>
-        Kind == other.Kind && Growth == other.Growth && Ceiling == other.Ceiling && Table.SequenceEqual(other.Table);
+        Kind == other.Kind && Growth == other.Growth && Ceiling == other.Ceiling
+        && (Table is null || Table.SequenceEqual(other.Table!));
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Kind, Growth, Ceiling, Table.Count);
+    public override int GetHashCode() => HashCode.Combine(Kind, Growth, Ceiling, Table?.Count);
 
     /// <summary>The scaling as it is written: <c>Platform</c>, <c>Linear(0.3, 1.15)</c> or <c>Stops(12)</c>.</summary>
     public override string ToString() => Kind switch
     {
         TypeScalingKind.Linear => Ceiling is { } ceiling ? $"Linear({Growth}, {ceiling})" : $"Linear({Growth})",
-        TypeScalingKind.Stops => $"Stops({Table.Count})",
+        TypeScalingKind.Stops => $"Stops({Table!.Count})",
         _ => "Platform",
     };
 }

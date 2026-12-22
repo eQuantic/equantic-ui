@@ -41,7 +41,7 @@ function grows(style: TypeStyleValue): boolean {
 function sizeOf(style: TypeStyleValue, size: number): string {
   const scaling = style.scaling;
   if (!scaling || scaling.kind === 'platform') return `calc(${six(f(size / 16))} * ${REM})`;
-  if (scaling.kind === 'stops') return ramps(scaling.table.map((stop) => ({ scale: stop.scale, value: stop.size })));
+  if (scaling.table) return ramps(scaling.table.map((stop) => ({ scale: stop.scale, value: stop.size })));
   const growth = scaling.growth;
   if (growth === 0) return px(size);
   const floor = f(size * f(1 - f(growth / 2)));
@@ -94,7 +94,7 @@ export function fontSize(style: TypeStyleValue): string {
 /** A style's line height (C# `TokenCss.LineHeight` twin). */
 export function lineHeight(style: TypeStyleValue): string {
   if (!(style.size > 0)) return px(style.lineHeight);
-  if (style.scaling?.kind === 'stops')
+  if (style.scaling?.table)
     return ramps(style.scaling.table.map((stop) => ({ scale: stop.scale, value: stop.lineHeight })));
   return style.fluid || grows(style) ? ratio(style.lineHeight, style.size) : px(style.lineHeight);
 }

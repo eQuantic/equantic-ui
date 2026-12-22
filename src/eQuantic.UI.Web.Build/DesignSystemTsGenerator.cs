@@ -249,7 +249,7 @@ public static class DesignSystemTsGenerator
         TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
             ? $"TypeScaling.linear({Exact(scaling.Growth)}, {Exact(ceiling)})"
             : $"TypeScaling.linear({Exact(scaling.Growth)})",
-        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table.Select(stop =>
+        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table!.Select(stop =>
             $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
         _ => "TypeScaling.platform",
     };

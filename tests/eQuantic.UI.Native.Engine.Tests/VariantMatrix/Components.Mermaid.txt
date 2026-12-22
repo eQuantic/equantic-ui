@@ -8,7 +8,7 @@
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-1xashoc eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -29,9 +29,9 @@
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-aexooi{flex-direction:column}
@@ -77,7 +77,7 @@ Mermaid 0 0 480x42
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1vnmujv eq-7gvrt4 eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -92,7 +92,6 @@ Mermaid 0 0 480x42
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
@@ -105,6 +104,7 @@ Mermaid 0 0 480x42
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}

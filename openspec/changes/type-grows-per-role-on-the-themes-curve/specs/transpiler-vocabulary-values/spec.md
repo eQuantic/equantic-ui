@@ -20,6 +20,11 @@ SHALL be values a component builds and reads in the browser as it does in .NET, 
 - **WHEN** a component evaluates `TypeScaling.Stops(new(0.5f, 10, 12), new(1, 16, 20), new(2, 24, 28))` on a style of 16 on 20, at factors of 0.75, 1 and 1.5
 - **THEN** the size is 13, 16 and 20, and the line height 16, 20 and 24, on both sides
 
+#### Scenario: A theme's record that holds a table of stops
+
+- **WHEN** a theme carries a record whose style of 13.6 on 16.4 grows by `TypeScaling.Stops(new(14f / 17, 11.2f, 14.1f), new(1, 13.6f, 16.4f), new(53f / 17, 43.3f, 50.2f))`, and the browser reads the record
+- **THEN** each number of the table is the single .NET holds, and the scaling equals one built in the browser from the same stops
+
 #### Scenario: A style a component builds
 
 - **WHEN** a component builds `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))` and reads `Scaling.Kind`, `Scaling.Growth` and `Scaling.Ceiling`

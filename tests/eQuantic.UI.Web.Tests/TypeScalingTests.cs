@@ -320,7 +320,7 @@ public class TypeScalingTests
         resized.Size.Should().Be(size);
         resized.ScaledSize(Factor(1)).Should().Be(size);
         resized.ScaledLineHeight(Factor(1)).Should().Be(resized.LineHeight);
-        var table = resized.Scaling.Table;
+        var table = resized.Scaling.Table!;
         for (var i = 1; i < table.Count; i++)
         {
             table[i].Size.Should().BeGreaterThanOrEqualTo(table[i - 1].Size);

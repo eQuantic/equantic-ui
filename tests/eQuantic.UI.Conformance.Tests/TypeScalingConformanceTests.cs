@@ -42,10 +42,10 @@ public class TypeScalingConformanceTests
 
     [SkippableTheory]
     // What a component reads of the style it built, and of the type scale it is handed.
-    [InlineData("var style = new TypeStyle(13.6f, 16.4f, FontWeight.Regular, 0, TypeScaling.Stops(new TypeStop(1, 13.6f, 16.4f), new TypeStop(2, 20, 24))); return style.ScaledSize(TypeScale.Proportional(1)) + \",\" + style.ScaledLineHeight(TypeScale.Proportional(1)) + \",\" + style.Scaling.Table[0].Size;")]
+    [InlineData("var style = new TypeStyle(13.6f, 16.4f, FontWeight.Regular, 0, TypeScaling.Stops(new TypeStop(1, 13.6f, 16.4f), new TypeStop(2, 20, 24))); return style.ScaledSize(TypeScale.Proportional(1)) + \",\" + style.ScaledLineHeight(TypeScale.Proportional(1)) + \",\" + style.Scaling.Table![0].Size;")]
     [InlineData("var style = new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)); return style.Scaling.Kind + \",\" + style.Scaling.Growth + \",\" + style.Scaling.Ceiling;")]
     [InlineData("var style = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Platform); return style.Scaling.Kind + \",\" + style.Scaling.Growth;")]
-    [InlineData("var scaling = TypeScaling.Stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)); return scaling.Kind + \",\" + scaling.Table.Count + \",\" + scaling.Table[1].Size;")]
+    [InlineData("var scaling = TypeScaling.Stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)); return scaling.Kind + \",\" + scaling.Table!.Count + \",\" + scaling.Table[1].Size;")]
     [InlineData("return TypeScale.Proportional(1.3f).Factor + \",\" + TypeScale.None.Factor + \",\" + TypeScale.Proportional(1.5f).SizeOf(16);")]
     // The platform's function: Android's answer at one font scale, which no factor says.
     [InlineData("var scale = TypeScale.OfPlatform(1.3f, size => size == 14 ? 18.8f : size == 45 ? 45f : size * 1.3f); var small = new TypeStyle(14, 20, FontWeight.Regular, 0.25f, TypeScaling.Platform); var display = new TypeStyle(45, 52, FontWeight.Regular, 0f, TypeScaling.Platform); return small.ScaledSize(scale) + \",\" + small.ScaledLineHeight(scale) + \",\" + display.ScaledSize(scale) + \",\" + display.ScaledLineHeight(scale);")]

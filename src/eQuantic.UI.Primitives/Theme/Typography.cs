@@ -106,8 +106,8 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
 
     private static TypeScaling Checked(TypeScaling scaling, float size, float lineHeight)
     {
-        if (scaling.Kind != TypeScalingKind.Stops) return scaling;
-        foreach (var stop in scaling.Table)
+        if (scaling.Table is not { } table) return scaling;
+        foreach (var stop in table)
         {
             if (stop.Scale != 1f) continue;
             if (stop.Size != size || stop.LineHeight != lineHeight)
@@ -154,7 +154,7 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
             }
             case TypeScalingKind.Stops:
             {
-                var (size, lineHeight) = Between(Scaling.Table, scale.Factor);
+                var (size, lineHeight) = Between(Scaling.Table!, scale.Factor);
                 return (size, lineHeight, Tracking * size / Size);
             }
             default:
@@ -195,16 +195,16 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
     {
         if (Size <= 0) return this with { Size = size, Fluid = null };
         var lineHeight = MathF.Round(LineHeight * size / Size * 2f) / 2f;
-        if (Scaling.Kind != TypeScalingKind.Stops) return this with { Size = size, LineHeight = lineHeight, Fluid = null };
+        if (Scaling.Table is not { } stops) return this with { Size = size, LineHeight = lineHeight, Fluid = null };
         // Every stop scales as the stop at a factor of 1 does: its line box rounded to the half dp the style's own is, so a
         // flat row stays flat (rounding keeps order), and a stop whose size is the style's own takes the new size itself,
         // which `Size * ratio` can miss by one unit in the last place and break the order of the table with.
         var ratio = size / Size;
-        var table = new TypeStop[Scaling.Table.Count];
+        var table = new TypeStop[stops.Count];
         var previous = default(TypeStop);
         for (var i = 0; i < table.Length; i++)
         {
-            var stop = Scaling.Table[i];
+            var stop = stops[i];
             var stopSize = stop.Size == Size ? size : stop.Size * ratio;
             var stopLine = MathF.Round(stop.LineHeight * size / Size * 2f) / 2f;
             if (i > 0)
@@ -227,7 +227,7 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
     public TypeStyle WithStops(params IReadOnlyList<TypeStop> stops)
     {
         var scaling = TypeScaling.Stops(stops);
-        var own = scaling.Table.First(stop => stop.Scale == 1f);
+        var own = scaling.Table!.First(stop => stop.Scale == 1f);
         return this with { Size = own.Size, LineHeight = own.LineHeight, Scaling = scaling, Fluid = null };
     }
 

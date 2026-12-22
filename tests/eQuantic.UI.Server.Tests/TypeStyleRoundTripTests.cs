@@ -7,8 +7,8 @@ using Xunit;
 namespace eQuantic.UI.Server.Tests;
 
 /// <summary>
-/// A type style a browser sends back through a Server Action comes back as it went (#343, the preship review): a scaling holds
-/// its members with an accessor no serializer reads, so it was deserialized as the platform's curve with nothing said, where on
+/// A type style a browser sends back through a Server Action comes back as it went (#343, the preship review): a scaling's
+/// members have no accessor that sets them, so it was deserialized as the platform's curve with nothing said, where on
 /// main the ceiling came back. Each of the three forms round-trips through <see cref="EqJson"/>, and the wire is the one the
 /// browser's hydration reads.
 /// </summary>
@@ -40,8 +40,8 @@ public class TypeStyleRoundTripTests
     public void AScalingIsWrittenAsItsFourMembers_AndAnInfiniteCeilingIsNull()
     {
         JsonSerializer.Serialize(TypeScaling.Linear(0.8f), EqJson.Options)
-            .Should().Be("{\"kind\":\"linear\",\"growth\":0.8,\"ceiling\":null,\"table\":[]}");
+            .Should().Be("{\"kind\":\"linear\",\"growth\":0.8,\"ceiling\":null,\"table\":null}");
         JsonSerializer.Serialize(TypeScaling.Linear(1, 1.3f), EqJson.Options)
-            .Should().Be("{\"kind\":\"linear\",\"growth\":1,\"ceiling\":1.3,\"table\":[]}");
+            .Should().Be("{\"kind\":\"linear\",\"growth\":1,\"ceiling\":1.3,\"table\":null}");
     }
 }

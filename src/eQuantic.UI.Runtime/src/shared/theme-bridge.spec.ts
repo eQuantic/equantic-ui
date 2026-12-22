@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
 import * as valueTypes from './value-types';
-import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, FontFile, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import * as interfaceDefaults from './interface-defaults';
 import { ReferenceTones } from './reference-tones';
@@ -399,6 +399,7 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
       forest: Record<string, unknown>;
       paper: Record<string, unknown>;
       lead: { size: number; lineHeight: number; italic: boolean; family: string; files: string[]; fluid: number[] };
+      caption: [number, number, number][];
       motto: string;
     };
     slot: { lead: unknown };
@@ -475,6 +476,22 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
 
     expectLead(type.lead);
     expect(type.motto).toBe(fixture.expected.motto);
+  });
+
+  // The browser compares a stop's factor with the one it computes, and the style's own size with its table's stop at 1: a
+  // stop that crossed as the doubles of the wire's text equals neither, and the scaling no longer equals the one it is.
+  it('a type style that grows by a table revives with every number of it the single .NET holds', () => {
+    const { caption } = AppThemeExtensions.value(cura(), typeName, Type) as { caption: TypeStyle };
+    const built = TypeScaling.stops(...fixture.expected.caption.map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)));
+
+    expect(caption.scaling.table).toHaveLength(3);
+    for (const [i, stop] of caption.scaling.table!.entries()) {
+      expect(stop).toBeInstanceOf(TypeStop);
+      expect([stop.scale, stop.size, stop.lineHeight]).toEqual(fixture.expected.caption[i].map(single));
+    }
+    expect(caption.scaling.equals(built)).toBe(true);
+    expect(built.equals(caption.scaling)).toBe(true);
+    expect(() => caption.withSize(17.2)).not.toThrow();
   });
 
   it("a slot's type style is read as a role's, the tail included", () => {

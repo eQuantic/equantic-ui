@@ -248,9 +248,9 @@ describe('a table whose numbers are not exact in binary (#343, the preship revie
 
     const hydrated = hydrate(wire, spec) as TypeScaling;
 
-    expect(hydrated.table[0].size).toBe(f(13.6));
+    expect(hydrated.table![0].size).toBe(f(13.6));
     expect(hydrated.equals(TypeScaling.stops(new TypeStop(1, 13.6, 16.4), new TypeStop(1.2, 17.6, 20.2)))).toBe(true);
-    const linear = hydrate({ kind: 'linear', growth: 0.3, ceiling: 1.15, table: [] }, spec) as TypeScaling;
+    const linear = hydrate({ kind: 'linear', growth: 0.3, ceiling: 1.15, table: null }, spec) as TypeScaling;
     expect(linear.equals(TypeScaling.linear(0.3, 1.15))).toBe(true);
   });
 });
@@ -263,7 +263,7 @@ describe('WithSize over a table with flat rows (#343, the preship review)', () =
     expect(resized.size).toBe(size);
     expect(resized.scaledSize(at(1))).toBe(size);
     expect(resized.scaledLineHeight(at(1))).toBe(resized.lineHeight);
-    const table = resized.scaling.table;
+    const table = resized.scaling.table!;
     for (let i = 1; i < table.length; i++) {
       expect(table[i].size).toBeGreaterThanOrEqual(table[i - 1].size);
       expect(table[i].lineHeight).toBeGreaterThanOrEqual(table[i - 1].lineHeight);

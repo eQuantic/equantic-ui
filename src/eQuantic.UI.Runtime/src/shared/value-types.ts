@@ -850,11 +850,12 @@ export class TypeScaling {
     readonly kind: TypeScalingKindValue,
     readonly growth: number,
     readonly ceiling: number | null,
-    readonly table: readonly TypeStop[],
+    /** The stops of a table, and null for the other kinds, as in C#. */
+    readonly table: readonly TypeStop[] | null,
   ) {}
 
   /** The platform's own curve: C# `TypeScaling.Platform`, which is also `default(TypeScaling)`. */
-  static readonly platform = new TypeScaling('platform', 0, null, []);
+  static readonly platform = new TypeScaling('platform', 0, null, null);
 
   /** A growth of 0: the style is set at its own size at every text size (C# `TypeScaling.Fixed`). */
   static get fixed(): TypeScaling {
@@ -869,7 +870,7 @@ export class TypeScaling {
       );
     if (ceiling !== null && !(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
     // No ceiling is null, as in C#: infinity is no JSON, and a theme's record that crossed holds null for it.
-    return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), []);
+    return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), null);
   }
 
   /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`, a `params` list). */
@@ -902,9 +903,8 @@ export class TypeScaling {
       other.kind === this.kind &&
       other.growth === this.growth &&
       other.ceiling === this.ceiling &&
-      other.table.length === this.table.length &&
-      // By members, not by the stop's own `equals`: a scaling that crossed as data holds its stops as plain objects.
-      this.table.every((stop, i) => stop.scale === other.table[i].scale && stop.size === other.table[i].size && stop.lineHeight === other.table[i].lineHeight)
+      other.table?.length === this.table?.length &&
+      (this.table ?? []).every((stop, i) => stop.equals(other.table![i]))
     );
   }
 }
@@ -973,7 +973,7 @@ export class TypeStyle implements TypeStyleValue {
     this.lineHeight = lineHeight;
     this.tracking = f(tracking);
     // A table's stop at a factor of 1 is the style's own size and line box: refused otherwise (C# `Checked`).
-    if (scaling.kind === 'stops') {
+    if (scaling.table) {
       for (const stop of scaling.table) {
         if (stop.scale !== 1) continue;
         if (stop.size !== size || stop.lineHeight !== lineHeight)
@@ -995,7 +995,7 @@ export class TypeStyle implements TypeStyleValue {
     size = f(size);
     const lineHeight = this.size <= 0 ? this.lineHeight : f(dotnetRound(f(f(f(this.lineHeight * size) / this.size) * 2)) / 2);
     let scaling = this.scaling;
-    if (this.size > 0 && scaling.kind === 'stops') {
+    if (this.size > 0 && scaling.table) {
       // Every stop scales as the stop at a factor of 1 does (C# twin): its line box rounded to the half dp, so a flat row
       // stays flat, and a stop of the style's own size takes the new size itself, which `size * ratio` can miss by a unit
       // in the last place; neither is ever below the one before it.
@@ -1035,7 +1035,7 @@ export class TypeStyle implements TypeStyleValue {
    */
   withStops(...stops: TypeStop[]): TypeStyle {
     const scaling = TypeScaling.stops(...stops);
-    const own = scaling.table.find((stop) => stop.scale === 1)!;
+    const own = scaling.table!.find((stop) => stop.scale === 1)!;
     return new TypeStyle(own.size, own.lineHeight, this.weight, this.tracking, scaling, this.mono, this.italic, this.family);
   }
 
@@ -1137,7 +1137,7 @@ export function typeStyleAt(style: TypeStyleValue, scale: TypeScale): { size: nu
     const k = Math.min(scaling.ceiling ?? Number.POSITIVE_INFINITY, f(1 + f(scaling.growth * f(Math.max(scale.factor, 0.5) - 1))));
     return { size: f(size * k), lineHeight: f(lineHeight * k), tracking: f(tracking) };
   }
-  if (scaling.kind === 'stops') {
+  if (scaling.table) {
     const stops = scaling.table;
     const factor = scale.factor;
     let at: { size: number; lineHeight: number };

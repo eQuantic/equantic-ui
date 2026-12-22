@@ -535,6 +535,21 @@ The review of `ff86b30e0` found six defects, all agreed, each fixed with a test 
 
 Hardening in the same change: `TypeScaling.Linear` refuses a growth over 2 (a negative size at the factor 0.5), in both languages.
 
+## After the first whole build (2026-12-22)
+
+1. **`TypeScaling.Table` is null for a scaling with no stops, as `Ceiling` is.** The fix 2 above wrote the hydration spec's table by hand in the
+   fixtures, and the compiler wrote none when they were generated: `Table` answered an empty list through a getter of its own
+   (`field ?? EmptyTable`), and a reader of the assembly knows a property a value holds from one it computes by the getter the compiler
+   generates (`StoredPropertyExtensions`). A theme's record whose style grows by a table crossed with every number of it as the double its text
+   parses to, so `13.6` was not the size the style holds and the scaling did not equal the one the server built. An auto-property is the
+   structural answer, and it has to be able to say "none". `ThemeBridgeTests.CuraType.Caption` and `theme-bridge.spec.ts` hold it: with the spec
+   the old getter gave, the runtime's test fails.
+2. **The look census reads a value with no member a style can set** (`TableSpans`, a layout's delegate) as data when it compares whole trees, and
+   refuses it only where it reads looks: the guard added here refused a table's axis, which main reads. The vocabulary's seven types of that shape
+   were listed by reflection, and `WebContent`, the one a node with no child holds, is content, as a drawing is.
+3. **`lowering-strategies.spec.ts` reads each module's imports once.** It read the tree again for each lowering and passed vitest's 5 seconds on a
+   busy machine, on main too (4.8 to 7.5 s here).
+
 ## Not driven
 
 - **`UIFontMetrics.default` on a simulator**: driven; see "Measured while building".

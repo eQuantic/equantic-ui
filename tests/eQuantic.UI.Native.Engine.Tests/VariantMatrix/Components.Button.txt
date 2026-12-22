@@ -3,7 +3,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -12,6 +12,7 @@
 .eq-16x7aca{display:block}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1la590p{line-height:1.230769}
@@ -21,7 +22,7 @@
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -31,7 +32,6 @@
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -48,7 +48,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -57,8 +57,8 @@ Button 0 0 64x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
@@ -70,12 +70,12 @@ Button 0 0 64x32
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -93,7 +93,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -104,6 +104,7 @@ Button 0 0 64x26
 .eq-19dgm5h{gap:8px}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
@@ -116,11 +117,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -138,7 +138,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -148,6 +148,7 @@ Button 0 0 64x40
 .eq-19dgm5h{gap:8px}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1la590p{line-height:1.230769}
@@ -157,7 +158,7 @@ Button 0 0 64x40
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -167,7 +168,6 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -183,29 +183,29 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1kc94rn{line-height:1.25}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
 }
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -228,7 +228,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -236,17 +236,17 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
 }
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -273,12 +273,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1dakdsg eq-1fdhaeb eq-1k117pa eq-1vzw3dm eq-bo3n4y eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -288,12 +287,12 @@ Button 0 0 64x40
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
 }
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -303,6 +302,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -318,12 +318,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1dakdsg eq-1k117pa eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
@@ -331,6 +330,7 @@ Button 0 0 64x56
 .eq-196dx6e{gap:10px}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
@@ -341,12 +341,12 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -363,7 +363,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -373,13 +373,14 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -390,7 +391,6 @@ Button 0 0 64x48
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -408,7 +408,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -418,8 +418,8 @@ Button 0 0 64x32
 }
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -428,6 +428,7 @@ Button 0 0 64x32
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
@@ -435,7 +436,6 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -453,7 +453,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-nzrmhs eq-xhcqoy eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -465,6 +465,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -475,12 +476,11 @@ Button 0 0 64x26
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -498,7 +498,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -509,13 +509,14 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -526,7 +527,6 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
@@ -543,11 +543,12 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-nzrmhs eq-pz6kj4 eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-14pw683.eq-14pw683:not(:where(.eq-pressable:not(:hover) .eq-14pw683)){background-color:var(--eq-color-secondary-hover, light-dark(#e3e8ee, #29323d))}
 }
 .eq-1566de{white-space:pre}
@@ -555,15 +556,14 @@ Button 0 0 64x32
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
@@ -588,7 +588,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-nzrmhs eq-xhcqoy eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -598,13 +598,13 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -633,12 +633,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1vzw3dm eq-bo3n4y eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-14pw683.eq-14pw683:not(:where(.eq-pressable:not(:hover) .eq-14pw683)){background-color:var(--eq-color-secondary-hover, light-dark(#e3e8ee, #29323d))}
 }
 .eq-1566de{white-space:pre}
@@ -649,9 +648,9 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -662,6 +661,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
@@ -678,12 +678,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-bo3n4y eq-nzrmhs eq-pz6kj4 eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-14pw683.eq-14pw683:not(:where(.eq-pressable:not(:hover) .eq-14pw683)){background-color:var(--eq-color-secondary-hover, light-dark(#e3e8ee, #29323d))}
 }
 .eq-1566de{white-space:pre}
@@ -692,6 +691,7 @@ Button 0 0 64x56
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -699,6 +699,7 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
@@ -706,7 +707,6 @@ Button 0 0 64x56
 .eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
@@ -723,7 +723,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-hw1jqi eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -731,13 +731,14 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
@@ -751,7 +752,6 @@ Button 0 0 64x48
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -768,7 +768,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-d0pl63 eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -776,8 +776,8 @@ Button 0 0 64x32
 .eq-11kg7e8{height:26px}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -787,6 +787,7 @@ Button 0 0 64x32
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
@@ -795,7 +796,6 @@ Button 0 0 64x32
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -813,7 +813,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-d0pl63 eq-r94c75 eq-xhcqoy eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -823,6 +823,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -836,11 +837,10 @@ Button 0 0 64x26
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -858,7 +858,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-hw1jqi eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -867,13 +867,14 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
@@ -887,7 +888,6 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -903,26 +903,26 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-pz6kj4 eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
@@ -948,7 +948,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-d0pl63 eq-r94c75 eq-xhcqoy eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -956,13 +956,13 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -993,12 +993,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -1007,9 +1006,9 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -1023,6 +1022,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -1038,18 +1038,18 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-pz6kj4 eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -1058,6 +1058,7 @@ Button 0 0 64x56
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
@@ -1066,7 +1067,6 @@ Button 0 0 64x56
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -1083,7 +1083,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1092,13 +1092,14 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1109,7 +1110,6 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
@@ -1128,7 +1128,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1137,8 +1137,8 @@ Button 0 0 64x32
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1149,12 +1149,12 @@ Button 0 0 64x32
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
@@ -1173,7 +1173,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1184,6 +1184,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1195,11 +1196,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -1218,7 +1218,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1228,13 +1228,14 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1245,7 +1246,6 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -1263,28 +1263,28 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-pz6kj4 eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -1308,7 +1308,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1317,13 +1317,13 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1353,12 +1353,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
@@ -1368,9 +1367,9 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
@@ -1383,6 +1382,7 @@ Button 0 0 64x40
 .eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -1398,12 +1398,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-pz6kj4 eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
@@ -1411,6 +1410,7 @@ Button 0 0 64x56
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -1420,12 +1420,12 @@ Button 0 0 64x56
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -1443,7 +1443,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1451,13 +1451,14 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1468,7 +1469,6 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
@@ -1487,7 +1487,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1495,8 +1495,8 @@ Button 0 0 64x32
 .eq-11kg7e8{height:26px}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1507,12 +1507,12 @@ Button 0 0 64x32
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
@@ -1531,7 +1531,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1541,6 +1541,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1552,11 +1553,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -1575,7 +1575,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1584,13 +1584,14 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1601,7 +1602,6 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -1619,27 +1619,27 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-pz6kj4 eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -1663,7 +1663,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1671,13 +1671,13 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -1707,12 +1707,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -1721,9 +1720,9 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
@@ -1736,6 +1735,7 @@ Button 0 0 64x40
 .eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -1751,18 +1751,18 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-pz6kj4 eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -1772,12 +1772,12 @@ Button 0 0 64x56
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -1795,7 +1795,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1803,14 +1803,15 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-30o80s{padding:0 6px 0 6px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1819,7 +1820,6 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -1836,7 +1836,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1844,8 +1844,8 @@ Button 0 0 64x32
 .eq-11kg7e8{height:26px}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1854,13 +1854,13 @@ Button 0 0 64x32
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -1877,7 +1877,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-cl6mtg eq-i29sta">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1887,6 +1887,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1898,11 +1899,10 @@ Button 0 0 64x26
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -1918,7 +1918,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1927,14 +1927,15 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-30o80s{padding:0 6px 0 6px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1943,7 +1944,6 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -1959,26 +1959,26 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
@@ -2000,7 +2000,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-cl6mtg eq-i29sta">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2008,14 +2008,14 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-30o80s{padding:0 6px 0 6px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -2041,12 +2041,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-1fdhaeb eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -2054,9 +2053,9 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-6gdbvu{justify-content:center}
@@ -2067,6 +2066,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2082,18 +2082,18 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -2102,12 +2102,12 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2123,7 +2123,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-hw1jqi eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2131,6 +2131,7 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
@@ -2139,8 +2140,8 @@ Button 0 0 64x48
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
@@ -2151,7 +2152,6 @@ Button 0 0 64x48
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2168,7 +2168,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-32r373 eq-bo3n4y eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2176,8 +2176,8 @@ Button 0 0 64x32
 .eq-11kg7e8{height:26px}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
@@ -2190,12 +2190,12 @@ Button 0 0 64x32
 .eq-6gdbvu{justify-content:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -2213,7 +2213,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-cl6mtg eq-r1c0xf eq-xhcqoy eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2223,6 +2223,7 @@ Button 0 0 64x26
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
@@ -2236,11 +2237,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -2258,7 +2258,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-hw1jqi eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2267,6 +2267,7 @@ Button 0 0 64x40
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
@@ -2275,8 +2276,8 @@ Button 0 0 64x40
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
@@ -2287,7 +2288,6 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2303,29 +2303,29 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-pz6kj4 eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-6gdbvu{justify-content:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -2348,7 +2348,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-cl6mtg eq-r1c0xf eq-xhcqoy eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2356,16 +2356,16 @@ Button 0 0 64x48
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
@@ -2393,12 +2393,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1vzw3dm eq-32r373 eq-bo3n4y eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -2407,11 +2406,11 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-6gdbvu{justify-content:center}
@@ -2423,6 +2422,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2438,18 +2438,18 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1vzw3dm eq-32r373 eq-bo3n4y eq-pz6kj4 eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1l6gvdn.eq-1l6gvdn:not(:where(.eq-pressable:not(:hover) .eq-1l6gvdn)){background-color:var(--eq-color-success-hover, light-dark(#346c1d, #94cc6e))}
 }
@@ -2461,12 +2461,12 @@ Button 0 0 64x56
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2483,7 +2483,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2494,6 +2494,7 @@ Button 0 0 64x48
 .eq-16x7aca{display:block}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
@@ -2501,7 +2502,7 @@ Button 0 0 64x48
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2511,7 +2512,6 @@ Button 0 0 64x48
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2528,7 +2528,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-1o1uad7 eq-1tsjeg9 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2539,8 +2539,8 @@ Button 0 0 64x32
 }
 .eq-16x7aca{display:block}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
@@ -2550,12 +2550,12 @@ Button 0 0 64x32
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -2573,7 +2573,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-sws4m eq-xhcqoy eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2586,6 +2586,7 @@ Button 0 0 64x26
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
@@ -2596,11 +2597,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -2618,7 +2618,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2630,6 +2630,7 @@ Button 0 0 64x40
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
@@ -2637,7 +2638,7 @@ Button 0 0 64x40
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2647,7 +2648,6 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2663,11 +2663,12 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-1o1uad7 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-16s8lzy.eq-16s8lzy:not(:where(.eq-pressable:not(:hover) .eq-16s8lzy)){background-color:var(--eq-color-warning-hover, light-dark(#7c5100, #ecb85b))}
@@ -2676,16 +2677,15 @@ Button 0 0 64x32
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -2708,7 +2708,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-sws4m eq-xhcqoy eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2719,14 +2719,14 @@ Button 0 0 64x48
 .eq-16x7aca{display:block}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -2753,12 +2753,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-18qb60o eq-1fdhaeb eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-16s8lzy.eq-16s8lzy:not(:where(.eq-pressable:not(:hover) .eq-16s8lzy)){background-color:var(--eq-color-warning-hover, light-dark(#7c5100, #ecb85b))}
@@ -2770,10 +2769,10 @@ Button 0 0 64x40
 .eq-19xq9m3{line-height:1.235294}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -2783,6 +2782,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -2798,12 +2798,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
@@ -2813,6 +2812,7 @@ Button 0 0 64x56
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
@@ -2821,12 +2821,12 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2843,7 +2843,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2855,13 +2855,14 @@ Button 0 0 64x48
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2870,7 +2871,6 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -2888,7 +2888,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2898,10 +2898,10 @@ Button 0 0 64x32
 .eq-16x7aca{display:block}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -2910,12 +2910,12 @@ Button 0 0 64x32
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -2933,7 +2933,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2947,6 +2947,7 @@ Button 0 0 64x26
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -2956,11 +2957,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -2978,7 +2978,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2991,13 +2991,14 @@ Button 0 0 64x40
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -3006,7 +3007,6 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3023,11 +3023,12 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
@@ -3037,15 +3038,14 @@ Button 0 0 64x32
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -3068,7 +3068,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3078,15 +3078,15 @@ Button 0 0 64x48
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19dgm5h{gap:8px}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -3113,12 +3113,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-17wyma7 eq-18qb60o eq-19p6vwl eq-1fdhaeb eq-1vzw3dm eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -3131,9 +3130,9 @@ Button 0 0 64x40
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -3142,6 +3141,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3158,12 +3158,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-17wyma7 eq-19p6vwl eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
@@ -3174,6 +3173,7 @@ Button 0 0 64x56
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -3181,12 +3181,12 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3203,7 +3203,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3215,13 +3215,14 @@ Button 0 0 64x48
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -3230,7 +3231,6 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -3248,7 +3248,7 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11kg7e8 eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-epaxs4 eq-mbtjfn eq-quvao8 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3258,10 +3258,10 @@ Button 0 0 64x32
 .eq-16x7aca{display:block}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
-.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -3270,12 +3270,12 @@ Button 0 0 64x32
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-quvao8{letter-spacing:0.008696em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
@@ -3293,7 +3293,7 @@ Button 0 0 64x26
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-epaxs4 eq-isn0hu eq-mbtjfn eq-ntgvt9 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3307,6 +3307,7 @@ Button 0 0 64x26
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
@@ -3316,11 +3317,10 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-isn0hu{letter-spacing:0.006667em}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
@@ -3338,7 +3338,7 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-epaxs4 eq-mbtjfn eq-tcavxv eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3351,13 +3351,14 @@ Button 0 0 64x40
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -3366,7 +3367,6 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-tcavxv{letter-spacing:0.007692em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3383,11 +3383,12 @@ Button 0 0 64x32
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15qobfw eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1kc94rn eq-1qtmz74 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-13gvqvo eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
@@ -3397,15 +3398,14 @@ Button 0 0 64x32
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1qtmz74{letter-spacing:0.00625em}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
-.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
@@ -3428,7 +3428,7 @@ Button 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1bmsxp3 eq-6b940r eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1tt8md9 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3438,15 +3438,15 @@ Button 0 0 64x48
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-19dgm5h{gap:8px}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
-.eq-1bmsxp3{letter-spacing:0.006897em}
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
@@ -3473,12 +3473,11 @@ Button 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-17wyma7 eq-18qb60o eq-19p6vwl eq-1fdhaeb eq-1vzw3dm eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-1vzjmt6 eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-19xq9m3 eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-tmkuob eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-16x7aca{display:block}
@@ -3491,9 +3490,9 @@ Button 0 0 64x40
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1vzjmt6{letter-spacing:0.005882em}
 .eq-1vzw3dm{min-width:64px}
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
@@ -3502,6 +3501,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3518,12 +3518,11 @@ Button 0 0 64x56
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-15bwtfr eq-15qobfw eq-17wyma7 eq-19p6vwl eq-1vzw3dm eq-bo3n4y eq-pz6kj4 eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-epaxs4 eq-mbtjfn eq-q42u38 eq-y9mhin">x</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1oq239q eq-epaxs4 eq-esctkx eq-mbtjfn eq-y9mhin">x</span>
 </div>
 </div>
 </button>
 ### css
-.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-1566de{white-space:pre}
 .eq-15bwtfr{border-radius:14px}
 .eq-15qobfw{height:48px}
@@ -3534,6 +3533,7 @@ Button 0 0 64x56
 .eq-1gudvpj{min-height:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1gyb634.eq-1gyb634:not(:where(.eq-pressable:not(:hover) .eq-1gyb634)){background-color:var(--eq-color-info-hover, light-dark(#0b6077, #5ecbe3))}
 }
+.eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1oq239q{line-height:1.258065}
 .eq-1uhnwvg{flex-direction:row}
@@ -3541,12 +3541,12 @@ Button 0 0 64x56
 .eq-6gdbvu{justify-content:center}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-q42u38{letter-spacing:0.006452em}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
