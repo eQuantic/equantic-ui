@@ -9,7 +9,8 @@ web and on Photon alike. A candidate's centre SHALL lie past the focused stop's 
 that overlaps the focused stop's band (its column going up or down, its row going left or right) SHALL win over any
 that does not, the nearest by the centres' distance along the direction first, then across it; with none in the band,
 the one whose nearer edge is closest across the direction SHALL win, then the nearest along it. Equal distances SHALL
-keep the frame's order. With no stop focused, the first traversable stop that way SHALL take the keyboard: the topmost
+keep the frame's order. A stop drawn in no box, a control the page hides, SHALL be no candidate and no entry. With no
+stop focused, the first traversable stop that way SHALL take the keyboard: the topmost
 going down, the bottom-most going up, the leftmost going right, the rightmost going left. The call SHALL answer whether
 the keyboard has somewhere to go.
 
@@ -33,6 +34,12 @@ the keyboard has somewhere to go.
 
 - **WHEN** no stop has the keyboard and a node asks to move Down
 - **THEN** the topmost traversable stop takes it
+
+#### Scenario: A hidden control is nowhere a direction leads
+
+- **WHEN** a page holds a button its stylesheet hides, which answers an empty box at the window's corner, and visible
+  controls, and a node asks to move Down with nothing focused
+- **THEN** the topmost visible control takes the keyboard
 
 ### Requirement: A scope says what a move by direction does at its edge
 
@@ -63,9 +70,9 @@ inside it: `ParentScope` on it SHALL behave as `ClosedLoop`. The `FocusScope` no
 
 The manager SHALL keep the stops that moves by direction left, each with its direction: a move in the opposite
 direction on the same axis SHALL land on the last of them and remove it, and a move on the other axis SHALL clear them.
-The history SHALL hold only while the keyboard is where the last move by direction put it, and a move past a scope's
-edge SHALL clear it. A stop it names that the frame no longer holds, or that may no longer take the keyboard, SHALL
-clear it.
+The history SHALL end as soon as anything else moves the keyboard, and SHALL NOT come back when the keyboard returns to
+where the last move by direction put it; a move past a scope's edge SHALL clear it. A stop it names that the frame no
+longer holds, that may no longer take the keyboard, or that is drawn on the other side now SHALL clear it.
 
 #### Scenario: Down then Up returns to where Down started
 
@@ -77,10 +84,22 @@ clear it.
 - **WHEN** Down moved the keyboard from the 7 to the 0, a press then gives it to the 9, and Up is asked
 - **THEN** the 6 above the 9 has the keyboard, never the 7
 
+#### Scenario: A list that sorted between the moves
+
+- **WHEN** Down moved the keyboard from a card to the one under it, the list then draws the first card below, and Up is
+  asked
+- **THEN** the keyboard goes to the card drawn above, never down to the first one
+
 ### Requirement: The web measures the stops only for a move by direction
 
 The web realizer SHALL read a stop's box only while the manager decides a move by direction. Tab, Shift+Tab and a
-report of where the focus is SHALL read none.
+report of where the focus is SHALL read none. A code surface and a sheet SHALL be measured by the surface's box, as on
+Photon, never by the element at the caret that takes their keystrokes.
+
+#### Scenario: An editor under a button
+
+- **WHEN** a button stands over a wide code editor whose caret is far along its line, and Down is asked from the button
+- **THEN** the editor takes the keyboard, on the web as on Photon
 
 #### Scenario: Tab reads no box
 

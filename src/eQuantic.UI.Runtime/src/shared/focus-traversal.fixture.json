@@ -804,6 +804,44 @@
         { "left": "s", "returns": true, "measured": ["A", "B", "C", "D"], "heard": ["asked"] },
         { "apply": true, "move": "to A", "focus": "A", "measured": ["A", "B", "C", "D"] }
       ]
+    },
+    {
+      "name": "a stop drawn in no box is nowhere a move by direction lands or enters",
+      "nodes": { "n": { } },
+      "frame": { "stops": [["hidden", "n"], ["A", "n"], ["B", "n"]], "boxes": { "hidden": [0, 0, 0, 0], "A": [100, 50, 40, 40], "B": [0, 150, 40, 40] } },
+      "steps": [
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "left": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "a history a press ended does not come back when the keyboard returns to where the last move landed",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "focused": "9", "focus": "9" },
+        { "focused": "0", "focus": "0" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 8", "focus": "8" }
+      ]
+    },
+    {
+      "name": "a stop the history names that is drawn on the other side now is not the way back",
+      "nodes": { "n": { } },
+      "frame": { "stops": [["A", "n"], ["B", "n"], ["C", "n"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 50, 40, 40], "C": [0, 100, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" },
+        { "attach": { "stops": [["C", "n"], ["B", "n"], ["A", "n"]], "boxes": { "C": [0, 0, 40, 40], "B": [0, 50, 40, 40], "A": [0, 100, 40, 40] } } },
+        { "up": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to C", "focus": "C" }
+      ]
     }
   ]
 }

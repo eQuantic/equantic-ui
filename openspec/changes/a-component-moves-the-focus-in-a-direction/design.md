@@ -72,7 +72,9 @@ stop of the scope.
   input sink already places through the transforms and scrolls above the stop), and answers from it.
 - **The web** answers `element.getBoundingClientRect()`. The driver's snapshot reads no geometry on purpose: a box
   read after a write forces a layout, and Tab and every focus report take a snapshot (`dom/focusables.ts`). A
-  function keeps that true, and the boxes are read when an arrow asks, after the write that the request waits for.
+  function keeps that true, and the boxes are read when an arrow asks, after the write that the request waits for. A
+  code surface and a sheet answer their own box, not that of the textarea a pixel wide at the caret, which is the
+  element the browser focuses, so both targets measure the same thing.
 
 Rejected: a `Rect` on `TraversalStop`. Photon would pay nothing, and the web would measure every stop on every Tab
 and every focus change to serve a move most pages never make.
@@ -81,7 +83,7 @@ and every focus change to serve a move most pages never make.
 
 The candidates are the traversable stops under the scope of the focused stop (the modal scope when the focus is
 outside it), as Tab's are, without the focused stop and any stop drawn in exactly its box (Flutter's `rect !=
-target`). Their order, band and distances are Flutter's, compared on single-precision values on both sides, and every
+target`), and without a stop drawn in no box: a control the page hides answers an empty one at the window's corner. Their order, band and distances are Flutter's, compared on single-precision values on both sides, and every
 sort is a stable insertion sort written in the manager, so equal distances keep the frame's order on both targets.
 
 A nested scope is not a candidate of its own: its stops are, as they are for Tab. Flutter offers a nested scope's
@@ -111,12 +113,12 @@ The manager keeps one history: the stops a move by direction left, each with its
 direction on the same axis returns to the last of them and removes it; a move on the other axis clears it; a move
 that finds a stop adds the one it left. Two rules are this design's own:
 
-- **It holds only while the keyboard is where the last move by direction put it.** Anything else that moves the
-  focus (a press, Tab, a request, a field) leaves it behind, so Up after a click goes up from the click.
+- **It ends as soon as anything else moves the keyboard** (a press, Tab, a request, a field), so Up after a click goes
+  up from the click, and coming back to where the last move landed does not bring it back.
 - **A move past a scope's edge starts it again**, so a wrap is not undone by retracing a path the focus left.
 
-A stop the history names that the frame no longer holds, or that may no longer take the focus, clears it, and the
-search decides, as Flutter's does for a node that left the tree.
+A stop the history names that the frame no longer holds, that may no longer take the focus, or that is drawn on the
+other side now (a list that sorted) clears it, and the search decides, as Flutter's does for a node that left the tree.
 
 ### Asked from code, applied after the write
 

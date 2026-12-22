@@ -169,7 +169,11 @@ public sealed class FocusManager
                 scope.FocusedChild = null;
 
         // A stop that held the focus and is gone leaves nothing focused.
-        if (_primary != null && IndexOfStop(_primary) < 0 && !IsModalPosition(_primary)) _primary = null;
+        if (_primary != null && IndexOfStop(_primary) < 0 && !IsModalPosition(_primary))
+        {
+            _primary = null;
+            ForgetSteps();
+        }
         Settle(ChainOf(_primary));
 
         // The ask of a node that was not shown yet, the later of them standing against one made since.
@@ -205,6 +209,9 @@ public sealed class FocusManager
     public void Focused(object? position)
     {
         _primary = position;
+        // The history is of moves by direction with nothing between them: a focus reported anywhere else ends it, so
+        // coming back to where the last one landed does not bring it back.
+        if (!ReferenceEquals(position, _stepsEnd)) ForgetSteps();
         Settle(ChainOf(position));
     }
 
@@ -348,8 +355,15 @@ public sealed class FocusManager
         return move.To != null && !ReferenceEquals(move.To, from);
     }
 
+    /// <summary>The history starts again: something other than a move by direction moved the focus.</summary>
+    private void ForgetSteps()
+    {
+        _steps = _noSteps;
+        _stepsEnd = null;
+    }
+
     /// <summary>The history as the focus stands: the steps, while the focus is where the last move by direction put
-    /// it, and none once anything else moved it.</summary>
+    /// it, and none once anything else moved it, or when the target refused that landing.</summary>
     private IReadOnlyList<DirectionalStep> CurrentSteps() =>
         _primary != null && ReferenceEquals(_primary, _stepsEnd) ? _steps : _noSteps;
 
@@ -399,10 +413,11 @@ public sealed class FocusManager
         {
             if (Vertical(steps[0].Direction) == Vertical(direction))
             {
-                // The way back, unless the stop the last move left is gone or may no longer take the keyboard: then the
-                // search decides, as Flutter's does for a node that left the tree.
+                // The way back, unless the stop the last move left is gone, may no longer take the keyboard, or is drawn
+                // on the other side now, a list having sorted: then the search decides, as Flutter's does for a node that
+                // left the tree, so Up never goes down.
                 var back = IndexOfStop(steps[steps.Count - 1].Position);
-                if (back >= 0 && back != at && Under(back, scope) && InModal(back) && Traversable(back))
+                if (back >= 0 && back != at && Candidate(back, scope) && Towards(Box(back).Center, Box(at).Center, direction))
                     return (Walked(back), Without(steps));
             }
             steps = _noSteps;
@@ -455,12 +470,8 @@ public sealed class FocusManager
         var centre = target.Center;
         var vertical = Vertical(direction);
         var eligible = new List<int>();
-        for (var i = 0; i < _stops.Count; i++)
-        {
-            if (i == at || !Under(i, scope) || !InModal(i) || !Traversable(i)) continue;
-            var box = Box(i);
-            if (!SameBox(box, target) && Past(box, target, direction, forward)) eligible.Add(i);
-        }
+        foreach (var stop in Candidates(scope))
+            if (stop != at && !SameBox(Box(stop), target) && Past(Box(stop), target, direction, forward)) eligible.Add(stop);
         if (eligible.Count == 0) return -1;
         Sort(eligible, (a, b) => vertical ? Compare(Box(a).Center.Y, Box(b).Center.Y) : Compare(Box(a).Center.X, Box(b).Center.X));
         if (direction == TraversalDirection.Up || direction == TraversalDirection.Left) Reverse(eligible);
@@ -481,26 +492,35 @@ public sealed class FocusManager
     /// leftmost going right and the rightmost going left, the first in the frame's order of those that tie.</summary>
     private int FirstInDirection(FocusScopeNode? scope, TraversalDirection direction)
     {
-        var first = -1;
-        var best = 0f;
-        var smallest = direction == TraversalDirection.Down || direction == TraversalDirection.Right;
-        for (var i = 0; i < _stops.Count; i++)
-        {
-            if (!Under(i, scope) || !InModal(i) || !Traversable(i)) continue;
-            var box = Box(i);
-            float edge;
-            if (direction == TraversalDirection.Down) edge = box.Top;
-            else if (direction == TraversalDirection.Up) edge = box.Bottom;
-            else if (direction == TraversalDirection.Right) edge = box.Left;
-            else edge = box.Right;
-            if (first < 0 || (smallest ? edge < best : edge > best))
-            {
-                first = i;
-                best = edge;
-            }
-        }
-        return first;
+        var stops = Candidates(scope);
+        if (stops.Count == 0) return -1;
+        Sort(stops, (a, b) => Compare(Entry(Box(a), direction), Entry(Box(b), direction)));
+        return stops[0];
     }
+
+    /// <summary>How far along <paramref name="direction"/> the edge of <paramref name="box"/> that a move entering that
+    /// way meets lies: the least is met first.</summary>
+    private static float Entry(Rect box, TraversalDirection direction)
+    {
+        if (direction == TraversalDirection.Down) return box.Top;
+        if (direction == TraversalDirection.Up) return -box.Bottom;
+        if (direction == TraversalDirection.Right) return box.Left;
+        return -box.Right;
+    }
+
+    /// <summary>The stops of <paramref name="scope"/> a move by direction may land on, in the frame's order.</summary>
+    private List<int> Candidates(FocusScopeNode? scope)
+    {
+        var stops = new List<int>();
+        for (var i = 0; i < _stops.Count; i++)
+            if (Candidate(i, scope)) stops.Add(i);
+        return stops;
+    }
+
+    /// <summary>Whether a move by direction may land on the stop: one Tab reaches in the scope, drawn in a box. A
+    /// control a page hides answers an empty one, at the window's corner, and is nowhere a direction leads.</summary>
+    private bool Candidate(int stop, FocusScopeNode? scope) =>
+        Under(stop, scope) && InModal(stop) && Traversable(stop) && !Box(stop).IsEmpty;
 
     /// <summary>The box of the stop at <paramref name="stop"/>, measured once for the decision being made.</summary>
     private Rect Box(int stop)
@@ -516,6 +536,16 @@ public sealed class FocusManager
 
     private static bool Vertical(TraversalDirection direction) =>
         direction == TraversalDirection.Up || direction == TraversalDirection.Down;
+
+    /// <summary>Whether <paramref name="centre"/> lies on the <paramref name="direction"/> side of
+    /// <paramref name="from"/>.</summary>
+    private static bool Towards(Point centre, Point from, TraversalDirection direction)
+    {
+        if (direction == TraversalDirection.Up) return centre.Y < from.Y;
+        if (direction == TraversalDirection.Down) return centre.Y > from.Y;
+        if (direction == TraversalDirection.Left) return centre.X < from.X;
+        return centre.X > from.X;
+    }
 
     /// <summary>Whether <paramref name="box"/>'s centre lies past <paramref name="target"/>'s edge in
     /// <paramref name="direction"/> (going forward), or on this side of it (going back): Flutter's

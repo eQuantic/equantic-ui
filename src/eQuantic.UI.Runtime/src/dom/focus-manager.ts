@@ -54,6 +54,9 @@ import { commitFocus, setFocusCommit, setFocusDriverInstaller } from './focus-co
 const MARKS = '[data-eq-focus], [data-eq-trap]';
 /** A modal, open layer. */
 const LAYER = '[data-eq-trap]';
+/** The textarea a code surface or a sheet takes the keyboard through (`lowering/text-door.ts`), and the surface. */
+const TEXT_DOOR = 'textarea.eq-code-input';
+const TEXT_SURFACE = '[data-eq-code], [data-eq-sheet]';
 
 /** How the driver asks a `Focus` or `FocusScope` host for its node: the lowering's handler fills it. */
 export interface FocusHostAnswer {
@@ -126,7 +129,11 @@ function theManager(): FocusManager {
  * direction, so Tab and a focus report read no geometry, and the layout the write just settled is read once per stop.
  */
 function boxOf(position: unknown): Rect {
-  const box = (position as Element).getBoundingClientRect();
+  const element = position as Element;
+  // A code surface and a sheet take the keyboard through a textarea a pixel wide that follows the caret: the stop is
+  // drawn as the surface around it, which is the box Photon keeps for it.
+  const drawn = element.matches(TEXT_DOOR) ? (element.closest(TEXT_SURFACE) ?? element) : element;
+  const box = drawn.getBoundingClientRect();
   return new Rect(box.left, box.top, box.width, box.height);
 }
 

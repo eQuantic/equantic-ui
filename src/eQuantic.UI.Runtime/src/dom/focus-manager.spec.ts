@@ -166,6 +166,37 @@ describe('the focus manager on the web', () => {
     }
   });
 
+  it('measures a code surface by its own box, never by the textarea at its caret (#1898)', async () => {
+    const page = new Scoped('parentScope');
+    mount(page);
+    await nextFrame();
+    // A code surface as the lowering writes it: a textarea a pixel wide, at a caret far along the line.
+    const surface = document.createElement('div');
+    surface.setAttribute('data-eq-code', 'code-1');
+    surface.innerHTML = '<textarea class="eq-code-input" aria-label="Editor"></textarea>';
+    const under = document.createElement('button');
+    under.setAttribute('aria-label', 'Under');
+    document.body.append(surface, under);
+    const boxes = new Map<Element, [number, number, number, number]>([
+      [named('D'), [0, 0, 80, 24]],
+      [surface, [0, 30, 600, 100]],
+      [named('Editor'), [480, 35, 1, 18]],
+      [under, [0, 150, 80, 24]],
+    ]);
+    const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const [left, top, width, height] = boxes.get(this) ?? [0, -500, 80, 24];
+      return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      named('D').focus();
+      expect(page.nodes.D.focusInDirection('down')).toBe(true);
+      await until(() => focusedName() !== 'D');
+      expect(focusedName(), 'the editor is what lies under D').toBe('Editor');
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it('keeps the focus where it is at a stop edge', async () => {
     mount(new Scoped('stop'));
     await nextFrame();
