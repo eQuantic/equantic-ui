@@ -114,6 +114,30 @@ describe('ScrollView web out-channels', () => {
   });
 
   /**
+   * A view made wider by exactly a scrollbar's width, whose content then grows past it once: the bar that comes leaves the
+   * room the smaller box had, and that is no going back and forth, so the room is still reported when the bar goes.
+   */
+  it('does not take the room of an earlier box for a scrollbar that comes and goes', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.width) });
+    const lowered = render(node());
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    document.body.append(el);
+    for (const [room, box] of [[680, 680], [695, 695], [680, 695], [695, 695]]) {
+      Object.defineProperty(el, 'offsetWidth', { value: box, configurable: true });
+      Object.defineProperty(el, 'offsetHeight', { value: 400, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: room, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+      render(node());
+      commitScrollViewports();
+    }
+
+    expect(seen).toEqual([680, 695, 680, 695]);
+  });
+
+  /**
    * Both extents of the room inside the scroller (#2066): a sliver that lays tiles across a vertical view needs its
    * width, so a view that only widens reports again, where comparing the extent along the axis alone said nothing.
    */

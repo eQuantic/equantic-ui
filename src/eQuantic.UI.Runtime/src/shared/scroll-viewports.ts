@@ -265,7 +265,8 @@ function reportViewport(state: ScrollViewportState): void {
   if (extent <= 0 || sameSize(viewport, last)) return;
 
   const box = new Size(view.offsetWidth, view.offsetHeight);
-  if (!sameSize(box, state.box)) {
+  const resized = !sameSize(box, state.box);
+  if (resized) {
     state.box = box;
     state.before = undefined;
     state.held = false;
@@ -276,7 +277,8 @@ function reportViewport(state: ScrollViewportState): void {
     if (viewport[across] < last[across] && sameSize(viewport, state.before)) state.held = true;
   }
 
-  state.before = last;
+  // What was reported in another box says nothing of a scrollbar in this one.
+  state.before = resized ? undefined : last;
   state.viewport = viewport;
   declaration?.onViewportChanged?.(viewport);
 }

@@ -229,9 +229,13 @@ test.describe('the specimen wall, measured in the browser', () => {
 
         near(reading.scrollHeight, row.contentExtent, `the content's extent, ${at}`, 1.5);
         expect(columnsOf(reading.plates), `the columns, ${at}`).toBe(row.columns);
+        // Every plate of the window, once and in order, and not only the first and the last that `settle` waits for.
+        expect(reading.plates.map((plate) => plate.index), `the plates built, ${at}`).toEqual(
+          Array.from({ length: named.lastBuilt - named.firstBuilt + 1 }, (_, i) => named.firstBuilt + i),
+        );
         // Whole rows: a window that ended mid-row would be a plate short of its row, and only the grid's last row may be.
         if (named.lastBuilt < table.plateCount - 1)
-          expect((named.lastBuilt + 1 - named.firstBuilt) % row.columns, `whole rows, ${at}`).toBe(0);
+          expect(reading.plates.length % row.columns, `whole rows, ${at}`).toBe(0);
       }
     }
     expect(problems).toEqual([]);
