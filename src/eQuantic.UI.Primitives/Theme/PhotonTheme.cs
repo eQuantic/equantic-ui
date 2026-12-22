@@ -164,6 +164,9 @@ public sealed class PhotonTheme : IAppTheme
         _ => Radius.Full,
     };
 
+    // ---- Spacing (§03) — the 4dp grid, stated by the theme ---------------------------------------
+    public SpaceScale Spacing => SpaceScale.Default;
+
     private static ColorToken Shadow(float lightAlpha, float darkAlpha) => new(
         Rgba(0x0F1720, (byte)MathF.Round(lightAlpha * 255)),
         Rgba(0x000000, (byte)MathF.Round(darkAlpha * 255)));
