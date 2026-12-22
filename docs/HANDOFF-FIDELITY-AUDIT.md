@@ -647,7 +647,8 @@ the pill's 40 down.
               Width = SizeValue.Fill,
               Height = SizeValue.Fill,
               Background = theme.Scrim,
-          }), OnDismiss) { Label = SdkStrings.Dismiss });
+          }), OnDismiss,
+              label: SdkStrings.Dismiss));
   ```
 
 ### C6 SegmentedControl · metric · **unverified**
