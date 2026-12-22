@@ -101,6 +101,18 @@ public sealed class AGlyphALibraryNamesTests
             public const string Family = "acme";
             public static string Label => Family + "!";
             public static IconGlyph ByName(string name) => name == "wave" ? Wave : Fist;
+
+            private const string NodPath = "M7 8h9";
+            private const IconGlyphStyle Line = IconGlyphStyle.Stroke;
+            private static string Turned(string path) => path + "z";
+            public static IconGlyph Nod => new("nod", NodPath + Paths.Tail, Line) { EvenOdd = Even };
+            public static IconGlyph Turn => new("turn", Turned(NodPath));
+            private const bool Even = true;
+        }
+
+        internal static class Paths
+        {
+            public const string Tail = "v2";
         }
         """;
 
@@ -126,10 +138,12 @@ public sealed class AGlyphALibraryNamesTests
     private static Built BuildWithAcme(Solution solution) => solution.Build(iconPacks: [solution.DirectoryOf("Acme.Icons")]);
 
     /// <summary>What a pack that is not the SDK's holds is written as data where it is a glyph or a constant, in a property
-    /// or in a field: a glyph was refused in a library, as a static of a package.</summary>
+    /// or in a field: a glyph was refused in a library, as a static of a package. A constant its value names is written as
+    /// its value too, since the class that holds it has no module.</summary>
     [Theory]
     [InlineData("Icon(AcmeIcons.Wave)", "'wave', 'M1 2h3'")]
     [InlineData("Icon(AcmeIcons.Fist)", "'fist', 'M5 6h7'")]
+    [InlineData("Icon(AcmeIcons.Nod)", "'nod', 'M7 8h9' + 'v2', 'stroke'")]
     [InlineData("Text(AcmeIcons.Family)", "'acme'")]
     [InlineData("Text(Family)", "'acme'")]
     public void AGlyphOrAConstantOfAnotherPack_IsItsData(string node, string data)
@@ -138,17 +152,19 @@ public sealed class AGlyphALibraryNamesTests
         var built = BuildWithAcme(solution);
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Seal").Should().Contain(data).And.NotContain("AcmeIcons");
+        built.Module("Seal").Should().Contain(data).And.NotContain("AcmeIcons").And.NotContain("Paths");
     }
 
     /// <summary>
-    /// What a pack declares besides is refused in a library, as every package's static is. With the pack's sources in the
+    /// What a pack declares besides is refused in a library, as every package's static is, and so is a glyph a method of the
+    /// pack computes. With the pack's sources in the
     /// library's own compilation, its class was one declared in source, which the fences pass because eqc writes its
     /// module, and none is written for a pack: the build said nothing and the page failed in the browser.
     /// </summary>
     [Theory]
     [InlineData("Icon(AcmeIcons.ByName(\"wave\"))", "ByName")]
     [InlineData("Icon(ByName(\"wave\"))", "ByName")]
+    [InlineData("Icon(AcmeIcons.Turn)", "Turn")]
     [InlineData("Text(AcmeIcons.Label)", "Label")]
     [InlineData("Text(Label)", "Label")]
     public void AnotherMemberOfAPack_IsRefused(string node, string member)

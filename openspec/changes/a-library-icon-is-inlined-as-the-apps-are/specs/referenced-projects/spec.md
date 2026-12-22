@@ -7,8 +7,9 @@
 A glyph of an icon pack that a referenced project's code names SHALL be written in the project's module as the glyph's
 data, read from the pack's source, as one the app's code names is. It SHALL hold whether or not the app's own code names
 the pack, and the pack's class SHALL be neither named by a module nor written as one. A constant of the pack SHALL be
-written as its value. Any other member of a pack's class that a referenced project's code calls or reads SHALL be refused
-as a package's is (EQ2004). A save of the app's files SHALL compile no type of a project that names a pack, and a build
+written as its value, where the project's code names it and where the glyph's own value does. A glyph whose value is not
+made of constants alone, and any other member of a pack's class that a referenced project's code calls or reads, SHALL be
+refused as a package's member is (EQ2004). A save of the app's files SHALL compile no type of a project that names a pack, and a build
 after an edit to the pack SHALL read it again.
 
 #### Scenario: A page places a library's component that draws a glyph
@@ -20,6 +21,17 @@ after an edit to the pack SHALL read it again.
 
 - **WHEN** the page also returns `Icon(LucideIcons.Camera)`
 - **THEN** it draws both glyphs, each from the pack's data
+
+#### Scenario: A glyph made of the pack's constants
+
+- **WHEN** a library's component returns `Icon(AcmeIcons.Nod)`, whose value is `new("nod", NodPath)` over a private
+  constant of the pack
+- **THEN** the module holds the constant's value, and names no class of the pack
+
+#### Scenario: A glyph the pack computes
+
+- **WHEN** a library's component returns `Icon(AcmeIcons.Turn)`, whose value is `new("turn", Turned(NodPath))`
+- **THEN** the build fails with EQ2004, naming the glyph
 
 #### Scenario: A pack's helper method
 

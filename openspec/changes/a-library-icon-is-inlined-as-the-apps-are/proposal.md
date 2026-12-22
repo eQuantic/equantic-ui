@@ -17,7 +17,9 @@ the module kept the name `LucideIcons.hand`, a class no module declares.
 
 - **A glyph a library names is read from the app's compilation**, which holds the packs' sources, when the library's own
   has no declaration of it, so it is written as its data. It holds whether the app names a glyph of the pack too, or only
-  the library does, and for a pack that is not the SDK's, whose glyph a library's module was refused (EQ2004).
+  the library does, and for a pack that is not the SDK's, whose glyph a library's module was refused (EQ2004). A constant
+  the glyph's value names is written as its value, since the class that holds it has no module, and a glyph the pack
+  computes, with a method or a property of its own, stays refused.
 - **The packs stay assemblies to a library.** Their sources do not join its compilation: eqc writes a module for each type
   a compilation's source declares and none for a pack, so there a pack's helper method would pass the fence that refuses
   it, and the page would fail in the browser with nothing said by the build.
