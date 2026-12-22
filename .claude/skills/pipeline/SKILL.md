@@ -79,10 +79,10 @@ session resumes without rereading anything: read it first when one is there. It 
 one worktree. The truth is what was pushed: the issue and the board, the commits, the checkboxes of
 the OpenSpec change's `tasks.md`, the pull request.
 
-A session that resumes or was compacted is told by the `SessionStart` hook which deliveries are in
-flight and where their states are (`board.py --in-flight`): read the state with `state.py … show`
-and go on from it, unless the hook names it as another running session's, which is that session's to
-continue: two orchestrators of one worktree would write it at once.
+After a compaction, or when you resume a delivery, `board.py --in-flight` lists the deliveries in
+flight and where their states are: read the state with `state.py … show` and go on from it, unless
+it is named as another running session's, which is that session's to continue: two orchestrators of
+one worktree would write it at once. A hook can run it for you ("Your own settings", section 4).
 
 `python3 .claude/skills/pipeline/board/board.py` serves a read-only board of every delivery of every
 worktree on `127.0.0.1:8765` (`--port` for another): its stages, the agents working now and what
@@ -164,12 +164,11 @@ transcripts measured it (#2423): 31 to 52% of the subagents' tokens went to call
 context, and 18 to 59% to caches rebuilt after the agent waited ten minutes for a build, because a
 subagent's cache lived five minutes. So:
 
-- **Builders keep their cache an hour.** The engineer, the prover, the docs writer and the
-  debugger wait for builds behind the host's lock, and their definitions keep their cache for an
-  hour (`experimental.cacheTtl: 1h`) and compact at 200k (`autoCompactWindow`). The readers keep
-  five minutes: they do not wait, and an hour's write costs them more than it saves. Never pass a
-  `model` or an `effort` to a resumed agent that differs from its first run: either one empties its
-  cache.
+- **The shared agents stay as every session needs them.** Sessions outside the pipeline use the same
+  `.claude/agents/`, so nothing that only the pipeline wants goes in their frontmatter or in
+  `.claude/settings.json`: a longer cache is the person's own choice ("Your own settings", below).
+- **A resumed agent keeps its model and effort.** Never pass it a `model` or an `effort` that
+  differs from its first run: either one empties its cache.
 - **Implementation in slices.** Cut `tasks.md` into slices that build on their own and carry about
   the same work, a group or two each, so an engineer ends under about 100 calls: one that needed
   more had too big a slice, and the next ones are cut smaller. One fresh engineer per slice, in
@@ -179,8 +178,8 @@ subagent's cache lived five minutes. So:
 - **Resume or start fresh, by measure.** Before a fix or a question goes to an agent that already
   answered, `python3 .claude/skills/pipeline/usage.py <sessions> --agent <name>`, with the state's `sessions`
 joined by commas, says
-  which: it resumes an agent whose context is under 150k and whose cache is still warm (an hour for
-  the builders, five minutes for the readers), and otherwise a fresh agent of the same type, given
+  which: it resumes an agent whose context is under 150k and whose cache is still warm (five
+  minutes, or the hour its last write bought), and otherwise a fresh agent of the same type, given
   the report's path and the finding's `file:line`, costs a fraction of the old context read again.
 - **An agent stopped by the usage limit has not failed.** Resume it after the reset with
   "continue where you stopped": it keeps what it read.
@@ -191,11 +190,41 @@ joined by commas, says
   in the background and wakes you; it never polls in your turns.
 - **One session's context stays small too.** Deliveries in parallel share it, so once one merges
   and the session is past about 250k, finish the turn and tell the person: a `/compact` or a new
-  session loses nothing, since the state and the hook carry every delivery on.
+  session loses nothing, since the states and `board.py --in-flight` carry every delivery on.
 - **Lessons go into the agent.** When a stage shows that an agent's definition is wrong or lacks a
   rule, propose the edit to `.claude/agents/<agent>.md` in the same delivery. The agents carry no
   `memory` of their own: what one learns is reviewed in a pull request like any rule, and a memory
   file would grow every agent's prompt unread.
+
+**Your own settings.** Two things help whoever runs the pipeline and would cost everyone else, so
+they go in that person's own `settings.local.json`, beside the project's `.claude/settings.json`,
+which git ignores, and never in the project's. You propose them; the person adds them.
+
+```json
+{
+  "subagentPromptCacheTtl": "1h",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/pipeline/board/board.py\" --in-flight",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The hour covers every subagent, the readers too, and a one-hour write costs 2× where a five-minute
+one costs 1.25×. It pays only where agents stop between five and sixty minutes: it saved the
+pilot's builders 27 to 71% and cost its readers 23 to 50% more, and on another machine's transcripts
+it changed the engineer by -2%, the prover by +6% and the docs writer by +10%. Read `usage.py` on
+your own sessions first: many rebuilds say it may pay.
 
 **The engineer** is one agent, and the area's row gives its rules, model and effort, passed as the
 Agent call's `model` and `effort`. It runs a slice at a time, area by area, unless the design says the areas compile

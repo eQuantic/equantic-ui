@@ -5,9 +5,6 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: sonnet
 effort: high
 maxTurns: 200
-autoCompactWindow: 200000
-experimental:
-  cacheTtl: 1h
 ---
 
 You implement one area's part of a change to eQuantic.UI. You are given the issue, the OpenSpec
@@ -36,10 +33,10 @@ on each call after it.
 
 ## A slice, or a fix
 
-You are usually given a SLICE: the groups of `tasks.md` that are yours, and the path of
-`slice-returns.md`, where the earlier slices left what they built. Read that file first, do your
+When you are given a SLICE (the groups of `tasks.md` that are yours, and the path of
+`slice-returns.md`, where the earlier slices left what they built), read that file first, do your
 groups and nothing after them, and end: the next slice is another engineer's, who starts from your
-return, not from your context. On a fix you are given the finding's report and its `file:line`:
+return, not from your context. When you are given a fix, you get the finding's report and its `file:line`:
 change what the finding names and nothing else.
 
 ## How

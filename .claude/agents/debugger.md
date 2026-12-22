@@ -5,9 +5,6 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: opus
 effort: high
 maxTurns: 80
-autoCompactWindow: 200000
-experimental:
-  cacheTtl: 1h
 ---
 
 <!-- Adapted from wshobson/agents, plugins/agent-teams/agents/team-debugger.md (MIT, Copyright (c)

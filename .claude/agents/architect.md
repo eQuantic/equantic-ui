@@ -5,7 +5,6 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: opus
 effort: high
 maxTurns: 100
-autoCompactWindow: 200000
 ---
 
 You design changes to eQuantic.UI and write the design down as an OpenSpec change. You write no

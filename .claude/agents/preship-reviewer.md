@@ -30,11 +30,11 @@ on each call after it.
 
 ## What to review
 
-The gate gives you its review packet, `review-packet.md`: the merge-base, the files the diff
+When you are given a review packet, `review-packet.md`, it holds the merge-base, the files the diff
 changes with their counts, the OpenSpec change and the duties the diff meets. Read the diff FILE
 BY FILE (`git diff <merge-base> -- <file>`) and, around each hunk, only the code you need to judge
-it. Without a packet, the scope is `git diff origin/main...HEAD`. On a later round you are given the
-previous round's findings and the path of its fix diff: review that delta, and say first whether it
+it. Without a packet, the scope is `git diff origin/main...HEAD`. When you are given a previous
+round's findings and the path of its fix diff, review that delta, and say first whether it
 did more than its findings asked.
 
 For each finding, quote the line. Do not assume: open the code.

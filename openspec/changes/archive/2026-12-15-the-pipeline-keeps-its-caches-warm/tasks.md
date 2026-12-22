@@ -2,8 +2,8 @@
 
 ## 1. The agents
 
-- [x] 1.1 The engineer, the prover, the docs writer and the debugger keep their cache an hour, and
-      with the architect compact at 200k; the readers keep the default
+- [x] 1.1 The shared definitions carry nothing only the pipeline needs; the skill says how a person
+      keeps their subagents' cache an hour in their own settings, and what it cost where
 - [x] 1.2 Every agent reads a long file by range; the engineer works a slice and returns it, and
       fixes only what a finding names; the reviewers read the review packet file by file and a
       later round's delta only; the prover reruns only its listed variants after a fix
@@ -24,7 +24,7 @@
 
 - [x] 3.1 An agent whose turn ended with no tool call is idle, shown apart from the working ones,
       and the page's count of agents working now leaves it out
-- [x] 3.2 `board.py --in-flight` and a `SessionStart` hook on resume and compaction
+- [x] 3.2 `board.py --in-flight`, and the hook a person can add to their own settings
 - [x] 3.3 Check: the board's self-test fails without the idle rule and without the in-flight
       filter; `--in-flight` run on this machine names the deliveries whose states are not done
 

@@ -30,10 +30,10 @@ went:
 
 ## What Changes
 
-- **Builders keep their cache an hour.** The engineer, the prover, the docs writer and the debugger
-  carry `experimental.cacheTtl: 1h`, and with the architect they compact at 200k
-  (`autoCompactWindow`). The readers keep the default five minutes. Simulated on the same
-  transcripts, an hour saves the builders 27 to 71% and would cost the readers 23 to 50% more.
+- **A longer cache is the person's own setting.** On the pilot's transcripts an hour saves the
+  builders 27 to 71% and costs the readers 23 to 50% more, and on another machine's it saves nothing.
+  The agents are shared with sessions outside the pipeline, so their definitions carry no lifetime
+  and no compaction window: the skill says what to put in `.claude/settings.local.json`, and when.
 - **Implementation in slices.** One fresh engineer per slice of `tasks.md`, under about 100 calls,
   each one reading what the earlier slices returned in `slice-returns.md`.
 - **Resume or start fresh, by measure.** `.claude/skills/pipeline/usage.py` reads every agent of a
@@ -47,10 +47,11 @@ went:
   the diff file by file. A later round's delta goes to `fix-round<N>.diff`, handed unread to a fresh
   reviewer.
 - **Every agent reads by range.** `grep -n`, then `sed -n`, never a long file whole.
-- **A session is told what is in flight.** On resume or compaction, a `SessionStart` hook prints
-  every delivery not done and where its state is (`board.py --in-flight`).
+- **What is in flight is one command.** `board.py --in-flight` prints every delivery not done and
+  where its state is. The person who runs the pipeline can hook it to their own sessions; the
+  repository does not.
 - **The board shows an idle agent apart** from the working ones: one whose last answer ended its
-  turn and called no tool.
+  turn and called no tool, or handed its report back with `SubagentHandback`.
 - **A delivery's tokens are measured at close** with `usage.py`, into `usage.txt`, and posted with
   its measures.
 
@@ -58,14 +59,14 @@ went:
 
 ### Modified Capabilities
 
-- `session-pipelines`: the board's agents working now, plus five new requirements: builders keep
-  their cache an hour, implementation runs in slices, resume by measure, the state is written by its
-  script, a resumed session is told what is in flight.
+- `session-pipelines`: the board's agents working now, plus five new requirements: what only
+  the pipeline needs reaches no other session, implementation runs in slices, resume by measure, the state is written by its
+  script, the deliveries in flight are listed on request.
 
 ## Impact
 
 `.claude/agents/`, `.claude/skills/pipeline/` (the skill, the board, and the new `usage.py` and
-`state.py`), `.claude/settings.json` (a `SessionStart` hook on resume and compaction), and CI's
+`state.py`), and CI's
 `roadmap` job, which runs the two new self-tests. No assembly, package, setting, template or public
 surface moves.
 

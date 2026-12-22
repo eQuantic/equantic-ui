@@ -17,15 +17,15 @@
   minutes by default, even on a subscription. Its definition can ask for an hour
   (`experimental.cacheTtl`) and a lower compaction window (`autoCompactWindow`). A resumed agent
   keeps its whole history, and a model or effort change empties its cache. A one-hour write costs
-  2× the base input, a five-minute one 1.25×, and a read 0.1× or less. This design uses those two
-  fields and nothing experimental beyond them.
+  2× the base input, a five-minute one 1.25×, and a read 0.1× or less. The lifetime can also be
+  a setting (`subagentPromptCacheTtl`), a person's own `settings.local.json` included.
 - **Another pipeline the maintainers run, measured the same way.** It cut implementation into
   slices with one fresh builder each, gave the gate one review packet and re-reviewed a fix's diff
   only, and chose between resuming an agent and starting fresh by its context and its cache. Its
   input-equivalent fell against its own baseline, and its gate stayed as strict. Its record of
   what went wrong is also why a fix round here stays held to its finding.
 
-## An hour for the builders only
+## An hour of cache is the person's choice
 
 A one-hour write costs 2× and a five-minute one 1.25×, so an hour pays only for an agent that would
 otherwise rebuild. The simulation replays each transcript's calls under both lifetimes. Under an
@@ -42,10 +42,18 @@ write of the new part, and every other write costs 2×.
 | preship-reviewer | +44%, +50% |
 | security-reviewer | +39% |
 
-The builders are exactly the agents that wait behind the host's lock. The readers finish inside
-five minutes between calls, so they keep the default. A setting for every subagent of the project
-(`subagentPromptCacheTtl`) was rejected: it would charge the readers, and every subagent of every
-session in the repository, for a pause they never take.
+The builders are exactly the agents that wait behind the host's lock. The first version of this
+change put the hour in their definitions, with a compaction window of 200k. The review replayed the
+owner's transcripts the same way: engineer −2%, prover +6%, docs-writer +10%, since those agents
+rarely stop between five and sixty minutes, and 85% of those engineers pass 200k of context, so they
+would have compacted mid-work. The definitions are shared with sessions that never run the pipeline,
+so both fields left them.
+
+Agents of the pipeline's own, copies of four definitions with two more fields, were rejected: each
+rule would be written twice and drift. `subagentPromptCacheTtl` in the person's
+`.claude/settings.local.json` is what remains. It charges the readers too, so the skill gives both
+measures and says to read `usage.py` first. The compaction window is not replaced: slices are what
+keep an engineer's context short.
 
 ## Resume or start fresh
 
@@ -64,9 +72,10 @@ nothing. Before, each transition was an inline script, 61 of them in the first s
 orchestrator reads answers, never artifacts. A wait runs in the background. The code review runs
 in a fresh agent rather than in the orchestrator, where its reviewers' output would land, or in a
 fork, which copies the orchestrator's context into the reviewer. Past about 250k, a session that
-holds deliveries in parallel tells the person to compact or start anew. The `SessionStart` hook on
-`resume` and `compact` then tells the new context what is in flight. It reads the same states as
-the board (`board.py --in-flight`) and never stops a session from starting.
+holds deliveries in parallel tells the person to compact or start anew. `board.py --in-flight`
+then tells the new context what is in flight, from the same states as the board. A `SessionStart`
+hook in the project's settings was rejected in review: it told a session that never asked for the
+pipeline about a delivery as something to act on. It is offered for the person's own settings.
 
 ## Agent memory, considered and not taken
 
@@ -80,4 +89,7 @@ prompt with notes nobody reviewed. The skill says to put the lesson in the defin
 Claude Code keeps a named teammate in its mailbox after it answers, so a finding can go back to its
 author. Its transcript then ends with an assistant answer whose `stop_reason` is `end_turn` and that
 called no tool, followed only by a hook's records. The board reads the last user or assistant record:
-that shape is idle, and anything else (a tool call, a tool's result, a new prompt) is working.
+that shape is idle, and anything else (a tool call, a tool's result, a new prompt) is working. One
+result is not: in auto mode an agent hands its report back with the `SubagentHandback` tool, and its
+transcript ends with that call's result. The board finds the call the last result answers, and a
+handback that succeeded is idle too.

@@ -5,9 +5,6 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: sonnet
 effort: medium
 maxTurns: 80
-autoCompactWindow: 200000
-experimental:
-  cacheTtl: 1h
 ---
 
 You write the documentation a change to eQuantic.UI carries. You write no source code, no test and
