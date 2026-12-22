@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -60,7 +61,9 @@ public sealed class TheSdksNeverBringTheDesignEngineTests
             .Where(path => Path.GetDirectoryName(Path.GetDirectoryName(path)) == source)
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), File.ReadAllText, StringComparer.OrdinalIgnoreCase);
         IEnumerable<string> Named(string text) =>
-            Regex.Matches(text, @"(?:Package|Project)Reference\s+Include=""([^""]+)""").Select(match => match.Groups[1].Value)
+            XDocument.Parse(text).Descendants()
+                .Where(element => element.Name.LocalName is "PackageReference" or "ProjectReference")
+                .Select(element => (string?)element.Attribute("Include")).OfType<string>()
                 .Select(include => Regex.Replace(include.Replace('\\', '/'), @"^.*/|\.csproj$", "")).Where(projects.ContainsKey);
 
         var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
