@@ -40,7 +40,8 @@ public class TheSliverGridTableTests
     private static JsonElement Load([CallerFilePath] string sourcePath = "")
     {
         var path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "e2e", "fixtures", "sliver-grid.json"));
-        return JsonDocument.Parse(File.ReadAllText(path)).RootElement.Clone();
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        return document.RootElement.Clone();
     }
 
     private static IEnumerable<JsonElement> Widths() => Table.GetProperty("widths").EnumerateArray();

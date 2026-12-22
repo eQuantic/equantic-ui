@@ -22,7 +22,7 @@ namespace eQuantic.Samples;
 /// <para>
 /// The columns, from <c>max(1, ceil((W + s) / (M + s)))</c> with <c>M</c> = 150 and <c>s</c> = 10, so a column is added
 /// each time <c>W</c> passes <c>160 × n − 10</c>: 4 columns up to a width of 630 and 5 from there to 790. A scroller
-/// 590 wide holds 4 columns of 140 by 105 points (a stride of 115 across and down), and one 680 wide holds 5 columns
+/// 590 wide holds 4 columns of 140 by 105 points (a stride of 115 down), and one 680 wide holds 5 columns
 /// of 128 by 96 (a stride of 106 down), each side of the threshold at 630. A scroller of 800, which is what the first
 /// frame is built against before the browser has measured anything (the view's cross-axis guess), is 6 columns: 810
 /// over 160 is 5.06.

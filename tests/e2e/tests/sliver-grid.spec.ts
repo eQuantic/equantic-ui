@@ -21,9 +21,6 @@ import { join } from 'node:path';
  * grid's tracks are flexible ones, so the browser divides the true width: the last plate is inside the edge, and the
  * scroller cannot be scrolled across. `scrollWidth` is NOT the instrument, since it and `clientWidth` are both rounded and
  * a 0.5 px overflow reads equal; the position a plate ends at is.
- *
- * Not asserted here: that a plate holding a child wider than its column keeps the column's width. The web lowers
- * `GridTrack.Flex()` as `1fr`, which is `minmax(auto, 1fr)`, so such a column grows (#2554); the assertion goes in with its fix.
  */
 
 type Offset = { offset: number; firstBuilt: number; lastBuilt: number };
@@ -229,10 +226,36 @@ test.describe('the specimen wall, measured in the browser', () => {
 
         near(reading.scrollHeight, row.contentExtent, `the content's extent, ${at}`, 1.5);
         expect(columnsOf(reading.plates), `the columns, ${at}`).toBe(row.columns);
+        // Every plate of the window, once and in order, and not only the first and the last that `settle` waits for.
+        expect(reading.plates.map((plate) => plate.index), `the plates built, ${at}`).toEqual(
+          Array.from({ length: named.lastBuilt - named.firstBuilt + 1 }, (_, i) => named.firstBuilt + i),
+        );
         // Whole rows: a window that ended mid-row would be a plate short of its row, and only the grid's last row may be.
         if (named.lastBuilt < table.plateCount - 1)
-          expect((named.lastBuilt + 1 - named.firstBuilt) % row.columns, `whole rows, ${at}`).toBe(0);
+          expect(reading.plates.length % row.columns, `whole rows, ${at}`).toBe(0);
       }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('a plate holding a child wider than its column keeps the layout\'s width, and so does every other', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    for (const row of table.widths) {
+      await widen(page, row.width);
+      await columnsSettle(page, row.columns, `at a scroller ${row.width} wide`);
+      // What an item builder that returns an image or a long word puts in a tile: something with a width of its own.
+      await page.locator('[data-eq-scroll]').evaluate((view) => {
+        const grid = [...view.querySelectorAll('div')].find((box) => getComputedStyle(box).display === 'grid')!;
+        const wide = document.createElement('div');
+        wide.style.width = '300px';
+        wide.style.height = '1px';
+        grid.children[0].appendChild(wide);
+      });
+      const reading = await read(page);
+      for (const plate of reading.plates.slice(0, row.columns))
+        near(plate.width, row.plateWidth, `plate ${plate.index}'s width beside a child of 300 at ${row.width}`);
     }
     expect(problems).toEqual([]);
   });
@@ -247,7 +270,7 @@ test('a wall made wider at its end is never empty, not for a frame', async ({ pa
   await settle(page, narrow.offsets.at(-1)!.offset, { first: narrow.offsets.at(-1)!.firstBuilt, last: table.plateCount - 1 }, 'at the end');
 
   // What each painted frame held: read in the task after the frame, before anything else can run.
-  const inView = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
+  const frames = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
     const scroller = view as HTMLElement;
     const frame = () =>
       new Promise((done) =>
@@ -257,22 +280,24 @@ test('a wall made wider at its end is never empty, not for a frame', async ({ pa
           channel.port2.postMessage(0);
         }),
       );
-    const seen: number[] = [];
+    const seen: { inView: number; columns: number }[] = [];
     scroller.style.width = `${target}px`;
     for (let i = 0; i < 6; i++) {
       await frame();
       const box = scroller.getBoundingClientRect();
       const grid = [...scroller.querySelectorAll('div')].find((div) => getComputedStyle(div).display === 'grid');
-      seen.push(
-        [...(grid?.children ?? [])].filter((cell) => {
-          const at = cell.getBoundingClientRect();
-          return at.bottom > box.top && at.top < box.bottom;
-        }).length,
-      );
+      const cells = [...(grid?.children ?? [])].map((cell) => cell.getBoundingClientRect());
+      seen.push({
+        inView: cells.filter((at) => at.bottom > box.top && at.top < box.bottom).length,
+        columns: new Set(cells.map((at) => Math.round(at.left))).size,
+      });
     }
     return seen;
   }, wide.width);
+  const inView = frames.map((frame) => frame.inView);
   expect(Math.min(...inView), `the plates in view, frame by frame: ${inView.join(', ')}`).toBeGreaterThan(0);
+  // And the wall was laid out again in those frames: one that never changed its columns is never empty either.
+  expect(frames.at(-1)!.columns, 'the columns in the last of those frames').toBe(wide.columns);
   expect(problems).toEqual([]);
 });
 

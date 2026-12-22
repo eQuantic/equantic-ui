@@ -29,8 +29,9 @@ public partial class SpecimenWallDocumentTests(DashboardSite site) : IClassFixtu
     [GeneratedRegex(">Plate (\\d+)<")]
     private static partial Regex Plates();
 
-    /// <summary>A grid's tracks as the document writes them: a run of equal flexible ones.</summary>
-    [GeneratedRegex("grid-template-columns:\\s*((?:1fr\\s*)+)[;}\"]")]
+    /// <summary>A grid's tracks as the document writes them: a run of equal flexible ones and nothing else, written <c>1fr</c>
+    /// or <c>minmax(0, 1fr)</c> (#2554).</summary>
+    [GeneratedRegex("grid-template-columns:\\s*((1fr|minmax\\(0, 1fr\\))(?:\\s+\\2)*)\\s*[;}\"]")]
     private static partial Regex Tracks();
 
     [Fact]
@@ -63,7 +64,7 @@ public partial class SpecimenWallDocumentTests(DashboardSite site) : IClassFixtu
         plates.Should().Equal(Enumerable.Range(0, lastTile + 1),
             "the wall's first window: every plate of the rows the guesses reach, once each, and none past them");
 
-        var tracks = Tracks().Matches(html).Select(match => match.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length).ToList();
+        var tracks = Tracks().Matches(html).Select(match => match.Groups[1].Value.Split("1fr").Length - 1).ToList();
         tracks.Should().Contain(columns, "the grid is written with the columns the width of the guess gives");
     }
 
