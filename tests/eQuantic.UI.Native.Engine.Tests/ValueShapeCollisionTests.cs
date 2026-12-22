@@ -78,10 +78,10 @@ public class ValueShapeCollisionTests
             + "list and read nowhere but an OpacityGradient, where a position's and an extent's components are "
             + "unrelated lengths. It is never added to, converted to or passed as any of them."),
         ["Int32,Int32,Int32"] = (
-            ["CodeDiffFold", "TreePlace"],
-            "three ints, two unrelated meanings: a folded run of a diff's lines (where it starts on each "
-            + "side and how many it hides) and a tree item's level and place among its siblings (#1529). "
-            + "Neither is ever read as the other."),
+            ["CodeDiffFold", "CodeIndentGuide", "TreePlace"],
+            "three ints, three unrelated meanings: a folded run of a diff's lines (where it starts on each "
+            + "side and how many it hides), a tree item's level and place among its siblings (#1529), and an "
+            + "indentation guide's level and the lines it goes down (#1125). None is ever read as another."),
         ["Int32,Int32,Int32,Int32"] = (
             ["CodeCell", "TableRange"],
             "a code view's cell and a table's rectangle of cells: one is a place in a run of text, the "
