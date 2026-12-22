@@ -2308,6 +2308,9 @@ public sealed partial class PhotonHost
                 // A sheet's press under the pan is taken away, and told so: a finger's tap selects
                 // nothing once the grid moved under it.
                 CancelSheetPress(kind);
+                // So is one that was drawing a selection in a cell's field or code, which ends where it is.
+                _dragSelecting = false;
+                CancelCodePress();
                 table.Active = true;
                 _tablePress = table;
                 AskFor(BuiltInGestureKind.TablePan);
@@ -2439,6 +2442,9 @@ public sealed partial class PhotonHost
                 pan.Active = true;
                 _pan = pan;
                 AskFor(BuiltInGestureKind.Pan);
+                // The control under the finger is at rest from here on, and that owes a frame even where the scroll has
+                // nowhere to go.
+                NeedsRender = true;
             }
 
             if (pan.Active)

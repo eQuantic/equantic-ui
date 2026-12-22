@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2504 and #2680, two Bugs under #2498 that were met while other changes were written.
+Closes #2504, #2680 and #2752, three Bugs that were met while other changes were written.
 
 ## Why
 
@@ -31,6 +31,8 @@ by a shell's cancel and by another press alike.
 - `PhotonHost.EndArmedPress` ends everything a press armed, and both a shell's cancel and a new press call it. The item
   goes back, the surface glides back to its owner's place, a selection stops where it is and a sheet's fill pours
   nothing. The shell's cancel keeps no list of its own.
+- A pan that takes the press under it draws the control that press held at rest, and ends the selection it was drawing in the
+  field or the code of a table's cell (#2752).
 - `RunProgram` starts a program again while Linux answers that it is busy, for ten seconds at most.
 
 ## Capabilities
