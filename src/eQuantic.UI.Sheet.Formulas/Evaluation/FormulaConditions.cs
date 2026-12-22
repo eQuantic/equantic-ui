@@ -18,12 +18,12 @@ internal sealed class FormulaConditions
     {
         var conditions = new FormulaConditions();
         var error = conditions.Add(args, 0, 1);
-        if (error != SheetError.None) return new FormulaTally(error);
+        if (error != SheetError.None) return FormulaTally.Failed(error);
         var target = conditions.Shape;
         if (args.Count > 2)
         {
             error = args.Area(2, out var from);
-            if (error != SheetError.None) return new FormulaTally(error);
+            if (error != SheetError.None) return FormulaTally.Failed(error);
             target = FormulaCells.InShapeOf(conditions.Shape, from);
         }
         return new FormulaTally(conditions.Matched(args.Cells(target)));
@@ -35,10 +35,10 @@ internal sealed class FormulaConditions
     {
         var conditions = new FormulaConditions();
         var error = conditions.AddPairs(args, 1);
-        if (error != SheetError.None) return new FormulaTally(error);
+        if (error != SheetError.None) return FormulaTally.Failed(error);
         error = args.Area(0, out var target);
-        if (error != SheetError.None) return new FormulaTally(error);
-        if (!conditions._ranges[0].SameShape(target)) return new FormulaTally(SheetError.Value);
+        if (error != SheetError.None) return FormulaTally.Failed(error);
+        if (!conditions._ranges[0].SameShape(target)) return FormulaTally.Failed(SheetError.Value);
         return new FormulaTally(conditions.Matched(args.Cells(target)));
     }
 
