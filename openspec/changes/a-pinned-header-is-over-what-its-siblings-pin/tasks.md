@@ -19,7 +19,7 @@
 
 ## 3. The first window (#2690)
 
-- [ ] 3.1 A view of a fixed height hands its slivers that height before the report, taller and shorter than the guess, and
+- [x] 3.1 A view of a fixed height hands its slivers that height before the report, taller and shorter than the guess, and
   one that states none hands the guess, on the web and on Photon. Both fail without the change
 - [x] 3.2 The transpiled twin and the served documents' budgets are written again
 
