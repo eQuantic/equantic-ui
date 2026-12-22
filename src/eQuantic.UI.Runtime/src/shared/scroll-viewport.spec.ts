@@ -57,7 +57,7 @@ describe('ScrollView web out-channels', () => {
     const render = keptRenders();
     const seen: number[] = [];
     const lowered = render(
-      scrollNode({ onViewportChanged: (h) => seen.push(h) }));
+      scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }));
     const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];
     expect(path).toBeDefined();
 
@@ -70,15 +70,99 @@ describe('ScrollView web out-channels', () => {
     expect(seen).toEqual([400]);
 
     // The next pass re-declares; an unchanged viewport stays silent.
-    render(scrollNode({ onViewportChanged: (h) => seen.push(h) }));
+    render(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }));
     commitScrollViewports();
     expect(seen).toEqual([400]);
 
     // A real change (the window resized) reports again.
-    render(scrollNode({ onViewportChanged: (h) => seen.push(h) }));
+    render(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }));
     Object.defineProperty(el, 'clientHeight', { value: 300, configurable: true });
     commitScrollViewports();
     expect(seen).toEqual([400, 300]);
+  });
+
+  /**
+   * A scrollbar that takes space, over content whose height follows the width it is laid out in (#2066): neither width is
+   * true to itself, and a grid that was told each one built again for as long as the page stood open.
+   */
+  it('settles on the width beside a scrollbar that comes and goes with what is laid out in it', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.width) });
+    const lowered = render(node());
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    document.body.append(el);
+    // The view's own box, and the room in it: whole, or what a scrollbar of 15 leaves.
+    const pass = (room: number, box = 680) => {
+      Object.defineProperty(el, 'offsetWidth', { value: box, configurable: true });
+      Object.defineProperty(el, 'offsetHeight', { value: 400, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: room, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+      render(node());
+      commitScrollViewports();
+    };
+
+    // Laid out in 680 it overflows and the bar comes, laid out in 665 it fits and the bar goes, and so on.
+    for (const room of [680, 665, 680, 665, 680, 665, 680]) pass(room);
+    expect(seen).toEqual([680, 665, 680, 665]);
+
+    // The box is what lets go of it: a view made wider is asked again.
+    pass(765, 780);
+    pass(780, 780);
+    expect(seen).toEqual([680, 665, 680, 665, 765, 780]);
+  });
+
+  /**
+   * A view made wider by exactly a scrollbar's width, whose content then grows past it once: the bar that comes leaves the
+   * room the smaller box had, and that is no going back and forth, so the room is still reported when the bar goes.
+   */
+  it('does not take the room of an earlier box for a scrollbar that comes and goes', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.width) });
+    const lowered = render(node());
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    document.body.append(el);
+    for (const [room, box] of [[680, 680], [695, 695], [680, 695], [695, 695]]) {
+      Object.defineProperty(el, 'offsetWidth', { value: box, configurable: true });
+      Object.defineProperty(el, 'offsetHeight', { value: 400, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: room, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+      render(node());
+      commitScrollViewports();
+    }
+
+    expect(seen).toEqual([680, 695, 680, 695]);
+  });
+
+  /**
+   * Both extents of the room inside the scroller (#2066): a sliver that lays tiles across a vertical view needs its
+   * width, so a view that only widens reports again, where comparing the extent along the axis alone said nothing.
+   */
+  it('reports its size, and again when only its width changes', () => {
+    const render = keptRenders();
+    const seen: { width: number; height: number }[] = [];
+    const report = (viewport: { width: number; height: number }) =>
+      seen.push({ width: viewport.width, height: viewport.height });
+    const lowered = render(scrollNode({ onViewportChanged: report }));
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(el);
+
+    commitScrollViewports();
+    expect(seen).toEqual([{ width: 300, height: 400 }]);
+
+    render(scrollNode({ onViewportChanged: report }));
+    Object.defineProperty(el, 'clientWidth', { value: 500, configurable: true });
+    commitScrollViewports();
+    expect(seen).toEqual([
+      { width: 300, height: 400 },
+      { width: 500, height: 400 },
+    ]);
   });
 
   /**
@@ -90,7 +174,7 @@ describe('ScrollView web out-channels', () => {
   it('measures the viewport the pass WROTE, not the one before it', async () => {
     const seen: number[] = [];
     const lowered = lowerVisualNode(
-      scrollNode({ onViewportChanged: (h) => seen.push(h) }),
+      scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }),
       context(),
     );
     const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];
@@ -143,7 +227,7 @@ describe('ScrollView web out-channels', () => {
     it('reports its new size, watched from the pass that first measured it', () => {
       const seen: number[] = [];
       const lowered = lowerVisualNode(
-        scrollNode({ onViewportChanged: (h) => seen.push(h) }),
+        scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }),
         context(),
       );
       const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];
@@ -160,8 +244,13 @@ describe('ScrollView web out-channels', () => {
       observers[0].deliver();
       expect(seen).toEqual([400, 640]);
 
+      // A pane dragged wider and no taller is a new size too (#2066).
+      Object.defineProperty(el, 'clientWidth', { value: 500, configurable: true });
+      observers[0].deliver();
+      expect(seen).toEqual([400, 640, 640]);
+
       // Once per element, however many passes declare it again.
-      lowerVisualNode(scrollNode({ onViewportChanged: (h) => seen.push(h) }), context());
+      lowerVisualNode(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }), context());
       commitScrollViewports();
       expect(observers).toHaveLength(1);
     });
@@ -270,7 +359,7 @@ describe('ScrollView web out-channels', () => {
      */
     it('commits once for passes that end in the same task', async () => {
       const seen: number[] = [];
-      const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (h) => seen.push(h) }), context());
+      const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }), context());
       const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];
       const el = document.createElement('div');
       el.setAttribute('data-eq-scroll', path);
@@ -279,7 +368,7 @@ describe('ScrollView web out-channels', () => {
       commitScrollViewports();
       expect(observers[0].target).toBe(el);
 
-      lowerVisualNode(scrollNode({ onViewportChanged: (h) => seen.push(h) }), context());
+      lowerVisualNode(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }), context());
       scheduleScrollViewportCommit();
       scheduleScrollViewportCommit();
       await Promise.resolve();
@@ -293,7 +382,7 @@ describe('ScrollView web out-channels', () => {
     it('waits for the write where there is no queueMicrotask', async () => {
       vi.stubGlobal('queueMicrotask', undefined);
       const seen: number[] = [];
-      const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (h) => seen.push(h) }), context());
+      const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }), context());
       const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];
       scheduleScrollViewportCommit();
 
@@ -311,7 +400,7 @@ describe('ScrollView web out-channels', () => {
     it('and says nothing once the scroll view stops asking', () => {
       const seen: number[] = [];
       const lowered = lowerVisualNode(
-        scrollNode({ onViewportChanged: (h) => seen.push(h) }),
+        scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.height) }),
         context(),
       );
       const path = (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll'];

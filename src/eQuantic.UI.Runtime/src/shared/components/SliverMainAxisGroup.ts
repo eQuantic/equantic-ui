@@ -1,8 +1,9 @@
-import { $eq, Column, SizeValue, Spacer } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
 import { SliverSequence } from "./SliverSequence";
+import { SliverWindow } from "./SliverWindow";
 import { Sliver } from "./Sliver";
 
 export class SliverMainAxisGroup extends Sliver {
@@ -24,11 +25,7 @@ export class SliverMainAxisGroup extends Sliver {
     build(constraints: SliverConstraints, context: SliverContext) {
         let laid = this._sequence.layOut(constraints, context);
         let geometry = SliverMainAxisGroup.describe(laid, constraints);
-        if (geometry.lastBuilt < geometry.firstBuilt) {
-            let spacer = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-            if (geometry.scrollExtent > 0) spacer.add(Spacer.fixed(geometry.scrollExtent));
-            return spacer;
-        }
+        if (geometry.lastBuilt < geometry.firstBuilt) return SliverWindow.empty(geometry.scrollExtent);
         return this._sequence.build(laid, context);
     }
 
