@@ -66,6 +66,23 @@ public class ServedRuntimeCoreTests
             .Should().BeEmpty("a page that never matches a pattern downloads no regex translator");
     }
 
+    /// <summary>
+    /// Such an entry takes nothing out of the core's chunks either. The regex translator reads the culture and the
+    /// exceptions, and its entry, reaching those alone, took them into a chunk of their own: one request and one
+    /// preload link more on every page, for a module few pages import.
+    /// </summary>
+    [Fact]
+    public void AModuleThatIsAnEntryOfItsOwn_SplitsNothingOffTheCore()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        var entries = library.RootElement.GetProperty("standalone").EnumerateArray()
+            .Select(module => $"./{module.GetProperty("entry").GetString()}.js").ToHashSet(StringComparer.Ordinal);
+        entries.Should().Contain("./regex.js");
+
+        Served().CoreOutputsSplitBy(entries).Should().BeEmpty(
+            "every page loads the core's chunks, so one that exists for an entry of its own is a request every page makes for it");
+    }
+
     [Fact]
     public void NoModuleIsInTwoOutputs()
     {
@@ -105,6 +122,28 @@ public class ServedRuntimeCoreTests
 
         RuntimeMetafile.Parse(Metafile(barrel: false, twice: true)).InputsInTwoOutputs()
             .Should().ContainSingle().Which.Should().Contain("Card.ts in ./runtime.js, ./Card.js");
+    }
+
+    [Fact]
+    public void TheSplitGuard_FailsOnAChunkOneEntryTookOut_AndPassesOnOneTwoOthersShare()
+    {
+        // The core reads culture and nodes. Button reads both, and Regex reads culture alone, or both.
+        static string Metafile(string regex) => $$"""
+            { "inputs": {},
+              "outputs": {
+                "./runtime.js": { "inputs": {}, "exports": [], "imports": [ { "path": "./chunks/culture.js", "kind": "import-statement" },
+                    { "path": "./chunks/nodes.js", "kind": "import-statement" }, { "path": "./chunks/ids.js", "kind": "import-statement" } ] },
+                "./Button.js": { "inputs": {}, "exports": [], "imports": [ { "path": "./chunks/culture.js", "kind": "import-statement" },
+                    { "path": "./chunks/nodes.js", "kind": "import-statement" } ] },
+                "./regex.js": { "inputs": {}, "exports": [], "imports": [ {{regex}} ] },
+                "./chunks/culture.js": { "inputs": {}, "exports": [], "imports": [] },
+                "./chunks/nodes.js": { "inputs": {}, "exports": [], "imports": [] },
+                "./chunks/ids.js": { "inputs": {}, "exports": [], "imports": [] } } }
+            """;
+
+        var split = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/culture.js", "kind": "import-statement" }"""));
+        split.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().Equal("./chunks/culture.js and ./chunks/nodes.js");
+        split.CoreOutputsSplitBy(new HashSet<string>()).Should().BeEmpty("the entry counts as any other when it is not asked about");
     }
 
     private static HashSet<string> LibraryInterfaces()

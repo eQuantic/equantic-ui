@@ -21,7 +21,7 @@ the `u` flag, the culture's case).
   nothing. A pattern .NET cannot parse throws the `RegexParseException` .NET throws, at its offset, and
   `NonBacktracking` over a lookaround, an atomic group or a backreference throws what .NET throws.
 - A page that never uses a regex downloads none of it: the twin is a module of the runtime's set of its own, which a
-  page imports where it reaches it, and the core grows by 592 bytes gzip.
+  page imports where it reaches it, and the core grows by 41 bytes gzip.
 - `Group.Captures` and `Match.Captures`, the span members (`EnumerateMatches`, `IsMatch(ReadOnlySpan<char>)`) and
   `[GeneratedRegex]` stay refused by the build, each with its diagnostic.
 
