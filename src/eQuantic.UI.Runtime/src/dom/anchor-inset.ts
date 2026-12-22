@@ -13,7 +13,7 @@
  * is a layer of its own that no box cuts: a menu in a table's cell showed the cell's width of itself (#2681). So a panel
  * such a box would cut leaves it, FIXED at the place its placement put it, and is placed again in the frame its anchor
  * moves, by a scroll or by anything else. A fixed box adds nothing to what the page scrolls, so what would hang below the
- * window is brought up into it. A scroller is another matter: it cuts and scrolls its panels as it does the rest of its
+ * window goes above its anchor, or up into the window where it fits on neither side. A scroller is another matter: it cuts and scrolls its panels as it does the rest of its
  * content.
  */
 
@@ -91,9 +91,8 @@ function lift(panel: HTMLElement, rect: DOMRect, shift: number, host: DOMRect): 
     style.maxHeight = `${bottom - ANCHOR_VIEWPORT_INSET}px`;
     rect = panel.getBoundingClientRect();
   }
-  // Up into the window, and no further than its host's own bottom edge: with a host that leaves the window it leaves too.
   const left = rect.left + shift;
-  const top = rect.top + Math.min(0, Math.max(bottom, host.bottom) - rect.bottom);
+  const top = rect.top + (rect.bottom > bottom ? wayUp(rect, host, bottom) : 0);
   Object.assign(style, {
     position: 'fixed',
     top: '0px',
@@ -111,6 +110,16 @@ function lift(panel: HTMLElement, rect: DOMRect, shift: number, host: DOMRect): 
   const [across, down] = [moved.left - at.left, moved.top - at.top];
   if (Math.abs(across - x) > 0.5 || Math.abs(down - y) > 0.5)
     move(panel, across ? (x * x) / across : x, down ? (y * y) / down : y);
+}
+
+/** How far up a panel goes that would end below `bottom`: one under its host stands above it at the same distance, where it
+ * hides nothing of the field it belongs to. With no room there it ends at `bottom`, or where its host does when that is
+ * lower, so that with a host that leaves the window it leaves too. */
+function wayUp(rect: DOMRect, host: DOMRect, bottom: number): number {
+  const gap = rect.top - host.bottom;
+  const above = host.top - gap - rect.height;
+  if (gap >= 0 && above >= ANCHOR_VIEWPORT_INSET) return above - rect.top;
+  return Math.min(0, Math.max(bottom, host.bottom) - rect.bottom);
 }
 
 function move(panel: HTMLElement, x: number, y: number): void {

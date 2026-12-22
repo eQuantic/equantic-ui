@@ -208,7 +208,7 @@ test('a list opened in a cell follows its field when the page moves it, with no 
   expect(await panelOf(page, 'Enterprise'), 'moved down').toMatchObject({ covered: 0, start: 0, under: 4 });
 });
 
-test('a list opened near the bottom of the window comes up into it (#2681)', async ({ page }) => {
+test('a list opened near the bottom of the window stands above its field, or comes up into the window (#2681)', async ({ page }) => {
   await mountTable(page);
   const field = page.locator('#table-probe').getByRole('combobox').nth(2);
   const { y, height } = (await field.boundingBox())!;
@@ -217,10 +217,19 @@ test('a list opened near the bottom of the window comes up into it (#2681)', asy
   await page.setViewportSize({ width: 1280, height: bottom });
 
   await field.click();
-  expect((await panelOf(page, 'Enterprise'))!.covered, 'the whole list shows').toBe(0);
+  const list = (await panelOf(page, 'Enterprise'))!;
+  expect(list.covered, 'the whole list shows').toBe(0);
   const panel = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Enterprise' });
   const box = (await panel.boundingBox())!;
-  expect(Math.round(box.y + box.height), 'it ends 8 above the window\'s edge').toBe(bottom - 8);
+  expect(Math.round(box.y + box.height), 'it ends 4 above its field').toBe(Math.round(y) - 4);
+
+  // The page moves the table up, and the window with it: over the field there is no room for the list any more.
+  const up = Math.round(y) - 60;
+  await page.locator('#table-probe').evaluate((host, up) => (host.style.top = `${80 - up}px`), up);
+  await page.setViewportSize({ width: 1280, height: bottom - up });
+  await nextFrames(page);
+  const moved = (await panel.boundingBox())!;
+  expect(Math.round(moved.y + moved.height), 'it ends 8 above the window\'s edge').toBe(bottom - up - 8);
 });
 
 test('a tooltip that grows once it is shown stays at its anchor (#2681)', async ({ page }) => {

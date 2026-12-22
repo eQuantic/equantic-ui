@@ -23,15 +23,20 @@ function putBack(focused: Element | null): void {
   }
 }
 
+const cuts = (box: Element) =>
+  box.classList.contains(LAYOUT_BOX) && getComputedStyle(box).overflowX === 'hidden';
+
 function onScroll(event: Event): void {
   const box = event.target;
-  if (!(box instanceof Element) || !box.classList.contains(LAYOUT_BOX)) return;
-  if (getComputedStyle(box).overflowX !== 'hidden') return;
+  if (!(box instanceof Element) || !cuts(box)) return;
   scrolled.add(box);
   putBack(document.activeElement);
 }
 
 function onFocusOut(event: FocusEvent): void {
+  // A page the server wrote may have been scrolled before this listened: the boxes around what had the focus are read too.
+  for (let box = (event.target as Element).parentElement; box; box = box.parentElement)
+    if ((box.scrollLeft !== 0 || box.scrollTop !== 0) && cuts(box)) scrolled.add(box);
   // A window that loses the keyboard keeps its focused element, and the box what it shows of it.
   putBack((event.relatedTarget as Element | null) ?? document.activeElement);
 }

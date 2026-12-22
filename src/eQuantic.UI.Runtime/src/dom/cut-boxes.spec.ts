@@ -51,6 +51,14 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     }
   });
 
+  it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', () => {
+    const { box, buttons } = page('eq-box', 'hidden');
+    buttons[1].focus();
+    box.scrollLeft = 40;
+    buttons[2].focus();
+    expect(standsAt(box)).toEqual([0, 0]);
+  });
+
   it('goes back at once when it was not the focus that scrolled it, as a selection past its edge does', () => {
     const { box, buttons } = page('eq-box', 'hidden');
     scroll(box);

@@ -289,19 +289,29 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     expect(where(tip)).toEqual(['fixed', 40, 104]);
   });
 
-  it('comes up into the window from below its edge, and leaves with a host that leaves it', async () => {
+  it('stands above its host when it would end below the window, and hides nothing of it', () => {
+    viewport(1280);
+    const y = window.innerHeight - 60;
+    const panel = hung({ x: 40, y }, [160, 120]);
+    boxAt('hidden', [30, y - 10, 120, 50], panel.parentElement!);
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, y - 4 - 120]);
+  });
+
+  it('comes up into the window when it fits on neither side, and leaves with a host that leaves it', async () => {
     viewport(1280);
     const inside = window.innerHeight - ANCHOR_VIEWPORT_INSET;
-    const at = { x: 40, y: inside - 60 };
-    const panel = hung(at, [160, 120]);
+    const tall = window.innerHeight - 20;
+    const at = { x: 40, y: 80 };
+    const panel = hung(at, [160, tall]);
     const cell = boxAt('hidden', [30, 0, 120, 50], panel.parentElement!);
     cell.getBoundingClientRect = () => new DOMRect(30, at.y - 10, 120, 50);
     commitAnchoredPanels();
-    expect(where(panel)).toEqual(['fixed', 40, inside - 120]);
+    expect(where(panel)).toEqual(['fixed', 40, inside - tall]);
     // Its host is 30 tall: past the edge, the panel ends where its host does, so the two leave the window together.
-    at.y = inside + 200;
+    at.y = inside - 10;
     await frames();
-    expect(where(panel)).toEqual(['fixed', 40, inside + 200 + 30 - 120]);
+    expect(where(panel)).toEqual(['fixed', 40, inside + 20 - tall]);
   });
 
   it('is no taller than the window leaves it, and scrolls inside from there', () => {
