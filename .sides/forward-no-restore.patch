@@ -1,0 +1,12 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs b/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
+index 1f48d798b..3c93471ca 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
+@@ -363,7 +363,6 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
+     /// </summary>
+     private void ComeForward()
+     {
+-        if (IsIconic(_hwnd)) ShowWindow(_hwnd, SW_RESTORE);
+         SetForegroundWindow(_hwnd);
+     }
+ 

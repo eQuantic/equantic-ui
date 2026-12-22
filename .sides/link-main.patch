@@ -1,0 +1,36 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+index 685f3c93b..122ff9300 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+@@ -126,16 +126,8 @@ public static class WindowsDeepLinks
+                 Size = (uint)((text.Length + 1) * sizeof(char)),
+                 Bytes = (IntPtr)characters,
+             };
+-            if (SendMessageTimeoutW(target, WM_COPYDATA, 0, (nint)(&data), SMTO_ABORTIFHUNG,
+-                    (uint)HandOverLimit.TotalMilliseconds, out var took) != 0)
+-                return took != 0;
++            return SendMessageW(target, WM_COPYDATA, 0, (nint)(&data)) != 0;
+         }
+-        // Windows says 0 as well as ERROR_TIMEOUT for a window that did not answer.
+-        var error = Marshal.GetLastPInvokeError();
+-        Console.WriteLine(error is 0 or ERROR_TIMEOUT
+-            ? "[photon] the window already open does not answer, so the link opens in a window of its own"
+-            : $"[photon] Windows did not hand the link to the window already open (error {error}), so it opens in a window of its own");
+-        return false;
+     }
+ 
+     /// <summary>
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/Win32.cs b/src/eQuantic.UI.Native.Shell.Windows/Win32.cs
+index 789347644..d0aaf9f2f 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/Win32.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/Win32.cs
+@@ -412,6 +412,9 @@ internal static unsafe partial class Win32
+     [return: MarshalAs(UnmanagedType.Bool)]
+     public static partial bool ReplyMessage(nint answer);
+ 
++    [LibraryImport(User32)]
++    public static partial nint SendMessageW(IntPtr hwnd, uint message, nuint wParam, nint lParam);
++
+     [LibraryImport(User32, StringMarshalling = StringMarshalling.Utf16)]
+     public static partial IntPtr FindWindowW(string? className, string? windowName);
+ 
