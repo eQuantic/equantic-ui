@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Hosting;
@@ -44,12 +45,9 @@ public unsafe class SystemSettingsWindowTests
         }
     }
 
-    /// <summary>Opens a window over <paramref name="page"/>, runs <paramref name="drive"/> while it is open, and closes it.</summary>
-    private static void WithWindow(VisualNode page, Action<PhotonWindow> drive) => WithWindow(page, (window, _) => drive(window));
-
-    /// <summary>The same, with the window's handle, for a change only this window is told of, and the app's hand on the
-    /// light and dark switch.</summary>
-    private static void WithWindow(VisualNode page, Action<PhotonWindow, IntPtr> drive, PhotonThemeController? themeController = null)
+    /// <summary>Opens a window over <paramref name="page"/>, runs <paramref name="drive"/> while it is open, and closes it.
+    /// A <paramref name="themeController"/> is the app's hand on the light and dark switch.</summary>
+    private static void WithWindow(VisualNode page, Action<PhotonWindow> drive, PhotonThemeController? themeController = null)
     {
         var className = "EQPhoton.Settings." + Guid.NewGuid().ToString("N");
         var window = new PhotonWindow(className, "Settings", 320, 240);
@@ -79,7 +77,7 @@ public unsafe class SystemSettingsWindowTests
                 hwnd = FindWindowW(className, null);
             }
             hwnd.Should().NotBe(IntPtr.Zero, "the window opens");
-            drive(window, hwnd);
+            drive(window);
         }
         finally
         {
@@ -184,16 +182,26 @@ public unsafe class SystemSettingsWindowTests
     }
 
     /// <summary>Writes the mode Settings, Personalization, Colors writes, or takes the value away when the session had
-    /// none, and tells the test's window, as the broadcast Settings makes would.</summary>
-    private static void SetAppsUseLightTheme(object? light, IntPtr hwnd = 0)
+    /// none, and broadcasts the change as Settings does. No <c>SystemParametersInfoW</c> writes this one, so the
+    /// broadcast is the test's own. It is sent, never posted: the message's parameter is a text's address, and Windows
+    /// refuses to post a message that may carry one, so a window it was posted to heard nothing.</summary>
+    private static void SetAppsUseLightTheme(object? light)
     {
         using (var key = Registry.CurrentUser.CreateSubKey(PersonalizeKey))
         {
             if (light is null) key.DeleteValue("AppsUseLightTheme", throwOnMissingValue: false);
             else key.SetValue("AppsUseLightTheme", light, RegistryValueKind.DWord);
         }
-        if (hwnd != IntPtr.Zero) PostMessageW(hwnd, WM_SETTINGCHANGE, 0, 0);
+        SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, "ImmersiveColorSet", SMTO_ABORTIFHUNG, 5000, out _)
+            .Should().NotBe(0, "the session takes the broadcast");
     }
+
+    private const IntPtr HWND_BROADCAST = 0xFFFF;
+    private const uint SMTO_ABORTIFHUNG = 0x0002;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint SendMessageTimeoutW(IntPtr hwnd, uint message, nuint wParam, string lParam, uint flags,
+        uint timeoutInMilliseconds, out nuint result);
 
     /// <summary>
     /// The person switches Windows to dark and back while the app chose nothing, and the window follows both times, its
@@ -208,15 +216,15 @@ public unsafe class SystemSettingsWindowTests
         try
         {
             SetAppsUseLightTheme(1);
-            WithWindow(page, (window, hwnd) =>
+            WithWindow(page, window =>
             {
                 Eventually(() => page.Last == ThemeMode.Light).Should().BeTrue("the window opens in the session's mode");
 
-                SetAppsUseLightTheme(0, hwnd);
+                SetAppsUseLightTheme(0);
                 Eventually(() => window.Settings is { Mode: ThemeMode.Dark } && page.Last == ThemeMode.Dark).Should().BeTrue(
                     "the first change reaches the frame, and what shows the mode built again");
 
-                SetAppsUseLightTheme(1, hwnd);
+                SetAppsUseLightTheme(1);
                 Eventually(() => window.Settings is { Mode: ThemeMode.Light } && page.Last == ThemeMode.Light).Should().BeTrue(
                     "the second one too: the app chose nothing");
             }, new PhotonThemeController());
