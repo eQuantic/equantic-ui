@@ -80,6 +80,18 @@ internal static class SwitchBlockScope
         return declared;
     }
 
+    /// <summary>The names <see cref="InFront"/> declares, and those of the local functions beside them.</summary>
+    public static IEnumerable<string> Names(SwitchStatementSyntax block, ConversionContext context) =>
+        block.Sections.SelectMany(section => section.Statements).SelectMany(statement => statement switch
+        {
+            LocalDeclarationStatementSyntax local => local.Declaration.Variables.Where(variable => Shares(variable, context))
+                .Select(variable => variable.Identifier.ValueText),
+            ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax assignment } when Shares(assignment, context) =>
+                assignment.Left.DescendantNodes().OfType<SingleVariableDesignationSyntax>().Select(single => single.Identifier.ValueText),
+            LocalFunctionStatementSyntax function => [function.Identifier.ValueText],
+            _ => Enumerable.Empty<string>(),
+        });
+
     /// <summary>The local functions the sections declare, which C# lets any of them call, before its declaration too.</summary>
     public static IEnumerable<LocalFunctionStatementSyntax> Functions(SwitchStatementSyntax block) =>
         block.Sections.SelectMany(section => section.Statements).OfType<LocalFunctionStatementSyntax>();

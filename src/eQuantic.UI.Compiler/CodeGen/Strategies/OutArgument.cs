@@ -34,10 +34,12 @@ internal static class OutArgument
     public static bool IsDiscard(ArgumentSyntax argument, ConversionContext context) => argument.Expression switch
     {
         DeclarationExpressionSyntax { Designation: DiscardDesignationSyntax } => true,
-        IdentifierNameSyntax { Identifier.ValueText: "_" } discard =>
-            context.SemanticHelper.GetSymbol(discard) is null or IDiscardSymbol,
-        _ => false,
+        _ => IsDiscard(argument.Expression, context),
     };
+
+    /// <summary>A bare <c>_</c> that names no variable: C# lets one be called that, and then it is one like any other.</summary>
+    internal static bool IsDiscard(SyntaxNode target, ConversionContext context) =>
+        target is IdentifierNameSyntax { Identifier.ValueText: "_" } && context.SemanticHelper.GetSymbol(target) is null or IDiscardSymbol;
 
     /// <summary>What the argument assigns: the variable it declares (hoisted by
     /// <see cref="OutParameters"/> under the same name), or the one it names.</summary>

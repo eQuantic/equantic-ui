@@ -64,9 +64,11 @@ public class ValueCopyConformanceTests
 
     private const string Cells =
         "public struct Cell { public int Value; public Pt In; public void Add(int by) { Value += by; } public int Sum(int by) => Value + by; public static Cell operator +(Cell a, int by) { a.Value += by; return a; } "
-        + "public int TakeFrom(ref Cell other) { other.Value -= 1; Value += 1; return Value; } }\n"
+        + "public static Cell operator *(Cell a, int by) => a; public static Cell operator ++(Cell a) { a.Value++; return a; } "
+        + "public int TakeFrom(ref Cell other) { other.Value -= 1; Value += 1; return Value; } public void Both(int value, int x) { (Value, In.X) = (value, x); } "
+        + "public int this[int i] { get => i == 0 ? Value : In.X; set { if (i == 0) Value = value; else In.X = value; } } public void First(int value) { this[0] = value; } }\n"
         + "public struct Pt { public int X; public int Y; }\n"
-        + "public record Put { public Cell At; public Cell[] All = new Cell[2]; public int Keep(Cell c) { At = c; return 5; } public int Store(int by) { At = All[0]; return by; } "
+        + "public record Put { public Cell At; public Cell[] All = new Cell[2]; public int Keep(Cell c) { At = c; return 5; } public int KeepIn(in Cell c) { At = c; return 5; } public Cell Back(in Cell c) => c; public int Store(int by) { At = All[0]; return by; } "
         + "public void Own() { All[0].Value = 1; All[0].Value = Store(4); } }\n";
 
     /// <summary>
@@ -104,18 +106,133 @@ public class ValueCopyConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Cells);
     }
 
-    /// <summary>The receiver of an extension over a <c>ref</c> is the caller's variable too, and no call hands it back.</summary>
+    /// <summary>
+    /// What a <c>ref</c> parameter's method hands on is a copy, wherever it goes: the value of an assignment and of a step, a
+    /// <c>??</c>, a pattern's variable, an operator's answer and an <c>in</c>. So is what a generic method, which cannot write
+    /// a value it knows nothing of in place, is handed and hands back.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("void Set(ref Cell c, Cell to, List<int> seen) { var kept = c = to; c.Value = 5; seen.Add(kept.Value); } var a = new Cell(); var seen = new List<int>(); Set(ref a, new Cell { Value = 1 }, seen); return seen[0] + \"|\" + a.Value;")] // "1|5"
+    [InlineData("Cell Set(ref Cell c, Cell to) => c = to; var a = new Cell(); var b = Set(ref a, new Cell { Value = 1 }); a.Value = 5; return b.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put(); void Set(ref Cell c, Cell to) { put.Keep(c = to); c.Value = 5; } var a = new Cell(); Set(ref a, new Cell { Value = 1 }); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("void Set(ref Cell c, List<int> seen) { Cell x; x = (c += 4); c.Value = 50; seen.Add(x.Value); } var a = new Cell { Value = 1 }; var seen = new List<int>(); Set(ref a, seen); return seen[0] + \"|\" + a.Value;")] // "5|50"
+    [InlineData("void Set(ref Cell c, ref Cell d, Cell to) { c = d = to; c.Value = 5; } var a = new Cell(); var b = new Cell(); Set(ref a, ref b, new Cell { Value = 1 }); return a.Value + \"|\" + b.Value;")] // "5|1"
+    [InlineData("void Set(ref (int, int) c, List<int> seen) { var kept = c = (1, 2); c.Item1 = 5; seen.Add(kept.Item1); } var a = (0, 0); var seen = new List<int>(); Set(ref a, seen); return seen[0] + \"|\" + a.Item1;")] // "1|5"
+    [InlineData("var a = new Cell { Value = 1 }; Func<int> read = () => a.Value; int Next(ref Cell c) { c++; return read(); } return Next(ref a) + \"|\" + a.Value;")] // "2|2": a step is written at once
+    [InlineData("int Next(ref Cell c) { var was = c++; c.Value = 50; return was.Value; } var a = new Cell { Value = 1 }; return Next(ref a) + \"|\" + a.Value;")] // "1|50"
+    [InlineData("int Next(ref Cell c) { var now = ++c; c.Value = 50; return now.Value; } var a = new Cell { Value = 1 }; return Next(ref a) + \"|\" + a.Value;")] // "2|50"
+    [InlineData("int Step(Cell? maybe, ref Cell c) { var kept = maybe ?? c; c = new Cell { Value = 9 }; return kept.Value; } var a = new Cell { Value = 1 }; return Step(null, ref a) + \"|\" + a.Value;")] // "1|9"
+    [InlineData("int Step(Cell? maybe, ref Cell c) { maybe ??= c; c.Value = 9; return maybe.Value.Value; } var a = new Cell { Value = 1 }; return Step(null, ref a) + \"|\" + a.Value;")] // "1|9"
+    [InlineData("int Step(ref Cell c) { if (c is var kept) { c.Value = 9; return kept.Value; } return -1; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|9"
+    [InlineData("int Step(ref Cell c) { if (c is { Value: 1 } kept) { c.Value = 9; return kept.Value; } return -1; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|9"
+    [InlineData("int Step(ref Cell c) { switch (c) { case var kept: c.Value = 9; return kept.Value; } } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|9"
+    [InlineData("int Step(ref Cell c) { return c switch { var kept => Bump(ref c) + kept.Value * 100 }; } int Bump(ref Cell c) { c.Value = 9; return c.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "109|9"
+    [InlineData("int Step(ref (Cell, int) c) { if (c is (var kept, _)) { c.Item1.Value = 9; return kept.Value; } return -1; } var a = (new Cell { Value = 1 }, 2); return Step(ref a) + \"|\" + a.Item1.Value;")] // "1|9"
+    [InlineData("int Step(ref Cell c) { var kept = c * 0; c.Value = 9; return kept.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|9": an operator that answers what it was given
+    [InlineData("var put = new Put(); int Step(ref Cell c) { put.KeepIn(in c); var kept = put.Back(in c); c.Value = 9; return kept.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + put.At.Value + \"|\" + a.Value;")] // "1|1|9"
+    [InlineData("int Step(ref Cell c) { Cell kept; (kept, _) = (c, 1); c.Value = 9; return kept.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|9"
+    // A type parameter's.
+    [InlineData("void Set<T>(ref T slot, T value) => slot = value; void Fill(ref Cell c, Cell to) { Set(ref c, to); c.Value = 5; } var a = new Cell(); var b = new Cell { Value = 1 }; Fill(ref a, b); return a.Value + \"|\" + b.Value;")] // "5|1"
+    [InlineData("void Get<T>(out T slot, T value) => slot = value; void Fill(ref Cell c, Cell to) { Get(out c, to); c.Value = 5; } var a = new Cell(); var b = new Cell { Value = 1 }; Fill(ref a, b); return a.Value + \"|\" + b.Value;")] // "5|1"
+    [InlineData("void Swap<T>(ref T x, ref T y) { var t = x; x = y; y = t; } void Turn(ref Cell p, ref Cell q) { Swap(ref p, ref q); p.Value += 10; } var a = new Cell { Value = 1 }; var b = new Cell { Value = 2 }; Turn(ref a, ref b); return a.Value + \"|\" + b.Value;")] // "12|1"
+    [InlineData("var all = new List<object>(); void Keep<T>(ref T slot) { all.Add(slot!); } void Step(ref Cell c) { Keep(ref c); c.Value = 5; } var a = new Cell { Value = 1 }; Step(ref a); return ((Cell)all[0]).Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("T Keep<T>(ref T slot) { return slot; } int Step(ref Cell c) { var was = Keep(ref c); c.Value = 5; return was.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var a = new Cell(); Func<int> read = () => a.Value; void Set<T>(ref T slot, T value) => slot = value; int Fill(ref Cell c, Cell to) { Set(ref c, to); return read(); } return Fill(ref a, new Cell { Value = 3 }) + \"|\" + a.Value;")] // "3|3"
+    public void WhatARefParameterHandsOn_IsACopy(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Cells);
+    }
+
+    /// <summary>
+    /// A value's own indexer writes the value, so the variable that holds it is given its copy first, as for a member: once the
+    /// keys and the value written are evaluated, each once.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var a = new Cell(); var b = a; a[0] = 5; return b[0] + \"|\" + a[0];")] // "0|5"
+    [InlineData("var a = new Cell(); var b = a; a[1] += 5; a[1]++; return b[1] + \"|\" + a[1];")] // "0|6"
+    [InlineData("var a = new Cell(); var b = a; a.First(5); return b[0] + \"|\" + a[0];")] // "0|5": by way of `this`
+    [InlineData("var a = new Cell(); var b = a; a.Both(1, 2); return b.Value + \"|\" + b.In.X + \"|\" + a.Value + \"|\" + a.In.X;")] // "0|0|1|2": a deconstruction into members of `this`
+    [InlineData("var a = new Cell(); var b = a; (a[0], a[1]) = (3, 4); return b[0] + \"|\" + a[0] + a[1];")] // "0|34"
+    [InlineData("var a = new Cell(); var b = a; (a[0], b) = (3, a); return a[0] + \"|\" + b[0];")] // "3|0"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; a[0] = put.Keep(a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; var n = a[0] += put.Keep(a); return n + \"|\" + put.At.Value + \"|\" + a.Value;")] // "6|1|6"
+    [InlineData("var put = new Put(); var all = new Cell[2]; var i = 0; int Next() { put.Keep(all[0]); return i++; } all[0][Next()] += 4; return put.At.Value + \"|\" + all[0].Value + \"|\" + i;")] // "0|4|1": stored by the key
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; var i = 0; int Next() { put.Keep(a); return i++; } var was = a[Next()]++; return was + \"|\" + put.At.Value + \"|\" + a.Value + \"|\" + i;")] // "1|1|2|1"
+    [InlineData("void Set(ref Cell c, int v) { c[0] = v; c[1] += v; (c[0], _) = (c[1] + 1, 2); } var a = new Cell(); var b = a; Set(ref a, 5); return b[0] + \"|\" + a[0] + \"|\" + a[1];")] // "0|6|5"
+    public void AnIndexerOfAValue_WritesTheVariablesOwn(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Cells);
+    }
+
+    private const string Built = """
+        public class Tally { public Tally(ref Cell c) { c.Value = 9; } }
+        public class Deep : Tally { public Deep(ref Cell c) : base(ref c) { } }
+        public class Prim(ref Cell c) : Tally(ref c);
+        public class Own : Tally { public int Seen; public Own(Cell c) : base(ref c) { Seen = c.Value; } }
+        public class Whole { public Whole(ref Cell c, Cell to) { c = to; } }
+        public class Late { public Late(ref Cell c, int by) { c.Value += by; } }
+        public class Chain { public Chain(ref Cell c) : this(ref c, 3) { c.Value++; } private Chain(ref Cell c, int by) { c.Value += by; } }
+        public struct Vee { public int Seen; public Vee(ref Cell c) { c.Value = 6; Seen = c.Value; } }
+        public class Hold<T> { public T Kept; public Hold(ref T c, T to) { Kept = to; } }
+        public class Peek { private readonly int _two; public Peek(ref int n) { _two = n * 2; } public int Two => _two; }
+
+        """;
+
+    /// <summary>
+    /// A constructor writes what it is handed by <c>ref</c> as a method does, and hands nothing back: the variable is given its
+    /// own copy ahead of the <c>new</c>, the <c>: this(…)</c> or the <c>: base(…)</c>, and written in place.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Tally(ref a); return b.Value + \"|\" + a.Value;")] // "1|9"
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Whole(ref a, new Cell { Value = 7 }); return b.Value + \"|\" + a.Value;")] // "1|7"
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Whole(to: new Cell { Value = 7 }, c: ref a); return b.Value + \"|\" + a.Value;")] // "1|7"
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Deep(ref a); return b.Value + \"|\" + a.Value;")] // "1|9": through a base clause
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Prim(ref a); return b.Value + \"|\" + a.Value;")] // "1|9": a primary one's
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Chain(ref a); return b.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var a = new Cell { Value = 1 }; var own = new Own(a); return a.Value + \"|\" + own.Seen;")] // "1|9": a parameter by value is the constructor's own
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; var v = new Vee(ref a); return b.Value + \"|\" + a.Value + \"|\" + v.Seen;")] // "1|6|6"
+    [InlineData("var a = new Cell { Value = 1 }; var b = a; new Hold<Cell>(ref a, new Cell { Value = 4 }); return b.Value + \"|\" + a.Value;")] // "1|1"
+    [InlineData("var put = new Put(); var b = put.At; new Tally(ref put.At); return b.Value + \"|\" + put.At.Value;")] // "0|9"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; new Late(ref a, put.Keep(a)); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    [InlineData("var all = new Cell[2]; var i = 0; int Next() => i++; new Tally(ref all[Next()]); return all[0].Value + \"|\" + all[1].Value + \"|\" + i;")] // "9|0|1"
+    [InlineData("void Step(ref Cell c) { new Tally(ref c); } var a = new Cell { Value = 1 }; var b = a; Step(ref a); return b.Value + \"|\" + a.Value;")] // "1|9"
+    [InlineData("var n = 1; var t = new Peek(ref n); return n + \"|\" + t.Two;")] // "1|2": one it only reads
+    public void AConstructor_WritesTheCallersVariable(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("using System;\nusing System.Collections.Generic;\n" + Cells + Built, typeAnnotations: false, ("it", statements));
+    }
+
+    /// <summary>The receiver of an extension over a <c>ref</c> is the caller's variable too. A value is written in place, and
+    /// a number, or a type parameter's, is handed back beside what the method answers.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void TheReceiverOfARefExtension_IsTheCallersVariable(bool annotate)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ModuleGraph.AssertSameAsDotNet("using System;\n" + Cells
-            + "public static class CellParts { public static void Bump(this ref Cell c) { c.Value++; } public static void Reset(this ref Cell c, Cell to) { c = to; c.Value++; } }\n",
+            + "public static class CellParts { public static void Bump(this ref Cell c) { c.Value++; } public static void Reset(this ref Cell c, Cell to) { c = to; c.Value++; } "
+            + "public static void Next(this ref Cell c) { c++; } public static void Sum(this ref Cell c, int by) { c.Value += by; } public static int Low(this ref Cell c, Cell to) { var kept = c = to; c.Value = 5; return kept.Value; } "
+            + "public static int Raise(this ref int n, int by) { n += by; return n * 10; } public static void Up(this ref int n) => n++; public static T Trade<T>(this ref T slot, T value) where T : struct { var was = slot; slot = value; return was; } }\n"
+            + "public static class CellBlocks { extension(ref Cell c) { public void Lift() { c.Value++; } public void Renew(Cell to) { c = to; c.Value++; } public Cell Taken() { var was = c; c.Value = 0; return was; } } "
+            + "extension(ref int n) { public int Doubled => n * 2; } extension(Cell c) { public int Shown() { c.Value += 100; return c.Value; } } }\n",
             annotate,
             ("a member written", "var a = new Cell { Value = 1 }; var b = a; a.Bump(); return b.Value + \"|\" + a.Value;"),             // "1|2"
             ("the whole value written", "var a = new Cell { Value = 1 }; var b = new Cell { Value = 4 }; a.Reset(b); return b.Value + \"|\" + a.Value;"), // "4|5"
             ("an element's", "var all = new Cell[2]; var b = all[1]; all[1].Bump(); return b.Value + \"|\" + all[1].Value;"),                // "0|1"
-            ("a field's", "var put = new Put(); var b = put.At; put.At.Bump(); return b.Value + \"|\" + put.At.Value;"));                       // "0|1"
+            ("a field's", "var put = new Put(); var b = put.At; put.At.Bump(); return b.Value + \"|\" + put.At.Value;"),                        // "0|1"
+            ("a step", "var a = new Cell { Value = 1 }; var b = a; a.Next(); return b.Value + \"|\" + a.Value;"),                            // "1|2"
+            ("one that answers", "var a = new Cell(); var b = new Cell { Value = 1 }; return a.Low(b) + \"|\" + b.Value + \"|\" + a.Value;"), // "1|1|5"
+            ("an argument that stores it", "var put = new Put(); var a = new Cell { Value = 1 }; a.Sum(put.Keep(a)); return put.At.Value + \"|\" + a.Value;"), // "1|6"
+            ("a number", "var n = 1; var m = n.Raise(2); n.Up(); var put = new Put(); put.At.In.X.Up(); var xs = new int[2]; xs[1].Up(); return n + \"|\" + m + \"|\" + put.At.In.X + \"|\" + xs[1];"), // "4|30|1|1"
+            ("a number inside a value", "var put = new Put(); var b = put.At; put.At.In.X.Up(); return b.In.X + \"|\" + put.At.In.X;"),     // "0|1"
+            ("a type parameter's", "var a = new Cell { Value = 1 }; var b = a.Trade(new Cell { Value = 2 }); b.Value += 10; return a.Value + \"|\" + b.Value;"), // "2|11"
+            ("a type parameter's over a ref", "int Step(ref Cell c) { var was = c.Trade(new Cell { Value = 7 }); c.Value++; return was.Value; } var a = new Cell { Value = 1 }; return Step(ref a) + \"|\" + a.Value;"), // "1|8"
+            ("a block's", "var a = new Cell { Value = 1 }; var b = a; a.Lift(); var to = new Cell { Value = 4 }; var c = a; a.Renew(to); return b.Value + \"|\" + c.Value + \"|\" + to.Value + \"|\" + a.Value;"), // "1|2|4|5"
+            ("a block's that answers", "var put = new Put { At = new Cell { Value = 1 } }; var b = put.At; var was = put.At.Taken(); return b.Value + \"|\" + was.Value + \"|\" + put.At.Value;"), // "1|1|0"
+            ("a block's over a value", "var a = new Cell { Value = 1 }; var n = a.Shown(); return n + \"|\" + a.Value;"),                    // "101|1"
+            ("a block's that only reads", "var n = 3; return n.Doubled + \"|\" + n;"));                                                    // "6|3"
     }
 
     /// <summary>

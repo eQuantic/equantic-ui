@@ -28,6 +28,9 @@ public class NullCoalescingAssignmentStrategy : IExpressionIrStrategy
         // dictionary's read throws for a key that is not there, as .NET's does: `m[k] ??= v` on a
         // missing key is a KeyNotFoundException, not an insert. The receiver and the keys are bound
         // once each; the value is evaluated only when it is written.
+        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
+        if (ValueCopies.WrittenLast(assignment, _ => context.Converter.ConvertIr(assignment.Right), context) is { } last)
+            return last;
         if (Place.Of(assignment.Left, context) is { } place)
             return place.Coalesce(context.Converter.ConvertIr(assignment.Right));
 
@@ -37,10 +40,7 @@ public class NullCoalescingAssignmentStrategy : IExpressionIrStrategy
         // x ??= y converts to: x ?? (x = y) — the target is named twice but evaluated once, and
         // assigned only when null/undefined. Built as a `??` NODE so the writer knows to fence it
         // off from a surrounding && or ||, which JavaScript refuses to parse beside it.
-        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
-        return JsExpr.Binary(JsExpr.Opaque(left), "??",
-            ValueCopies.WrittenLast(assignment, () => JsExpr.Opaque(right), context)
-            ?? JsExpr.Opaque($"({left} = {right})"));
+        return JsExpr.Binary(JsExpr.Opaque(left), "??", JsExpr.Opaque($"({left} = {right})"));
     }
 
     public int Priority => 15; // Higher than AssignmentExpressionStrategy (10)

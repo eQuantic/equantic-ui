@@ -65,7 +65,7 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // this one dropped it, so the shape only broke where somebody wrote a local async helper.
         // A const bound to the arrow any lambda's block is (#384); a statement in the body with no
         // origin of its own belongs to the function.
-        return JsStatement.Const(name, JsExpr.ArrowBlock(parameters, body with { Origin = localFn }, context.Layout, context.Depth, isAsync, Returns(localFn, isAsync, context)));
+        return JsStatement.Const(name, JsExpr.ArrowBlock(parameters, body with { Origin = context.Converter.Source(localFn) }, context.Layout, context.Depth, isAsync, Returns(localFn, isAsync, context)));
     }
 
     /// <summary>

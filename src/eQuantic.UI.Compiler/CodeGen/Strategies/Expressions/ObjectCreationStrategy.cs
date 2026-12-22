@@ -601,7 +601,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             .Select(element => JsStatement.Expression(JsExpr.Call(JsExpr.Member(node, "add"),
                 element is InitializerExpressionSyntax pair
                     ? pair.Expressions.Select(e => context.Converter.ConvertIr(e)).ToList()
-                    : [context.Converter.ConvertIr(element)])) with { Origin = element })
+                    : [context.Converter.ConvertIr(element)])) with { Origin = context.Converter.Source(element) })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);
@@ -706,7 +706,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var args = creation.ArgumentList!.Arguments;
         // A collection handed whole to a params parameter is spread into the twin's rest parameter:
         // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
-        var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
+        var converted = args.Select(a => ConstructorReferences.Handed(a, context)).ToList();
         var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
 
         // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
@@ -892,15 +892,25 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// constructor is its zero.
     /// </summary>
     private static JsExpr Construction(BaseObjectCreationExpressionSyntax creation, ITypeSymbol type, IMethodSymbol? ctor,
-        ConversionContext context, JsExpr? types = null) =>
-        type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
-            ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => context.Converter.ConvertIr(argument)) is { } bound
-                ? bound.New(TwinOf(type, context), types)
-                : types is null
-                    ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))
-                    : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
-                        [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
+        ConversionContext context, JsExpr? types = null)
+    {
+        if (type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type))
+            return JsExpr.Opaque(DefaultValue.Of(type, context));
+        var operation = context.SemanticHelper.GetOperation(creation) as Microsoft.CodeAnalysis.Operations.IObjectCreationOperation;
+        JsExpr Convert(ExpressionSyntax argument) => context.Converter.ConvertIr(argument);
+        if (BoundArguments.Of(operation, Convert, (argument, value) => ConstructorReferences.Taken(argument, value, context)) is not { } bound)
+            return types is null
+                ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))
+                : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
+                    [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
+        // The values it hands over by ref are given their copies ahead of the call where its arguments stand in it, and
+        // where they are evaluated otherwise, a named one out of the signature's order.
+        var built = bound.New(TwinOf(type, context), types);
+        return built is JsNew or JsCall { Target: JsIdentifier }
+            ? ValueCopies.Constructed(operation!, creation, built, types is null ? 0 : 2, context)
+            : BoundArguments.Of(operation, Convert, (argument, value) => ConstructorReferences.Handed(argument, value, context))!
+                .New(TwinOf(type, context), types);
+    }
 
     /// <summary>The name <c>new</c> writes, registered as the type it builds where it is a twin a module imports,
     /// which imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named
@@ -987,7 +997,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context)
     {
         if (creation.ArgumentList is not { Arguments.Count: > 0 } list) return [];
-        var converted = list.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
+        var converted = list.Arguments.Select(argument => ConstructorReferences.Handed(argument, context)).ToList();
         if (ctor is null || !list.Arguments.Any(argument => argument.NameColon != null))
             return BoundArguments.Packed(creation, converted, ctor, context);
 

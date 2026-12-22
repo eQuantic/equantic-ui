@@ -247,6 +247,10 @@ internal static class DeconstructionPattern
             return name;
         }
 
+        /// <summary>What a part of a target's place is read by once every value has run: the name it is captured under, and
+        /// <c>this</c> or a literal as it stands.</summary>
+        private string Held(JsExpr part) => JsExprWriter.IsFixed(part) ? JsExprWriter.Write(part) : Capture(JsExprWriter.Write(part));
+
         /// <summary>
         /// A target written through what it captures, with temporaries: an element as its captured
         /// receiver indexed by its captured index, a member read off its captured receiver. Null for
@@ -265,10 +269,7 @@ internal static class DeconstructionPattern
             if (target is MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) } piece
                 && context.SemanticHelper.GetType(piece.Expression) is { IsValueType: true }
                 && context.SemanticHelper.GetSymbol(piece) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false })
-                return OutArgument.Place(piece, context,
-                    // `this` is read as it stands, and `super` can be named nowhere else: handed to the arrow, it is a
-                    // syntax error that stops every type of the module from loading.
-                    part => JsExprWriter.IsFixed(part) ? JsExprWriter.Write(part) : Capture(JsExprWriter.Write(part)), holders);
+                return OutArgument.Place(piece, context, Held, holders);
             if (target is ElementAccessExpressionSyntax { ArgumentList.Arguments: [var argument] } element)
             {
                 var receiver = context.Converter.ConvertExpression(element.Expression);
@@ -367,9 +368,7 @@ internal static class DeconstructionPattern
             if (target is DeclarationExpressionSyntax declaration) target = declaration.Designation;
             if (Parts(target) is { } nested) return Level(nested, info, type, target);
 
-            var discard = target is DiscardDesignationSyntax
-                || target is IdentifierNameSyntax { Identifier.ValueText: "_" } underscore
-                    && context.SemanticHelper.GetSymbol(underscore) is null or IDiscardSymbol;
+            var discard = target is DiscardDesignationSyntax || OutArgument.IsDiscard(target, context);
             if (discard)
             {
                 if (!temporaries) return (null, "undefined");
@@ -416,10 +415,23 @@ internal static class DeconstructionPattern
             // does not parse.
             if (temporaries && Place.Of(written, context) is { } entry)
             {
-                List<JsExpr> captured = [.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))];
+                var kept = new List<ValueCopies.Holder>();
+                Place over;
+                // An entry of an indexer a struct carries is a piece of the variable that holds the struct, as its members are.
+                if (written is ElementAccessExpressionSyntax { Expression: var indexed } && ValueCopies.WritesACopy(written, context))
+                {
+                    var receiver = JsExpr.Opaque(OutArgument.Place(indexed, context, Held, kept));
+                    kept.Add(new ValueCopies.Holder(context.SemanticHelper.GetType(indexed)!, receiver));
+                    over = entry.KeptIn(receiver, part => JsExpr.Opaque(Held(part)));
+                }
+                else
+                {
+                    over = entry.Over([.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))]);
+                }
                 var entered = Fresh();
+                var copies = Copies(written, targetType, kept);
                 _own.Clear();
-                Assignments.Add((entered, JsExprWriter.Write(entry.Over(captured).Write(JsExpr.Opaque(InPlace(entered))))));
+                Assignments.Add((entered, copies + JsExprWriter.Write(over.Write(JsExpr.Opaque(InPlace(entered))))));
                 return (entered, entered);
             }
             var holders = new List<ValueCopies.Holder>();

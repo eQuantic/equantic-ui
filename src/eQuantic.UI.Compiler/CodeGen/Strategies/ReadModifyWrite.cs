@@ -63,6 +63,21 @@ public static class ReadModifyWrite
     }
 
     /// <summary>
+    /// The write of a ref parameter that holds a mutable value, which is the caller's variable: the state of the next value
+    /// goes into the one it holds (<see cref="ValueCopies.Assigned"/>). <paramref name="next"/> is handed a copy of it, as
+    /// C# hands an operator one, so what the operator keeps is not written with the variable.
+    /// </summary>
+    internal static JsExpr InPlace(ExpressionSyntax target, IReadOnlyList<JsExpr> operands,
+        Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
+    {
+        var held = context.Converter.ConvertIr(target);
+        var place = JsExprWriter.Write(held);
+        var (text, parts) = Spelled([], value => ValueCopies.Assigned(target, place, value, context),
+            JsExprWriter.Write(ValueCopies.Given(target, held, context)), operands, next, answerOld, context);
+        return JsExpr.Template(text, parts);
+    }
+
+    /// <summary>
     /// The write spelled out as a template's text over <paramref name="parts"/>, the operands appended
     /// to them: the value read from <paramref name="read"/>, the next one written by
     /// <paramref name="write"/> (whose text answers the value it writes), and the old one answered when

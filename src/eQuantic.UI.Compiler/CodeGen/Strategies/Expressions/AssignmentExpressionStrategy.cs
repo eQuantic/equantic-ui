@@ -114,7 +114,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // write to a dictionary's entry is the dictionary strategy's.
         var place = Place.Of(assignment.Left, context);
         if (place is not null && assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression))
-            return place.Write(context.Converter.ConvertIr(assignment.Right));
+            return ValueCopies.WrittenLast(assignment, _ => context.Converter.ConvertIr(assignment.Right), context)
+                ?? place.Write(context.Converter.ConvertIr(assignment.Right));
 
         var leftIr = place is null ? context.Converter.ConvertIr(assignment.Left) : null;
         var rightIr = context.Converter.ConvertIr(assignment.Right);
@@ -122,8 +123,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         var right = JsExprWriter.Write(rightIr);
         var op = assignment.OperatorToken.Text;
 
-        // Handle discard _ = ...
-        if (left == "_" || left == "this._") return rightIr;
+        // `_ = value` keeps nothing, unless a variable is called `_`.
+        if (op == "=" && OutArgument.IsDiscard(assignment.Left, context)) return rightIr;
 
         // One whose names the sections of a switch share is declared in front of them (#2687), and assigned here.
         if (assignment.Left is DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax names }
@@ -140,11 +141,14 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // target once, as JavaScript's own `op=` and C# both do (ReadModifyWrite): the text names it
         // twice, so `values[i++] += x` would otherwise step `i` twice.
         // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
-        JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next) => place is not null
-            ? place.Modify([rightIr], (current, operands) => next(current, operands[0]), answerOld: false)
-            : ValueCopies.IsByReference(assignment.Left, context) ? Stored(assignment.Left, next(leftIr!, rightIr), context)
-            : ValueCopies.WrittenLast(assignment, () => next(leftIr!, rightIr), context) ?? ReadModifyWrite.Assign(
-                leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
+        JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next)
+        {
+            if (ValueCopies.IsByReference(assignment.Left, context))
+                return ReadModifyWrite.InPlace(assignment.Left, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
+            return ValueCopies.WrittenLast(assignment, current => next(current, rightIr), context) ?? (place is not null
+                ? place.Modify([rightIr], (current, operands) => next(current, operands[0]), answerOld: false)
+                : ReadModifyWrite.Assign(leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context));
+        }
 
         // COMPOUND assignment through a USER-DEFINED operator: `m += other` is `m = Money.opAdd(m, other)`,
         // lifted where the bound tree lifts it, a nullable target or value answering null (#948). The call is
@@ -214,7 +218,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (place is not null)
             return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
 
-        if (ValueCopies.WrittenLast(assignment, () => op == "=" ? rightIr : JsExpr.Binary(leftIr!, op[..^1], rightIr), context) is { } last)
+        if (ValueCopies.WrittenLast(assignment, current => op == "=" ? rightIr : JsExpr.Binary(current, op[..^1], rightIr), context) is { } last)
             return last;
 
         // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and

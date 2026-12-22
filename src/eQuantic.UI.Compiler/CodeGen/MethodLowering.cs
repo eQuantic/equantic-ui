@@ -366,7 +366,7 @@ internal sealed class MethodLowering
             JsStatement.Const(IteratorBufferName, JsExpr.Array([])),
             .. converted is JsBlock filled ? filled.Statements : [converted],
             JsStatement.Return(JsExpr.Identifier(IteratorBufferName)),
-        ]) with { Origin = block.Parent ?? block };
+        ]) with { Origin = _converter.Source(block.Parent ?? block) };
     }
 
     /// <summary>

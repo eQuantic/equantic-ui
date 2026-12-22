@@ -136,7 +136,10 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
         var answerOld = node is PostfixUnaryExpressionSyntax && ValueUsed(node, context);
         var place = Place.Of(operandSyntax, context);
         JsExpr Stepped(Func<JsExpr, JsExpr> next) => place is not null
-            ? place.Modify([], (current, _) => next(current), answerOld)
+            ? ValueCopies.SteppedLast((ExpressionSyntax)node, operandSyntax, kept => kept.Modify([], (current, _) => next(current), answerOld), context)
+                ?? place.Modify([], (current, _) => next(current), answerOld)
+            : ValueCopies.IsByReference(operandSyntax, context)
+            ? ReadModifyWrite.InPlace(operandSyntax, [], (current, _) => next(current), answerOld, context)
             : ReadModifyWrite.Assign(context.Converter.ConvertIr(operandSyntax), [], (current, _) => next(current),
                 answerOld, context);
         JsExpr Plain(ITypeSymbol number, JsExpr current) =>

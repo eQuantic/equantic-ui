@@ -43,4 +43,22 @@ public class SwitchConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
     }
+
+    /// <summary>
+    /// The value a switch reads is outside its block, so a name the block declares, which hides one of a method around, is not
+    /// the one it reads. Read inside the block it was the block's, in its temporal dead zone.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("int a = 1; string F() { switch (a) { case 1: int a = 0; return \"one\" + a; default: a = 2; return \"d\" + a; } } return F();")] // "one0"
+    [InlineData("int a = 3; Func<string> f = () => { switch (a + 0) { case 1: int a = 5; return \"one\" + a; default: a = 2; return \"d\" + a; } }; return f();")] // "d2"
+    [InlineData("int a = 1; string F() { switch (a) { case 1: var (a, b) = (3, 4); return $\"one{a}{b}\"; default: a = 2; return $\"d{a}\"; } } return F();")] // "one34"
+    [InlineData("int a = 1; string F() { switch (a) { case 1: return \"one\" + a(); default: string a() => \"in\"; return \"d\" + a(); } } return F();")] // "onein": a local function
+    [InlineData("string a = \"4\"; string F() { switch (a) { case \"4\": int.TryParse(\"7\", out var a); return \"n\" + a; default: a = 2; return \"d\" + a; } } return F();")] // "n7": an out
+    [InlineData("object o = \"x\"; string F() { switch (o) { case int n: return \"n\" + n; case string o: return \"s\" + o; default: return \"d\"; } } return F();")] // "sx": a pattern's
+    [InlineData("int a = 1; string F() { switch (a) { case 1: switch (a) { default: int a = 0; return \"in\" + a; } default: return \"d\"; } } return F();")] // "in0"
+    public void WhatASwitchReads_IsNotWhatItsBlockDeclares(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
+    }
 }

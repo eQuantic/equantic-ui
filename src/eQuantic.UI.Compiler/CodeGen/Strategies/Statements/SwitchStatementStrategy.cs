@@ -45,9 +45,29 @@ public class SwitchStatementStrategy : IStatementStrategy
                     _ => null,
                 }) is not null));
 
-        return JsStatement.Hoisted(declared, usesPatterns
-            ? ConvertAsIfChain(switchStmt, expr, context)
-            : ConvertAsNativeSwitch(switchStmt, context, expr));
+        JsStatement Converted(JsExpr value) => usesPatterns
+            ? ConvertAsIfChain(switchStmt, value, context)
+            : ConvertAsNativeSwitch(switchStmt, context, value);
+        // The value is read outside of the block, where a name the block declares is another variable, an outer one a local
+        // function or a lambda hides: `switch (a) { case 1: int a = 0; … }`. Read inside, it was in its temporal dead zone.
+        return JsStatement.Hoisted(declared, IsHidden(switchStmt, context)
+            ? JsStatement.Block([JsStatement.Const(Read, expr), Deeper(context, 1, () => Converted(JsExpr.Identifier(Read)))])
+            : Converted(expr));
+    }
+
+    /// <summary>The value the switch reads, where it is read ahead of the switch's block.</summary>
+    private const string Read = "$read";
+
+    /// <summary>Whether the value the switch reads names what the block it opens declares in front of its sections: a local
+    /// they share, a local function, or what a statement or a label of theirs declares.</summary>
+    private static bool IsHidden(SwitchStatementSyntax switchStmt, ConversionContext context)
+    {
+        var read = switchStmt.Expression.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
+            .Select(name => name.Identifier.ValueText.ToJsIdentifier()).ToHashSet(StringComparer.Ordinal);
+        return SectionNames(switchStmt).Concat(SwitchBlockScope.Names(switchStmt, context)
+            .Concat(switchStmt.Sections.SelectMany(section => section.Labels).SelectMany(label => label.DescendantNodes())
+                .OfType<SingleVariableDesignationSyntax>().Select(single => single.Identifier.ValueText))
+            .Select(name => name.ToJsIdentifier())).Any(read.Contains);
     }
 
     /// <summary>
@@ -193,7 +213,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         // line would answer for every arm, and a `when` that throws names the case it guards.
         JsStatement? chain = defaultSection is null ? null : ConvertSectionBody(defaultSection, context);
         for (var i = arms.Count - 1; i >= 0; i--)
-            chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = arms[i].Section };
+            chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = context.Converter.Source(arms[i].Section) };
 
         var statements = new List<JsStatement>();
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`

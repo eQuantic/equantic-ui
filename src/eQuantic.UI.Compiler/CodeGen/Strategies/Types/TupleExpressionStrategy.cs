@@ -18,9 +18,22 @@ public class TupleExpressionStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var tuple = (TupleExpressionSyntax)node;
-        var elements = tuple.Arguments.Select(arg => context.Converter.ConvertExpression(arg.Expression));
+        // A discard among the targets of an assignment takes nothing, which a pattern writes as a hole: read as a name, `_`
+        // was a member of the component, and `(a, _) = (1, 2)` threw where there is no `this`.
+        var assigned = IsAssigned(tuple);
+        var elements = tuple.Arguments.Select(arg => assigned && OutArgument.IsDiscard(arg.Expression, context)
+            ? ""
+            : context.Converter.ConvertExpression(arg.Expression));
         return $"[{string.Join(", ", elements)}]";
     }
+
+    /// <summary>Whether the tuple names what an assignment writes, itself or as a part of the one that does.</summary>
+    private static bool IsAssigned(TupleExpressionSyntax tuple) => tuple.Parent switch
+    {
+        AssignmentExpressionSyntax assignment => assignment.Left == tuple,
+        ArgumentSyntax { Parent: TupleExpressionSyntax around } => IsAssigned(around),
+        _ => false,
+    };
 
     public int Priority => 10;
 }

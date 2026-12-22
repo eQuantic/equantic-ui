@@ -2340,8 +2340,15 @@ public class TypeScriptEmitter
                 ? rest
                 : rest.Length == 0 ? Lowering.Param(receiverName, receiverType) : $"{Lowering.Param(receiverName, receiverType)}, {rest}";
 
+            var held = _converter.HeldApart(block);
             foreach (var member in block.Members)
             {
+                // A member answers its value alone, so what it assigns to a receiver by ref reaches the caller only where the
+                // receiver is written in place.
+                if (held is not null && _converter.Assigns(member, held))
+                    _converter.Report(member, ConversionSeverity.Error, "EQ2008",
+                        $"an extension member that assigns its receiver '{held.Name}', a {held.Type.ToDisplayString()} by ref, is not "
+                        + "lowered yet: the caller's variable would keep what it held. Declare it as a method over 'this ref', or answer the new value.");
                 switch (member)
                 {
                     case PropertyDeclarationSyntax property:
@@ -2438,7 +2445,8 @@ public class TypeScriptEmitter
         JsExpr Convert(ExpressionSyntax argument) =>
             JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
         var called = ModelFor(found.At)?.GetOperation(found.At);
-        var bound = BoundArguments.Of(called, Convert);
+        var bound = BoundArguments.Of(called, Convert,
+            (argument, value) => _converter.WithConstructorParametersInScope(() => _converter.HandedToConstructor(argument, value)));
         if (bound is null)
             return [JsStatement.Expression(JsExpr.Call(super, found.List.Arguments.Select(argument => Convert(argument.Expression)).ToList()))];
         // A base component that takes a DEPENDENCY resolves it in its own body from the container, and its twin's signature

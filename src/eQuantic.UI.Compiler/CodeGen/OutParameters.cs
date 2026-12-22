@@ -83,7 +83,7 @@ internal static class OutParameters
     public static JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody,
         IReadOnlyList<ParameterSyntax> byReference, CSharpToJsConverter converter)
     {
-        var owner = byReference[0].Parent?.Parent ?? byReference[0];
+        var owner = converter.Source(byReference[0].Parent?.Parent ?? byReference[0]);
         var declared = byReference.Where(IsOut).Select(p => Declared(p, converter)).ToArray();
         var carried = byReference.Select(p => p.Identifier.ValueText.ToJsIdentifier());
 

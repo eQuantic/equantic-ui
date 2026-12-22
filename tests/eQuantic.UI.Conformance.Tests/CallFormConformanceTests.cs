@@ -62,6 +62,38 @@ public class CallFormConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
     }
 
+    /// <summary>
+    /// A bare <c>_</c> is a discard only where nothing has that name, in an assignment as in an out, and a discard among the
+    /// targets of a deconstruction takes nothing.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("int _ = 1; _ = 5; return _;")] // 5
+    [InlineData("int _ = 1; _ += 5; return _;")] // 6
+    [InlineData("string? _ = null; _ ??= \"x\"; return _;")] // "x"
+    [InlineData("int n = 0; int Up() { n++; return n; } _ = Up(); return n;")] // 1: a discard
+    [InlineData("int a; (a, _) = (1, 2); return a;")] // 1
+    [InlineData("int b; ((_, b), _) = ((1, 2), 3); return b;")] // 2
+    [InlineData("int _ = 0; int a; (a, _) = (1, 2); return a + \"|\" + _;")] // "1|2"
+    public void AnUnderscore_IsADiscardOnlyWhereNothingHasThatName(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
+    }
+
+    private const string Selves =
+        "public struct Self { public int Value; public void Next() { Do.Bump(ref this); } public void Renew() { Do.Renew(out this); } }\n"
+        + "public static class Do { public static void Bump(ref Self c) { c.Value++; } public static void Renew(out Self c) { c = new Self { Value = 9 }; } }\n";
+
+    /// <summary>A struct's method hands <c>this</c> over by reference, which JavaScript assigns nothing to.</summary>
+    [SkippableTheory]
+    [InlineData("var a = new Self { Value = 1 }; var b = a; a.Next(); return a.Value + \"|\" + b.Value;")] // "2|1"
+    [InlineData("var a = new Self { Value = 1 }; var b = a; a.Renew(); return a.Value + \"|\" + b.Value;")] // "9|1"
+    public void ThisHandedByReference_IsTheValueItself(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("using System;\n" + Selves, typeAnnotations: false, ("it", statements));
+    }
+
     private const string Bases =
         "public record Totals { public int Total { get; set; } public int Twice => Total * 2; public virtual int Rate { get; set; } = 3; public virtual int Share => 2; public int Kept = 5; public int First { get; init; } = 7; }\n"
         + "public record Monthly : Totals { public override int Rate { get => base.Rate * 10; set => base.Rate = value; } public override int Share => 20; public int Read() => base.Total; public int Both() => base.Total + base.Twice + base.Rate + base.Share + base.Kept + base.First; "

@@ -664,6 +664,37 @@ public class StatementSourceMapTests
     public void AMembersStart_MapsToItsDeclaration(string emitted, string written, string file) =>
         AssertMapped(Compile(InitializedSource, file), emitted, written, InitializedSource);
 
+    /// <summary>A call whose method stands in parentheses is read as a tree without them, where every line after a line they
+    /// held is another: what its lambda holds is mapped to where it is written.</summary>
+    private const string FreedSource = """
+        using System.Collections.Generic;
+
+        namespace Demo;
+
+        public class Freed
+        {
+            public int Total(List<int> values)
+            {
+                var total = 0;
+                ((
+                    values.ForEach
+                ))(value =>
+                {
+                    var thrice = value * 3;
+                    total += thrice;
+                });
+                return total;
+            }
+        }
+        """;
+
+    [Theory]
+    [InlineData("let thrice = Math.imul(value, 3);", "var thrice = value * 3;")]
+    [InlineData("total = total + thrice | 0;", "total += thrice;")]
+    [InlineData("return total;", "return total;")]
+    public void AStatementInALambdaAFreedCallTakes_MapsToItsOwnCSharpLine(string emitted, string written) =>
+        AssertMapped(Compile(FreedSource, "Freed.cs"), emitted, written, FreedSource);
+
     private static void AssertMapped(CompilationResult result, string emitted, string written, string source)
     {
         result.SourceMap.Should().NotBeNullOrEmpty();

@@ -478,7 +478,8 @@ internal sealed class TwinConstructor
         bool IsParams(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
         JsExpr Temporary(int index) => JsExpr.Identifier($"$c{index}");
 
-        if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), argument => JsExpr.Opaque(_converter.ConvertExpression(argument)))
+        if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), argument => JsExpr.Opaque(_converter.ConvertExpression(argument)),
+                _converter.HandedToConstructor)
                 is { } bound && bound.ByParameter.Count == parameters.Count)
         {
             var landed = parameters.Select((_, i) => (Parameter: Name(i), Value: bound.ByParameter[i] switch
@@ -620,14 +621,15 @@ internal sealed class TwinConstructor
         {
             RefuseSerializationCall(chain);
             var called = _modelFor(chain)?.GetOperation(chain);
-            return Super(chain.ArgumentList, BoundArguments.Of(called, argument => JsExpr.Opaque(_converter.ConvertExpression(argument))),
+            return Super(chain.ArgumentList, BoundArguments.Of(called, argument => JsExpr.Opaque(_converter.ConvertExpression(argument)), _converter.HandedToConstructor),
                 argument => _converter.ConvertExpression(argument), ExceptionBase(called));
         }
         if (clause?.ArgumentList is { } list)
         {
             RefuseSerializationCall(clause);
             var called = _modelFor(clause)?.GetOperation(clause);
-            return Super(list, BoundArguments.Of(called, argument => JsExpr.Opaque(InPrimaryScope(argument))),
+            return Super(list, BoundArguments.Of(called, argument => JsExpr.Opaque(InPrimaryScope(argument)),
+                    (argument, value) => _converter.WithConstructorParametersInScope(() => _converter.HandedToConstructor(argument, value))),
                 InPrimaryScope, ExceptionBase(called));
         }
         // The implicit call of the base's parameterless constructor, which over an exception of .NET's

@@ -147,6 +147,20 @@ internal sealed class Place
     }
 
     /// <summary>
+    /// The same place, an entry of an indexer a value carries, over <paramref name="receiver"/>, the variable that holds the
+    /// value: a copy that variable is given is the one written. Each key C# evaluates is what <paramref name="held"/>
+    /// answers for it, a position counted from the end included.
+    /// </summary>
+    public Place KeptIn(JsExpr receiver, Func<JsExpr, JsExpr> held)
+    {
+        if (!_computed)
+            return new(_kind, [receiver, .. _parts.Skip(1).Take(_evaluated - 1).Select(held), .. _parts.Skip(_evaluated)], _evaluated, _keys,
+                false, _names, _context);
+        List<JsExpr> kept = [receiver, .. _keys.Select(key => held(Template(key, _parts)))];
+        return new(_kind, kept, kept.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context);
+    }
+
+    /// <summary>
     /// What an <c>out</c> or a <c>ref</c> argument writes back through when the write comes after the
     /// call: the one value a computed place evaluates to, the receiver and the position, taken before the
     /// call. <see cref="ThroughHeld"/> writes the place over it.

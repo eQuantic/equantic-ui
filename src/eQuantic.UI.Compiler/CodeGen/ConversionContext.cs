@@ -219,10 +219,11 @@ public class ConversionContext
     /// diagnostics do, because the semantic model's compilation is ephemeral per file.</summary>
     public List<Services.ResourceUse> ResourceUses { get; } = new();
 
-    /// <summary>Record a diagnostic anchored at <paramref name="node"/>'s source position.</summary>
+    /// <summary>Record a diagnostic anchored at <paramref name="node"/>'s source position, or at the one of the node it
+    /// stands for where a strategy rewrote it.</summary>
     public void Report(SyntaxNode node, ConversionSeverity severity, string code, string message)
     {
-        var pos = node.GetLocation().GetLineSpan().StartLinePosition;
+        var pos = SemanticHelper.Original(node).GetLocation().GetLineSpan().StartLinePosition;
         // The same diagnostic at the same place says nothing new: an emitter that asks for a field's
         // zero for its declaration and again for its constructor met the same fence twice (#584).
         var diagnostic = new ConversionDiagnostic(severity, code, message, pos.Line + 1, pos.Character + 1);

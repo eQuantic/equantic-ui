@@ -52,6 +52,12 @@ internal static class BoolLogic
         context.UsedHelpers.Add(Eq.Import);
         var right = context.Converter.ConvertIr(assignment.Right);
 
+        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
+        if (ValueCopies.WrittenLast(assignment, current => op == "^"
+                ? JsExpr.Binary(current, "!==", right)
+                : JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), current, right), context) is { } last)
+            return last;
+
         // A place (a dictionary's entry, an indexer's the twin carries, #427): read through its call and
         // written back through its call, as every read-modify-write of it is.
         if (Place.Of(assignment.Left, context) is { } place)
@@ -59,11 +65,6 @@ internal static class BoolLogic
                 JsExpr.Callish(Combine(op, JsExprWriter.Write(current), JsExprWriter.Write(operands[0]))), answerOld: false);
 
         var left = context.Converter.ConvertIr(assignment.Left);
-        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
-        if (ValueCopies.WrittenLast(assignment, () => op == "^"
-                ? JsExpr.Binary(left, "!==", right)
-                : JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right), context) is { } last)
-            return last;
         return left switch
         {
             // A bound part becomes a parameter of the writer's arrow, which a type-checked module

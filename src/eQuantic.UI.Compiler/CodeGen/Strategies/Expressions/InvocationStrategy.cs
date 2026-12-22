@@ -42,7 +42,10 @@ public class InvocationStrategy : IExpressionIrStrategy
         // whose twins are emitted with the runtime: left out, `SheetReference.TryParse(text, …, out var range)` was
         // the object itself, which is always true, and `range` was never assigned (#2561). The platform's either has
         // a strategy of its own (higher priority, never reaching here) or is reported as untranslatable.
-        var unwraps = byReference.Count > 0 && symbol is { ContainingType: { } declaring }
+        // So does an extension over `this ref`, whose receiver is no argument of the call as it is written.
+        var operation = context.SemanticHelper.GetOperation(invocation) as IInvocationOperation;
+        var receiver = ReferenceReceiver(operation);
+        var unwraps = (byReference.Count > 0 || receiver is not null) && symbol is { ContainingType: { } declaring }
             && (symbol.Locations.Any(location => location.IsInSource) || declaring.IsFramework());
 
         // A `ref` target counted from the end is read by the call and written back after it, through
@@ -63,7 +66,6 @@ public class InvocationStrategy : IExpressionIrStrategy
         }
         var readThrough = throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name)));
         var call = ConvertCall(invocation, context, readThrough);
-        var operation = context.SemanticHelper.GetOperation(invocation) as IInvocationOperation;
         if (operation is not null) call = ValueCopies.Called(operation, invocation, call, readThrough, context);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
@@ -85,31 +87,41 @@ public class InvocationStrategy : IExpressionIrStrategy
         // The value an out writes a member of is given its copy here, once the call has answered.
         var copies = new ValueCopies.WrittenBack();
         IArgumentOperation? Handed(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) as IArgumentOperation;
-        string Copied(ArgumentSyntax argument) => Handed(argument) is { } handed
-            ? copies.Before(ValueCopies.HoldersOf(handed, context), handed.Parameter?.Type)
-            : "";
-        string Given(ArgumentSyntax argument, string field) => Handed(argument)?.Parameter is { } parameter
+        string Copied(IArgumentOperation? handed) => handed is null
+            ? ""
+            : copies.Before(ValueCopies.HoldersOf(handed, context), handed.Parameter?.Type);
+        string Given(IArgumentOperation? handed, string field) => handed?.Parameter is { } parameter
             ? JsExprWriter.Write(Closed(JsExpr.Callish($"$o.{field}"), parameter.OriginalDefinition.Type, parameter.Type))
             : $"$o.{field}";
+        // A method that knows the parameter for a mutable value writes the caller's in place, so what it hands back is the
+        // object the variable holds. One that does not, for a type parameter's, was handed a copy and gives another back.
+        string Written(ExpressionSyntax target, IArgumentOperation? handed, string place, string field, bool isOut) =>
+            isOut || handed?.Parameter?.OriginalDefinition.Type is ITypeParameterSymbol
+                ? $"{Copied(handed)}{ValueCopies.Assigned(target, place, Given(handed, field), context)}, "
+                : target is ThisExpressionSyntax ? "" : $"{Copied(handed)}{place} = {Given(handed, field)}, ";
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
             .Select(entry =>
             {
+                var handed = Handed(entry.Argument);
                 if (throughTemporary.TryGetValue(entry.Argument, out var held))
-                    return $"{Place.ThroughHeld(held.Name)} = {Given(entry.Argument, entry.Field)}, ";
-                // A ref parameter handed over by ref is written in place by the method itself.
-                if (entry.Held is null)
-                {
-                    var given = Given(entry.Argument, entry.Field);
-                    var written = entry.IsOut
-                        ? ValueCopies.Assigned(entry.Argument.Expression, entry.Target, given, context)
-                        : $"{entry.Target} = {given}";
-                    return $"{Copied(entry.Argument)}{written}, ";
-                }
+                    return $"{Place.ThroughHeld(held.Name)} = {Given(handed, entry.Field)}, ";
+                if (entry.Held is null) return Written(entry.Argument.Expression, handed, entry.Target, entry.Field, entry.IsOut);
                 parts.Add(entry.Held);
-                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = {Given(entry.Argument, entry.Field)}, ";
+                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = {Given(handed, entry.Field)}, ";
             })
             .ToList();
+        // The variable an extension over `this ref` is called on, a number's or a type parameter's: a mutable value's is
+        // written in place. C# hands it over first.
+        if (receiver is { Parameter: { } self, Value.Syntax: ExpressionSyntax variable } && !ValueCopies.IsMutableValue(self.OriginalDefinition.Type))
+        {
+            if (!Reads(variable, context) || Place.HeldFor(variable, context) is not null)
+                return JsExpr.Callish(context.Unhandled(invocation, "extension over 'this ref' called on a place that runs code. Read "
+                    + "it into a variable, call the extension on that, and assign it back"));
+            assignments.Insert(0, Written(variable, receiver, context.Converter.ConvertExpression(variable), self.Name.ToJsIdentifier(), isOut: false));
+        }
+        // A void extension that wrote its value in place has nothing to hand back.
+        if (receiver is not null && assignments.Count == 0 && symbol is { ReturnsVoid: true }) return call;
         var answered = JsExprWriter.Write(symbol is null
             ? JsExpr.Callish("$o.$")
             : Closed(JsExpr.Callish("$o.$"), symbol.OriginalDefinition.ReturnType, symbol.ReturnType));
@@ -125,6 +137,14 @@ public class InvocationStrategy : IExpressionIrStrategy
         var unwrapped = Unwrapped("{" + (parts.Count - 1) + "}");
         return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", parts);
     }
+
+    /// <summary>What <paramref name="operation"/>, a call of an extension over <c>this ref</c> written on its receiver, hands it
+    /// over by reference; null for any other call.</summary>
+    private static IArgumentOperation? ReferenceReceiver(IInvocationOperation? operation) =>
+        operation is { TargetMethod: { IsExtensionMethod: true } method }
+            ? operation.Arguments.FirstOrDefault(argument => argument.Syntax is not ArgumentSyntax
+                && argument.Parameter is { Ordinal: 0, RefKind: RefKind.Ref } && method.Parameters.Length > 0)
+            : null;
 
     /// <summary>
     /// An explicit call of a record's own <c>Deconstruct</c>, which the C# compiler writes and the twin does not carry: it
@@ -385,9 +405,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 && (symbol is { MethodKind: MethodKind.DelegateInvoke } || (symbol is null && context.CanGuess(invocation))))
             {
                 var proven = ProvenNotNull(context.SemanticHelper.GetSymbol(genAccess.Expression), genAccess.Expression, context);
-                return proven.Length == 0
-                    ? JsExpr.Call(callerIr, argIrs)
-                    : JsExpr.Callish($"{caller}{proven}({string.Join(", ", argIrs.Select(JsExprWriter.Write))})");
+                return JsExpr.Call(proven.Length == 0 ? callerIr : JsExpr.Callish(caller + proven), argIrs);
             }
 
             // A VALUE THE BROWSER HOLDS AS DATA (`[TwinIsData]`, `Color`) carries no methods: an
@@ -431,10 +449,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             // included: the source text called `Func<int> package` as `package()`, which a module
             // refuses as a reserved word, beside the `package$` it had declared.
             if (delegateTarget.IsInScopeBinding())
-                return JsExpr.Callish($"{delegateIdentifier.Identifier.ValueText.ToJsIdentifier()}({args})");
+                return JsExpr.Call(JsExpr.Identifier(delegateIdentifier.Identifier.ValueText.ToJsIdentifier()), argIrs);
             // A delegate FIELD is called in its slot, which moves a case apart from a method (#396):
             // `check(n)` inside `Check(int n)` called the method itself, and never returned.
-            return JsExpr.Callish($"this.{delegateIdentifier.MemberSlot(context)}{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
+            return JsExpr.Call(
+                JsExpr.Callish($"this.{delegateIdentifier.MemberSlot(context)}{ProvenNotNull(delegateTarget, delegateIdentifier, context)}"), argIrs);
         }
 
         // A delegate VALUE reached any other way (`handlers[0](x)`, `Make()(x)`, `(f)(x)`) is called
@@ -581,11 +600,8 @@ public class InvocationStrategy : IExpressionIrStrategy
         // the receiver first (#2196).
         if (symbol?.ReducedFrom is { } reduced && reduced.HasFunction(context))
             return JsExpr.Call(reduced.Reach(context), extension.TakesReceiver ? [receiver, .. arguments] : arguments);
-        var caller = JsExprWriter.WriteIn(receiver, JsPrecedence.Call);
-        var args = string.Join(", ", arguments.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
-        var homeArgs = !extension.TakesReceiver ? args
-            : string.IsNullOrEmpty(args) ? caller : $"{caller}, {args}";
-        return JsExpr.Callish($"{extension.Home.TwinReference()}.{methodName.ToCamelCase()}({homeArgs})");
+        return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.Home.TwinReference()), methodName.ToCamelCase()),
+            extension.TakesReceiver ? [receiver, .. arguments] : arguments);
     }
 
     /// <summary>

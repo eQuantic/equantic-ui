@@ -84,7 +84,12 @@ internal sealed class BoundArguments
     /// by <paramref name="convert"/>; null where the bound tree has no such call, and the caller keeps
     /// to the syntax.
     /// </summary>
-    public static BoundArguments? Of(IOperation? call, Func<ExpressionSyntax, JsExpr> convert)
+    /// <param name="call">The call, as C# bound it.</param>
+    /// <param name="convert">The conversion of an argument.</param>
+    /// <param name="handed">What a parameter takes of an argument handed by reference, given its conversion
+    /// (<see cref="ConstructorReferences"/>); the conversion itself where none is given.</param>
+    public static BoundArguments? Of(IOperation? call, Func<ExpressionSyntax, JsExpr> convert,
+        Func<IArgumentOperation, Func<JsExpr>, JsExpr>? handed = null)
     {
         var (method, arguments) = call switch
         {
@@ -122,7 +127,7 @@ internal sealed class BoundArguments
                 case ArgumentKind.Explicit:
                     if (argument.Value.Syntax is not ExpressionSyntax value) return null;
                     sources.Add(value);
-                    written.Add(convert(value));
+                    written.Add(handed is null || parameter.RefKind == RefKind.None ? convert(value) : handed(argument, () => convert(value)));
                     // A collection handed whole to a params parameter is spread into the twin's rest parameter.
                     placed[parameter.Ordinal] = [new Slot(written.Count - 1, parameter.IsParams)];
                     break;
