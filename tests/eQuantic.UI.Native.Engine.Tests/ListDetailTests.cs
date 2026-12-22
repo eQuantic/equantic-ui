@@ -17,8 +17,8 @@ public class ListDetailTests
 {
     private static VisualNode Inbox() => new ScrollView(new Column(gap: 0)
     {
-        new ListItem("First message", "Someone") { OnPressed = () => { } },
-        new ListItem("Second message", "Someone else") { OnPressed = () => { } },
+        new ListItem("First message", "Someone", onPressed: () => { }),
+        new ListItem("Second message", "Someone else", onPressed: () => { }),
     });
 
     private static IReadOnlyList<string> TextsAt(VisualNode root, float width, float height = 700)
@@ -40,7 +40,7 @@ public class ListDetailTests
     [Fact]
     public void OnAPhone_TheListIsTheScreenUntilSomethingIsChosen()
     {
-        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = () => "Inbox" }, width: 390);
+        var texts = TextsAt(new ListDetail(Inbox, listTitle: () => "Inbox"), width: 390);
 
         texts.Should().Contain("Inbox").And.Contain("First message");
         texts.Should().NotContain(SdkStrings.NothingSelected,
@@ -52,11 +52,8 @@ public class ListDetailTests
     [Fact]
     public void OnAPhone_TheDetailReplacesTheList()
     {
-        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { })
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-        }, width: 390);
+        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { },
+            title: () => "Message detail", listTitle: () => "Inbox"), width: 390);
 
         texts.Should().Contain("The message body").And.Contain("Message detail");
         texts.Should().NotContain("First message", "the list is not on screen beside it");
@@ -66,11 +63,8 @@ public class ListDetailTests
     [Fact]
     public void OnATablet_BothPanesAreOnScreen()
     {
-        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-        }, width: 1100);
+        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail", listTitle: () => "Inbox"), width: 1100);
 
         texts.Should().Contain("First message", "the list keeps its pane")
             .And.Contain("The message body", "and the detail has its own");
@@ -80,7 +74,7 @@ public class ListDetailTests
     [Fact]
     public void OnATablet_NothingChosenShowsTheEmptyState()
     {
-        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = () => "Inbox" }, width: 1100);
+        var texts = TextsAt(new ListDetail(Inbox, listTitle: () => "Inbox"), width: 1100);
 
         texts.Should().Contain("First message").And.Contain(SdkStrings.NothingSelected);
     }
@@ -95,10 +89,8 @@ public class ListDetailTests
     [InlineData(840, true)]
     public void TheThresholdIsTheSpecsExpandedClass(float width, bool twoPanes)
     {
-        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-        }, width);
+        var texts = TextsAt(new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail"), width);
 
         texts.Contains("First message").Should().Be(twoPanes);
         texts.Should().Contain("The message body", "the detail is on screen at every width here");
@@ -111,8 +103,8 @@ public class ListDetailTests
     {
         static VisualNode List() => new ScrollView(new Column(gap: 0)
         {
-            new ListItem("First message") { OnPressed = () => { }, Selected = true },
-            new ListItem("Second message") { OnPressed = () => { } },
+            new ListItem("First message", onPressed: () => { }, selected: true),
+            new ListItem("Second message", onPressed: () => { }),
         });
         var host = new PhotonHost(new ListDetail(List, () => new Text("Body")), PhotonTheme.Instance,
             TestSettings.Light, 1100, 700);

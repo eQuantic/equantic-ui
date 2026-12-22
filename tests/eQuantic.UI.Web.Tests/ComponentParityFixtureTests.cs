@@ -561,7 +561,7 @@ public class ComponentParityFixtureTests
                 Children = [new TreeNode("src/App.cs", "App.cs") { IsLeaf = true }, new TreeNode("src/Ui.cs", "Ui.cs") { IsLeaf = true }],
             },
             new TreeNode("README.md", "README.md") { IsLeaf = true },
-        ], "src/Ui.cs") { Label = "Files" }, [0, 1]),
+        ], "src/Ui.cs", label: "Files"), [0, 1]),
         // A tree that moves its nodes (#1533): a nesting sortable around the composite, and each node row an item,
         // marked the same on both sides (the list's id, axis and nesting, each row's id), and keyed by its node.
         ("tree-moves", new TreeView([
@@ -570,7 +570,7 @@ public class ComponentParityFixtureTests
                 Children = [new TreeNode("src/App.cs", "App.cs") { IsLeaf = true }],
             },
             new TreeNode("README.md", "README.md") { IsLeaf = true },
-        ]) { Label = "Files", ExpandedKeys = ["src"], OnMoved = _ => Task.CompletedTask }, NoPresses),
+        ], label: "Files", expandedKeys: ["src"], onMoved: _ => Task.CompletedTask), NoPresses),
 
         // A COMPOSITE, and the first case here whose tree is a grid: 31 cells, seven column
         // headers, a roving tab order, and a selection stated as an attribute. Pinned under a
@@ -953,11 +953,8 @@ public class ComponentParityFixtureTests
         PinnedRows = 1,
         PinnedColumns = 1,
         Label = "grid",
-        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }), mark: true)
-        {
-            Rows = 2,
-            Columns = 2,
-        }],
+        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }),
+            mark: true, rows: 2, columns: 2)],
     };
 
     /// <summary>
