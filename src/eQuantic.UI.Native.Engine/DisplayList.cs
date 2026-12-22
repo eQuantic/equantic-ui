@@ -151,7 +151,8 @@ public enum TextureFormat : byte
 
     /// <summary>
     /// One IEEE 754 single per texel, four little-endian bytes (#1938): DATA, never decoded (no sRGB view, no
-    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops.
+    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops, and a
+    /// gradient's (<see cref="ColorStops"/>).
     /// </summary>
     R32Float = 2,
 }

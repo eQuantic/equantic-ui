@@ -98,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 1 = linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -126,6 +126,13 @@ public struct DrawUniforms
         uniforms.ColorA = ToFloat4(paint.Color);
         uniforms.ColorB = ToFloat4(paint.EndColor);
         uniforms.Gradient = new Float4(paint.GradientStart.X, paint.GradientStart.Y, paint.GradientEnd.X, paint.GradientEnd.Y);
+        // A gradient with its stops in a texture (ColorStops) says the texture's layout where its first colour would
+        // be, and its kind past the two the uniforms hold: 3 linear, 4 radial (tableColor in Sdf.slang).
+        if (paint.Stops is { } stops)
+        {
+            var rows = stops.Texture.Height / ColorStops.Blocks;
+            uniforms.ColorA = new Float4(stops.Texture.Width, rows, stops.Texture.Width * rows, 0);
+        }
         uniforms.Flags = new Float4(
             command.Kind switch
             {
@@ -136,7 +143,7 @@ public struct DrawUniforms
             },
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial
             // needed no new uniform: center rides .xy and the radii .zw.
-            paint.Kind switch { PaintKind.LinearGradient => 1, PaintKind.RadialGradient => 2, _ => 0 },
+            GradientKind(in paint),
             command.Clip is null ? 0 : 1,
             // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
             paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
@@ -194,6 +201,15 @@ public struct DrawUniforms
             command.Clip is null ? 0 : 1, stops.Width * rows);
         return true;
     }
+
+    /// <summary>What <c>flags.y</c> says of a paint: 0 solid, 1 linear, 2 radial, and 3 and 4 for the two whose stops
+    /// are read from a texture.</summary>
+    internal static float GradientKind(in Paint paint) => paint.Kind switch
+    {
+        PaintKind.LinearGradient => paint.Stops is null ? 1 : 3,
+        PaintKind.RadialGradient => paint.Stops is null ? 2 : 4,
+        _ => 0,
+    };
 
     private static Float4 ToFloat4(Color color) =>
         new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
@@ -630,12 +646,7 @@ public sealed class RhiRenderer : IDisposable
                 // WHICH run, not merely whether: 1 linear, 2 radial. A radial used to arrive as a
                 // zero here and paint flat in its first stop — invisible on text, which only ever
                 // asked for linear, and immediately visible the day artwork brought a radial in.
-                var gradientTint = command.Paint.Kind switch
-                {
-                    PaintKind.LinearGradient => 1f,
-                    PaintKind.RadialGradient => 2f,
-                    _ => 0f,
-                };
+                var gradientTint = DrawUniforms.GradientKind(command.Paint);
                 if (gradientTint > 0)
                 {
                     // Linear: the axis ends. Radial: the centre and the two radii — the same four
@@ -656,6 +667,9 @@ public sealed class RhiRenderer : IDisposable
                     activeKind = kind;
                 }
                 commands.BindTexture(kind == RhiPipelineKind.TexturedRgba ? ColorSlot : CoverageSlot, TextureFor(data));
+                // A tint's stop texture goes in the colour slot, which coverage leaves free.
+                if (kind == RhiPipelineKind.TexturedA8 && command.Paint.Stops is { } tintStops)
+                    commands.BindTexture(ColorSlot, TextureFor(tintStops.Texture));
                 commands.Draw(in textured);
                 continue;
             }
@@ -713,6 +727,7 @@ public sealed class RhiRenderer : IDisposable
             // An EndLayer is reached only past its BeginLayer, which skips it; one alone closes nothing.
             if (command.Kind == DrawCommandKind.EndLayer) continue;
             if (!DrawUniforms.TryBuild(in command, out var uniforms)) continue;
+            if (command.Paint.Stops is { } stops) commands.BindTexture(ColorSlot, TextureFor(stops.Texture));
             commands.Draw(in uniforms);
         }
     }
