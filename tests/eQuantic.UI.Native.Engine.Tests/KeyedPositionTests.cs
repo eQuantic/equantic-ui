@@ -93,6 +93,32 @@ public class KeyedPositionTests
         flexNow.Should().BeSameAs(flexWas, "a Flexible is the sibling; its child keeps the place inside it");
     }
 
+    /// <summary>
+    /// A list keyed through its factories keeps each item's element when a rebuild reorders it (#2500): every factory
+    /// takes the node's key as its last tail, and the element engine matches the list's children by it, so the element,
+    /// and the state Photon keeps on it (focus, a scroll offset, a press), follows its item. Unkeyed, each element stays
+    /// at its place and takes the item now there.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AListKeyedThroughItsFactories_KeepsEachItemsElement_WhenItReorders(bool keyed)
+    {
+        static VisualNode List(IEnumerable<string> order, bool keyed) =>
+            eQuantic.UI.Components.UI.Column(children: order.Select(id => (VisualNode)eQuantic.UI.Components.UI.Pressable(
+                eQuantic.UI.Components.UI.Text(id), () => { }, label: id, key: keyed ? id : null)).ToArray());
+
+        var slide = new Slide(List(["a", "b", "c"], keyed), List(["b", "c", "a"], keyed));
+        var host = new PhotonHost(slide, Theme, TestSettings.Light, 400, 400);
+        var before = host.RenderFrame(new DisplayListBuilder()).HitRegions.ToDictionary(r => r.Node.Label!, r => r.Element);
+        slide.Next();
+        var after = host.RenderFrame(new DisplayListBuilder()).HitRegions.ToDictionary(r => r.Node.Label!, r => r.Element);
+
+        var kept = new[] { "a", "b", "c" }.Where(id => ReferenceEquals(before[id], after[id])).ToArray();
+        if (keyed) kept.Should().Equal(["a", "b", "c"], "each keyed item keeps its element wherever it moved");
+        else kept.Should().BeEmpty("unkeyed, each element stays at its place and takes the item now there");
+    }
+
     private static Row Row(params VisualNode[] children)
     {
         var row = new Row(gap: 0);
