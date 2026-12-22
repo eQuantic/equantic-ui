@@ -241,15 +241,14 @@ describe('an AnimatedBuilder in the browser', () => {
 
     /** A row of shares, each holding what `make` answers for a value that goes from 0 to 1. */
     class Shares extends StatefulComponent {
+      builds = 0;
+
       constructor(private readonly made: Array<(moving: (child: (value: number) => unknown) => unknown) => unknown>) {
         super();
       }
 
-      rebuild(): void {
-        this.setState(() => {});
-      }
-
       build(): VisualNodeValue {
+        this.builds++;
         const moving = (child: (value: number) => unknown) =>
           new AnimatedBuilder(1, child as never, new MotionSpec(200, Curve.standard), 0, 'none', null);
         const row = new Row(0);
@@ -279,18 +278,38 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(styleOf(container, 'keeps')).toBe(drawn);
     });
 
-    it('sizes what wraps the value again when a frame starts to state a size', async () => {
+    it.each([
+      ['starts', {}, fixed],
+      ['stops', fixed, {}],
+    ])('sizes what wraps the value again when a frame %s stating a size', async (_, before, after) => {
       const page = new Shares([
         (moving) =>
-          new Group(moving((value) => new Box((value > 0.5 ? fixed : {}) as never)) as never, { label: 'around' }),
+          new Group(moving((value) => new Box((value > 0.5 ? after : before) as never)) as never, { label: 'around' }),
       ]);
       const container = mount(page as never);
-      expect(styleOf(container, 'around')).not.toContain('justify-self');
+      const keeps = (size: object) => (size === fixed ? expect(styleOf(container, 'around')) : expect(styleOf(container, 'around')).not);
+      keeps(before).toContain('justify-self: start');
 
       frame(0);
       frame(100);
       await endOfTask();
+      keeps(after).toContain('justify-self: start');
+      expect(page.builds).toBe(2);
+    });
+
+    it('builds nothing for a frame that sizes the wrapper itself, or whose wrapper keeps its size', async () => {
+      const page = new Shares([
+        (moving) => moving((value) => group('within', value > 0.5 ? fixed : {})),
+        (moving) => new Group(moving(() => new Box(fixed as never)) as never, { label: 'around' }),
+      ]);
+      const container = mount(page as never);
+
+      frame(0);
+      frame(100);
+      await endOfTask();
+      expect(styleOf(container, 'within')).toContain('justify-self: start');
       expect(styleOf(container, 'around')).toContain('justify-self: start');
+      expect(page.builds).toBe(1);
     });
   });
 

@@ -12,15 +12,15 @@ import {
   removeAtomicDeclaration,
 } from '../style-atomizer';
 
-/** What a slot's sizes were read from: the component it was lowered in, and whether a wrapper's element was sized by it. */
+/** What a slot's sizes were read from: the component it was lowered in, and how many wrappers' elements were sized by it. */
 interface Leaf {
   readonly within: LoweredRecord | null;
-  read: boolean;
+  reads: number;
 }
 
 /** What was lowered in the slot so far (C# `_slotted`): the element nearest the slot, the axes it keeps a size on, and
  * what those were read from, one leaf or one of each arm. */
-export interface Slotted {
+interface Slotted {
   readonly element: HtmlNode | null;
   readonly keepsWidth: boolean;
   readonly keepsHeight: boolean;
@@ -85,23 +85,31 @@ export function lowerArm(lower: () => HtmlNode | null): HtmlNode | null {
   return lowered;
 }
 
-/** What a node that draws again on its own just drew in the slot it stands in, or null in none (`outgrows`). */
-export function drawnInSlot(): Slotted | null {
-  return standing ? slotted : null;
+/** What a node that draws again on its own drew in the slot it stands in, and how often each size of it had been read by
+ * then: a wrapper inside what it drew is drawn again with it, and one that reads later stands around it. */
+export interface DrawnInSlot {
+  readonly slotted: Slotted;
+  readonly reads: readonly number[];
 }
 
-/** Whether what was just drawn in the place of `drawn` keeps other axes than it, so that a wrapper sized by `drawn`, which
- * was not lowered with it, has to be. */
-export function outgrows(drawn: Slotted | null): boolean {
-  if (!drawn?.leaves.some((leaf) => leaf.read)) return false;
+/** What such a node just drew, asked as soon as it has, or null where it stands in no slot (`outgrows`). */
+export function drawnInSlot(): DrawnInSlot | null {
+  return standing ? { slotted, reads: slotted.leaves.map((leaf) => leaf.reads) } : null;
+}
+
+/** Whether what was just drawn in the place of `drawn` keeps other axes than it, so that a wrapper around the node, sized by
+ * `drawn` and not lowered with it, has to be. */
+export function outgrows(drawn: DrawnInSlot | null): boolean {
+  if (!drawn?.slotted.leaves.some((leaf, at) => leaf.reads > drawn.reads[at])) return false;
   markRead(slotted.leaves);
-  return slotted.keepsWidth !== drawn.keepsWidth || slotted.keepsHeight !== drawn.keepsHeight;
+  const { keepsWidth, keepsHeight } = drawn.slotted;
+  return slotted.keepsWidth !== keepsWidth || slotted.keepsHeight !== keepsHeight;
 }
 
 /** What a wrapper keeps was read from `leaves`, so no component between the two is lowered without it. */
 function markRead(leaves: readonly Leaf[]): void {
   for (const leaf of leaves) {
-    leaf.read = true;
+    leaf.reads++;
     reachedFrom(leaf.within, openRecord());
   }
 }
@@ -238,7 +246,7 @@ function keptSize(node: VisualNodeValue): { width: boolean; height: boolean } {
 function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null): void {
   if (!carriesTheSlot(node)) {
     const { width, height } = keptSize(node);
-    const leaves = [{ within: openRecord(), read: false }];
+    const leaves = [{ within: openRecord(), reads: 0 }];
     slotted = { element: lowered, keepsWidth: width, keepsHeight: height, leaves };
     return;
   }

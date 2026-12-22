@@ -12,7 +12,9 @@ import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle } from './style-atomizer';
-import { Anchored, Box, Column, Flexible, Group, InView, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { AnimatedBuilder } from './animated-builder-node';
+import { Curve, MotionSpec } from './runtime-exports';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -160,9 +162,14 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
     expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
   });
 
-  it('nor when a wrapper that draws no box stands between the two', async () => {
-    const observed = new InView(new Resizing() as never, () => {});
-    const page = new Page(() => row(new Flexible(new Group(observed as never, { label: 'group' }) as never)));
+  it.each<[string, (resizing: Resizing) => unknown]>([
+    ['an InView', (resizing) => new InView(resizing as never, () => {})],
+    ['an AnimatedBuilder', (resizing) => new AnimatedBuilder(0, (() => resizing) as never, new MotionSpec(200, Curve.standard), null, 'none', null)],
+    ['an AdaptiveNode', (resizing) => new AdaptiveNode(resizing as never, null, new Box({ width: { kind: 'fixed', value: 60 } } as never) as never)],
+    ['a component', (resizing) => new Page(() => resizing as unknown as VisualNodeValue)],
+  ])('nor when %s stands between the two', async (_, around) => {
+    const resizing = new Resizing();
+    const page = new Page(() => row(new Flexible(new Group(around(resizing) as never, { label: 'group' }) as never)));
     const container = mount(page);
     const { patched, whole } = await pressAndCompare(page, container, 'resize');
     expect(patched).toBe(whole);

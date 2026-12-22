@@ -21,8 +21,8 @@ import { frameOf, lowerAgain, lowerNode, showLayer, standAt } from './walk';
  *
  * The position keeps the node's run (`AnimatedBuilderState`). A frame lowers the child again through the stand
  * this lowering leaves it, and reconciles it under the wrapper, so no component above is built for it. The one frame that
- * asks for a build is the one whose child starts or stops stating a size in a `Flexible`'s share, inside a wrapper that
- * is as large as it: the wrapper stands above, and a frame does not lower it (#2590).
+ * asks for a build is the one whose child starts or stops stating a size in a `Flexible`'s share, with a wrapper around
+ * this node that is as large as it: a frame does not lower that one, as it does a wrapper inside the child (#2590).
  */
 export function lowerAnimatedBuilder(
   node: AnimatedBuilderValue,
