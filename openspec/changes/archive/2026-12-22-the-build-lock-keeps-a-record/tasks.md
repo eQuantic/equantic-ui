@@ -8,8 +8,8 @@
 
 ## 2. Two light runs at once
 
-- [ ] 2.1 Measured on this host: two light runs one after the other and side by side
-- [ ] 2.2 The lane exists, or is dropped by that measurement
+- [x] 2.1 Measured on this host: two light runs one after the other and side by side
+- [x] 2.2 The lane is dropped by that measurement (the proposal's "Left out, and why")
 
 ## 3. Proof
 

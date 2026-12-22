@@ -24,6 +24,22 @@ be judged by what it did.
   directions.
 - **Arrival order and one build at a time do not change.**
 
+## Left out, and why
+
+- **A light run beside another.** Two light runs finish no sooner together than one after the other. Measured on
+  2026-12-22 on this host, with the other sessions' work going on around them (a load average of 23 to 64 over 14 cores):
+
+  | Two runs | One after the other | Together |
+  |---|---|---|
+  | A build and a filtered test run, first time | 14.1 s | 12.7 s |
+  | The same, second time | 12.7 s | 13.2 s |
+  | Two builds | 21.2 s | 19.0 s |
+
+  A tenth at best, and nothing once, for a second lane that could starve the first. What a light run waits for is the
+  long run ahead of it: in the three hours recorded from outside, nine runs of three minutes or more held the lock for
+  86 of the 133 minutes it was held, while the median run held it for 50 seconds and waited 35 minutes.
+- **Joining a command already waiting for the same worktree.** Five of the 1974 runs repeated another within ten minutes.
+
 ## Impact
 
 - `scripts/one-build-at-a-time.py` and its `--self-test` (CI's `ci` job runs it).
