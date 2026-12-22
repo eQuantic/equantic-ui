@@ -87,7 +87,6 @@ internal sealed class UploadsApp : IAsyncDisposable
             .SetDefaultCulture("en")
             .AddSupportedCultures("en", "pt-PT", "pt-BR", "es")
             .AddSupportedUICultures("en", "pt-PT", "pt-BR", "es"));
-        app.UseServerActions();
         app.MapUI();
         await app.StartAsync();
         return new UploadsApp(app, folder, clock);
