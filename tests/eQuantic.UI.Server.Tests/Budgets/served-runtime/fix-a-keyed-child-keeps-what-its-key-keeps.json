@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 46,
-  "bought": "A keyed child keeps its element across a reorder where a grid, a stack or a custom layout wraps it, each of the siblings that repeat a key is matched to one, and a key that comes back as another element is replaced once"
+  "deltaBytes": 195,
+  "bought": "A keyed child keeps its element across a reorder where a grid, a stack or a custom layout wraps it, each of the siblings that repeat a key is matched to one, a key that comes back as another element is replaced once, and a grid\u0027s cells keep their ids when a row or a cell draws again by itself or a cell holds a grid"
 }
