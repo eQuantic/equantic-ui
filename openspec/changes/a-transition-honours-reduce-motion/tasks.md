@@ -8,10 +8,10 @@
 
 ## 2. Proof
 
-- [ ] 2.1 The parity and style fixtures are written again, and the runtime's suite passes on them
-- [ ] 2.2 `reduce-motion-transitions.spec.ts` passes in a browser on this build and fails on `main`'s
-- [ ] 2.3 Wrong changes are refused: a delay left bare, a named duration left bare, a rule that takes every transition away
-- [ ] 2.4 The document budget and the served runtime's delta are measured
+- [x] 2.1 The parity and style fixtures are written again, and the runtime's suite passes on them
+- [x] 2.2 `reduce-motion-transitions.spec.ts` passes in a browser on this build and fails on `main`'s
+- [x] 2.3 Wrong changes are refused: a delay left bare, a named duration left bare, a rule that takes every transition away
+- [x] 2.4 The document budget and the served runtime's delta are measured
 
 ## 3. Documentation
 
