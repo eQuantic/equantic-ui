@@ -318,8 +318,8 @@ public static class ThemeStylesheet
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (pure CSS positioning — the
-        // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel (the placement classes place it, and
+        // dom/anchor-inset.ts moves it where CSS cannot know the page), invisible fixed scrim for tap-outside.
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit

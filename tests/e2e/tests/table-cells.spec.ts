@@ -20,7 +20,9 @@ async function textsOfThePaymentsTable(page: Page): Promise<{ width: number; row
     );
     const texts = rows.flatMap((row) =>
       [...row.children].flatMap((cell, column) => {
-        const own = cell.getBoundingClientRect();
+        // A column ends where the next one starts: a cell can be wider than the column it stands in.
+        const { left: start, right: last } = cell.getBoundingClientRect();
+        const end = cell.nextElementSibling?.getBoundingClientRect().left ?? last;
         return [...cell.querySelectorAll('*')].filter((leaf) => !leaf.childElementCount && leaf.textContent!.trim()).map((leaf) => {
           const range = document.createRange();
           range.selectNodeContents(leaf);
@@ -35,7 +37,7 @@ async function textsOfThePaymentsTable(page: Page): Promise<{ width: number; row
           return {
             text: leaf.textContent!,
             column,
-            past: shown === 0 ? 0 : Math.round(Math.max(right - own.right, own.left - left)),
+            past: shown === 0 ? 0 : Math.round(Math.max(right - end, start - left)),
             hidden: Math.round(text.width - shown),
           };
         });
@@ -70,7 +72,8 @@ test('no text of the payments table is drawn over another column, at any width (
 
 /**
  * A table 420 wide of three rows, each with a `Select`, a button, and in the last column a tooltip or, in the last row, a menu.
- * Under it stands a `Select` that no box cuts, and all of it is in a view 420 tall that scrolls.
+ * Under it stand a `Select` that no box cuts and a table whose amounts, aligned to their column's end, are wider than it. All
+ * of it is in a view 420 tall that scrolls.
  */
 async function mountTable(page: Page): Promise<void> {
   await open(page, '/');
@@ -99,6 +102,9 @@ async function mountTable(page: Page): Promise<void> {
         const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
         column.add(table);
         column.add(new Box(new BoxStyle({ width: SizeValue.fixed(156), height: SizeValue.fixed(600) }), new Select(plans, 0, () => {})));
+        column.add(new DataTable(
+          [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(48), 'end'), new DataColumn('Due', GridTrack.fixed(90))],
+          [new DataRow('total', [new Text('Ana'), new Text('$12,480.00'), new Text('12 Jul')])]));
         return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(420) });
       }
     }
@@ -109,6 +115,14 @@ async function mountTable(page: Page): Promise<void> {
     new Probe().mount(host);
   });
   await nextFrames(page);
+}
+
+/** Scrolls the view the tables stand in. */
+async function scrollTo(page: Page, top: number): Promise<void> {
+  await page.locator('#table-probe').evaluate((host, top) => {
+    const view = [...host.querySelectorAll('*')].find((box) => /auto|scroll/.test(getComputedStyle(box).overflowY));
+    view!.scrollTop = top;
+  }, top);
 }
 
 /** Where the panel that shows `name` stands against its host, and how many of its corners something else covers or a box cuts. */
@@ -163,22 +177,19 @@ test('a list, a menu and a tooltip opened in a cell are drawn whole, past the ce
 test('a list opened in a cell follows its field in a scroll, and leaves the screen with it (#2681)', async ({ page }) => {
   await mountTable(page);
   const list = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Enterprise' });
-  const scrollTo = async (top: number) => {
-    await page.locator('#table-probe').evaluate((host, top) => {
-      const view = [...host.querySelectorAll('*')].find((box) => /auto|scroll/.test(getComputedStyle(box).overflowY));
-      view!.scrollTop = top;
-    }, top);
+  const listAt = async (top: number) => {
+    await scrollTo(page, top);
     return panelOf(page, 'Enterprise');
   };
 
   await page.locator('#table-probe').getByRole('combobox').first().click();
-  expect(await scrollTo(20), 'scrolled a little').toMatchObject({ covered: 0, start: 0, under: 4 });
+  expect(await listAt(20), 'scrolled a little').toMatchObject({ covered: 0, start: 0, under: 4 });
 
   // The row is gone from the view, and its list with it: the view cuts the list as it did before a cell cut anything.
-  expect(await scrollTo(300), 'scrolled past the row').toMatchObject({ covered: 4, start: 0, under: 4 });
+  expect(await listAt(300), 'scrolled past the row').toMatchObject({ covered: 4, start: 0, under: 4 });
   await expect(list).toHaveCSS('position', 'absolute');
 
-  expect(await scrollTo(0), 'scrolled back').toMatchObject({ covered: 0, start: 0, under: 4 });
+  expect(await listAt(0), 'scrolled back').toMatchObject({ covered: 0, start: 0, under: 4 });
 });
 
 test('the ring of a focused button and the handle of a column are drawn whole in a cell (#2681)', async ({ page }) => {
@@ -207,4 +218,23 @@ test('the ring of a focused button and the handle of a column are drawn whole in
     return [box.left + 0.5, box.right - 0.5].every((x) => handle.contains(document.elementFromPoint(x, box.top + box.height / 2)));
   }));
   expect(reached, 'both edges of every handle take a press').toEqual([true, true, true]);
+});
+
+test('an amount wider than its column starts in it, and is cut at its end (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const { start, whole, shown } = await page.locator('#table-probe').getByText('$12,480.00').evaluate((text) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const own = range.getBoundingClientRect();
+    let [left, right] = [0, own.right];
+    for (let box = text as HTMLElement; getComputedStyle(box).display !== 'grid'; box = box.parentElement!) {
+      const edge = box.getBoundingClientRect();
+      if (getComputedStyle(box).overflowX !== 'visible') right = Math.min(right, edge.right);
+      left = edge.left;
+    }
+    return { start: own.left - left, whole: own.right - left, shown: right - left };
+  });
+  expect(whole, 'the amount is wider than its column').toBeGreaterThan(48);
+  expect({ start, shown }, 'its start stands where the cell\'s inset ends, and it shows up to the column\'s edge')
+    .toEqual({ start: 12, shown: 48 });
 });
