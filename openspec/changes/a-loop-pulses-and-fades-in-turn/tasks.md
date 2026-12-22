@@ -10,7 +10,7 @@
 - [ ] 2.1 `EmitLoopMotion` reads the loop's value from a `CurveSimulation` at the frame's time plus the phase, and applies it: a translate for `SlideX`, a scale about the centre for `Scale`, a group-opacity layer for `Fade`
 - [ ] 2.2 Reduce Motion draws the child still, or nothing where `hideAtRest`, and keeps no frame active
 - [ ] 2.3 Prove it through a `PhotonHost` stepped in time: every scenario of the spec, each failing with the most plausible wrong change (a scale about the corner, a phase in milliseconds, `Reverse` ignored, a fade on each child instead of the group, Reduce Motion ignored)
-- [ ] 2.4 A round box is a disc to the display list, in its fill and its clip, so a dot that pulses stays round and centred in every frame
+- [ ] 2.4 A loop's scale is a transform of the paint (`DisplayListBuilder.PushPaintTransform`): a fill and a clip land on their device pixels before it and not after it, so a dot that pulses stays round and centred in every frame, and a still one is painted as it was
 
 ## 3. The web
 

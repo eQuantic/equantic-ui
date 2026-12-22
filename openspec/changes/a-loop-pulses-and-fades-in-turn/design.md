@@ -68,11 +68,16 @@ arithmetic goes, so there is one formula for a value that moves, and the conform
 
 A frame with a loop on screen keeps `MotionScope.Active`, as `SlideX` does now.
 
-A dot is a box with fully round corners, and the display list moved its edges to whole device pixels as it does a
-rectangle's (#1344), so a pulsing dot grew in jumps of a pixel, was oval by one and left its centre by up to half of one,
-where a browser scales it smoothly. The specification already paints a disc where it is, and only `FillCircle` did. A box
-as wide as it is tall whose corners are round all the way is that disc, in its fill and in its clip. The rule #1344 added
-exists for edges two fills share, and a disc has none.
+The display list moves a box's edges to whole device pixels (#1344), and it did so under the loop's scale too, so a
+pulsing dot grew in jumps of a pixel, was oval by one and left its centre by up to half of one, where a browser scales it
+smoothly. Measured on Chrome 159 at one device pixel a CSS pixel: a 20 px circle at 50.5 px is painted from 51 to 71, and
+under `scale(1.125)`, animated or not, it is 22.5 px wide about 61. The box lands on its pixels first and the transform
+moves what landed. `DisplayListBuilder.PushPaintTransform` says that: the edges under it land where they would without
+it, and a transform pushed inside it still places what it moves. A loop's scale uses it. A slide stays a place, as it was.
+
+Painting every round box where it is, and never on whole pixels, was tried and undone: it kept a pulsing dot round, and it
+softened every still circle on Photon, a switch's thumb and a badge's dot among them, where the browser keeps them on
+their pixels. Eleven golden images moved, which is how it showed.
 
 ### 4. The web keeps the browser's clock
 

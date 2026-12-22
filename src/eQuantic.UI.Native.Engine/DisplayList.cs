@@ -324,9 +324,13 @@ public sealed class DisplayList
 public sealed class DisplayListBuilder
 {
     private readonly List<DrawCommand> _commands = new();
-    private readonly Stack<Matrix2D> _stack = new();
+    private readonly Stack<(Matrix2D Current, Matrix2D? Placed)> _stack = new();
     private readonly Stack<RRect?> _clipStack = new();
     private Matrix2D _current = Matrix2D.Identity;
+
+    /// <summary>Under a <see cref="PushPaintTransform"/>, the current transform without it: where a shape is placed,
+    /// and so the pixels its edges land on. Null where nothing but its place moves it.</summary>
+    private Matrix2D? _placed;
     private RRect? _clip;
 
     public void Clear(Color color) =>
@@ -399,7 +403,7 @@ public sealed class DisplayListBuilder
         {
             Kind = DrawCommandKind.TiledTexture,
             // NOT Normalized(): the radii slots carry the extent and the repeat flags (see the kind's doc).
-            Shape = new RRect(OnDevicePixels(area, _current), new CornerRadii(
+            Shape = new RRect(OnDevicePixels(area), new CornerRadii(
                 tiling.Extent.Width, tiling.Extent.Height, tiling.RepeatX ? 1 : 0, tiling.RepeatY ? 1 : 0)),
             Paint = new Paint
             {
@@ -420,11 +424,9 @@ public sealed class DisplayListBuilder
     /// browser snaps a box's background (#1344). Two fills that share an edge on a fractional pixel each covered a
     /// fraction of that pixel, so the one behind showed through the one in front as a hairline: a swipeable row's
     /// red action under its closed surface, on an Android emulator at 2.625 device pixels a dp. On whole pixels each
-    /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do. A disc is painted where
-    /// it is, as <see cref="FillCircle"/> paints one.
+    /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do.
     /// </summary>
-    public void FillRRect(in RRect shape, in Paint paint) =>
-        Fill(IsDisc(shape) ? shape : new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
+    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect), shape.Radii), paint);
 
     private void Fill(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
     {
@@ -436,12 +438,14 @@ public sealed class DisplayListBuilder
     });
 
     /// <summary>
-    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under <paramref name="transform"/>,
-    /// back in local space; unchanged where the transform turns or skews it, which no pixel grid lines up with. A fill
-    /// thinner than a pixel keeps one, so a hairline never vanishes.
+    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under the transform that places
+    /// it, back in local space; unchanged where that transform turns or skews it, which no pixel grid lines up with. A
+    /// fill thinner than a pixel keeps one, so a hairline never vanishes. A <see cref="PushPaintTransform"/> is no part
+    /// of the place: it moves what already landed on its pixels.
     /// </summary>
-    private static Rect OnDevicePixels(Rect rect, in Matrix2D transform)
+    private Rect OnDevicePixels(Rect rect)
     {
+        var transform = _placed ?? _current;
         if (!AxisAligned(transform)) return rect;
         var (left, right) = Snap(rect.Left * transform.M11 + transform.M31, rect.Right * transform.M11 + transform.M31);
         var (top, bottom) = Snap(rect.Top * transform.M22 + transform.M32, rect.Bottom * transform.M22 + transform.M32);
@@ -450,34 +454,20 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary>
-    /// <paramref name="shape"/>'s rect in DEVICE space under the current transform, its edges on whole device pixels
-    /// where the transform keeps it axis-aligned and it is no disc: a clip's and a frosted region's, so each lands where the fill it bounds does
+    /// <paramref name="rect"/> in DEVICE space under the current transform, its edges on whole device pixels where the
+    /// transform keeps it axis-aligned: a clip's and a frosted region's, so each lands where the fill it bounds does
     /// (#1344). A clip that ended on a fractional pixel took the same fraction off every layer under it, the one in
     /// front and the one behind alike, so a swipeable row's red action still showed through its closed surface after
     /// the fills were snapped, as a browser snaps an overflow clip too.
     /// </summary>
-    private Rect DeviceRect(in RRect shape)
+    private Rect DeviceRect(Rect rect)
     {
-        var device = _current.TransformBounds(shape.Rect);
-        if (!AxisAligned(_current) || IsDisc(shape)) return device;
+        if (_placed is not null) return _current.TransformBounds(OnDevicePixels(rect));
+        var device = _current.TransformBounds(rect);
+        if (!AxisAligned(_current)) return device;
         var (left, right) = Snap(device.Left, device.Right);
         var (top, bottom) = Snap(device.Top, device.Bottom);
         return Rect.FromLTRB(left, top, right, bottom);
-    }
-
-    /// <summary>
-    /// Whether <paramref name="shape"/> is a disc: as wide as it is tall, its corners round all the way. It has no
-    /// straight edge to share with a neighbour, so nothing shows through at a fractional pixel, and snapping it moves
-    /// its centre by up to half a pixel and makes it oval: a dot that pulses (#713) grew in jumps, off its own centre.
-    /// </summary>
-    private static bool IsDisc(in RRect shape)
-    {
-        const float tolerance = 1e-3f;
-        var (width, height) = (shape.Rect.Width, shape.Rect.Height);
-        if (width <= 0 || MathF.Abs(width - height) > tolerance) return false;
-        var round = (width / 2) - tolerance;
-        var radii = shape.Radii;
-        return radii.TopLeft >= round && radii.TopRight >= round && radii.BottomRight >= round && radii.BottomLeft >= round;
     }
 
     /// <summary>Whether <paramref name="transform"/> keeps a rect's edges on the device's axes: no turn, no skew,
@@ -582,7 +572,7 @@ public sealed class DisplayListBuilder
         var scale = _current.AverageScale();
         if (radius * scale <= 0) return;
         var normalized = shape.Normalized();
-        var deviceRect = DeviceRect(normalized);
+        var deviceRect = DeviceRect(normalized.Rect);
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
@@ -604,11 +594,27 @@ public sealed class DisplayListBuilder
     /// <summary>Composes <paramref name="transform"/> ON TOP of the current one (applied first, like nesting).</summary>
     public void PushTransform(in Matrix2D transform)
     {
-        _stack.Push(_current);
+        _stack.Push((_current, _placed));
+        // Inside a paint transform, a place is still a place: the pixels move with it, and not with the paint.
+        if (_placed is { } placed) _placed = transform * placed;
         _current = transform * _current;
     }
 
-    public void Pop() => _current = _stack.Pop();
+    /// <summary>
+    /// Composes <paramref name="transform"/> as <see cref="PushTransform"/> does, as a transform of the PAINT: what is
+    /// drawn under it lands on the device pixels it would land on without it, and is moved from there, as a browser
+    /// applies a CSS transform to a box it has already snapped. A dot that pulses (#713) then grows smoothly about one
+    /// centre. Snapped again at every size, it grew in jumps of a pixel, was oval by one and left its centre by half.
+    /// </summary>
+    public void PushPaintTransform(in Matrix2D transform)
+    {
+        _stack.Push((_current, _placed));
+        _placed ??= _current;
+        _current = transform * _current;
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    public void Pop() => (_current, _placed) = _stack.Pop();
 
     private int _openLayers;
 
@@ -746,7 +752,7 @@ public sealed class DisplayListBuilder
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
-            Shape = new RRect(OnDevicePixels(local, _current)),
+            Shape = new RRect(OnDevicePixels(local)),
             Paint = geometry,
             StrokeWidth = 1f,
             TextureId = RegisterTexture(stops),
@@ -779,7 +785,7 @@ public sealed class DisplayListBuilder
     {
         _clipStack.Push(_clip);
         var normalized = shape.Normalized();
-        var deviceRect = DeviceRect(normalized);
+        var deviceRect = DeviceRect(normalized.Rect);
         var scale = _current.AverageScale();
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
@@ -804,6 +810,7 @@ public sealed class DisplayListBuilder
         _stack.Clear();
         _clipStack.Clear();
         _current = Matrix2D.Identity;
+        _placed = null;
         _clip = null;
         _openLayers = 0;
     }

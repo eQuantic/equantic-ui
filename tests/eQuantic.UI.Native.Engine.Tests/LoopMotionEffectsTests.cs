@@ -55,11 +55,13 @@ public class LoopMotionEffectsTests
 
     /// <summary>
     /// Every frame of a pulse draws a round dot about one point, at the size the curve gives, and so does the clip of a
-    /// round box that clips. Snapped to whole device pixels as a rectangle is (#1344), the dot grew in jumps of a pixel,
-    /// was oval by one and left its centre by half of one.
+    /// round box that clips. The dot lands on whole device pixels where it rests (#1344), and the scale moves it from
+    /// there: snapped again at every size, it grew in jumps of a pixel, was oval by one and left its centre by half.
     /// </summary>
-    [Fact]
-    public void ADotThatPulses_StaysRoundAndCentred_InEveryFrame()
+    [Theory]
+    [InlineData(10f, 20f)]
+    [InlineData(10.5f, 21f)]
+    public void ADotThatPulses_StaysRoundAndCentred_InEveryFrame(float inset, float centre)
     {
         var clipped = new Box(new BoxStyle
         {
@@ -68,8 +70,9 @@ public class LoopMotionEffectsTests
             CornerRadius = new CornerRadii(Radius.Full),
             Clip = true,
         }, Dot());
-        // Ten from the corner, so the dot is whole on the 40 tall page at every size.
-        var page = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new LoopMotion(clipped, LoopEffect.Scale, 1, 1.5f, 1000));
+        // Ten from the corner, so the dot is whole on the 40 tall page at every size. Half a pixel further it rests on
+        // the next whole one, as Chrome rests a circle, and pulses about the centre it has there.
+        var page = new Box(new BoxStyle { Padding = EdgeInsets.All(inset) }, new LoopMotion(clipped, LoopEffect.Scale, 1, 1.5f, 1000));
         foreach (var timeMs in Enumerable.Range(1, 59).Select(frame => frame * 1000f / 60))
         {
             var scale = 1 + (timeMs / 2000);
@@ -81,8 +84,8 @@ public class LoopMotionEffectsTests
             {
                 rect.Width.Should().BeApproximately(20 * scale, 1e-2f, $"{what} is as wide as the curve says at {timeMs} ms");
                 rect.Height.Should().BeApproximately(20 * scale, 1e-2f, $"{what} is as tall as it is wide at {timeMs} ms");
-                Centre(rect).X.Should().BeApproximately(20, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
-                Centre(rect).Y.Should().BeApproximately(20, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
+                Centre(rect).X.Should().BeApproximately(centre, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
+                Centre(rect).Y.Should().BeApproximately(centre, 1e-2f, $"{what} keeps its centre at {timeMs} ms");
             }
         }
     }

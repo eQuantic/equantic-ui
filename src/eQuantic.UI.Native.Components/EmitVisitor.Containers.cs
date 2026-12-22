@@ -242,7 +242,9 @@ internal sealed partial class EmitVisitor
         var moved = s.UnderTransform;
         if (matrix is { } m)
         {
-            s.Builder.PushTransform(m);
+            // A slide is a place, and a scale is of the paint: a dot that pulses keeps its shape and its centre.
+            if (loop.Effect == LoopEffect.Scale) s.Builder.PushPaintTransform(m);
+            else s.Builder.PushTransform(m);
             input = input.Under(m);
             moved = true;
         }
