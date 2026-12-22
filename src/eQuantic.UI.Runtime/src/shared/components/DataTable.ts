@@ -162,11 +162,11 @@ export class DataTable extends StatefulComponent {
         let color = slot?.resizeHandleColor ?? theme.focusRing;
         let resize = this._config.onColumnResized!;
         let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', borderSides: 2, borderWidth: 0, borderColor: color, hover: new StyleDiff({ borderWidth: DataTable.edgeLineWidth }) }));
-        let surface = new Draggable(edge, null, { axis: 'horizontal', follows: false, restOffset: width, min: min, max: max, onMoved: (next: number) => resize(index, next) });
+        let surface = new Draggable(edge, null, 'horizontal', min, max, width, (next: number) => resize(index, next), false, false);
         return new Adjustable(surface, (direction: number) => {
             let next = Math.min(max, Math.max(min, Math.fround(width + Math.fround(Math.fround(direction) * DataTable.resizeStep))));
             if (next !== width) resize(index, next);
-        }, { role: 'separator', axis: 'horizontal', label: SdkStrings.resizeColumn(column.header), value: new RangeValue(width, min, max) });
+        }, new RangeValue(width, min, max), 'separator', null, 'horizontal', SdkStrings.resizeColumn(column.header));
     }
 
     static dropLine(theme: any, slot: any) {

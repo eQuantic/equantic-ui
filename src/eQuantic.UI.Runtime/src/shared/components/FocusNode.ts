@@ -1,4 +1,4 @@
-import { $FocusRequestKindValue, FocusScopeNode } from "../runtime-exports";
+import { $FocusRequestKindValue, $TraversalDirectionValue, FocusScopeNode } from "../runtime-exports";
 import { FocusManager } from "./FocusManager";
 import { FocusRequest } from "./FocusRequest";
 
@@ -49,6 +49,11 @@ export class FocusNode {
     previousFocus() {
         let manager: any; 
         return (manager = this.manager) != null && manager.askToMove(this, false);
+    }
+
+    focusInDirection(direction: $TraversalDirectionValue) {
+        let manager: any; 
+        return (manager = this.manager) != null && manager.askInDirection(this, direction);
     }
 
     raiseChanged() {
