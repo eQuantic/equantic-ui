@@ -45,7 +45,7 @@ internal abstract class CarryGesture(Element item, Element source)
 
     /// <summary>Where the pointer was across, and the frame time, when the lean was last measured.</summary>
     public float TiltFromX { get; set; }
-    public float TiltFromMs { get; set; }
+    public double TiltFromMs { get; set; }
 
     /// <summary>The frame time the pointer last moved at: a copy left still that long stands up again.</summary>
     public double MovedAtMs { get; set; }

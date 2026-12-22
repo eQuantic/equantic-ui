@@ -60,7 +60,7 @@ public class AFrameTimeKeepsItsPrecisionTests
         shells.Where(shell => shell.Source.Contains(".RenderFrame(", StringComparison.Ordinal)).Select(shell => shell.File)
             .Should().HaveCountGreaterThan(3, "every shell draws its frames");
         shells.SelectMany(shell => shell.Source.Split('\n')
-                .Where(line => Regex.IsMatch(line, @"\(float\).*(TotalMilliseconds|Timestamp|Nanos)|float\s+(nowMs|timeMs|Now\(\))|Nanos.*[0-9]f\b"))
+                .Where(line => Regex.IsMatch(line, @"\(float\).*(TotalMilliseconds|Timestamp|Nanos|\b(nowMs|timeMs|now|started|Now\(\)))|float\s+(nowMs|timeMs|now|started|Now\(\))|Nanos.*[0-9]f\b"))
                 .Select(line => $"{shell.File}: {line.Trim()}"))
             .Should().BeEmpty();
     }
