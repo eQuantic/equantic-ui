@@ -10,8 +10,8 @@
 
 - [x] 2.1 The powers of the issue, those of ten, a loan's months and a base below one, against the exact power
 - [x] 2.2 The edges of both members run as .NET runs them (`PowerConformanceTests`)
-- [ ] 2.3 The tests fail on main's compiler, and on a power multiplied out without what each product lost
-- [ ] 2.4 The whole suites, the emission pins and the served runtime's budget
+- [x] 2.3 The tests fail on main's compiler, and on a power multiplied out without what each product lost
+- [x] 2.4 The whole suites, the emission pins and the served runtime's budget
 
 ## 3. Documentation
 
