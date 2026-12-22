@@ -95,6 +95,21 @@
     </ItemGroup>
 
     <!--
+      `scripts/public-api.sh update` READS THESE PROJECTS' SURFACE (#2615), named between bars in EqReadApiOf.
+      A project already built is compiled again, since an analyzer runs only in a compile: the input below is
+      never there, which is what makes MSBuild run CoreCompile, and CoreCompile alone, where -t:Rebuild cleans
+      and builds everything the project references too. What is undeclared stays a warning for that one build, so
+      the projects that reference this one are read in it as well. Every other build says it as an error.
+    -->
+    <PropertyGroup Condition="'$(_EqDeclaresPublicApi)' == 'true' AND $(EqReadApiOf.Contains('|$(MSBuildProjectName)|'))">
+        <_EqReadsPublicApi>true</_EqReadsPublicApi>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);RS0016;RS0017</WarningsNotAsErrors>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_EqReadsPublicApi)' == 'true'">
+        <CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)the-surface-is-read-again" />
+    </ItemGroup>
+
+    <!--
       AND THE FILES MUST EXIST, which the item group above cannot say. An AdditionalFiles include
       naming a file that is not there produces no item and no complaint, and the analyzer reports
       NOTHING at all until it has one — so a new packable project under src/ compiles green with
