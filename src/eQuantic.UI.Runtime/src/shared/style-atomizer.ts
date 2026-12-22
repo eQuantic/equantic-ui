@@ -5,7 +5,7 @@
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
  * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the theme's
- * two face variables (`THEME_FACE_VARIABLES`), which a section's face scope redeclares (#2300).
+ * face and spacing variables (`THEME_SCOPE_VARIABLES`), which a section's scope redeclares (#2300, #2448).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
@@ -15,14 +15,15 @@ import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
+import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
- * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeFaceVariables`, #2300): the
- * theme's text and code face variables, which a section's scope redeclares on its child's own element. A parent's
- * inline tail on that element would be replayed whole over the child's own when the child is lowered again
- * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
+ * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeScopeVariables`, #2300, #2448): the
+ * theme's text and code face variables and its ten spacing variables, which a section's scope redeclares on its child's
+ * own element. A parent's inline tail on that element would be replayed whole over the child's own when the child is
+ * lowered again alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
  */
-export const THEME_FACE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE];
+export const THEME_SCOPE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
@@ -852,7 +853,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   for (const name of Object.keys(entries)) {
     const value = entries[name];
     if (value === undefined) continue;
-    if (name.startsWith('--') && !THEME_FACE_VARIABLES.includes(name)) {
+    if (name.startsWith('--') && !THEME_SCOPE_VARIABLES.includes(name)) {
       custom.push(`${name}: ${value}`);
       continue;
     }

@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Material.MaterialTheme.Spacing.get -> eQuantic.UI.Primitives.SpaceScale!

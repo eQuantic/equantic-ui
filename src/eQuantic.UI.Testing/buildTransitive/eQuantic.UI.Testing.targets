@@ -7,7 +7,7 @@
         references the app and this package, and installs nothing else: no Node, no npm, no browser. A
         project that is no eQuantic.UI app has no such target and is passed over.
     -->
-    <Target Name="EQuanticTestingFindBun" AfterTargets="Build" Condition="'@(ProjectReference)' != ''">
+    <Target Name="EqTestingFindBun" AfterTargets="Build" Condition="'@(ProjectReference)' != ''">
         <MSBuild Projects="@(ProjectReference)" Targets="ResolveBunPath" SkipNonexistentTargets="true"
                  Properties="Configuration=$(Configuration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
             <Output TaskParameter="TargetOutputs" ItemName="_EqTestingBun" />

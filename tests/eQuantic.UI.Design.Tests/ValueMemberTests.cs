@@ -15,7 +15,7 @@ public sealed class ValueMemberTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-members-" + Guid.NewGuid().ToString("N"));
     private readonly string _probe;
-    private readonly DesignSession _session = new();
+    private readonly DesignSession _session = Sessions.AnyPath();
 
     private const string Source = """
         using eQuantic.UI.Primitives;
@@ -31,12 +31,20 @@ public sealed class ValueMemberTests : IDisposable
                 var scaled = new Row(gap: Space.S3);
                 var plain = new Row(gap: 7);
                 var qualified = new Row(gap: eQuantic.UI.Primitives.Space.S3);
+                var limit = new Row(gap: float.MaxValue);
+                var tuned = new Row(gap: Tuned.Narrow);
                 return new Box(new BoxStyle
                 {
                     Padding = EdgeInsets.All(Space.S4),
                     Background = context.Theme.Surface,
                 });
             }
+        }
+
+        public sealed class Tuned
+        {
+            public const float Narrow = 3;
+            public const float Wide = 30;
         }
         """;
 
@@ -186,6 +194,18 @@ public sealed class ValueMemberTests : IDisposable
     public void APlainNumber_IsStillJustANumber()
     {
         var node = _session.Inspect(_probe, Source, OriginOf("new Row(gap: 7"));
+
+        node!.Properties.Single(property => property.Name == "gap").Options.Should().BeNull();
+    }
+
+    /// <summary>A constant is not a scale for being one: a number's own limits are no values to pick from, and an app's
+    /// class that holds a constant beside everything else says nothing of what belongs in the slot.</summary>
+    [Theory]
+    [InlineData("float.MaxValue")]
+    [InlineData("Tuned.Narrow")]
+    public void AConstantOfANumberOrOfAnOrdinaryClass_IsStillJustANumber(string written)
+    {
+        var node = _session.Inspect(_probe, Source, OriginOf($"new Row(gap: {written}"));
 
         node!.Properties.Single(property => property.Name == "gap").Options.Should().BeNull();
     }

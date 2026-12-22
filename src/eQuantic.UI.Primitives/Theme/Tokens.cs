@@ -2,29 +2,6 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Spacing scale (spec §03) — 4dp base, gap-owned layout (Photon has NO margin property: parents own
-/// spacing via Gap/Padding). Components may not hardcode dp values off this scale.
-/// </summary>
-public static class Space
-{
-    public const float S1 = 4;    // icon↔text micro-gap, badge padding
-    public const float S2 = 8;    // gap inside controls, chip gaps
-    public const float S3 = 12;   // compact control padding, list gaps
-    public const float S4 = 16;   // screen gutter, card padding, list inset
-    public const float S5 = 20;   // roomy card padding, sheet gutter
-    public const float S6 = 24;   // between content groups
-    public const float S8 = 32;   // section breaks
-    public const float S10 = 40;  // hero padding
-    public const float S12 = 48;  // empty-state breathing room
-    public const float S16 = 64;  // large vertical rhythm
-
-    /// <summary>The screen gutter — the inset every full-width surface keeps from the edge. An
-    /// alias for <see cref="S4"/> that says WHY, so a screen reads `Space.Gutter` and a card's own
-    /// padding reads `Space.S4`.</summary>
-    public const float Gutter = S4;
-}
-
-/// <summary>
 /// Radius scale (spec §04). <see cref="Full"/> relies on the engine's CSS-rule clamp
 /// (<c>RRect.Normalized()</c> caps radii at min(w,h)/2), so it is safe on any shape.
 /// </summary>

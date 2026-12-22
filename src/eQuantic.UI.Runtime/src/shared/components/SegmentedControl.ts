@@ -55,7 +55,7 @@ export class SegmentedControl extends StatelessComponent {
         let track = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: height, padding: EdgeInsets.all(inset), background: slot?.trackFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(trackRadius), borderWidth: slot?.trackBorderWidth ?? 0, borderColor: slot?.trackBorderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : 1 }), row);
         if (this.disabled || this.onChanged == null || $eq.collections.count(this.segments) === 0) return track;
         let count = $eq.collections.count(this.segments);
-        return new Adjustable(track, (direction: number) => this.onChanged!($eq.num.intRem((this.selectedIndex + direction | 0) + count | 0, count)), { role: 'radiogroup' });
+        return new Adjustable(track, (direction: number) => this.onChanged!($eq.num.intRem((this.selectedIndex + direction | 0) + count | 0, count)), null, 'radiogroup');
     }
 }
 

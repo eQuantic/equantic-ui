@@ -62,7 +62,7 @@ mkdir -p raw
 |---|---|---|
 | iOS | `SIMCTL_CHILD_tour=true xcrun simctl launch <device> <bundle id>` | `python3 tools/record2.py 50 raw/ios.log xcrun simctl io <device> recordVideo raw/ios-tour.mov` |
 | Android | `adb shell setprop debug.mono.env 'tour=true'`, then start the app | `adb shell screenrecord --time-limit 45 --bit-rate 16000000 /sdcard/wallet-tour.mp4`, then `adb pull` it to `raw/android-tour.mp4` |
-| macOS | build `samples/WalletMobile` for the desktop, then from its output folder `dotnet WalletMobile.dll --tour true --Photon:Width 1100 --Photon:Height 720` (a window of that size opens the desktop layout, with its rail) | `tools/windows Wallet` for the window id, then `tools/winrec <id> 50 raw/mac-tour.mov` |
+| macOS | build `samples/WalletMobile` for the desktop, then from its output folder `dotnet WalletMobile.dll --tour true --Eq:Photon:Width 1100 --Eq:Photon:Height 720` (a window of that size opens the desktop layout, with its rail) | `tools/windows Wallet` for the window id, then `tools/winrec <id> 50 raw/mac-tour.mov` |
 | Web | `dotnet run --project samples/WalletWeb`, open `/tour` | a screencast of the page at a 1000x625 viewport, device scale 2 |
 
 `record2.py` stops the recorder with SIGINT after the time given, because `simctl recordVideo` only

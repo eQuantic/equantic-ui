@@ -230,6 +230,15 @@ public interface IAppTheme
     SortableTheme? Sortable => null;
 
     /// <summary>
+    /// What the spacing steps mean in this theme, in dp (<see cref="SpaceScale"/>): the grid every gap, padding, inset
+    /// and offset written with a <see cref="Space"/> step is drawn on. The 4dp grid by default, so a theme that states
+    /// nothing draws as it always did; a design on another grid states it once, and a <see cref="Theme"/> over part
+    /// of a screen can give that part another. Not a method named <c>Space</c>, which would hide the type inside
+    /// every theme.
+    /// </summary>
+    SpaceScale Spacing => SpaceScale.Default;
+
+    /// <summary>
     /// The colour of a code token. DEFAULTED from the palette the theme already has — a design
     /// system that ships one set of variants should not have to invent a second one to show code,
     /// and a theme that wants a real syntax palette overrides this and nothing else.

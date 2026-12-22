@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * A flexible grid track holds its share of the grid whatever a child in it asks for, as Photon draws it (#2554). Both
@@ -48,7 +49,7 @@ test('a flexible column holds its share of the grid, whatever a child in it asks
     const context = await browser.newContext({ baseURL, javaScriptEnabled });
     const page = await context.newPage();
     await page.goto('/');
-    if (javaScriptEnabled) await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+    if (javaScriptEnabled) await hydration(page);
 
     const { before, after } = await columnsWithAWideChild(page);
     const how = javaScriptEnabled ? 'hydrated' : 'as the server wrote it';
