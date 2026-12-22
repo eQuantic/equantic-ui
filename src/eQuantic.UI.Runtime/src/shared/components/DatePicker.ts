@@ -9,8 +9,6 @@ export class DatePicker extends StatefulComponent {
     _open: boolean = false;
     _typing: any = null;
     _reported: any = null;
-    _disabled: boolean = false;
-    _titleHidden: boolean = false;
     _composed: boolean = false;
     declare selected: any;
     declare onChanged: ((dateOnly: DateOnly) => void) | null;
@@ -21,22 +19,8 @@ export class DatePicker extends StatefulComponent {
     declare style: any;
     declare calendarStyle: any;
     declare firstDayOfWeek: any;
-
-    get disabled() {
-        return this._disabled;
-    }
-
-    set disabled(value) {
-        this._disabled = value;
-    }
-
-    get titleHidden() {
-        return this._titleHidden;
-    }
-
-    set titleHidden(value) {
-        this._titleHidden = value;
-    }
+    declare disabled: boolean;
+    declare titleHidden: boolean;
 
     get composed() {
         return this._composed;
@@ -46,7 +30,7 @@ export class DatePicker extends StatefulComponent {
         this._composed = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, title: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, semanticLabel: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, title: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -57,6 +41,10 @@ export class DatePicker extends StatefulComponent {
         if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
         if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
+        if (titleHidden !== undefined) this.titleHidden = titleHidden;
+        if (disabled !== undefined) this.disabled = disabled;
+        if (this.disabled === undefined) this.disabled = false;
+        if (this.titleHidden === undefined) this.titleHidden = false;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
@@ -66,6 +54,8 @@ export class DatePicker extends StatefulComponent {
         this.style = style;
         this.calendarStyle = calendarStyle;
         this.firstDayOfWeek = firstDayOfWeek;
+        this.titleHidden = titleHidden;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -98,8 +88,8 @@ export class DatePicker extends StatefulComponent {
         this.style = fresh.style;
         this.calendarStyle = fresh.calendarStyle;
         this.firstDayOfWeek = fresh.firstDayOfWeek;
-        this._disabled = fresh.disabled;
-        this._titleHidden = fresh.titleHidden;
+        this.disabled = fresh.disabled;
+        this.titleHidden = fresh.titleHidden;
         this._composed = fresh.composed;
     }
 

@@ -193,6 +193,10 @@ Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the
 removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
 rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
 
+A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
+not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
+case takes the runtime away from one route and the page's module from another, and holds the pass to naming both.
+
 ### `sliver-grid.spec.ts`
 
 The sample's `/specimen-wall` page, a list and then a grid of six hundred plates in one scroll view, laid out by the
@@ -223,7 +227,10 @@ window would, and each case waits for the plates the table names to be built:
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
+├── support/
+│   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
+│   ├── accessibility.spec.ts  # Every route read by axe (#2319)
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
