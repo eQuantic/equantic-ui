@@ -120,10 +120,10 @@ internal sealed class EntryDecorator
         if (_followed()) _rebuild();
     }
 
-    private void Resized(float width)
+    private void Resized(Size viewport)
     {
-        if (MathF.Abs(width - _viewportWidth) < 1) return;
-        _viewportWidth = width;
+        if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
+        _viewportWidth = viewport.Width;
         _rebuild();
     }
 }

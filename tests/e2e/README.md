@@ -206,6 +206,31 @@ Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the
 removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
 rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
 
+### `sliver-grid.spec.ts`
+
+The sample's `/specimen-wall` page, a list and then a grid of six hundred plates in one scroll view, laid out by the
+maximum-extent delegate and building only the rows in view (#2066). It runs in chromium and in firefox, and reads
+`fixtures/sliver-grid.json`, written once: Photon reads the same file over the same screen
+(`TheSliverGridTableTests`), so the two targets are held to one set of numbers. The test sizes the scroller as a resized
+window would, and each case waits for the plates the table names to be built:
+
+1. **The grid counts its columns from the width it has**: at a scroller 590 wide the wall holds 4 columns of 140 by 105
+   points, and at 680, the other side of the threshold at 630, 5 columns of 128 by 96, the last column ending where the
+   scroller does.
+2. **The window of rows built and the content's extent are the table's**: at each width, at the offsets the table names
+   (the top, inside the list, in the middle of the wall and at its end), the first and last plate built, whole rows
+   only, and the content's extent (`scrollHeight`).
+3. **A scroller of a fractional width holds the last plate inside its edge, and cannot be scrolled across**: at a
+   device pixel ratio of 1 and of 2, a scroller laid out 801.5 CSS pixels wide, which the browser reports as 802, has
+   no plate ending past its edge at the top or at the end of the wall, and `scrollLeft` set to 50 reads 0. The
+   instrument is where a plate ends: `scrollWidth` is not one, since it and `clientWidth`
+   are both rounded and an overflow of half a pixel reads equal.
+4. **A wall made wider at its end is never empty, not for a frame**: at every frame after the resize the view holds plates.
+5. **A wall whose scrollbar comes and goes with its width settles** (chromium, with a scrollbar that takes space): in the
+   second after, the page writes nothing.
+6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
+   put in the first plate moves no column, at each width.
+
 ## Estrutura
 
 ```
@@ -214,6 +239,7 @@ tests/e2e/
 ├── tests/
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
+│   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
 │   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)

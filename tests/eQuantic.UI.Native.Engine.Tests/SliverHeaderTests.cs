@@ -19,6 +19,9 @@ public class SliverHeaderTests
 {
     private const float Viewport = 600f;
 
+    /// <summary>The view's width, the extent across its axis every sliver is handed.</summary>
+    private const float Width = 600f;
+
     private static readonly SliverContext Context = new(PhotonTheme.Instance);
 
     private static VisualNode Content(string text, float extent) =>
@@ -74,12 +77,12 @@ public class SliverHeaderTests
     /// <summary>The constraints of a sliver that starts at the viewport's top, with <paramref name="paint"/> left to paint
     /// of the viewport and the cache beyond it as the viewport and the cache make it.</summary>
     private static SliverConstraints At(float offset, float overlap = 0, float cache = 250, float paint = Viewport) =>
-        new(offset, overlap, paint, Viewport + cache, Viewport, cache);
+        new(offset, overlap, paint, Viewport + cache, Viewport, cache, Width);
 
     /// <summary>The constraints of a sliver that starts where no viewport remains to paint and
     /// <paramref name="remainingCache"/> of the cache does.</summary>
     private static SliverConstraints Below(float remainingCache) =>
-        new(0, 0, 0, remainingCache, Viewport, 250);
+        new(0, 0, 0, remainingCache, Viewport, 250, Width);
 
     // ---- the header's geometry, by arithmetic --------------------------------------------------
 
@@ -267,8 +270,8 @@ public class SliverHeaderTests
         var group = Section(0);
 
         // The group starts where no cache remains.
-        group.Layout(new SliverConstraints(0, 0, 0, 0, Viewport, 250), Context).LastBuilt.Should().Be(-1);
-        group.Layout(new SliverConstraints(0, 0, 0, 1, Viewport, 250), Context).LastBuilt.Should().Be(0);
+        group.Layout(new SliverConstraints(0, 0, 0, 0, Viewport, 250, Width), Context).LastBuilt.Should().Be(-1);
+        group.Layout(new SliverConstraints(0, 0, 0, 1, Viewport, 250, Width), Context).LastBuilt.Should().Be(0);
     }
 
     [Fact]
