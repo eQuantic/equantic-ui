@@ -210,19 +210,19 @@ public class ADrawShadesOnlyWhatItCanReachTests
             case "a shadow offset and spread": b.ShadowRRect(new RRect(new Rect(60, 40, 50, 30), new CornerRadii(8)), 9, 6, 5, Color.FromRgba(0, 0, 0, 200)); break;
             case "a rotated fill":
                 b.PushTransform(Matrix2D.Translation(80, 60)); b.PushTransform(Matrix2D.Rotation(0.6f));
-                b.FillRRect(new RRect(new Rect(-30, -10, 60, 20), new CornerRadii(4)), Ink); break;
+                b.FillRRect(new RRect(new Rect(-30, -10, 60, 20), new CornerRadii(4)), Ink); b.Pop(); b.Pop(); break;
             case "a scaled fill":
-                b.PushTransform(Matrix2D.Scale(2.5f, 1.5f)); b.FillRRect(new RRect(new Rect(10, 10, 20, 12), new CornerRadii(3)), Ink); break;
+                b.PushTransform(Matrix2D.Scale(2.5f, 1.5f)); b.FillRRect(new RRect(new Rect(10, 10, 20, 12), new CornerRadii(3)), Ink); b.Pop(); break;
             case "a skewed fill":
                 b.PushTransform(Matrix2D.Translation(40, 20)); b.PushTransform(Matrix2D.SkewX(0.5f));
-                b.FillRRect(new RRect(new Rect(0, 0, 40, 30)), Ink); break;
+                b.FillRRect(new RRect(new Rect(0, 0, 40, 30)), Ink); b.Pop(); b.Pop(); break;
             case "a clipped fill":
-                b.PushClip(new RRect(new Rect(40, 40, 30, 30), new CornerRadii(6))); b.FillRRect(new RRect(new Rect(0, 0, 160, 120)), Ink); break;
+                b.PushClip(new RRect(new Rect(40, 40, 30, 30), new CornerRadii(6))); b.FillRRect(new RRect(new Rect(0, 0, 160, 120)), Ink); b.PopClip(); break;
             case "a ring": b.FillAnnularSector(new Point(80, 60), 20, 40, 0.3f, 4.0f, Ink, 4); break;
             case "a glyph run": b.Glyphs(new Rect(20, 20, 16, 8), Color.Black, Run); break;
             case "a rotated glyph run":
                 b.PushTransform(Matrix2D.Translation(80, 60)); b.PushTransform(Matrix2D.Rotation(0.8f));
-                b.Glyphs(new Rect(-8, -4, 16, 8), Color.Black, Run); break;
+                b.Glyphs(new Rect(-8, -4, 16, 8), Color.Black, Run); b.Pop(); b.Pop(); break;
             case "a radial gradient":
                 b.FillRRect(new RRect(new Rect(20, 20, 80, 60), new CornerRadii(12)),
                     Paint.Radial(new Point(60, 50), 40, 30, Color.Black, Color.White, GradientInterpolation.Straight)); break;
