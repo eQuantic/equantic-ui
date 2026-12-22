@@ -65,6 +65,36 @@ public class StackRealizerTests
         cells[4].Attributes["style"].Should().NotContain("pointer-events", "a mask around a box that paints");
     }
 
+    /// <summary>
+    /// A child anchored on every side is offered the room between its anchors, whatever it is: the anchor is pinned at the
+    /// four insets, so it has a size of its own, and what fills the child is 100% of that (#2595).
+    /// CROSS-PIN: Photon's <c>AFillingChildSpansItsAnchorsTests</c> lays the same children out in the same room.
+    /// </summary>
+    [Theory]
+    [InlineData("box")]
+    [InlineData("component")]
+    [InlineData("scroller")]
+    [InlineData("canvas")]
+    public void AFillingChildAnchoredOnEverySide_IsAllOfItsAnchor(string kind)
+    {
+        VisualNode child = kind switch
+        {
+            "box" => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
+            "component" => new Builds(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill })),
+            "scroller" => new ScrollView(new Primitives.Text("x")) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+            _ => new Canvas(_ => { }, SizeValue.Fill, SizeValue.Fill),
+        };
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(new Positioned(child, top: 12, start: 12, end: 30, bottom: 72));
+
+        var anchor = Render(stack).Children[0];
+
+        anchor.Attributes["style"].Should().Contain("position: absolute")
+            .And.Contain("top: 12px").And.Contain("bottom: 72px")
+            .And.Contain("inset-inline-start: 12px").And.Contain("inset-inline-end: 30px");
+        anchor.Children[0].Attributes["style"].Should().MatchRegex("(^|; ?)width: 100%").And.MatchRegex("(^|; ?)height: 100%");
+    }
+
     [Fact]
     public void PositionedOutsideAStack_DegradesToItsChild()
     {

@@ -73,7 +73,7 @@ public class AProjectWithoutSourcesGathersNoFontsTests
         public FontsProbe(string sdk, params (string Name, string Text)[] sources)
         {
             var shipped = Shipped(sdk);
-            var target = Target(shipped, "EQuanticGoogleFonts");
+            var target = Target(shipped, "EqGoogleFonts");
             target.Elements("RunProgram").Should().ContainSingle("the target starts eqicon once, which the probe swaps for a writer")
                 .Which.ReplaceWith(new XElement("WriteLinesToFile",
                     new XAttribute("File", Fetched),

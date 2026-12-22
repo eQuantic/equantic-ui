@@ -5,6 +5,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 export default defineConfig({
   testDir: './tests',
+  // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
+  testIgnore: /space-scope\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -28,9 +30,11 @@ export default defineConfig({
     // held in a page's state is proved in both engines (#1938). The field guide's collapsing bar rests on three CSS claims
     // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
     // numbers it reads are Firefox's as well (#1558).
+    // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
+    // the last tile stays inside the edge is asked of Firefox too (#2066).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|sliver-grid)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],
@@ -41,8 +45,8 @@ export default defineConfig({
       ASPNETCORE_ENVIRONMENT: 'Production',
       // frame-messages.spec.ts (#2078): the frames screen at localhost frames the app at 127.0.0.1, which
       // talks only to the frame host this allows; 127.0.0.1 may frame the pages without being one.
-      EQuantic__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
-      EQuantic__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
+      Eq__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
+      Eq__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
     },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,

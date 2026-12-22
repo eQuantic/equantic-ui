@@ -23,11 +23,10 @@ internal sealed partial class EmitVisitor
             var range = s.Node.ScrollRange;
             region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset);
             s.Input.Add(region.Value);
-            // The out channel: a component that windows its content needs both numbers, and
-            // neither is knowable before layout. Reported from the realized frame, which is the
-            // first moment either is true.
-            scrollView.OnViewportChanged?.Invoke(
-                scrollView.Axis == ScrollAxis.Horizontal ? s.Node.Bounds.Width : s.Node.Bounds.Height);
+            // The out channel: a component that windows its content needs the offset and the viewport's
+            // size, both extents of it, and none is knowable before layout. Reported from the realized
+            // frame, which is the first moment each is true.
+            scrollView.OnViewportChanged?.Invoke(new Size(s.Node.Bounds.Width, s.Node.Bounds.Height));
             // Reported where the view IS: an offset asked past the end stands at the end, and settles there now
             // that the layout is the one the frame keeps.
             offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? scrollView.Offset, 0, range);

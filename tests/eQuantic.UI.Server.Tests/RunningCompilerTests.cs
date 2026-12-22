@@ -186,48 +186,25 @@ public class RunningCompilerTests
     /// <see cref="ASaveThatIsTheFirstToSeeEqcDead_NeverHoldsTheGateWhileItAsksTheProcess"/>.
     /// </summary>
     [Fact]
-    public async Task ASaveThatFindsEqcDead_NeverHoldsTheGateWhileItWaitsOnTheProcess()
+    public void ASaveThatFindsEqcDead_NeverHoldsTheGateWhileItWaitsOnTheProcess()
     {
-        using var compiler = new RunningCompiler(_ => Answering(Compiled));
-        compiler.Compile(TimeSpan.FromSeconds(30)).Compiled.Should().BeTrue();
+        var compiler = new RunningCompiler(_ => Answering(Compiled));
+        compiler.Compile(HangLimit).Compiled.Should().BeTrue();
         var dead = compiler.Running!;
         dead.Kill(entireProcessTree: true);
-        dead.WaitForExit(10_000).Should().BeTrue();
+        dead.WaitForExit(HangLimit).Should().BeTrue();
 
-        // The process's own lock, held on a thread of its own as the exit event holds it.
-        using var held = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-        var holder = new Thread(() =>
+        OwnThread<CompileOutcome> save;
+        lock (dead)
         {
-            lock (dead)
-            {
-                held.Set();
-                release.Wait(TimeSpan.FromSeconds(60));
-            }
-        });
-        holder.Start();
-        held.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
-
-        var next = Task.Run(() => compiler.Compile(TimeSpan.FromSeconds(30)));
-        // Long enough for the save to reach the dead eqc and wait on its lock.
-        await Task.Delay(500);
-        var reached = true;
-        try
-        {
-            await Task.Run(() => compiler.ProcessId).WaitAsync(TimeSpan.FromSeconds(5));
+            save = SaveWaitingOnTheProcess(compiler);
+            GateAnswers(compiler).Should().BeTrue(
+                "the save waits on the dead process without the gate, which the process's exit event needs");
         }
-        catch (TimeoutException)
-        {
-            reached = false;
-        }
-        finally
-        {
-            release.Set();
-        }
-
-        reached.Should().BeTrue("the save waits on the dead process without the gate, which the process's exit event needs");
-        (await next.WaitAsync(TimeSpan.FromSeconds(30))).Compiled.Should().BeTrue();
-        holder.Join(TimeSpan.FromSeconds(10));
+        save.Answer().Compiled.Should().BeTrue();
+        // Only here: once the gate was found held, releasing the compiler could wait on it for good, and the
+        // test would hang in place of failing.
+        compiler.Dispose();
     }
 
     /// <summary>
@@ -238,53 +215,89 @@ public class RunningCompilerTests
     /// while the event waited on it (#1491, which #1496 did not cure, since its test had already seen the
     /// exit before the save looked). Here eqc is killed through a handle of its own, so the compiler's
     /// process has not seen the exit, and its lock is held, as the watcher's event holds it, from before
-    /// the kill until the save has run.
+    /// the kill until the gate has answered.
     /// </summary>
     [Fact]
-    public async Task ASaveThatIsTheFirstToSeeEqcDead_NeverHoldsTheGateWhileItAsksTheProcess()
+    public void ASaveThatIsTheFirstToSeeEqcDead_NeverHoldsTheGateWhileItAsksTheProcess()
     {
-        // Released whatever the outcome: the only other holder of the process's lock is this test's
-        // thread, and it lets go before any assertion.
-        using var compiler = new RunningCompiler(_ => Answering(Compiled));
-        compiler.Compile(TimeSpan.FromSeconds(30)).Compiled.Should().BeTrue();
+        var compiler = new RunningCompiler(_ => Answering(Compiled));
+        compiler.Compile(HangLimit).Compiled.Should().BeTrue();
         var watched = compiler.Running!;
         var pid = watched.Id;
 
-        using var held = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-        var holder = new Thread(() =>
+        OwnThread<CompileOutcome> save;
+        lock (watched)
         {
-            lock (watched)
+            using (var other = Process.GetProcessById(pid)) other.Kill(entireProcessTree: true);
+            SpinWait.SpinUntil(() => !Running(pid), HangLimit).Should().BeTrue();
+
+            save = SaveWaitingOnTheProcess(compiler);
+            GateAnswers(compiler).Should().BeTrue(
+                "the save asks the dead process without the gate, which the process's exit event needs");
+        }
+        save.Answer().Compiled.Should().BeTrue();
+        // Only here, as above: a held gate is where the save and the exit event wait on each other for good.
+        compiler.Dispose();
+    }
+
+    /// <summary>
+    /// When a test says that something hung. It decides nothing else: a test that passes never waits it out,
+    /// and however long a stalled machine takes to run a thread, the answer is what is read (#2618, where 5 s
+    /// read a stalled runner as a held gate).
+    /// </summary>
+    private static readonly TimeSpan HangLimit = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// The next save, on a thread of its own and already waiting: the caller holds the dead process's lock,
+    /// the only thing on a save's way there that another thread holds. The gate is worth asking for only from
+    /// here on. Before it, the gate is free because no save has reached it yet, whatever a save does with it.
+    /// </summary>
+    private static OwnThread<CompileOutcome> SaveWaitingOnTheProcess(RunningCompiler compiler)
+    {
+        var save = new OwnThread<CompileOutcome>(() => compiler.Compile(HangLimit));
+        SpinWait.SpinUntil(() => save.Waits, HangLimit).Should().BeTrue("the save reaches the dead process, whose lock is held");
+        return save;
+    }
+
+    /// <summary>Whether the compiler's gate is given to a thread that asks for it, as the exit event's handler
+    /// does. A gate that is held stays held for as long as the caller holds the process's lock.</summary>
+    private static bool GateAnswers(RunningCompiler compiler) => new OwnThread<int?>(() => compiler.ProcessId).Ends();
+
+    /// <summary>Work on a thread of its own, which starts whatever the thread pool is busy with, and what it
+    /// answered or threw.</summary>
+    private sealed class OwnThread<T>
+    {
+        private readonly TaskCompletionSource<T> _answer = new();
+        private readonly Thread _thread;
+
+        public OwnThread(Func<T> work)
+        {
+            _thread = new Thread(() =>
             {
-                held.Set();
-                release.Wait(TimeSpan.FromSeconds(60));
-            }
-        });
-        holder.Start();
-        held.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
-        using (var other = Process.GetProcessById(pid)) other.Kill(entireProcessTree: true);
-        SpinWait.SpinUntil(() => !Running(pid), TimeSpan.FromSeconds(10));
-
-        var next = Task.Run(() => compiler.Compile(TimeSpan.FromSeconds(30)));
-        // Long enough for the save to reach the dead eqc and ask it.
-        await Task.Delay(500);
-        var reached = true;
-        try
-        {
-            await Task.Run(() => compiler.ProcessId).WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (TimeoutException)
-        {
-            reached = false;
-        }
-        finally
-        {
-            release.Set();
+                try
+                {
+                    _answer.SetResult(work());
+                }
+                catch (Exception thrown)
+                {
+                    _answer.SetException(thrown);
+                }
+            }) { IsBackground = true };
+            _thread.Start();
         }
 
-        reached.Should().BeTrue("the save asks the dead process without the gate, which the process's exit event needs");
-        (await next.WaitAsync(TimeSpan.FromSeconds(30))).Compiled.Should().BeTrue();
-        holder.Join(TimeSpan.FromSeconds(10));
+        /// <summary>Whether it is blocked, on a lock another thread holds or on anything else it waits for.</summary>
+        public bool Waits => _thread.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin);
+
+        /// <summary>Whether it ends, which it is given until <see cref="HangLimit"/> to do.</summary>
+        public bool Ends() => _thread.Join(HangLimit);
+
+        /// <summary>What the work answered, once it has ended; what it threw is thrown here.</summary>
+        public T Answer()
+        {
+            Ends().Should().BeTrue("the work ends once nothing holds it");
+            return _answer.Task.GetAwaiter().GetResult();
+        }
     }
 
     /// <summary>

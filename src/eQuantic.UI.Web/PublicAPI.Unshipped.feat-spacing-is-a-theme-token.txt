@@ -1,0 +1,2 @@
+#nullable enable
+static eQuantic.UI.Web.TokenCss.Space(eQuantic.UI.Primitives.Space space) -> string!

@@ -14,8 +14,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// main thread (AppKit takes a window on no other), driven through every state by the system's own calls from
 /// inside its run, the way the title bar's yellow button, Command-H and a click on another application do it. It
 /// writes what happened a line at a time, <c>step: …</c> for what it asked of the system and <c>heard: …</c> for
-/// each state the app was told, and the test reads them back. The test SDK's generated entry point is off for it
-/// (<c>GenerateProgramFile</c>); started with anything else than its flag it does nothing.
+/// each state the app was told, and the test reads them back. The assembly's entry point, <see cref="MacWindowPrograms"/>,
+/// starts it on its flag.
 /// <para>
 /// A step is taken when the state before it is HEARD, so the program moves only as fast as AppKit's notifications
 /// arrive, and a notification that never arrives leaves it waiting until the test's deadline ends it.
@@ -57,7 +57,7 @@ public static class MacLifecycleWindowHost
     /// Runs <paramref name="act"/> on the main thread's NEXT turn, from the main queue: outside the notification that
     /// asked for it, which may be telling a state AppKit has not finished, and with no clock to wait on.
     /// </summary>
-    private static unsafe void Next(Action act)
+    internal static unsafe void Next(Action act)
     {
         var block = new ObjCBlock((IntPtr)(delegate* unmanaged<IntPtr, void>)&RunBlock, act);
         Blocks.Enqueue(block);
@@ -165,7 +165,7 @@ public static class MacLifecycleWindowHost
     }
 
     /// <summary>The window of this run, by the title it was given: the application's windows are all it has.</summary>
-    private static IntPtr WindowTitled(string title)
+    internal static IntPtr WindowTitled(string title)
     {
         var windows = Send(Application(), Sel("windows"));
         var count = SendULong(windows, Sel("count"));
@@ -192,7 +192,7 @@ public static class MacLifecycleWindowHost
         });
 
     [SupportedOSPlatform("macos")]
-    public static int Main(string[] args)
+    public static int Run(string[] args)
     {
         if (args is [MacKeyPressHost.Flag, .. var press]) return MacKeyPressHost.Run(press);
         if (args is not [Flag, var title, var ending]) return 0;
