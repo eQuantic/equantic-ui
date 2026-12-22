@@ -75,7 +75,12 @@ internal sealed partial class MeasureVisitor
     /// <see cref="LayoutBuilder"/>'s is, and laid out as a wrapper's: the node takes what it built.
     /// </summary>
     private LayoutNode MeasureAnimated(AnimatedBuilder node, LayoutConstraints constraints, LayoutContext ctx,
-        Element? at)
+        Element? at) =>
+        MeasureWrapper(node, ShowAnimated(node, ctx, at), constraints, ctx, at);
+
+    /// <summary>The child a value that moves has in this frame, shown at its position. Asked again in the same
+    /// frame, by a parent that must know what the child is before it measures it, it answers the same child.</summary>
+    private static VisualNode ShowAnimated(AnimatedBuilder node, LayoutContext ctx, Element? at)
     {
         if (at is not NodeElement holder)
             throw new InvalidOperationException(
@@ -104,7 +109,7 @@ internal sealed partial class MeasureVisitor
         }
 
         holder.ShowDeferred(built.Child);
-        return MeasureWrapper(node, built.Child, constraints, ctx, at);
+        return built.Child;
     }
 
     /// <summary>What a run's builder answered, for which node and which value.</summary>

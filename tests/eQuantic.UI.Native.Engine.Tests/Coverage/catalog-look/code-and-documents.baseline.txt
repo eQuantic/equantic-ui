@@ -10,8 +10,8 @@ CodeBlock  Box.CornerRadius.TopRight  10  #2576
 CodeBlock  Box.Padding  0,0,12,0  #2576
 CodeBlock  Box.Padding  0,12,0,12  #2576
 CodeBlock  Box.Padding  12,0,12,0  #2576
-CodeBlock  Box.Width  0  #2576
 CodeBlock  Box.Width  12  #2576
+CodeBlock  Box.Width  24  #2576
 CodeBlock  Column.Width  12  #2576
 CodeBlock  Row.Gap  4  #2576
 CodeBlock  Spacer.FixedLength  12  #2576
