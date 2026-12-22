@@ -134,6 +134,10 @@ describe('a merged subtree that is one heading, in the browser', () => {
     expect([...walk(tree)].some((node) => node.attributes['aria-hidden'] === 'true')).toBe(false);
   });
 
+  it('a picture named with spaces is no heading', () => {
+    expect(headings(lower(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1)))).toHaveLength(0);
+  });
+
   it('a linked text an inner merge took names no heading around it', () => {
     const linked = new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
       new TextRun('Welcome to '),

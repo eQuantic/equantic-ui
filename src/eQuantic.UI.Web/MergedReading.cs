@@ -150,9 +150,9 @@ internal static class MergedReading
     }
 
     /// <summary>Whether an element is named by its author, an <c>aria-label</c> or an <c>alt</c>, rather than by
-    /// what it holds.</summary>
+    /// what it holds. A name of spaces names nothing, for a browser and on Photon.</summary>
     private static bool NamedByAuthor(RealizedElement element) =>
-        Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 };
+        !string.IsNullOrWhiteSpace(Attribute(element, "aria-label")) || !string.IsNullOrWhiteSpace(Attribute(element, "alt"));
 
     private static string[] Ids(string list) => list.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -162,7 +162,7 @@ internal static class MergedReading
     {
         if (Attribute(element, "role") is { } role)
             return !(role.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var first, ..] && ContainerRoles.Contains(first));
-        if (Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 }) return true;
+        if (NamedByAuthor(element)) return true;
         return element.Tag == "img" || (element.Children.Count == 0 && !string.IsNullOrEmpty(element.InnerHtml));
     }
 
@@ -170,7 +170,7 @@ internal static class MergedReading
     private static bool SaysSomething(RealizedElement element)
     {
         if (!string.IsNullOrWhiteSpace(element.InnerHtml)) return true;
-        if (Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 }) return true;
+        if (NamedByAuthor(element)) return true;
         foreach (var child in element.Children)
             if (child is RealizedElement inner && !Hidden(inner) && SaysSomething(inner)) return true;
         return false;

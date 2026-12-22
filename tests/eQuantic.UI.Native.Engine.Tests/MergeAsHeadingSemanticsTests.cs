@@ -153,6 +153,17 @@ public class MergeAsHeadingSemanticsTests
     }
 
     [Fact]
+    public void APictureNamedWithSpaces_IsNoHeading_OnEitherTarget()
+    {
+        VisualNode Build() => new AppBar(new Image("logo.png", 96, 24, label: "  "), leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"));
+
+        Photon(Build()).Semantics().Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        using var web = Web(Build());
+        web.Semantics.Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        web.Html.Should().NotContain("<h1").And.NotContain("role=\"heading\"");
+    }
+
+    [Fact]
     public void ALinkedTextAnInnerMergeTook_NamesNoHeadingAroundIt()
     {
         VisualNode Build() => new MergeSemantics(new MergeSemantics(new Text("",

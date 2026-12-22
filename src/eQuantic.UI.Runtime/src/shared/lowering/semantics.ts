@@ -284,9 +284,9 @@ function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false):
 }
 
 /** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
- *  NamedByAuthor). */
+ *  NamedByAuthor). A name of spaces names nothing. */
 function namedByAuthor(node: HtmlNode): boolean {
-  return !!node.attributes['aria-label'] || !!node.attributes['alt'];
+  return !!node.attributes['aria-label']?.trim() || !!node.attributes['alt']?.trim();
 }
 
 /** The roles that group what they hold, walked into like a layout element (C# twin: ContainerRoles). */
@@ -300,7 +300,7 @@ const MERGE_CONTAINER_ROLES = new Set([
 function readsAsOne(node: HtmlNode): boolean {
   const role = node.attributes['role'];
   if (role !== undefined) return !MERGE_CONTAINER_ROLES.has(role.split(' ').filter((token) => token)[0] ?? '');
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
+  if (namedByAuthor(node)) return true;
   return node.tag === 'img' || (node.children.length > 0 && node.children.every((inner) => inner.tag === '#text'));
 }
 
@@ -308,7 +308,7 @@ function readsAsOne(node: HtmlNode): boolean {
 function saysSomething(node: HtmlNode): boolean {
   if (node.tag === '#text') return (node.textContent ?? '').trim().length > 0;
   if (mergeHidden(node)) return false;
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
+  if (namedByAuthor(node)) return true;
   return node.children.some(saysSomething);
 }
 
