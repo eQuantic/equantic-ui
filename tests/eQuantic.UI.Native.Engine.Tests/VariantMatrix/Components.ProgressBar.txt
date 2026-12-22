@@ -2,7 +2,7 @@
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-1k117pa eq-bo3n4y">
@@ -50,7 +50,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-1k117pa eq-bo3n4y">
@@ -98,7 +98,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-ymfs57">
@@ -146,7 +146,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-ymfs57">
@@ -194,7 +194,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-d0pl63">
@@ -242,7 +242,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-d0pl63">
@@ -290,7 +290,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
@@ -338,7 +338,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
@@ -386,7 +386,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
@@ -434,7 +434,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
@@ -482,7 +482,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-1fh5had eq-bo3n4y">
@@ -530,7 +530,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-1fh5had eq-bo3n4y">
@@ -578,7 +578,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-32r373 eq-bo3n4y">
@@ -626,7 +626,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-32r373 eq-bo3n4y">
@@ -674,7 +674,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-sws4m">
@@ -722,7 +722,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-sws4m">
@@ -770,7 +770,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
@@ -818,7 +818,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
@@ -866,7 +866,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
@@ -914,7 +914,7 @@ ProgressBar 0 0 480x4
 ### web
 <div class="eq-akjizx" role="progressbar">
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
+<div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-akjizx eq-zoyhx2">
 <div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1">
 <div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
