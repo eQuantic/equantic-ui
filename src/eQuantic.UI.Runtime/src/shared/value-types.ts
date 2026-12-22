@@ -9,6 +9,7 @@
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
 import { single as singleText } from '../utils/real-text';
+import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -33,7 +34,7 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
-import { hashesByValue } from '../utils/hash';
+import { hashCombine, hashesByValue } from '../utils/hash';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
   FontWeightNumbers,
@@ -99,88 +100,194 @@ export class ColorToken {
   readonly light: ColorValue;
   readonly dark: ColorValue;
   /**
-   * The legs the token STATES at `ContrastLevel.More` (C#'s `_moreLight` and `_moreDark`): null while the leg is
-   * the Standard one, so a token stated with More equal to Standard and one stated without it are the same value,
-   * and equality reads the token, never how it was written. A reader asks {@link moreLight}, {@link moreDark} and
-   * {@link differsAtMore}, which answer as C# does, and never these.
+   * The pairs the token STATES at `ContrastLevel.More` and at `ContrastLevel.Medium` (C#'s `_moreLight`, `_moreDark`,
+   * `_mediumLight` and `_mediumDark`): each both of its legs or neither, a leg equal to its Standard one kept, since
+   * dropping it would make the pair stated after it answer the level it was stated for. A reader asks
+   * {@link moreLight}, {@link mediumLight}, {@link differsAtMore} and the rest, which answer as C# does, and never
+   * these.
    */
   private readonly statedMoreLight: ColorValue | null;
   private readonly statedMoreDark: ColorValue | null;
+  private readonly statedMediumLight: ColorValue | null;
+  private readonly statedMediumDark: ColorValue | null;
 
   /**
    * The members a token revived from the wire is built from, through this constructor (`utils/hydrate.ts`): the
-   * server writes the More legs only where the token steps up, and adopting them as keys would land on the
-   * accessors that answer them, which take nothing.
+   * server writes a pair only where the token steps up, and adopting them as keys would land on the accessors that
+   * answer them, which take nothing.
    */
-  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark'];
+  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark', 'mediumLight', 'mediumDark'];
 
-  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue | null, moreDark?: ColorValue | null) {
+  /**
+   * A pair is stated when either of its legs is given, and a leg it lacks is the one the token answers without the
+   * pair: the other level's, then the Standard one. A leg given as null or undefined is not given.
+   */
+  constructor(
+    light: ColorValue,
+    dark: ColorValue = light,
+    moreLight?: ColorValue | null,
+    moreDark?: ColorValue | null,
+    mediumLight?: ColorValue | null,
+    mediumDark?: ColorValue | null,
+  ) {
     this.light = light;
     this.dark = dark;
-    this.statedMoreLight = moreLight && !sameColor(moreLight, light) ? moreLight : null;
-    this.statedMoreDark = moreDark && !sameColor(moreDark, dark) ? moreDark : null;
+    const more = (moreLight ?? null) !== null || (moreDark ?? null) !== null;
+    const medium = (mediumLight ?? null) !== null || (mediumDark ?? null) !== null;
+    this.statedMoreLight = more ? (moreLight ?? mediumLight ?? light) : null;
+    this.statedMoreDark = more ? (moreDark ?? mediumDark ?? dark) : null;
+    this.statedMediumLight = medium ? (mediumLight ?? moreLight ?? light) : null;
+    this.statedMediumDark = medium ? (mediumDark ?? moreDark ?? dark) : null;
   }
 
-  /** C# `MoreLight`: the light leg at `ContrastLevel.More`, {@link light} unless the token states another. */
+  /**
+   * The token that answers these six legs, stating the fewest pairs that do (C#'s internal six-leg constructor): the
+   * one place a token derived from another's legs is built, so a derivation names every level or none.
+   */
+  static fromLegs(
+    light: ColorValue,
+    dark: ColorValue,
+    moreLight: ColorValue,
+    moreDark: ColorValue,
+    mediumLight: ColorValue,
+    mediumDark: ColorValue,
+  ): ColorToken {
+    const differsAtMedium = !sameColor(mediumLight, moreLight) || !sameColor(mediumDark, moreDark);
+    const differsAtMore = !sameColor(moreLight, light) || !sameColor(moreDark, dark);
+    return new ColorToken(
+      light,
+      dark,
+      differsAtMedium || differsAtMore ? moreLight : null,
+      differsAtMedium || differsAtMore ? moreDark : null,
+      differsAtMedium ? mediumLight : null,
+      differsAtMedium ? mediumDark : null,
+    );
+  }
+
+  /** C# `MoreLight`: the light leg at `ContrastLevel.More`: the More pair, else the Medium pair, else {@link light}. */
   get moreLight(): ColorValue {
-    return this.statedMoreLight ?? this.light;
+    return this.statedMoreLight ?? this.statedMediumLight ?? this.light;
   }
 
-  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`, {@link dark} unless the token states another. */
+  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`: the More pair, else the Medium pair, else {@link dark}. */
   get moreDark(): ColorValue {
-    return this.statedMoreDark ?? this.dark;
+    return this.statedMoreDark ?? this.statedMediumDark ?? this.dark;
   }
 
   /** C# `DiffersAtMore`: whether either More leg differs from its Standard one, the tokens the web switches under
    * `prefers-contrast: more`. */
   get differsAtMore(): boolean {
-    return this.statedMoreLight !== null || this.statedMoreDark !== null;
+    return !sameColor(this.moreLight, this.light) || !sameColor(this.moreDark, this.dark);
+  }
+
+  /** C# `MediumLight`: the light leg at `ContrastLevel.Medium`: the Medium pair, else the More pair, else {@link light}. */
+  get mediumLight(): ColorValue {
+    return this.statedMediumLight ?? this.statedMoreLight ?? this.light;
+  }
+
+  /** C# `MediumDark`: the dark leg at `ContrastLevel.Medium`: the Medium pair, else the More pair, else {@link dark}. */
+  get mediumDark(): ColorValue {
+    return this.statedMediumDark ?? this.statedMoreDark ?? this.dark;
+  }
+
+  /** C# `DiffersAtMedium`: whether either Medium leg differs from its More one. */
+  get differsAtMedium(): boolean {
+    return !sameColor(this.mediumLight, this.moreLight) || !sameColor(this.mediumDark, this.moreDark);
   }
 
   /** C# `Resolve(mode, contrast)`: the leg of that mode at that contrast level. */
   resolve(mode: ThemeModeValue, contrast: ContrastLevelValue): ColorValue {
-    if (mode === 'dark') return contrast === 'more' ? this.moreDark : this.dark;
-    return contrast === 'more' ? this.moreLight : this.light;
+    if (mode === 'dark') return contrast === 'more' ? this.moreDark : contrast === 'medium' ? this.mediumDark : this.dark;
+    return contrast === 'more' ? this.moreLight : contrast === 'medium' ? this.mediumLight : this.light;
   }
 
-  /** C# twin: this token with its legs at `ContrastLevel.More`. */
+  /** C# twin: this token with its pair at `ContrastLevel.More`; the Medium pair, if any, stays as it was. */
   withMore(light: ColorValue, dark: ColorValue): ColorToken {
-    return new ColorToken(this.light, this.dark, light, dark);
+    return new ColorToken(this.light, this.dark, light, dark, this.statedMediumLight, this.statedMediumDark);
+  }
+
+  /** C# twin: this token with its pair at `ContrastLevel.Medium`; the More pair, if any, stays as it was. */
+  withMedium(light: ColorValue, dark: ColorValue): ColorToken {
+    return new ColorToken(this.light, this.dark, this.statedMoreLight, this.statedMoreDark, light, dark);
   }
 
   /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
     const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
-    return new ColorToken(scale(this.light), scale(this.dark), scale(this.moreLight), scale(this.moreDark));
+    return ColorToken.fromLegs(
+      scale(this.light),
+      scale(this.dark),
+      scale(this.moreLight),
+      scale(this.moreDark),
+      scale(this.mediumLight),
+      scale(this.mediumDark),
+    );
   }
 
   /** Per-leg channel midpoint — the §10 hover derivation, byte-exact with C# `ColorToken.MidpointWith`. */
   midpointWith(other: ColorToken): ColorToken {
-    return new ColorToken(
+    return ColorToken.fromLegs(
       Color.midpointWith(this.light, other.light),
       Color.midpointWith(this.dark, other.dark),
       Color.midpointWith(this.moreLight, other.moreLight),
       Color.midpointWith(this.moreDark, other.moreDark),
+      Color.midpointWith(this.mediumLight, other.mediumLight),
+      Color.midpointWith(this.mediumDark, other.mediumDark),
     );
   }
 
-  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flag. */
+  /** C#'s record equality, which `==` on two tokens reads: the same colour in both modes at every level, whatever each
+   * states. A value of another type is unequal, since `$eq.equals` hands it whatever an `object` holds. */
+  equals(other: unknown): boolean {
+    return (
+      other instanceof ColorToken &&
+      sameColor(this.light, other.light) &&
+      sameColor(this.dark, other.dark) &&
+      sameColor(this.moreLight, other.moreLight) &&
+      sameColor(this.moreDark, other.moreDark) &&
+      sameColor(this.mediumLight, other.mediumLight) &&
+      sameColor(this.mediumDark, other.mediumDark)
+    );
+  }
+
+  /** C#'s `GetHashCode`: the six legs this token answers, so tokens that `equals` finds equal hash alike. */
+  getHashCode(): number {
+    return hashCombine(
+      ...[this.light, this.dark, this.moreLight, this.moreDark, this.mediumLight, this.mediumDark].map((c) =>
+        hashCombine(c.r, c.g, c.b, c.a),
+      ),
+    );
+  }
+
+  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flags. */
   toString(): string {
     const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
     return (
       `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
-      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'} }`
+      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'}, ` +
+      `MediumLight = ${color(this.mediumLight)}, MediumDark = ${color(this.mediumDark)}, ` +
+      `DiffersAtMedium = ${this.differsAtMedium ? 'True' : 'False'} }`
     );
   }
 
   /**
-   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, and its
-   * More legs only where it steps up. Its own keys are how it is kept, which no reader on either side knows.
+   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, its More
+   * pair where it differs from Standard at either level, and its Medium pair where that is not its More pair. Its own
+   * keys are how it is kept, which no reader on either side knows.
    */
-  toJSON(): { light: ColorValue; dark: ColorValue; moreLight?: ColorValue; moreDark?: ColorValue } {
-    return this.differsAtMore
-      ? { light: this.light, dark: this.dark, moreLight: this.moreLight, moreDark: this.moreDark }
-      : { light: this.light, dark: this.dark };
+  toJSON(): {
+    light: ColorValue;
+    dark: ColorValue;
+    moreLight?: ColorValue;
+    moreDark?: ColorValue;
+    mediumLight?: ColorValue;
+    mediumDark?: ColorValue;
+  } {
+    const medium = this.differsAtMedium;
+    const standard = { light: this.light, dark: this.dark };
+    if (!medium && !this.differsAtMore) return standard;
+    const more = { ...standard, moreLight: this.moreLight, moreDark: this.moreDark };
+    return medium ? { ...more, mediumLight: this.mediumLight, mediumDark: this.mediumDark } : more;
   }
 }
 
@@ -301,6 +408,226 @@ export class EdgeInsets {
  * and reaching for `Rect.inflate().right` quietly dropped the rounding.
  */
 const f = Math.fround;
+
+/**
+ * Mirror of the C# `LayoutMetrics`: what a target knows where it resolves a distance, as the config bag a C# object
+ * initializer lowers to. `windowWidth` is the window's width in dp, null where the target knows none.
+ */
+export class LayoutMetrics {
+  readonly windowWidth: number | null;
+
+  constructor(config?: { windowWidth?: number | null }) {
+    this.windowWidth = config?.windowWidth ?? null;
+  }
+}
+
+/** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
+export class ResolvedInsets {
+  readonly start: number;
+  readonly top: number;
+  readonly end: number;
+  readonly bottom: number;
+
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    this.start = start;
+    this.top = top;
+    this.end = end;
+    this.bottom = bottom;
+  }
+
+  get horizontal(): number {
+    return f(this.start + this.end);
+  }
+
+  get vertical(): number {
+    return f(this.top + this.bottom);
+  }
+}
+
+/**
+ * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
+ * (`step` is a rung, `value` how many times over: 1 for `Space.S4`) or a LITERAL (`step` is `'none'`, `value` its dp).
+ * A step means the dp the scale of the theme it is drawn in gives the rung (`SpaceScale.resolve`); a literal means
+ * itself on every scale. A bare number converts to a literal (`Space.from`), as C#'s implicit conversion does, so a
+ * node that takes a distance takes `12` and means twelve.
+ */
+export class Space {
+  constructor(
+    readonly step: SpaceStepValue = 'none',
+    readonly value = 0,
+  ) {
+    this.value = f(value);
+  }
+
+  /**
+   * C#'s `implicit operator Space(float dp)`, which eqc calls wherever a number lands in code it writes (#2425): a
+   * component it transpiles holds what it is handed. A number handed straight to a node twin passes through instead,
+   * and the twin normalizes it with `from`.
+   */
+  static fromFloat(dp: number): Space {
+    return new Space('none', dp);
+  }
+
+  /**
+   * A distance as a twin receives it: a number (C#'s implicit float→Space, `[ConversionPassesThrough]`), a `Space`, or
+   * nothing, which is the zero distance. Every member of the twin that takes a distance takes it through here, so
+   * `Resolve(12)` and `Resolve(Space.S4)` (the const 16) read as the literals they are.
+   */
+  static from(space: Space | number | undefined | null): Space {
+    if (space === undefined || space === null) return new Space();
+    return typeof space === 'number' ? new Space('none', space) : space;
+  }
+
+  /**
+   * What `$eq.equals` compares a bare number with: a number held where a Space is expected is the literal it converts to,
+   * so `default(Space) == 0` is true as it is in C# (utils/equals.ts asks the twin of the other operand for this).
+   */
+  static readonly $fromNumber = (value: number): Space => new Space('none', value);
+
+  /** C#'s `IsLiteral`: a literal number of dp, no rung of a scale. */
+  get isLiteral(): boolean {
+    return this.step === 'none';
+  }
+
+  /** C#'s `Space * float`: the same rung, `factor` times over. A copy with the value changed, as C#'s `with`, so a member gained later survives it. */
+  times(factor: number): Space {
+    return this.withValue(this.value * factor);
+  }
+
+  /** C#'s unary `-`: the same rung the other way. */
+  negate(): Space {
+    return this.withValue(-this.value);
+  }
+
+  /**
+   * C#'s `operator *(Space, float)` and `operator *(float, Space)`, the static a call site of the operator reaches
+   * (`UserDefinedOperators`): either operand may be the distance, and a literal arrives as the number it is.
+   */
+  static opMultiply(left: Space | number, right: Space | number): Space {
+    return typeof left === 'number' && typeof right !== 'number' ? right.times(left) : Space.from(left).times(right as number);
+  }
+
+  /** C#'s unary `-`, the static a call site reaches. */
+  static opNegate(space: Space | number): Space {
+    return Space.from(space).negate();
+  }
+
+  private withValue(value: number): Space {
+    return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
+  }
+}
+
+/** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
+type SpaceScaleConfig = Partial<Omit<SpaceScale, 'of' | 'resolve' | 'equals'>>;
+
+/**
+ * Mirror of the C# `SpaceScale`: what a theme says its spacing rungs are, in dp, `s1` to `s16`. The default is the 4dp
+ * grid. Two scales are the same when their ten numbers are (`equals`), which is how a lowering decides whether a
+ * section needs a scope of its own. It is built from the config bag a C# object initializer lowers to
+ * (`new SpaceScale { S4 = 20 }` is `new SpaceScale({ s4: 20 })`, and a `with` spreads the receiver's rungs into one), each
+ * rung a float as C#'s are, and a rung left out is the default's.
+ */
+export class SpaceScale {
+  readonly s1: number;
+  readonly s2: number;
+  readonly s3: number;
+  readonly s4: number;
+  readonly s5: number;
+  readonly s6: number;
+  readonly s8: number;
+  readonly s10: number;
+  readonly s12: number;
+  readonly s16: number;
+
+  constructor(config?: SpaceScaleConfig) {
+    this.s1 = f(config?.s1 ?? 4);
+    this.s2 = f(config?.s2 ?? 8);
+    this.s3 = f(config?.s3 ?? 12);
+    this.s4 = f(config?.s4 ?? 16);
+    this.s5 = f(config?.s5 ?? 20);
+    this.s6 = f(config?.s6 ?? 24);
+    this.s8 = f(config?.s8 ?? 32);
+    this.s10 = f(config?.s10 ?? 40);
+    this.s12 = f(config?.s12 ?? 48);
+    this.s16 = f(config?.s16 ?? 64);
+  }
+
+  /** The 4dp grid: today's ten values. */
+  static readonly default = new SpaceScale();
+
+  /** C#'s `SpaceScale.OnGrid`: each rung its number times `unit`, so `onGrid(6)` makes `s4` 24dp. */
+  static onGrid(unit: number): SpaceScale {
+    const at = (rung: number): number => f(rung * unit);
+    return new SpaceScale({
+      s1: at(1),
+      s2: at(2),
+      s3: at(3),
+      s4: at(4),
+      s5: at(5),
+      s6: at(6),
+      s8: at(8),
+      s10: at(10),
+      s12: at(12),
+      s16: at(16),
+    });
+  }
+
+  /** The dp of one rung, where `at` says it is resolved: ignored by every scale there is today (C# `Of(step, at)`). */
+  of(step: SpaceStepValue, at?: LayoutMetrics): number {
+    void at;
+    switch (step) {
+      case 's1':
+        return this.s1;
+      case 's2':
+        return this.s2;
+      case 's3':
+        return this.s3;
+      case 's4':
+        return this.s4;
+      case 's5':
+        return this.s5;
+      case 's6':
+        return this.s6;
+      case 's8':
+        return this.s8;
+      case 's10':
+        return this.s10;
+      case 's12':
+        return this.s12;
+      case 's16':
+        return this.s16;
+      default:
+        throw exception('System.ArgumentOutOfRangeException', 'A spacing scale has a value for each rung of the scale.', {
+          paramName: 'step',
+          actualValue: step,
+          actualText: step === 'none' ? 'None' : String(step),
+        });
+    }
+  }
+
+  /** C#'s `Resolve`: a literal is itself, a step is its rung times the factor. */
+  resolve(space: Space | number, at?: LayoutMetrics): number {
+    const distance = Space.from(space);
+    return distance.isLiteral ? distance.value : f(this.of(distance.step, at) * distance.value);
+  }
+
+  /** Whether `other` states the same ten numbers (the C# record's `==`). */
+  equals(other: SpaceScale): boolean {
+    return (
+      this.s1 === other.s1 &&
+      this.s2 === other.s2 &&
+      this.s3 === other.s3 &&
+      this.s4 === other.s4 &&
+      this.s5 === other.s5 &&
+      this.s6 === other.s6 &&
+      this.s8 === other.s8 &&
+      this.s10 === other.s10 &&
+      this.s12 === other.s12 &&
+      this.s16 === other.s16
+    );
+  }
+}
+
 
 /**
  * Mirror of the C# `Point` — a point, and a vector, in the vocabulary's own geometry. Y grows DOWN,
@@ -570,10 +897,10 @@ export class BoxConstraints {
     );
   }
 
-  /** The C# record's value equality, which `==` on two of them reads. */
-  equals(other: BoxConstraints | null | undefined): boolean {
+  /** The C# record's value equality, which `==` on two of them reads: a value of another type is unequal. */
+  equals(other: unknown): boolean {
     return (
-      other != null &&
+      other instanceof BoxConstraints &&
       other.minWidth === this.minWidth &&
       other.maxWidth === this.maxWidth &&
       other.minHeight === this.minHeight &&
@@ -1031,6 +1358,12 @@ export interface AppTheme {
   sortable?: SortableTheme | null;
   disabledOpacity: number;
   /**
+   * What the spacing steps mean in this theme (C# `IAppTheme.Spacing`), the 4dp grid for a theme that states no other.
+   * Always carried: the generated theme and the bridge's say it, and an app theme's twin answers the default through
+   * `IAppTheme.spacing`, so transpiled `context.Theme.Spacing` (`context.theme.spacing`) never reads undefined.
+   */
+  spacing: SpaceScale;
+  /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
    * own fixed-pitch face. Here because a component may read it: `IAppTheme` is vocabulary, so a
    * property the server answers and the client does not is the hydration hole `[ServerOnly]` and
@@ -1430,6 +1763,10 @@ export class FramePost {
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
 hashesByValue(
   ColorToken,
+  LayoutMetrics,
+  ResolvedInsets,
+  Space,
+  SpaceScale,
   ContextRequest,
   PointerEvent,
   SortAnnouncements,

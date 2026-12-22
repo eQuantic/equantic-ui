@@ -108,7 +108,12 @@ The term is *component*, never *widget*, in code, documentation and prose. `Widg
 as the name of Flutter's type when comparing. And no identifier carries the company's name: the
 short identity of the SDK is `Eq` (`eqc`, `eqicon`, `$eq` in the runtime, `EQ` in the diagnostics),
 in the way Microsoft prefixes with the product (`Maui`, `Android`), never with `Microsoft`. Names
-from before this rule (`EQuanticAssetsDir` and its siblings) are owed a rename.
+from before this rule (`EQuanticAssetsDir` and its siblings) were renamed in #2375: every property, item
+metadata, target and configuration section an app writes is `Eq…` or under `Eq:`, and an old property, metadata
+or section is refused (EQ4011), never read. A target is the one name MSBuild cannot refuse: an
+`AfterTargets="CompileEQuanticUI"` hook names a target that no longer exists, MSBuild accepts it, and it stops running
+in silence, so the Upgrading page lists the renamed targets an app must act on. `NoMsBuildNameCarriesTheCompanysNameTests`
+holds it.
 
 ## How the code is built
 
@@ -182,6 +187,16 @@ developer's own content as a node (a `string` converts to one), a builder for wh
 family's theme slot record as `style`, all as constructor parameters. Measured by its guard when the rule was
 written: 42 of the catalog's 65 components took text where a developer may want a node, and none took
 a style its factory reaches (`Markdown`'s has to be set by an initializer). `CatalogCustomizationTests` holds the rule with a list per family that only shrinks.
+
+Taking a `style` is half of it: the component must be DRAWN by it. A component writes no look of its own
+and reads each from its slot, with the SDK's own value as the fallback, so a theme (a brand's, a design
+language's) reaches what the component draws. It was found one component at a time: a `DataTable`'s header
+set in `TypeRole.Caption` beside a slot that states its fill (#813), a `TextInput`'s label in
+`theme.TextSecondary` beside a slot that states the field's fill (#815). `CatalogLookTests` holds it by
+drawing the catalog under a theme and under the same theme with every slot member moved, and listing every
+look that does not move, every slot member that moves nothing and every component that draws no look, in a
+file per family under `tests/eQuantic.UI.Native.Engine.Tests/Coverage/catalog-look/`, each with the slice that moves it or
+`kept:` and why. The lists only shrink.
 
 At length: "Every component is composed, and takes the developer's content, builders and style" in
 [CLAUDE.md](../CLAUDE.md).

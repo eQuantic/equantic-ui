@@ -10,7 +10,6 @@
 
 import type {
   AnchorPlacementValue,
-  DraggableNode,
   ITextInputFormatter,
   NavigableMoveValue,
   NavigableNode,
@@ -31,7 +30,7 @@ import type {
   TileRepeatValue,
 } from './enums.generated';
 import type { HtmlNode } from '../core/types';
-import type { AppTheme, ContextRequest } from './value-types';
+import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
 import type {
@@ -496,15 +495,28 @@ export class Draggable extends VisualNode {
   onReleased: ((offset: number) => void) | null;
   onMoved: ((offset: number) => void) | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2149).
   constructor(
     readonly child: VisualChild,
     onReleased: ((offset: number) => void) | null = null,
-    // `onReleased` is also a constructor parameter: C# lets an initializer set it instead, and the transpiled
-    // call then carries it in the config object.
-    config?: SingleChildNodeConfig & ConfigOf<DraggableNode, 'child'>,
+    axis = 'vertical',
+    min = 0,
+    max = 0,
+    restOffset = 0,
+    onMoved: ((offset: number) => void) | null = null,
+    normalized = false,
+    follows = true,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.onReleased = onReleased;
+    this.axis = axis;
+    this.min = min;
+    this.max = max;
+    this.restOffset = restOffset;
+    this.onMoved = onMoved;
+    this.normalized = normalized;
+    this.follows = follows;
     if (config) Object.assign(this, config);
   }
 }
@@ -1281,7 +1293,9 @@ export class KeyChord {
   static readonly escape = new KeyChord('Escape');
   static readonly enter = new KeyChord('Enter');
   static readonly arrowUp = new KeyChord('ArrowUp');
+  static readonly arrowRight = new KeyChord('ArrowRight');
   static readonly arrowDown = new KeyChord('ArrowDown');
+  static readonly arrowLeft = new KeyChord('ArrowLeft');
 }
 
 /** Mirror of the C# `[Flags] KeyModifiers` (numeric, like every flags enum). */
@@ -1886,8 +1900,9 @@ export class ScrollView extends VisualNode {
   request: ScrollRequest | null = null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
   onScrolled: ((offset: number) => void) | null = null;
-  /** How tall the viewport turned out to be, once layout knows. */
-  onViewportChanged: ((height: number) => void) | null = null;
+  /** The viewport's size, both extents of the room inside the scroller, once layout knows and whenever
+   * either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
 
@@ -1902,7 +1917,7 @@ export class ScrollView extends VisualNode {
       offset?: number;
       request?: ScrollRequest | null;
       onScrolled?: ((offset: number) => void) | null;
-      onViewportChanged?: ((height: number) => void) | null;
+      onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
     },
   ) {
@@ -2203,22 +2218,25 @@ export class Adjustable extends VisualNode {
     return this.valueText ? this.valueText : (this.value?.number ?? null);
   }
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2149).
   constructor(
     child: VisualNode,
     onAdjust: (direction: number) => void,
-    config?: SingleChildNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      onAdjust?: (direction: number) => void;
-      label?: string;
-      role?: 'slider' | 'tablist' | 'radiogroup' | 'separator';
-      axis?: 'vertical' | 'horizontal';
-      value?: RangeValue | null;
-      valueText?: string | null;
-    },
+    value: RangeValue | null = null,
+    role: 'slider' | 'tablist' | 'radiogroup' | 'separator' = 'slider',
+    valueText: string | null = null,
+    axis: 'vertical' | 'horizontal' = 'horizontal',
+    label = '',
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
     this.onAdjust = onAdjust;
+    this.value = value;
+    this.role = role;
+    this.valueText = valueText;
+    this.axis = axis;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }
@@ -2730,12 +2748,14 @@ export class Spacer extends VisualNode {
     }
   }
 
-  static fixed(length: number): Spacer {
+  static fixed(length: number, key: string | null = null): Spacer {
     const spacer = new Spacer();
     // The rigid form's weight, the one zero a spacer holds, written past the constructor's check
     // as the C# writes it past the accessor's.
     spacer.flex = 0;
     spacer.fixedLength = length;
+    // The node's key, as `Spacer.Fixed(length, key)` gives it (#2500).
+    spacer.key = key;
     return spacer;
   }
 }

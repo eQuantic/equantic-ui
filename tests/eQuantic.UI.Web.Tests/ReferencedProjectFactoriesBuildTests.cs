@@ -38,7 +38,7 @@ public class ReferencedProjectFactoriesBuildTests
             .ToList();
         if (visible.Count > 0) yield return new XElement("ItemGroup", visible);
         var target = XDocument.Load(Path.Combine(sdk, "Sdk.targets")).Root!.Elements("Target")
-            .Single(t => (string?)t.Attribute("Name") == "_EQuanticFactoryReferences");
+            .Single(t => (string?)t.Attribute("Name") == "_EqFactoryReferences");
         yield return new XElement(target);
     }
 
@@ -132,7 +132,7 @@ public class ReferencedProjectFactoriesBuildTests
         {
             Build(dir);
             Surface(dir).Should().Contain(
-                "public static global::Lib.Sections.Seal Seal(float size = 32f) => new global::Lib.Sections.Seal(size);");
+                "public static global::Lib.Sections.Seal Seal(float size = 32f, string? key = null) => new global::Lib.Sections.Seal(size) { Key = key };");
         }
         finally
         {
@@ -151,7 +151,7 @@ public class ReferencedProjectFactoriesBuildTests
         try
         {
             Build(dir);
-            Surface(dir).Should().Contain("public static global::Lib.Sections.Seal Seal(float size = 32f)");
+            Surface(dir).Should().Contain("public static global::Lib.Sections.Seal Seal(float size = 32f, string? key = null)");
         }
         finally
         {

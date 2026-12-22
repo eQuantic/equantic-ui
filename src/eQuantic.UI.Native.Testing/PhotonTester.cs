@@ -68,7 +68,8 @@ public sealed class PhotonTester : IDisposable
     /// Comfortable for a touch screen.</param>
     /// <param name="mode">The theme's mode the frame paints in.</param>
     /// <param name="typeScale">The system's text size, as a multiple of the theme's.</param>
-    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at.</param>
+    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at: Standard,
+    /// Medium (Android's middle setting) or More.</param>
     /// <param name="reducedMotion">Whether the person asked their system for less motion, which a component reads
     /// from its context (<see cref="ComponentContext.ReducedMotion"/>) and the frame runs its motion at.</param>
     public PhotonTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,

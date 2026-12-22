@@ -547,6 +547,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static JsExpr Spliced(IReadOnlyList<JsExpr> values) =>
         values.Count == 1 ? values[0] : JsExpr.Opaque(string.Join(", ", values.Select(JsExprWriter.Write)));
 
+    /// <summary>Whether <paramref name="ctor"/> is the constructor without parameters of a struct that has another one with
+    /// them, a positional record struct's: C# zeroes the struct, and its twin's one constructor takes the members by position.</summary>
+    private static bool IsZeroOfAPositionalStruct(IMethodSymbol ctor) =>
+        ctor.Parameters.IsEmpty
+        && ctor.ContainingType is { IsValueType: true } type
+        && type.InstanceConstructors.Any(other => !other.Parameters.IsEmpty);
+
     /// <summary>
     /// The defaults of the parameters <paramref name="parts"/> does not reach yet, so the config object that
     /// follows lands in the twin's trailing slot. Counted from the arguments EMITTED, never from the ones the
@@ -824,7 +831,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 // arguments than the constructor's arity must first fill the skipped parameters
                 // from their C# defaults — otherwise `new TransitionSpec(channels, 300) { Easing = … }`
                 // emits the config in the `delayMs` slot and the easing silently reverts to default.
-                if (ctor is not null)
+                // `new EdgeInsets { Start = 4 }` calls the constructor every struct has, which takes nothing, on a
+                // twin whose constructor takes the members by position: a config handed to it would be read as the
+                // first of them. The zero twin is built and the initializer is assigned to it, below.
+                if (ctor is not null && !IsZeroOfAPositionalStruct(ctor))
                 {
                     FillToArity(parts, ctor, context);
                     parts.AddRange(specs);
@@ -832,8 +842,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     return JsExpr.New(constructed, parts);
                 }
 
-                // No resolvable constructor (standalone CompileSource, no references — the
-                // playground's mode): the arity is unknowable, so the trailing slot is a trap —
+                // A positional struct's zero (above), or no resolvable constructor (standalone CompileSource, no
+                // references — the playground's mode): the arity is unknowable, so the trailing slot is a trap —
                 // `new Text(content, role) { Tabular = true }` landed the config in the COLOR
                 // parameter. Object.assign after construction is the C# initializer's exact
                 // semantics and needs no arity at all.

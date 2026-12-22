@@ -22,7 +22,10 @@ key() {
   [ -n "$files" ] || { echo "::error::No file under $root declares a package." >&2; return 1; }
   lines=$(while IFS= read -r file; do
     case "$file" in
-      (*/global.json | */packages.lock.json) sed "s#^#${file#"$root"/}: #" "$file" ;;
+      # awk and not sed: a file with no newline at its end gets one here. GNU sed leaves it out, so the line ran into
+      # the first one of whichever file `find` gave next, in the order of that machine's disk, and one commit had two
+      # keys on two Linux runners (#2679).
+      (*/global.json | */packages.lock.json) awk -v name="${file#"$root"/}: " '{ print name $0 }' "$file" ;;
       (*) /usr/bin/grep -hoE '<(PackageReference|PackageVersion|PackageDownload|GlobalPackageReference)[[:space:]][^>]*>|<[A-Za-z]*Version>[^<]*</[A-Za-z]*Version>' "$file" \
            | sed "s#^#${file#"$root"/}: #" || true ;;
     esac
@@ -68,6 +71,16 @@ self_test() {
   printf '<Project><ItemGroup><PackageReference Include="Old" Version="1.0.0" /></ItemGroup></Project>\n' > "$work/src/A/bin/Copy.csproj"
   got=$(EQ_KEY_ROOT="$work" key)
   if [ "$got" = "$base" ]; then echo "ok: a project under bin/ keeps the key"; else echo "FAIL: a project under bin/ moved the key" >&2; failures=$((failures + 1)); fi
+  # One tree has one key, whatever order the disk gives its files in: a lock file may end with no newline, as two of
+  # the repository's do. Only GNU's tools ran the lines together, so this case catches it on Linux, where CI runs it.
+  printf '{ "version": 1 }' > "$work/src/A/packages.lock.json"
+  local first last
+  find() { command find "$@" | LC_ALL=C sort; }
+  first=$(EQ_KEY_ROOT="$work" key)
+  find() { command find "$@" | LC_ALL=C sort -r; }
+  last=$(EQ_KEY_ROOT="$work" key)
+  unset -f find
+  if [ "$first" = "$last" ]; then echo "ok: the order of the files keeps the key"; else echo "FAIL: the order of the files moved the key" >&2; failures=$((failures + 1)); fi
   if [ "$failures" -ne 0 ]; then
     echo "::error::The NuGet cache key's self-test failed $failures checks." >&2
     return 1

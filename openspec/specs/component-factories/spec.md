@@ -157,6 +157,15 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `Badge(dot: true)` and `EmptyState(icon, title, action: retry)`, and so for every knob of `Text`, `Image`, `Avatar`,
   `Badge`, `EmptyState`, `Markdown` and `PageIndicator`, and an initializer that sets one does not compile
 
+#### Scenario: A draggable, an adjustable, a stepper and the pickers
+
+- **WHEN** a screen drags a sheet sideways within limits, announces a separator a reader can move, counts from one to
+  nine, or shows a date picker that cannot be changed
+- **THEN** it writes `Draggable(sheet, axis: DragAxis.Horizontal, min: -96, max: 0)`,
+  `Adjustable(handle, Resize, role: AdjustableRole.Separator, label: "Panel width")`, `Stepper(count, Set, min: 1, max: 9)`
+  and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
+  `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
@@ -181,3 +190,35 @@ not have.
 - **WHEN** the factory contract's test runs on this change
 - **THEN** no knob of `TextEntry`, `TextInput`, `NumberInput` or `MoneyInput` is in the knob baseline, and the
   regenerator removed their sixteen lines
+
+### Requirement: Every factory takes the node's key as its last tail
+
+Every factory that builds a node, the SDK's and the ones the generator writes for an app's components, SHALL take the
+node's key as an optional `string? key = null`, its last tail, before a trailing `children` with a default or a
+`params` array, and SHALL set `VisualNode.Key` to it. A constructor that takes a `key` of its own SHALL be the one the
+factory mirrors. A list of nodes keyed through their factories SHALL keep each item's element across a rebuild that
+reorders it, on the web and on Photon, and on the web the element that held the focus SHALL hold it still.
+
+#### Scenario: A framework factory takes a key
+
+- **WHEN** a screen writes `Pressable(Text(id), onPressed, label: id, key: id)`
+- **THEN** the node's `Key` is `id`, and every factory of `UI`, `ChartsUI` and `SpreadsheetsUI` that builds a node
+  takes `key` as its last tail
+
+#### Scenario: An app component's factory takes a key before its children
+
+- **WHEN** an app declares `Shelf(string title, VisualNode[]? children = null)` and `Labelled(string key)`
+- **THEN** the generator writes `Shelf(string title, string? key = null, VisualNode[]? children = null)` building
+  `new Shelf(title, children) { Key = key }`, and `Labelled(string key)` mirroring the constructor's own key
+
+#### Scenario: A keyed list reorders on the web
+
+- **WHEN** a component rebuilds a column of three pressables keyed by their ids in a rotated order, and the first had
+  the focus
+- **THEN** each pressable keeps its element, and the focus stays on the one it was on; unkeyed, each element stays at
+  its place and the focus lands on another item
+
+#### Scenario: A keyed list reorders on Photon
+
+- **WHEN** the same list is realized through `PhotonHost` and rebuilt in a rotated order
+- **THEN** each item keeps its element, and unkeyed none does

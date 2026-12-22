@@ -16,7 +16,7 @@ namespace eQuantic.UI.Web;
 public static class ThemeBridge
 {
     /// <summary>The theme as a single-line JSON object: surfaces, disabledOpacity, per-variant color
-    /// groups, the type scale, elevations 0–5, the shape scale, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
+    /// groups, the type scale, elevations 0–5, the shape scale, the spacing scale where it is not the default one, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
     /// light/dark tuples (with the two More legs after them where a token steps up at More), keys camelCased to match the enum-lowered names the client looks up.</summary>
     /// <param name="theme">The theme to write.</param>
     /// <param name="writeRecord">The function that writes one record of the theme's <see cref="IAppTheme.Values"/>
@@ -134,6 +134,23 @@ public static class ThemeBridge
             sb.Append(Num(theme.Shape(scale)));
         }
         sb.Append('}');
+
+        // The spacing scale, when the theme states another grid than the default one, each rung as the shortest text that reads
+        // back as the same float (the browser compares two scales exactly): the browser's theme answers the
+        // default where the payload carries none, so a theme with no opinion sends the payload it always sent, as the type
+        // tail and the faces do.
+        if (theme.Spacing != SpaceScale.Default)
+        {
+            sb.Append(",\"spacing\":{");
+            first = true;
+            foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            {
+                Comma(sb, ref first);
+                Key(sb, Camel(step.ToString()));
+                sb.Append(Exact(theme.Spacing.Of(step)));
+            }
+            sb.Append('}');
+        }
 
         // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
         // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).
@@ -353,21 +370,29 @@ public static class ThemeBridge
         sb.Append(']');
     }
 
-    /// <summary>A token as its light and dark legs, and its More legs after them when it steps up at
-    /// <see cref="ContrastLevel.More"/>: the twin's tile writes its contrast variants from them (#1937),
-    /// where every other colour reaches More through its theme variable.</summary>
+    /// <summary>A token as two, four or six colours: its light and dark legs, its More pair after them when it
+    /// differs from Standard at More or at Medium (the twin's tile writes its contrast variants from it, #1937,
+    /// where every other colour reaches More through its theme variable), and its Medium pair last when that is
+    /// not its More pair. <c>theme-bridge.ts</c> reads the length.</summary>
     private static void Token(StringBuilder sb, ColorToken token)
     {
         sb.Append('[');
         Color(sb, token.Light);
         sb.Append(',');
         Color(sb, token.Dark);
-        if (token.DiffersAtMore)
+        if (token.DiffersAtMore || token.DiffersAtMedium)
         {
             sb.Append(',');
             Color(sb, token.MoreLight);
             sb.Append(',');
             Color(sb, token.MoreDark);
+        }
+        if (token.DiffersAtMedium)
+        {
+            sb.Append(',');
+            Color(sb, token.MediumLight);
+            sb.Append(',');
+            Color(sb, token.MediumDark);
         }
         sb.Append(']');
     }

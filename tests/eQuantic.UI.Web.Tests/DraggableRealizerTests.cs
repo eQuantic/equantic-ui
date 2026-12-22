@@ -19,7 +19,7 @@ public class DraggableRealizerTests
     private static readonly Transform2D Half = Transform2D.Scale(0.5f);
 
     private static Draggable Draggable(BoxStyle style, float rest, DragAxis axis = DragAxis.Horizontal) =>
-        new(new Box(style), _ => { }) { Axis = axis, Min = -80, Max = 80, RestOffset = rest };
+        new(new Box(style), _ => { }, axis, -80, 80, rest);
 
     private static string StyleOf(VisualNode node) =>
         WebRealizer.Lower(node, Theme).Render().Attributes["style"]!;
@@ -69,10 +69,12 @@ public class DraggableRealizerTests
     [Fact]
     public void ADraggableTheCallerPaints_WritesNoOffsetAndNoGlide()
     {
-        var node = new Draggable(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { })
-        {
-            Axis = DragAxis.Horizontal, Min = 0, Max = 1, RestOffset = 0.5f, Follows = false,
-        };
+        var node = new Draggable(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { },
+            axis: DragAxis.Horizontal,
+            min: 0,
+            max: 1,
+            restOffset: 0.5f,
+            follows: false);
 
         StyleOf(node).Should().NotContain("translate");
     }
@@ -82,10 +84,12 @@ public class DraggableRealizerTests
     [Fact]
     public void ANormalizedRest_IsAPercentageOfTheSurface()
     {
-        var node = new Draggable(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { })
-        {
-            Axis = DragAxis.Horizontal, Min = 0, Max = 1, RestOffset = 0.25f, Normalized = true,
-        };
+        var node = new Draggable(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { },
+            axis: DragAxis.Horizontal,
+            min: 0,
+            max: 1,
+            restOffset: 0.25f,
+            normalized: true);
 
         StyleOf(node).Should().Contain("translate: calc(var(--eq-inline, 1) * 25%)");
     }

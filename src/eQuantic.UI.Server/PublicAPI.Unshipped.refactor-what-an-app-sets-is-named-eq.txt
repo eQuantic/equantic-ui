@@ -1,0 +1,11 @@
+#nullable enable
+*REMOVED*const eQuantic.UI.Server.ServerEventsOptions.SectionName = "EQuantic:ServerEvents" -> string!
+*REMOVED*const eQuantic.UI.Server.UploadsOptions.SectionName = "EQuantic:Uploads" -> string!
+*REMOVED*const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "EQuantic:ContentSecurityPolicy" -> string!
+*REMOVED*const eQuantic.UI.Server.FrameHostOptions.SectionName = "EQuantic:FrameHost" -> string!
+*REMOVED*const eQuantic.UI.Server.ServerActionsOptions.SectionName = "EQuantic:ServerActions" -> string!
+const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "Eq:ContentSecurityPolicy" -> string!
+const eQuantic.UI.Server.FrameHostOptions.SectionName = "Eq:FrameHost" -> string!
+const eQuantic.UI.Server.ServerActionsOptions.SectionName = "Eq:ServerActions" -> string!
+const eQuantic.UI.Server.ServerEventsOptions.SectionName = "Eq:ServerEvents" -> string!
+const eQuantic.UI.Server.UploadsOptions.SectionName = "Eq:Uploads" -> string!
