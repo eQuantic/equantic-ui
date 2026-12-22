@@ -54,6 +54,8 @@ public static class Transpiler
         TestReferences.Of(typeof(System.Collections.Generic.List<>).Assembly.Location),
         TestReferences.Of(typeof(System.Collections.Generic.Stack<>).Assembly.Location),
         TestReferences.Of(typeof(System.DateOnly).Assembly.Location),
+        // A case that says `using System.Text.RegularExpressions;` reads Regex and its matches (#1131).
+        TestReferences.Of(typeof(System.Text.RegularExpressions.Regex).Assembly.Location),
         TestReferences.Of(Assembly.Load("System.Runtime").Location),
         TestReferences.Of(Assembly.Load("System.Collections").Location),
         // System.Uri's statics, which a component reaches to build a link (#1805).

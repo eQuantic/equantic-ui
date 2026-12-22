@@ -1,10 +1,9 @@
 name: Pack an embedded-bun runtime pair
 description: >-
   Packs the two runtime packages of one platform, eQuantic.UI.Runtime.<runtime> and
-  .<runtime2>, at the version the run builds, and uploads them as runtime-<runtime>-package. Shared
-  by the Linux and Windows legs of build-platform-runtimes and by the macOS job beside them, which
-  is a job of its own so that it can be left out of a pull request's run under its check's name
-  (#1385). Packing only zips the right bun binary, so it does not depend on the host's architecture.
+  .<runtime2>, at the version the run builds, and uploads them as runtime-<runtime>-package. Every
+  leg of build-platform-runtimes runs it. Packing only zips the right bun binary, so it depends on
+  neither the host's system nor its architecture, and the macOS pair packs on Linux (#2412).
 inputs:
   runtime:
     description: The first runtime package's suffix, such as Osx64.
