@@ -106,8 +106,7 @@ public static class ValueFlow
         return parent switch
         {
             IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } => true,
-            ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } compound
-                => ReferenceEquals(compound.Value, operation),
+            ICompoundAssignmentOperation compound => StringConversion.AddsText(compound) && ReferenceEquals(compound.Value, operation),
             IInterpolationOperation { FormatString: null, Alignment: null } hole => ReferenceEquals(hole.Expression, operation),
             IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation } call } argument
                 => ReferenceEquals(argument.Value, operation)

@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -41,8 +42,41 @@ public static class StringConversion
         // An integer constant that is not negative is its digits in every culture.
         if (IsNonNegativeIntegerConstant(operand, context)) return converted;
 
-        return Of(type, converted, context);
+        return OfRead(operand, type, converted, context);
     }
+
+    /// <summary>
+    /// What a <c>+=</c> of text leaves in its target: what the target held as the text C# would make of it, then
+    /// <paramref name="value"/>, which arrives as text already (<see cref="ValueFlow"/>). Null where the target holds a text
+    /// for certain, which JavaScript's own <c>+=</c> adds to as C#'s does, and where the compound adds no text at all. A null
+    /// target crossed as it was, so <c>s += "a"</c> left <c>nulla</c> and <c>n += 1</c> the number 1 (#2665).
+    /// </summary>
+    internal static Func<JsExpr, JsExpr, JsExpr>? Appending(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(assignment) is not ICompoundAssignmentOperation compound || !AddsText(compound)) return null;
+        if (context.SemanticHelper.GetType(assignment.Left) is not { } type) return null;
+        var probe = JsExpr.Identifier("$v");
+        return ReferenceEquals(OfRead(assignment.Left, type, probe, context), probe) ? null
+            : (current, value) => JsExpr.Binary(OfRead(assignment.Left, type, current, context), "+", value);
+    }
+
+    /// <summary>Whether a compound assignment is C#'s own concatenation, over a text or over an <c>object</c> a text is added to.</summary>
+    internal static bool AddsText(ICompoundAssignmentOperation compound) =>
+        compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null,
+            Type.SpecialType: SpecialType.System_String or SpecialType.System_Object };
+
+    /// <summary>A value read from <paramref name="read"/> as text. An array's element says nothing of the null it starts as:
+    /// <c>new string[2]</c> holds two, whatever its element's type is annotated.</summary>
+    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context)
+    {
+        while (read is ParenthesizedExpressionSyntax parenthesized) read = parenthesized.Expression;
+        return type.SpecialType == SpecialType.System_String
+            && context.SemanticHelper.GetOperation(read) is IArrayElementReferenceOperation
+                ? OrNothing(converted)
+                : Of(type, converted, context);
+    }
+
+    private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 
     /// <summary>
     /// A value of <paramref name="type"/> as the string C# would make of it, the type alone deciding:
@@ -62,7 +96,7 @@ public static class StringConversion
         if (type.SpecialType == SpecialType.System_String)
             return type.NullableAnnotation == NullableAnnotation.NotAnnotated
                 ? converted
-                : JsExpr.Binary(converted, "??", JsExpr.Literal("''"));
+                : OrNothing(converted);
 
         var real = type.UnwrapNullable() ?? type;
 

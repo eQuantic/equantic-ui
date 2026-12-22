@@ -198,6 +198,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             if (Rule(binaryOp, leftType, assignment, context) is { } typed) return Compound(typed);
         }
 
+        // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
+        if (StringConversion.Appending(assignment, context) is { } appended) return Compound(appended);
+
         // A place has no operator of its own to fall back on: a dictionary entry's read is the guard,
         // and an indexer's read and write are methods.
         if (place is not null)
@@ -335,6 +338,11 @@ internal static class NullConditionalAssignment
             return Guard(parameter, t, $"({subscription})", receiver);
         }
 
+        // A text added to a member or an element that may hold none (#2665), the element's index read once.
+        if (StringConversion.Appending(assignment, context) is { } appended && Bound(assignment.Left, t, context) is { } held)
+            return Guard(parameter, t, $"({JsExprWriter.Write(ReadModifyWrite.Assign(held, [context.Converter.ConvertIr(assignment.Right)],
+                (current, operands) => appended(current, operands[0]), answerOld: false, context))})", receiver);
+
         var target = assignment.Left switch
         {
             MemberBindingExpressionSyntax binding => $"{t}.{binding.Name.MemberSlot(context)}",
@@ -350,6 +358,16 @@ internal static class NullConditionalAssignment
         var targetType = context.SemanticHelper.GetType(assignment.Left);
         return Guard(parameter, t, $"({AssignBody(target, op, right, targetType, context)})", receiver);
     }
+
+    /// <summary>The member or the element of one index an assignment behind the guard writes, over the guarded value.</summary>
+    private static JsExpr? Bound(ExpressionSyntax target, string t, ConversionContext context) => target switch
+    {
+        MemberBindingExpressionSyntax binding => JsExpr.Member(JsExpr.Identifier(t), binding.Name.MemberSlot(context)),
+        MemberAccessExpressionSyntax access when PathFromBinding(access, context) is { } path => JsExpr.Opaque(t + path),
+        ElementBindingExpressionSyntax { ArgumentList.Arguments: [var index] } =>
+            JsExpr.Index(JsExpr.Identifier(t), context.Converter.ConvertIr(index.Expression)),
+        _ => null,
+    };
 
     /// <summary>The write behind the guard, over the receiver read once. A value that awaits runs behind
     /// the guard too, as C# skips it for a null receiver, so the arrow is async and the assignment awaits
