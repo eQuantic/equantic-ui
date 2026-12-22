@@ -19,6 +19,8 @@ public class DefaultValueConformanceTests
         public enum Level { Low = 1, High = 2 }
         public struct Gauge { public int Level { get; set; } = 5; public int Count; public Gauge() { } }
         public struct Tally { public int N; public Tally() { N = 3; } }
+        public struct Line { public Point From; public Point To; }
+        public struct Two<T> { public T First; public T Second; }
         """;
 
     [SkippableTheory]
@@ -76,6 +78,59 @@ public class DefaultValueConformanceTests
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Prelude);
+    }
+
+    /// <summary>
+    /// A variable of a struct or of a tuple declared with no value, which C# lets be filled a member at a time: it was
+    /// written null, and the first of those writes copies the value it finds, so it threw (#2652). The same for an out
+    /// parameter inside its method, which held nothing.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("Point p; p.X = 3; p.Y = 4; return p.X * 10 + p.Y;")]                       // 34
+    [InlineData("(int A, int B) t; t.A = 1; t.B = 2; return t.A * 10 + t.B;")]              // 12
+    [InlineData("(int A, string B) t; t.A = 1; t.B = \"x\"; return t.A + t.B;")]            // "1x"
+    [InlineData("Line l; l.To.X = 1; l.To.Y = 2; return l.To.X * 10 + l.To.Y;")]            // 12: a struct inside a struct
+    [InlineData("(Point At, int N) t; t.At.X = 1; t.N = 2; return t.At.X * 10 + t.N;")]     // 12: a struct inside a tuple
+    [InlineData("Two<int> g; g.First = 5; return g.First;")]                                // 5: a generic struct
+    [InlineData("Two<string> g; g.Second = \"b\"; return g.Second;")]                       // "b"
+    [InlineData("Point a, b; a.X = 1; b.X = 2; return a.X * 10 + b.X;")]                    // 12: two in one statement
+    [InlineData("var said = \"\"; foreach (var first in new[] { true, false }) { Point p; if (first) p.X = 1; else p = new Point { X = 2 }; said += p.X; } return said;")] // "12": on each branch
+    [InlineData("var kept = new List<Point>(); for (var i = 0; i < 2; i++) { Point p; p.X = i; p.Y = 0; kept.Add(p); } return kept[0].X * 10 + kept[1].X;")] // 1: one of its own each time round
+    [InlineData("for (Point p; ; ) { p.X = 4; return p.X; }")]                              // 4: in a loop's head
+    [InlineData("switch (1) { case 1: Point p; p.X = 5; return p.X; default: return 0; }")] // 5
+    [InlineData("Point p; p = new Point { X = 4 }; return p.X;")]                           // 4: assigned whole
+    [InlineData("Point p; int.TryParse(\"7\", out p.X); return p.X;")]                      // 7: by an out
+    [InlineData("Point p; (p.X, p.Y) = (3, 4); return p.X * 10 + p.Y;")]                    // 34: by a deconstruction
+    [InlineData("void Make(out Point p) { p.X = 3; p.Y = 4; } Make(out var made); return made.X * 10 + made.Y;")] // 34: an out parameter
+    [InlineData("void Make(out (int A, int B) t) { t.A = 1; t.B = 2; } Make(out var made); return made.A * 10 + made.B;")] // 12
+    [InlineData("var kept = new Point { X = 1 }; void Make(out Point p) { p = kept; p.X = 5; } Make(out var made); return kept.X * 10 + made.X;")] // 15: and keeps its own copy of what it was assigned
+    public void AValueDeclaredWithNoValue_IsFilledAMemberAtATime(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Prelude);
+    }
+
+    /// <summary>The same in a module, where a local and an out parameter are declared by their types in TypeScript.</summary>
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AValueDeclaredWithNoValue_InAModule_IsFilledAMemberAtATime(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(Prelude + """
+
+            public static class Maker
+            {
+                public static void Point(int x, out Point made) { made.X = x; made.Y = 1; }
+                public static void Both(out (int A, string B) made) { made.A = 1; made.B = "b"; }
+                public static int Sum() { Line line; line.From.X = 1; (int A, string B) t; t.A = 2; t.B = "c"; return line.From.X * 10 + t.A + t.B.Length; }
+            }
+            """, typeAnnotations,
+            [
+                ("an out parameter", "Maker.Point(3, out var p); return p.X * 10 + p.Y;"),
+                ("a tuple's", "Maker.Both(out var t); return t.A + t.B;"),
+                ("two locals", "return Maker.Sum();"),
+            ]);
     }
 
     [SkippableTheory]

@@ -562,6 +562,11 @@ public class CSharpToJsConverter
         return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
     }
 
+    /// <summary>What an <c>out</c> parameter starts as in its method's body (<see cref="Strategies.ValueCopies.Unassigned"/>),
+    /// or null where nothing reads it before it is assigned whole.</summary>
+    internal JsExpr? Unassigned(ParameterSyntax parameter) =>
+        Strategies.ValueCopies.Unassigned((_context.SemanticHelper.GetDeclaredSymbol(parameter) as IParameterSymbol)?.Type, _context);
+
     /// <summary>
     /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an
     /// initializer's arrow, a constructor's base call), with or without types as that writer's own annotations say:

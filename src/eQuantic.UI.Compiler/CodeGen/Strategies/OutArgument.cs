@@ -72,7 +72,9 @@ internal static class OutArgument
         return IsBareName(target) ? target : Place(argument.Expression, context, hole, holders);
     }
 
-    private static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
+    /// <summary>The same place for a target that is no argument, one of a deconstruction's, where a member a struct
+    /// declares as a property is a piece of the variable as its fields are.</summary>
+    internal static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
         List<ValueCopies.Holder>? holders)
     {
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
@@ -86,7 +88,7 @@ internal static class OutArgument
         // A field of a struct or of a tuple is a piece of the VARIABLE that holds the value, so what it reads is that
         // variable's own place. Held as a value, the variable an earlier out had assigned kept the old one's write.
         if (target is MemberAccessExpressionSyntax { Expression: var variable } field
-            && context.SemanticHelper.GetSymbol(field) is IFieldSymbol { IsStatic: false }
+            && context.SemanticHelper.GetSymbol(field) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false }
             && context.SemanticHelper.GetType(variable) is { IsValueType: true } type)
         {
             var element = type.TupleElementIndex(field.Name.Identifier.ValueText);

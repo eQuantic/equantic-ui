@@ -60,16 +60,8 @@ internal static class ValueCopies
             && ReferenceEquals(reference.Instance, operation))
             return Copy(operation.Type!, translated);
 
-        // A deconstruction into members of values (`(a.X, a.Y) = (1, 2)`) writes each value it names.
-        if (operation is IDeconstructionAssignmentOperation deconstruction)
-        {
-            var before = new List<Holder>();
-            foreach (var element in Elements(deconstruction.Target))
-                if (Owner(element) is { } elementOwner && IsMutableValue(elementOwner.Type))
-                    HoldersBefore(elementOwner, node, before, context);
-            return Sequence(before, translated);
-        }
-
+        // A deconstruction into members of values (`(a.X, a.Y) = (1, 2)`) copies each one where it writes it, after
+        // the values are read and the targets before it are written (DeconstructionPattern, #2653).
         // An out or a ref that names a member of a value (`p.Deconstruct(out next.X, out next.Y)`) writes it
         // when the call answers, as an assignment does (#2561). What an earlier out of the call replaces first
         // is copied where it is written (CopiedAtTheWrite).
@@ -123,6 +115,19 @@ internal static class ValueCopies
     }
 
     /// <summary>
+    /// Whether <paramref name="target"/>, one of a deconstruction's, is a member of a value whose holders are given a
+    /// copy before it is written. False for a value written in place (<see cref="HoldersBefore"/>).
+    /// </summary>
+    internal static bool WritesACopy(ExpressionSyntax target, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(target) is { } operation && Owner(operation) is { } owner
+        && IsMutableValue(owner.Type) && HoldersBefore(owner, target, [], context);
+
+    /// <summary>Whether a value of <paramref name="written"/> can be the very one a place of <paramref name="held"/>
+    /// holds, so that writing it may replace what the place was given: a struct of the same type, or a tuple.</summary>
+    internal static bool Replaces(ITypeSymbol? written, ITypeSymbol held) =>
+        written is not null && (written.IsTupleType && held.IsTupleType || SymbolEqualityComparer.Default.Equals(written, held));
+
+    /// <summary>
     /// The copies the write of <paramref name="argument"/> takes once the outs before it have theirs: one of them can have
     /// replaced the value it writes a member of with one another name still holds. After
     /// <c>put.Deconstruct(out cell, out cell.Value)</c> assigns <c>cell</c>, it is the very object <c>put.At</c> is, where C#
@@ -156,8 +161,7 @@ internal static class ValueCopies
                     : other.Syntax.SpanStart < argument.Syntax.SpanStart))
             .Select(other => other.Parameter!.Type)
             .ToList();
-        return holders.TakeWhile(holder => !assigned.Any(type => type.IsTupleType && holder.Type.IsTupleType
-            || SymbolEqualityComparer.Default.Equals(type, holder.Type))).Count();
+        return holders.TakeWhile(holder => !assigned.Any(type => Replaces(type, holder.Type))).Count();
     }
 
     /// <summary>The copies, then the write, as one expression. Fenced in its own parentheses: a strategy
@@ -170,11 +174,6 @@ internal static class ValueCopies
         var sequence = distinct.Append(write).Aggregate((before, next) => JsExpr.Binary(before, ",", next));
         return JsExpr.Callish($"({JsExprWriter.Write(sequence)})");
     }
-
-    /// <summary>The targets a deconstruction writes, a nested tuple's included.</summary>
-    private static IEnumerable<IOperation> Elements(IOperation target) => target is ITupleOperation tuple
-        ? tuple.Elements.SelectMany(Elements)
-        : [target];
 
     /// <summary>Storage C# never writes through, and calls a mutating method of on a defensive copy: a
     /// foreach or using variable, an `in` parameter, and a readonly field outside its constructor.</summary>
@@ -198,6 +197,14 @@ internal static class ValueCopies
             => named.Locations.Any(location => location.IsInSource) && !named.TwinIsData(),
         _ => false,
     };
+
+    /// <summary>
+    /// What a variable of <paramref name="type"/> declared with no value holds until C# assigns it: its zero, where C#
+    /// may fill the value one member at a time (<c>Cell c; c.Value = 3;</c>), since each of those writes copies the value
+    /// it finds and there was none to copy (#2652). Null for any other type, whose first assignment is the whole value.
+    /// </summary>
+    internal static JsExpr? Unassigned(ITypeSymbol? type, ConversionContext context) =>
+        IsMutableValue(type) ? JsExpr.Opaque(DefaultValue.Of(type, context)) : null;
 
     /// <summary>The receiver a delegate made from one of its methods is bound to: a copy of a mutable value,
     /// as C# boxes the receiver when it makes the delegate, and the receiver itself otherwise.</summary>
@@ -243,7 +250,8 @@ internal static class ValueCopies
             case IInstanceReferenceOperation:
                 return true;
             case ILocalReferenceOperation { Local: { RefKind: RefKind.None, IsForEach: false, IsUsing: false } }:
-            case IParameterReferenceOperation { Parameter.RefKind: RefKind.None }:
+            // An out parameter is a variable of the body's own, handed back when it returns.
+            case IParameterReferenceOperation { Parameter.RefKind: RefKind.None or RefKind.Out }:
                 break;
             case IFieldReferenceOperation field when field.Field.IsStatic ? !field.Field.IsReadOnly : Writable(field, at, context):
                 if (field.Instance is { } instance)
