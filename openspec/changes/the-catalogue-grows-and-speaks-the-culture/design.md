@@ -140,12 +140,21 @@ Why this is right without a second pass:
   more than the references it computes.
 - An unread argument is not evaluated (decision 4), so it makes no wait.
 
-**Cycles.** When the queue is empty and cells are left, they are on a cycle or behind one. `FormulaCycles` runs over them
-as today, with the waits as edges. Those on a cycle hold 0, are named by `Circular`, and release the others; the loop goes
-on, since what they release may find another cycle. A cycle is taken only when no owed volatile cell that is on no cycle
-is before it: such a cell has not been evaluated, so its waits are not known, and it may turn out to be on that very
-cycle. Without the rule `A1: =A1`, `C1: =C1+B1`, `B1: =INDIRECT("C1")+A1+7` held 0 in B1 when typed and 7 when loaded.
-`A1: =OFFSET(A1,0,0)` waits for itself alone, which is a cycle already, so the evaluation that finds it settles it. A volatile cell is in every walk, so its cycle is found again, or gone, in each step.
+**Cycles.** Only what a formula READS makes a cycle, as in Excel: `=IF(TRUE,1,B1)` in B1 is 1, and `=CHOOSE(2,B1,3)` is 3
+(measured in the saved workbook, `if.names.itself` and the `*.names.itself` rows). When the queue is empty and cells are
+left, some of them name each other in a ring, which may be a cycle or not. `FormulaCycles` groups the cells left (Tarjan,
+with a stack of its own), and the groups are looked at in order, each once every cell before it holds its value. The cells
+of a ring are let go: evaluated without waiting for the cells they name, each cell they read asked of the walk, and waiting
+only for those it reads and the walk still owes. They are grouped again, and a ring all of whose cells were let go and still
+wait for each other is a cycle: its cells hold 0, are named by `Circular`, and release the others. A volatile cell that comes
+to wait for a cell of another group leaves what follows it for the next round, which sees the larger ring. `A1: =OFFSET(A1,0,0)`
+waits for itself alone, so the evaluation that finds it settles it. A volatile cell is in every walk, so its cycle is found
+again, or gone, in each step.
+
+What a sheet holds does not depend on the order it was written in. Settling a cycle as soon as one is found broke that
+twice: `A1: =A1`, `C1: =C1+B1`, `B1: =INDIRECT("C1")+A1+7` held 0 in B1 when typed and 7 when loaded, and a cell that a
+ring only names held another value when an earlier cycle was settled before the ring was looked at. A test writes two
+thousand small sheets of such formulas in five orders each and compares them.
 
 **The seam** (`eQuantic.UI.Sheet`, a break): `ISheetCalculator.Dependents` and `Evaluate` go, and one member replaces them.
 
@@ -191,9 +200,13 @@ anyone who calls `ToList()` on it.
 *Rejected: asking whether each cell read is owed on EVERY formula, as ClosedXML does.* It costs a lookup a cell for a
 question the written edges already answered.
 
-**Known limit.** A cycle through WRITTEN references is found whether or not the branch is read: `=IF(TRUE,1,B1)` in B1 is
-circular here. I believe Excel evaluates it to 1; row `if.names.itself` below settles it, and a difference is recorded,
-not fixed here.
+*Rejected: a cycle through written references alone, whether or not the branch is read.* It was the first version, and it
+is what Kahn's order finds by itself. Excel answers 1 to `=IF(TRUE,1,B1)` in B1, so a guard written to stop a formula from
+reading itself was reported as the mistake it prevents.
+
+*Rejected: evaluating every formula without its written edges, and waiting for what it reads.* One rule in place of two,
+and each cell of a chain written from its end would be evaluated twice. The written edges order nearly every sheet at no
+cost; only a ring pays for the question.
 
 ### 3. An operand may be an array, computed wherever a function reads many values
 
@@ -313,8 +326,17 @@ in pt-BR and `#VALUE!` in en-US. The fixture is Excel's in en-US; in the other t
 `#VALUE!`. Both gain what `NumberStyles.Currency` reads after the reader says text (`$1,234`, `-$5`, `(5)`: measured in
 .NET, 1234, -5 and -5), in `FormulaCoercion.ToNumber`, so `="$5"+1` is 6. A cell's own `$5` stays slice 6's.
 
-Expected difference: `datevalue.us.two.digit.30`. .NET reads `1/31/30` as 2030 (measured: `TwoDigitYearMax` is 2049),
-Excel as 1930, and #987 decided that dates are read by .NET.
+**A typed date is read as Excel reads one**, by the sheet's own reader (`SheetMomentReader`, `SheetClock`), over what #987
+decided ("dates are read by .NET"). .NET's reading differs from Excel's in both directions, measured row by row in the saved
+workbook: it takes `January 31 2024`, `Wednesday, January 31, 2024` and `1:30PM`, which are text in Excel, refuses `25:00`
+and `Sept 5, 2024`, which Excel reads, and puts `1/31/30` in 2030, which Excel puts in 1930. A cell, a criterion, `DATEVALUE`
+and text in arithmetic all read through it. The culture still says the order of the numbers, the marks, the months' names and
+the words for the morning and the afternoon, each taken from a date the culture writes, which is all a browser holds of
+them. What is written in none of those shapes, a date with the language's own words in it (`31 de janeiro de 2024`), is
+still .NET's to read.
+
+*Rejected: `DateTime.TryParse` first, and its answer corrected.* It cannot be corrected: it answers a date, not what it read
+to get there, so `January 31 2024` and `January 31, 2024` come back alike.
 
 ### 7. The clock is the document's, read once a step; the dice are the calculator's
 
@@ -415,7 +437,7 @@ until it arrives, and the catalogue is one chunk that only a page with a calcula
 - [The implicit conversion at a lambda's return, an enum as a record's default, `Random.Shared`: not measured through
   eqc] → the first task of the operand's group runs an app's function on both sides before the 42 are edited.
 - [Excel's binary search over unsorted keys, `DATEDIF`'s `MD`, `CEILING.MATH`'s signs] → the saved workbook answers; a row
-  we do not reproduce is recorded with its reason, never guessed.
+  we do not reproduce is recorded with its reason, never guessed. All of them are reproduced.
 - [The save is not in the tree, so the agreement test is red until the tiers land] → the save is committed with the group
   that makes it pass; 2 500 lines of "not written yet" are never written in the differences file.
 - [An array over a big range allocates] → the compressed axis and the limit of decision 3, and the bench.
@@ -431,8 +453,25 @@ dynamic arrays, and an array formula as it reads one typed today, which is what 
 
 Rows expected as known differences, written by hand with their reason once the save confirms Excel's side:
 `indirect.r1c1`, `indirect.r1c1.relative`, `indirect.r1c1.relative.left`, `indirect.r1c1.range` (R1C1 is a non-goal, so
-every text read as R1C1 is `#REF!`); `indirect.sheet.name`, `indirect.sheet.quoted` (one sheet until #992);
-`datevalue.us.two.digit.30`.
+every text read as R1C1 is `#REF!`); `indirect.sheet.name`, `indirect.sheet.quoted` (one sheet until #992).
+
+## What Excel's answers changed
+
+Excel for the web calculated the table twice: 2,975 rows, 88 of which differed, then 3,473, with 498 rows written to tell
+apart the rules the first pass left open. The engine agrees with all but the 14 rows of `formulas.differences.txt`, each with
+its reason. The rules no documentation says, read from the rows:
+
+- **Exact and shown numbers.** `VLOOKUP`, `HLOOKUP`, `MATCH`, `XLOOKUP`, `XMATCH` and `RANK.EQ` compare numbers bit by bit.
+  `=`, `SWITCH` and the criteria compare fifteen significant digits.
+- **Searches by halving** stop at the first equal value they meet and then walk to the last of the equal ones beside it, and
+  look only at values of the lookup's kind.
+- **`~`** makes any character after it that character, and is nothing at the pattern's end.
+- **A joined text past 32,767 characters** is cut by `&` and `CONCATENATE`, inside a formula, and is `#VALUE!` in `CONCAT`,
+  `TEXTJOIN`, `REPT`, `SUBSTITUTE` and `REPLACE`.
+- **A time of day** is read to the nearest second by `HOUR`, `MINUTE` and `SECOND`, half a second before midnight being the
+  next day.
+- **The functions that came from the analysis pack** (`EDATE`, `EOMONTH`, `WORKDAY`, `NETWORKDAYS`, `WEEKNUM`,
+  `RANDBETWEEN`) refuse a boolean, and a range where they read one value.
 
 ## Decided when this design was adopted
 

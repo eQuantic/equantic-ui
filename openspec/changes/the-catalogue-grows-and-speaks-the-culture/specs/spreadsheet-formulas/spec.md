@@ -307,8 +307,8 @@ error an operand or an argument holds as the result, the left operand's, or its 
 number. A negative number raised to the reciprocal of an odd whole number SHALL be that odd root, as Excel computes
 it, and any other fractional power of a negative number `#NUM!`. `INT` and `TRUNC` SHALL take their number at fifteen
 significant digits, as `ROUND` does; a number read as a whole number outside 32 bits SHALL be `#VALUE!`; and `LOWER`
-and `UPPER` SHALL use the culture's casing. A result longer than the 32 767 characters a cell holds SHALL be
-`#VALUE!`. An unknown function or name SHALL be `#NAME?`. A formula's value SHALL be shown as Excel's General format
+and `UPPER` SHALL use the culture's casing. A text longer than the 32 767 characters a cell holds SHALL be cut there by
+`&` and `CONCATENATE`, and be `#VALUE!` from every other function. An unknown function or name SHALL be `#NAME?`. A formula's value SHALL be shown as Excel's General format
 writes it in the culture.
 
 #### Scenario: Coercion and errors
@@ -351,13 +351,15 @@ writes it in the culture.
 
 #### Scenario: More text than a cell holds
 
-- **WHEN** `=REPT("x",32767)&"x"`, `=CONCAT(REPT("x",32767),"x")` and `=LEN(REPT("x",32766)&"x")` are written into cells
-- **THEN** they hold `#VALUE!`, `#VALUE!` and 32767
+- **WHEN** `=LEN(REPT("x",32767)&"y")`, `=CONCAT(REPT("x",32767),"x")` and `=LEN(REPT("x",32766)&"x")` are written into
+  cells
+- **THEN** they hold 32767, `#VALUE!` and 32767
 
 ### Requirement: A circular reference is reported as Excel reports it
 
 A cell that reads itself, directly or through others, SHALL hold 0, as Excel shows it, and the cells of the cycle SHALL
-be evaluated no further in that step. The controller SHALL name a cell of the cycle, the status bar SHALL show the
+be evaluated no further in that step. A cell a formula names and does not read, in a branch not taken or an argument no
+function asks for, SHALL make no cycle. The controller SHALL name a cell of the cycle, the status bar SHALL show the
 page's words for a circular reference with that cell's address, and the sheet SHALL announce it once to a screen
 reader. Breaking the cycle SHALL recalculate its cells and clear the report. Which cells are on a cycle, and what each
 cell holds, SHALL NOT depend on the order the cells were written in, a cycle through a computed reference included.
@@ -376,6 +378,11 @@ cell holds, SHALL NOT depend on the order the cells were written in, a cycle thr
 
 - **WHEN** A1 holds `=A1`, C1 `=C1+B1` and B1 `=INDIRECT("C1")+A1+7`, typed one by one in any order, or loaded in one step
 - **THEN** the three hold 0 and are the circular cells
+
+#### Scenario: A cell named and not read
+
+- **WHEN** `=IF(TRUE,1,B1)` is written into B1, and `=IF(C1,B2,2)` into B2, C1 being empty, then `TRUE` into C1
+- **THEN** B1 holds 1 and B2 holds 2 and no circular reference is reported, then B2 holds 0 and is reported as circular
 
 ## ADDED Requirements
 

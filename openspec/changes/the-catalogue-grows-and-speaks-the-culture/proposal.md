@@ -34,7 +34,9 @@ first, and a Brazilian types `=SOMA(1,5;2)` where an American types `=SUM(1.5,2)
   them: a calculator of an app's own loops over what it owes and calls `step.Hold(cell, value)`. `SheetController.Now`
   goes: write `controller.Document.Now = …`. `FormulaFunction.Evaluate` answers a `FormulaOperand`: a lambda that answers
   a `SheetValue` does not change, and a method named in its place changes its return type. A date before 1 March 1900
-  holds Excel's serial, one less than before, and one before 1900 is text. Each has its line on the wiki's Upgrading page.
+  holds Excel's serial, one less than before, and one before 1900 is text. A date or a time is typed in the shapes Excel
+  reads: `1/31/30` is in 1930, `25:00` is a time, and `1:30PM` and `January 31 2024` are text. A formula that names its own
+  cell in a branch it does not take is no longer circular. Each has its line on the wiki's Upgrading page.
 
 ## Capabilities
 
@@ -47,12 +49,15 @@ None.
 - `spreadsheet-formulas`: MODIFIED "The function catalogue is a registry an app adds to in C#" (four tiers instead of
   one, the volatile built-ins) and "A formula is stored in Excel's form and shown in the culture's" (function names in
   the culture), "A formula is read by Excel's grammar" (a range whose end is computed) and "A step recalculates what
-  follows it, once, in order" (a cell that computes its reference waits); ADDED "Volatile built-ins read the sheet's clock
+  follows it, once, in order" (a cell that computes its reference waits), "Values are computed as Excel computes them" (a
+  text past a cell's limit) and "A circular reference is reported as Excel reports it" (only what is read makes one); ADDED "Volatile built-ins read the sheet's clock
   and are recalculated in every step" and "An argument that reads many values is computed cell by cell". The first two MODIFIED
   requirements are PR 1's, in `openspec/specs` once `a-sheet-calculates-its-formulas` is archived. The completion of
   `a-formula-is-written-with-help` lists the names `Display` writes, so this change modifies none of its requirements
   and the two pull requests land in either order.
-- `spreadsheet`: ADDED "A date's serial is Excel's" (its 1900 calendar, and the clock on the document).
+- `spreadsheet`: MODIFIED "A typed input is read as the value it means" (dates and times in Excel's shapes); ADDED "A
+  date's serial is Excel's" (its 1900 calendar, and the clock on the document) and "A date or a time is typed in the shapes
+  Excel reads".
 - `transpiler-bcl`: ADDED "The shared random source crosses" (`Random.Shared`).
 
 ## Impact
