@@ -18,16 +18,20 @@ namespace eQuantic.UI.Code;
 public sealed class CodeSemanticTokens
 {
     private readonly CodeEditorController _editor;
-    private int _generation;
-    // Waiting to ask, and asking.
-    private bool _waiting;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
+    // Whether a provider threw at the question that is out.
+    private bool _threw;
     // What was edited since the question that is out was asked.
     private readonly List<CodeEdit> _since = [];
 
     internal CodeSemanticTokens(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error =>
+        {
+            _threw = true;
+            Failed?.Invoke(error);
+        });
         editor.Changed += Edited;
     }
 
@@ -50,8 +54,8 @@ public sealed class CodeSemanticTokens
     /// about the text there is. What shows stays until the answer.</summary>
     public void Check()
     {
-        Drop();
-        if (Providers.Count > 0) Ask();
+        _question.Drop();
+        if (Providers.Count > 0) _question.Start(TimeSpan.Zero, Ask);
         else Show(null);
     }
 
@@ -60,7 +64,7 @@ public sealed class CodeSemanticTokens
     internal void Carry(CodeEdit edit)
     {
         _editor.Highlighter.Semantics?.Carry(edit);
-        if (_request is not null) _since.Add(edit);
+        if (_question.IsOut) _since.Add(edit);
     }
 
     private void Edited(CodeChange change)
@@ -72,17 +76,8 @@ public sealed class CodeSemanticTokens
             Check();
             return;
         }
-        // With a question out, the answer asks again for what was edited meanwhile.
-        if (Providers.Count > 0 && _request is null && !_waiting) _ = Wait();
-    }
-
-    private void Drop()
-    {
-        _generation++;
-        _waiting = false;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
-        _since.Clear();
+        // One that waits is asked about this edit too, and the answer of one that is out asks again for it.
+        if (Providers.Count > 0 && !_question.IsOut) _question.Start(Delay, Ask);
     }
 
     private void Show(CodeSemanticLayer? layer)
@@ -92,66 +87,19 @@ public sealed class CodeSemanticTokens
         Changed?.Invoke();
     }
 
-    private async Task Wait()
+    /// <summary>Asks the providers about the document as it is, one at a time until one answers.</summary>
+    private void Ask(int number)
     {
-        var generation = _generation;
-        if (Delay > TimeSpan.Zero)
-        {
-            _waiting = true;
-            await Task.Delay(Delay);
-        }
-        // Back where the editor lives: a timer ends the wait on a thread of its own, and the document and the providers
-        // are the UI thread's.
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            _waiting = false;
-            Ask();
-        });
-    }
-
-    private void Ask()
-    {
-        var request = new CancellationTokenSource();
-        _request = request;
+        var document = _editor.Document;
         _since.Clear();
-        _ = AskOne([.. Providers], 0, _editor.Document, _generation, failed: false, request.Token);
+        _threw = false;
+        _question.First<ICodeSemanticTokenProvider, IReadOnlyList<CodeSemanticToken>>(number, [.. Providers],
+            (provider, cancellation) => provider.TokensAsync(document, cancellation), (answer, _) => Answered(answer, document));
     }
 
-    /// <summary>Asks the provider at <paramref name="at"/> about <paramref name="document"/>, and the one after it when
-    /// that one has nothing to say. <paramref name="failed"/> says that one before it threw.</summary>
-    private async Task AskOne(IReadOnlyList<ICodeSemanticTokenProvider> providers, int at, CodeDocument document,
-        int generation, bool failed, CancellationToken cancellation)
+    private void Answered(IReadOnlyList<CodeSemanticToken>? answer, CodeDocument document)
     {
-        IReadOnlyList<CodeSemanticToken>? answer = null;
-        try
-        {
-            answer = await providers[at].TokensAsync(document, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            failed = true;
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            if (answer is null && at + 1 < providers.Count)
-            {
-                _ = AskOne(providers, at + 1, document, generation, failed, cancellation);
-                return;
-            }
-            Answered(answer, document, failed);
-        });
-    }
-
-    private void Answered(IReadOnlyList<CodeSemanticToken>? answer, CodeDocument document, bool failed)
-    {
-        _request = null;
+        _question.Over();
         var edited = _since.Count > 0;
         if (answer is not null)
         {
@@ -159,12 +107,12 @@ public sealed class CodeSemanticTokens
             foreach (var edit in _since) layer.Carry(edit);
             Show(layer);
         }
-        else if (!failed)
+        else if (!_threw)
         {
             // Every provider says the document is not its own.
             Show(null);
         }
         _since.Clear();
-        if (edited && _request is null && !_waiting) _ = Wait();
+        if (edited && !_question.IsOut) _question.Start(Delay, Ask);
     }
 }

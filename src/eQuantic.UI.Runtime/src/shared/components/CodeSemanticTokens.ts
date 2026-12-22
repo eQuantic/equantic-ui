@@ -1,32 +1,33 @@
-import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeSemanticLayer } from "./CodeSemanticLayer";
 import { CodeSemanticToken } from "./CodeSemanticToken";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeSemanticTokens {
     constructor(editor: CodeEditorController) {
         this._editor = null!;
-        this._generation = 0;
-        this._waiting = false;
-        this._request = null;
+        this._question = null!;
+        this._threw = false;
         this._since = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => {
+            this._threw = true;
+            this.failed?.(error);
+        });
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
     }
 
     _editor!: CodeEditorController;
-    _generation!: number;
-    _waiting!: boolean;
-    _request!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
+    _threw!: boolean;
     _since!: CodeEdit[];
     providers!: any[];
     delay!: TimeSpan;
@@ -34,13 +35,13 @@ export class CodeSemanticTokens {
     failed!: ((exception: Error) => void) | null;
 
     check() {
-        this.drop();
-        if ($eq.collections.count(this.providers) > 0) this.ask(); else this.show(null);
+        this._question.drop();
+        if ($eq.collections.count(this.providers) > 0) this._question.start($eq.time.timeSpan.zero, $eq.delegates.bound(this, this.ask)); else this.show(null);
     }
 
     carry(edit: CodeEdit) {
         this._editor.highlighter.semantics?.carry(edit);
-        if (!(this._request == null)) $eq.collections.listAdd(this._since, edit);
+        if (this._question.isOut) $eq.collections.listAdd(this._since, edit);
     }
 
     edited(change: CodeChange) {
@@ -49,15 +50,7 @@ export class CodeSemanticTokens {
             this.check();
             return;
         }
-        if ($eq.collections.count(this.providers) > 0 && this._request == null && !this._waiting) this.wait();
-    }
-
-    drop() {
-        this._generation = this._generation + 1 | 0;
-        this._waiting = false;
-        ProviderRequest$cancel(this._request, this.failed);
-        this._request = null;
-        $eq.collections.listClear(this._since);
+        if ($eq.collections.count(this.providers) > 0 && !this._question.isOut) this._question.start(this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     show(layer: CodeSemanticLayer | null) {
@@ -66,61 +59,25 @@ export class CodeSemanticTokens {
         this.changed?.();
     }
 
-    async wait() {
-        let generation = this._generation;
-        if ((this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
-            this._waiting = true;
-            await $eq.task.delay(this.delay);
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            this._waiting = false;
-            this.ask();
-        });
-    }
-
-    ask() {
-        let request = $eq.cancellation.source();
-        this._request = request;
+    ask(number: number) {
+        let document = this._editor.document;
         $eq.collections.listClear(this._since);
-        this.askOne([...this.providers], 0, this._editor.document, this._generation, false, request.token);
+        this._threw = false;
+        this._question.first(number, [...this.providers], (provider, cancellation) => provider.tokensAsync(document, cancellation), (answer, _: number) => this.answered(answer, document));
     }
 
-    async askOne(providers: any[], at: number, document: CodeDocument, generation: number, failed: boolean, cancellation: CancellationToken) {
-        let answer: any = null;
-        try {
-            answer = await $eq.collections.item(providers, at).tokensAsync(document, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                failed = true;
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => {
-            if (generation !== this._generation) return;
-            if (answer == null && (at + 1 | 0) < $eq.collections.count(providers)) {
-                this.askOne(providers, at + 1 | 0, document, generation, failed, cancellation);
-                return;
-            }
-            this.answered(answer, document, failed);
-        });
-    }
-
-    answered(answer: CodeSemanticToken[] | null, document: CodeDocument, failed: boolean) {
-        this._request = null;
+    answered(answer: CodeSemanticToken[] | null, document: CodeDocument) {
+        this._question.over();
         let edited = this._since.length > 0;
         if (!(answer == null)) {
             let layer = new CodeSemanticLayer(answer, document);
             for (const edit of $eq.collections.listWalk(this._since)) layer.carry(edit);
             this.show(layer);
-        } else if (!failed) {
+        } else if (!this._threw) {
             this.show(null);
         }
         $eq.collections.listClear(this._since);
-        if (edited && this._request == null && !this._waiting) this.wait();
+        if (edited && !this._question.isOut) this._question.start(this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     toString(): string {
