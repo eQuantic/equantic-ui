@@ -19,20 +19,16 @@ public sealed class CodeSemanticTokens
 {
     private readonly CodeEditorController _editor;
     private readonly ProviderQuestion _question;
-    // Whether a provider threw at the question that is out.
-    private bool _threw;
     // What was edited since the question that is out was asked.
     private readonly List<CodeEdit> _since = [];
 
     internal CodeSemanticTokens(CodeEditorController editor)
     {
         _editor = editor;
-        _question = new ProviderQuestion(error =>
-        {
-            _threw = true;
-            Failed?.Invoke(error);
-        });
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         editor.Changed += Edited;
+        // What was said was said in the language before.
+        editor.Highlighter.LanguageChanged += Check;
     }
 
     /// <summary>The language services this editor asks. None to begin with, and with none the grammar's colours are the
@@ -92,7 +88,6 @@ public sealed class CodeSemanticTokens
     {
         var document = _editor.Document;
         _since.Clear();
-        _threw = false;
         _question.First<ICodeSemanticTokenProvider, IReadOnlyList<CodeSemanticToken>>(number, [.. Providers],
             (provider, cancellation) => provider.TokensAsync(document, cancellation), (answer, _) => Answered(answer, document));
     }
@@ -101,18 +96,17 @@ public sealed class CodeSemanticTokens
     {
         _question.Over();
         var edited = _since.Count > 0;
+        CodeSemanticLayer? layer = null;
         if (answer is not null)
         {
-            var layer = new CodeSemanticLayer(answer, document);
+            layer = new CodeSemanticLayer(answer, document);
             foreach (var edit in _since) layer.Carry(edit);
-            Show(layer);
         }
-        else if (!_threw)
-        {
-            // Every provider says the document is not its own.
-            Show(null);
-        }
+        // Taken before anybody hears of the colours: who hears may ask again and edit, and those edits are the next
+        // question's.
         _since.Clear();
+        // With no answer and no failure every provider says the document is not its own.
+        if (layer is not null || !_question.Threw) Show(layer);
         if (edited && !_question.IsOut) _question.Start(Delay, Ask);
     }
 }

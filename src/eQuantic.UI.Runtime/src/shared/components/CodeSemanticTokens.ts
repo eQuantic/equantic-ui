@@ -11,23 +11,19 @@ export class CodeSemanticTokens {
     constructor(editor: CodeEditorController) {
         this._editor = null!;
         this._question = null!;
-        this._threw = false;
         this._since = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
         this.changed = null;
         this.failed = null;
         this._editor = editor;
-        this._question = new ProviderQuestion((error) => {
-            this._threw = true;
-            this.failed?.(error);
-        });
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
+        editor.highlighter.languageChanged = $eq.delegates.combine(editor.highlighter.languageChanged, $eq.delegates.bound(this, this.check));
     }
 
     _editor!: CodeEditorController;
     _question!: ProviderQuestion;
-    _threw!: boolean;
     _since!: CodeEdit[];
     providers!: any[];
     delay!: TimeSpan;
@@ -62,21 +58,19 @@ export class CodeSemanticTokens {
     ask(number: number) {
         let document = this._editor.document;
         $eq.collections.listClear(this._since);
-        this._threw = false;
         this._question.first(number, [...this.providers], (provider, cancellation) => provider.tokensAsync(document, cancellation), (answer, _: number) => this.answered(answer, document));
     }
 
     answered(answer: CodeSemanticToken[] | null, document: CodeDocument) {
         this._question.over();
         let edited = this._since.length > 0;
+        let layer: CodeSemanticLayer | null = null;
         if (!(answer == null)) {
-            let layer = new CodeSemanticLayer(answer, document);
+            layer = new CodeSemanticLayer(answer, document);
             for (const edit of $eq.collections.listWalk(this._since)) layer.carry(edit);
-            this.show(layer);
-        } else if (!this._threw) {
-            this.show(null);
         }
         $eq.collections.listClear(this._since);
+        if (!(layer == null) || !this._question.threw) this.show(layer);
         if (edited && !this._question.isOut) this._question.start(this.delay, $eq.delegates.bound(this, this.ask));
     }
 

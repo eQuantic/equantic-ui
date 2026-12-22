@@ -1,7 +1,8 @@
-import { $eq } from "../runtime-exports";
+import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
 import { CodeSemanticToken } from "./CodeSemanticToken";
 import { CodeToken } from "./CodeToken";
 
@@ -9,7 +10,7 @@ export class CodeSemanticLayer {
     constructor(answer: CodeSemanticToken[], document: CodeDocument) {
         this._lines = [];
         for (let line = 0; line < document.lineCount; line = line + 1 | 0) $eq.collections.listAdd(this._lines, null);
-        for (const token of $eq.collections.sequenceWalk(answer)) {
+        for (const token of $eq.collections.sequenceWalk(CodeSemanticLayer.inOrder(answer))) {
             let [start, end] = [token.range.start, token.range.end];
             let last = Math.min(end.line, document.lineCount - 1 | 0);
             for (let line = Math.max(start.line, 0); line <= last; line = line + 1 | 0) {
@@ -22,31 +23,30 @@ export class CodeSemanticLayer {
                     tokens = [];
                     $eq.collections.listSet(this._lines, line, tokens);
                 }
-                $eq.collections.listAdd(tokens, new CodeToken(from, to - from | 0, token.kind));
+                if (tokens.length === 0 || from >= tokens[tokens.length - 1 | 0].end) $eq.collections.listAdd(tokens, new CodeToken(from, to - from | 0, token.kind));
             }
         }
-        for (let line = 0; line < this._lines.length; line = line + 1 | 0) { let tokens: any; if ((tokens = this._lines[line]) != null && !CodeSemanticLayer.inOrder(tokens)) $eq.collections.listSet(this._lines, line, CodeSemanticLayer.ordered(tokens)); }
     }
 
     _lines!: (CodeToken[] | null)[];
 
-    static inOrder(tokens: CodeToken[]) {
-        for (let i = 1; i < tokens.length; i = i + 1 | 0) if (tokens[i].start < tokens[i - 1 | 0].end) return false;
-        return true;
+    static inOrder(answer: CodeSemanticToken[]) {
+        for (let i = 1; i < $eq.collections.count(answer); i = i + 1 | 0) {
+            if (CodeSemanticLayer.byPlace($eq.collections.item(answer, i - 1 | 0), $eq.collections.item(answer, i)) <= 0) continue;
+            let ordered: CodeSemanticToken[] = $eq.collections.listCopy(answer);
+            $eq.collections.listSortBy(ordered, CodeSemanticLayer.byPlace, 'System.Comparison`1[eQuantic.UI.Code.CodeSemanticToken]');
+            return ordered;
+        }
+        return answer;
     }
 
-    static ordered(tokens: CodeToken[]) {
-        $eq.collections.listSortBy(tokens, (a, b) => {
-            if (a.start !== b.start) return Math.sign(a.start - b.start);
-            return a.length !== b.length ? Math.sign(a.length - b.length) : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(b.kind));
-        }, 'System.Comparison`1[eQuantic.UI.Code.CodeToken]');
-        let ordered: CodeToken[] = [];
-        for (const token of $eq.collections.listWalk(tokens)) if (ordered.length === 0 || token.start >= ordered[ordered.length - 1 | 0].end) $eq.collections.listAdd(ordered, token);
-        return ordered;
+    static byPlace(a: CodeSemanticToken, b: CodeSemanticToken) {
+        let place = CodeRange.byPlace(a.range, b.range);
+        return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(b.kind));
     }
 
     over(grammar: CodeToken[], line: number) {
-        let said = line < this._lines.length ? this._lines[line] : null;
+        let said = line >= 0 && line < this._lines.length ? this._lines[line] : null;
         if (said == null || said.length === 0) return grammar;
         let colours: CodeToken[] = [];
         let at = 0;
@@ -75,11 +75,11 @@ export class CodeSemanticLayer {
         if (end.line >= this._lines.length) return;
         let inserted = edit.insertedRange.end;
         let name = CodeSemanticLayer.isName(edit.insertedText);
-        if (start.line === end.line && name && this.grown(start, end, inserted.column)) return;
+        if (start.line === end.line && name && this.grown(start, end, inserted.column, edit.insertedText.length > 0)) return;
         let head = CodeSemanticLayer.before(this._lines[start.line], start.column);
         let tail = CodeSemanticLayer.after(this._lines[end.line], end.column, inserted.column);
         if (name && edit.insertedText.length > 0) {
-            if (head.length > 0 && head[head.length - 1 | 0].end === start.column) $eq.collections.listSet(head, head.length - 1 | 0, CodeSemanticLayer.spanning(head[head.length - 1 | 0], head[head.length - 1 | 0].start, inserted.column)); else if (tail.length > 0 && tail[0].start === inserted.column) $eq.collections.listSet(tail, 0, CodeSemanticLayer.spanning(tail[0], start.column, tail[0].end));
+            if (head.length > 0 && head[head.length - 1 | 0].end === start.column && CodeSemanticLayer.holdsAName(head[head.length - 1 | 0].kind)) $eq.collections.listSet(head, head.length - 1 | 0, CodeSemanticLayer.spanning(head[head.length - 1 | 0], head[head.length - 1 | 0].start, inserted.column)); else if (tail.length > 0 && tail[0].start === inserted.column && CodeSemanticLayer.holdsAName(tail[0].kind)) $eq.collections.listSet(tail, 0, CodeSemanticLayer.spanning(tail[0], start.column, tail[0].end));
         }
         if (end.line > start.line) $eq.collections.listRemoveRange(this._lines, start.line + 1 | 0, end.line - start.line | 0);
         if (inserted.line === start.line) {
@@ -94,13 +94,15 @@ export class CodeSemanticLayer {
         $eq.collections.insertRange(this._lines, start.line + 1 | 0, added);
     }
 
-    grown(start: CodePosition, end: CodePosition, written: number) {
+    grown(start: CodePosition, end: CodePosition, written: number, typed: boolean) {
         let tokens: any; 
         if (!((tokens = this._lines[start.line]) != null)) return true;
         for (let i = 0; i < tokens.length; i = i + 1 | 0) {
             let token = tokens[i];
             if (token.start > start.column) return false;
             if (token.end < end.column) continue;
+            let inside = token.start < start.column && end.column < token.end && (($0) => ($0 === 'string' || $0 === 'comment'))(token.kind);
+            if (typed && !inside && !CodeSemanticLayer.holdsAName(token.kind)) continue;
             let by = written - end.column | 0;
             let line = $eq.collections.listGetRange(tokens, 0, i);
             if ((token.length + by | 0) > 0) $eq.collections.listAdd(line, $eq.withPatch(token, { length: token.length + by | 0 }));
@@ -126,6 +128,10 @@ export class CodeSemanticLayer {
 
     static spanning(token: CodeToken, start: number, end: number) {
         return new CodeToken(start, end - start | 0, token.kind);
+    }
+
+    static holdsAName(kind: $CodeTokenKindValue) {
+        return !((((kind === 'operator' || kind === 'punctuation') || kind === 'string') || kind === 'comment'));
     }
 
     static isName(text: string) {

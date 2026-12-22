@@ -144,6 +144,29 @@ public class CodeSemanticTokensTests : IDisposable
         Drawn(editor, 2, CodeTokenKind.String).Should().Be("two");
     }
 
+    /// <summary>The one that starts first is drawn on every line it is over, wherever on one of them the other starts.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void ATokenOverLines_KeepsItsLineFromOneThatStartsOnIt(int at)
+    {
+        var over = new CodeSemanticToken(new CodeRange(new CodePosition(0, 1), new CodePosition(2, 3)), CodeTokenKind.String);
+        var editor = Kept("one\nname and more\nthree", Token(1, at, at + 4, CodeTokenKind.Parameter), over);
+
+        Drawn(editor, 1, CodeTokenKind.String).Should().Be("name and more");
+        Drawn(editor, 1, CodeTokenKind.Parameter).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void ALineOutsideTheDocument_HasNoColours(int line)
+    {
+        var editor = Kept("name", Token(0, 0, 4, CodeTokenKind.Parameter));
+
+        editor.Highlighter.TokensFor(editor.Document, line).Should().BeEmpty();
+    }
+
     /// <summary>A completion asks whether it is typed in a comment, which is how the text reads and not how it is
     /// drawn.</summary>
     [Fact]
@@ -196,6 +219,33 @@ public class CodeSemanticTokensTests : IDisposable
         Type(editor, 0, from, to, text);
 
         Drawn(editor, 0, CodeTokenKind.Parameter).Should().Be(drawn);
+    }
+
+    /// <summary>What a service says of a bracket or a string is not what is typed beside it, and a word typed in a string
+    /// is part of it.</summary>
+    [Theory]
+    [InlineData(4, 4, "amount", CodeTokenKind.Punctuation, "(|)")]
+    [InlineData(4, 4, "amount", CodeTokenKind.Function, "Add")]
+    [InlineData(3, 3, "s", CodeTokenKind.Function, "Adds")]
+    [InlineData(3, 4, "s", CodeTokenKind.Function, "Adds")]
+    [InlineData(4, 5, "s", CodeTokenKind.Punctuation, "(")]
+    [InlineData(3, 4, "", CodeTokenKind.Punctuation, ")")]
+    [InlineData(12, 12, "x", CodeTokenKind.String, "\"text\"")]
+    [InlineData(6, 6, "x", CodeTokenKind.String, "\"text\"")]
+    [InlineData(9, 9, "x", CodeTokenKind.String, "\"texxt\"")]
+    public void ANameTypedBesideAMark_IsNoPartOfIt(int from, int to, string text, CodeTokenKind kind, string drawn)
+    {
+        // The service alone colours: a plain text has no grammar.
+        var slow = new Slow();
+        var editor = new CodeEditorController("Add() \"text\"", CodeLanguages.PlainText);
+        editor.SemanticTokens.Providers.Add(slow);
+        editor.SemanticTokens.Check();
+        slow.Asked[0].Answer.SetResult([Token(0, 0, 3, CodeTokenKind.Function), Token(0, 3, 4, CodeTokenKind.Punctuation),
+            Token(0, 4, 5, CodeTokenKind.Punctuation), Token(0, 6, 12, CodeTokenKind.String)]);
+
+        Type(editor, 0, from, to, text);
+
+        Drawn(editor, 0, kind).Should().Be(drawn);
     }
 
     [Fact]
@@ -325,6 +375,42 @@ public class CodeSemanticTokensTests : IDisposable
         Drawn(editor, 0, CodeTokenKind.Constant).Should().Be("other");
     }
 
+    /// <summary>An app that hears of the colours, asks again and edits at once: the edit is the new question's.</summary>
+    [Fact]
+    public void AnEditMadeWhileTheColoursAreHeard_MovesTheAnswerItWasMadeAhead()
+    {
+        var slow = new Slow();
+        var editor = Editor("name", slow);
+        var heard = false;
+        editor.SemanticTokens.Changed += () =>
+        {
+            if (heard) return;
+            heard = true;
+            editor.SemanticTokens.Check();
+            Type(editor, 0, 0, 0, "\n");
+        };
+
+        slow.Asked[0].Answer.SetResult([Token(0, 0, 4, CodeTokenKind.Parameter)]);
+        slow.Asked[1].Answer.SetResult([Token(0, 0, 4, CodeTokenKind.Constant)]);
+
+        Drawn(editor, 1, CodeTokenKind.Constant).Should().Be("name");
+        slow.Asked.Should().HaveCount(3, "the text was edited since");
+    }
+
+    [Fact]
+    public void AnotherLanguage_DropsTheColours_AndIsAskedAbout()
+    {
+        var slow = new Slow();
+        var editor = Editor("name other", slow);
+        slow.Asked[0].Answer.SetResult([Token(0, 0, 4, CodeTokenKind.Constant)]);
+
+        editor.Highlighter.UseLanguage(CodeLanguages.PlainText);
+
+        editor.Highlighter.TokensFor(editor.Document, 0).Should().NotContain(token => token.Kind == CodeTokenKind.Constant);
+        slow.Asked[1].Answer.SetResult([Token(0, 5, 10, CodeTokenKind.Property)]);
+        Drawn(editor, 0, CodeTokenKind.Property).Should().Be("other");
+    }
+
     [Fact]
     public void WithNoProvider_NothingIsAsked_AndTheOnesTakenOutTakeTheirColours()
     {
@@ -373,6 +459,28 @@ public class CodeSemanticTokensTests : IDisposable
 
         failures.Should().ContainSingle().Which.Message.Should().Be("gone");
         Drawn(editor, 0, CodeTokenKind.Parameter).Should().Be("amount");
+    }
+
+    /// <summary>A service swapped while it is asked may end on an error of its own, which is nothing the new one
+    /// said.</summary>
+    [Fact]
+    public void AServiceThatFailsOnceItWasSwapped_LeavesTheNewOnesAnswerAlone()
+    {
+        var old = new Slow();
+        var editor = Editor(Source, old);
+        old.Asked[0].Answer.SetResult(Words(editor.Document, "amount", CodeTokenKind.Parameter));
+        editor.SemanticTokens.Check();
+        var failures = new List<Exception>();
+        editor.SemanticTokens.Failed += failures.Add;
+        var swapped = new Slow();
+        editor.SemanticTokens.Providers[0] = swapped;
+        editor.SemanticTokens.Check();
+
+        old.Asked[1].Answer.SetException(new ObjectDisposedException("the service"));
+        swapped.Asked[0].Answer.SetResult(null);
+
+        failures.Should().ContainSingle();
+        Drawn(editor, 0, CodeTokenKind.Parameter).Should().BeEmpty("the new service says the document is not its own");
     }
 
     // ---- a long file -------------------------------------------------------------------------------------

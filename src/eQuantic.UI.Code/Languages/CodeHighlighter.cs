@@ -22,11 +22,17 @@ public sealed class CodeHighlighter
 
     public ICodeLanguage Language { get; private set; }
 
-    /// <summary>Swaps the language — everything re-colours, because everything means something else.</summary>
+    /// <summary>Raised when the language is swapped, for the session whose providers named things in the one before.</summary>
+    internal event Action? LanguageChanged;
+
+    /// <summary>Swaps the language — everything re-colours, because everything means something else, what a language
+    /// service said of the names included, and the service is asked again.</summary>
     public void UseLanguage(ICodeLanguage language)
     {
         Language = language;
         Invalidate();
+        Semantics = null;
+        LanguageChanged?.Invoke();
     }
 
     /// <summary>Drops every cached line; the next read re-tokenizes what it needs.</summary>

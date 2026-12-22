@@ -9,6 +9,7 @@ export class CodeHighlighter {
         this._endStates = [];
         this.semantics = null;
         this.language = null;
+        this.languageChanged = null;
         this.language = language;
     }
 
@@ -16,10 +17,13 @@ export class CodeHighlighter {
     _endStates!: number[];
     semantics!: CodeSemanticLayer | null;
     language!: any;
+    languageChanged!: (() => void) | null;
 
     useLanguage(language: any) {
         this.language = language;
         this.invalidate();
+        this.semantics = null;
+        this.languageChanged?.();
     }
 
     invalidate() {

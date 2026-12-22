@@ -48,13 +48,20 @@ grammar its colours back.
 ### Requirement: The colours are kept until the next answer
 
 What was answered SHALL move with the text through every edit, those of several carets included, and be drawn until the
-next answer comes. A name typed in, or on at either end, SHALL keep its colour whole. An answer about a text edited since
+next answer comes. A name typed in, or on at either end, SHALL keep its colour whole. What is typed beside an operator,
+a bracket, a string or a comment SHALL NOT take their colour. A change of language SHALL drop the colours and ask the
+providers again. An answer about a text edited since
 SHALL be moved through those edits and drawn, and the text asked about again.
 
 #### Scenario: A line put in above
 
 - **WHEN** a line is inserted above a coloured name
 - **THEN** the name keeps its colour on the line under
+
+#### Scenario: A name typed after a bracket
+
+- **WHEN** a provider coloured the bracket of `Add(` and a name is typed after it
+- **THEN** the bracket's colour stays on the bracket alone
 
 #### Scenario: A slow service
 

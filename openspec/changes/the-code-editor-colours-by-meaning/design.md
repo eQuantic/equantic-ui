@@ -52,7 +52,8 @@ change's branch: `ProviderQuestion`.
   as long as somebody types.
 - **What could be part of a name grows the name it is typed at**, in the middle or at either end. That is a name being
   typed, and it keeps its colour. Anything else typed in it cuts it in two, and what is typed beside it has no colour of
-  the service's until the next answer.
+  the service's until the next answer. An operator, a bracket, a string and a comment are no names, so nothing typed
+  beside one grows it, and a word typed inside a string or a comment does.
 - **The tokens are kept by line.** An edit rewrites the lines it touched, and the lines under it move with the list.
   Kept as one list of the document's places, every key would move every token after it.
 - **Of two tokens over one place, the one that starts first is drawn**, and the other is left out. Roslyn answers a

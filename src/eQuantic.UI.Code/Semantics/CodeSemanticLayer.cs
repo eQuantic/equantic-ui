@@ -18,7 +18,7 @@ internal sealed class CodeSemanticLayer
     internal CodeSemanticLayer(IReadOnlyList<CodeSemanticToken> answer, CodeDocument document)
     {
         for (var line = 0; line < document.LineCount; line++) _lines.Add(null);
-        foreach (var token in answer)
+        foreach (var token in InOrder(answer))
         {
             var (start, end) = (token.Range.Start, token.Range.End);
             var last = Math.Min(end.Line, document.LineCount - 1);
@@ -34,33 +34,31 @@ internal sealed class CodeSemanticLayer
                     tokens = [];
                     _lines[line] = tokens;
                 }
-                tokens.Add(new CodeToken(from, to - from, token.Kind));
+                // They come by where they start in the document, so one that began on a line above is here first and
+                // keeps its place from one that starts at this line's own.
+                if (tokens.Count == 0 || from >= tokens[tokens.Count - 1].End) tokens.Add(new CodeToken(from, to - from, token.Kind));
             }
         }
-        for (var line = 0; line < _lines.Count; line++)
-            if (_lines[line] is { } tokens && !InOrder(tokens)) _lines[line] = Ordered(tokens);
     }
 
-    /// <summary>Whether <paramref name="tokens"/> stand one after another, as a service answers them.</summary>
-    private static bool InOrder(List<CodeToken> tokens)
+    /// <summary><paramref name="answer"/> by where each token starts, as a service answers them already or sorted.</summary>
+    private static IReadOnlyList<CodeSemanticToken> InOrder(IReadOnlyList<CodeSemanticToken> answer)
     {
-        for (var i = 1; i < tokens.Count; i++)
-            if (tokens[i].Start < tokens[i - 1].End) return false;
-        return true;
-    }
-
-    private static List<CodeToken> Ordered(List<CodeToken> tokens)
-    {
-        // By everything a token is, so two of one place come out the same whoever sorts them.
-        tokens.Sort((a, b) =>
+        for (var i = 1; i < answer.Count; i++)
         {
-            if (a.Start != b.Start) return a.Start.CompareTo(b.Start);
-            return a.Length != b.Length ? a.Length.CompareTo(b.Length) : ((int)a.Kind).CompareTo((int)b.Kind);
-        });
-        var ordered = new List<CodeToken>();
-        foreach (var token in tokens)
-            if (ordered.Count == 0 || token.Start >= ordered[ordered.Count - 1].End) ordered.Add(token);
-        return ordered;
+            if (ByPlace(answer[i - 1], answer[i]) <= 0) continue;
+            var ordered = new List<CodeSemanticToken>(answer);
+            ordered.Sort(ByPlace);
+            return ordered;
+        }
+        return answer;
+    }
+
+    /// <summary>By everything a token is, so two of one place come out the same whoever sorts them.</summary>
+    private static int ByPlace(CodeSemanticToken a, CodeSemanticToken b)
+    {
+        var place = CodeRange.ByPlace(a.Range, b.Range);
+        return place != 0 ? place : ((int)a.Kind).CompareTo((int)b.Kind);
     }
 
     /// <summary>
@@ -68,7 +66,7 @@ internal sealed class CodeSemanticLayer
     /// </summary>
     internal IReadOnlyList<CodeToken> Over(IReadOnlyList<CodeToken> grammar, int line)
     {
-        var said = line < _lines.Count ? _lines[line] : null;
+        var said = line >= 0 && line < _lines.Count ? _lines[line] : null;
         if (said is null || said.Count == 0) return grammar;
         var colours = new List<CodeToken>();
         var at = 0;
@@ -101,7 +99,8 @@ internal sealed class CodeSemanticLayer
     /// <summary>
     /// Takes <paramref name="edit"/>, which the document just took: the tokens after it shift, and one it reaches keeps
     /// what is left of it. A name typed at, in the middle or at either end, or written over whole, is still what it was,
-    /// so its colour does not go and come back as it is typed. Anything else written has none until the next answer.
+    /// so its colour does not go and come back as it is typed. Anything else written has none until the next answer, and
+    /// neither has a name typed beside an operator, a bracket, a string or a comment, which is no part of them.
     /// </summary>
     internal void Carry(CodeEdit edit)
     {
@@ -109,16 +108,16 @@ internal sealed class CodeSemanticLayer
         if (end.Line >= _lines.Count) return;
         var inserted = edit.InsertedRange.End;
         var name = IsName(edit.InsertedText);
-        if (start.Line == end.Line && name && Grown(start, end, inserted.Column)) return;
+        if (start.Line == end.Line && name && Grown(start, end, inserted.Column, edit.InsertedText.Length > 0)) return;
 
         var head = Before(_lines[start.Line], start.Column);
         var tail = After(_lines[end.Line], end.Column, inserted.Column);
         if (name && edit.InsertedText.Length > 0)
         {
             // What is written goes on the name it touches: the one that ends there, else the one that starts there.
-            if (head.Count > 0 && head[head.Count - 1].End == start.Column)
+            if (head.Count > 0 && head[head.Count - 1].End == start.Column && HoldsAName(head[head.Count - 1].Kind))
                 head[head.Count - 1] = Spanning(head[head.Count - 1], head[head.Count - 1].Start, inserted.Column);
-            else if (tail.Count > 0 && tail[0].Start == inserted.Column)
+            else if (tail.Count > 0 && tail[0].Start == inserted.Column && HoldsAName(tail[0].Kind))
                 tail[0] = Spanning(tail[0], start.Column, tail[0].End);
         }
 
@@ -137,9 +136,9 @@ internal sealed class CodeSemanticLayer
     }
 
     /// <summary>Edits the one token that holds the columns from <paramref name="start"/> to <paramref name="end"/>, or
-    /// touches them when they are none, written over up to <paramref name="written"/>. Answers whether there was
-    /// one.</summary>
-    private bool Grown(CodePosition start, CodePosition end, int written)
+    /// touches them when they are none, written over up to <paramref name="written"/>. When a name is
+    /// <paramref name="typed"/> it is one that can hold it. Answers whether there was one.</summary>
+    private bool Grown(CodePosition start, CodePosition end, int written, bool typed)
     {
         if (_lines[start.Line] is not { } tokens) return true;
         for (var i = 0; i < tokens.Count; i++)
@@ -147,6 +146,10 @@ internal sealed class CodeSemanticLayer
             var token = tokens[i];
             if (token.Start > start.Column) return false;
             if (token.End < end.Column) continue;
+            // A name typed inside a string or a comment is part of it, and one typed beside it is not.
+            var inside = token.Start < start.Column && end.Column < token.End
+                && token.Kind is (CodeTokenKind.String or CodeTokenKind.Comment);
+            if (typed && !inside && !HoldsAName(token.Kind)) continue;
             var by = written - end.Column;
             var line = tokens.GetRange(0, i);
             if (token.Length + by > 0) line.Add(token with { Length = token.Length + by });
@@ -178,6 +181,11 @@ internal sealed class CodeSemanticLayer
     }
 
     private static CodeToken Spanning(CodeToken token, int start, int end) => new(start, end - start, token.Kind);
+
+    /// <summary>Whether a token of <paramref name="kind"/> is written as a name is, so that what is typed on it is still
+    /// it.</summary>
+    private static bool HoldsAName(CodeTokenKind kind) =>
+        kind is not (CodeTokenKind.Operator or CodeTokenKind.Punctuation or CodeTokenKind.String or CodeTokenKind.Comment);
 
     /// <summary>Whether <paramref name="text"/> has nothing a name could not have.</summary>
     private static bool IsName(string text)

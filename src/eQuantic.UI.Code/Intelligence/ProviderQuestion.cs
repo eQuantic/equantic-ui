@@ -22,6 +22,10 @@ internal sealed class ProviderQuestion
     /// <summary>Whether a question is waiting to be asked, or for its answer.</summary>
     internal bool IsOut => _request is not null;
 
+    /// <summary>Whether a provider threw at this question. One that throws at a question dropped since says nothing of
+    /// it.</summary>
+    internal bool Threw { get; private set; }
+
     /// <summary>Drops the question that is out: nothing it asked is handed over any more.</summary>
     internal void Drop()
     {
@@ -45,6 +49,7 @@ internal sealed class ProviderQuestion
         Drop();
         var request = new CancellationTokenSource();
         _request = request;
+        Threw = false;
         var number = _number;
         if (pause > TimeSpan.Zero) _ = Rest(pause, ask, number, request.Token);
         else ask(number);
@@ -121,7 +126,11 @@ internal sealed class ProviderQuestion
     private void One<T>(int number, Func<CancellationToken, Task<T?>> ask, Action<T?> answered) where T : class
     {
         if (number != _number || _request is not { } request) return;
-        _ = ProviderRequest.Answer(ask, request.Token, _failed, answer =>
+        _ = ProviderRequest.Answer(ask, request.Token, error =>
+        {
+            if (number == _number) Threw = true;
+            _failed(error);
+        }, answer =>
         {
             if (number == _number) answered(answer);
         });
