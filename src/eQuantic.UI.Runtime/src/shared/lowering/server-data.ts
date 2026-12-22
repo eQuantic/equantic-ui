@@ -57,6 +57,9 @@ const claimOfEntry = new WeakMap<Fields, Claim>();
 /** The elements that have asked for their data: one asks by its place the first time alone. */
 const asked = new WeakSet<Element>();
 
+/** The document an instance found nothing in: a kept one holds its own state from then on. */
+const unanswered = new WeakMap<object, object | null>();
+
 /** The frame each tree first built in with the document's data: the one the server drew. */
 const arrivals = new WeakMap<BuildOwner, { readonly data: object | null; readonly frame: number }>();
 
@@ -65,12 +68,15 @@ const arrivals = new WeakMap<BuildOwner, { readonly data: object | null; readonl
  * `name` is what the server would call the place the element stands in.
  */
 export function takeServerData(component: object, element: Element, name: string, owner: BuildOwner): void {
-  if (wasServed(component)) return;
+  if (wasServed(component) || unanswered.get(component) === serverData()) return;
   const byPlace = isArriving(owner) && !asked.has(element);
   asked.add(element);
   const handed = handedTo(component);
   const claim = claimFor(component, element, name, handed, byPlace);
-  if (claim === undefined) return;
+  if (claim === undefined) {
+    unanswered.set(component, serverData());
+    return;
+  }
   claimOfElement.set(element, claim);
   // What the parent hands NOW wins: a member it changed since the data was taken is not the server's.
   takeServerFields(

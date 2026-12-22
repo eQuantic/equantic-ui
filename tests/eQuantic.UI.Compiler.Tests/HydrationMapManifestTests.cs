@@ -298,6 +298,69 @@ public class HydrationMapManifestTests
         Assert.Equal(["_id", "_name", "_symbol", "chosen", "product"], names.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>The members the twin of a loading component, written as <paramref name="members"/>, says its parent hands it.</summary>
+    private static string[] Handed(string members, string bases = "", string above = "StatelessComponent")
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            {{bases}}
+
+            public sealed class Quote : {{above}}, IServerPrefetch
+            {
+                {{members}}
+
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM);
+            }
+            """, "Quote");
+        var line = twin.Split('\n').SingleOrDefault(text => text.Contains("return ['")) ?? "";
+        return [.. System.Text.RegularExpressions.Regex.Matches(line, "'([^']+)'").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal)];
+    }
+
+    private const string LoadsNothing = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;";
+
+    [Theory]
+    // Filled by a call, and through `out`: no assignment names either.
+    [InlineData("private readonly List<string> _tags = new(); private DateTime _at = DateTime.UtcNow; public Quote(IEnumerable<string> tags) { _tags.AddRange(tags); }", "_tags")]
+    [InlineData("private readonly List<string> _tags = new(); public Quote(string[] tags) { foreach (var tag in tags) _tags.Add(tag); }", "_tags")]
+    [InlineData("private int _number; private int _tries = 1; public Quote(string id) { int.TryParse(id, out _number); }", "_number")]
+    // Made from a member that holds an argument, however long the way.
+    [InlineData("private string _symbol; private string _title; private DateTime _at; private DateTime _until; public Quote(string symbol) { _symbol = symbol; _title = _symbol.ToUpper(); _at = DateTime.UtcNow; _until = _at.AddHours(1); }", "_symbol,_title")]
+    // After a return an argument decides.
+    [InlineData("private string _kind = \"\"; public Quote(string symbol) { if (symbol.Length == 0) return; _kind = \"named\"; }", "_kind")]
+    // Behind the accessors of a property the parent sets.
+    [InlineData("private string _symbol = \"\"; private int _reads; public string Symbol { get => _symbol; init => _symbol = value.Trim(); }", "_symbol")]
+    public void AMemberConstructionFillsFromAnArgument_IsHanded(string members, string handed) =>
+        Assert.Equal(handed.Split(','), Handed(members + LoadsNothing));
+
+    [Fact]
+    public void AMemberADerivedConstructorGivesItsBase_IsHanded() =>
+        Assert.Equal(["_symbol"], Handed(
+            "public Quote(string symbol) { _symbol = symbol; }" + LoadsNothing,
+            "public abstract class Row : StatelessComponent { protected string _symbol = \"\"; protected DateTime _seenAt = DateTime.UtcNow; }",
+            "Row"));
+
+    [Fact]
+    public void ASettablePropertyTheServerLoadsOverTheTimeOfTheBuild_IsTheComponentsOwn() =>
+        Assert.Equal(["price", "symbol"], Handed("""
+            public DateTime LoadedAt { get; set; } = DateTime.UtcNow;
+            public decimal Price { get; set; }
+            public string Symbol { get; set; } = "";
+            [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+            {
+                LoadedAt = DateTime.UtcNow;
+                Price = 10;
+                Symbol = Symbol.ToUpperInvariant();
+                return Task.CompletedTask;
+            }
+            """));
+
     [Fact]
     public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
     {

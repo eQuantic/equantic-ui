@@ -216,6 +216,41 @@ describe('what the server loaded stays with its component', () => {
     ]);
   });
 
+  it('is never written over the state of a component the page kept without any', async () => {
+    let draft: { note: string } | undefined;
+    class Note extends StatefulComponent {
+      static $typeId = 'App.Note';
+      static $hydration = { symbol: 'declared', note: 'declared' } as const;
+      static $handed = ['symbol'];
+      note = '';
+
+      constructor(public symbol: string) {
+        super();
+      }
+
+      adoptConfig(next: UiComponent): void {
+        this.symbol = (next as Note).symbol;
+      }
+
+      build(): VisualNodeValue {
+        if (this.symbol === 'new') draft = this;
+        return node(new Text(`${this.symbol}:${this.note};`));
+      }
+    }
+    win.__INITIAL_STATE__ = { 'r0/App.Note@1.0': { symbol: 'acme', note: 'loaded' } };
+    const notes = (symbols: string[]) => symbols.map((symbol) => new Note(symbol));
+    const typed = () => {
+      draft!.note = 'typed';
+      return ['acme', 'acme'];
+    };
+
+    expect(await shown(['acme'], notes, () => ['acme', 'new'], typed)).toEqual([
+      'acme:loaded;',
+      'acme:loaded;new:;',
+      'acme:loaded;acme:typed;',
+    ]);
+  });
+
   it('comes back with a section that closes and opens again in its place', async () => {
     expect(await shown(true, (open) => (open ? [new Quote('acme')] : []), () => false, () => true)).toEqual([
       'acme=10;',

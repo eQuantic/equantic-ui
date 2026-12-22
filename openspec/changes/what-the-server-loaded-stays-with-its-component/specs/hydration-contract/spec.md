@@ -34,8 +34,13 @@ its instance in its place, and so what it loaded. A member its parent hands anot
 landed SHALL hold the parent's value.
 
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
-a constructor or an initializer makes from a parameter, but for a delegate and a dependency a constructor takes. Any
-other member SHALL hold the server's value on every build. An argument that never crosses SHALL be told by its instance.
+construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
+initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
+calls that hand an argument to a member and through a member made from another one. Any other member SHALL hold the
+server's value on every build, and so SHALL a settable one that starts from a value made on each build and that the
+prefetch assigns. An argument that never crosses SHALL be told by its instance.
+
+A component with state that found no data on its first build SHALL keep its own state when its arguments change.
 
 A client navigation that keeps an element SHALL hand it the new payload's entry loaded for what it is handed, wherever
 the page had moved it, and an element the payload has no entry for SHALL keep its own.
@@ -91,6 +96,17 @@ the page had moved it, and an element the payload has no entry for SHALL keep it
 
 - **WHEN** a component's field starts from `DateTime.UtcNow`, its prefetch sets it, and its page builds again
 - **THEN** it shows the time that was loaded
+
+#### Scenario: An argument fills a member through a call
+
+- **WHEN** a constructor writes `_tags.AddRange(tags)`, and the page hands the component other tags
+- **THEN** it shows the tags its page hands it
+
+#### Scenario: A component with state is handed another one's arguments
+
+- **WHEN** a component with state that the server never drew holds what the reader typed, and its page hands it the
+  arguments of one the server loaded
+- **THEN** it keeps what was typed
 
 #### Scenario: A navigation under a layout that reordered its list
 
