@@ -285,7 +285,7 @@ public static class UI
     /// <summary>A scrolling viewport over bounded content (spec A6). <paramref name="offsetCorrection"/> is a running total:
     /// what the content before the offset has grown by, which the view moves by so what is being read stays put.</summary>
     public static ScrollView ScrollView(VisualNode child, ScrollAxis axis = ScrollAxis.Vertical,
-        SizeValue width = default, SizeValue height = default, float offsetCorrection = 0, string? key = null) =>
+        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, string? key = null) =>
         new ScrollView(child, axis) { Width = width, Height = height, OffsetCorrection = offsetCorrection, Key = key };
 
     /// <summary>

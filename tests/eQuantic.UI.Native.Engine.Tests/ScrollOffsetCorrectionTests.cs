@@ -15,15 +15,16 @@ public class ScrollOffsetCorrectionTests
     private const float Width = 300;
     private const float Height = 200;
 
-    /// <summary>3000 points in a view of 200 that starts 1000 down, built with whatever total the test hands it
-    /// last.</summary>
+    /// <summary>3000 points in a view of 200 that starts 1000 down, built with whatever total and content the test hands
+    /// it last.</summary>
     private sealed class Corrected : StatefulComponent
     {
-        private float _total;
+        private float? _total;
         private ScrollRequest? _request;
+        private float _content = 3000;
         public float Reported = -1;
 
-        public Corrected(float total = 0) => _total = total;
+        public Corrected(float? total = 0) => _total = total;
 
         public void Correct(float total, ScrollRequest? request = null) => SetState(() =>
         {
@@ -31,8 +32,10 @@ public class ScrollOffsetCorrectionTests
             _request = request;
         });
 
+        public void Resize(float content) => SetState(() => _content = content);
+
         public override VisualNode Build(ComponentContext context) =>
-            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = _content }))
             {
                 Height = SizeValue.Fill,
                 Offset = 1000,
@@ -81,6 +84,18 @@ public class ScrollOffsetCorrectionTests
         After(host, view, 250).Should().Be(1050);
     }
 
+    /// <summary>A view that states no total takes no correction, so the counting starts at the first one it states.
+    /// Read as a total of 0, the 200 would have moved it.</summary>
+    [Fact]
+    public void AViewThatStatesNoTotal_StartsAtTheFirstOneItStates()
+    {
+        var view = new Corrected(null);
+        var host = Open(view);
+
+        After(host, view, 200).Should().Be(1000);
+        After(host, view, 250).Should().Be(1050);
+    }
+
     [Fact]
     public void ACorrectionGoesBeforeARequest_WhichHasTheLastWord()
     {
@@ -114,6 +129,68 @@ public class ScrollOffsetCorrectionTests
         After(host, view, 10_000).Should().Be(3000 - Height);
 
         After(host, view, 1700).Should().Be(2700, "it took 1800 of the 10 000, and 1700 is 100 less");
+    }
+
+    /// <summary>
+    /// Content that shrank above the view brings its end nearer in one frame and asks for its correction in the next, as
+    /// a measured box does. The end has pulled the view back by then, so the change counts from where the view stood
+    /// before: from 2750 a shrink of 200 leads to 2550, though the end left it at 2600.
+    /// </summary>
+    [Theory]
+    [InlineData(2750, 200, 2550)]
+    [InlineData(2800, 200, 2600)]
+    // 100 more went below the view, so the place it would go back to is past the end.
+    [InlineData(2750, 100, 2600)]
+    public void ACorrectionAfterTheEndCutTheView_CountsFromWhereItStood(float from, float shrunk, float to)
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, from - 1000).Should().BeTrue();
+
+        view.Resize(2800);
+        host.RenderFrame(new DisplayListBuilder());
+        view.Reported.Should().Be(2600, "the content ends there now");
+
+        After(host, view, -shrunk).Should().Be(to);
+        After(host, view, -shrunk - 50).Should().Be(to - 50, "the next change starts from where the view stands");
+    }
+
+    [Fact]
+    public void ACutWithNoCorrectionAfterIt_IsWhereTheViewStands()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1800).Should().BeTrue();
+        view.Resize(2800);
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder());
+
+        After(host, view, -100).Should().Be(2500, "nothing cut the view in the frame before");
+    }
+
+    /// <summary>What the end refused of a growth is owed, and no part of what it took from where the view stood: from
+    /// 2600 a growth of 200 in content that now ends at 2500 takes 100 from the view and leaves the 200 owed.</summary>
+    [Fact]
+    public void ACorrectionTheEndRefused_IsNoPartOfTheCut()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1600).Should().BeTrue();
+
+        view.Resize(2700);
+        After(host, view, 200).Should().Be(2500);
+
+        After(host, view, -150).Should().Be(2450);
+    }
+
+    [Fact]
+    public void AnOffsetAskedPastTheEnd_IsNoCut()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        After(host, view, 0, new ScrollRequest(1) { Offset = 9000 }).Should().Be(2800);
+
+        After(host, view, -100, new ScrollRequest(1) { Offset = 9000 }).Should().Be(2700);
     }
 
     /// <summary>A finger's scroll is counted from where the press started, so a correction under it moves that start
@@ -160,5 +237,29 @@ public class ScrollOffsetCorrectionTests
 
         view.Reported.Should().Be(480);
         host.NeedsRender.Should().BeFalse("the glide landed");
+    }
+
+    /// <summary>A glide toward the end keeps its destination in the content too: cut with the view, and corrected from
+    /// before the cut.</summary>
+    [Fact]
+    public void AGlideTowardAnEndThatComesNearer_LandsWhereItWasSent()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1000).Should().BeTrue();
+        host.SmoothScroll = true;
+        var now = 1000f;
+        host.RenderFrame(new DisplayListBuilder(), now);
+
+        // From 2000 toward 2750, whose content ends at 2600 once it has shrunk by 200.
+        host.ScrollBy(Width / 2, Height / 2, 0, 750).Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder(), now += 16);
+        view.Resize(2800);
+        host.RenderFrame(new DisplayListBuilder(), now += 16);
+        view.Correct(-200);
+        for (var frame = 0; frame < 500 && host.NeedsRender; frame++)
+            host.RenderFrame(new DisplayListBuilder(), now += 16);
+
+        view.Reported.Should().Be(2550);
     }
 }

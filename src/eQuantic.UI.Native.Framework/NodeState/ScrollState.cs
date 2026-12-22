@@ -19,7 +19,7 @@ internal sealed class ScrollState : IDisposable
     public int? Requested;
 
     /// <summary>The total of <see cref="Primitives.ScrollView.OffsetCorrection"/> last acted on, or null before the
-    /// view was first drawn.</summary>
+    /// view stated one.</summary>
     public float? CorrectionSeen;
 
     /// <summary>How much of that total the view has taken: what it could not take stays owed, and goes with the next
@@ -30,6 +30,18 @@ internal sealed class ScrollState : IDisposable
     /// frame's final layout may still refuse.</summary>
     public float CorrectionPending;
 
+    /// <summary>How far the end of content that shrank pulled the view back in the last frame drawn. A box that shrank
+    /// above the view did both: it brought the end nearer, and its correction comes with the next build. Flutter corrects
+    /// an offset before it clamps it, so the correction is counted from where the view stood before the cut, or one
+    /// shrink would move it twice.</summary>
+    public float Cut;
+
+    /// <summary>What the same end took from <see cref="Target"/>.</summary>
+    public float TargetCut;
+
+    /// <summary>How far the content scrolled in the last frame drawn, 0 before the first.</summary>
+    public float Range;
+
     /// <summary>Whether the clock holds it among the gliding views, so it is listed once.</summary>
     public bool Listed;
 
@@ -39,7 +51,7 @@ internal sealed class ScrollState : IDisposable
 
     /// <summary>
     /// Moves the view by the change of its correction, and a glide's destination by the same amount, so the scroll in
-    /// flight goes on over content that moved under it. The first total a view is drawn with moves nothing, and the
+    /// flight goes on over content that moved under it. The first total a view states moves nothing, and the
     /// same total moves nothing again, however often a frame measures the view.
     /// </summary>
     /// <param name="total">The running total the view is built with.</param>
@@ -55,25 +67,45 @@ internal sealed class ScrollState : IDisposable
         if (CorrectionSeen == total) return;
         CorrectionSeen = total;
         var owed = total - CorrectionTaken;
-        var from = Offset ?? standing;
+        var from = (Offset ?? standing) + Cut;
         // Kept as asked past the far end and clamped where it is read, as a request is: the frame's measures may be
         // provisional. Before the start there is nothing to wait for.
         var to = MathF.Max(0, from + owed);
         Offset = to;
         CorrectionTaken += to - from;
         CorrectionPending += to - from;
-        if (Target is { } target) Target = MathF.Max(0, target + owed);
+        if (Target is { } target) Target = MathF.Max(0, target + TargetCut + owed);
+        Cut = TargetCut = 0;
     }
 
     /// <summary>
-    /// Takes back from the correction what the frame's final range refused: <paramref name="past"/> is how far beyond
-    /// the content's end the offset was left, and no more than the correction put there is given back.
+    /// Leaves the view at <paramref name="standing"/>, where the frame's final layout puts it, and a glide's destination
+    /// inside <paramref name="range"/>. What the range refused of a correction is given back to it, no more than the
+    /// correction put there, and what a range that shrank took from the view is kept as its <see cref="Cut"/>.
     /// </summary>
-    public void SettleCorrection(float past)
+    public void Settle(float standing, float range)
     {
-        if (past > 0 && CorrectionPending > 0) CorrectionTaken -= MathF.Min(past, CorrectionPending);
+        var asked = Offset ?? standing;
+        var refused = CorrectionPending > 0 ? Math.Clamp(asked - standing, 0, CorrectionPending) : 0;
+        CorrectionTaken -= refused;
         CorrectionPending = 0;
+        Cut = CutFrom(asked - refused, standing);
+        if (Offset is not null) Offset = standing;
+
+        TargetCut = 0;
+        if (Target is { } target)
+        {
+            var landing = Math.Clamp(target, 0, range);
+            TargetCut = CutFrom(target, landing);
+            Target = landing;
+        }
+
+        Range = range;
     }
+
+    /// <summary>How much of the way from <paramref name="asked"/> back to <paramref name="standing"/> is the content's
+    /// doing: past the end it had before, the app asked for more than there was, and nothing was cut.</summary>
+    private float CutFrom(float asked, float standing) => MathF.Max(0, MathF.Min(asked, Range) - standing);
 
     /// <summary>The position left the tree.</summary>
     public void Dispose() => Released = true;

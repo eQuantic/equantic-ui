@@ -490,7 +490,7 @@ describe('a scroll view takes a correction of its offset', () => {
   function page(standing = 1000) {
     const render = keptRenders();
     const view = scroller(standing);
-    const write = (correction: number, overrides: Partial<ScrollViewNode> = {}, into: HTMLElement = view) => {
+    const write = (correction: number | null, overrides: Partial<ScrollViewNode> = {}, into: HTMLElement = view) => {
       const lowered = render(scrollNode({ offsetCorrection: correction, ...overrides }));
       const id = lowered.attributes['data-eq-scroll'];
       if (id === undefined) into.removeAttribute('data-eq-scroll');
@@ -513,6 +513,27 @@ describe('a scroll view takes a correction of its offset', () => {
     });
     document.body.append(view);
     return view;
+  }
+
+  /** Gives a scroller an end, which holds it as a browser's does, and which `is` brings nearer. */
+  function endsAt(view: HTMLElement, standing: number, end: number): { is(next: number): void } {
+    let top = standing;
+    let last = end;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(last, Math.round(value)));
+      },
+      configurable: true,
+    });
+    Object.defineProperty(view, 'clientHeight', { get: () => 400, configurable: true });
+    Object.defineProperty(view, 'scrollHeight', { get: () => last + 400, configurable: true });
+    return {
+      is(next: number) {
+        last = next;
+        top = Math.min(top, last);
+      },
+    };
   }
 
   it('moves by each change of the total, once', () => {
@@ -539,6 +560,29 @@ describe('a scroll view takes a correction of its offset', () => {
 
     write(250);
     expect(view.scrollTop).toBe(1050);
+  });
+
+  it('takes none while it states no total, and starts at the first one it states', () => {
+    const { view, write } = page();
+    write(null);
+    expect(view.hasAttribute('data-eq-scroll')).toBe(false);
+
+    write(200);
+    expect(view.scrollTop).toBe(1000);
+
+    write(250);
+    expect(view.scrollTop).toBe(1050);
+  });
+
+  it('owes the change between two builds that pass before the first commit', () => {
+    const render = keptRenders();
+    const view = scroller(1000);
+    render(scrollNode({ offsetCorrection: 0 }));
+    const lowered = render(scrollNode({ offsetCorrection: 200 }));
+    view.setAttribute('data-eq-scroll', lowered.attributes['data-eq-scroll']!);
+    commitScrollViewports();
+
+    expect(view.scrollTop).toBe(1200);
   });
 
   it('moves back when the total returns to nothing', () => {
@@ -589,6 +633,37 @@ describe('a scroll view takes a correction of its offset', () => {
     room = 1000;
     write(200);
     expect(view.scrollTop).toBe(200);
+  });
+
+  it.each([
+    [2750, 200, 2550],
+    [2800, 200, 2600],
+    // 100 more went below the view, so the place it would go back to is past the end.
+    [2750, 100, 2600],
+  ])('from %i, cut by an end that came nearer, a shrink of %i leads to %i', (standing, shrunk, to) => {
+    const { view, write } = page(standing);
+    const end = endsAt(view, standing, 2800);
+    write(0);
+
+    // The box shrank: the browser pulls the scroller back at layout, and its scroll event comes a frame later.
+    end.is(2600);
+    expect(view.scrollTop).toBe(2600);
+    write(-shrunk);
+    expect(view.scrollTop).toBe(to);
+
+    write(-shrunk - 50);
+    expect(view.scrollTop).toBe(to - 50);
+  });
+
+  it('a cut the view has been heard after is where it stands', () => {
+    const { view, write } = page(2800);
+    const end = endsAt(view, 2800, 2800);
+    write(0);
+    end.is(2600);
+    view.dispatchEvent(new Event('scroll'));
+
+    write(-100);
+    expect(view.scrollTop).toBe(2500);
   });
 
   it('an element newly adopted takes the total as its start', () => {

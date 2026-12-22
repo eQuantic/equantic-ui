@@ -51,13 +51,12 @@ public sealed class ScrollClock
     /// shrank under a glide left it out of reach, and the glide chased it, never landing and asking for frames
     /// for ever.
     /// </summary>
-    public static void Settle(Element? at, float standing, float range)
+    /// <returns>Whether the end of content that shrank since the last frame pulled the view back.</returns>
+    public static bool Settle(Element? at, float standing, float range)
     {
-        if (NodeStates.Find<ScrollState>(at) is not { } view) return;
-        view.SettleCorrection((view.Offset ?? standing) - standing);
-        if (view.Offset is { } asked && asked != standing) view.Offset = standing;
-        var end = MathF.Max(0, range);
-        if (view.Target is { } target && (target < 0 || target > end)) view.Target = Math.Clamp(target, 0, end);
+        if (NodeStates.Find<ScrollState>(at) is not { } view) return false;
+        view.Settle(standing, MathF.Max(0, range));
+        return view.Cut > 0;
     }
 
     /// <summary>
@@ -72,6 +71,8 @@ public sealed class ScrollClock
         if (view.Offset is { } current && current == next) return false;
         view.Offset = next;
         view.Target = null;
+        // Where the caller says, whatever an end that came nearer had taken.
+        view.Cut = 0;
         return true;
     }
 
@@ -127,6 +128,8 @@ public sealed class ScrollClock
 
     private void Glide(ScrollState view, float target)
     {
+        // A glide that starts here is counted from where the view stands, cut included.
+        if (view.Target is null) view.TargetCut = view.Cut;
         view.Target = target;
         if (view.Listed) return;
         view.Listed = true;
@@ -190,6 +193,7 @@ public sealed class ScrollClock
     private static void Land(ScrollState view)
     {
         view.Offset = view.Target;
+        view.Cut = view.TargetCut;
         view.Target = null;
         view.Listed = false;
     }

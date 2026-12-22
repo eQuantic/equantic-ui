@@ -43,7 +43,8 @@ export interface ScrollViewportDeclaration {
   request?: { readonly version: number; readonly offset: number };
   /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
   onViewportChanged?: (viewport: Size) => void;
-  /** The running total of what the content before the offset has grown by (C# `ScrollView.OffsetCorrection`). */
+  /** The running total of what the content before the offset has grown by (C# `ScrollView.OffsetCorrection`), or
+   * undefined for a view that takes none. */
   correction?: number;
 }
 
@@ -78,11 +79,14 @@ export class ScrollViewportState implements NodeState {
   /** Whether the room across the axis is held at the narrower of two it kept going between (`reportViewport`). */
   held = false;
   observer: ResizeObserver | undefined = undefined;
-  /** The total of the correction last acted on: none before the position is first lowered. */
+  /** The total of the correction last acted on: none before the position states one. */
   correctionSeen: number | undefined = undefined;
   /** How much of the total the scroller has taken, read back: a browser holds whole pixels, so the rest of a step
    * stays owed and goes with the next change. */
   correctionTaken = 0;
+  /** Where the view was last heard to stand, by its scroll event or moved from here. The end of content that shrank
+   * pulls a scroller back at layout and its event comes a frame later, so until then this is where it stood. */
+  standing = 0;
   /** Whether it has adopted an element before, whose next one starts at the total as it stands. */
   private adopted = false;
 
@@ -103,10 +107,17 @@ export class ScrollViewportState implements NodeState {
     const offset = declaration.offset ?? 0;
     if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
     this.startCorrection(declaration, handedOver);
+    this.hear();
+    view.addEventListener('scroll', this.hear, { passive: true });
   }
 
+  /** Keeps where the view stands. */
+  readonly hear = (): void => {
+    if (this.view) this.standing = scrollOffsetOf(this.view, this.declaration?.horizontal ?? false);
+  };
+
   /** An element newly adopted takes the total as its start and moves nothing. The first one of a position does not
-   * reset it: a view that declared nothing until its total changed still owes that change. */
+   * reset it: a view built twice before its first commit still owes the change between the two. */
   private startCorrection(declaration: ScrollViewportDeclaration, handedOver: boolean): void {
     if (this.adopted || handedOver) {
       this.correctionSeen = declaration.correction;
@@ -125,6 +136,7 @@ export class ScrollViewportState implements NodeState {
   /** Lets go of the element it adopted. */
   letGo(): void {
     this.stopWatching();
+    this.view?.removeEventListener('scroll', this.hear);
     this.view = null;
   }
 
@@ -144,6 +156,10 @@ const declared = new Map<string, ScrollViewportState>();
 export function declareScrollViewport(position: Position, declaration: ScrollViewportDeclaration): string {
   const state = nodeStateFor(position, ScrollViewportState);
   state.declaration = declaration;
+  // The first total a position states moves nothing: it is where the counting starts.
+  if (state.correctionSeen === undefined && declaration.correction !== undefined) {
+    state.correctionSeen = state.correctionTaken = declaration.correction;
+  }
   const id = String(position.id);
   declared.set(id, state);
   return id;
@@ -186,14 +202,15 @@ function scrollTo(view: HTMLElement, horizontal: boolean, offset: number): void 
 }
 
 /**
- * Hears the total the scroll view at `position` is lowered with, and answers whether the view has a correction to
- * declare. The first value a position is drawn with moves nothing, so it is kept whether or not the view declares
- * anything else: a plain view that is told of 200 later must move by the 200.
+ * How far the end of content that shrank has pulled the view back since it was last heard. A box that shrank above the
+ * view did both, bringing the end nearer and asking for the correction, and Flutter corrects an offset before it clamps
+ * it: counted from where the end left the view, one shrink would move it twice.
  */
-export function takesCorrection(position: Position, total: number): boolean {
-  const state = nodeStateFor(position, ScrollViewportState);
-  if (state.correctionSeen === undefined) state.correctionSeen = state.correctionTaken = total;
-  return total !== 0 || state.correctionTaken !== 0 || total !== state.correctionSeen;
+function cutOf(state: ScrollViewportState, view: HTMLElement, horizontal: boolean): number {
+  const now = scrollOffsetOf(view, horizontal);
+  const end = horizontal ? view.scrollWidth - view.clientWidth : view.scrollHeight - view.clientHeight;
+  // Whole pixels: the end of a content of 100.5 points reads one short of it, or past it.
+  return state.standing > now && now >= end - 1 ? state.standing - now : 0;
 }
 
 /**
@@ -204,9 +221,14 @@ function correctOffset(state: ScrollViewportState, view: HTMLElement, declaratio
   const total = declaration.correction;
   if (total === undefined || total === state.correctionSeen) return;
   state.correctionSeen = total;
-  const from = scrollOffsetOf(view, declaration.horizontal);
-  scrollTo(view, declaration.horizontal, from + (total - state.correctionTaken));
-  state.correctionTaken += scrollOffsetOf(view, declaration.horizontal) - from;
+  const cut = cutOf(state, view, declaration.horizontal);
+  const from = scrollOffsetOf(view, declaration.horizontal) + cut;
+  const owed = total - state.correctionTaken;
+  scrollTo(view, declaration.horizontal, from + owed);
+  state.hear();
+  const moved = state.standing - from;
+  // What the nearer end keeps of the way back is the content's doing, and no part of the correction.
+  state.correctionTaken += cut > 0 ? Math.max(moved, Math.min(0, owed)) : moved;
 }
 
 /** Whether a commit is already waiting for the write. */
@@ -255,6 +277,7 @@ export function commitScrollViewports(): void {
     if (request && request.version !== state.requested) {
       state.requested = request.version;
       scrollTo(view, declaration.horizontal, request.offset);
+      state.hear();
     }
 
     reportViewport(state);

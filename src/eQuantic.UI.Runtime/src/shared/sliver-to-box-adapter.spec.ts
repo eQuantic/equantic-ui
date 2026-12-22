@@ -28,6 +28,16 @@ const heights = new Map<string, number>();
 /** The observers watching something, each delivered by `resize`. */
 const observers = new Set<() => void>();
 
+/** The farthest offset each scroller has, given by `ends`; one that was given none has no end. */
+let lasts = new WeakMap<Element, number>();
+
+/** Ends a scroller's content at `last`, and pulls the scroller back to it, as a browser does at layout. */
+function ends(view: HTMLElement, last: number): void {
+  lasts.set(view, last);
+  Object.defineProperty(view, 'scrollHeight', { get: () => (lasts.get(view) ?? 0) + 400, configurable: true });
+  if (view.scrollTop > last) view.scrollTop = last;
+}
+
 const nextFrame = () =>
   new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -56,13 +66,14 @@ beforeEach(() => {
       : computed(element),
   );
   const tops = new WeakMap<Element, number>();
+  lasts = new WeakMap();
   Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
     configurable: true,
     get(this: HTMLElement) {
       return tops.get(this) ?? 0;
     },
     set(this: HTMLElement, value: number) {
-      const next = Math.max(0, Math.round(value));
+      const next = Math.max(0, Math.min(lasts.get(this) ?? Infinity, Math.round(value)));
       if (next === (tops.get(this) ?? 0)) return;
       tops.set(this, next);
       requestAnimationFrame(() => this.dispatchEvent(new Event('scroll')));
@@ -181,6 +192,24 @@ class Group extends Sliver {
 
 const from = (group: SliverConstraints, start: number): SliverConstraints =>
   group.with({ scrollOffset: Math.max(0, group.scrollOffset - start) });
+
+/** A sliver that shows one of the slivers it holds, each at a place of its own. */
+class OneOf extends Sliver {
+  constructor(
+    private readonly index: number,
+    private readonly held: Sliver[],
+  ) {
+    super();
+  }
+
+  layout(constraints: SliverConstraints, context: SliverContext): SliverGeometry {
+    return this.held[this.index].layout(constraints, context.at(this.index, this.held[this.index]));
+  }
+
+  build(constraints: SliverConstraints, context: SliverContext) {
+    return this.held[this.index].build(constraints, context.at(this.index, this.held[this.index]));
+  }
+}
 
 /** A group that hands its own context on to both of its boxes. */
 class Forgets extends Sliver {
@@ -408,6 +437,27 @@ describe('a SliverToBoxAdapter in the browser', () => {
     expect(startOf(after.handed[after.handed.length - 1])).toBe(400);
   });
 
+  it.each([
+    ['no key', null],
+    ['an empty key', ''],
+  ])('is measured for itself where another of the same height stood, at a place of its own, with %s', async (_, key) => {
+    let after!: Watched;
+    const { container, page } = await mount((version) => {
+      after = new Watched(list('Item', 100, 20));
+      const held = [box('First', 100, key), box('Second', 100, key)].map((drawn) => new SliverToBoxAdapter(drawn));
+      return [new OneOf(version, held), after];
+    });
+    expect(startOf(after.handed[after.handed.length - 1])).toBe(100);
+
+    page.rebuild();
+    await settle();
+
+    expect(words(container)).toContain('Second');
+    // Never measured in the first build, and the first box's number is not its own.
+    expect(startOf(after.handed[0])).toBe(0);
+    expect(startOf(after.handed[after.handed.length - 1])).toBe(100);
+  });
+
   it('is refused at one place with another, naming the call', () => {
     const refused = new CustomScrollView([
       new Forgets(new SliverToBoxAdapter(box('First', 80)), new SliverToBoxAdapter(box('Second', 80))),
@@ -436,6 +486,26 @@ describe('a SliverToBoxAdapter in the browser', () => {
     // The second list starts at 1000 then 1200, with the offset: its item 10 stays at the view's top.
     expect(view(container).scrollTop).toBe(1200);
     expect(built(container, 'Item')).toEqual(range(43));
+  });
+
+  // The first list and the box end at 800, or at 1500, and at 600 once the box is 100 tall. The browser pulls the view
+  // back to the new end, 2200, before anything is reported, and says so with a scroll event a frame later.
+  it.each([
+    [300, 2300, 75],
+    [300, 2400, 80],
+    [1000, 3000, 75],
+    [1000, 2700, 60],
+  ])('moves once when a box of %i shrinks to 100 above a view at %i, near its end', async (extent, at, first) => {
+    const { container } = await mount(() => twoListsAround(box('Banner', extent)));
+    ends(view(container), 2100 + extent);
+    await scrollTo(container, at);
+
+    ends(view(container), 2200);
+    expect(view(container).scrollTop).toBe(Math.min(at, 2200));
+    await resize('Banner', 100);
+
+    expect(view(container).scrollTop).toBe(at - extent + 100);
+    expect(built(container, 'Item')).toEqual(expect.arrayContaining(range(20).map((i) => first + i)));
   });
 
   it('leaves the offset where it is when it opens in view', async () => {

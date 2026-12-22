@@ -576,26 +576,25 @@ public sealed partial class PhotonHost
     /// <see cref="ScrollView.OffsetCorrection"/>: what that grew by since moves both (<see cref="CorrectedSince"/>).
     /// </summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Correction)? _pan;
+        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? _pan;
 
     /// <summary>Under a finger's candidate pan of a table, the nearest scroller around it on the other axis
     /// than <see cref="_pan"/>'s: what the table cannot follow passes on along each axis to the scroller
     /// around it on that axis, as the web passes it (#1007).</summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Correction)? _panBeside;
+        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? _panBeside;
 
     /// <summary>The <see cref="ScrollView.OffsetCorrection"/> the scroll view at <paramref name="view"/> is built
-    /// with.</summary>
-    private static float CorrectionOf(Element view) =>
-        view.Configuration is ScrollView scroll ? scroll.OffsetCorrection : 0;
+    /// with, or null when it states none.</summary>
+    private static float? CorrectionOf(Element view) => (view.Configuration as ScrollView)?.OffsetCorrection;
 
     /// <summary>What the view's correction grew by since a finger took it at <paramref name="atPress"/>: a scroll
     /// counted from the press goes on from where that left the view.</summary>
-    private static float CorrectedSince(Element view, float atPress) => CorrectionOf(view) - atPress;
+    private static float CorrectedSince(Element view, float? atPress) => (CorrectionOf(view) - atPress) ?? 0;
 
     /// <summary>Where the content of a view a finger took ends now: the end at the press, moved by what its correction
     /// grew by since.</summary>
-    private static float EndOf(Element view, float atPress, float correctionAtPress) =>
+    private static float EndOf(Element view, float atPress, float? correctionAtPress) =>
         atPress + CorrectedSince(view, correctionAtPress);
 
     /// <summary>
@@ -2613,7 +2612,7 @@ public sealed partial class PhotonHost
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
     private void PassAlong(
         ref (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Correction)? pan,
+            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {

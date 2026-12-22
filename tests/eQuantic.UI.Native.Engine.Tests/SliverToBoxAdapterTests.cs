@@ -156,6 +156,38 @@ public class SliverToBoxAdapterTests
         StartOf(after.Handed[^1]).Should().Be(400);
     }
 
+    /// <summary>A sliver of the app's own that holds two and shows one of them: the second box is as tall as the first and
+    /// stands where it stood, so a measurement told once by what is drawn there would never be told of the second.</summary>
+    /// <remarks>An empty key is no key, so it leaves the box to its place as none does.</remarks>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ABoxThatTakesAnothersStand_AtAPlaceOfItsOwn_IsMeasuredForItself(string? key)
+    {
+        Watched? after = null;
+        var page = new Page(version =>
+        {
+            after = new Watched(List("Item", 100, 20));
+            return [new OneOf(version, Stood("First"), Stood("Second")), after];
+        });
+        var host = Open(page);
+        StartOf(after!.Handed[^1]).Should().Be(100);
+
+        page.Rebuild();
+        Settle(host);
+
+        Texts(host).Should().Contain("Second");
+        StartOf(after!.Handed[0]).Should().Be(0, "it was never measured, and the first box's number is not its own");
+        StartOf(after!.Handed[^1]).Should().Be(100, "the second box is 100 tall too, and is counted");
+
+        SliverToBoxAdapter Stood(string text)
+        {
+            var box = new Column { Width = SizeValue.Fill, Key = key };
+            box.Add(Row(text, 100));
+            return new SliverToBoxAdapter(box);
+        }
+    }
+
     [Fact]
     public void AGroupThatForgetsThePlaces_IsRefused_NamingTheCall()
     {
@@ -243,6 +275,36 @@ public class SliverToBoxAdapterTests
         ContentExtent(host).Should().BeApproximately(11_200, 0.01f, "five boxes measured, and fifteen counting nothing");
     }
 
+    /// <summary>A box that shrinks brings the content's end nearer too, and near the end that pulls the view back before
+    /// the correction comes: counted from there, one shrink moved the view twice. Here a view of 400 reads item 75 or 80
+    /// at its top, and the first frame stands at the new end, 2200.</summary>
+    [Theory]
+    [InlineData(300, 2300, "Item 75", -100)]
+    [InlineData(300, 2400, "Item 80", 0)]
+    // Further than the 250 points built beyond the view, which a window counted from the wrong offset would leave empty.
+    [InlineData(1000, 3000, "Item 75", -100)]
+    [InlineData(1000, 2700, "Item 60", -400)]
+    public void ABoxThatShrinksAboveAViewNearItsEnd_MovesItOnce(float extent, float from, string read, float displaced)
+    {
+        var tall = new Tall("Banner", extent);
+        var host = Open(TwoListsAround(tall));
+        ScrollTo(host, from);
+        TopOf(host, read).Should().BeApproximately(0, 0.01f);
+
+        tall.Grow(100);
+        var tops = new List<float>();
+        for (var i = 0; i < 3; i++)
+        {
+            Frame(host);
+            tops.Add(TopOf(host, read));
+            var first = int.Parse(read["Item ".Length..], System.Globalization.CultureInfo.InvariantCulture);
+            Built(host, "Item").Should().Contain(Enumerable.Range(first, 20), "frame {0} draws what is in view", i + 1);
+        }
+
+        tops.Should().Equal(displaced, 0, 0);
+        Offset(host).Should().BeApproximately(from - (extent - 100), 0.01f);
+    }
+
     /// <summary>Photon draws the frame that shows a new size and reports it, and the next one draws the correction: one
     /// displaced frame, and no more (design, decision 6).</summary>
     [Fact]
@@ -310,7 +372,7 @@ public class SliverToBoxAdapterTests
     [Fact]
     public void ABoxOutOfView_KeepsWhatItsFieldHolds()
     {
-        var host = Open(new SliverToBoxAdapter(new TextEntry("", null, label: "Field")), List("Item", 400, 20));
+        var host = Open(new SliverToBoxAdapter(new TextEntry("", _ => { }, label: "Field")), List("Item", 400, 20));
         var field = host.LastFrame!.TextRegions.Single().Bounds;
         host.PressDown(field.Right - 1, field.Center.Y);
         host.PressUp(field.Right - 1, field.Center.Y);
@@ -418,14 +480,14 @@ public class SliverToBoxAdapterTests
     /// <summary>Where the text is drawn, from the view's top.</summary>
     private static float TopOf(PhotonHost host, string text)
     {
+        // A frame's bounds are the page's own, each node's counted from the page and not from its parent.
         float? found = null;
-        void Walk(LayoutNode node, float above)
+        void Walk(LayoutNode node)
         {
-            var top = above + node.Bounds.Y;
-            if (node.Source is Text drawn && drawn.PlainContent == text) found = top;
-            foreach (var child in node.Children) Walk(child, top);
+            if (node.Source is Text drawn && drawn.PlainContent == text) found = node.Bounds.Y;
+            foreach (var child in node.Children) Walk(child);
         }
-        Walk(host.LastFrame!.Root, 0);
+        Walk(host.LastFrame!.Root);
         return found ?? throw new InvalidOperationException($"'{text}' is not built.");
     }
 
@@ -550,6 +612,16 @@ public class SliverToBoxAdapterTests
 
         private static SliverConstraints From(SliverConstraints group, float start) =>
             group with { ScrollOffset = Math.Max(0, group.ScrollOffset - start) };
+    }
+
+    /// <summary>A sliver that shows one of the slivers it holds, each at a place of its own.</summary>
+    private sealed class OneOf(int index, params Sliver[] held) : Sliver
+    {
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            held[index].Layout(constraints, context.At(index, held[index]));
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            held[index].Build(constraints, context.At(index, held[index]));
     }
 
     /// <summary>A group that hands its own context on to both of its boxes.</summary>

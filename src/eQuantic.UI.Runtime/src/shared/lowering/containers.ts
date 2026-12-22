@@ -16,7 +16,7 @@ import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderVa
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
-import { declareScrollViewport, scrollOffsetOf, takesCorrection } from '../scroll-viewports';
+import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
@@ -177,10 +177,9 @@ export function lowerScrollView(
       onScrolled(Math.fround(scrollOffsetOf(target, horizontal)));
     }) as EventHandler;
   }
-  // Heard on every pass: the first value moves nothing, so the position keeps it before the view declares anything.
-  const correction = node.offsetCorrection ?? 0;
-  const corrects = takesCorrection(positionOf(context.frame, node), correction);
-  if (node.onViewportChanged || node.offset || node.request || corrects) {
+  // A total of 0 is a declaration too: the view has to be heard before its first correction comes.
+  const correction = node.offsetCorrection ?? undefined;
+  if (node.onViewportChanged || node.offset || node.request || correction !== undefined) {
     view.attributes['data-eq-scroll'] = declareScrollViewport(positionOf(context.frame, node), {
       horizontal,
       offset: node.offset,

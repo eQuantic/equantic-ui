@@ -4,7 +4,7 @@ eQuantic.UI.Primitives.Measured
 eQuantic.UI.Primitives.Measured.Measured(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.Size>! onChanged) -> void
 eQuantic.UI.Primitives.Measured.OnChanged.get -> System.Action<eQuantic.UI.Primitives.Size>!
 eQuantic.UI.Primitives.Measured.OnChanged.init -> void
-eQuantic.UI.Primitives.ScrollView.OffsetCorrection.get -> float
+eQuantic.UI.Primitives.ScrollView.OffsetCorrection.get -> float?
 eQuantic.UI.Primitives.ScrollView.OffsetCorrection.init -> void
 override eQuantic.UI.Primitives.Measured.NodeKind.get -> string!
 override sealed eQuantic.UI.Primitives.Measured.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult

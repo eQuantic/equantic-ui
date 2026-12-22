@@ -258,7 +258,7 @@ internal sealed partial class MeasureVisitor
         // scrolling at 400 instead of 500.
         // What the content before the offset grew by since the last total (#2067) moves the view, a glide's
         // destination with it, and before a request, which is where the app asks to be.
-        NodeStates.For<ScrollState>(at)?.Correct(scroll.OffsetCorrection, scroll.Offset);
+        if (scroll.OffsetCorrection is { } grown) NodeStates.For<ScrollState>(at)?.Correct(grown, scroll.Offset);
         // A request the app made since honoured once per version, as the table's is
         // (MeasureVisitor.Table): the offset is the view's from here on, and the glide toward a
         // wheel's target stops, as a finger stops it. Kept as asked and clamped where it is read: the

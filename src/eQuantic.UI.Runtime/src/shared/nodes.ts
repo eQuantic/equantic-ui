@@ -1043,8 +1043,8 @@ export interface ScrollViewNode extends VisualNodeValue {
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
   /** What the content before the offset has grown by, as a running total whose changes the view moves by
-   * (C# `ScrollView.OffsetCorrection`). */
-  offsetCorrection?: number;
+   * (C# `ScrollView.OffsetCorrection`), or null for a view that takes none. */
+  offsetCorrection?: number | null;
 }
 
 /** One axis of a table (the C# `TableSpans`): how many, how far each reaches, where each starts. */

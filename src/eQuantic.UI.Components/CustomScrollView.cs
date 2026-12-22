@@ -122,6 +122,9 @@ public sealed class CustomScrollView : StatefulComponent
 
     private void OnScrolled(float offset)
     {
+        // A correction is on its way with the next build, and the offset is counted as that build leaves it: a report
+        // made before says where the view stood without it, and the one after where it went.
+        if (Math.Abs(_correction - _delivered) >= 0.5f) return;
         _offset = offset;
         // The context of the last build: a scroll has no component context of its own, and the slivers lay out here with
         // the theme they were built in.
