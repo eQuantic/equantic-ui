@@ -319,6 +319,7 @@ public class PhotonTesterTests
 
     [Theory]
     [InlineData(ContrastLevel.Standard)]
+    [InlineData(ContrastLevel.Medium)]
     [InlineData(ContrastLevel.More)]
     public void TheContrastATestNames_IsTheOneTheFramePaintsAt(ContrastLevel contrast)
     {
@@ -332,6 +333,12 @@ public class PhotonTesterTests
         var at = (10 * 100 + 10) * 4;
         var painted = Color.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]);
         Assert.Equal(contrast, tester.Contrast);
-        Assert.Equal(contrast == ContrastLevel.More ? primary.MoreDark : primary.Dark, painted);
+        // The handoff defines two levels, so PhotonTheme answers at Medium what it answers at More (#2480).
+        Assert.Equal(contrast switch
+        {
+            ContrastLevel.Standard => primary.Dark,
+            ContrastLevel.Medium or ContrastLevel.More => primary.MoreDark,
+            _ => throw new ArgumentOutOfRangeException(nameof(contrast), contrast, "a level this test names no leg for"),
+        }, painted);
     }
 }

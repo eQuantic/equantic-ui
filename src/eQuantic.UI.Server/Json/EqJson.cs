@@ -51,8 +51,10 @@ public static class EqJson
     }
 
     /// <summary>
-    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, and
-    /// its More legs only where it steps up at <see cref="eQuantic.UI.Primitives.ContrastLevel.More"/>. Written as
+    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, its
+    /// More pair where it differs from Standard at either level, and its Medium pair where that is not its More pair
+    /// (the fewest legs that say it: a reader states each pair it finds, so what comes back equals what was written).
+    /// Written as
     /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
     /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
     /// token the server wrote without one: a token of a theme's own record hydrated to another class. The browser's
@@ -68,10 +70,15 @@ public static class EqJson
             writer.WriteStartObject();
             Leg(writer, options, nameof(value.Light), value.Light);
             Leg(writer, options, nameof(value.Dark), value.Dark);
-            if (value.DiffersAtMore)
+            if (value.DiffersAtMore || value.DiffersAtMedium)
             {
                 Leg(writer, options, nameof(value.MoreLight), value.MoreLight);
                 Leg(writer, options, nameof(value.MoreDark), value.MoreDark);
+            }
+            if (value.DiffersAtMedium)
+            {
+                Leg(writer, options, nameof(value.MediumLight), value.MediumLight);
+                Leg(writer, options, nameof(value.MediumDark), value.MediumDark);
             }
             writer.WriteEndObject();
         }
@@ -80,7 +87,7 @@ public static class EqJson
         {
             if (reader.TokenType != JsonTokenType.StartObject)
                 throw new JsonException($"A colour token is read from an object of its legs, not from {reader.TokenType}.");
-            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null;
+            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null, mediumLight = null, mediumDark = null;
             while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
             {
                 var name = reader.GetString();
@@ -90,11 +97,19 @@ public static class EqJson
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Dark))) dark = Color(ref reader, options);
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreLight))) moreLight = Color(ref reader, options);
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreDark))) moreDark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumLight))) mediumLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumDark))) mediumDark = Color(ref reader, options);
                 else reader.Skip();
             }
             var standard = light ?? throw new JsonException("A colour token names its light leg.");
             var token = new eQuantic.UI.Primitives.ColorToken(standard, dark ?? standard);
-            return moreLight is null && moreDark is null ? token : token.WithMore(moreLight ?? token.Light, moreDark ?? token.Dark);
+            // Each pair found is stated, and a leg a present pair lacks is the one the token answers without it: the other
+            // level's, then the Standard one.
+            if (moreLight is not null || moreDark is not null)
+                token = token.WithMore(moreLight ?? mediumLight ?? token.Light, moreDark ?? mediumDark ?? token.Dark);
+            if (mediumLight is not null || mediumDark is not null)
+                token = token.WithMedium(mediumLight ?? moreLight ?? token.Light, mediumDark ?? moreDark ?? token.Dark);
+            return token;
         }
 
         private static void Leg(Utf8JsonWriter writer, JsonSerializerOptions options, string member, eQuantic.UI.Primitives.Color color)
