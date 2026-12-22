@@ -1,3 +1,4 @@
+using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
@@ -18,6 +19,14 @@ public sealed class AnAppOfTopLevelStatementsDrawsItsPageTests : IDisposable
     private static string TemplatesProgram([CallerFilePath] string sourcePath = "") => File.ReadAllText(Path.Combine(
         Path.GetDirectoryName(sourcePath)!, "..", "..", "src", "eQuantic.UI.Templates", "templates", "equantic-app", "Program.cs"));
 
+    /// <summary>Whether a file of the shared framework is an assembly: on Windows ASP.NET Core's folder holds IIS's native
+    /// module too, which a build never hands the compiler.</summary>
+    private static bool IsManaged(string path)
+    {
+        using var file = new PEReader(File.OpenRead(path));
+        return file.HasMetadata;
+    }
+
     /// <summary>The project as a build leaves it: the entry point, and beside the reference list what
     /// <c>ImplicitUsings</c> writes for a web project.</summary>
     private DesignSession App(string program)
@@ -33,7 +42,7 @@ public sealed class AnAppOfTopLevelStatementsDrawsItsPageTests : IDisposable
         var references = Path.Combine(intermediate, "equantic.refs.txt");
         File.WriteAllLines(references, File.ReadAllLines(_probe.RefsFile)
             .Append(typeof(eQuantic.UI.Server.UIOptions).Assembly.Location)
-            .Concat(Directory.GetFiles(Path.GetDirectoryName(typeof(WebApplication).Assembly.Location)!, "*.dll"))
+            .Concat(Directory.GetFiles(Path.GetDirectoryName(typeof(WebApplication).Assembly.Location)!, "*.dll").Where(IsManaged))
             .DistinctBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase));
 
         var session = Sessions.AnyPath();
