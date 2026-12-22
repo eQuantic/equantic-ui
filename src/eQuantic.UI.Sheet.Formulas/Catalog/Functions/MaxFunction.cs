@@ -6,16 +6,20 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class MaxFunction
 {
     public static FormulaFunction Create() =>
-        new("MAX", [new FormulaParameter("number1"), new FormulaParameter("number2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Statistics);
+        new("MAX", [new FormulaParameter("number1", Reading: FormulaReading.Values), new FormulaParameter("number2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Statistics)
+        {
+            LocalName = () => FormulaNames.MAX,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var found = false;
         var greatest = 0.0;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var number in args.Numbers(i))
+            foreach (var run in args.NumberRuns(i))
             {
+                var number = run.Value.Number;
                 if (!found || number > greatest) greatest = number;
                 found = true;
             }

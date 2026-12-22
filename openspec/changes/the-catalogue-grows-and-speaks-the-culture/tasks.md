@@ -38,14 +38,14 @@ evaluator is given: what is owed, the clock, the dice and the ranges read
 Files: `Evaluation/`, `Catalog/*.cs`, `Catalog/Functions/` (the 42 of tier 1), `Nodes/`, `Syntax/FormulaParser.cs`,
 `Syntax/FormulaOperator.cs`, `Syntax/FormulaWriter.cs`, `Calculation/FormulaReferences.cs`
 
-- [ ] 3.1 An app's function answering a value and one answering a reference, on both sides through `AppBuild`, before the
+- [x] 3.1 An app's function answering a value and one answering a reference, on both sides through `AppBuild`, before the
       42 are edited
-- [ ] 3.2 `FormulaOperand` public, `FormulaReading`, the wider `FormulaArguments`, arguments evaluated when read; the 42
+- [x] 3.2 `FormulaOperand` public, `FormulaReading`, the wider `FormulaArguments`, arguments evaluated when read; the 42
       return an operand, say how they read each parameter, and carry their `LocalName`; the lists of the later tiers
       (`FormulaTierTwo`, `FormulaTierTwoText`, `FormulaTierThree`, `FormulaTierFour`) added empty and read by
       `FormulaCatalog.Standard`, so groups 4 and 5 never edit it
-- [ ] 3.3 The range operator between two references, in the parser, the writer and the references a formula names
-- [ ] 3.4 Arrays: operators, lifted functions, shapes, the compressed axis
+- [x] 3.3 The range operator between two references, in the parser, the writer and the references a formula names
+- [x] 3.4 Arrays: operators, lifted functions, shapes, the compressed axis
 - [ ] 3.5 Check: the fixture's tier 1 rows still agree with Excel, and with the twin in the four cultures
 
 ## 4. Statistics, conditions and lookup (A, after 2 and 3)

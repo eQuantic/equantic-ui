@@ -86,9 +86,9 @@ public class FormulaCatalogTests
         var sheet = new FormulaTestSupport();
         var evaluator = new FormulaEvaluator(sheet.Document, FormulaCatalog.Standard.With(Commission()));
 
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), new CellRef(0, 0)).Should().Be(SheetValue.FromNumber(10));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), new CellRef(0, 0)).Should().Be(SheetValue.FromError(SheetError.Value));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=commission(SUM(100,100))+1"), new CellRef(0, 0)).Should().Be(SheetValue.FromNumber(11));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromNumber(10));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromError(SheetError.Value));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=commission(SUM(100,100))+1"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromNumber(11));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class FormulaCatalogTests
         var replaced = FormulaCatalog.Standard.Without("SUM").With(sum);
         var sheet = new FormulaTestSupport();
 
-        new FormulaEvaluator(sheet.Document, replaced).Evaluate(FormulaTestSupport.Parse("=SUM(5)"), new CellRef(0, 0))
+        new FormulaEvaluator(sheet.Document, replaced).Evaluate(FormulaTestSupport.Parse("=SUM(5)"), new CellRef(0, 0), FormulaTestSupport.Step())
             .Should().Be(SheetValue.FromNumber(1));
     }
 
