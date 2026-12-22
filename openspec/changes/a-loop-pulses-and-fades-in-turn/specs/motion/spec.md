@@ -102,3 +102,8 @@ set, on the web and on Photon, from the frame on which the setting changes.
 
 - **WHEN** Reduce Motion is on, and a dot sits beside a pulse ring made with `hideAtRest: true`
 - **THEN** the dot is drawn and the ring is not, and Photon asks for no frame for the loop
+
+#### Scenario: Three dots under Reduce Motion
+
+- **WHEN** Reduce Motion is turned on while three dots fade in turn in a browser
+- **THEN** no loop of the page has an animation left, and each dot computes an opacity of 1

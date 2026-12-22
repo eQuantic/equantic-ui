@@ -156,8 +156,9 @@ public class LoopMotionRealizerTests
         css.Should().Contain(
             "@keyframes eq-fade { 0% { opacity: var(--eq-loop-from); } 100% { opacity: var(--eq-loop-to); } }");
         css.Should().Contain(
-            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }",
-            "Reduce Motion statically replaces movement — the browser twin of PhotonHost.Settings.ReducedMotion");
+            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none !important; } .eq-loop-rest-hidden { visibility: hidden; } }",
+            "Reduce Motion statically replaces movement — the browser twin of PhotonHost.Settings.ReducedMotion — and "
+            + "the animation it takes away is an atomic class of the same weight, in a sheet that comes after this one");
     }
 
     [Fact]

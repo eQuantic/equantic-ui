@@ -131,9 +131,13 @@ Two instruments hold it:
 
 ### 6. Reduce Motion, on every frame
 
-The web's generated rule (`.eq-loop { animation: none; }`, and `visibility: hidden` for `eq-loop-rest-hidden`) applies
-to the new keyframes with no change, and the browser applies a media query the moment it changes. Photon reads
-`MotionScope.Reduced` in every emit. A still loop draws its child as it is: no translate, a scale of 1 and an opacity of
+The web's generated rule stills a loop (`.eq-loop { animation: none !important; }`, and `visibility: hidden` for
+`eq-loop-rest-hidden`), and the browser applies a media query the moment it changes. The rule had lost its cascade when
+every declaration became an atomic class: the loop's `animation` is a class of the same weight, in the page's sheet,
+which comes after the shell's, so an indeterminate bar kept sweeping for a person who had asked for less motion, and
+three typing dots would have kept fading. Only a browser said so, since the tests compared the rule's text. So the rule
+is `!important`, as the spinner's is for the same reason, and `tests/e2e/tests/loop-motion.spec.ts` reads the computed
+style with the setting on and off. Photon reads `MotionScope.Reduced` in every emit. A still loop draws its child as it is: no translate, a scale of 1 and an opacity of
 1, or nothing where `hideAtRest:` asks. A pulse ring is `hideAtRest: true`, so Reduce Motion shows the dot alone.
 
 ## Rejected
