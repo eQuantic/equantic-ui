@@ -106,6 +106,11 @@ function gridOf(container: HTMLElement, name: string): HTMLElement {
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
+/** How many equal flexible columns a template holds, written `1fr` or `minmax(0, 1fr)` (#2554), and none when a track of
+ * any other kind stands among them. */
+const flexibleColumns = (template: string): number =>
+  /^(1fr|minmax\(0(px)?, 1fr\))( \1)*$/.test(template) ? template.split('1fr').length - 1 : 0;
+
 const maxExtent = () => new SliverGridDelegateWithMaxCrossAxisExtent(200, 10, 10);
 
 describe('a SliverGrid in the browser', () => {
@@ -165,9 +170,9 @@ describe('a SliverGrid in the browser', () => {
     // Rows 17 to 26 reach the cache's 1750 to 2650, as the C# side builds: tiles 68 to 107.
     expect(built(container, 'Tile')).toEqual(range(68, 40));
     const grid = gridOf(container, 'Tile');
-    expect(grid.style.gridTemplateColumns || getComputedStyle(grid).getPropertyValue('grid-template-columns')).toBe(
-      '1fr 1fr 1fr 1fr',
-    );
+    expect(
+      flexibleColumns(grid.style.gridTemplateColumns || getComputedStyle(grid).getPropertyValue('grid-template-columns')),
+    ).toBe(4);
   });
 
   it('draws four columns of the maximum in 630 points, and builds the rows in reach after a list', async () => {
@@ -186,7 +191,7 @@ describe('a SliverGrid in the browser', () => {
     expect(built(container, 'Tile')).toEqual(range(32, 28));
     const grid = gridOf(container, 'Tile');
     const style = getComputedStyle(grid);
-    expect(style.getPropertyValue('grid-template-columns')).toBe('1fr 1fr 1fr 1fr');
+    expect(flexibleColumns(style.getPropertyValue('grid-template-columns'))).toBe(4);
     expect(style.getPropertyValue('gap')).toBe('10px');
     // Each tile is 150 tall, the width of a column over the aspect ratio of 1.
     expect(getComputedStyle(grid.children[0] as HTMLElement).height).toBe('150px');
