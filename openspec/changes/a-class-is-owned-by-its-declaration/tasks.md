@@ -92,11 +92,15 @@
 - [x] 6.1 Measure the served runtime with `EQ_UPDATE_RUNTIME_BUDGET=1` on the budget test, which writes this branch's
       delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, saying what the bytes bought; compare it
       with design.md's estimate (M6, about 265 bytes) and explain a gap.
-- [ ] 6.2 Time a re-render of the benchmark's grid (`BenchBoard`, #2284) before and after: the probe runs only on a
-      miss of the per-theme cache, so the steady state must not move.
-- [ ] 6.3 Check: build and serve `samples/DefaultUIDashboard`; fetch its 35 pages and compare each served
+- [x] 6.2 Time a re-render of the benchmark's grid (`BenchBoard`, #2284) before and after: the probe runs only on a
+      miss of the per-theme cache, so the steady state must not move. Counted instead of timed: V8's precise coverage
+      reads 2,509,321 calls a click on both builds, in three rounds of 30 clicks. The clock could not answer it on the
+      machine it ran on: `main` against itself differed by 2 to 3%, and the change by 3 to 4%.
+- [x] 6.3 Check: build and serve `samples/DefaultUIDashboard`; fetch its 35 pages and compare each served
       `eq-atomic` sheet and its markup with `main`'s (the same bytes, design.md M5); open `/`, `/table`, `/sheet` and
       `/charts` in a browser and confirm each hydrates without a repaint.
+      Measured: the 36 routes give the same bytes once what each build stamps is set aside (the nonce, the build's
+      id, the commit, a chunk's hash), and eight of them hydrate with the same mutations, no warning and no error.
 
 ## 7. Documentation
 
