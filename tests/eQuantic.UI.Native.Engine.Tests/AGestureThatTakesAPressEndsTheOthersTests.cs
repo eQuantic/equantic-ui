@@ -164,8 +164,10 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         heard.Count(said => said == "table Cancel").Should().Be(1);
     }
 
-    [Fact]
-    public void ASheetsCell_IsSelected_WhenAFingersHoldOnItAsksForItsMenu()
+    [Theory]
+    [InlineData(PointerKind.Touch)]
+    [InlineData(PointerKind.Stylus)]
+    public void ASheetsCell_IsTheOneSelected_WhenAHoldOnItAsksForItsMenu(PointerKind kind)
     {
         var heard = new List<string>();
         var sheet = new SheetController(rows: 6, cols: 2);
@@ -173,12 +175,13 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         var host = Open(new ContextTarget(new SheetSurface(Filled(200, 200), sheet), _ => heard.Add("menu")));
         var held = new Point(SheetScrolls.HeaderWidth + 48, SheetScrolls.HeaderHeight + 2 * 28 + 14);
 
-        host.PressDown(held.X, held.Y, kind: PointerKind.Touch);
+        host.PressDown(held.X, held.Y, kind: kind);
         for (var at = 16f; at < 700; at += 16) host.RenderFrame(new DisplayListBuilder(), at);
         heard.Should().Equal("menu");
-        host.PressUp(held.X, held.Y, PointerKind.Touch);
+        host.PointerMove(held.X, held.Y + 2 * 28, kind);
+        host.PressUp(held.X, held.Y + 2 * 28, kind);
 
-        sheet.ActiveCell.Should().Be(new CellRef(2, 0), "what the menu does, it does to the cell it was asked of");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(2, 0)), "what the menu does, it does to the cell it was asked of");
     }
 
     /// <summary>A mouse holds an item of a drop zone when the keyboard picks up an item of a list beside it.</summary>

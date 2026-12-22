@@ -3222,9 +3222,10 @@ public sealed partial class PhotonHost
         if (_pressed is not null || _dragSelecting || _codeDragging) NeedsRender = true;
         _dragSelecting = false;
         CancelCodePress();
-        // A menu asked for by a hold is asked of the cell under the finger, so a sheet's press goes on to its release, which
-        // selects that cell, as it does in the browser.
-        if (but != BuiltInGestureKind.ContextHold) CancelSheetPress(kind);
+        // A menu asked for by a hold is asked of the cell under the finger, so a finger's tap on a sheet goes on to its
+        // release, which selects that cell, as it does in the browser. A pen selected it as it went down, and is drawing a
+        // range from there, which ends.
+        if (but != BuiltInGestureKind.ContextHold || kind != PointerKind.Touch) CancelSheetPress(kind);
         if (but != BuiltInGestureKind.Drag) ReturnDrag();
 
         _pressed = null;
