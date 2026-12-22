@@ -50,25 +50,7 @@ internal sealed class ComboAnnouncement(Element keeps, Element field, LayoutNode
 
     /// <summary>The list's mark for this frame: the row of <paramref name="layer"/> the keyboard is on, or
     /// nothing when no row is active.</summary>
-    public LiveRegionMark Mark(LayoutNode layer)
-    {
-        var seen = 0;
-        return active >= 0 && Row(layer, ref seen) is { } row
-            ? new(keeps, "", LiveRegionUrgency.Polite, row, ((Pressable)row.Source).Label, field)
-            : Silent(keeps, field, anchored);
-    }
-
-    /// <summary>The item row numbered <c>active</c> under <paramref name="node"/>, counting from
-    /// <paramref name="seen"/> in tree order, as the web numbers them.</summary>
-    private LayoutNode? Row(LayoutNode node, ref int seen)
-    {
-        if (node.Source is Pressable { Role: PressableRole.Option or PressableRole.MenuItem })
-        {
-            if (seen == active) return node;
-            seen++;
-        }
-        foreach (var child in node.Children)
-            if (Row(child, ref seen) is { } row) return row;
-        return null;
-    }
+    public LiveRegionMark Mark(LayoutNode layer) => PanelRow.Find(layer, active) is { } row
+        ? new(keeps, "", LiveRegionUrgency.Polite, row, ((Pressable)row.Source).Label, field)
+        : Silent(keeps, field, anchored);
 }

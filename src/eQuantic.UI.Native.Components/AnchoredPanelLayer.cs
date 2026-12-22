@@ -11,6 +11,8 @@ namespace eQuantic.UI.Native.Components;
 /// position built under <paramref name="Panel"/>, and a region registered after <paramref name="AfterHit"/> stands over it.
 /// The cursor, text, link, code and sheet regions registered before <paramref name="From"/> are what the panel covers: a
 /// field, a link, a code surface or a sheet of the panel's own is registered from it on, and takes the press and the
-/// pointer where it is, with or without a scrim, as the web's element does.
+/// pointer where it is, with or without a scrim, as the web's element does. <paramref name="Row"/> is the row the keyboard
+/// is on in a list, which the host brings into view (#2696).
 /// </summary>
-internal readonly record struct AnchoredPanelLayer(Rect Bounds, Element Panel, int AfterHit, RegionMark From);
+internal readonly record struct AnchoredPanelLayer(Rect Bounds, Element Panel, int AfterHit, RegionMark From,
+    PanelRow? Row = null);

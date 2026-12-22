@@ -364,6 +364,15 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>How many stops this frame holds so far: where the stops of what is emitted next begin.</summary>
     public int StopCount => regions.Stops.Count;
 
+    /// <summary>Whether a stop registered from <paramref name="from"/> on stands under <paramref name="scope"/>.</summary>
+    public bool HoldsStop(Element scope, int from)
+    {
+        for (var i = from; i < regions.Stops.Count; i++)
+            for (var at = regions.Stops[i].Element; at is not null; at = at.Parent)
+                if (ReferenceEquals(at, scope)) return true;
+        return false;
+    }
+
     /// <summary>
     /// Orders the stops registered from <paramref name="from"/> on by <paramref name="key"/>, stably,
     /// each carrying its transform note with it: a table paints its bands in one order and is read in

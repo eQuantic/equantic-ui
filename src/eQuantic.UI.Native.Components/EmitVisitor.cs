@@ -407,7 +407,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
         var content = ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
-        if (node.Style.Clip) EmitClippedBox(node, inner); else Descend(inner);
+        // A box cut to the room its panel has (#2696) shows its content through itself, inside its border.
+        if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, inner); else Descend(inner);
         return Nothing.Value;
     }
 
@@ -603,7 +604,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(InFlow node, EmitState s) { Descend(s); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a contract with a Stack, settled before paint.</summary>
-    public Nothing Visit(Positioned node, EmitState s) { Descend(s); return Nothing.Value; }
+    /// <summary>A panel with no box of its own, cut to the room it has (#2696), shows through the node that places it.</summary>
+    public Nothing Visit(Positioned node, EmitState s)
+    {
+        if (s.Node.ScrollRange > 0) EmitThrough(new RRect(s.Node.Bounds), s); else Descend(s);
+        return Nothing.Value;
+    }
 
     /// <summary>Resolved into geometry: the insets are already in the child's bounds.</summary>
     public Nothing Visit(SafeArea node, EmitState s) { Descend(s); return Nothing.Value; }
