@@ -1,0 +1,104 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Primitives.AppThemeExtensions.With(this eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ControlsTheme? controls = null, eQuantic.UI.Primitives.ButtonTheme? button = null, eQuantic.UI.Primitives.IconButtonTheme? iconButton = null, eQuantic.UI.Primitives.InputTheme? input = null, eQuantic.UI.Primitives.SelectionControlsTheme? selectionControls = null, eQuantic.UI.Primitives.SegmentedTheme? segmented = null, eQuantic.UI.Primitives.ChipTheme? chip = null, eQuantic.UI.Primitives.ModalTheme? modal = null, eQuantic.UI.Primitives.MenuTheme? menu = null, eQuantic.UI.Primitives.NoticeTheme? notice = null, eQuantic.UI.Primitives.ProgressTheme? progress = null, eQuantic.UI.Primitives.CardTheme? card = null, eQuantic.UI.Primitives.NavigationTheme? navigation = null, eQuantic.UI.Primitives.ListTheme? list = null, eQuantic.UI.Primitives.TableTheme? table = null, eQuantic.UI.Primitives.BadgeTheme? badge = null, eQuantic.UI.Primitives.CalendarTheme? calendar = null, eQuantic.UI.Primitives.MarkdownTheme? markdown = null, eQuantic.UI.Primitives.SortableTheme? sortable = null, eQuantic.UI.Primitives.SpaceScale? spacing = null, System.Collections.Generic.IReadOnlyList<object!>? values = null) -> eQuantic.UI.Primitives.IAppTheme!
+static eQuantic.UI.Primitives.Rect.Lerp(eQuantic.UI.Primitives.Rect a, eQuantic.UI.Primitives.Rect b, float t) -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.FlightPath
+static readonly eQuantic.UI.Primitives.FlightPath.Straight -> eQuantic.UI.Primitives.FlightPath!
+static readonly eQuantic.UI.Primitives.FlightPath.Arc -> eQuantic.UI.Primitives.FlightPath!
+eQuantic.UI.Primitives.FlightPath.FlightPath(System.Func<eQuantic.UI.Primitives.Rect, eQuantic.UI.Primitives.Rect, double, eQuantic.UI.Primitives.Rect>! at) -> void
+eQuantic.UI.Primitives.FlightPath.At(eQuantic.UI.Primitives.Rect begin, eQuantic.UI.Primitives.Rect end, double t) -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.HeroCommit
+eQuantic.UI.Primitives.HeroCommit.<Clone>$() -> eQuantic.UI.Primitives.HeroCommit!
+eQuantic.UI.Primitives.HeroCommit.Deconstruct(out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>! Started, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>! Ended) -> void
+eQuantic.UI.Primitives.HeroCommit.Equals(eQuantic.UI.Primitives.HeroCommit? other) -> bool
+eQuantic.UI.Primitives.HeroCommit.HeroCommit(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>! Started, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>! Ended) -> void
+override eQuantic.UI.Primitives.HeroCommit.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.HeroCommit.GetHashCode() -> int
+override eQuantic.UI.Primitives.HeroCommit.ToString() -> string!
+static eQuantic.UI.Primitives.HeroCommit.operator !=(eQuantic.UI.Primitives.HeroCommit? left, eQuantic.UI.Primitives.HeroCommit? right) -> bool
+static eQuantic.UI.Primitives.HeroCommit.operator ==(eQuantic.UI.Primitives.HeroCommit? left, eQuantic.UI.Primitives.HeroCommit? right) -> bool
+eQuantic.UI.Primitives.HeroCommit.Started.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
+eQuantic.UI.Primitives.HeroCommit.Started.init -> void
+eQuantic.UI.Primitives.HeroCommit.Ended.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
+eQuantic.UI.Primitives.HeroCommit.Ended.init -> void
+eQuantic.UI.Primitives.HeroFlight
+eQuantic.UI.Primitives.HeroFlight.HeroFlight(eQuantic.UI.Primitives.HeroSide! from, eQuantic.UI.Primitives.HeroSide! to, eQuantic.UI.Primitives.Rect start, bool reduced, double nowMs) -> void
+eQuantic.UI.Primitives.HeroFlight.From.get -> eQuantic.UI.Primitives.HeroSide!
+eQuantic.UI.Primitives.HeroFlight.To.get -> eQuantic.UI.Primitives.HeroSide!
+eQuantic.UI.Primitives.HeroFlight.Start.get -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.HeroFlight.Fades.get -> bool
+eQuantic.UI.Primitives.HeroFlight.Shuttle.get -> System.Func<eQuantic.UI.Primitives.HeroShuttle, eQuantic.UI.Primitives.VisualNode!>?
+eQuantic.UI.Primitives.HeroFlight.ProgressAt(double nowMs) -> double
+eQuantic.UI.Primitives.HeroFlight.BoxAt(eQuantic.UI.Primitives.Rect destination, double nowMs) -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.HeroFlight.OpacityAt(double nowMs) -> double
+eQuantic.UI.Primitives.HeroFlight.IsDone(double nowMs) -> bool
+eQuantic.UI.Primitives.HeroFlight.Reduce(double nowMs) -> void
+eQuantic.UI.Primitives.HeroFlights
+eQuantic.UI.Primitives.HeroFlights.HeroFlights() -> void
+eQuantic.UI.Primitives.HeroFlights.Live.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
+eQuantic.UI.Primitives.HeroFlights.Commit(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroSide!>! departures, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroSide!>! arrivals, bool reduced, double nowMs) -> eQuantic.UI.Primitives.HeroCommit!
+eQuantic.UI.Primitives.HeroFlights.Advance(bool reduced, double nowMs) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
+eQuantic.UI.Primitives.HeroPlaceholder
+eQuantic.UI.Primitives.HeroPlaceholder.Deconstruct(out eQuantic.UI.Primitives.Size Size, out eQuantic.UI.Primitives.VisualNode! Child) -> void
+eQuantic.UI.Primitives.HeroPlaceholder.Equals(eQuantic.UI.Primitives.HeroPlaceholder other) -> bool
+eQuantic.UI.Primitives.HeroPlaceholder.HeroPlaceholder() -> void
+eQuantic.UI.Primitives.HeroPlaceholder.HeroPlaceholder(eQuantic.UI.Primitives.Size Size, eQuantic.UI.Primitives.VisualNode! Child) -> void
+override eQuantic.UI.Primitives.HeroPlaceholder.GetHashCode() -> int
+static eQuantic.UI.Primitives.HeroPlaceholder.operator !=(eQuantic.UI.Primitives.HeroPlaceholder left, eQuantic.UI.Primitives.HeroPlaceholder right) -> bool
+static eQuantic.UI.Primitives.HeroPlaceholder.operator ==(eQuantic.UI.Primitives.HeroPlaceholder left, eQuantic.UI.Primitives.HeroPlaceholder right) -> bool
+~override eQuantic.UI.Primitives.HeroPlaceholder.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.HeroPlaceholder.ToString() -> string
+eQuantic.UI.Primitives.HeroPlaceholder.Size.get -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.HeroPlaceholder.Size.init -> void
+eQuantic.UI.Primitives.HeroPlaceholder.Child.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Primitives.HeroPlaceholder.Child.init -> void
+eQuantic.UI.Primitives.HeroShuttle
+eQuantic.UI.Primitives.HeroShuttle.Deconstruct(out double Progress, out eQuantic.UI.Primitives.Size Size, out eQuantic.UI.Primitives.VisualNode! From, out eQuantic.UI.Primitives.VisualNode! To) -> void
+eQuantic.UI.Primitives.HeroShuttle.Equals(eQuantic.UI.Primitives.HeroShuttle other) -> bool
+eQuantic.UI.Primitives.HeroShuttle.HeroShuttle() -> void
+eQuantic.UI.Primitives.HeroShuttle.HeroShuttle(double Progress, eQuantic.UI.Primitives.Size Size, eQuantic.UI.Primitives.VisualNode! From, eQuantic.UI.Primitives.VisualNode! To) -> void
+override eQuantic.UI.Primitives.HeroShuttle.GetHashCode() -> int
+static eQuantic.UI.Primitives.HeroShuttle.operator !=(eQuantic.UI.Primitives.HeroShuttle left, eQuantic.UI.Primitives.HeroShuttle right) -> bool
+static eQuantic.UI.Primitives.HeroShuttle.operator ==(eQuantic.UI.Primitives.HeroShuttle left, eQuantic.UI.Primitives.HeroShuttle right) -> bool
+~override eQuantic.UI.Primitives.HeroShuttle.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.HeroShuttle.ToString() -> string
+eQuantic.UI.Primitives.HeroShuttle.Progress.get -> double
+eQuantic.UI.Primitives.HeroShuttle.Progress.init -> void
+eQuantic.UI.Primitives.HeroShuttle.Size.get -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.HeroShuttle.Size.init -> void
+eQuantic.UI.Primitives.HeroShuttle.From.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Primitives.HeroShuttle.From.init -> void
+eQuantic.UI.Primitives.HeroShuttle.To.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Primitives.HeroShuttle.To.init -> void
+eQuantic.UI.Primitives.HeroSide.HeroSide(eQuantic.UI.Primitives.Hero! node, object! position, eQuantic.UI.Primitives.Rect box, eQuantic.UI.Primitives.MotionSpec motion, System.Collections.Generic.IReadOnlyList<object!>? within = null) -> void
+eQuantic.UI.Primitives.HeroSide.Node.get -> eQuantic.UI.Primitives.Hero!
+eQuantic.UI.Primitives.HeroSide.Position.get -> object!
+eQuantic.UI.Primitives.HeroSide.Box.get -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.HeroSide.Motion.get -> eQuantic.UI.Primitives.MotionSpec
+eQuantic.UI.Primitives.HeroSide.Within.get -> System.Collections.Generic.IReadOnlyList<object!>!
+eQuantic.UI.Primitives.HeroSide
+eQuantic.UI.Primitives.Hero
+eQuantic.UI.Primitives.Hero.Hero(string! tag, eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.MotionSpec? motion = null, eQuantic.UI.Primitives.FlightPath? path = null, System.Func<eQuantic.UI.Primitives.HeroShuttle, eQuantic.UI.Primitives.VisualNode!>? shuttle = null, System.Func<eQuantic.UI.Primitives.HeroPlaceholder, eQuantic.UI.Primitives.VisualNode!>? placeholder = null) -> void
+override sealed eQuantic.UI.Primitives.Hero.NodeKind.get -> string!
+eQuantic.UI.Primitives.Hero.Tag.get -> string!
+eQuantic.UI.Primitives.Hero.Motion.get -> eQuantic.UI.Primitives.MotionSpec?
+eQuantic.UI.Primitives.Hero.Path.get -> eQuantic.UI.Primitives.FlightPath?
+eQuantic.UI.Primitives.Hero.Shuttle.get -> System.Func<eQuantic.UI.Primitives.HeroShuttle, eQuantic.UI.Primitives.VisualNode!>?
+eQuantic.UI.Primitives.Hero.Placeholder.get -> System.Func<eQuantic.UI.Primitives.HeroPlaceholder, eQuantic.UI.Primitives.VisualNode!>?
+override sealed eQuantic.UI.Primitives.Hero.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Hero! node, TState state) -> TResult
+static eQuantic.UI.Primitives.AppThemeExtensions.With(this eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ControlsTheme? controls = null, eQuantic.UI.Primitives.ButtonTheme? button = null, eQuantic.UI.Primitives.IconButtonTheme? iconButton = null, eQuantic.UI.Primitives.InputTheme? input = null, eQuantic.UI.Primitives.SelectionControlsTheme? selectionControls = null, eQuantic.UI.Primitives.SegmentedTheme? segmented = null, eQuantic.UI.Primitives.ChipTheme? chip = null, eQuantic.UI.Primitives.ModalTheme? modal = null, eQuantic.UI.Primitives.MenuTheme? menu = null, eQuantic.UI.Primitives.NoticeTheme? notice = null, eQuantic.UI.Primitives.ProgressTheme? progress = null, eQuantic.UI.Primitives.CardTheme? card = null, eQuantic.UI.Primitives.NavigationTheme? navigation = null, eQuantic.UI.Primitives.ListTheme? list = null, eQuantic.UI.Primitives.TableTheme? table = null, eQuantic.UI.Primitives.BadgeTheme? badge = null, eQuantic.UI.Primitives.CalendarTheme? calendar = null, eQuantic.UI.Primitives.MarkdownTheme? markdown = null, eQuantic.UI.Primitives.SortableTheme? sortable = null, eQuantic.UI.Primitives.SpaceScale? spacing = null, eQuantic.UI.Primitives.MotionRoles? motion = null, System.Collections.Generic.IReadOnlyList<object!>? values = null) -> eQuantic.UI.Primitives.IAppTheme!
+eQuantic.UI.Primitives.IAppTheme.MotionRoles.get -> eQuantic.UI.Primitives.MotionRoles!
+eQuantic.UI.Primitives.MotionRoles
+eQuantic.UI.Primitives.MotionRoles.<Clone>$() -> eQuantic.UI.Primitives.MotionRoles!
+eQuantic.UI.Primitives.MotionRoles.Equals(eQuantic.UI.Primitives.MotionRoles? other) -> bool
+eQuantic.UI.Primitives.MotionRoles.MotionRoles() -> void
+override eQuantic.UI.Primitives.MotionRoles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.MotionRoles.GetHashCode() -> int
+override eQuantic.UI.Primitives.MotionRoles.ToString() -> string!
+static eQuantic.UI.Primitives.MotionRoles.operator !=(eQuantic.UI.Primitives.MotionRoles? left, eQuantic.UI.Primitives.MotionRoles? right) -> bool
+static eQuantic.UI.Primitives.MotionRoles.operator ==(eQuantic.UI.Primitives.MotionRoles? left, eQuantic.UI.Primitives.MotionRoles? right) -> bool
+eQuantic.UI.Primitives.MotionRoles.Flight.get -> eQuantic.UI.Primitives.MotionSpec
+eQuantic.UI.Primitives.MotionRoles.Flight.init -> void
+static readonly eQuantic.UI.Primitives.MotionRoles.Default -> eQuantic.UI.Primitives.MotionRoles!
+eQuantic.UI.Primitives.PhotonTheme.MotionRoles.get -> eQuantic.UI.Primitives.MotionRoles!
+static readonly eQuantic.UI.Primitives.Motion.Flight -> eQuantic.UI.Primitives.MotionSpec

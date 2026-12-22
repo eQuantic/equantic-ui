@@ -454,7 +454,7 @@ public class HandoffTokenPinTests
 
         foreach (var (name, spec) in new (string, MotionSpec)[] {
             ("press", Primitives.Motion.Press), ("state", Primitives.Motion.State),
-            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit) })
+            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit), ("flight", Primitives.Motion.Flight) })
             if (Published(motion.GetProperty("roles"), name, $"motion.roles.{name}", out var role))
                 Value($"motion.roles.{name}.ms", spec.DurationMs, role.GetProperty("ms"));
 

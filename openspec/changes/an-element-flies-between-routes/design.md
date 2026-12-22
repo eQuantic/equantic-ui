@@ -295,11 +295,12 @@ conformance scenario.
 ### 5. The path: `FlightPath`, straight by default, the arc as its second value
 
 ```csharp
-public abstract class FlightPath
+public sealed class FlightPath
 {
     public static readonly FlightPath Straight;   // Rect.Lerp
     public static readonly FlightPath Arc;        // Flutter's MaterialRectArcTween rule
-    public abstract Rect At(Rect begin, Rect end, double t);
+    public FlightPath(Func<Rect, Rect, double, Rect> at);
+    public Rect At(Rect begin, Rect end, double t);
 }
 ```
 
@@ -308,10 +309,16 @@ and `HeroShuttle.Progress` is a `double`. A `Rect` is four singles, so a path na
 the rect (`Rect.Lerp` takes the single), and no caller converts. One narrowing point is also one place for the
 per-operation rounding measured above to hold, rather than one per call site.
 
-A type, not a bool and not an enum: Flutter's answer is an object (`createRectTween` hands back a `RectTween`), and an
-abstract class with two kinds is the shape `Simulation` already has here (#1559), so a third path, the SDK's or an
-app's, is a subclass and not a break. It is client code, transpiled, so a path an app writes flies in the browser too.
-`t` is the eased progress, so a path never sees the curve.
+A type, not a bool and not an enum: Flutter's answer is an object a function hands back (`createRectTween`), and a
+third path, the SDK's or an app's, is one more value and not a break. It is client code, transpiled, so a path an app
+writes flies in the browser too. `t` is the eased progress, so a path never sees the curve.
+
+It holds a FUNCTION and is not a base to derive from, which is what this design said first. A path is one function of
+its ends and a progress, so an app writes `new FlightPath((begin, end, t) => …)` where a subclass would take a class.
+And a base whose statics are instances of its own subclasses is an import cycle in the browser: the base's module
+imports the subclass's, whose `extends` runs before the base is defined. Measured with the embedded bun on the two
+modules alone: `ReferenceError: Cannot access 'Base' before initialization` when the base is the one imported first,
+and the bundler's ordering is what hides it. `Simulation` has no such static, so it stays a base.
 
 The name: Flutter's word is a `Tween`, which names the mechanism (in-betweening) and nothing a reader of the node
 recognises; the thing the parameter chooses is the PATH the box flies along, which is also Material's word ("arc
@@ -331,9 +338,13 @@ path", `PathMotion` in material-components-android). `FlightPath` pairs it with 
 The arithmetic is double, as Dart's is, and each of the four numbers of the answer is rounded to a single once.
 Measured with a .NET 10 file app transcribing that rule: from `(16, 400, 48, 48)` to `(200, 40, 160, 120)` at
 `t = 0.5`, `Arc` answers `(150.07317, 273.0322, 126.425446, 57.84789)`, and `Straight` answers `(108, 220, 104, 84)`.
-That pair is the path's conformance scenario. The engineer checks the transcription against Flutter's own
-`MaterialRectArcTween` on the same input before pinning (a Dart run, or Flutter's `arc_test.dart`), since the numbers
-above are this design's transcription.
+That pair is the path's conformance scenario. Flutter's own `MaterialRectArcTween`, run under `flutter test` on Flutter
+3.41.5, answers `(150.07316072298357, 273.03218661807216, 126.42544462332035, 57.847888288278455)`, the same four
+singles, and `FlightPathTests` holds the C# to it over seven ways, up, down, along an axis and around a centre.
+
+The choice of the diagonal is one question, not four supports compared: the two directions of a diagonal span the same
+box, so what is left is whether it falls as the way between the centres falls. On an axis both are as long, and Flutter
+takes the one it lists first, the one that falls.
 
 ### 6. The default shuttle: the arriving child's picture, covering the in-flight box
 

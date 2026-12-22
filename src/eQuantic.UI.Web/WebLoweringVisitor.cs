@@ -345,6 +345,9 @@ internal sealed partial class WebLoweringVisitor(
     /// </summary>
     public HtmlElement? Visit(AnimatedBuilder node, bool? horizontalAxis) => LowerAnimated(node, horizontalAxis);
 
+    /// <summary>A Hero is its child: nothing marks it, and the browser keeps what a flight needs (#1561).</summary>
+    public HtmlElement? Visit(Hero node, bool? horizontalAxis) => Lower(node.Child, horizontalAxis, LoweringPath.Child);
+
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
 

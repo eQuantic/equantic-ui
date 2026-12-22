@@ -68,6 +68,7 @@ internal static class ChildSlots
         "labelPart" => NodeSlots.One(((LabelPart)node).Child),
         "descriptionPart" => NodeSlots.One(((DescriptionPart)node).Child),
         "semantics" => NodeSlots.One(((Semantics)node).Child),
+        "hero" => NodeSlots.One(((Hero)node).Child),
         "hoverable" => NodeSlots.One(((Hoverable)node).Child),
         "icon" => NodeSlots.None,
         "image" => NodeSlots.None,
