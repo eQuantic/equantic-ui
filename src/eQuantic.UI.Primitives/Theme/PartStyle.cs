@@ -8,7 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// and <see cref="ApplyTo"/> lays a look over the box a component built.
 /// <para>
 /// The names and types mirror <see cref="BoxStyle"/>, <see cref="ContentStyle"/> and <see cref="StyleDiff"/>, with a colour
-/// as a <see cref="ThemeColor"/> and a diff as a <see cref="PartDiff"/>, which <c>PartStyleMirrorTests</c> holds by
+/// as a <see cref="ThemeColor"/>, a fill as a <see cref="ThemeBrush"/> and a diff as a <see cref="PartDiff"/>, which <c>PartStyleMirrorTests</c> holds by
 /// reflection: a member of those that a part look does not carry is a line of its baseline with its reason, and one added
 /// later fails there until it is mirrored or given a line. The content look is flat, where <c>BoxStyle</c> nests a
 /// <see cref="ContentStyle"/>, because two of that record's members are not a look: a line limit and an alignment are
@@ -26,7 +26,7 @@ public sealed record PartStyle
     public EdgeInsets? Padding { get; init; }
 
     /// <summary>The part's fill.</summary>
-    public ThemeColor? Background { get; init; }
+    public ThemeBrush? Background { get; init; }
 
     /// <summary>The ink of the text and icons inside the part that name none.</summary>
     public ThemeColor? Foreground { get; init; }

@@ -3213,4 +3213,4 @@ hashesByValue(
 );
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
-bindStyleClasses({ BoxStyle, StyleDiff });
+bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });

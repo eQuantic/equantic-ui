@@ -11,7 +11,7 @@ namespace eQuantic.UI.Primitives;
 public sealed record PartDiff
 {
     /// <summary>The fill while the state is active. Null keeps the look's.</summary>
-    public ThemeColor? Background { get; init; }
+    public ThemeBrush? Background { get; init; }
 
     /// <summary>The ink of the text and icons inside that name none while the state is active. Null keeps the look's.</summary>
     public ThemeColor? Foreground { get; init; }

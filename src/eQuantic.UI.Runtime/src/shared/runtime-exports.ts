@@ -128,6 +128,7 @@ export {
   ColorRoleExtensions,
   PartDiff,
   PartStyle,
+  ThemeBrush,
   ThemeColor,
   VariantStyles,
   AppThemeExtensions,

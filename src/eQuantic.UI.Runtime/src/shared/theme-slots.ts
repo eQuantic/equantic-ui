@@ -10,6 +10,7 @@
 
 import { hashesByValue } from '../utils/hash';
 import {
+  Color,
   ColorToken,
   CornerRadii,
   EdgeInsets,
@@ -21,12 +22,13 @@ import {
   TypeStyle,
   type AppTheme,
 } from './value-types';
-import type { HydratableConstructor, HydrationSpec } from '../utils/hydrate';
+import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
+import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
-import type { BoxStyle } from './vocabulary';
+import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
 import type {
   ColorRoleValue,
   FontWeightValue,
@@ -169,10 +171,13 @@ export function mergeSlot<T extends object>(under: T | null | undefined, over: T
 interface StyleClasses {
   BoxStyle: new (config: object) => BoxStyle;
   StyleDiff: new (config: object) => object;
+  /** The abstract base a payload's brush is revived through, and the solid a part look resolves a colour into. */
+  Brush: HydratableConstructor;
+  SolidBrush: new (color: ColorToken) => SolidBrush;
 }
 let styleClasses: StyleClasses | null = null;
 
-/** `vocabulary.ts` hands over the twins of `BoxStyle` and `StyleDiff`, which a part look builds. */
+/** `vocabulary.ts` hands over the twins of `BoxStyle`, `StyleDiff` and the brushes, which a part look builds. */
 export function bindStyleClasses(classes: StyleClasses): void {
   styleClasses = classes;
 }
@@ -344,9 +349,112 @@ export class ColorRoleExtensions {
   }
 }
 
+/**
+ * C# `ThemeBrush` (#2528): the fill a part look states, a brush whose colours are `ThemeColor`s, resolved where a
+ * component builds. No `shape` and one colour is a solid; no `shape` and no colour is no fill.
+ */
+export class ThemeBrush {
+  readonly shape: Brush | null;
+  readonly colors: readonly ThemeColor[];
+  readonly opacity: number;
+
+  constructor(shape: Brush | null = null, colors: readonly ThemeColor[] | null = null, opacity = 1) {
+    const count = colors?.length ?? 0;
+    if (shape === null ? count > 1 : count !== shape.colors.length) {
+      const why =
+        shape === null
+          ? `A fill with no shape is a solid of one colour, and ${count} were given.`
+          : `This brush paints with ${shape.colors.length} colour(s), and ${count} were given.`;
+      throw exception('System.ArgumentException', `${why} (Parameter 'colors')`);
+    }
+    // A solid of no colour is no fill.
+    const stated = count > 0 && !(shape === null && colors![0].isNone);
+    this.shape = shape;
+    this.colors = stated ? [...colors!] : [];
+    this.opacity = shape === null && !stated ? 1 : opacity;
+  }
+
+  /** C# `ThemeBrush.None`: no fill. */
+  static readonly none = new ThemeBrush();
+
+  static readonly $zero = (): ThemeBrush => new ThemeBrush();
+
+  /** C# `ThemeBrush.Of(shape, colors)`: the shape, painted with these colours. */
+  static of(shape: Brush, ...colors: ThemeColor[]): ThemeBrush {
+    if (colors.length !== shape.colors.length) {
+      throw exception(
+        'System.ArgumentException',
+        `This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given. (Parameter 'colors')`,
+      );
+    }
+    return isPlainSolid(shape) ? new ThemeBrush(null, colors) : new ThemeBrush(shape, colors);
+  }
+
+  /** C# `implicit operator ThemeBrush(ThemeColor)`. */
+  static fromThemeColor(color: ThemeColor): ThemeBrush {
+    return new ThemeBrush(null, [color]);
+  }
+
+  /** C# `implicit operator ThemeBrush(ColorRole)`. */
+  static fromColorRole(role: ColorRoleValue): ThemeBrush {
+    return new ThemeBrush(null, [ThemeColor.fromColorRole(role)]);
+  }
+
+  /** C# `implicit operator ThemeBrush(ColorToken)`. */
+  static fromColorToken(token: ColorToken): ThemeBrush {
+    return new ThemeBrush(null, [ThemeColor.fromColorToken(token)]);
+  }
+
+  /** C# `implicit operator ThemeBrush(Brush)`: a brush of the theme's own tokens. */
+  static fromBrush(brush: Brush): ThemeBrush {
+    const colors = brush.colors.map((color) => ThemeColor.fromColorToken(color));
+    return isPlainSolid(brush) ? new ThemeBrush(null, colors) : new ThemeBrush(brush, colors);
+  }
+
+  /** C# `IsNone`. */
+  get isNone(): boolean {
+    return this.shape === null && this.colors.length === 0;
+  }
+
+  /** C# `WithOpacity`: every colour's alpha scaled. No fill stays none. */
+  withOpacity(opacity: number): ThemeBrush {
+    if (this.isNone || opacity === 1) return this;
+    if (this.shape === null) return new ThemeBrush(null, [this.colors[0].withOpacity(opacity)]);
+    return new ThemeBrush(this.shape, this.colors, Math.fround(this.opacity * opacity));
+  }
+
+  /** C# `Resolve(theme, variant)`: the brush a box takes under the theme, null for no fill. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): Brush | null {
+    if (this.isNone) return null;
+    if (this.shape === null) {
+      const solid = this.colors[0].withOpacity(this.opacity).resolve(theme, variant);
+      return solid === null ? null : new (styled().SolidBrush)(solid);
+    }
+    const painted = this.shape.withColors(
+      this.colors.map((color) => color.resolve(theme, variant) ?? new ColorToken(Color.transparent)),
+    );
+    return this.opacity === 1 ? painted : painted.withOpacity(this.opacity);
+  }
+
+  /** Value equality, as the record struct's in C#. */
+  equals(other: ThemeBrush | null | undefined): boolean {
+    return (
+      other != null &&
+      this.opacity === other.opacity &&
+      this.colors.length === other.colors.length &&
+      this.colors.every((color, i) => color.equals(other.colors[i])) &&
+      equals(this.shape, other.shape)
+    );
+  }
+}
+
+/** A colour laid and clipped where every solid is, which needs no shape (C# `IsPlainSolid`). */
+const isPlainSolid = (brush: Brush): boolean =>
+  brush.brushKind === 'solid' && brush.area === 'border' && brush.clipTo === 'border';
+
 /** C# `PartDiff`: what a state, or the disabled condition, lays over a part's look. */
 export class PartDiff {
-  background: ThemeColor | null = null;
+  background: ThemeBrush | null = null;
   foreground: ThemeColor | null = null;
   borderColor: ThemeColor | null = null;
   borderWidth: number | null = null;
@@ -377,14 +485,14 @@ export class PartDiff {
 
 /** The members of a style diff that make it say something: C# `StyleDiff.IsEmpty` negated. */
 const sayingSomething = (diff: Record<string, unknown>): boolean =>
-  ['background', 'foreground', 'borderColor', 'borderWidth', 'elevation', 'opacity', 'gradient', 'backdropBlur', 'transform', 'shadows'].some(
+  ['background', 'foreground', 'borderColor', 'borderWidth', 'elevation', 'opacity', 'backdropBlur', 'transform', 'shadows'].some(
     key => diff[key] != null,
   );
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
 export class PartStyle {
   padding: EdgeInsets | null = null;
-  background: ThemeColor | null = null;
+  background: ThemeBrush | null = null;
   foreground: ThemeColor | null = null;
   borderColor: ThemeColor | null = null;
   borderWidth: number | null = null;
@@ -1296,12 +1404,29 @@ const slotCorners = (t: unknown): CornerRadii | null => {
   return new CornerRadii(topLeft, topRight, bottomRight, bottomLeft);
 };
 
+/**
+ * A part look's fill as the bridge wrote it: a solid or none as the colour it is (`slotThemeColor`), any other brush as
+ * its `shape`, revived as its kind's twin, with its `colors` and its `opacity`.
+ */
+export function slotThemeBrush(data: unknown): ThemeBrush | null {
+  if (data === undefined || data === null) return null;
+  if (typeof data === 'object' && !Array.isArray(data) && 'shape' in data) {
+    const parts = data as SlotData;
+    return new ThemeBrush(
+      hydrate(parts.shape, styled().Brush) as Brush,
+      (parts.colors as unknown[]).map((color) => slotThemeColor(color)!),
+      typeof parts.opacity === 'number' ? Math.fround(parts.opacity) : 1,
+    );
+  }
+  return ThemeBrush.fromThemeColor(slotThemeColor(data)!);
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
   const d = data as SlotData;
   return new PartDiff({
-    background: slotThemeColor(d.background),
+    background: slotThemeBrush(d.background),
     foreground: slotThemeColor(d.foreground),
     borderColor: slotThemeColor(d.borderColor),
     borderWidth: slotValue<number>(d.borderWidth),
@@ -1316,7 +1441,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
   const d = data as SlotData;
   return new PartStyle({
     padding: slotInsets(d.padding),
-    background: slotThemeColor(d.background),
+    background: slotThemeBrush(d.background),
     foreground: slotThemeColor(d.foreground),
     borderColor: slotThemeColor(d.borderColor),
     borderWidth: slotValue<number>(d.borderWidth),

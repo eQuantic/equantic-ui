@@ -186,7 +186,7 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot, writeRecord));
         }
 
         // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
@@ -321,7 +321,7 @@ public static class ThemeBridge
     /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
     /// slot to having a form here.
     /// </summary>
-    internal static string SlotJson(object record)
+    internal static string SlotJson(object record, Func<object, string>? writeRecord = null)
     {
         var sb = new StringBuilder();
         sb.Append('{');
@@ -333,13 +333,13 @@ public static class ThemeBridge
             if (property.GetValue(record) is not { } value) continue;
             Comma(ref first, sb);
             Key(sb, Camel(property.Name));
-            SlotValue(sb, value);
+            SlotValue(sb, value, writeRecord);
         }
         sb.Append('}');
         return sb.ToString();
     }
 
-    private static void SlotValue(StringBuilder sb, object value)
+    private static void SlotValue(StringBuilder sb, object value, Func<object, string>? writeRecord)
     {
         switch (value)
         {
@@ -364,6 +364,9 @@ public static class ThemeBridge
             case ThemeColor themeColor:
                 ThemeColorJson(sb, themeColor);
                 break;
+            case ThemeBrush themeBrush:
+                ThemeBrushJson(sb, themeBrush, writeRecord);
+                break;
             case CornerRadii corners:
                 sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
                   .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
@@ -387,7 +390,7 @@ public static class ThemeBridge
                 break;
             case var nested when nested.GetType() is { IsClass: true } type
                                  && type.Assembly == typeof(IAppTheme).Assembly:
-                sb.Append(SlotJson(nested));
+                sb.Append(SlotJson(nested, writeRecord));
                 break;
             default:
                 throw new NotSupportedException(
@@ -452,6 +455,35 @@ public static class ThemeBridge
             Key(sb, "over");
             ThemeColorJson(sb, under);
         }
+        sb.Append('}');
+    }
+
+    /// <summary>
+    /// A part look's fill: a solid, or none, as the <see cref="ThemeColor"/> it is, so what a fill of one colour writes is
+    /// what it wrote when a fill was a colour; and any other brush as its <c>shape</c>, written by the writer a Server
+    /// Action's result is written by (the browser revives it as its kind), with its <c>colors</c> and its
+    /// <c>opacity</c>.
+    /// </summary>
+    private static void ThemeBrushJson(StringBuilder sb, ThemeBrush brush, Func<object, string>? writeRecord)
+    {
+        if (brush.Shape is not { } shape)
+        {
+            ThemeColorJson(sb, brush.IsNone ? ThemeColor.None : brush.Colors[0]);
+            return;
+        }
+
+        if (writeRecord is null)
+            throw new InvalidOperationException(
+                $"A theme's slot fills a part with a {shape.BrushKind} brush, and its JSON was asked for without the "
+                + "function that writes a record: hand SerializeJson the writer a Server Action's result is written by.");
+        sb.Append("{\"shape\":").Append(writeRecord(shape)).Append(",\"colors\":[");
+        for (var i = 0; i < brush.Colors.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            ThemeColorJson(sb, brush.Colors[i]);
+        }
+        sb.Append(']');
+        if (brush.Opacity != 1f) sb.Append(",\"opacity\":").Append(Exact(brush.Opacity));
         sb.Append('}');
     }
 
