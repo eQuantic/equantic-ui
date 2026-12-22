@@ -753,7 +753,7 @@ public sealed class CodeCompletion
     private bool InCommentOrString(CodePosition caret)
     {
         if (caret.Column == 0) return false;
-        foreach (var token in _editor.Highlighter.TokensFor(_editor.Document, caret.Line))
+        foreach (var token in _editor.Highlighter.GrammarFor(_editor.Document, caret.Line))
         {
             if (token.Start <= caret.Column - 1 && caret.Column - 1 < token.End)
                 return token.Kind is CodeTokenKind.Comment or CodeTokenKind.String;

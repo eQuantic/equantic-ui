@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Components.CodeEditor.SemanticTokenProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeSemanticTokenProvider!>!
+eQuantic.UI.Components.CodeEditor.SemanticTokenProviders.set -> void

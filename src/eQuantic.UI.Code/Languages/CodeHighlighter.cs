@@ -17,6 +17,9 @@ public sealed class CodeHighlighter
 
     public CodeHighlighter(ICodeLanguage language) => Language = language;
 
+    /// <summary>What a language service said the names are, over the grammar's tokens, or null (#1123).</summary>
+    internal CodeSemanticLayer? Semantics { get; set; }
+
     public ICodeLanguage Language { get; private set; }
 
     /// <summary>Swaps the language — everything re-colours, because everything means something else.</summary>
@@ -33,8 +36,17 @@ public sealed class CodeHighlighter
         _endStates.Clear();
     }
 
-    /// <summary>The tokens of one line, tokenizing (and caching) whatever is missing above it.</summary>
+    /// <summary>The colours of one line: the grammar's tokens, tokenizing (and caching) whatever is missing above it,
+    /// and over them what a language service said its names are (<see cref="CodeSemanticTokens"/>).</summary>
     public IReadOnlyList<CodeToken> TokensFor(CodeDocument document, int line)
+    {
+        var grammar = GrammarFor(document, line);
+        return Semantics is { } said ? said.Over(grammar, line) : grammar;
+    }
+
+    /// <summary>What the grammar alone says of a line, for what asks where it is written, in a comment or in code, and
+    /// not how it is drawn.</summary>
+    internal IReadOnlyList<CodeToken> GrammarFor(CodeDocument document, int line)
     {
         if (line < 0 || line >= document.LineCount) return [];
         EnsureThrough(document, line);

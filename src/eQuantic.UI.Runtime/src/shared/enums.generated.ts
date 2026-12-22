@@ -104,7 +104,7 @@ export type CodeSymbolKindValue =
 
 export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
-  | 'function' | 'attribute' | 'property' | 'constant';
+  | 'function' | 'attribute' | 'property' | 'constant' | 'parameter';
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 

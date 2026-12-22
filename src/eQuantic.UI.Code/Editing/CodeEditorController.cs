@@ -50,6 +50,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Rename = new CodeRename(this);
         Actions = new CodeActions(this);
         Formatting = new CodeFormatting(this);
+        SemanticTokens = new CodeSemanticTokens(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -293,6 +294,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>The formatting of the document and of the selection (#1122). An IDE adds its formatter to
     /// <see cref="CodeFormatting.Providers"/>.</summary>
     public CodeFormatting Formatting { get; }
+
+    /// <summary>The colours a language service gives the names a grammar cannot tell apart (#1123).</summary>
+    public CodeSemanticTokens SemanticTokens { get; }
 
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
@@ -3486,6 +3490,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var linesInserted = edit.InsertedRange.End.Line - line;
         var linesRemoved = edit.Range.End.Line - line;
         Highlighter.LineChanged(_document, line, linesInserted, linesRemoved);
+        SemanticTokens.Carry(edit);
         WidthsChanged(line, linesInserted, linesRemoved);
         Diagnostics.Carry(edit);
     }

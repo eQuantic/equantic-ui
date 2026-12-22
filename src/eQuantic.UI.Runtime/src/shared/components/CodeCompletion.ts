@@ -479,7 +479,7 @@ export class CodeCompletion {
 
     inCommentOrString(caret: CodePosition) {
         if (caret.column === 0) return false;
-        for (const token of $eq.collections.sequenceWalk(this._editor.highlighter.tokensFor(this._editor.document, caret.line))) {
+        for (const token of $eq.collections.sequenceWalk(this._editor.highlighter.grammarFor(this._editor.document, caret.line))) {
             if (token.start <= (caret.column - 1 | 0) && (caret.column - 1 | 0) < token.end) return (($0) => ($0 === 'comment' || $0 === 'string'))(token.kind);
         }
         return false;

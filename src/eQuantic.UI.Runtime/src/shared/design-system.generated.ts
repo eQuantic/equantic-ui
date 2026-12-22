@@ -388,6 +388,8 @@ export const photonTheme: AppTheme = {
     return shapeScale[scale] ?? shapeScale.medium;
   },
   code(kind: string): ColorToken {
+    if (kind === 'function') return t(c(107, 63, 160, 255), c(196, 167, 245, 255)).withMore(c(85, 40, 138, 255), c(217, 196, 251, 255));
+    if (kind === 'parameter') return t(c(148, 48, 107, 255), c(240, 166, 203, 255)).withMore(c(122, 31, 84, 255), c(247, 195, 221, 255));
     return codeTokenColor(this, kind);
   },
 };

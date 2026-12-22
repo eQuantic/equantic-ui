@@ -10,4 +10,11 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The colours a theme's palette gives code (CodeInk) are the browser's codeTokenColor: the generator of the
+         runtime's Photon theme writes only what that theme colours on its own, and a test holds the copy. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Web.Build" />
+    <InternalsVisibleTo Include="eQuantic.UI.Web.Tests" />
+  </ItemGroup>
+
 </Project>

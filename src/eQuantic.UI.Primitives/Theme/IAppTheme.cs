@@ -248,21 +248,7 @@ public interface IAppTheme
     /// accent, and the punctuation that only separates stays quieter than the code it separates.
     /// </para>
     /// </summary>
-    ColorToken Code(CodeTokenKind kind) => kind switch
-    {
-        CodeTokenKind.Keyword => Colors(Variant.Primary).Base,
-        CodeTokenKind.Type => Colors(Variant.Info).Base,
-        CodeTokenKind.String => Colors(Variant.Success).Base,
-        CodeTokenKind.Number => Colors(Variant.Warning).Base,
-        CodeTokenKind.Comment => TextMuted,
-        CodeTokenKind.Function => Colors(Variant.Tertiary).Base,
-        CodeTokenKind.Attribute => Colors(Variant.Warning).OnSubtle,
-        CodeTokenKind.Property => Colors(Variant.Info).OnSubtle,
-        CodeTokenKind.Constant => Colors(Variant.Destructive).Base,
-        CodeTokenKind.Operator => TextSecondary,
-        CodeTokenKind.Punctuation => TextSecondary,
-        _ => TextPrimary,
-    };
+    ColorToken Code(CodeTokenKind kind) => CodeInk.Of(this, kind);
 
     /// <summary>
     /// The IconButton's slot (<see cref="IconButtonTheme"/>), NULL by default, which an icon button reads

@@ -1,17 +1,20 @@
 import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
+import { CodeSemanticLayer } from "./CodeSemanticLayer";
 import { CodeToken } from "./CodeToken";
 
 export class CodeHighlighter {
     constructor(language: any) {
         this._tokens = [];
         this._endStates = [];
+        this.semantics = null;
         this.language = null;
         this.language = language;
     }
 
     _tokens!: CodeToken[][];
     _endStates!: number[];
+    semantics!: CodeSemanticLayer | null;
     language!: any;
 
     useLanguage(language: any) {
@@ -25,6 +28,12 @@ export class CodeHighlighter {
     }
 
     tokensFor(document: CodeDocument, line: number) {
+        let grammar = this.grammarFor(document, line);
+        let said: any; 
+        return (said = this.semantics) != null ? said.over(grammar, line) : grammar;
+    }
+
+    grammarFor(document: CodeDocument, line: number) {
         if (line < 0 || line >= document.lineCount) return [];
         this.ensureThrough(document, line);
         return this._tokens[line];
