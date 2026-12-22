@@ -132,7 +132,7 @@ both, not merely equal.
 | Number formats (general, number, currency, percent, date, custom codes) | ✓ | ✓ | ✗ | 6 | |
 | Cell styles: bold, italic, underline, colours, alignment, wrap, borders; ⌘B ⌘I ⌘U | ✓ | ✓ | ✗ | 6 | typed tokens, never a CSS string |
 | Rows that grow with wrapped text; format painter | ✓ | ✓ | ✗ | 6 | |
-| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208; references that follow the grid, 7c, #2209 |
+| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ | 7 | an opt-in package; functions an app adds in C#; delivered: the first tier's 42 functions, 7a and 7b, #2207 and #2208; references that follow the grid, 7c, #2209; 113 functions in four tiers, 7e and 7f, #2211 and #2212, named in the page's language, 7g, #2213 |
 | Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!`, 7c, #2209 |
 | References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✓ | 7 | delivered, 7c, #2209; a moved range takes its references along, and #986 binds the gestures |
 | Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✓ | 7 | delivered, 7d, #2210: the code editor's list and hint, shared, in the cell and under the formula bar |

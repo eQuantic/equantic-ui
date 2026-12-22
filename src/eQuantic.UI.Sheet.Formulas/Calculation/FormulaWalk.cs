@@ -12,12 +12,11 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <remarks>
 /// <para>
 /// A volatile formula may read cells it does not name (<c>OFFSET</c>, <c>INDIRECT</c>), which no edge puts before it, and
-/// one let go from a ring is evaluated before cells it does name. So while either is evaluated, each cell it reads
-/// is asked of the walk first; where the walk still owes it, the answer is
-/// dropped, the formula waits for those cells, all of a range at once, as if it had named them, and it is evaluated again
-/// when they hold their values. Nothing is guessed: what chose the reference was read before it, from cells that hold
-/// their final values, and every cell the step will change is in the walk before the first is evaluated, so a cell that is
-/// not owed is not going to change.
+/// one let go from a ring is evaluated before cells it does name. So while either is evaluated, each cell it reads is
+/// asked of the walk first. Where the walk still owes it, the answer is dropped, the formula waits for those cells, all of
+/// a range at once, as if it had named them, and it is evaluated again when they hold their values. Nothing is guessed:
+/// what chose the reference was read before it, from cells that hold their final values, and every cell the step will
+/// change is in the walk before the first is evaluated, so a cell that is not owed is not going to change.
 /// </para>
 /// <para>
 /// Which cells are on a cycle does not depend on the order they were typed in, so a ring is looked at only when every cell

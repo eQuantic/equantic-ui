@@ -5,9 +5,10 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <summary>
 /// One recalculation as an evaluation sees it (#989): the clock, which the document's step reads once so two
 /// <c>=NOW()</c> agree (<see cref="SheetRecalculation.Now"/>), the dice, and which cells the walk still owes a value. A
-/// formula whose references are computed (<c>OFFSET</c>, <c>INDIRECT</c>) reads cells no edge of the graph names, and one let
-/// go from a ring of names may read a cell the walk has not reached, so before either reads any it asks whether the walk is still to compute them (<see cref="Awaits"/>); where it is, the evaluation's
-/// answer is worth nothing, the walk settles those cells (<see cref="Awaited"/>) and evaluates the formula again.
+/// formula whose references are computed (<c>OFFSET</c>, <c>INDIRECT</c>) reads cells no edge of the graph names, and one
+/// let go from a ring of names may read a cell the walk has not reached, so before either reads any it asks whether the
+/// walk is still to compute them (<see cref="Awaits"/>). Where it is, the evaluation's answer is worth nothing: the walk
+/// settles those cells (<see cref="Awaited"/>) and evaluates the formula again.
 /// </summary>
 internal sealed class FormulaStep
 {

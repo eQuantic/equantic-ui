@@ -4,9 +4,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// Evaluates a formula's tree as Excel does (#989): arithmetic on doubles, a result that is no finite number being
 /// <c>#NUM!</c> and a division by zero <c>#DIV/0!</c>; text the culture reads as a number taken as one in arithmetic;
 /// <c>TRUE</c> as 1; an empty cell as 0 or as nothing; comparison across kinds; the first error an operand holds as the
-/// result; a date plus or minus a number a date, and a date minus a date a number. An operator's answer too small to be held
-/// with all its digits is 0, and so is a cell's. Nothing throws: an error is a value and travels as one. A name that is none is <c>#NAME?</c>, and so
-/// is a function the catalog does not hold.
+/// result; a date plus or minus a number a date, and a date minus a date a number. An operator's answer too small to be
+/// held with all its digits is 0, and so is a cell's. Nothing throws: an error is a value and travels as one. A name that
+/// is none is <c>#NAME?</c>, and so is a function the catalog does not hold.
 /// </summary>
 /// <remarks>
 /// A range read as one value is the cell on the formula's own row or column. Where a function reads many values
