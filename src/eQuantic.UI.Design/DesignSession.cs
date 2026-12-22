@@ -2025,11 +2025,12 @@ public sealed class DesignSession
     /// <summary>
     /// The closed set a value may take, WIDENED by what is written there.
     /// <para>
-    /// Half the framework's tokens are not enums at all. <c>Space</c> is a static class of
+    /// Half the framework's tokens are not enums at all. <c>Space</c> holds its steps as
     /// <c>const float</c>, so a <c>float gap</c> parameter is typed as a number and a panel reading
     /// only the type offers a number box — for a value that must come off a 4dp scale. The written
-    /// expression is what says otherwise: <c>Space.S3</c> names a member of a static class, and every
-    /// sibling of the same type is a value that belongs in that slot.
+    /// expression is what says otherwise: <c>Space.S3</c> names a constant of a static class or of a
+    /// value type, and every sibling of the same type is a value that belongs in that slot. An app's
+    /// class that holds constants beside everything else is no scale.
     /// </para>
     /// </summary>
     private string[]? OptionsFor(PropertyContext context)
@@ -2044,7 +2045,8 @@ public sealed class DesignSession
 
         if (written is not MemberAccessExpressionSyntax access) return null;
         if (model.GetSymbolInfo(access).Symbol is not IFieldSymbol field) return null;
-        if (!field.IsStatic || field.ContainingType is not { IsStatic: true } scale) return null;
+        if (!field.IsStatic || field.ContainingType is not { } scale) return null;
+        if (!scale.IsStatic && !(field.IsConst && scale is { TypeKind: TypeKind.Struct, SpecialType: SpecialType.None })) return null;
 
         // Qualified the way the AUTHOR qualified it. The panel writes what it offers straight into the
         // file, and the scale's simple name is only certainly in scope if that is how it is already
