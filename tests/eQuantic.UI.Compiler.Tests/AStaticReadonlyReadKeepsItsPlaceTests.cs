@@ -24,7 +24,6 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             public static readonly int Small = 4;
             public static readonly int Big = 300;
             public static readonly object Boxed = "text";
-            public static readonly (int, int) Both = (1, 2);
             public static int Moving = 4;
             public const int Fixed = 5;
         }
@@ -55,6 +54,7 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             public static string Pay(int a, Money b) => a + ":" + b.Value;
             public static string Hold(int a, object b) => a + ":" + b;
             public static string PayBoth(int a, (Money, int)? b) => a + ":" + b.HasValue;
+            public static string Both(int a, (int, int) b) => a + ":" + b.Item1;
         }
         """;
 
@@ -141,7 +141,9 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
     [Fact]
     public void ATupleWhoseElementsConvertAtANullableParameter_KeepsItsTemporary()
     {
-        Emit("Pairs.PayBoth(b: Steps.Both, a: Pairs.Log(1))")
+        EmitAgainstTheLibrary("Pairs.Both(b: LibPair.Both, a: Pairs.Log(1))")
+            .Should().NotContain(Held, "the field itself needs no temporary, so what follows is about the conversion");
+        EmitAgainstTheLibrary("Pairs.PayBoth(b: LibPair.Both, a: Pairs.Log(1))")
             .Should().Contain(Held, "an element of the tuple is converted by a call, which the conversion to a nullable tuple does not say");
     }
 
@@ -168,6 +170,11 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
         public static class LibSteps
         {
             public static readonly int Small = 4;
+        }
+
+        public static class LibPair
+        {
+            public static readonly (int, int) Both;
         }
 
         public static class LibGuarded
