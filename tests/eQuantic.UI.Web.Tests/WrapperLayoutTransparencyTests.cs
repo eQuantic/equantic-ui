@@ -283,22 +283,14 @@ public class WrapperLayoutTransparencyTests
     }
 
     /// <summary>
-    /// The browser's <c>layerCore</c>, which a stack reads its layer through to tell a layer that paints nothing
-    /// (#1938), sees through exactly the wrappers the C# <c>LayerCore</c> sees through, the ones the vocabulary calls
+    /// The browser's <c>isLayoutTransparent</c>, through which a stack tells a layer that paints nothing (#1938) and a
+    /// <see cref="Flexible"/>'s slot reaches its child (#2590), names exactly the wrappers the vocabulary calls
     /// layout-transparent: one left out kept its cell taking presses in the browser only, and one too many made a cell
     /// intangible that the server's was not.
     /// </summary>
     [Fact]
-    public void TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse()
+    public void TheBrowsersTransparency_IsTheVocabularys()
     {
-        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
-        var start = lowering.IndexOf("function layerCore(node: VisualNodeValue)", StringComparison.Ordinal);
-        start.Should().BeGreaterThan(0, "lowering/containers.ts declares the browser's layerCore");
-        var end = lowering.IndexOf("default:", start, StringComparison.Ordinal);
-        var walked = System.Text.RegularExpressions.Regex.Matches(lowering[start..end], @"case '([A-Za-z]+)':")
-            .Select(match => match.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
-
         var transparent = typeof(SingleChildNode).Assembly.GetTypes()
             .Where(type => type.IsSubclassOf(typeof(SingleChildNode)) && !type.IsAbstract)
             .Select(type => (SingleChildNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type))
@@ -306,7 +298,46 @@ public class WrapperLayoutTransparencyTests
             .Select(wrapper => wrapper.NodeKind)
             .ToHashSet(StringComparer.Ordinal);
 
-        walked.Should().BeEquivalentTo(transparent);
+        // The second list is the first one's default: the wrappers a cap is read through as well.
+        KindsNamedBy("export function isLayoutTransparent(node: VisualNodeValue)")
+            .Union(KindsNamedBy("export function standsInForItsWidth(nodeKind: string | undefined)"))
+            .Should().BeEquivalentTo(transparent);
+    }
+
+    /// <summary>
+    /// The browser's <c>keptSize</c>, which decides whether a wrapper in a <see cref="Flexible"/>'s slot fills it, asks its
+    /// size of every node type <see cref="DeclaredSize"/> asks, and of no other: the two would lay one pressable out in two
+    /// sizes on the two sides of hydration.
+    /// </summary>
+    [Fact]
+    public void TheBrowsersKeptSize_AsksEveryNodeThatDeclaresOne()
+    {
+        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Primitives", "Nodes", "DeclaredSize.cs"));
+        var arms = System.Text.RegularExpressions.Regex.Matches(source, @"^        ((?:[A-Z][A-Za-z]+(?: or )?)+)(?: [a-z]+)? =>", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .SelectMany(match => match.Groups[1].Value.Split(" or "))
+            .ToHashSet(StringComparer.Ordinal);
+        arms.Should().Contain(["Box", "FlexNode", "Drawing"], "the arms were read from the classifier's own source");
+
+        // A builder and a custom layout fill, so they keep nothing and the browser has no case for them.
+        var kept = typeof(VisualNode).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(VisualNode).IsAssignableFrom(type))
+            .Where(type => arms.Contains(type.Name) || (arms.Contains(nameof(FlexNode)) && type.IsSubclassOf(typeof(FlexNode))))
+            .Where(type => type != typeof(LayoutBuilder) && type != typeof(CustomMultiChildLayout) && type != typeof(CustomSingleChildLayout))
+            .Select(type => ((VisualNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type)).NodeKind)
+            .ToHashSet(StringComparer.Ordinal);
+
+        KindsNamedBy("function keptSize(node: VisualNodeValue)").Should().BeEquivalentTo(kept);
+    }
+
+    private static HashSet<string> KindsNamedBy(string function)
+    {
+        var slot = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "slot.ts"));
+        var start = slot.IndexOf(function, StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0, "lowering/slot.ts declares it");
+        var end = slot.IndexOf("default:", start, StringComparison.Ordinal);
+        return System.Text.RegularExpressions.Regex.Matches(slot[start..end], @"case '([A-Za-z]+)':")
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static string RepositoryRoot()

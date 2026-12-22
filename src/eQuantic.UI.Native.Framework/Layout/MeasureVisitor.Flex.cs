@@ -558,8 +558,7 @@ internal sealed partial class MeasureVisitor
                 CrossAlign.End => crossExtent - childCross,
                 _ => 0,
             };
-            if (alignment == CrossAlign.Stretch
-                && DeclaredSizeKind(SizedBy(child).Source, !horizontal) is not (SizeKind.Fixed or SizeKind.WindowMinus))
+            if (alignment == CrossAlign.Stretch && !KeepsItsSize(child, !horizontal))
             {
                 // CSS parity: stretch fills AUTO cross sizes only — an explicit cross size is kept.
                 // Asked of what the child measured to, by the classifier the main axis asks: a

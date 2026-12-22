@@ -11,7 +11,8 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { effectiveStyle } from './style-atomizer';
+import { Anchored, Box, Column, Flexible, Group, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -115,6 +116,30 @@ beforeEach(() => {
   unmounted.length = 0;
   for (const label of Object.keys(kept)) delete kept[label];
   for (const label of Object.keys(bound)) delete bound[label];
+});
+
+/** A component whose box states a width on every other press. */
+class Resizing extends StatefulComponent {
+  fixed = false;
+
+  build(): VisualNodeValue {
+    const size = this.fixed ? { width: { kind: 'fixed', value: 60 } } : {};
+    const press = new Pressable(new Text('resize', 'label'), () => this.setState(() => (this.fixed = !this.fixed)), {
+      label: 'resize',
+    });
+    return new Box(size as never, press as never) as unknown as VisualNodeValue;
+  }
+}
+
+describe('a component in a share, inside a wrapper that takes its size (#2590)', () => {
+  it('is not lowered without the wrapper, whose element fills the axes the component leaves free', async () => {
+    const page = new Page(() => row(new Flexible(new Group(new Resizing() as never, { label: 'group' }) as never)));
+    const container = mount(page);
+    const { patched, whole } = await pressAndCompare(page, container, 'resize');
+    expect(patched).toBe(whole);
+    const group = container.querySelector('[role="group"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
+  });
 });
 
 /** A component holding a counter of its own, both with a state that shows. */

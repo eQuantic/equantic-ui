@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flexible, Row, Spacer, Text } from '../index';
+import { Anchored, Box, Flexible, Group, Pinned, Pressable, Row, Spacer, Text } from '../index';
 import { UI$flexible } from './components/UI$flexible';
 import { UI$spacer } from './components/UI$spacer';
 import { photonTheme } from './design-system.generated';
@@ -25,6 +25,13 @@ function styleOf(flexible: Flexible): string {
   return effectiveStyle(lowerVisualNode(row as never, ctx).children[0]) ?? '';
 }
 
+/** The style of the element that stands in a Flexible's slot. */
+function slotOf(child: unknown): string {
+  const row = new Row(0);
+  row.add(new Flexible(child as never));
+  return effectiveStyle(lowerVisualNode(row as never, ctx).children[0].children[0]) ?? '';
+}
+
 describe('a Flexible of weight zero (C# cross-pin)', () => {
   it('is written as zero and keeps its basis', () => {
     expect(styleOf(UI$flexible(new Text('t'), 0, 540))).toContain('flex: 0 1 540px');
@@ -34,6 +41,45 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
   it('starts from its content without a basis, where a weighted child keeps 0%', () => {
     expect(styleOf(new Flexible(new Text('t'), 0))).toContain('flex: 0 1 auto');
     expect(styleOf(new Flexible(new Text('t'), 2))).toContain('flex: 2 1 0%');
+  });
+
+  it('is a grid of one cell whatever its weight, so its child fills it on both axes (#2590)', () => {
+    for (const [flex, basis] of [[1, 0], [0, 0], [0, 540], [2, 540]]) {
+      const style = styleOf(new Flexible(new Text('t'), flex, basis));
+      expect(style).toContain('display: grid');
+      expect(style).toContain('grid-template-columns: 100%');
+      expect(style).toContain('grid-template-rows: minmax(0, 1fr)');
+    }
+  });
+
+  it('makes a cell of what takes its child’s size, at the start of the axes the child keeps (#2590)', () => {
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+    const wrappers: Record<string, (box: Box) => unknown> = {
+      pressable: (box) => new Pressable(box, () => {}),
+      group: (box) => new Group(box, { label: 'group' }),
+      anchor: (box) => new Anchored(box, new Text('panel')),
+    };
+    for (const [name, wrap] of Object.entries(wrappers)) {
+      const filled = slotOf(wrap(new Box()));
+      expect(filled, name).toContain('display: grid');
+      expect(filled, name).not.toMatch(/(justify|align)-self|(^|; )width/);
+      const kept = slotOf(wrap(new Box(fixed as never)));
+      expect(kept, name).toContain('justify-self: start');
+      expect(kept, name).toContain('align-self: start');
+    }
+    const pinned = slotOf(new Pinned(new Box()));
+    expect(pinned).toContain('align-self: start');
+    expect(pinned).not.toContain('justify-self');
+  });
+
+  it('leaves a wrapper outside a share as it was (#2590)', () => {
+    const inside = new Flexible(new Box({} as never, new Group(new Box(), { label: 'inside a box' }) as never) as never);
+    const row = new Row(0);
+    row.add(new Group(new Box(), { label: 'group' }) as never);
+    row.add(inside);
+    const lowered = lowerVisualNode(row as never, ctx);
+    expect(effectiveStyle(lowered.children[0])).not.toContain('grid');
+    expect(effectiveStyle(lowered.children[1].children[0].children[0])).not.toContain('grid');
   });
 
   it('renders the same when the trailing config, the C# initializer, sets it', () => {
