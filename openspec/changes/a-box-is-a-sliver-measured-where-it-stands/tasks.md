@@ -37,7 +37,7 @@ implementations named) is run and recorded in the pull request.
 - [ ] 4.4 `SliverToBoxAdapter(child)`: `Layout` from the measured extent, always a built range of its one child; `Build` a `Measured` around a full-width column of the child, carrying the child's `Key`. One type per file
 - [ ] 4.5 `CustomScrollView`: on a report, store, correct, lay out again, and build when a range moved or half a point of correction is undelivered; hands the total to `ScrollView.OffsetCorrection`
 - [ ] 4.6 The twins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read. The conformance suite gets the adapter's geometry, the places and the correction rule, executed on both sides, extents that are not exact as singles among them (100.1, 33.3)
-- [ ] 4.7 The factory `UI.Measured(child, onChanged)`, with the trailing `key` if #2598 merged first. `PublicAPI` of Components, additions only
+- [ ] 4.7 The factory `UI.Measured(child, onChanged)`, and `offsetCorrection` last on `UI.ScrollView` (`UiFactoryConformanceTests` asks for every knob), with the trailing `key` if #2598 merged first. `PublicAPI` of Components, additions only
 - [ ] 4.8 Check: 4.1 green on both targets with the A/B recorded, the conformance cases equal, and the list, grid, header and group suites unchanged
 
 ## 5. The guards

@@ -228,6 +228,13 @@ public class ComponentParityFixtureTests
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
             NoPresses),
+        // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+        // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+        ("measured", Stack(Space.S2,
+            new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = 40 }), _ => { }),
+            new Pressable(new Measured(LiftCard(), _ => { }), () => { }),
+            MeasuredLayer()),
+            NoPresses),
         // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that
         // draws no box, and a control around it reads the fill and the cap of what it built.
         ("animated-builder", new AnimatedBuilder(1,
@@ -810,6 +817,14 @@ public class ComponentParityFixtureTests
 
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });
+
+    private static Primitives.Stack MeasuredLayer()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(LiftCard());
+        stack.Add(new Measured(new Box(), _ => { }));
+        return stack;
+    }
 
     /// <summary>The stack of #671: a slab, and an AdaptiveNode whose wide arm is a Positioned in the
     /// slab's top end corner.</summary>

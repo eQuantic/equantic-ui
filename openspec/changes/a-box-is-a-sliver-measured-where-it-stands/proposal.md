@@ -40,7 +40,8 @@ CustomScrollView(
 ], height: SizeValue.Fill)
 ```
 
-**No break.** Every member is new and no signature goes. `SliverContext` keeps its constructor. An app that wrote a
+**No break in what an app writes.** Every member is new, and the one signature that changes, `UI.ScrollView`, gains a last
+parameter with a default. `SliverContext` keeps its constructor. An app that wrote a
 group of its own keeps compiling. It writes `context.At(i, sliver)` where it handed on `context` once it holds more than one
 box, and the view refuses two boxes at one place naming that call.
 

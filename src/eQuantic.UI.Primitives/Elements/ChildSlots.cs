@@ -84,6 +84,7 @@ internal static class ChildSlots
         "layoutId" => NodeSlots.One(((LayoutId)node).Child),
         "link" => NodeSlots.One(((Link)node).Child),
         "loopMotion" => NodeSlots.One(((LoopMotion)node).Child),
+        "measured" => NodeSlots.One(((Measured)node).Child),
         "opacityMask" => NodeSlots.One(((OpacityMask)node).Child),
         "navigable" => NodeSlots.Listed(((Navigable)node).Rows),
         // An overlay takes no place in the flow; its child is laid out in the realizer's overlay pass,

@@ -76,6 +76,7 @@ describe('a wrapper carries the whole width contract', () => {
     ['simulated', (child: unknown) => ({ nodeKind: 'simulated', child, state: {} })],
     ['inFlow', (child: unknown) => ({ nodeKind: 'inFlow', child })],
     ['inView', (child: unknown) => ({ nodeKind: 'inView', child, onChanged: () => {} })],
+    ['measured', (child: unknown) => ({ nodeKind: 'measured', child, onChanged: () => {} })],
   ] as const) {
     it(`the whole contract reaches through a nested ${name}`, () => {
       // These three are not in the sweep above — they emit no host of their own — so the only way

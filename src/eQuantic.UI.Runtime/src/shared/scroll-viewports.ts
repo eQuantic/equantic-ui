@@ -8,6 +8,9 @@
  * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
+ * It also moves the view by each change of its CORRECTION (C# `ScrollView.OffsetCorrection`), before any request: a
+ * box above the offset that resized is moved past in the task that wrote its new size.
+ *
  * What it remembers between passes (that the offset was applied, the request honoured, the viewport
  * reported, the observer) belongs to the position and to the element it adopted, together. It lived
  * on the DOM element, which the reconciler hands to whatever node is lowered at its place: a scroll
@@ -40,6 +43,8 @@ export interface ScrollViewportDeclaration {
   request?: { readonly version: number; readonly offset: number };
   /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
   onViewportChanged?: (viewport: Size) => void;
+  /** The running total of what the content before the offset has grown by (C# `ScrollView.OffsetCorrection`). */
+  correction?: number;
 }
 
 /** The element a scroll view's position adopted, and which position that was. */
@@ -67,6 +72,13 @@ export class ScrollViewportState implements NodeState {
   /** The size last reported, both extents: a change of either reports again. */
   viewport: Size | undefined = undefined;
   observer: ResizeObserver | undefined = undefined;
+  /** The total of the correction last acted on: none before the position is first lowered. */
+  correctionSeen: number | undefined = undefined;
+  /** How much of the total the scroller has taken, read back: a browser holds whole pixels, so the rest of a step
+   * stays owed and goes with the next change. */
+  correctionTaken = 0;
+  /** Whether it has adopted an element before, whose next one starts at the total as it stands. */
+  private adopted = false;
 
   /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
    * before is scrolled there even when none is declared, so it never shows where it was left. */
@@ -81,6 +93,17 @@ export class ScrollViewportState implements NodeState {
     this.viewport = undefined;
     const offset = declaration.offset ?? 0;
     if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
+    this.startCorrection(declaration, handedOver);
+  }
+
+  /** An element newly adopted takes the total as its start and moves nothing. The first one of a position does not
+   * reset it: a view that declared nothing until its total changed still owes that change. */
+  private startCorrection(declaration: ScrollViewportDeclaration, handedOver: boolean): void {
+    if (this.adopted || handedOver) {
+      this.correctionSeen = declaration.correction;
+      this.correctionTaken = declaration.correction ?? 0;
+    }
+    this.adopted = true;
   }
 
   /** Stops watching the element's size: it left the document, or nothing asks for its viewport. */
@@ -153,6 +176,30 @@ function scrollTo(view: HTMLElement, horizontal: boolean, offset: number): void 
   else view.scrollLeft = readsRightToLeft(view) ? 0 - offset : offset;
 }
 
+/**
+ * Hears the total the scroll view at `position` is lowered with, and answers whether the view has a correction to
+ * declare. The first value a position is drawn with moves nothing, so it is kept whether or not the view declares
+ * anything else: a plain view that is told of 200 later must move by the 200.
+ */
+export function takesCorrection(position: Position, total: number): boolean {
+  const state = nodeStateFor(position, ScrollViewportState);
+  if (state.correctionSeen === undefined) state.correctionSeen = state.correctionTaken = total;
+  return total !== 0 || state.correctionTaken !== 0 || total !== state.correctionSeen;
+}
+
+/**
+ * Moves the view by the change of its total: by what the scroller has not taken of it, reading back what it took. The
+ * scroller answers with a scroll event, which reports where the view went, as a reader's scroll does.
+ */
+function correctOffset(state: ScrollViewportState, view: HTMLElement, declaration: ScrollViewportDeclaration): void {
+  const total = declaration.correction;
+  if (total === undefined || total === state.correctionSeen) return;
+  state.correctionSeen = total;
+  const from = scrollOffsetOf(view, declaration.horizontal);
+  scrollTo(view, declaration.horizontal, from + (total - state.correctionTaken));
+  state.correctionTaken += scrollOffsetOf(view, declaration.horizontal) - from;
+}
+
 /** Whether a commit is already waiting for the write. */
 let scheduled = false;
 
@@ -190,6 +237,8 @@ export function commitScrollViewports(): void {
     if (!state || !declaration) continue;
 
     if (state.view !== view) state.adopt(view, declaration);
+    // Before a request, which is where the app asks to be and so has the last word.
+    correctOffset(state, view, declaration);
     // A request the app made since: honoured once per version, after the write, so the content it
     // scrolls over is there. The browser clamps the position to what the content can scroll, and the
     // scroll event it raises reports where the view went, as a reader's scroll does.

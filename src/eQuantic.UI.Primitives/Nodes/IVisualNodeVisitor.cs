@@ -112,6 +112,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(InView node, TState state);
 
+    /// <summary>A child whose laid-out size is reported (#2067): the realizer shows the child where it stands and
+    /// tells the node its size once it is laid out and again whenever it changes.</summary>
+    TResult Visit(Measured node, TState state);
+
     /// <summary>A child built for the room the node has: the realizer runs the builder, in its layout
     /// pass or right after it, and shows what it answers in the node's one slot.</summary>
     TResult Visit(LayoutBuilder node, TState state);

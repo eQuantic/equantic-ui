@@ -54,6 +54,7 @@ public sealed class ScrollClock
     public static void Settle(Element? at, float standing, float range)
     {
         if (NodeStates.Find<ScrollState>(at) is not { } view) return;
+        view.SettleCorrection((view.Offset ?? standing) - standing);
         if (view.Offset is { } asked && asked != standing) view.Offset = standing;
         var end = MathF.Max(0, range);
         if (view.Target is { } target && (target < 0 || target > end)) view.Target = Math.Clamp(target, 0, end);

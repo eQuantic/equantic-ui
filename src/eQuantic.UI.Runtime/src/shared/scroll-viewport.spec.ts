@@ -420,6 +420,137 @@ describe('ScrollView web out-channels', () => {
 });
 
 /**
+ * A correction of the offset (C# `ScrollView.OffsetCorrection`, Flutter's `scrollOffsetCorrection`): a running total
+ * whose changes the view moves by. happy-dom holds whatever a scroller is told, so the whole pixels a browser holds
+ * are a setter that rounds; that a browser paints nothing between a resize and the corrected offset is the e2e's to
+ * prove (task 6.3).
+ */
+describe('a scroll view takes a correction of its offset', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  /** One scroll view rendered again and again, each pass writing its marker on the element, as the reconciler does. */
+  function page(standing = 1000) {
+    const render = keptRenders();
+    const view = scroller(standing);
+    const write = (correction: number, overrides: Partial<ScrollViewNode> = {}, into: HTMLElement = view) => {
+      const lowered = render(scrollNode({ offsetCorrection: correction, ...overrides }));
+      const id = lowered.attributes['data-eq-scroll'];
+      if (id === undefined) into.removeAttribute('data-eq-scroll');
+      else into.setAttribute('data-eq-scroll', id);
+      commitScrollViewports();
+    };
+    return { view, write };
+  }
+
+  /** An element scrolled to `standing`, holding whole pixels as chromium's and firefox's scrollers do. */
+  function scroller(standing: number): HTMLElement {
+    const view = document.createElement('div');
+    let top = standing;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.round(value);
+      },
+      configurable: true,
+    });
+    document.body.append(view);
+    return view;
+  }
+
+  it('moves by each change of the total, once', () => {
+    const { view, write } = page();
+    write(0);
+    expect(view.scrollTop).toBe(1000);
+
+    write(200);
+    expect(view.scrollTop).toBe(1200);
+
+    // The reader scrolled; the same total built again moves nothing.
+    view.scrollTop = 1300;
+    write(200);
+    expect(view.scrollTop).toBe(1300);
+
+    write(150);
+    expect(view.scrollTop).toBe(1250);
+  });
+
+  it('moves nothing for the value it is first drawn with', () => {
+    const { view, write } = page();
+    write(200);
+    expect(view.scrollTop).toBe(1000);
+
+    write(250);
+    expect(view.scrollTop).toBe(1050);
+  });
+
+  it('moves back when the total returns to nothing', () => {
+    const { view, write } = page();
+    write(0);
+    write(200);
+    write(0);
+
+    expect(view.scrollTop).toBe(1000);
+  });
+
+  it('keeps what the scroller took and not what was asked, so ten steps of 0.4 move it by 4', () => {
+    const { view, write } = page();
+    write(0);
+    for (let step = 1; step <= 10; step++) write(Math.fround(step * 0.4));
+
+    expect(view.scrollTop).toBe(1004);
+  });
+
+  it('goes before a request, which wins', () => {
+    const { view, write } = page();
+    write(0);
+
+    write(80, { request: { version: 1, offset: 300 } });
+    expect(view.scrollTop).toBe(300);
+
+    write(90, { request: { version: 1, offset: 300 } });
+    expect(view.scrollTop).toBe(310);
+  });
+
+  it('a step the scroller refused whole is not lost when the total comes back to it', () => {
+    const { view, write } = page(0);
+    // A scroller with no room: it takes nothing, so what it was told stays owed.
+    let room = 0;
+    let top = 0;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(room, value));
+      },
+      configurable: true,
+    });
+    write(0);
+    write(200);
+    write(0);
+    expect(view.scrollTop).toBe(0);
+
+    room = 1000;
+    write(200);
+    expect(view.scrollTop).toBe(200);
+  });
+
+  it('an element newly adopted takes the total as its start', () => {
+    const { view, write } = page();
+    write(0);
+    write(200);
+    view.remove();
+    const next = scroller(500);
+
+    write(230, {}, next);
+    expect(next.scrollTop).toBe(500);
+
+    write(250, {}, next);
+    expect(next.scrollTop).toBe(520);
+  });
+});
+
+/**
  * Content that fills its viewport (#1143): the scroller is a flex line on its axis and its child grows to
  * the scroller's content box, which leaves a scrollbar that takes space out, never shrinks under its
  * content, and is stretched across. CROSS-PIN with the C# twin (ScrollViewRealizerTests).

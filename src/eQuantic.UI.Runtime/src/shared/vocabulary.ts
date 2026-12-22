@@ -1043,6 +1043,20 @@ export class InView extends VisualNode {
   }
 }
 
+/** Mirror of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export class Measured extends VisualNode {
+  readonly nodeKind = 'measured';
+  child: VisualChild;
+  onChanged: (size: Size) => void;
+
+  constructor(child: VisualChild, onChanged: (size: Size) => void, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.onChanged = onChanged;
+    if (config) Object.assign(this, config);
+  }
+}
+
 /** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
 export class Hoverable extends VisualNode {
   readonly nodeKind = 'hoverable';
@@ -1891,6 +1905,8 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`). */
+  offsetCorrection = 0;
 
   constructor(
     child: VisualChild,
@@ -1905,6 +1921,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number;
     },
   ) {
     super();

@@ -181,6 +181,7 @@ export {
   InFlow,
   InheritedComponent,
   InView,
+  Measured,
   LinearOpacityGradient,
   OpacityGradient,
   OpacityStop,
