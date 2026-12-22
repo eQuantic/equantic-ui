@@ -337,6 +337,106 @@ public class DeconstructionConformanceTests
             """);
     }
 
+    /// <summary>
+    /// A constructor's ref parameter is handed back by nothing, since its caller receives the object it made, so what a
+    /// deconstruction in it writes goes into the caller's own value (#2653). Given a copy, as a method's is, the parameter
+    /// took the write alone and the caller read what its variable held before.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var cell = new Cell(); new Filler(ref cell); return cell.Value;")] // 5: a member of it
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new Taker(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15: whole, then a member of what it took
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new Opener(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15: by a record's own Deconstruct
+    [InlineData("var whole = new Box { In = new Cell { Value = 1 }, Size = 3 }; var box = new Box(); new Nester(ref box, whole); return whole.In.Value * 100 + box.In.Value * 10 + box.Size;")] // 153: a value inside it, written on both sides of the whole
+    [InlineData("var kept = new Cell { Value = 1 }; var box = new Box(); new Inner(ref box, kept); return kept.Value * 10 + box.In.Value;")] // 15
+    [InlineData("var turn = new Turn(1, 2); new Whole(ref turn, new Turn(3, 4)); return turn.X * 10 + turn.Y;")] // 34: whole alone, beside a plain local
+    [InlineData("var pair = (A: 1, B: 2); var other = (A: 3, B: 4); new Together(ref pair, other); return other.A * 100 + pair.A * 10 + pair.B;")] // 354: a tuple
+    [InlineData("var cell = new Cell(); new Wrapped(ref cell); return cell.Value;")] // 5: in parentheses
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new WrappedOut(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15
+    [InlineData("var a = new Cell { Value = 1 }; var b = new Cell { Value = 2 }; new Traded(ref a, ref b); return a.Value * 10 + b.Value;")] // 21: two of them, each given the other's
+    [InlineData("var cell = new Cell { Value = 1 }; return new ReadLast(ref cell).Kept.Value * 10 + cell.Value;")] // 15: what the value reads is what it held before
+    [InlineData("var cell = new Cell { Value = 1 }; return new ReadFirst(ref cell).Kept.Value * 10 + cell.Value;")] // 15
+    [InlineData("var cell = new Cell { Value = 1 }; return new Held(ref cell).Kept.Value * 10 + cell.Value;")] // 15: held by a variable ahead of the write
+    [InlineData("var cell = new Cell(); new HandedOn(ref cell); return cell.Value;")] // 5: handed on to a method, which hands it back
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new TakenOn(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15
+    public void AConstructorsRefParameter_IsWrittenIntoTheCallersValue(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called + """
+
+            public record Filler { public Filler(ref Cell c) { int n; (c.Value, n) = (5, 1); } }
+            public record Taker { public Taker(ref Cell c, Put put) { (c, c.Value) = (put.At, 5); } }
+            public record Opener { public Opener(ref Cell c, Put put) { put.Deconstruct(out c, out c.Value); } }
+            public record Nester { public Nester(ref Box b, Box whole) { (b.In.Value, b, b.In.Value) = (7, whole, 5); } }
+            public record Inner { public Inner(ref Box b, Cell kept) { (b.In, b.In.Value) = (kept, 5); } }
+            public record Whole { public Whole(ref Turn t, Turn next) { int n; (t, n) = (next, 1); } }
+            public record Together { public Together(ref (int A, int B) p, (int A, int B) next) { (p, p.A) = (next, 5); } }
+            public record Wrapped { public Wrapped(ref Cell c) { int n; ((c).Value, n) = (5, 1); } }
+            public record WrappedOut { public WrappedOut(ref Cell c, Put put) { put.Deconstruct(out (c), out (c).Value); } }
+            public record Traded { public Traded(ref Cell a, ref Cell b) { (a, b) = (b, a); } }
+            public record ReadLast { public Cell Kept; public ReadLast(ref Cell c) { (c.Value, Kept) = (5, c); } }
+            public record ReadFirst { public Cell Kept; public ReadFirst(ref Cell c) { (Kept, c.Value) = (c, 5); } }
+            public record Held { public Cell Kept; public Held(ref Cell c) { int n; var held = c; (c.Value, n) = (5, 1); Kept = held; } }
+            public record HandedOn { public HandedOn(ref Cell c) { Set(ref c); } static void Set(ref Cell x) { int n; (x.Value, n) = (5, 1); } }
+            public record TakenOn { public TakenOn(ref Cell c, Put put) { Take(ref c, put); } static void Take(ref Cell x, Put put) { (x, x.Value) = (put.At, 5); } }
+            """);
+    }
+
+    /// <summary>The same of the receiver of an extension over <c>ref</c>, which is no argument of the call and so comes back
+    /// with none of them.</summary>
+    [SkippableTheory]
+    [InlineData("cell.Take(put); return put.At.Value * 10 + cell.Value;")] // 15
+    [InlineData("cell.Open(put); return put.At.Value * 10 + cell.Value;")] // 15: by a record's own Deconstruct
+    [InlineData("cell.Fill(); return cell.Value;")]                        // 6: a member of it
+    [InlineData("cell.Kept(put); return put.At.Value * 10 + cell.Value;")] // 15: an extension block's
+    [InlineData("cell.On(put); return put.At.Value * 10 + cell.Value;")]   // 15: handed on to a method, which hands it back
+    public void TheReceiverOfAnExtensionOverRef_IsWrittenIntoTheCallersValue(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("""
+            public struct Cell { public int Value; }
+            public record Put(Cell At, int Value);
+            public static class Cells
+            {
+                public static void Take(this ref Cell c, Put put) { (c, c.Value) = (put.At, 5); }
+                public static void Open(this ref Cell c, Put put) { put.Deconstruct(out c, out c.Value); }
+                public static void Fill(this ref Cell c) { int n; (c.Value, n) = (6, 1); }
+                public static void On(this ref Cell c, Put put) => Into(ref c, put);
+                private static void Into(ref Cell x, Put put) { (x, x.Value) = (put.At, 5); }
+                extension(ref Cell c) { public void Kept(Put put) { (c, c.Value) = (put.At, 5); } }
+            }
+            """, typeAnnotations: false,
+            ("it", "var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); " + statements));
+    }
+
+    /// <summary>
+    /// A struct's own value is a target too, and an out: written <c>[this, n] = [other, 1]</c>, no module of the page loaded.
+    /// It takes the state of what it is given, and a member written next changes nothing of that value.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var box = new Room(); box.Whole(other); return box.Said;")]    // 13
+    [InlineData("var box = new Room(); box.Then(other); return box.Said;")]     // 53: a value inside it, written on both sides
+    [InlineData("var box = new Room(); box.Handed(other); return box.Said;")]   // 13: by a method's out
+    [InlineData("var box = new Room(); box.Opened(new Kept(other, 9)); return box.Said;")] // 19: by a record's own Deconstruct
+    public void AStructsOwnValue_IsATarget(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(
+            $"var other = new Room {{ In = new Cell {{ Value = 1 }}, Size = 3 }}; int Run() {{ {statements} }} return Run() * 100 + other.Said;", """
+            public struct Cell { public int Value; }
+            public record Kept(Room At, int Size);
+            public struct Room
+            {
+                public Cell In; public int Size;
+                public int Said => In.Value * 10 + Size;
+                public void Whole(Room other) { int n; (this, n) = (other, 1); }
+                public void Then(Room other) { (In.Value, (this), In.Value) = (7, other, 5); }
+                public void Handed(Room other) => Give(other, out this);
+                public void Opened(Kept kept) => kept.Deconstruct(out this, out Size);
+                private static void Give(Room other, out Room taken) => taken = other;
+            }
+            """);
+    }
+
     /// <summary>The same call over the SDK's own records, whose method the build reads from metadata: it was written
     /// <c>token.deconstruct()</c>, with its outs dropped and nothing said (#2561).</summary>
     [SkippableTheory]

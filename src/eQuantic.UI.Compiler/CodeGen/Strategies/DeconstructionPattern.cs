@@ -94,12 +94,14 @@ internal static class DeconstructionPattern
     /// Whether an assignment's targets hold something C# evaluates before the value: an element's
     /// receiver and index, a member's receiver other than <c>this</c>. C# evaluates the targets, then
     /// the value, then writes, where destructuring evaluates the value first and each target as it
-    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here.
+    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here. So are
+    /// <c>this</c> and a ref parameter nothing hands back, written in place by a call (<see cref="ValueCopies.Assigned"/>).
     /// </summary>
-    internal static bool Captures(SyntaxNode left) => Parts(left) is { } parts && parts.Any(part =>
+    internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
         part is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
-        || Captures(part));
+        || part is ExpressionSyntax target && ValueCopies.IsWrittenInPlace(target, context)
+        || Captures(part, context));
 
     /// <summary>The value a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an
     /// instance method on the value, or an extension's static with the value first.</summary>
@@ -298,9 +300,9 @@ internal static class DeconstructionPattern
                 _own.Add(JsExprWriter.Write(holder.Place));
                 _copied.Add(holder);
             }
-            // What this target takes next replaces the value of every place that may be the same variable, and a setter
-            // is the app's code, which may replace any.
-            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol;
+            // What this target takes next replaces the value of every place that may be the same variable, a setter is the
+            // app's code, which may replace any, and one written in place takes each value inside the one it is given.
+            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol || ValueCopies.IsWrittenInPlace(target, context);
             foreach (var replaced in _copied.Where(holder => anything || ValueCopies.Replaces(type, holder.Type)))
                 _own.Remove(JsExprWriter.Write(replaced.Place));
             return string.Concat(copies.Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
@@ -422,7 +424,7 @@ internal static class DeconstructionPattern
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{place} = {InPlace(placed)}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
                 return (placed, placed);
             }
             return (place, place);

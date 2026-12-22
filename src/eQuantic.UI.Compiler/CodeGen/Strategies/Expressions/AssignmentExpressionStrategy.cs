@@ -38,7 +38,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
     {
         var info = context.SemanticHelper.GetDeconstructionInfo(assignment);
         var type = context.SemanticHelper.GetType(assignment.Right);
-        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left);
+        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left, context);
         if (DeconstructionPattern.Of(assignment.Left, info, type, context, capture: captures) is not { } lowered) return null;
         var value = context.Converter.ConvertIr(assignment.Right);
         if (lowered.Called is { } called) value = DeconstructionPattern.Through(called, lowered.Receiver, assignment.Left, value, context);

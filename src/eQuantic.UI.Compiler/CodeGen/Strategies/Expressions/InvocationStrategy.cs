@@ -89,7 +89,9 @@ public class InvocationStrategy : IExpressionIrStrategy
             {
                 if (throughTemporary.TryGetValue(entry.Argument, out var held))
                     return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
-                if (entry.Held is null) return $"{Copied(entry.Argument)}{entry.Target} = $o.{entry.Field}, ";
+                // Handed on to a method, a ref parameter nothing hands back takes the answer into the caller's own value.
+                if (entry.Held is null)
+                    return $"{Copied(entry.Argument)}{ValueCopies.Assigned(entry.Argument.Expression, entry.Target, $"$o.{entry.Field}", context)}, ";
                 parts.Add(entry.Held);
                 return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
             })
@@ -135,7 +137,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             var holders = new List<ValueCopies.Holder>();
             places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
                 ? ""
-                : OutArgument.Place(argument, context, Taken, holders) + " = ", holders);
+                : OutArgument.Place(argument, context, Taken, holders), holders);
         }
         // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
         string Copied(IParameterSymbol part) =>
@@ -146,7 +148,9 @@ public class InvocationStrategy : IExpressionIrStrategy
         var assigned = deconstruct.Parameters.Select(part =>
         {
             DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{part.Name.ToCamelCase()}";
+            var (argument, target, _) = places[part.Ordinal];
+            var read = $"$o.{part.Name.ToCamelCase()}";
+            return $"{Copied(part)}{(target.Length == 0 ? read : ValueCopies.Assigned(argument.Expression, target, read, context))}";
         });
         var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
         return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"

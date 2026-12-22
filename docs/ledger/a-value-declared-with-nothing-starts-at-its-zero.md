@@ -4,6 +4,9 @@
   A deconstruction that gives a variable a value and then writes a member of it, `(cell, cell.Value) = (put.At, 5)`, wrote
   the value the variable held before, and the write was lost. The report had it as a write that reached the source's
   value, and the run corrected it: that happens to a tuple, whose value is not taken ahead of the writes
-  ([#2653](https://github.com/eQuantic/equantic-ui/issues/2653)). And `GetValueOrDefault()` on an empty date, `Guid`,
-  `char` or struct answered null from a table of its own, the last of the four sites of
-  [#408](https://github.com/eQuantic/equantic-ui/issues/408): the other three had been mended one by one.
+  ([#2653](https://github.com/eQuantic/equantic-ui/issues/2653)). The first version of the fix copied a constructor's
+  `ref` parameter as it copies a method's, which the call takes back, and a constructor hands nothing back: the review
+  found the write lost, and the second reading found the same through a method the constructor hands the parameter on
+  to. And `GetValueOrDefault()` on an empty date, `Guid`, `char` or struct answered null from a table of its own, the
+  last of the four sites of [#408](https://github.com/eQuantic/equantic-ui/issues/408): the other three had been mended
+  one by one.

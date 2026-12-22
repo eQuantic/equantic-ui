@@ -29,6 +29,10 @@ takes the row that was left.
   write is copied once, unless a write between them can have replaced it.
 - The copy asks only whether the storage can be replaced, since each part of the place is evaluated once by then, so an
   element counted from the end and a field of a call's answer get theirs, in a record's own `Deconstruct` too.
+- A `ref` parameter nothing hands back, a constructor's or the receiver of an extension over `ref`, is written in the
+  caller's own value: what a deconstruction gives it, a member or the whole, and what a method it is handed on to answers.
+  What the body gives away of it is a copy. `this` as a target or an `out`, which gave a module that does not load, is
+  written the same way.
 - A field named through `base` is written on this object, whose field it is.
 - `GetValueOrDefault()` with no argument asks `DefaultValue.Of`. A type parameter's stays null.
 

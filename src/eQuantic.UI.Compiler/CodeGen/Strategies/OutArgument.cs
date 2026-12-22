@@ -95,7 +95,7 @@ internal static class OutArgument
             if (element >= 0 || place is JsMember)
             {
                 var holder = Place(variable, context, hole, holders);
-                if (variable is not ThisExpressionSyntax && ValueCopies.IsMutableValue(type))
+                if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsWrittenInPlace(variable, context))
                     holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
             }
