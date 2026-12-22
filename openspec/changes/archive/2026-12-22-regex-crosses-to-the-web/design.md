@@ -90,7 +90,7 @@ ends, the group numbers and the case (measured in #1131).
   `ServedRuntimeCoreTests` fails when the core reaches a module of the list. The entry reaches the aggregator besides, as
   every twin does: the bundler puts together what the same entries reach, so an entry that reached the culture and the
   exceptions alone took them into a chunk of their own, 551 bytes gzip and one request more on every page. The same
-  tests fail when an entry splits the core. What the core pays is 41 bytes gzip: .NET's pattern error gains its base type.
+  tests fail when an entry splits the core. What the core pays is 52 bytes gzip: .NET's pattern error gains its base type.
 
 ## Risks / Trade-offs
 
