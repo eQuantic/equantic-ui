@@ -194,6 +194,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case merge a heading of spaces", () => new MergeSemantics(new Text("  "), headingLevel: 1));
         yield return new("case merge a heading over a picture named with spaces", () => new MergeSemantics(
             new Image("logo.png", 96, 24, label: "  "), headingLevel: 1));
+        yield return new("case merge a heading of a named group", () => new MergeSemantics(new Group(
+            Line(new Image("logo.png", 96, 24), new Text("beta"))) { Label = "Acme" }, headingLevel: 1));
         yield return new("case merge a heading of controls alone", () => new MergeSemantics(
             Line(new Button("Mute"), new Button("Leave")), headingLevel: 1));
         yield return new("case merge a heading that is a link", () => new MergeSemantics(

@@ -139,6 +139,16 @@ describe('a merged subtree that is one heading, in the browser', () => {
 
     expect(tree.attributes['role']).toBe('heading');
     expect(nameOf(tree, tree)).toBe('Acme beta');
+    const group = [...walk(tree)].find((node) => node.attributes['role'] === 'group')!;
+    expect(group.attributes['aria-hidden'], 'or a reader lands on it and hears "Acme" again').toBe('true');
+  });
+
+  it('a link its author named names the heading around a merge that holds it', () => {
+    const logo = new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' });
+    const tree = lower(new MergeSemantics(new MergeSemantics(logo), 1));
+
+    expect(headings(tree)).toHaveLength(1);
+    expect(nameOf(tree, tree)).toBe('Acme');
   });
 
   it('a picture named with spaces is no heading, and no stop either', () => {

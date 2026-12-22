@@ -160,6 +160,19 @@ public class MergeAsHeadingSemanticsTests
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
             .Equal((SemanticRole.StaticText, "Acme", 1));
         using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal(new[] { (SemanticRole.StaticText, "Acme", 1) }, "the group is the heading's name and no stop beside it");
+    }
+
+    [Fact]
+    public void ALinkItsAuthorNamed_IsAHeadingByThatName_AroundAMergeThatHoldsIt()
+    {
+        VisualNode Build() => new MergeSemantics(new MergeSemantics(
+            new Semantics(new Link("/", new Image("logo.png", 96, 24))) { Label = "Acme" }), headingLevel: 1);
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1));
+        using var web = Web(Build());
         var heard = web.Semantics[0];
         (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
     }

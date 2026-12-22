@@ -208,9 +208,13 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
     }
     if (heading && namedByAuthor(node) && (!readsAsOne(node) || mergeHolds(node, control, true))) {
       // A group its author named says its name and is then read into, and a part named over a control says its name
-      // alone. Neither is hidden, for the same reason.
+      // alone. What holds a control is not hidden, for the same reason, and a group that holds none is, or a reader
+      // would land on it and hear its name again.
       ids.push(idOf(node, `${prefix}-${next++}`));
       if (readsAsOne(node)) return;
+      for (const inner of node.children) collect(inner);
+      if (!mergeHolds(node, control, true)) node.attributes['aria-hidden'] = 'true';
+      return;
     }
     if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
@@ -225,7 +229,7 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
-    mergedIntoAControl.add(child);
+    if (firstMergeControl(child, true)) mergedIntoAControl.add(child);
     return null;
   }
   return ids.length > 0 ? ids.join(' ') : null;
@@ -253,11 +257,14 @@ function mergeHidden(node: HtmlNode): boolean {
   return node.attributes['aria-hidden'] === 'true' || node.attributes['hidden'] !== undefined;
 }
 
-function firstMergeControl(node: HtmlNode): HtmlNode | null {
+/** The first control in reading order, or, when only one `heard` counts, the first that is not inside a part its author
+ *  named, which Photon announces whole (C# twin: FirstControl). */
+function firstMergeControl(node: HtmlNode, heard = false): HtmlNode | null {
   if (node.tag === '#text' || mergeHidden(node)) return null;
   if (isMergeControl(node)) return node;
+  if (heard && namedByAuthor(node) && readsAsOne(node)) return null;
   for (const inner of node.children) {
-    const found = firstMergeControl(inner);
+    const found = firstMergeControl(inner, heard);
     if (found) return found;
   }
   return null;

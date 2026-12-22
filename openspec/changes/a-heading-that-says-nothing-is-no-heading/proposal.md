@@ -11,8 +11,9 @@ names from its content, so the button's words were the heading's name on the web
 - The web decides that a merge's host is a heading after it has read the merge's parts, and only when one of them says
   something. Otherwise the host is a plain one around what it draws: no `h1`-`h6`, no `role="heading"`, no `aria-level`.
   It is the rule `SemanticsVisitor` already applies on Photon, and the server and the browser apply it alike.
-- A text with a link in it, a group its author named and a part named over a control name the heading and are not hidden.
-  Hiding one would hide its control, and leaving it out would take the heading from a title Photon announces.
+- A text with a link in it, a group its author named and a part named over a control name the heading. What holds a
+  control is not hidden, since that would hide the control, and a named group that holds none is, so it is not heard again.
+  Leaving any of them out would take the heading from a title Photon announces.
 - What an inner merge already made one control of names no heading around it, as Photon hears the control alone.
 - A name of spaces says nothing on either target: Photon leaves it out of a merge, and the web hides a picture named so.
 - The host keeps its size and its cap, so nothing draws differently.

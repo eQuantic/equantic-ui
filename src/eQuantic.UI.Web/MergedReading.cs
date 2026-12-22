@@ -68,7 +68,7 @@ internal static class MergedReading
         {
             // Only its own name: nothing to join, so the control is read as it was.
             if (ids.Count > 1) Set(control, "aria-labelledby", string.Join(" ", ids));
-            if (child is RealizedElement read) read.MergedIntoAControl = true;
+            if (child is RealizedElement read && FirstControl(child, heard: true) is not null) read.MergedIntoAControl = true;
             return null;
         }
         return ids.Count > 0 ? string.Join(" ", ids) : null;
@@ -112,9 +112,13 @@ internal static class MergedReading
         if (heading && NamedByAuthor(element) && (!ReadsAsOne(element) || Holds(element, control, namedByAuthor: true)))
         {
             // A group its author named says its name and is then read into, and a part named over a control (a logo that
-            // is a link) says its name alone, as Photon announces each. Neither is hidden, for the same reason.
+            // is a link) says its name alone, as Photon announces each. What holds a control is not hidden, for the same
+            // reason, and a group that holds none is, or a reader would land on it and hear its name again.
             ids.Add(IdOf(element, $"{prefix}-{next++}"));
             if (ReadsAsOne(element)) return;
+            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
+            if (!Holds(element, control, namedByAuthor: true)) Set(element, "aria-hidden", "true");
+            return;
         }
         if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
         {
@@ -178,12 +182,15 @@ internal static class MergedReading
         return false;
     }
 
-    private static RealizedElement? FirstControl(IComponent node)
+    /// <summary>The first control in reading order, or, when only one <paramref name="heard"/> counts, the first that
+    /// is not inside a part its author named: Photon announces such a part whole and never reaches what it holds.</summary>
+    private static RealizedElement? FirstControl(IComponent node, bool heard = false)
     {
         if (node is not RealizedElement element || Hidden(element)) return null;
         if (IsControl(element)) return element;
+        if (heard && NamedByAuthor(element) && ReadsAsOne(element)) return null;
         foreach (var child in element.Children)
-            if (FirstControl(child) is { } found) return found;
+            if (FirstControl(child, heard) is { } found) return found;
         return null;
     }
 

@@ -14,9 +14,10 @@ No `Text` inside SHALL be a heading of its own unless it names a level itself.
 A merge none of whose parts says anything SHALL be no heading on any target: the web SHALL write neither the heading's tag
 nor its role and level, and what the merge draws SHALL not change. A name of spaces says nothing. The words of a linked
 run are the words of the text that holds it: they name the heading, and the link stays a stop after it. A group its
-author named, and a part named over a control, name the heading by that name. The web SHALL hide none of the three, since
-hiding one would hide the control with it. What an inner merge already made one control of SHALL name no heading around
-it.
+author named, and a part named over a control, name the heading by that name. The web SHALL hide none of the three while
+it holds a control, since that would hide the control with it, and SHALL hide a named group that holds none, so a reader
+does not hear its name again. What an inner merge already made one control of SHALL name no heading around it, and a
+control inside a part its author named makes no such control, since Photon hears the part whole.
 
 #### Scenario: Two texts are one heading
 
@@ -68,7 +69,7 @@ it.
 #### Scenario: A named group with no control in it
 
 - **WHEN** `AppBar(Group(Image(logo)) { Label = "Acme" })` is read on both targets
-- **THEN** both readings start with `StaticText "Acme" (level 1)`
+- **THEN** both readings are `StaticText "Acme" (level 1)` alone
 
 #### Scenario: A picture named with spaces
 
@@ -80,6 +81,8 @@ it.
 - **WHEN** a heading merge holds a merge with no level around `Text("", spans: ["Welcome to ", link "Acme"])`
 - **THEN** both targets read the link and no heading, and the web names the link "Welcome to Acme"
 - **AND** a merge with no level around a named group over a button gives the heading around it no name either
+- **AND** a merge with no level around `Semantics(Link("/", Image(logo))) { Label = "Acme" }` leaves the heading around it
+  named "Acme"
 
 #### Scenario: A level outside the six is refused
 

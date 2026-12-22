@@ -1009,6 +1009,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         1,
       ),
     ),
+    'merge-a-heading-around-a-merged-named-link': still(
+      new MergeSemantics(
+        new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' })),
+        1,
+      ),
+    ),
     'merge-a-heading-over-a-picture-named-with-spaces': still(
       new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1),
     ),

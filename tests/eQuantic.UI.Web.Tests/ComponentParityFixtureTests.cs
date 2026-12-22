@@ -505,6 +505,8 @@ public class ComponentParityFixtureTests
         ("merge-a-heading-of-a-group-over-a-picture", new MergeSemantics(new Group(new Image("/logo.png", 96, 24)) { Label = "Acme" }, 1), NoPresses),
         ("merge-a-heading-around-a-merged-group", new MergeSemantics(new MergeSemantics(new Group(
             new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { })) { Label = "Acme" }), 1), NoPresses),
+        ("merge-a-heading-around-a-merged-named-link", new MergeSemantics(new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }), 1), NoPresses),
         ("merge-a-heading-over-a-picture-named-with-spaces", new MergeSemantics(new Image("/logo.png", 96, 24, label: "  "), 1), NoPresses),
         ("merge-a-heading-named-over-a-link", new MergeSemantics(new Semantics(
             new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }, 1), NoPresses),
