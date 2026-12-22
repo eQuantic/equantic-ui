@@ -260,9 +260,9 @@ the catalog's controls state their height, and so does any box a state sizes.
 
 | The gap | Evidence | Where it closes |
 |---|---|---|
-| A box glides every channel on ONE motion | Compose glides a button's state layer in 15 ms, linear (`Ripple.kt`), its shape on a spring of 1.0 and 1600, and a switch's handle on one of 0.9 and 1400; `BoxStyle.Transition` is one `TransitionSpec` | proposed, under #2451, before #1045: a box's transition states a motion per channel |
+| A box glides every channel on ONE motion | Compose glides a button's state layer in 15 ms, linear (`Ripple.kt`), its shape on a spring of 1.0 and 1600, and a switch's handle on one of 0.9 and 1400; `BoxStyle.Transition` is one `TransitionSpec` | #2728, under #2451, before #1045: a box's transition states a motion per channel |
 | The motion is a duration and a curve | the two springs above | #341 and #2465, as #2450's plan has it (G10) |
-| The web glides a box's colours, opacity and transform under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | proposed as a Bug: one rule on both targets, the owner's to choose (Fluent snaps everything: `transitionDuration: '0.01ms'`) |
+| The web glides a box's colours, opacity and transform under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | #2673, already filed: a transition the SDK writes takes no time in a browser under the setting (Fluent does the same: `transitionDuration: '0.01ms'`) |
 | A pressed member of a group takes room from its neighbours | Compose's button group | #2454, as that group's layout |
 | A corner's profile under a state | #346 gives `CornerRadii` a profile | #346 settles whether two profiles glide; a state's corners take the box's profile until then |
 

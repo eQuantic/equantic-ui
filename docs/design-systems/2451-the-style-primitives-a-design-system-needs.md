@@ -267,7 +267,7 @@ Each row is a limit of ours, never of a target.
 | H19 | A material of the app's own has no door, and Photon's shaders reach no browser | #1049 | the shader brush (P13) | 17, 18 |
 | H20 | Read, not driven: a box's shadows are written to the web in the list's order, where CSS paints the first on top, and Photon draws them in the list's order, the first underneath | `ShadowList` in `WebLoweringVisitor.Containers.cs`; the `foreach` in `EmitVisitor.Chrome.cs` | one order, the author's (the first on top), on both. Slice 2's first task is the test that shows it | 2 |
 | H21 | Only a `Pressable` is a control, and a slot states one part of a button | `TextInput.cs` keeps `_focused` and rebuilds on focus; Fluent's input wrapper (`:hover`, `:focus-within`) and its `subtle` button's icon; Material Web's `.selected:not(.disabled):active .handle` | the `Control` node and `ButtonTheme.Icon` (P14) | 19 |
-| H22 | A box glides every channel on one motion | Compose: a state layer in 15 ms, a button's shape on a spring of 1.0 and 1600, a handle on one of 0.9 and 1400 | a box's transition states a motion per channel | proposed, not filed |
+| H22 | A box glides every channel on one motion | Compose: a state layer in 15 ms, a button's shape on a spring of 1.0 and 1600, a handle on one of 0.9 and 1400 | a box's transition states a motion per channel | #2728 |
 
 ## 4. The surface that moves
 
