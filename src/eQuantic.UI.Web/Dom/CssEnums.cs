@@ -70,7 +70,11 @@ public enum JustifyContent
     Start,
     End,
     Left,
-    Right
+    Right,
+    /// <summary><c>safe center</c>: the middle, or the start where the items overflow.</summary>
+    SafeCenter,
+    /// <summary><c>safe flex-end</c>: the end, or the start where the items overflow.</summary>
+    SafeFlexEnd
 }
 
 public enum TextAlign
