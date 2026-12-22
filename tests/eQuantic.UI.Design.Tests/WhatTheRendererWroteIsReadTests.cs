@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 
 namespace eQuantic.UI.Design.Tests;
@@ -43,7 +43,7 @@ public class WhatTheRendererWroteIsReadTests : IDisposable
 
         File.WriteAllBytes(At("elsewhere"), [1, 2, 3]);
         File.CreateSymbolicLink(At("link"), At("elsewhere"));
-        using (var made = Process.Start("mkfifo", [At("pipe")])) await made.WaitForExitAsync();
+        ChildProcess.Run("mkfifo", [At("pipe")], TimeSpan.FromSeconds(30));
 
         PhotonRendererProcess.ReadWritten(At("link")).Should().BeNull();
         File.Exists(At("pipe")).Should().BeTrue("the pipe was made, so what follows is about one");
