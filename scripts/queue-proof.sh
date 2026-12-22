@@ -13,6 +13,12 @@
 # this very commit, in which each check main's rules require ended in success or was skipped, as GitHub
 # counts them. A commit that did not come through the queue has no such run.
 #
+# A run that skipped a required check says only that this commit's own paths cannot fail it (a change of
+# documents skips the Mac's jobs), so it rests on the commit before it, which has to be proved too: by a
+# run of its own that passed every required check, on a merge group or on a push to main, or by one that
+# rests in its turn on the commit before. Without that, a change merged past the queue, whose own run a
+# newer push replaced, would stand unproved behind the next change of documents.
+#
 # It fails OPEN. No run, a check that did not pass, no rule to read or a read the API failed prints
 # nothing, says why on stderr and exits 0, and the caller runs everything. Main moves within seconds of
 # the queue's last check, so a check that has not ended is read again, a bounded number of times.
@@ -23,6 +29,7 @@
 # EQ_WORKFLOW        the workflow whose runs are read; ci.yml by default
 # EQ_PROOF_POLL      seconds between two reads of a check that has not ended; 10 by default
 # EQ_PROOF_READS     times it is read; 6 by default
+# EQ_PROOF_DEPTH     commits read back from one whose run skipped a check; 20 by default
 set -euo pipefail
 
 # unproved <why>: nothing on stdout, and the caller runs everything.
@@ -36,11 +43,65 @@ read_api() {
   answer=$(gh api "$1" --paginate --jq "$2" 2>"$errors" </dev/null) || unproved "$1 could not be read: $(cat "$errors")"
 }
 
+# judge <run id>: reads its jobs against $required and sets $verdict to `passed` (every required check in
+# success), `rests` (some were skipped), `going` (one has not ended) or `failed`, and $why for the last two.
+judge() {
+  local jobs check
+  verdict=passed
+  read_api "repos/$repo/actions/runs/$1/jobs?filter=latest&per_page=100" '.jobs[] | "\(.conclusion)\t\(.name)"'
+  jobs=$answer
+  while IFS= read -r check; do
+    if grep -qxF -e "success"$'\t'"$check" <<< "$jobs"; then continue; fi
+    if grep -qxF -e "skipped"$'\t'"$check" <<< "$jobs"; then verdict=rests; continue; fi
+    why="run $1 did not pass '$check'"
+    if grep -qxF -e "null"$'\t'"$check" <<< "$jobs"; then verdict=going; else verdict=failed; fi
+    return 0
+  done <<< "$required"
+}
+
+# judge_all <run ids>: the best verdict among them, into $verdict, and the run it is of, into $proof.
+judge_all() {
+  local id best="" best_id="" best_why=""
+  for id in $1; do
+    judge "$id"
+    case "$verdict:$best" in
+      passed:*) proof=$id; return 0 ;;
+      rests:rests) ;;
+      rests:*) best=rests; best_id=$id ;;
+      going:|going:failed) best=going; best_why=$why ;;
+      failed:) best=failed; best_why=$why ;;
+    esac
+  done
+  verdict=$best proof=$best_id why=$best_why
+}
+
+# rests_on_a_proof <commit>: returns when the commit before it is proved, or the one before that where its
+# own run skipped a check too; unproved at the first that is not.
+rests_on_a_proof() {
+  local at=$1 left=$depth
+  while [ "$left" -gt 0 ]; do
+    left=$((left - 1))
+    read_api "repos/$repo/commits/$at" '.parents[0].sha // empty'
+    at=$answer
+    [ -n "$at" ] || unproved "its run skipped a required check, and no commit before it is proved"
+    read_api "repos/$repo/actions/workflows/$workflow/runs?head_sha=$at&per_page=100" \
+      '.workflow_runs[] | select(.event == "merge_group" or (.event == "push" and .head_branch == "main")) | .id'
+    [ -n "$answer" ] || unproved "its run skipped a required check, and nothing proves ${at:0:9} before it: neither the queue nor main ran $workflow on it"
+    judge_all "$answer"
+    case "$verdict" in
+      passed) echo "What it skipped rests on ${at:0:9}, whose run $proof passed every check." >&2; return 0 ;;
+      rests) ;;
+      *) unproved "its run skipped a required check, and nothing proves ${at:0:9} before it: $why" ;;
+    esac
+  done
+  unproved "its run skipped a required check, and so did those of the $depth commits before it"
+}
+
 prove() {
   local repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY names the repository}
   local sha=${GITHUB_SHA:?GITHUB_SHA names the commit whose proof is read}
-  local workflow=${EQ_WORKFLOW:-ci.yml} poll=${EQ_PROOF_POLL:-10} reads=${EQ_PROOF_READS:-6}
-  local required runs id jobs check why going read=1
+  local workflow=${EQ_WORKFLOW:-ci.yml} poll=${EQ_PROOF_POLL:-10} reads=${EQ_PROOF_READS:-6} depth=${EQ_PROOF_DEPTH:-20}
+  local required runs id read=1 verdict="" proof="" why=""
   answer=""
   errors=$(mktemp)
   trap 'rm -f "$errors"' EXIT
@@ -55,30 +116,22 @@ prove() {
   [ -n "$runs" ] || unproved "no merge group ran $workflow on it"
 
   while :; do
-    why=""
-    going=0
-    for id in $runs; do
-      read_api "repos/$repo/actions/runs/$id/jobs?filter=latest&per_page=100" '.jobs[] | "\(.conclusion)\t\(.name)"'
-      jobs=$answer
-      while IFS= read -r check; do
-        if grep -qxF -e "success"$'\t'"$check" -e "skipped"$'\t'"$check" <<< "$jobs"; then continue; fi
-        if grep -qxF -e "null"$'\t'"$check" <<< "$jobs"; then going=1; fi
-        why="run $id did not pass '$check'"
-        continue 2
-      done <<< "$required"
-      echo "Run $id of the merge queue passed every check main requires on $sha." >&2
-      echo "$id"
-      return 0
-    done
-    if [ "$going" -eq 0 ] || [ "$read" -ge "$reads" ]; then unproved "$why"; fi
+    judge_all "$runs"
+    case "$verdict" in passed|rests) break ;; esac
+    if [ "$verdict" != going ] || [ "$read" -ge "$reads" ]; then unproved "$why"; fi
     read=$((read + 1))
     sleep "$poll"
   done
+  id=$proof
+  if [ "$verdict" = rests ]; then rests_on_a_proof "$sha"; fi
+  echo "Run $id of the merge queue passed every check main requires on $sha." >&2
+  echo "$id"
 }
 
 # ---- the self-test ---------------------------------------------------------------------------------
 # A stub of gh answers from files, as the --jq projections print them: main's required checks, the
-# commit's merge-group runs, and `jobs-<id>.N`, a run's jobs from the Nth read on. A file whose first line
+# commit's merge-group runs, `parent-<commit>`, the commit before one, `before-<commit>`, the runs of a
+# commit read back to, and `jobs-<id>.N`, a run's jobs from the Nth read on. A file whose first line
 # starts with `!` is an error, written to stderr. It refuses any query the script must not make, a run of
 # another event or another commit among them. A stub of sleep counts the waits and returns at once. Each
 # case states what is printed, the waits and a line stderr must hold, and every case must exit 0.
@@ -97,6 +150,11 @@ unexpected() { echo "stub: unexpected call: gh $*" >&2; exit 3; }
 case "$2" in
   repos/eQuantic/equantic-ui/rules/branches/main) key=required ;;
   "repos/eQuantic/equantic-ui/actions/workflows/ci.yml/runs?event=merge_group&head_sha=$EQ_STUB_SHA&per_page=100") key=runs ;;
+  repos/eQuantic/equantic-ui/commits/*) key=parent-${2##*/} ;;
+  "repos/eQuantic/equantic-ui/actions/workflows/ci.yml/runs?head_sha="*"&per_page=100")
+    # The projection keeps the queue's runs and main's pushes, so the stub answers only to one that does.
+    case "$5" in *'.event == "merge_group" or (.event == "push" and .head_branch == "main")'*) ;; *) unexpected "$@" ;; esac
+    id=${2#*head_sha=}; key=before-${id%%&*} ;;
   "repos/eQuantic/equantic-ui/actions/runs/"*"/jobs?filter=latest&per_page=100")
     id=${2#repos/eQuantic/equantic-ui/actions/runs/}; key=jobs-${id%%/*} ;;
   *) unexpected "$@" ;;
@@ -130,7 +188,7 @@ STUB
     local name=$1 want=$2 want_waits=$3 want_line=$4 got got_exit=0 got_waits
     cases=$((cases + 1))
     got=$(PATH="$work/bin:$PATH" EQ_STUB="$work/case" EQ_STUB_SHA=$sha GITHUB_REPOSITORY=eQuantic/equantic-ui \
-      GITHUB_SHA=$sha EQ_PROOF_POLL=10 EQ_PROOF_READS=3 bash "$self" 2> "$work/err") || got_exit=$?
+      GITHUB_SHA=$sha EQ_PROOF_POLL=10 EQ_PROOF_READS=3 EQ_PROOF_DEPTH=3 bash "$self" 2> "$work/err") || got_exit=$?
     got_waits=$({ cat "$work/case/sleeps" 2>/dev/null || true; } | tr '\n' ' ' | sed 's/ $//')
     if [ "$got_exit" != 0 ] || [ "$got" != "$want" ] || [ "$got_waits" != "$want_waits" ] || ! grep -qF -- "$want_line" "$work/err"; then
       echo "FAIL $name: exit $got_exit, printed [$got] (want [$want]), waits [$got_waits] (want [$want_waits]), wants the line: $want_line" >&2
@@ -144,9 +202,34 @@ STUB
   fixture; jobs jobs-11.1 success success success
   check "the queue's run that passed every required check is the proof" 11 "" "Run 11 of the merge queue passed"
 
-  # A change of documents: the queue skipped the Mac's jobs, and merged on it.
+  # A change of documents: the queue skipped the Mac's jobs, and merged on it. What they answer is the
+  # commit before's to have proved. before <commit> <the one before it> <its run> [<that run's checks>].
+  before() {
+    echo "$2" > "$work/case/parent-$1.1"
+    if [ -n "$3" ]; then echo "$3" > "$work/case/before-$2.1"; jobs "jobs-$3.1" "$4" "$5" "$6"; fi
+  }
+  fixture; jobs jobs-11.1 success skipped success; before $sha one 9 success success success
+  check "a check the queue skipped rests on the commit before, whose run passed it" 11 "" "rests on one, whose run 9 passed"
+
+  fixture; jobs jobs-11.1 success skipped success; before $sha one 9 success skipped success; before one two 8 success success success
+  check "and on the one before that, where that run skipped it too" 11 "" "rests on two, whose run 8 passed"
+
+  # Merged past the queue, and a newer push took its run's place: the change of documents behind it proves nothing.
+  fixture; jobs jobs-11.1 success skipped success; before $sha one ""
+  check "a skipped check with no run of the commit before is no proof" "" "" "nothing proves one before it: neither the queue nor main"
+
+  fixture; jobs jobs-11.1 success skipped success; before $sha one 9 success cancelled success
+  check "nor is one whose commit before was cancelled" "" "" "nothing proves one before it: run 9 did not pass 'samples'"
+
+  fixture; jobs jobs-11.1 success skipped success; before $sha one 9 success null success
+  check "nor one whose commit before has not ended, which is not waited for" "" "" "nothing proves one before it: run 9 did not pass 'samples'"
+
   fixture; jobs jobs-11.1 success skipped success
-  check "a required check the queue skipped is one it merged on" 11 "" "Run 11"
+  before $sha one 9 success skipped success; before one two 8 success skipped success; before two three 7 success skipped success
+  check "and the reading back ends" "" "" "so did those of the 3 commits before it"
+
+  fixture; jobs jobs-11.1 success skipped success; echo '!gh: Server Error (HTTP 502)' > "$work/case/parent-$sha.1"
+  check "a commit before the API fails to read is no proof" "" "" "could not be read: gh: Server Error (HTTP 502)"
 
   fixture; jobs jobs-11.1 success failure success
   check "a required check that failed is no proof" "" "" "run 11 did not pass 'samples'"

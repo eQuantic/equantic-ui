@@ -6,7 +6,9 @@
 
 A push to main SHALL build and test nothing when the merge queue proved its commit, and SHALL take no macOS runner for
 it. A commit is proved when a merge group's run of the CI at that very commit ended each check main's rules require in
-success or skipped, which is what the queue merges on. The run and its checks SHALL be read from GitHub, by commit and by
+success or skipped, which is what the queue merges on. A run that skipped one rests on the commit before it, which SHALL be
+proved as well: by a run of its own, on a merge group or on a push to main, that passed every required check, or by one that
+rests in its turn on the commit before. The run and its checks SHALL be read from GitHub, by commit and by
 name, and SHALL never be assumed. When there is no such run, when a check of it did not pass, or when a read fails, main
 SHALL run everything.
 
@@ -25,6 +27,16 @@ run on every push to main. The reader SHALL be exercised on every pull request a
 
 - **WHEN** main gets a commit no merge group ran, as three did on 2026-12-20
 - **THEN** its run is whole
+
+#### Scenario: A change of documents behind a commit nothing proved
+
+- **WHEN** a commit is merged past the queue, a newer push replaces its run, and that push is a change of documents whose run in the queue skipped the macOS jobs
+- **THEN** nothing is proved, and main's run is whole
+
+#### Scenario: A change of documents behind a commit the queue proved
+
+- **WHEN** the queue merges a change of documents, and the commit before it passed every required check in the queue
+- **THEN** main's run starts no build, no test and no macOS job
 
 #### Scenario: The proof cannot be read
 

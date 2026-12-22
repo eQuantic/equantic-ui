@@ -20,6 +20,9 @@ the same commit. Measured on main's 25 push runs from 2026-12-19 to 2026-12-22 1
 
 - The `changes` job of a push to main reads the queue's run of the commit (`scripts/queue-proof.sh`): each check main's rules
   require, by name, passed or skipped. When it proves the commit, every build and test is skipped.
+- A run that skipped a check, as one of a change of documents skips the Mac's, rests on the commit before it, which has to be
+  proved too. On 2026-12-22 nineteen pull requests were merged past the queue within half an hour, each push replacing the
+  run of the one before, and a change of documents after them would have stood as proof of all nineteen.
 - It fails open. A commit that did not come through the queue, a check that did not pass or a read that fails runs everything.
 - Main's own run saves the package caches pull requests restore, since GitHub lets them read main's and never a merge
   group's. So main still runs everything once when the declared packages or the CI's own files change. A whole run that
