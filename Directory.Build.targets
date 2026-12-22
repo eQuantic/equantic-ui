@@ -132,9 +132,10 @@
 
       Every project that ships an assembly has a surface class:
         contract      what an app compiles against. The compatibility promise covers it.
-        tool          the SDK's own tools: the compiler and the code writers. A package publishes
-                      them (the site's playground compiles C# through the compiler's), and their
-                      surface serves the SDK. It is never promised.
+        tool          the SDK's own tools: the compiler, the code writers and the design engine. A
+                      package publishes them (the site's playground compiles C# through the
+                      compiler's, an editor composes the design engine), and their surface serves
+                      the SDK's tools. It is never promised.
         experimental  the native track, which 1.0 does not promise yet.
       Derived from the name here and nowhere else, and a project may set _EqSurface itself. A new
       project is contract, the stricter answer and the one the promise covers.
@@ -148,7 +149,7 @@
     -->
     <PropertyGroup Condition="'$(_EqDeclaresPublicApi)' == 'true'">
         <_EqSurface Condition="'$(_EqSurface)' == '' AND $(MSBuildProjectName.StartsWith('eQuantic.UI.Native.'))">experimental</_EqSurface>
-        <_EqSurface Condition="'$(_EqSurface)' == '' AND ('$(MSBuildProjectName)' == 'eQuantic.UI.Compiler' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Codegen')">tool</_EqSurface>
+        <_EqSurface Condition="'$(_EqSurface)' == '' AND ('$(MSBuildProjectName)' == 'eQuantic.UI.Compiler' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Codegen' OR '$(MSBuildProjectName)' == 'eQuantic.UI.Design')">tool</_EqSurface>
         <_EqSurface Condition="'$(_EqSurface)' == ''">contract</_EqSurface>
         <_EqApiDirectory Condition="'$(_EqApiDirectory)' == ''">$(MSBuildProjectDirectory)</_EqApiDirectory>
     </PropertyGroup>

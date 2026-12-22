@@ -18,7 +18,7 @@ public sealed class ThemeTests
     [Fact]
     public void ThePreviewsTheme_CarriesMaterialsRoles_AsTheServerWritesThem()
     {
-        using var theme = JsonDocument.Parse(new DesignSession().Theme());
+        using var theme = JsonDocument.Parse(Sessions.AnyPath().Theme());
 
         var roles = theme.RootElement.GetProperty("values").GetProperty(typeof(MaterialColorRoles).FullName!);
 

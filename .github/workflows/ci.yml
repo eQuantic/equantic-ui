@@ -425,9 +425,14 @@ jobs:
     # request's run skips it, as it skips every macOS job; the merge queue runs it (#1385).
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' && needs.build-platform-runtimes-macos.result == 'success' }}
     runs-on: macos-latest
+    # It runs what it builds, and writes nothing to the repository.
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -563,6 +568,13 @@ jobs:
       - name: Every assembly a package ships says its surface class
         shell: bash
         run: dotnet run scripts/check-package-surface.cs -- nupkgs
+
+      # The design engine starts a program its package carries, which no test inside the repository can see
+      # (#2587): a console app that has only the package draws a native frame through it, from its build, its
+      # publish and a single-file publish.
+      - name: The packed design engine draws a frame
+        shell: bash
+        run: ./scripts/check-design-engine-package.sh nupkgs
 
       - name: Upload All NuGet Packages
         uses: actions/upload-artifact@v4

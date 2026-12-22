@@ -250,12 +250,21 @@ internal static class ChildProcess
         string? workingDirectory = null,
         IEnumerable<KeyValuePair<string, string?>>? environment = null,
         Encoding? encoding = null,
-        TimeSpan? work = null)
+        TimeSpan? work = null,
+        string? input = null)
     {
         var started = Stopwatch.GetTimestamp();
-        using var process = Started(program, arguments, workingDirectory, environment, encoding);
+        using var process = Started(program, arguments, workingDirectory, environment, encoding, input is not null);
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
+        // What a program reads from stdin, written whole and then closed, so a program that reads to the end of its
+        // input ends: a host of a line protocol, say. Beside the wait, since a pipe holds little and a program that
+        // reads none of it would hold this run past its deadline.
+        if (input is not null)
+        {
+            var stdin = process.StandardInput;
+            _ = Task.Run(() => Say(stdin, input));
+        }
 
         if (WaitForExit(process, started, deadline, work) is { } late)
         {
@@ -273,6 +282,17 @@ internal static class ChildProcess
         return (process.ExitCode, output.Result, error.Result);
 
         TimeSpan Left() => deadline - Stopwatch.GetElapsedTime(started) is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    /// <summary>Writes a program's whole input and closes it. A program that ended, or was stopped, before it read it all
+    /// is no failure of the write: its exit code and what it said are the answer.</summary>
+    private static void Say(StreamWriter stdin, string input)
+    {
+        try
+        {
+            using (stdin) stdin.Write(input);
+        }
+        catch (Exception ended) when (ended is IOException or ObjectDisposedException) { }
     }
 
     /// <summary>The last lines a stopped process wrote to one of its streams, for the message that says it was
@@ -350,12 +370,16 @@ internal static class ChildProcess
         IReadOnlyList<string> arguments,
         string? workingDirectory = null,
         IEnumerable<KeyValuePair<string, string?>>? environment = null,
-        Encoding? encoding = null)
+        Encoding? encoding = null,
+        bool redirectInput = false)
     {
         var info = new ProcessStartInfo(program)
         {
+            RedirectStandardInput = redirectInput,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            // UTF-8 with no mark before it, which a line protocol would read as part of its first line.
+            StandardInputEncoding = redirectInput ? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) : null,
             StandardOutputEncoding = encoding,
             StandardErrorEncoding = encoding,
             CreateNoWindow = true,
