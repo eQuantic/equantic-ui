@@ -379,11 +379,8 @@ public static class ConformanceRunner
         string? culture = null, string prelude = VocabularyPrelude)
     {
         var jsBlock = Transpiler.TranspileStatements(csharpStatements, prelude);
-        // The prelude's own types, as an app's file declares them beside the vocabulary it names (a theme of its own
-        // implements the vocabulary's interface), written before the block and importing what they name.
-        var types = Transpiler.EmitDeclaredRecordTypes(prelude);
         var install = culture is null ? "" : CultureInstall(culture);
-        var program = ImportOfWhatItNames(jsBlock + types) + install + types + Log(jsBlock);
+        var program = ImportOfWhatItNames(jsBlock) + install + Log(jsBlock);
         return (jsBlock, JsExecutor.Run(program), DotNetEvaluator.EvaluateToJson(csharpStatements, prelude,
             culture is null ? null : System.Globalization.CultureInfo.GetCultureInfo(culture)));
     }

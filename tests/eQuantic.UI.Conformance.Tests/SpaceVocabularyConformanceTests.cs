@@ -40,22 +40,26 @@ public class SpaceVocabularyConformanceTests
         }
         """;
 
+    /// <summary>The cases of an app's own theme, a CLASS, so they run through the module graph an app's build writes (the
+    /// prelude's class is written as a module), which the vocabulary runner does not do.</summary>
     [SkippableTheory]
-    // ---- a theme that states no scale answers the default, and asking it does not recurse ----
-    [InlineData("IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing.S4;")]                                    // 16
-    [InlineData("IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing == SpaceScale.Default;")]               // true
-    [InlineData("IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing.Resolve(Space.S4);")]                    // 16
-    // ---- the theme the SDK ships carries its scale, which a component reads as context.Theme.Spacing ----
-    [InlineData("IAppTheme theme = PhotonTheme.Instance; return theme.Spacing == SpaceScale.Default;")]                              // true
-    [InlineData("IAppTheme theme = PhotonTheme.Instance; return theme.Spacing.Resolve(Space.S4);")]                                  // 16
-    [InlineData("return PhotonTheme.Instance.With().Spacing == SpaceScale.Default;")]                                                // true
-    [InlineData("return PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)).Spacing.S4;")]                                      // 24
-    [InlineData("IAppTheme theme = PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)); return theme.Spacing.Resolve(new Space(SpaceStep.S4, 1));")] // 24
-    [InlineData("IAppTheme theme = new Unstated(PhotonTheme.Instance).With(spacing: SpaceScale.OnGrid(6)); return theme.Spacing.S16;")] // 96
-    public void AThemeStatesItsScale_AsAComponentReadsIt(string statements)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AThemeStatesItsScale_AsAComponentReadsIt(bool typeAnnotations)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements, prelude: Prelude);
+        ModuleGraph.AssertSameAsDotNet(Prelude, typeAnnotations,
+            // a theme that states no scale answers the default, and asking it does not recurse
+            ("an unstated theme's S4", "IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing.S4;"),
+            ("an unstated theme's scale is the default", "IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing == SpaceScale.Default;"),
+            ("an unstated theme resolves a step", "IAppTheme theme = new Unstated(PhotonTheme.Instance); return theme.Spacing.Resolve(Space.S4);"),
+            // the theme the SDK ships carries its scale, which a component reads as context.Theme.Spacing
+            ("Photon's scale is the default", "IAppTheme theme = PhotonTheme.Instance; return theme.Spacing == SpaceScale.Default;"),
+            ("Photon resolves a step", "IAppTheme theme = PhotonTheme.Instance; return theme.Spacing.Resolve(Space.S4);"),
+            ("a With of nothing keeps the scale", "return PhotonTheme.Instance.With().Spacing == SpaceScale.Default;"),
+            ("a With of a grid of six", "return PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)).Spacing.S4;"),
+            ("a With over a step", "IAppTheme theme = PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6)); return theme.Spacing.Resolve(new Space(SpaceStep.S4, 1));"),
+            ("a With over an unstated theme", "IAppTheme theme = new Unstated(PhotonTheme.Instance).With(spacing: SpaceScale.OnGrid(6)); return theme.Spacing.S16;"));
     }
 
     [SkippableTheory]
@@ -73,7 +77,7 @@ public class SpaceVocabularyConformanceTests
     public void ALiteralDistance_IsTheNumberItIs(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements, prelude: Prelude);
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
 
     [SkippableTheory]
@@ -88,7 +92,7 @@ public class SpaceVocabularyConformanceTests
     public void AScaleIsBuiltFromItsInitializer(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements, prelude: Prelude);
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
 
     [SkippableTheory]
@@ -103,6 +107,6 @@ public class SpaceVocabularyConformanceTests
     public void AnOperatorOfSpace_KeepsItsStep(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements, prelude: Prelude);
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
 }
