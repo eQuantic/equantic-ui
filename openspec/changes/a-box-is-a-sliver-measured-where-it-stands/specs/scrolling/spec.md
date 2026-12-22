@@ -11,7 +11,9 @@ SHALL place each after the scroll extents the slivers before it answered in thei
 viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
 view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
 the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
-moves, by a scroll or by a box measured, when the viewport's size changes, or when its offset has to be corrected. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
+moves, by a scroll or by a box measured, when the viewport's size changes, or when its offset has to be corrected. When
+the content ends before the offset, as a grid's does when it is made wider at its end, the slivers SHALL be laid out at
+the farthest offset there is, so no frame shows the view empty. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
 run on every target as the catalog's do.
 
 #### Scenario: Two lists in one scroll view
@@ -44,6 +46,12 @@ run on every target as the catalog's do.
 
 - **WHEN** the viewport of a `CustomScrollView` scrolled to 0 widens from 630 to 850 points and keeps its height
 - **THEN** the view builds again, and every sliver is handed a `CrossAxisExtent` of 850 points
+
+#### Scenario: A grid made wider at its end
+
+- **WHEN** a `SliverGrid` of 600 tiles of a maximum of 150 points, spacings of 10 and an aspect ratio of 4 to 3 stands in a
+  view 590 points wide and 400 tall, scrolled to its end, and the view is made 680 points wide, on the web and on Photon
+- **THEN** the build that knows the new width holds the tiles from 565 to 599, before the offset is brought back
 
 ## ADDED Requirements
 
