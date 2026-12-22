@@ -57,7 +57,7 @@ The visitor's choice and the declared mode it knows. A system's mode it does not
 ## Risks
 
 - **A component picks a color by it.** The documentation says not to, and the guard holds the SDK's own libraries. An app that does pays a build per switch and a first paint in the wrong color.
-- **The macOS shell** is being rewritten to follow the system (#1382). It attaches last, on top of that change.
+- **The macOS shell** draws what the controller applies, and null asks the system once. It does not hear the system's own later changes yet: that is #1382, which hands the shell the same follower the other three have.
 
 ## Sources
 
