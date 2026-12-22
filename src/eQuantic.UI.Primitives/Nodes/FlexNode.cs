@@ -75,7 +75,14 @@ public abstract class FlexNode : VisualNode, IEnumerable<VisualNode>
     public SizeValue Width { get; init; }
     public SizeValue Height { get; init; }
     /// <summary>Optional container background (sugar for wrapping in a Box).</summary>
-    public ColorToken? Background { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit.</exception>
+    public Brush? Background
+    {
+        get => _background;
+        init => _background = Brush.Sized(value);
+    }
+
+    private readonly Brush? _background;
     public CornerRadii CornerRadius { get; init; }
 
     public IReadOnlyList<VisualNode> Children => _children;

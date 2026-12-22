@@ -105,7 +105,7 @@ public class OpacityMaskLayerTests
             }
             case RadialOpacityGradient radial:
             {
-                var radii = radial.Radii(box);
+                var radii = radial.Extent.RadiiOn(radial.Center, box);
                 var dx = at.X - radial.Center.X * box.Width;
                 var dy = at.Y - radial.Center.Y * box.Height;
                 // CSS's degenerate ellipse: a radius of nothing is infinitely far off its centre line.

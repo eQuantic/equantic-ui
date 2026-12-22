@@ -137,7 +137,7 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
             }
             case RadialOpacityGradient radial:
             {
-                var radii = radial.Radii(box);
+                var radii = radial.Extent.RadiiOn(radial.Center, box);
                 var (cx, cy) = (radial.Center.X * box.Width, radial.Center.Y * box.Height);
                 var (u, v) = ((at.X - cx) / radii.Width, (at.Y - cy) / radii.Height);
                 return mask.OpacityAt(MathF.Sqrt(u * u + v * v));

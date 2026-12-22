@@ -30,7 +30,7 @@ internal sealed class OpacityMaskGeometry : IOpacityGradientVisitor<Rect, Paint>
 
     public Paint Visit(RadialOpacityGradient gradient, Rect bounds)
     {
-        var radii = gradient.Radii(bounds.Size);
+        var radii = gradient.Extent.RadiiOn(gradient.Center, bounds.Size);
         var center = new Point(bounds.X + gradient.Center.X * bounds.Width, bounds.Y + gradient.Center.Y * bounds.Height);
         return Paint.Radial(center, radii.Width, radii.Height, Color.Black, Color.Black, GradientInterpolation.Straight);
     }

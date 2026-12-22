@@ -25,7 +25,7 @@ public sealed class Text : VisualNode
     public Text(string content, TypeRole? role = null, ColorToken? color = null,
         int? maxLines = null, TextAlignment? align = null, bool mono = false,
         bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
-        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, Gradient? gradient = null,
         TransitionSpec? transition = null)
     {
         Italic = italic;
@@ -176,12 +176,12 @@ public sealed class Text : VisualNode
     public TypeStyle? StyleOverride { get; init; }
 
     /// <summary>
-    /// Fills the glyphs with a 2-stop gradient instead of <see cref="Color"/> (the display-headline
-    /// treatment). Native tints the glyph COVERAGE with the gradient paint — the same
-    /// <c>Paint.ColorAt</c> the SDF path uses; web lowers to <c>background-clip: text</c>. When set,
+    /// Fills the glyphs with a gradient instead of <see cref="Color"/> (the display-headline
+    /// treatment): <c>Brush.Linear(GradientDirection.ToRight, a, b)</c>. Native tints the glyph
+    /// COVERAGE with the gradient paint; web lowers to <c>background-clip: text</c>. When set,
     /// <see cref="Color"/> is ignored.
     /// </summary>
-    public LinearGradient? Gradient { get; }
+    public Gradient? Gradient { get; }
 
     /// <summary>Spec S6: animates COLOR changes to this paragraph (the design's ubiquitous
     /// <c>transition-colors</c> on nav labels and links — a state swap recolors the text and the

@@ -234,30 +234,32 @@ public class OpacityGradientVocabularyTests
 
     private static RadialOpacityGradient Radial(float x, float y, RadialExtent extent) => new(new Point(x, y), extent, Ramp);
 
+    private static Size Radii(float x, float y, RadialExtent extent, Size box) => extent.RadiiOn(new Point(x, y), box);
+
     private static readonly float Root2 = MathF.Sqrt(2);
 
     [Fact]
     public void TheRadiiOfEachExtent_OnACentredPoint()
     {
-        Radial(0.5f, 0.5f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(200, 120));
-        Radial(0.5f, 0.5f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(200, 120));
-        Radial(0.5f, 0.5f, RadialExtent.ClosestCorner).Radii(Wide).Should().Be(new Size(200 * Root2, 120 * Root2));
-        Radial(0.5f, 0.5f, RadialExtent.FarthestCorner).Radii(Wide).Should().Be(new Size(200 * Root2, 120 * Root2));
-        Radial(0.5f, 0.5f, default).Radii(Wide).Should().Be(new Size(200 * Root2, 120 * Root2), "the default");
-        Radial(0.5f, 0.5f, RadialExtent.Fraction(0.7f, 0.7f)).Radii(Wide).Should().Be(new Size(280, 0.7f * 240));
-        Radial(0.5f, 0.5f, RadialExtent.Dp(50, 30)).Radii(Wide).Should().Be(new Size(50, 30));
+        Radii(0.5f, 0.5f, RadialExtent.ClosestSide, Wide).Should().Be(new Size(200, 120));
+        Radii(0.5f, 0.5f, RadialExtent.FarthestSide, Wide).Should().Be(new Size(200, 120));
+        Radii(0.5f, 0.5f, RadialExtent.ClosestCorner, Wide).Should().Be(new Size(200 * Root2, 120 * Root2));
+        Radii(0.5f, 0.5f, RadialExtent.FarthestCorner, Wide).Should().Be(new Size(200 * Root2, 120 * Root2));
+        Radii(0.5f, 0.5f, default, Wide).Should().Be(new Size(200 * Root2, 120 * Root2), "the default");
+        Radii(0.5f, 0.5f, RadialExtent.Fraction(0.7f, 0.7f), Wide).Should().Be(new Size(280, 0.7f * 240));
+        Radii(0.5f, 0.5f, RadialExtent.Dp(50, 30), Wide).Should().Be(new Size(50, 30));
     }
 
     /// <summary>Off centre, at (70%, 35%) of a 400 × 240 box: 280 dp from the left, 84 from the top.</summary>
     [Fact]
     public void TheRadiiOfEachExtent_OnAnOffCentrePoint()
     {
-        Radial(0.7f, 0.35f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(120, 84));
-        Radial(0.7f, 0.35f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(280, 156));
-        var closestCorner = Radial(0.7f, 0.35f, RadialExtent.ClosestCorner).Radii(Wide);
+        Radii(0.7f, 0.35f, RadialExtent.ClosestSide, Wide).Should().Be(new Size(120, 84));
+        Radii(0.7f, 0.35f, RadialExtent.FarthestSide, Wide).Should().Be(new Size(280, 156));
+        var closestCorner = Radii(0.7f, 0.35f, RadialExtent.ClosestCorner, Wide);
         closestCorner.Width.Should().BeApproximately(120 * Root2, Tolerance);
         closestCorner.Height.Should().BeApproximately(84 * Root2, Tolerance);
-        var farthestCorner = Radial(0.7f, 0.35f, RadialExtent.FarthestCorner).Radii(Wide);
+        var farthestCorner = Radii(0.7f, 0.35f, RadialExtent.FarthestCorner, Wide);
         farthestCorner.Width.Should().BeApproximately(280 * Root2, Tolerance);
         farthestCorner.Height.Should().BeApproximately(156 * Root2, Tolerance);
     }
@@ -267,7 +269,7 @@ public class OpacityGradientVocabularyTests
     public void TheHerosFraction_IsSeventyPercentOfEachSide()
     {
         var hero = new RadialOpacityGradient(new Point(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]);
-        var radii = hero.Radii(new Size(400, 300));
+        var radii = hero.Extent.RadiiOn(hero.Center, new Size(400, 300));
         radii.Width.Should().BeApproximately(280, Tolerance);
         radii.Height.Should().BeApproximately(210, Tolerance);
     }
@@ -277,9 +279,9 @@ public class OpacityGradientVocabularyTests
     [Fact]
     public void AClosestSideOnAnEdge_IsADegenerateRadius()
     {
-        Radial(0, 0.5f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(0, 120));
-        Radial(0.5f, 1, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(200, 0));
-        Radial(0, 0.5f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(400, 120));
+        Radii(0, 0.5f, RadialExtent.ClosestSide, Wide).Should().Be(new Size(0, 120));
+        Radii(0.5f, 1, RadialExtent.ClosestSide, Wide).Should().Be(new Size(200, 0));
+        Radii(0, 0.5f, RadialExtent.FarthestSide, Wide).Should().Be(new Size(400, 120));
     }
 
     /// <summary>
@@ -292,13 +294,13 @@ public class OpacityGradientVocabularyTests
     [Fact]
     public void ACentreOutsideTheBox_ReachesEachSideAsFarAwayAsItIs()
     {
-        Radial(-0.2f, 0.5f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(80, 120));
-        Radial(1.3f, 1.2f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(120, 48));
-        var corner = Radial(1.25f, -0.1f, RadialExtent.ClosestCorner).Radii(Wide);
+        Radii(-0.2f, 0.5f, RadialExtent.ClosestSide, Wide).Should().Be(new Size(80, 120));
+        Radii(1.3f, 1.2f, RadialExtent.ClosestSide, Wide).Should().Be(new Size(120, 48));
+        var corner = Radii(1.25f, -0.1f, RadialExtent.ClosestCorner, Wide);
         corner.Width.Should().BeApproximately(100 * Root2, Tolerance);
         corner.Height.Should().BeApproximately(24 * Root2, Tolerance);
-        Radial(-0.2f, 0.5f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(480, 120));
-        Radial(0.5f, 1.4f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(200, 336));
+        Radii(-0.2f, 0.5f, RadialExtent.FarthestSide, Wide).Should().Be(new Size(480, 120));
+        Radii(0.5f, 1.4f, RadialExtent.FarthestSide, Wide).Should().Be(new Size(200, 336));
     }
 
     [Fact]

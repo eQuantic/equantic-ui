@@ -153,11 +153,11 @@ public readonly record struct VectorShape(
 
     /// <summary>
     /// The paint while the pointer is over the shape, laid over its own. A shape is not a box, so a
-    /// diff reaches it through the members that mean something on a path: <see cref="StyleDiff.Background"/>
-    /// is its fill, <see cref="StyleDiff.BorderColor"/> and <see cref="StyleDiff.BorderWidth"/> its
+    /// diff reaches it through the members that mean something on a path: <see cref="StyleDiff.Background"/>,
+    /// one colour, is its fill, <see cref="StyleDiff.BorderColor"/> and <see cref="StyleDiff.BorderWidth"/> its
     /// stroke, and <see cref="StyleDiff.Opacity"/> its opacity. A diff that sets any other member is
-    /// refused here, because a path has no elevation, gradient layer, backdrop, transform or shadow
-    /// list to apply it to, and a member silently ignored is a hover that looks right on nobody's
+    /// refused here, as is a fill that is not one colour, because a path has no elevation, backdrop,
+    /// transform or shadow list to apply them to, and a member silently ignored is a hover that looks right on nobody's
     /// screen.
     /// </summary>
     public StyleDiff? Hover
@@ -165,11 +165,11 @@ public readonly record struct VectorShape(
         get => _hover;
         init
         {
-            if (value is { } diff && (diff.Elevation is not null || diff.Gradient is not null
+            if (value is { } diff && (diff.Elevation is not null || diff.Background is not (null or SolidBrush)
                 || diff.BackdropBlur is not null || diff.Transform is not null || diff.Shadows is not null))
                 throw new ArgumentException(
-                    "A shape's hover can change its fill (Background), its stroke (BorderColor, BorderWidth) "
-                    + "and its opacity, and nothing else: a path has no elevation, gradient layer, backdrop, "
+                    "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+                    + "and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, "
                     + "transform or shadow list.", nameof(Hover));
             _hover = value;
         }

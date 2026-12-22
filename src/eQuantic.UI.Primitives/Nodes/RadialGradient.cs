@@ -1,22 +1,31 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// A two-stop ELLIPTICAL radial fill — the "spotlight" glow marketing heroes wash behind their
-/// content. Closed shape like <see cref="GridPattern"/>: two token stops, an elliptical extent, a
-/// center expressed as FRACTIONS of the box (the CSS percentage form), which keeps it
-/// resolution-independent and realizable on both targets. Web lowers to <c>radial-gradient()</c>;
-/// native runs <c>Paint.Radial</c>, whose normalized-elliptical-distance math the shader mirrors.
+/// A gradient out from a centre along an ellipse (#2528): CSS's <c>radial-gradient()</c>. A stop's offset is the
+/// fraction of the ellipse's radius, the centre is a fraction of the box on each axis, and the ellipse is sized by a
+/// <see cref="RadialExtent"/>, as a <see cref="RadialOpacityGradient"/>'s is. Written
+/// <c>Brush.Radial(new Point(0.5f, 0), RadialExtent.Dp(400, 300), glow, transparent)</c>.
 /// </summary>
-/// <param name="From">Color at the center.</param>
-/// <param name="To">Color reached at the ellipse boundary (usually the transparent twin of From).</param>
-/// <param name="CenterX">Center as a fraction of the box WIDTH (0 = left, 1 = right).</param>
-/// <param name="CenterY">Center as a fraction of the box HEIGHT (0 = top, 1 = bottom).</param>
-/// <param name="RadiusX">Horizontal extent in dp.</param>
-/// <param name="RadiusY">Vertical extent in dp.</param>
-public readonly record struct RadialGradient(
-    ColorToken From,
-    ColorToken To,
-    float CenterX,
-    float CenterY,
-    float RadiusX,
-    float RadiusY);
+public sealed record RadialGradient : Gradient
+{
+    public RadialGradient(Point center, RadialExtent extent, IReadOnlyList<GradientStop> stops) : base(stops)
+    {
+        if (!OpacityGradient.Holds(center.X) || !OpacityGradient.Holds(center.Y))
+            throw new ArgumentOutOfRangeException(nameof(center), center,
+                "A radial gradient's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.");
+        Center = center;
+        Extent = extent;
+    }
+
+    /// <summary>The centre as fractions of the box on each axis: (0.5, 0.5) is the middle.</summary>
+    public Point Center { get; }
+
+    /// <summary>How large the ellipse is.</summary>
+    public RadialExtent Extent { get; }
+
+    /// <inheritdoc/>
+    public override BrushKind BrushKind => BrushKind.Radial;
+
+    private protected override TResult Dispatch<TState, TResult>(IBrushVisitor<TState, TResult> visitor, TState state) =>
+        visitor.Visit(this, state);
+}

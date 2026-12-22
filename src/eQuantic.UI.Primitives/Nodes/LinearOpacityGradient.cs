@@ -29,15 +29,7 @@ public sealed record LinearOpacityGradient : OpacityGradient
     /// |W·sin θ| + |H·cos θ| that makes its ends touch the corners.
     /// </summary>
     [ServerOnly]
-    public (Point Start, Point End) Axis(Size box)
-    {
-        var radians = Angle * MathF.PI / 180;
-        var (sin, cos) = MathF.SinCos(radians);
-        var length = MathF.Abs(box.Width * sin) + MathF.Abs(box.Height * cos);
-        var half = new Point(sin * length / 2, -cos * length / 2);
-        var centre = new Point(box.Width / 2, box.Height / 2);
-        return (new Point(centre.X - half.X, centre.Y - half.Y), new Point(centre.X + half.X, centre.Y + half.Y));
-    }
+    public (Point Start, Point End) Axis(Size box) => GradientLine.Angle(Angle).Across(box);
 
     private protected override TResult Dispatch<TState, TResult>(IOpacityGradientVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
