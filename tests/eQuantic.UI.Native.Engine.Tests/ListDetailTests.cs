@@ -156,7 +156,7 @@ public class ListDetailTests
     {
         var host = new PhotonHost(new ListDetail(Inbox,
             listTitle: () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") }),
-            PhotonTheme.Instance, ThemeMode.Light, 390, 700);
+            PhotonTheme.Instance, TestSettings.Light, 390, 700);
         host.RenderFrame(new DisplayListBuilder());
 
         var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
@@ -169,7 +169,7 @@ public class ListDetailTests
     public void AStringTitle_ThroughItsBuilder_IsTheScreensOneHeading()
     {
         var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => "Inbox"),
-            PhotonTheme.Instance, ThemeMode.Light, 390, 700);
+            PhotonTheme.Instance, TestSettings.Light, 390, 700);
         host.RenderFrame(new DisplayListBuilder());
 
         var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
@@ -185,7 +185,7 @@ public class ListDetailTests
     {
         string? subject = null;
         var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => subject),
-            PhotonTheme.Instance, ThemeMode.Light, width, 700);
+            PhotonTheme.Instance, TestSettings.Light, width, 700);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Semantics().Where(node => node.HeadingLevel > 0).Should().BeEmpty("the shape has no title to head it with");
