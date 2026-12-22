@@ -19,8 +19,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// the problems at the caret, one that cannot run, edits in another document, edits that overlap, one that is completed
 /// when it is chosen and one that throws. Two answer the formatting: Roslyn's own of the whole file, which is one edit
 /// over all of it, and one by the braces for any other text and for a selection. Seeded steps move the caret, select, add
-/// carets, type, undo, open the list by key and by the bulb, walk it, choose, and format. After every one the whole state
-/// is read.
+/// carets, type, undo, fold, open the list by key and by the bulb, walk it, choose, and format. After every one the whole
+/// state is read, what is folded included, which a formatting leaves folded.
 /// </para>
 /// </summary>
 public class CodeActionTwinTests
@@ -145,7 +145,8 @@ public class CodeActionTwinTests
         return $"{(claimed ? 1 : 0)}|{string.Join(",", editor.Selections.Select(Describe))}"
             + $"|{(actions.IsOffering ? 1 : 0)}|{(actions.IsOpen ? 1 : 0)}|{actions.Selected}|{actions.Items.Count}|{Hash(items.ToLowerInvariant())}"
             + $"|{(actions.NothingAt is { } at ? $"{at.Line}:{at.Column}" : "-")}|{(editor.Formatting.IsFormatting ? 1 : 0)}"
-            + $"|{Hash(string.Join(";", asked))}|{ran}|{failed}|{editor.Document.LineCount}|{Hash(editor.Document.Text)}";
+            + $"|{Hash(string.Join(";", asked))}|{ran}|{failed}"
+            + $"|{string.Join(",", editor.Folding.Collapses.Select(fold => $"{fold.FirstLine}-{fold.LastLine}"))}|{editor.Document.LineCount}|{Hash(editor.Document.Text)}";
     }
 
     private static List<string> RunOnDotNet(IReadOnlyList<(int Line, int From, int To)> problems, IReadOnlyList<Step> steps)
@@ -159,6 +160,7 @@ public class CodeActionTwinTests
         editor.Actions.Providers.Add(new Fixes(() => ran++));
         editor.Actions.Delay = TimeSpan.Zero;
         editor.Actions.Enabled = true;
+        editor.Folding.Delay = TimeSpan.Zero;
         editor.Actions.Failed += _ => failed++;
         editor.Formatting.Providers.Add(new Whole());
         editor.Formatting.Providers.Add(new Braces());
@@ -180,6 +182,7 @@ public class CodeActionTwinTests
                 case "pick": return editor.Actions.Select(step.A) && editor.Actions.Accept();
                 case "focus": editor.FocusChanged(step.A == 1); return true;
                 case "readOnly": editor.ReadOnly = step.A == 1; return true;
+                case "fold": return editor.Folding.Fold(step.A);
                 default: throw new InvalidOperationException(step.Op);
             }
         }
@@ -249,6 +252,7 @@ public class CodeActionTwinTests
                     case < 15:
                         // The whole file is Roslyn's while the text is the one it formatted.
                         if (random.Next(3) == 0) steps.Add(new Step("key", "d", (int)KeyModifiers.Command, 0));
+                        for (var fold = random.Next(4); fold > 0; fold--) steps.Add(new Step("fold", null, random.Next(document.LineCount), 0));
                         if (random.Next(2) == 0) steps.Add(new Step("key", "F", (int)(KeyModifiers.Shift | KeyModifiers.Alt), 0));
                         else
                         {
@@ -357,6 +361,7 @@ public class CodeActionTwinTests
           editor.actions.providers.push(late, fixes(() => ran++));
           editor.actions.delay = $eq.time.timeSpan.zero;
           editor.actions.enabled = true;
+          editor.folding.delay = $eq.time.timeSpan.zero;
           editor.actions.failed = () => failed++;
           editor.formatting.providers.push(whole, braces);
           editor.editRequested = (documents) => {
@@ -377,6 +382,7 @@ public class CodeActionTwinTests
               case 'pick': claimed = editor.actions.select(a) && editor.actions.accept(); break;
               case 'focus': editor.focusChanged(a === 1); break;
               case 'readOnly': editor.readOnly = a === 1; break;
+              case 'fold': claimed = editor.folding.fold(a); break;
             }
             await settle();
             const { actions } = editor;
@@ -385,7 +391,8 @@ public class CodeActionTwinTests
             states.push(`${claimed ? 1 : 0}|${editor.selections.map(describe).join(',')}`
               + `|${actions.isOffering ? 1 : 0}|${actions.isOpen ? 1 : 0}|${actions.selected}|${actions.items.length}|${hash(items.toLowerCase())}`
               + `|${at ? `${at.line}:${at.column}` : '-'}|${editor.formatting.isFormatting ? 1 : 0}`
-              + `|${hash(asked.join(';'))}|${ran}|${failed}|${editor.document.lineCount}|${hash(editor.document.text)}`);
+              + `|${hash(asked.join(';'))}|${ran}|${failed}`
+              + `|${editor.folding.collapses.map((fold) => `${fold.firstLine}-${fold.lastLine}`).join(',')}|${editor.document.lineCount}|${hash(editor.document.text)}`);
           }
           console.log('=' + JSON.stringify(states));
         }
@@ -402,7 +409,7 @@ public class CodeActionTwinTests
             .Split('\n').Where(line => line.StartsWith('=')).ToList();
 
         var differences = new StringBuilder();
-        int count = 0, written = 0, nothing = 0, formatted = 0, elsewhere = 0, failures = 0;
+        int count = 0, written = 0, nothing = 0, formatted = 0, folds = 0, elsewhere = 0, failures = 0;
         for (var i = 0; i < sessions.Count; i++)
         {
             var dotnet = RunOnDotNet(problems, sessions[i]);
@@ -414,7 +421,9 @@ public class CodeActionTwinTests
                 if (after[10] != before[10]) elsewhere++;
                 if (after[11] != before[11]) failures++;
                 if (edited && before[3] == "1") written++;
-                if (edited && sessions[i][step].Text is "F" or "f") formatted++;
+                if (!edited || sessions[i][step].Text is not ("F" or "f")) continue;
+                formatted++;
+                if (after[12].Length > 0) folds++;
             }
             var twin = i < web.Count ? JsonSerializer.Deserialize<List<string>>(web[i].TrimEnd('\r')[1..])! : [];
             var at = Enumerable.Range(0, dotnet.Count).FirstOrDefault(step => step >= twin.Count || dotnet[step] != twin[step], -1);
@@ -433,5 +442,6 @@ public class CodeActionTwinTests
         nothing.Should().BeGreaterThan(5, "nothing is offered at some places");
         failures.Should().BeGreaterThan(50, "a provider throws on some lines, and some edits overlap");
         formatted.Should().BeGreaterThan(80, "the code is formatted often enough to compare");
+        folds.Should().BeGreaterThan(30, "some of it with code folded, which stays so");
     }
 }

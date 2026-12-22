@@ -400,6 +400,8 @@ public sealed class CodeEditor : StatefulComponent
             TakeOut(editor.Actions.Providers, _advisers, at => editor.Actions.Providers.RemoveAt(at));
             _advisers = [.. ActionProviders];
             foreach (var provider in _advisers) editor.Actions.Providers.Add(provider);
+            // What is offered came from the providers before.
+            editor.Actions.Check();
         }
         if (!SameProviders(FormattingProviders, _formatters))
         {

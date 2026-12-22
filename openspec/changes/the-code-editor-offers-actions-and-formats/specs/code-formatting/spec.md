@@ -43,15 +43,20 @@ undo step.
 - **WHEN** nothing is selected
 - **THEN** the caret's line is formatted
 
-### Requirement: The caret and the view stay on their code
+### Requirement: The caret, the folds and the view stay on their code
 
-After a formatting the caret SHALL stand on the text it stood on, and its line at the height of the view it was at,
-whether the provider answered small edits or the whole text again.
+After a formatting the caret SHALL stand on the text it stood on, its line at the height of the view it was at, and
+what was folded SHALL be folded still, whether the provider answered small edits or the whole text again.
 
 #### Scenario: The whole text again
 
 - **WHEN** the caret is inside `total` on line 40 and the provider answers one edit with the whole text formatted
 - **THEN** the caret is inside the same `total`, wherever its line went
+
+#### Scenario: A folded method
+
+- **WHEN** a folded method is formatted, its hidden lines written again and one of them taken out
+- **THEN** the method is folded still, and every line outside it shows
 
 ### Requirement: What cannot be written is dropped
 

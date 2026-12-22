@@ -243,6 +243,76 @@ public class CodeFormattingTests : IDisposable
         editor.VerticalScroll!.Offset.Should().Be(editor.CaretRect(editor.Caret).Y - before);
     }
 
+    // ---- what is folded -------------------------------------------------------------------------------------
+
+    private const string Nested = "class A\n{\n  void B()\n  {\n     go( 1 );\n\n\n     go(2);\n  }\n  void C()\n  {\n  end();\n  }\n}";
+
+    private static List<string> Shown(CodeEditorController editor) =>
+        [.. Enumerable.Range(0, editor.Document.LineCount).Where(line => !editor.Folding.IsHidden(line)).Select(editor.Document.Line)];
+
+    /// <summary>The lines inside a fold are written again, one is taken out, and the fold stays, before the regions are
+    /// asked again and after.</summary>
+    [Theory]
+    [InlineData("class A\n{\n    void B()\n    {\n        go(1);\n\n        go(2);\n    }\n    void C()\n    {\n        end();\n    }\n}",
+        "class A|{|    void B()|    {|    }|    void C()|    {|        end();|    }|}")]
+    [InlineData("class A {\n    void B() {\n        go(1);\n        go(2);\n    }\n    void C() {\n        end();\n    }\n}",
+        "class A {|    void B() {|    }|    void C() {|        end();|    }|}")]
+    public void WhatIsFoldedStaysFolded_WhateverIsWrittenInsideIt(string formatted, string shown)
+    {
+        foreach (var delay in new[] { TimeSpan.Zero, TimeSpan.FromHours(1) })
+        {
+            var editor = Editor(Nested, Whole(formatted));
+            editor.Folding.Delay = delay;
+            editor.Folding.Fold(4).Should().BeTrue();
+            editor.Folding.IsHidden(4).Should().BeTrue();
+            Format(editor);
+            editor.Document.Text.Should().Be(formatted);
+            Shown(editor).Should().Equal(shown.Split('|'));
+
+            editor.Insert("x");
+            Shown(editor)[1..].Should().Equal(shown.Split('|')[1..], "the carets stand outside the fold");
+        }
+    }
+
+    /// <summary>Past the size written edit by edit, one edit goes over every line, and the folds stay all the same.</summary>
+    [Fact]
+    public void InALargeFormatting_TheFoldsStayToo_AndNoCaretIsHidden()
+    {
+        string Text(string indent) => string.Join("\n", Enumerable.Range(0, 1500).Select(i => $"void M{i}()\n{{\n{indent}go({i});\n}}"));
+        var editor = Editor(Text("  "), Whole(Text("    ")));
+        editor.Folding.Delay = TimeSpan.FromHours(1);
+        editor.Folding.FoldAll();
+        editor.Folding.Unfold(1);
+        editor.Selection = new CodeRange(new CodePosition(2, 3));
+        var clock = Stopwatch.StartNew();
+        Format(editor);
+        clock.ElapsedMilliseconds.Should().BeLessThan(3_000);
+        editor.Document.Text.Should().Be(Text("    "));
+        editor.Folding.Collapses.Should().HaveCount(1499);
+        editor.Folding.IsHidden(2).Should().BeFalse();
+        editor.Folding.IsHidden(6).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AnEditAfterAFormatting_ShowsTheLinesItReaches_AsBefore()
+    {
+        var editor = Editor(Nested, Whole(Nested.Replace("go( 1 )", "go(1)")));
+        editor.Folding.Fold(4);
+        Format(editor);
+        editor.Folding.IsHidden(4).Should().BeTrue();
+        editor.Undo();
+        editor.Folding.IsHidden(4).Should().BeFalse("an undo is an edit like any other");
+    }
+
+    /// <summary>⌥ makes the key type another letter on a Mac, which is what a host reports (#2629).</summary>
+    [Fact]
+    public void OnAMac_TheKeyTypedWithOption_FormatsToo()
+    {
+        var editor = Editor(Text, Whole(Formatted));
+        editor.HandleKey("Ï", KeyModifiers.Shift | KeyModifiers.Alt, KeyboardConvention.Apple, null).Should().BeTrue();
+        editor.Document.Text.Should().Be(Formatted);
+    }
+
     // ---- what is written ------------------------------------------------------------------------------------
 
     /// <summary>What was written, in the document's order, as the editor tells it.</summary>

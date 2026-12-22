@@ -368,6 +368,95 @@ public class CodeActionsTests : IDisposable
         editor.Actions.IsOpen.Should().BeTrue();
     }
 
+    /// <summary>A provider whose answers wait to be given, one for each question.</summary>
+    private static (Provider Provider, List<TaskCompletionSource<IReadOnlyList<CodeAction>>> Late) Slow()
+    {
+        var late = new List<TaskCompletionSource<IReadOnlyList<CodeAction>>>();
+        return (new Provider(_ =>
+        {
+            late.Add(new TaskCompletionSource<IReadOnlyList<CodeAction>>());
+            return late[^1].Task;
+        }), late);
+    }
+
+    [Fact]
+    public void WhatWasAskedBeforeAPressOnTheBulb_DoesNotCloseTheListItOpens()
+    {
+        var (provider, late) = Slow();
+        var editor = Editor(provider);
+        Caret(editor, 1, 14);
+        late[^1].SetResult([Spelling]);
+        Caret(editor, 1, 15);
+        var asked = late.Count;
+        editor.Actions.Open().Should().BeTrue();
+        late[asked - 1].SetResult([Fix("Another")]);
+        editor.Actions.IsOpen.Should().BeTrue();
+        Titles(editor).Should().Equal("Change to 'total'");
+    }
+
+    /// <summary>A completion that waits to be asked for, and answers at once.</summary>
+    private sealed class Words : ICodeCompletionProvider
+    {
+        public IReadOnlyList<char> TriggerCharacters => [];
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position,
+            CodeCompletionContext context, CancellationToken cancellation) => Task.FromResult(new CodeCompletionList([new CodeCompletionItem("total")]));
+    }
+
+    [Fact]
+    public void AListAskedFor_IsNotShownOverWhatThePersonWentOnTo()
+    {
+        var (provider, late) = Slow();
+        var editor = Editor(provider);
+        editor.Completion.Providers.Add(new Words());
+        Caret(editor, 1, 14);
+        Ask(editor);
+        var asked = late.Count;
+        Press(editor, " ", KeyModifiers.Command).Should().BeTrue();
+        editor.Completion.IsOpen.Should().BeTrue();
+        provider.Tokens[asked - 1].IsCancellationRequested.Should().BeTrue();
+        foreach (var one in late) one.TrySetResult([Spelling]);
+        editor.Actions.IsOpen.Should().BeFalse();
+        editor.Completion.IsOpen.Should().BeTrue();
+        editor.Actions.IsOffering.Should().BeTrue("the editor asked again by itself, for the bulb");
+    }
+
+    [Fact]
+    public void AListAskedFor_IsDroppedByEscape_AndByAPressWhereTheCaretIs()
+    {
+        foreach (var leave in new Action<CodeEditorController>[]
+                 {
+                     editor => Press(editor, "Escape"),
+                     editor => editor.HandlePointer(PointerPhase.Down, new Point(editor.CaretRect(editor.Caret).X, editor.CaretRect(editor.Caret).Y + 1), KeyModifiers.None, 1),
+                 })
+        {
+            var (provider, late) = Slow();
+            var editor = Editor(provider);
+            Caret(editor, 1, 14);
+            Ask(editor);
+            Press(editor, "Shift", KeyModifiers.Shift);
+            var asked = late.Count;
+            leave(editor);
+            late.Count.Should().Be(asked + 1);
+            foreach (var one in late) one.TrySetResult([Spelling]);
+            editor.Actions.IsOpen.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void OtherProviders_AreAsked_AndWhatTheOnesBeforeOfferedIsDropped()
+    {
+        var editor = Editor(new Provider(Spelling));
+        Caret(editor, 1, 14);
+        editor.Actions.Providers.Clear();
+        editor.Actions.Check();
+        editor.Actions.IsOffering.Should().BeFalse();
+
+        editor.Actions.Providers.Add(new Provider(Fix("Another")));
+        editor.Actions.Check();
+        Titles(editor).Should().Equal("Another");
+    }
+
     // ---- what one does --------------------------------------------------------------------------------------
 
     [Fact]

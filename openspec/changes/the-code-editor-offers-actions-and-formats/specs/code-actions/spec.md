@@ -5,7 +5,8 @@
 An editor whose host draws them SHALL ask every `ICodeActionProvider` what it offers for the selection, the caret
 when it is empty, 250 ms after the caret moved, the text changed or the problems changed, with the problems that
 stand there. A read-only editor, one with no provider and one whose host draws no list SHALL ask nothing. An answer
-to a text or a selection that is no longer the editor's SHALL be dropped, and its request cancelled.
+to a text or a selection that is no longer the editor's SHALL be dropped, and its request cancelled. When the app hands
+other providers over, what the ones before offered SHALL be dropped and the new ones asked.
 
 #### Scenario: On a problem
 
@@ -16,6 +17,11 @@ to a text or a selection that is no longer the editor's SHALL be dropped, and it
 
 - **WHEN** three characters are typed within 250 ms
 - **THEN** the providers are asked once, about the text with the three
+
+#### Scenario: Other providers
+
+- **WHEN** a bulb stands and the app hands over no provider
+- **THEN** the bulb goes, with the caret where it was
 
 #### Scenario: A diff's side
 
@@ -66,7 +72,9 @@ the keyboard leaves the editor.
 `CodeCommand.ShowActions`, ⌘. on an Apple keyboard and Ctrl+. elsewhere, SHALL ask the providers again, as asked by
 the person, and list what they answer at the caret, one action alone too. While the list shows, the arrows
 SHALL move over the actions that can run, Enter SHALL run one, Escape and a press outside SHALL close it, and the
-keyboard SHALL stay in the code. A key that is not the list's, an edit and a caret that moves SHALL close it. The key
+keyboard SHALL stay in the code, after a press on one that cannot run too. A key that is not the list's, an edit and a
+caret that moves SHALL close it, or drop the question when the list has not come yet, so a list never opens over what
+the person went on to. The answer to a question the editor asked by itself SHALL NOT close an open list. The key
 SHALL be claimed only when the editor can be edited, a provider was given and its host draws the list.
 
 #### Scenario: From the keyboard
@@ -83,6 +91,12 @@ SHALL be claimed only when the editor can be edited, a provider was given and it
 
 - **WHEN** the list has an action whose provider says it needs a selection
 - **THEN** it is dimmed with that reason beside it, the arrows skip it, and a screen reader still hears both
+- **AND** a press on it runs nothing, and the list stays open with the keyboard in the code
+
+#### Scenario: A slow answer
+
+- **WHEN** ⌘. is pressed, the completion is opened before the provider answers, and then it answers
+- **THEN** the completion stays open and has the keys, and no list of actions opens
 
 ### Requirement: An action is one undo step
 

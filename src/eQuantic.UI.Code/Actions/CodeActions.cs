@@ -113,8 +113,8 @@ public sealed class CodeActions
     public bool Open()
     {
         if (!CanShow || _items.Count == 0) return false;
-        _editor.Completion.Dismiss();
-        _editor.Hover.Dismiss();
+        // An answer still on its way would take the place of what is listed, and close it under the person's hand.
+        Forget();
         List();
         return true;
     }
@@ -173,14 +173,33 @@ public sealed class CodeActions
         return true;
     }
 
+    /// <summary>Asks again, the caret where it is: when the providers change. What the ones before offered is
+    /// dropped.</summary>
+    public void Check()
+    {
+        Dismiss();
+        AskSoon();
+    }
+
+    /// <summary>The person went on to something else, in the code still: the list closes, and one they asked for that has
+    /// not come yet is not listed, or it would take the keys of what they went on to.</summary>
+    internal void Leave()
+    {
+        Close();
+        if (!_invoked) return;
+        Forget();
+        AskSoon();
+    }
+
     /// <summary>
     /// The keys of the list while it shows, taken before the keymap's: the arrows, Enter and Escape. Any other key that is
-    /// not a modifier closes it and is not taken, so it does what it does with no list.
+    /// not a modifier closes it, or drops the question it is waited from, and is not taken, so it does what it does with no
+    /// list.
     /// </summary>
     internal bool Key(string key, KeyModifiers modifiers)
     {
         if (CodeKeymap.IsModifierKey(key)) return false;
-        if (modifiers == KeyModifiers.None)
+        if (IsOpen && modifiers == KeyModifiers.None)
         {
             switch (key)
             {
@@ -193,7 +212,7 @@ public sealed class CodeActions
                     return true;
             }
         }
-        Close();
+        Leave();
         return false;
     }
 
@@ -370,6 +389,8 @@ public sealed class CodeActions
     /// <summary>Shows the list, the keyboard on the first action that can run.</summary>
     private void List()
     {
+        _editor.Completion.Dismiss();
+        _editor.Hover.Dismiss();
         IsOpen = true;
         Selected = -1;
         for (var i = 0; i < _items.Count && Selected < 0; i++)

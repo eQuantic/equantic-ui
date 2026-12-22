@@ -426,8 +426,11 @@ export function lowerPressable(
   } else if (pressable.selected !== undefined && pressable.selected !== null) {
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
-  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
-  if (disabled && (wrapping || treeItem)) node.attributes['aria-disabled'] = 'true';
+  // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard from
+  // whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no button
+  // does, and its press is still cancelled (C# twin, #1122).
+  const saysDisabled = wrapping || treeItem || pressable.canRequestFocus === false;
+  if (disabled) node.attributes[saysDisabled ? 'aria-disabled' : 'disabled'] = saysDisabled ? 'true' : '';
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so

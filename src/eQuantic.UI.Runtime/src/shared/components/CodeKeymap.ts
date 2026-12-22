@@ -164,6 +164,7 @@ export class CodeKeymap {
             $eq.collections.listAdd(bindings, CodeKeymap.bind('“', alt | command, 'fold'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind(']', alt | command, 'unfold'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('‘', alt | command, 'unfold'));
+            $eq.collections.listAdd(bindings, CodeKeymap.bind('Ï', shift | alt, 'formatDocument'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('f', alt | command, 'findReplace'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('g', command, 'findNext'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('g', shift | command, 'findPrevious'));

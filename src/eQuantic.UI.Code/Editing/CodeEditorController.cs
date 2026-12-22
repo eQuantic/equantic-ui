@@ -993,7 +993,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Definitions.ClearLink();
             if (Unsay() && key == "Escape" && modifiers == KeyModifiers.None) return true;
         }
-        if (Actions.IsOpen && Actions.Key(key, modifiers)) return true;
+        if (Actions.Key(key, modifiers)) return true;
         return GoTo.IsOpen ? GoTo.Key(key, modifiers) : CodeKeymap.Handle(this, key, modifiers, convention, clipboard);
     }
 
@@ -1478,7 +1478,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 // where the person pointed (#1083), and takes down what was said about nothing found (#1084).
                 GoTo.Dismiss();
                 Rename.Dismiss();
-                Actions.Close();
+                Actions.Leave();
                 Unsay();
                 // A press closes a card, as it does in every editor, even one that leaves the caret
                 // where it was, and ends a chord half typed.
@@ -3550,7 +3550,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// step, the primary caret where its text went and the others gone (#1120). Up to a thousand are an edit each,
     /// which carries a mark between two of them exactly; more are one edit over the stretch they span, which writes
     /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does. With
-    /// <paramref name="everyCaret"/> the other carets go where their text went too, as after a formatting (#1122).
+    /// <paramref name="everyCaret"/> the other carets go where their text went too, and what is folded stays folded, as
+    /// after a formatting (#1122).
     /// </summary>
     internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites, bool everyCaret = false)
     {
@@ -3559,7 +3560,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var others = new List<CodeRange>();
         if (everyCaret)
             foreach (var other in _others) others.Add(Carried(other.Selection, rewrites));
-        return AsOneStep(() =>
+        bool Written() => AsOneStep(() =>
         {
             var any = false;
             if (rewrites.Count > EditPerMatch) any = Edit(Stretch(rewrites), Rewritten(rewrites), false);
@@ -3574,6 +3575,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Merge();
             return true;
         });
+
+        return everyCaret ? Folding.Keeping(rewrites, Written) : Written();
     }
 
     /// <summary>Where <paramref name="selection"/> goes as every one of <paramref name="rewrites"/> is written.</summary>

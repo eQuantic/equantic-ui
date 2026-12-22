@@ -35,6 +35,22 @@ public class PressableFocusTests
         bold.Attributes["tabindex"].Should().Be("-1");
     }
 
+    /// <summary>A browser sends no mousedown from a disabled button, so nothing could cancel its press, which took the
+    /// keyboard from the code a list of actions is offered for (#1122). It says it is disabled, and is pressed for
+    /// nothing.</summary>
+    [Fact]
+    public void ADisabledOne_SaysSo_SoItsPressCanStillBeCancelled()
+    {
+        var row = ButtonOf(new Pressable(new Text("Extract", TypeRole.Label), () => { }) { CanRequestFocus = false, Disabled = true });
+
+        row.Attributes["aria-disabled"].Should().Be("true");
+        row.Attributes.Should().NotContainKey("disabled");
+        row.Events.Should().NotContainKey("click");
+
+        var plain = ButtonOf(new Pressable(new Text("Save", TypeRole.Label), () => { }) { Disabled = true });
+        plain.Attributes.Should().ContainKey("disabled").And.NotContainKey("aria-disabled");
+    }
+
     [Fact]
     public void AnyOtherPressable_StaysInIt()
     {

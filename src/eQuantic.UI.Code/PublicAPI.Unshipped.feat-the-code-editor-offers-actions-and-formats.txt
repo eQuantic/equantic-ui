@@ -46,6 +46,7 @@ eQuantic.UI.Code.CodeActionTrigger.Invoked = 0 -> eQuantic.UI.Code.CodeActionTri
 eQuantic.UI.Code.CodeActions
 eQuantic.UI.Code.CodeActions.Accept() -> bool
 eQuantic.UI.Code.CodeActions.Changed -> System.Action?
+eQuantic.UI.Code.CodeActions.Check() -> void
 eQuantic.UI.Code.CodeActions.Close() -> bool
 eQuantic.UI.Code.CodeActions.Delay.get -> System.TimeSpan
 eQuantic.UI.Code.CodeActions.Delay.set -> void

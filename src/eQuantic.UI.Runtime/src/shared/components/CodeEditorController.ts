@@ -687,7 +687,7 @@ export class CodeEditorController {
             this.definitions.clearLink();
             if (this.unsay() && key === 'Escape' && modifiers === 0) return true;
         }
-        if (this.actions.isOpen && this.actions.key(key, modifiers)) return true;
+        if (this.actions.key(key, modifiers)) return true;
         return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard);
     }
 
@@ -1071,7 +1071,7 @@ export class CodeEditorController {
                 {
                     this.goTo.dismiss();
                     this.rename.dismiss();
-                    this.actions.close();
+                    this.actions.leave();
                     this.unsay();
                     this.hover.dismiss();
                     this.pendingChord = null;
@@ -2373,20 +2373,23 @@ export class CodeEditorController {
     }
 
     rewrite(rewrites: CodeTextEdit[], everyCaret: boolean = false) {
+        const written = () => {
+            return this.asOneStep(() => {
+                let any = false;
+                if ($eq.collections.count(rewrites) > CodeEditorController.editPerMatch) any = this.edit(CodeEditorController.stretch(rewrites), this.rewritten(rewrites), false); else for (let i = $eq.collections.count(rewrites) - 1 | 0; i >= 0; i = i - 1 | 0) if (this.edit($eq.collections.item(rewrites, i).range, $eq.collections.item(rewrites, i).text, false)) any = true;
+                if (!any) return false;
+                $eq.collections.listClear(this._others);
+                for (const other of $eq.collections.listWalk(others)) $eq.collections.listAdd(this._others, new CodeCaret(this.onElementEdges(other), -1));
+                this.select(kept, false);
+                this.merge();
+                return true;
+            });
+        };
         if (this.readOnly || $eq.collections.count(rewrites) === 0) return false;
         let kept = CodeEditorController.carried(this._selection, rewrites);
         let others: CodeRange[] = [];
         if (everyCaret) for (const other of $eq.collections.listWalk(this._others)) $eq.collections.listAdd(others, CodeEditorController.carried(other.selection, rewrites));
-        return this.asOneStep(() => {
-            let any = false;
-            if ($eq.collections.count(rewrites) > CodeEditorController.editPerMatch) any = this.edit(CodeEditorController.stretch(rewrites), this.rewritten(rewrites), false); else for (let i = $eq.collections.count(rewrites) - 1 | 0; i >= 0; i = i - 1 | 0) if (this.edit($eq.collections.item(rewrites, i).range, $eq.collections.item(rewrites, i).text, false)) any = true;
-            if (!any) return false;
-            $eq.collections.listClear(this._others);
-            for (const other of $eq.collections.listWalk(others)) $eq.collections.listAdd(this._others, new CodeCaret(this.onElementEdges(other), -1));
-            this.select(kept, false);
-            this.merge();
-            return true;
-        });
+        return everyCaret ? this.folding.keeping(rewrites, written) : written();
     }
 
     static carried(selection: CodeRange, rewrites: CodeTextEdit[]) {

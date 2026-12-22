@@ -404,6 +404,8 @@ public static class CodeKeymap
             bindings.Add(Bind("\u201C", alt | command, CodeCommand.Fold));
             bindings.Add(Bind("]", alt | command, CodeCommand.Unfold));
             bindings.Add(Bind("\u2018", alt | command, CodeCommand.Unfold));
+            // And ⇧⌥F, which formats in both conventions, types an Ï there (#2629).
+            bindings.Add(Bind("\u00CF", shift | alt, CodeCommand.FormatDocument));
             // ⌥⌘F opens the replacement, ⌘G and ⇧⌘G walk the matches, and ⌥⌘C, ⌥⌘W and ⌥⌘R turn the find's three
             // choices over.
             bindings.Add(Bind("f", alt | command, CodeCommand.FindReplace));

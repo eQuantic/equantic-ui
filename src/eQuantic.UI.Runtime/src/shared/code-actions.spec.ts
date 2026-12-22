@@ -199,7 +199,12 @@ describe('the list', () => {
     // The fixes first, whoever answered them where, and what cannot run where its kind stands.
     const names = page.rows.map((row) => row.getAttribute('aria-label'));
     expect(names).toEqual(['Fix it', 'Everywhere', 'Extract method, Select an expression']);
-    expect((page.rows[2] as HTMLButtonElement).disabled).toBe(true);
+    // It says so and is no disabled button, whose press a browser gives nobody to cancel: the code keeps the keyboard.
+    expect(page.rows[2].getAttribute('aria-disabled')).toBe('true');
+    expect((page.rows[2] as HTMLButtonElement).disabled).toBe(false);
+    expect(await page.press(page.rows[2])).toBe(false);
+    expect(page.rows).toHaveLength(3);
+    expect(document.activeElement).toBe(page.code);
     await page.key('ArrowDown');
     expect(page.current).toBe('Everywhere');
     await page.key('ArrowDown');

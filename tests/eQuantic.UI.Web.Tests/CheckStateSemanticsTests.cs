@@ -296,7 +296,10 @@ public class CheckStateSemanticsTests
         var trigger = nodes.Single(node => node.Attributes.ContainsKey("aria-haspopup"));
 
         items.Should().HaveCount(3, "the disabled command is still a command");
-        items[1].Attributes.Should().ContainKey("disabled");
+        // It may not take the keyboard, so it says it is disabled and is no disabled button, whose press a browser gives
+        // nobody to cancel (#1122).
+        items[1].Attributes["aria-disabled"].Should().Be("true");
+        items[1].Attributes.Should().NotContainKey("disabled");
         trigger.Attributes["aria-haspopup"].Should().Be("menu");
         trigger.Attributes.GetValueOrDefault("role").Should().NotBe("combobox",
             "a menu trigger stays a button; only a listbox anchor becomes the combobox");

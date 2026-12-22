@@ -89,8 +89,7 @@ export class CodeActions {
 
     open() {
         if (!this.canShow || $eq.collections.count(this._items) === 0) return false;
-        this._editor.completion.dismiss();
-        this._editor.hover.dismiss();
+        this.forget();
         this.list();
         return true;
     }
@@ -135,9 +134,21 @@ export class CodeActions {
         return true;
     }
 
+    check() {
+        this.dismiss();
+        this.askSoon();
+    }
+
+    leave() {
+        this.close();
+        if (!this._invoked) return;
+        this.forget();
+        this.askSoon();
+    }
+
     key(key: string, modifiers: number) {
         if (CodeKeymap.isModifierKey(key)) return false;
-        if (modifiers === 0) {
+        if (this.isOpen && modifiers === 0) {
             switch (key) {
                 case 'ArrowDown':
                     return this.move(1);
@@ -150,7 +161,7 @@ export class CodeActions {
                     return true;
             }
         }
-        this.close();
+        this.leave();
         return false;
     }
 
@@ -280,6 +291,8 @@ export class CodeActions {
     }
 
     list() {
+        this._editor.completion.dismiss();
+        this._editor.hover.dismiss();
         this.isOpen = true;
         this.selected = -1;
         for (let i = 0; i < $eq.collections.count(this._items) && this.selected < 0; i = i + 1 | 0) if ($eq.collections.item(this._items, i).disabledReason == null) this.selected = i;

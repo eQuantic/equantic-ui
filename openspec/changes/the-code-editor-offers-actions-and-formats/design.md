@@ -77,8 +77,19 @@ A controller is also a diff's side, a cell being edited and the sheet's name box
 - **The caret's line keeps its place in the view** after a formatting, by the scroll the controller already asks for.
 - **A formatter that says nothing is silent.** Null is "not my language" and an empty answer is "already so". Neither
   is a problem to tell a person about, and `Format()` answers whether something was asked.
-- **⇧⌥F in both conventions.** VS Code's other choice, Ctrl+Shift+I, opens a browser's developer tools. A chord of ⌥
-  and a letter does not answer on a Mac until #2629 is fixed, so there the command runs from a palette until then.
+- **A formatting leaves folded what is folded.** Any other edit that reaches a hidden line shows it, so a person sees
+  what changed. A formatting changes how the lines are written and not what they say, and it reaches most of them: it
+  opened every fold in the document. The regions are carried by the text of their first and last lines, before the
+  write, because one past the size written edit by edit is written as a single edit over all of it.
+- **⇧⌥F in both conventions.** VS Code's other choice, Ctrl+Shift+I, opens a browser's developer tools. A Mac hands over
+  the letter ⌥ makes of the key, an Ï on a US keyboard, and not the F, so the Mac's keymap names that one too, as it
+  does for the folding chords, until #2629 reads the key itself.
+- **A question by hand is dropped by what the person does next**, as the list it would open is closed by it. A list that
+  came late opened over a completion and took its arrows.
+- **A disabled pressable that may not take the keyboard is no disabled button in the page.** Measured in Chromium: a
+  press on a disabled button sends no `mousedown`, not even to what is around it, and the code loses the keyboard. It says
+  `aria-disabled` instead, so the press is cancelled as an enabled one's is. This holds for every such pressable, an
+  item of a menu included.
 
 ## Risks / Trade-offs
 

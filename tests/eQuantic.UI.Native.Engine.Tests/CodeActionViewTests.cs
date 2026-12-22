@@ -376,6 +376,24 @@ public class CodeActionViewTests : IDisposable
         editor.Editor.Formatting.Providers.Should().Equal(ownTidy, nextTidy[0]);
     }
 
+    /// <summary>The bulb stands for what the providers answer now, with the caret where it was.</summary>
+    [Fact]
+    public void OtherProviders_AnswerForTheBulb()
+    {
+        var screen = new Screen("total", new Offers(Writes("Fix", "sum")));
+        screen.Click(0, 0);
+        screen.Bulb.Should().NotBeNull();
+
+        screen.Editor.ActionProviders = [new Offers(Writes("Other", "all"))];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Editor.Editor.Actions.Items.Select(action => action.Title).Should().Equal("Other");
+
+        screen.Editor.ActionProviders = [];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Draw();
+        screen.Bulb.Should().BeNull();
+    }
+
     [Fact]
     public void AReadOnlyEditor_OffersNothing()
     {

@@ -645,6 +645,10 @@ internal sealed partial class WebLoweringVisitor
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
+        // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard
+        // from whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no
+        // button does, and its press is still cancelled (TS twin: lowerPressable, #1122).
+        var saysDisabled = wrapping || treeItem || !pressable.CanRequestFocus;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
             // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
@@ -660,7 +664,8 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = Size(cap),
                 Height = fills.Height ? "100%" : null,
             },
-            Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
+            Disabled = pressable.Disabled && !saysDisabled ? true : null,
+            AriaDisabled = pressable.Disabled && saysDisabled ? true : null,
             // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
             AriaLabel = lent is null ? pressable.Label : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
@@ -704,8 +709,7 @@ internal sealed partial class WebLoweringVisitor
         if (wrapping && lent is null)
         {
             element.Role = "button";
-            if (pressable.Disabled) element.AriaDisabled = true;
-            else element.TabIndex = 0;
+            if (!pressable.Disabled) element.TabIndex = 0;
         }
 
         // One choice of an exclusive set (role: radio): the wrapping Adjustable is the one Tab
@@ -766,7 +770,6 @@ internal sealed partial class WebLoweringVisitor
             element.AriaSelected = pressable.Selected;
             element.AriaPressed = null;
             element.TabIndex = -1;
-            if (pressable.Disabled) element.AriaDisabled = true;
             // A press keeps the keyboard on the TREE (#1530): the host is the one stop, and the element
             // aria-activedescendant has to be read from, so a press must not move the focus to the item.
             // The runtime cancels the item's own focus and focuses the tree; the server never dispatches

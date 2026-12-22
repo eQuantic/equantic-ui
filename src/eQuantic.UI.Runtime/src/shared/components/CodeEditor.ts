@@ -333,6 +333,7 @@ export class CodeEditor extends StatefulComponent {
             CodeEditor.takeOut(editor.actions.providers, this._advisers, (at: number) => $eq.collections.listRemoveAt(editor.actions.providers, at));
             this._advisers = [...this.actionProviders];
             for (const provider of $eq.collections.listWalk(this._advisers)) $eq.collections.add(editor.actions.providers, provider);
+            editor.actions.check();
         }
         if (!CodeEditor.sameProviders(this.formattingProviders, this._formatters)) {
             CodeEditor.takeOut(editor.formatting.providers, this._formatters, (at: number) => $eq.collections.listRemoveAt(editor.formatting.providers, at));

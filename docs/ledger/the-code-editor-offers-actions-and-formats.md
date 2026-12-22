@@ -6,7 +6,7 @@
   `codeAction/resolve`, `formatting` and `rangeFormatting`. The list is the completion's, drawn as the code surface's
   options, because the keyboard stays in the code and only its input can tell a screen reader which row the arrows are
   on. Most formatters answer the whole text again, and one edit over all of it sends every caret to the end and opens
-  every fold, so an answer is narrowed to what differs before it is written: 50,000 lines take under 300 ms in the
-  browser's twin. Seeded sessions run on both sides over a file of the engine's own, with Roslyn's formatting of all of
+  every fold, so an answer is narrowed to what differs before it is written, and what is folded stays folded: 50,000
+  lines take under 300 ms in the browser's twin. Seeded sessions run on both sides over a file of the engine's own, with Roslyn's formatting of all of
   it ([#1122](https://github.com/eQuantic/equantic-ui/issues/1122)). Proposed and archived through OpenSpec
   (`openspec/specs/code-actions`, `openspec/specs/code-formatting`).
