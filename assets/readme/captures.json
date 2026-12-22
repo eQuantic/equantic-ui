@@ -47,7 +47,7 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "3313aeaaa972f103eacb5e0c417102eefc06305126deb44d24057740b16adb02"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "0603aecd120b83efd3adcdc56a8860449e0fa6955127ff6874953d288c13e837"
       }
     },
     "desktop-gallery-light.png": {
@@ -55,7 +55,7 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "3313aeaaa972f103eacb5e0c417102eefc06305126deb44d24057740b16adb02"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "0603aecd120b83efd3adcdc56a8860449e0fa6955127ff6874953d288c13e837"
       }
     },
     "ios-home.png": {
@@ -105,7 +105,7 @@
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
         "samples/PhotonDesktop/Program.cs": "732501778ee306e036a8f040e6f85ded3198aec2d3235ebf20db5b3ed9836dd5",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "3313aeaaa972f103eacb5e0c417102eefc06305126deb44d24057740b16adb02",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "0603aecd120b83efd3adcdc56a8860449e0fa6955127ff6874953d288c13e837",
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
         "samples/WalletMobile/WalletApp.cs": "b7fa1c2177a1fa9d1858e649e476e90cb0da31ecb4b5e628f79537b41bd1f60f",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",

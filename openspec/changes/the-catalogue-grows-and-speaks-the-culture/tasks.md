@@ -13,7 +13,7 @@ The work is split between two engineers, **A** and **B**: two groups that run at
 - [x] 1.2 `FormulaNames.resx`, `.pt-BR`, `.es`, `.fr`, `.de` and `FormulaNames.Designer.cs` at the package's root, from
       `pr4-function-names.tsv`, keyed by the English name; a test holds the five files and the Designer to the same 113
       keys, every name to one the grammar can call, unique in its language and never another function's English name
-- [ ] 1.3 Check: the built package answers `SOMA`, `SUMA`, `SOMME` and `SUMME` for `SUM` in .NET, and `SUM` in `pt-PT`
+- [x] 1.3 Check: the built package answers `SOMA`, `SUMA`, `SOMME` and `SUMME` for `SUM` in .NET, and `SUM` in `pt-PT`
 
 ## 2. The seam and the walk (A)
 
@@ -83,8 +83,9 @@ Files: `Syntax/FormulaDialect.cs`, `Syntax/FormulaParser.cs` and `Syntax/Formula
 
 ## 7. The real thing and the close (one engineer)
 
-- [ ] 7.1 A sheet with `SUMIFS`, `COUNTIF`, `TEXTJOIN`, a `VLOOKUP` table and a column of dates in the dashboard and in
-      PhotonDesktop, looked at in a browser and in the window; README captures taken again if their screens changed
+- [x] 7.1 A sheet with `SUMIFS`, `COUNTIF`, `TEXTJOIN`, a `VLOOKUP` table and a column of dates in the dashboard and in
+      PhotonDesktop, looked at in a browser, an edit and its undo included, and in the frame Photon draws, in English and
+      in Portuguese; the README's two desktop captures, taken again, are the same pictures
 - [ ] 7.2 The package's cost recorded again (`EQ_UPDATE_FORMULA_PACKAGE_COST=1`), and the gzipped chunk before and after,
       from CI's report, in `docs/SPREADSHEET-PLAN.md`
 - [ ] 7.3 Documentation: the wiki in its five languages (Formulas: the catalogue by tier, the names in each culture,
