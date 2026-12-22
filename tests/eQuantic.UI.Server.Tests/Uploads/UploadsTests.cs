@@ -519,7 +519,7 @@ public sealed class UploadsTests : IDisposable
         builder.Services.AddSingleton<ReceivedLog>();
         builder.Services.AddUI(options => options.ScanAssembly(typeof(UploadsTests).Assembly));
         await using var app = builder.Build();
-        app.UseServerActions();
+        app.MapUI();
         await app.StartAsync();
 
         var (status, answer) = await new TusBrowser(app.GetTestClient()).InvokeAsync("Receive", new { id = "x" });

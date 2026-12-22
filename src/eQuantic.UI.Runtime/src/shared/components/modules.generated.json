@@ -236,6 +236,7 @@
     "DateTimePicker": "DateTimePicker",
     "Dialog": "Dialog",
     "DialogAction": "DialogAction",
+    "DirectionalStep": "DirectionalStep",
     "Divider": "Divider",
     "DragItem": "zone-nodes",
     "Drawer": "Drawer",
@@ -780,6 +781,20 @@
       "exports": [
         "DropZone",
         "DragItem"
+      ]
+    }
+  ],
+  "standalone": [
+    {
+      "module": "utils/regex",
+      "entry": "regex",
+      "exports": [
+        "RegexCapture",
+        "RegexGroup",
+        "RegexGroupCollection",
+        "RegexMatch",
+        "RegexMatchCollection",
+        "Regex"
       ]
     }
   ]

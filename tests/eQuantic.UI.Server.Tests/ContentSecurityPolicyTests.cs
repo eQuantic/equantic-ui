@@ -16,7 +16,7 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// The Content-Security-Policy is a builder setting (#1267): the app turns it on in C#, states only
 /// the origins its own code connects to or is framed by, reads what varies per environment from
-/// <c>EQuantic:ContentSecurityPolicy</c>, and the SDK adds what its own features need.
+/// <c>Eq:ContentSecurityPolicy</c>, and the SDK adds what its own features need.
 /// <para>
 /// Before, there was no way to state one: an app writing the header by hand had to know what the
 /// shell, its scripts and its integrations needed, and could only admit the shell's inline scripts

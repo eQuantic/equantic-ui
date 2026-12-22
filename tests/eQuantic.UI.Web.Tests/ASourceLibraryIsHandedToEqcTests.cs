@@ -24,15 +24,15 @@ public class ASourceLibraryIsHandedToEqcTests
     /// two targets as <c>Sdk.targets</c> ships them.</summary>
     private static string Project(bool devMode, string sdkRoot, IEnumerable<XElement> references) => new XDocument(new XElement("Project",
         new XElement("PropertyGroup",
-            new XElement("EnableEQuanticUICompilation", "true"),
+            new XElement("EqEnableCompilation", "true"),
             new XElement("IntermediateOutputPath", "obj/"),
-            new XElement("EQuanticOutputPath", "wwwroot/_equantic/"),
+            new XElement("EqOutputPath", "wwwroot/_equantic/"),
             new XElement("ProjectAssetsFile", "$(MSBuildProjectDirectory)/obj/project.assets.json"),
             // The standard components, where a package puts them: the target stops where they are not.
             new XElement("PkgeQuantic_UI_Components", "$(MSBuildProjectDirectory)/components"),
             // And the runtime's set, which the target hands eqc the manifest of (#2196).
             new XElement("PkgeQuantic_UI_Server", "$(MSBuildProjectDirectory)/server"),
-            devMode ? new XElement("IsEQuanticDevMode", "true") : null,
+            devMode ? new XElement("_EqSourceTree", "true") : null,
             devMode ? new XElement("_DevRootDir", sdkRoot) : null),
         new XElement("ItemGroup", references),
         new XElement("Target", new XAttribute("Name", "ResolveReferences")),
@@ -40,8 +40,8 @@ public class ASourceLibraryIsHandedToEqcTests
         new XElement("Target", new XAttribute("Name", "AddImplicitDefineConstants")),
         new XElement("Target", new XAttribute("Name", "GenerateGlobalUsings")),
         new XElement("Target", new XAttribute("Name", "ResolveBunPath")),
-        new XElement(Target(Shipped("eQuantic.UI.Sdk"), "_EQuanticCompilerInputs")),
-        new XElement(Target(Shipped("eQuantic.UI.Sdk"), "_EQuanticCompilerArguments")))).ToString();
+        new XElement(Target(Shipped("eQuantic.UI.Sdk"), "_EqCompilerInputs")),
+        new XElement(Target(Shipped("eQuantic.UI.Sdk"), "_EqCompilerArguments")))).ToString();
 
     private static XElement Resolved(string assembly, string? project = null) =>
         new("ReferencePathWithRefAssemblies", new XAttribute("Include", assembly),
@@ -79,7 +79,7 @@ public class ASourceLibraryIsHandedToEqcTests
                 Resolved(Path.Combine(plain, "lib", "net10.0", "Plain.dll")),
                 Resolved(Path.Combine(directory, "dotnet", "packs", "ref", "net10.0", "System.Runtime.dll")),
             ]));
-            Dotnet(null, null, "msbuild", probe, "-t:_EQuanticCompilerArguments", "-nologo", "-v:m");
+            Dotnet(null, null, "msbuild", probe, "-t:_EqCompilerArguments", "-nologo", "-v:m");
 
             File.ReadAllLines(Path.Combine(directory, "obj", "equantic.projects.txt")).Should().Equal(
                 [
@@ -114,7 +114,7 @@ public class ASourceLibraryIsHandedToEqcTests
             var lucide = Csproj(sdk, "eQuantic.UI.Lucide");
             var common = Csproj(Path.Combine(directory, "libraries"), "Common");
             Touch(Path.Combine(sdk, "eQuantic.UI.Sheet.Formulas", Marker));
-            Touch(Path.Combine(sdk, "eQuantic.UI.Lucide", "EQuanticIconPack.marker"));
+            Touch(Path.Combine(sdk, "eQuantic.UI.Lucide", "EqIconPack.marker"));
             Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "source"));
             Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
             File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
@@ -124,7 +124,7 @@ public class ASourceLibraryIsHandedToEqcTests
             File.WriteAllText(probe, Project(devMode: true, sdkRoot: sdk, [
                 Resolved(Dll(formulas), formulas), Resolved(Dll(sheet), sheet), Resolved(Dll(lucide), lucide), Resolved(Dll(common), common),
             ]));
-            Dotnet(null, null, "msbuild", probe, "-t:_EQuanticCompilerArguments", "-nologo", "-v:m");
+            Dotnet(null, null, "msbuild", probe, "-t:_EqCompilerArguments", "-nologo", "-v:m");
 
             File.ReadAllLines(Path.Combine(directory, "obj", "equantic.projects.txt")).Should().Equal(
                 [Dll(formulas), formulas, Dll(common), common],
