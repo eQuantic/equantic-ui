@@ -1,7 +1,9 @@
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Shell.MacOS;
+using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
+using static eQuantic.UI.Primitives.KeyModifiers;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -55,4 +57,28 @@ public class MacKeysTests
     [InlineData(0UL, eQuantic.UI.Primitives.KeyModifiers.None)]
     public void TheModifierFlags_AreReadApart(ulong flags, eQuantic.UI.Primitives.KeyModifiers expected) =>
         MacKeys.ModifiersOf(flags).Should().Be(expected);
+
+    /// <summary>What names a press whose key has no name of its own, as AppKit reports it on a US keyboard and a German
+    /// one (#2629): the character it types, the letter where ⌃ made that a control character, and beside it the key
+    /// ⌥ changed the character of.</summary>
+    [MacTheory]
+    [InlineData((ushort)8, Alt | Command, "ç", "c", "c", "ç", "c")]
+    [InlineData((ushort)33, Alt | Command, "“", "[", "[", "“", "[")]
+    [InlineData((ushort)33, Alt | Shift | Command, "”", "{", "[", "”", "[")]
+    [InlineData((ushort)23, Alt | Command, "[", "5", "5", "[", "5")]
+    [InlineData((ushort)5, Control, "\u0007", "g", "g", "g", null)]
+    [InlineData((ushort)27, Control | Shift, "\u001F", "_", "-", "_", null)]
+    [InlineData((ushort)8, Alt | Control, "\u0003", "c", "c", "c", null)]
+    [InlineData((ushort)40, Command, "k", "k", "k", "k", null)]
+    [InlineData((ushort)28, Shift, "*", "*", "8", "*", null)]
+    [InlineData((ushort)123, Alt, "\uF702", "\uF702", "\u001C", "ArrowLeft", null)]
+    [InlineData((ushort)98, Alt, "\uF70A", "\uF70A", "\u0010", "F7", null)]
+    public void APressIsNamedByWhatItTypes_AndByTheKeyOptionChanged(ushort keyCode, KeyModifiers modifiers,
+        string characters, string ignoringModifiers, string unmodified, string name, string? key)
+    {
+        var named = MacKeys.NameOf(keyCode, MacKeys.CharacterOf(characters, ignoringModifiers));
+
+        named.Should().Be(name);
+        MacKeys.UnmodifiedOf(keyCode, modifiers, named, unmodified).Should().Be(key);
+    }
 }

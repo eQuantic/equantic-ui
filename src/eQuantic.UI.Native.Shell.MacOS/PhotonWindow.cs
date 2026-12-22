@@ -271,12 +271,12 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         }
 
         PhotonContentView.OnResized = OnLiveResize;
-        PhotonContentView.OnKey = (key, modifiers, typed) =>
+        PhotonContentView.OnKey = (key, modifiers, typed, unmodified) =>
         {
             // The named key first — Tab, Enter, Backspace, a chord the app declared. Only what
             // nothing claimed becomes text, so Space runs the focused button instead of typing one
             // into whatever field was last touched.
-            var handled = host.KeyDown(key, modifiers);
+            var handled = host.KeyDown(key, modifiers, unmodified);
             // Escape ends a held drag (#1664).
             if (_hold.Holding) SyncHold(host, _hold.At.X, _hold.At.Y);
             if (!handled && typed.Length > 0) handled = host.TextInput(typed);
