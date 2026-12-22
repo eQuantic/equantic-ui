@@ -580,10 +580,10 @@ static async Task MakeTheSaves(int asked, JsonObject? time, List<Dictionary<stri
 {
     for (var run = 1; run <= asked || (run <= asked + MoreSaves && NoneIsUnder(time, measured.Skip(1))); run++)
     {
+        if (run > 1) await pause(TimeSpan.FromSeconds(run <= asked ? 2 : Math.Min(2 * (run - asked), 14)));
         var parts = await save(run);
         parts["cold"] = run == 1 ? 1 : 0;
         measured.Add(parts);
-        await pause(TimeSpan.FromSeconds(run < asked ? 2 : Math.Min(2 * (run - asked + 1), 14)));
     }
 }
 
@@ -603,12 +603,17 @@ static async Task<int> SelfTest()
     async Task Case(string name, JsonObject? time, double[] warm, double after, int saves, bool under)
     {
         var measured = new List<Dictionary<string, double>>();
-        var waited = TimeSpan.Zero;
+        var pauses = new List<double>();
         await MakeTheSaves(warm.Length + 1, time, measured,
             run => Task.FromResult(new Dictionary<string, double> { ["total"] = run == 1 ? 55_000 : run - 2 < warm.Length ? warm[run - 2] : after }),
-            by => { waited += by; return Task.CompletedTask; });
-        var ok = measured.Count == saves && NoneIsUnder(time, measured.Skip(1)) != under && waited < TimeSpan.FromMinutes(3);
-        Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: {measured.Count} saves, {(NoneIsUnder(time, measured.Skip(1)) ? "none" : "one")} under, {waited.TotalSeconds:F0}s of pauses");
+            by => { pauses.Add(by.TotalSeconds); return Task.CompletedTask; });
+        // One pause between two saves, none shorter than the one before it, and the ones before the saves nobody asked for
+        // span two minutes when all of them are made: a runner slow for a while is given that while.
+        var more = pauses.Skip(warm.Length).ToList();
+        var ok = measured.Count == saves && NoneIsUnder(time, measured.Skip(1)) != under
+            && pauses.Count == saves - 1 && pauses.SequenceEqual(pauses.Order())
+            && more.Sum() < 180 && (more.Count < MoreSaves || more.Sum() >= 120);
+        Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: {measured.Count} saves, {(NoneIsUnder(time, measured.Skip(1)) ? "none" : "one")} under, {pauses.Sum():F0}s of pauses");
         if (!ok) failed++;
     }
 
