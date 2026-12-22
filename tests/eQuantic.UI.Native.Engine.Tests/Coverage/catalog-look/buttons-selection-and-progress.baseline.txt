@@ -1,6 +1,5 @@
 # The looks the catalog writes that no slot of the theme moves, in buttons-selection-and-progress (CatalogLookTests, #2567). The format is README.md's.
 # slots: ControlsTheme
-Button  Box.Content.Type.MaxScale  1.3  #2568
 Checkbox  Box.Background  Colors(Primary).Base  #2572
 Checkbox  Box.BorderColor  Colors(Destructive).Base  #2572
 Checkbox  Box.Content.Role  BodyM  #2572
