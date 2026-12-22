@@ -81,8 +81,8 @@ export class ScrollViewportState implements NodeState {
   observer: ResizeObserver | undefined = undefined;
   /** The total of the correction last acted on: none before the position states one. */
   correctionSeen: number | undefined = undefined;
-  /** How much of the total the scroller has taken, read back: a browser holds whole pixels, so the rest of a step
-   * stays owed and goes with the next change. */
+  /** The total less what whole pixels left of its last step: a browser's scroller holds no fraction of one, so that
+   * rest is owed and goes with the next change. */
   correctionTaken = 0;
   /** Where the view was last heard to stand, by its scroll event or moved from here. The end of content that shrank
    * pulls a scroller back at layout and its event comes a frame later, so until then this is where it stood. */
@@ -214,21 +214,23 @@ function cutOf(state: ScrollViewportState, view: HTMLElement, horizontal: boolea
 }
 
 /**
- * Moves the view by the change of its total: by what the scroller has not taken of it, reading back what it took. The
- * scroller answers with a scroll event, which reports where the view went, as a reader's scroll does.
+ * Moves the view by the change of its total, and by what whole pixels left of the changes before. The scroller answers
+ * with a scroll event, which reports where the view went, as a reader's scroll does.
+ *
+ * What an end of the content refuses is let go, as Flutter corrects an offset, then clamps it, and owes nothing: by the
+ * next change the content has moved and the reader may have scrolled, and what was refused then would be a jump.
  */
 function correctOffset(state: ScrollViewportState, view: HTMLElement, declaration: ScrollViewportDeclaration): void {
   const total = declaration.correction;
   if (total === undefined || total === state.correctionSeen) return;
   state.correctionSeen = total;
-  const cut = cutOf(state, view, declaration.horizontal);
-  const from = scrollOffsetOf(view, declaration.horizontal) + cut;
-  const owed = total - state.correctionTaken;
-  scrollTo(view, declaration.horizontal, from + owed);
+  const from = scrollOffsetOf(view, declaration.horizontal) + cutOf(state, view, declaration.horizontal);
+  const to = from + total - state.correctionTaken;
+  scrollTo(view, declaration.horizontal, to);
   state.hear();
-  const moved = state.standing - from;
-  // What the nearer end keeps of the way back is the content's doing, and no part of the correction.
-  state.correctionTaken += cut > 0 ? Math.max(moved, Math.min(0, owed)) : moved;
+  const rest = to - state.standing;
+  // Under one pixel is the scroller's rounding. More is what an end refused.
+  state.correctionTaken = Math.abs(rest) < 1 ? total - rest : total;
 }
 
 /** Whether a commit is already waiting for the write. */

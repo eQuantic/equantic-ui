@@ -117,18 +117,23 @@ public class ScrollOffsetCorrectionTests
     }
 
     /// <summary>
-    /// What the view could not take past its end is not counted as taken, as a browser's scroller does not count it:
-    /// the next change of the total is measured from where the view stands. Counted as asked, a total that came back
-    /// from 10 000 to 1 700 would have moved the view 8 300 back, to its start.
+    /// What an end refused of a change is let go, as Flutter corrects an offset, then clamps it, and owes nothing. The
+    /// content has moved by then and the reader may have scrolled since: kept, it would move the page again under the
+    /// next box that resizes, by what nobody is looking at any more.
     /// </summary>
-    [Fact]
-    public void WhatTheViewCouldNotTakePastItsEnd_IsNotCountedAsTaken()
+    [Theory]
+    [InlineData(2800, 50, 2800, 2300, 60, 2310)]
+    [InlineData(100, -200, 0, 500, -190, 510)]
+    public void WhatAnEndRefusedOfAChange_IsLetGo(float standing, float refused, float left, float read, float next, float to)
     {
         var view = new Corrected();
         var host = Open(view);
-        After(host, view, 10_000).Should().Be(3000 - Height);
+        host.ScrollBy(Width / 2, Height / 2, 0, standing - 1000).Should().BeTrue();
+        After(host, view, refused).Should().Be(left);
 
-        After(host, view, 1700).Should().Be(2700, "it took 1800 of the 10 000, and 1700 is 100 less");
+        host.ScrollBy(Width / 2, Height / 2, 0, read - left).Should().BeTrue();
+
+        After(host, view, next).Should().Be(to, "the change alone moves what is read");
     }
 
     /// <summary>
@@ -168,8 +173,8 @@ public class ScrollOffsetCorrectionTests
         After(host, view, -100).Should().Be(2500, "nothing cut the view in the frame before");
     }
 
-    /// <summary>What the end refused of a growth is owed, and no part of what it took from where the view stood: from
-    /// 2600 a growth of 200 in content that now ends at 2500 takes 100 from the view and leaves the 200 owed.</summary>
+    /// <summary>What the end refused of a growth is no part of what it took from where the view stood: from 2600 a growth
+    /// of 200 in content that now ends at 2500 takes 100 from the view, so a shrink of 150 after it leads to 2450.</summary>
     [Fact]
     public void ACorrectionTheEndRefused_IsNoPartOfTheCut()
     {
@@ -180,7 +185,7 @@ public class ScrollOffsetCorrectionTests
         view.Resize(2700);
         After(host, view, 200).Should().Be(2500);
 
-        After(host, view, -150).Should().Be(2450);
+        After(host, view, 50).Should().Be(2450);
     }
 
     [Fact]
@@ -210,6 +215,30 @@ public class ScrollOffsetCorrectionTests
         host.PointerMove(Width / 2, 90, PointerKind.Touch);
         host.RenderFrame(new DisplayListBuilder(), 48);
         view.Reported.Should().Be(1140, "ten points more of the same scroll");
+    }
+
+    /// <summary>
+    /// The start of a finger's scroll moves by what the correction moved the view, and not by what the total says. A growth
+    /// the end refused left the view where it was, so the drag starts at the end. A shrink moved it by the whole 200,
+    /// though the end had taken the view there a frame before.
+    /// </summary>
+    [Theory]
+    [InlineData(3000, 50, 2800, 2770)]
+    [InlineData(2800, -200, 2600, 2570)]
+    public void AFingerAtTheEnd_MovesTheViewFromWhereItStands(float content, float correction, float stands, float dragged)
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1800).Should().BeTrue();
+        host.PressDown(Width / 2, 50, kind: PointerKind.Touch);
+
+        view.Resize(content);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        After(host, view, correction).Should().Be(stands);
+
+        host.PointerMove(Width / 2, 80, PointerKind.Touch);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        view.Reported.Should().Be(dragged, "the finger went down 30, and the content with it");
     }
 
     [Fact]

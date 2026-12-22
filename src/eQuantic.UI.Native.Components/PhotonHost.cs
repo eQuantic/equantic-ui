@@ -572,30 +572,27 @@ public sealed partial class PhotonHost
     /// the slop along the view's own axis — so a tap inside a list is still a tap, and a sideways
     /// swipe never scrolls a vertical list. It holds the view's position, which keeps the offset: a
     /// view that leaves under the finger takes the gesture with it, rather than handing it to the
-    /// next view drawn at its place. Its offset and its end are those of the press, and so is the view's
-    /// <see cref="ScrollView.OffsetCorrection"/>: what that grew by since moves both (<see cref="CorrectedSince"/>).
+    /// next view drawn at its place. Its offset and its end are those of the press, and so is what the view's
+    /// <see cref="ScrollView.OffsetCorrection"/> had moved it by: what it moved it by since moves both
+    /// (<see cref="CorrectedSince"/>).
     /// </summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? _pan;
+        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Corrected)? _pan;
 
     /// <summary>Under a finger's candidate pan of a table, the nearest scroller around it on the other axis
     /// than <see cref="_pan"/>'s: what the table cannot follow passes on along each axis to the scroller
     /// around it on that axis, as the web passes it (#1007).</summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? _panBeside;
+        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Corrected)? _panBeside;
 
-    /// <summary>The <see cref="ScrollView.OffsetCorrection"/> the scroll view at <paramref name="view"/> is built
-    /// with, or null when it states none.</summary>
-    private static float? CorrectionOf(Element view) => (view.Configuration as ScrollView)?.OffsetCorrection;
+    /// <summary>What the view's corrections moved it by since a finger took it, when they had moved it by
+    /// <paramref name="atPress"/>: a scroll counted from the press goes on from where that left the view.</summary>
+    private static float CorrectedSince(Element view, float atPress) => ScrollClock.CorrectedOf(view) - atPress;
 
-    /// <summary>What the view's correction grew by since a finger took it at <paramref name="atPress"/>: a scroll
-    /// counted from the press goes on from where that left the view.</summary>
-    private static float CorrectedSince(Element view, float? atPress) => (CorrectionOf(view) - atPress) ?? 0;
-
-    /// <summary>Where the content of a view a finger took ends now: the end at the press, moved by what its correction
-    /// grew by since.</summary>
-    private static float EndOf(Element view, float atPress, float? correctionAtPress) =>
-        atPress + CorrectedSince(view, correctionAtPress);
+    /// <summary>Where the content of a view a finger took ends now: the end at the press, moved by what its corrections
+    /// moved the view by since.</summary>
+    private static float EndOf(Element view, float atPress, float correctedAtPress) =>
+        atPress + CorrectedSince(view, correctedAtPress);
 
     /// <summary>
     /// A press a table viewport's scroll took. On a scrollbar it is the scroll's from the start
@@ -2418,7 +2415,7 @@ public sealed partial class PhotonHost
                 pan.LastTimeMs = _lastTimeMs;
 
                 // The content moves OPPOSITE the finger: dragging up reveals what is below.
-                var grown = CorrectedSince(pan.Element, pan.Correction);
+                var grown = CorrectedSince(pan.Element, pan.Corrected);
                 if (_scrolls.ScrollTo(pan.Element, pan.FromOffset + grown - travelled, pan.MaxOffset + grown))
                     NeedsRender = true;
                 _pan = pan;
@@ -2612,7 +2609,7 @@ public sealed partial class PhotonHost
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
     private void PassAlong(
         ref (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float? Correction)? pan,
+            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Corrected)? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
@@ -2636,7 +2633,7 @@ public sealed partial class PhotonHost
         if (elapsed > 0) around.Velocity = (left - around.LastAt) / elapsed;
         around.LastAt = left;
         around.LastTimeMs = _lastTimeMs;
-        var grown = CorrectedSince(around.Element, around.Correction);
+        var grown = CorrectedSince(around.Element, around.Corrected);
         if (_scrolls.ScrollTo(around.Element, around.FromOffset + grown - left, around.MaxOffset + grown))
             NeedsRender = true;
         pan = around;
@@ -2938,7 +2935,7 @@ public sealed partial class PhotonHost
                 var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
                 var pan = (region.Element, region.Axis, region.MaxOffset, along,
                     ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space,
-                    CorrectionOf(region.Element));
+                    ScrollClock.CorrectedOf(region.Element));
                 if (_pan is null) _pan = pan;
                 else _panBeside = pan;
                 if (_tablePress is null || _panBeside is not null) break;
@@ -3292,9 +3289,9 @@ public sealed partial class PhotonHost
             {
                 table.Viewport.Scroll.Pointer(PointerPhase.Up, local, kind, _lastTimeMs);
                 // What the scrollers around it took of the pan carries on, as a flick of their own does.
-                if (_pan is { Active: true } around && _scrolls.Fling(around.Element, -around.Velocity, EndOf(around.Element, around.MaxOffset, around.Correction)))
+                if (_pan is { Active: true } around && _scrolls.Fling(around.Element, -around.Velocity, EndOf(around.Element, around.MaxOffset, around.Corrected)))
                     NeedsRender = true;
-                if (_panBeside is { Active: true } beside && _scrolls.Fling(beside.Element, -beside.Velocity, EndOf(beside.Element, beside.MaxOffset, beside.Correction)))
+                if (_panBeside is { Active: true } beside && _scrolls.Fling(beside.Element, -beside.Velocity, EndOf(beside.Element, beside.MaxOffset, beside.Corrected)))
                     NeedsRender = true;
                 _pan = null;
                 _panBeside = null;
@@ -3399,7 +3396,7 @@ public sealed partial class PhotonHost
         {
             _pan = null;
             _panBeside = null;
-            if (_scrolls.Fling(flick.Element, -flick.Velocity, EndOf(flick.Element, flick.MaxOffset, flick.Correction)))
+            if (_scrolls.Fling(flick.Element, -flick.Velocity, EndOf(flick.Element, flick.MaxOffset, flick.Corrected)))
                 NeedsRender = true;
             return true;
         }

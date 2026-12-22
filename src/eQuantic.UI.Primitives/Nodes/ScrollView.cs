@@ -42,9 +42,9 @@ public sealed class ScrollView : SingleChildNode
     /// its destination moved by the same amount, and a <see cref="Request"/> the same build makes is applied after
     /// it, so the request has the last word.
     /// <para>
-    /// A total and not a step, because two builds may pass before one is drawn and a step would be lost. A
-    /// scroller takes what it can: a browser holds whole pixels, so the rest of a fraction goes with the next
-    /// change.
+    /// A total and not a step, because two builds may pass before one is drawn and a step would be lost. A browser
+    /// holds whole pixels, so the rest of a fraction goes with the next change. What an end of the content refuses is
+    /// let go, as Flutter clamps a corrected offset: it never moves the view later.
     /// </para>
     /// <para>
     /// Content that shrinks brings its end nearer, which can pull the view back before the correction arrives. The

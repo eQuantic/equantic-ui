@@ -613,26 +613,23 @@ describe('a scroll view takes a correction of its offset', () => {
     expect(view.scrollTop).toBe(310);
   });
 
-  it('a step the scroller refused whole is not lost when the total comes back to it', () => {
-    const { view, write } = page(0);
-    // A scroller with no room: it takes nothing, so what it was told stays owed.
-    let room = 0;
-    let top = 0;
-    Object.defineProperty(view, 'scrollTop', {
-      get: () => top,
-      set: (value: number) => {
-        top = Math.max(0, Math.min(room, value));
-      },
-      configurable: true,
-    });
+  // The content has moved by the time an end refuses a correction, and the reader may have scrolled since: kept, what was
+  // refused would move the page again under the next box that resizes (Flutter corrects, then clamps, and owes nothing).
+  it.each([
+    ['the end', 2800, 50, 2800, 2300, 60, 2310],
+    ['the start', 100, -200, 0, 500, -190, 510],
+  ])('what %s refused of a change is let go, and the next one moves the view by itself', (_, standing, refused, left, read, next, to) => {
+    const { view, write } = page(standing);
+    endsAt(view, standing, 2800);
     write(0);
-    write(200);
-    write(0);
-    expect(view.scrollTop).toBe(0);
+    write(refused);
+    expect(view.scrollTop).toBe(left);
 
-    room = 1000;
-    write(200);
-    expect(view.scrollTop).toBe(200);
+    view.scrollTop = read;
+    view.dispatchEvent(new Event('scroll'));
+    write(next);
+
+    expect(view.scrollTop).toBe(to);
   });
 
   it.each([

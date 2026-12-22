@@ -22,11 +22,11 @@ internal sealed class ScrollState : IDisposable
     /// view stated one.</summary>
     public float? CorrectionSeen;
 
-    /// <summary>How much of that total the view has taken: what it could not take stays owed, and goes with the next
-    /// change.</summary>
-    public float CorrectionTaken;
+    /// <summary>What the changes of that total have moved the view by, without what an end of the content refused: a
+    /// finger's scroll, counted from its press, goes on from there.</summary>
+    public float Corrected;
 
-    /// <summary>What was added to <see cref="CorrectionTaken"/> since the view was last painted, which the range of the
+    /// <summary>What was added to <see cref="Corrected"/> since the view was last painted, which the range of the
     /// frame's final layout may still refuse.</summary>
     public float CorrectionPending;
 
@@ -53,41 +53,39 @@ internal sealed class ScrollState : IDisposable
     /// Moves the view by the change of its correction, and a glide's destination by the same amount, so the scroll in
     /// flight goes on over content that moved under it. The first total a view states moves nothing, and the
     /// same total moves nothing again, however often a frame measures the view.
+    /// <para>
+    /// What an end refuses is let go, as Flutter corrects an offset, then clamps it, and owes nothing: by the next change
+    /// the content has moved and the reader may have scrolled, and what was refused then would be a jump.
+    /// </para>
     /// </summary>
     /// <param name="total">The running total the view is built with.</param>
     /// <param name="standing">Where the view stands while the host has not scrolled it: the node's own offset.</param>
     public void Correct(float total, float standing)
     {
-        if (CorrectionSeen is null)
-        {
-            CorrectionSeen = CorrectionTaken = total;
-            return;
-        }
-
-        if (CorrectionSeen == total) return;
+        var change = total - (CorrectionSeen ?? total);
         CorrectionSeen = total;
-        var owed = total - CorrectionTaken;
+        if (change == 0) return;
         var from = (Offset ?? standing) + Cut;
         // Kept as asked past the far end and clamped where it is read, as a request is: the frame's measures may be
         // provisional. Before the start there is nothing to wait for.
-        var to = MathF.Max(0, from + owed);
+        var to = MathF.Max(0, from + change);
         Offset = to;
-        CorrectionTaken += to - from;
+        Corrected += to - from;
         CorrectionPending += to - from;
-        if (Target is { } target) Target = MathF.Max(0, target + TargetCut + owed);
+        if (Target is { } target) Target = MathF.Max(0, target + TargetCut + change);
         Cut = TargetCut = 0;
     }
 
     /// <summary>
     /// Leaves the view at <paramref name="standing"/>, where the frame's final layout puts it, and a glide's destination
-    /// inside <paramref name="range"/>. What the range refused of a correction is given back to it, no more than the
-    /// correction put there, and what a range that shrank took from the view is kept as its <see cref="Cut"/>.
+    /// inside <paramref name="range"/>. What the range refused of a correction moved nothing, no more than the correction
+    /// put there, and what a range that shrank took from the view is kept as its <see cref="Cut"/>.
     /// </summary>
     public void Settle(float standing, float range)
     {
         var asked = Offset ?? standing;
         var refused = CorrectionPending > 0 ? Math.Clamp(asked - standing, 0, CorrectionPending) : 0;
-        CorrectionTaken -= refused;
+        Corrected -= refused;
         CorrectionPending = 0;
         Cut = CutFrom(asked - refused, standing);
         if (Offset is not null) Offset = standing;

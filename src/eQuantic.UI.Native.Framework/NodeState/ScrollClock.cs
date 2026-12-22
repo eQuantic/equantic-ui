@@ -42,6 +42,11 @@ public sealed class ScrollClock
     /// never did, or there is no view there.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
+    /// <summary>What the corrections of the view at <paramref name="at"/> (<see cref="ScrollView.OffsetCorrection"/>) have
+    /// moved it by so far, without what an end of its content refused, or 0 while there were none. The host counts a
+    /// finger's scroll from its press, and moves that start by what this grew by since.</summary>
+    public static float CorrectedOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Corrected ?? 0;
+
     /// <summary>
     /// Writes back where the view at <paramref name="at"/> stands once its frame is laid out, which is where the
     /// realizer paints it: an offset an app asked for past the end (ScrollView.Request) is kept as asked through
