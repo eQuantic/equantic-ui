@@ -92,10 +92,7 @@ public class TextDirectionBindingTests
     private static string RestOf(Draggable draggable) => StyleOf(Render(draggable));
 
     private static Draggable Dragged(DragAxis axis, float rest, bool normalized = false) =>
-        new(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { })
-        {
-            Axis = axis, Min = -100, Max = 100, RestOffset = rest, Normalized = normalized,
-        };
+        new(new Box(new BoxStyle { Width = 40, Height = 40 }), _ => { }, axis, -100, 100, rest, normalized: normalized);
 
     [Fact]
     public void AHorizontalRest_IsWrittenTowardTheEnd_InPixelsAndNormalized()
@@ -143,11 +140,8 @@ public class TextDirectionBindingTests
     }
 
     private static Adjustable Slider(List<int> log, AdjustableRole role = AdjustableRole.Slider) =>
-        new(new Text("x", TypeRole.BodyM), log.Add)
-        {
-            Role = role,
-            Value = role is AdjustableRole.Slider or AdjustableRole.Separator ? new RangeValue(0.5f, 0, 1) : null,
-        };
+        new(new Text("x", TypeRole.BodyM), log.Add,
+            role is AdjustableRole.Slider or AdjustableRole.Separator ? new RangeValue(0.5f, 0, 1) : null, role);
 
     [Theory]
     [InlineData(TextDirection.LeftToRight, "ArrowRight", 1)]
