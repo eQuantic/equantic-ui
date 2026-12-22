@@ -90,7 +90,9 @@ describe('S6 transitions (C# cross-pin)', () => {
     );
 
     expect(classesOf(node)).toContain(
-      transitionClass('opacity calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 0, 1) calc(40ms * var(--eq-motion, 1))'),
+      transitionClass(
+        'opacity calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 0, 1) calc(40ms * var(--eq-motion, 1))',
+      ),
     );
   });
 
@@ -113,7 +115,9 @@ describe('S6 transitions (C# cross-pin)', () => {
     );
 
     expect(classesOf(node)).toContain(
-      transitionClass('opacity calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)'),
+      transitionClass(
+        'opacity calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)',
+      ),
     );
   });
 
