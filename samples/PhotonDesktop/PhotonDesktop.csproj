@@ -32,6 +32,9 @@
         <!-- The samples' ledger (#989), written once the same way: the sheet the dashboard serves at /sheet and the Studio's
              spreadsheet section draws, its formulas computed on both. -->
         <Compile Include="../DefaultUIDashboard/Screens/LedgerSheet.cs" Link="Studio/LedgerSheet.cs" />
+        <!-- The specimen wall (#2066), written once the same way: the dashboard serves it at /specimen-wall and the Studio's
+             gallery draws the same component, a list and then a wall of six hundred plates that builds only the rows in view. -->
+        <Compile Include="../DefaultUIDashboard/Screens/SpecimenWall.cs" Link="Studio/SpecimenWall.cs" />
         <!-- The samples' brand (#2464), written once the same way: the record both apps' themes carry, and the specimen that
              reads it, which the dashboard draws on /colors and the Studio's layout section draws here. -->
         <Compile Include="../DefaultUIDashboard/Screens/BrandInks.cs" Link="Studio/BrandInks.cs" />

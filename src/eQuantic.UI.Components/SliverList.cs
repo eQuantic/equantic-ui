@@ -61,20 +61,11 @@ public sealed class SliverList : Sliver
     public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
         var geometry = Layout(constraints, context);
-        var items = new Column { Width = SizeValue.Fill };
-        if (geometry.LastBuilt < geometry.FirstBuilt)
-        {
-            // Nothing in view: the whole extent is a spacer, so the view's content keeps its true extent.
-            if (geometry.ScrollExtent > 0) items.Add(Spacer.Fixed(geometry.ScrollExtent));
-            return items;
-        }
-        var before = StartOf(geometry.FirstBuilt);
-        if (before > 0) items.Add(Spacer.Fixed(before));
+        if (geometry.LastBuilt < geometry.FirstBuilt) return SliverWindow.Empty(geometry.ScrollExtent);
+        var items = new SliverWindow(StartOf(geometry.FirstBuilt));
         for (var i = geometry.FirstBuilt; i <= geometry.LastBuilt; i++)
             items.Add(ItemBuilder(i));
-        var after = geometry.ScrollExtent - StartOf(geometry.LastBuilt + 1);
-        if (after > 0) items.Add(Spacer.Fixed(after));
-        return items;
+        return items.Close(geometry.ScrollExtent - StartOf(geometry.LastBuilt + 1));
     }
 
     /// <summary>Where the item at <paramref name="index"/> starts, and the list's extent at <see cref="Count"/>.</summary>
