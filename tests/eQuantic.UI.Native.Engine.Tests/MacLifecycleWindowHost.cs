@@ -194,7 +194,6 @@ public static class MacLifecycleWindowHost
     [SupportedOSPlatform("macos")]
     public static int Run(string[] args)
     {
-        if (args is [MacKeyPressHost.Flag, .. var press]) return MacKeyPressHost.Run(press);
         if (args is not [Flag, var title, var ending]) return 0;
         var terminate = ending == "terminate";
 
