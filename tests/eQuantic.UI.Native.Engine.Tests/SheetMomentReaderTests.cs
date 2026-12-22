@@ -51,6 +51,8 @@ public class SheetMomentReaderTests
     [InlineData("fr-FR", "31/01/2024", "2024-01-31")]
     [InlineData("sv-SE", "2024-01-31", "2024-01-31")]
     [InlineData("ja-JP", "2024/1/31", "2024-01-31")]
+    // The year last, where the culture writes it first, is .NET's to read.
+    [InlineData("ja-JP", "1/31/2024", "2024-01-31")]
     [InlineData("ko-KR", "2024-01-31", "2024-01-31")]
     [InlineData("hu-HU", "2024. 01. 31.", "2024-01-31")]
     public void ADate_IsReadInTheCulturesOrderAndNames(string culture, string input, string date) =>
