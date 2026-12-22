@@ -163,7 +163,7 @@ public class CodeKeymapBehaviourTests : IDisposable
             editor.JumpList.Back();
             return (editor, new Clipboard("PASTED"));
         });
-        // The find bar open on something with two matches, the keyboard in the code: alone, and with its replacement.
+        // The find bar open on something with three matches, the keyboard in the code: alone, and with its replacement.
         yield return new State("finding", () => (Finding(replacing: false), new Clipboard("PASTED")));
         yield return new State("replacing", () => (Finding(replacing: true), new Clipboard("PASTED")));
         yield return new State("chord", () =>

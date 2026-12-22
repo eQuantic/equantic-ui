@@ -19,8 +19,10 @@ export class CodeSearchPattern {
         let options = 512;
         if (!search.matchCase) options = options | 1;
         if (this._acrossLines) options = options | 2;
+        let pattern = search.isRegex ? search.text : Regex.escape(search.text);
         try {
-            this._regex = new Regex(search.isRegex ? search.text : Regex.escape(search.text), options, CodeSearchPattern.limit);
+            this._regex = new Regex(pattern, options, CodeSearchPattern.limit);
+            if (search.wholeWord) this._regex = CodeSearchPattern.whole(pattern, options) ?? this._regex;
         } catch ($e: any) {
             let refused = $e;
             if ($eq.exceptions.is($e, 'System.ArgumentException')) {
@@ -37,6 +39,7 @@ export class CodeSearchPattern {
     _regex!: Regex | null;
     _acrossLines!: boolean;
     error!: string | null;
+    static edge: string = '(?!(?<=[\\p{L}\\p{Nd}_])[\\p{L}\\p{Nd}_])';
     static $slots: any = null;
     static $failure: any = null;
 
@@ -61,6 +64,20 @@ export class CodeSearchPattern {
 
     static set limit(value: TimeSpan) {
         CodeSearchPattern.$init().limit = value;
+    }
+
+    static whole(pattern: string, options: number) {
+        try {
+            return new Regex(CodeSearchPattern.edge + '(?:' + pattern + ')' + CodeSearchPattern.edge, options, CodeSearchPattern.limit);
+        } catch ($e: any) {
+            if ($eq.exceptions.is($e, 'System.ArgumentException')) {
+                return null;
+            } else if ($eq.exceptions.is($e, 'System.NotSupportedException')) {
+                return null;
+            } else {
+                throw $e;
+            }
+        }
     }
 
     in(document: CodeDocument) {
@@ -104,8 +121,8 @@ export class CodeSearchPattern {
             let text = this._search.matchCase ? raw : $eq.text.toLower(raw, true);
             let at = $eq.text.indexOf(text, pin, 'ordinal');
             while (at >= 0) {
-                this.report(document, line, at, line, at + pin.length | 0, null, found);
-                at = (at + pin.length | 0) <= text.length ? $eq.text.indexOf(text, pin, at + pin.length | 0, 'ordinal') : -1;
+                let next = this.report(document, line, at, line, at + pin.length | 0, null, found) ? at + pin.length | 0 : at + 1 | 0;
+                at = next <= text.length ? $eq.text.indexOf(text, pin, next, 'ordinal') : -1;
             }
         }
     }
@@ -135,7 +152,9 @@ export class CodeSearchPattern {
 
     report(document: CodeDocument, startLine: number, startColumn: number, endLine: number, endColumn: number, match: RegexMatch | null, found: (arg1: CodeRange, arg2: RegexMatch | null) => void) {
         let range = new CodeRange(new CodePosition(startLine, startColumn), new CodePosition(endLine, endColumn));
-        if (!this._search.wholeWord || !document.cutsWord(range)) found(range, match);
+        if (this._search.wholeWord && document.cutsWord(range)) return false;
+        found(range, match);
+        return true;
     }
 
     static crossesLines(pattern: string) {

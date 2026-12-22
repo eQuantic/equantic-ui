@@ -20,6 +20,12 @@ be in document order and never overlap, and an empty text SHALL match nothing.
 - **WHEN** `item` is looked for as a whole word in `item items item2 (item)`, and then `it\w*m`
 - **THEN** both find the first word and the one in the parentheses, and nothing else
 
+#### Scenario: A match that cuts a word lies over one that does not
+
+- **WHEN** `bar bar` is looked for as a whole word in `xbar bar bar`, as text and as a pattern, and `it|item` in
+  `item`
+- **THEN** the first two find the last two words, and the third finds the whole word
+
 #### Scenario: The line's ends
 
 - **WHEN** `^\w+` is looked for in a document of three lines
