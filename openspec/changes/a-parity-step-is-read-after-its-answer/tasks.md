@@ -11,8 +11,8 @@
 
 - [x] 2.1 Over a real browser: an answer that comes late, one that never comes and a refusal, over HTTP and a real circuit
 - [x] 2.2 What counts as a call, from the browser's own events
-- [ ] 2.3 The tests against the harness as it was, and against the most plausible wrong versions
-- [ ] 2.4 The three apps driven by a quick run, as they are and with the form's answer held back
+- [x] 2.3 The tests against the harness as it was, and against the most plausible wrong versions
+- [x] 2.4 The three apps driven by a quick run, as they are and with the form's answer held back
 
 ## 3. Documentation
 
