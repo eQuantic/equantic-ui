@@ -11,7 +11,8 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 /// .NET's shared random source crosses to the browser's own (#989): <c>Random.Shared</c>'s <c>NextDouble</c> and its
 /// three <c>Next</c>, called or taken as a method group, draw from <c>Math.random()</c>. A source built by a
 /// constructor, one held as a value and a member the browser has no draw for stay refused (EQ2004): a seeded
-/// sequence is .NET's, and no value of the browser is the source.
+/// sequence is .NET's, and no value of the browser is the source. So does a draw inside an ordering's key, which the
+/// browser reads at every comparison (#2767).
 /// </summary>
 public class RandomStrategyTests
 {
@@ -24,6 +25,9 @@ public class RandomStrategyTests
     // A group is the delegate its call is, and the source is not held: there is no value to hold.
     [InlineData("Func<double> dice = Random.Shared.NextDouble; return dice();", "() => Math.random()")]
     [InlineData("Func<int, int> die = Random.Shared.Next; return die(6);", "throwIfNegativeCount(maxValue, 'maxValue')")]
+    // The key of the ordering is what was drawn, once an element, before it.
+    [InlineData("return new[] { 1, 2, 3 }.Select(n => (n, key: Random.Shared.Next())).OrderBy(drawn => drawn.key).ToList();",
+        "Math.random()")]
     public void TheSharedSource_DrawsFromTheBrowsersOwn(string body, string written)
     {
         var (js, diagnostics) = Convert(body);
@@ -42,6 +46,11 @@ public class RandomStrategyTests
     [InlineData("var buffer = new byte[4]; Random.Shared.NextBytes(buffer); return buffer;")]
     // A seeded sequence is .NET's.
     [InlineData("return new Random(42).Next();")]
+    // An ordering's key, whichever way the ordering is written.
+    [InlineData("return new[] { 1, 2, 3 }.OrderBy(_ => Random.Shared.Next()).ToList();")]
+    [InlineData("return new[] { 1, 2, 3 }.OrderBy(n => n).ThenByDescending(n => n + Random.Shared.NextDouble()).ToList();")]
+    [InlineData("return new[] { 1, 2, 3 }.OrderByDescending(Random.Shared.Next).ToList();")]
+    [InlineData("return (from n in new[] { 1, 2, 3 } orderby Random.Shared.Next(9) select n).ToList();")]
     public void AnyOtherUseOfRandom_IsRefused(string body)
     {
         var (_, diagnostics) = Convert(body);
@@ -52,7 +61,7 @@ public class RandomStrategyTests
 
     private static (string Js, IReadOnlyList<ConversionDiagnostic> Diagnostics) Convert(string body)
     {
-        var source = "using System;\npublic class Sample { public object Run() {\n        " + body + "\n    } }\n";
+        var source = "using System;\nusing System.Linq;\npublic class Sample { public object Run() {\n        " + body + "\n    } }\n";
         var tree = CSharpSyntaxTree.ParseText(source);
         var compilation = CSharpCompilation.Create("SharedRandom", [tree], References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
