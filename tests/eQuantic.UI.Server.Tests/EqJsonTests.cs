@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Json;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 using Xunit;
 
@@ -204,5 +206,44 @@ public class EqJsonTests
         JsonSerializer.Serialize(radial, EqJson.Options).Should().Contain("\"gradientKind\":\"radial\"")
             .And.Contain("\"extent\":{\"kind\":\"closestSide\"");
         JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"patternKind\":\"grid\"");
+    }
+
+    public static IEnumerable<object[]> TokenShapeRows() => TokenShapes.Rows();
+
+    /// <summary>
+    /// A colour token crosses with the fewest legs that say it (#2480): its More pair when it differs from Standard at
+    /// either level, its Medium pair when that is not its More pair. Each of the six shapes is read back equal.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TokenShapeRows))]
+    public void AColorToken_CrossesWithTheFewestLegsThatSayIt_AndReadsBackEqual(TokenShapes.Shape shape)
+    {
+        var json = JsonSerializer.Serialize(shape.Token, EqJson.Options);
+
+        using var document = JsonDocument.Parse(json);
+        document.RootElement.EnumerateObject().Select(member => member.Name).Should().Equal(
+            new[] { "light", "dark" }
+                .Concat(shape.WritesMore ? ["moreLight", "moreDark"] : [])
+                .Concat(shape.WritesMedium ? ["mediumLight", "mediumDark"] : []), shape.Name);
+        JsonSerializer.Deserialize<ColorToken>(json, EqJson.Options).Should().Be(shape.Token, shape.Name);
+    }
+
+    /// <summary>A pair that arrives with one leg is read as the leg the token answers without it: the other level's,
+    /// then the Standard one.</summary>
+    [Fact]
+    public void AColorTokenWhosePairLacksALeg_ReadsItAsTheLegItAnswersWithoutIt()
+    {
+        var a = Color.FromRgb(1, 2, 3);
+        var b = Color.FromRgb(4, 5, 6);
+        var c = Color.FromRgb(7, 8, 9);
+        string Leg(Color color) => $"{{\"r\":{color.R},\"g\":{color.G},\"b\":{color.B},\"a\":{color.A}}}";
+
+        var token = JsonSerializer.Deserialize<ColorToken>(
+            $"{{\"light\":{Leg(a)},\"dark\":{Leg(b)},\"mediumDark\":{Leg(c)}}}", EqJson.Options);
+
+        token.MediumLight.Should().Be(a);
+        token.MediumDark.Should().Be(c);
+        token.MoreLight.Should().Be(a, "More answers the Medium pair, whose light leg is the Standard one");
+        token.MoreDark.Should().Be(c);
     }
 }
