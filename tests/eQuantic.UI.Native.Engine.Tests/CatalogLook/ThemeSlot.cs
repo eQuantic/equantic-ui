@@ -1,0 +1,105 @@
+using System.Reflection;
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// ONE SLOT RECORD of the theme (#2567): a record a family of components takes its look from, answered by a property of
+/// <see cref="IAppTheme"/> (<c>Button</c>) or carried in the theme's <see cref="IAppTheme.Values"/>. The theme's own
+/// are DERIVED, by the definition <c>ThemeBridge.SlotProperties()</c> states and <c>ThemeSlotsTests</c> holds, never
+/// listed. The one place a slot is written by hand is <see cref="ProbeTheme"/>, which answers each by its property: a slot the theme
+/// gains fails <c>TheCensus_ReachesEveryComponentAndEverySlot</c> by name until the probe theme answers it too.
+/// <para>
+/// A slot knows its leaves (every member that is no record, a ladder's rung and a nested slot's member included) and
+/// builds the record a moved theme answers: every leaf, or one, set to another value.
+/// </para>
+/// </summary>
+internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property)
+{
+    private static readonly Assembly Vocabulary = typeof(IAppTheme).Assembly;
+
+    /// <summary>The property of <see cref="IAppTheme"/>, or the record's own name when the theme carries it in its values.</summary>
+    public string Name => name;
+
+    /// <summary>The record's type.</summary>
+    public Type Record => record;
+
+    /// <summary>Whether the theme carries the record in its <see cref="IAppTheme.Values"/> rather than as a property.</summary>
+    public bool InValues => property is null;
+
+    /// <summary>The slots of the theme: every member of <see cref="IAppTheme"/> that is a record named for what it styles.</summary>
+    public static IReadOnlyList<ThemeSlot> OfTheTheme()
+    {
+        var bridge = typeof(eQuantic.UI.Web.ThemeBridge).GetMethod("SlotProperties",
+            BindingFlags.NonPublic | BindingFlags.Static) ?? throw new InvalidOperationException("ThemeBridge.SlotProperties is gone.");
+        return [.. ((IEnumerable<PropertyInfo>)bridge.Invoke(null, null)!)
+            .Select(property => new ThemeSlot(property.Name, property.PropertyType, property))];
+    }
+
+    /// <summary>A record a theme carries in its values, as a slot.</summary>
+    public static ThemeSlot CarriedIn(Type record) => new(record.Name, record, null);
+
+    /// <summary>The record the theme states: its property's answer, or the one of its values.</summary>
+    public object? StatedBy(IAppTheme theme) =>
+        property is null ? theme.Values.All.FirstOrDefault(held => held.GetType() == record) : property.GetValue(theme);
+
+    /// <summary>Whether <paramref name="type"/> is a record of the vocabulary a slot nests: a ladder, a pair, another slot.</summary>
+    public static bool IsRecord(Type type) => type is { IsClass: true } && type != typeof(string) && type.Assembly == Vocabulary;
+
+    /// <summary>The members of a record that a slot sets.</summary>
+    public static IEnumerable<PropertyInfo> MembersOf(Type type) =>
+        type.GetProperties().Where(member => member.SetMethod is { IsPublic: true }).OrderBy(member => member.MetadataToken);
+
+    private IReadOnlyList<SlotLeaf>? _leaves;
+    private Dictionary<string, SlotLeaf>? _byPath;
+
+    /// <summary>Every leaf of the record.</summary>
+    public IReadOnlyList<SlotLeaf> Leaves => _leaves ??= Collect();
+
+    private List<SlotLeaf> Collect()
+    {
+        var leaves = new List<SlotLeaf>();
+        void Walk(Type type, string path, List<PropertyInfo> chain)
+        {
+            foreach (var member in MembersOf(type))
+            {
+                var next = new List<PropertyInfo>([.. chain, member]);
+                var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                if (IsRecord(core)) Walk(core, $"{path}.{member.Name}", next);
+                else leaves.Add(new SlotLeaf(this, $"{path}.{member.Name}", next));
+            }
+        }
+        Walk(record, record.Name, []);
+        return leaves;
+    }
+
+    /// <summary>
+    /// The record a moved theme answers. <paramref name="stated"/> is what the probe theme states. Each leaf
+    /// <paramref name="moves"/> answers true for is set to what <paramref name="pick"/> says of it and the value stated
+    /// (<c>null</c> to leave it), and every other leaf keeps the stated value.
+    /// </summary>
+    public object Moved(object? stated, Func<SlotLeaf, bool> moves, Func<SlotLeaf, object?, object?> pick)
+    {
+        var leaves = _byPath ??= Leaves.ToDictionary(leaf => leaf.Path, StringComparer.Ordinal);
+        object Build(Type type, object? from, string path)
+        {
+            var made = Activator.CreateInstance(type)!;
+            foreach (var member in MembersOf(type))
+            {
+                var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                var held = from is null ? null : member.GetValue(from);
+                var here = $"{path}.{member.Name}";
+                if (IsRecord(core))
+                {
+                    var below = leaves.Keys.Any(leaf => leaf.StartsWith(here + ".", StringComparison.Ordinal) && moves(leaves[leaf]));
+                    member.SetValue(made, below ? Build(core, held, here) : held);
+                    continue;
+                }
+                var leaf = leaves[here];
+                member.SetValue(made, moves(leaf) ? pick(leaf, held) ?? held : held);
+            }
+            return made;
+        }
+        return Build(record, stated, record.Name);
+    }
+}
