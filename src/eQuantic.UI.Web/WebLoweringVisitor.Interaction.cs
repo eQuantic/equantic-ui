@@ -461,17 +461,17 @@ internal sealed partial class WebLoweringVisitor
     /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
     /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
     /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
-    /// The width is read off what the child LOWERED to, because a component says it only once it has built.
+    /// Both are read off what the child LOWERED to, because a component says its size only once it has built.
     /// </summary>
     private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
     {
-        var (fillsWidth, _, cap) = lowered is null ? default : AsksForAll(lowered);
+        var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
         var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
         return new HtmlStyle
         {
             Width = fillsWidth ? "100%" : given ? null : "fit-content",
             MaxWidth = cap,
-            Height = Fills(child).Height ? "100%" : null,
+            Height = fillsHeight ? "100%" : null,
         };
     }
 

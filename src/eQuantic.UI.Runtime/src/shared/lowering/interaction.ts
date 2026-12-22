@@ -257,7 +257,7 @@ function gradientExtent(extent: RadialExtent): string {
  * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. The
  * 100% of a child that fills, with its cap, `fit-content` around one with a width of its own, and no width for one that
  * takes the width it is given, a text or a box that hugs, so a centred text stays centred under a fade. Read off what
- * the child lowered to, because a component says its width only once it has built.
+ * the child lowered to, because a component says its size only once it has built.
  */
 function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<string, string | undefined> {
   const asked = lowered ? asksForAll(lowered) : undefined;
@@ -265,7 +265,7 @@ function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<str
   return {
     width: asked?.width ? '100%' : given ? undefined : 'fit-content',
     'max-width': asked?.cap,
-    height: fills(child).height ? '100%' : undefined,
+    height: asked?.height ? '100%' : undefined,
   };
 }
 

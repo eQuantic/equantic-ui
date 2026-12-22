@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, CornerRadii, Hoverable, LoopMotion, Pressable, Row, SizeValue, Text } from '../index';
+import { Box, BoxStyle, CornerRadii, Hoverable, LinearOpacityGradient, LoopMotion, OpacityMask, OpacityStop, Pressable, Row, SizeValue, StatelessComponent, Text } from '../index';
 import { Curve } from './design-system.generated';
 import { ProgressBar } from './components/ProgressBar';
 
@@ -91,6 +91,21 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
     const dot = new Box(new BoxStyle({ width: 8, height: 8 }));
     for (const own of [dot, new Hoverable(dot, () => {}), new Pressable(dot, () => {})])
       expect(styleOf(own)).toContain('; width: fit-content;');
+  });
+
+  // C# twin: the same test. Read off the node, a component's height was lost and an empty panel was 0 px tall.
+  it('a component that fills its parent fills it through a loop and a mask', () => {
+    class Panel extends StatelessComponent {
+      build() {
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill } as never)) as never;
+      }
+    }
+    const mask = new OpacityMask(new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]), new Panel() as never);
+
+    for (const wrapper of [new LoopMotion(new Panel() as never, 'fade', 0, 1, 900), mask]) {
+      const declared = effectiveStyle(lower(wrapper as never)).split('; ');
+      expect(declared).toEqual(expect.arrayContaining(['width: 100%', 'height: 100%']));
+    }
   });
 
   it('refuses a loop that does not repeat, and a phase outside its period', () => {

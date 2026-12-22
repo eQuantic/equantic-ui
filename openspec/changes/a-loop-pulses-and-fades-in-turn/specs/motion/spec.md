@@ -48,6 +48,11 @@ centre, whatever width the parent has.
 - **WHEN** a loop's child fills its parent's width up to a cap of 200
 - **THEN** the web's wrapper is `100%` wide with a `max-width` of 200
 
+#### Scenario: A component that fills
+
+- **WHEN** a loop's child is a component whose box fills its parent on both axes, with nothing inside it
+- **THEN** the web's wrapper is `100%` wide and `100%` tall, and the box is as large as Photon lays it out
+
 ### Requirement: Loops run in turn and back and forth
 
 A loop SHALL start `phase` of its period ahead, where `phase` is at least 0 and below 1, and with `repeat: Reverse`

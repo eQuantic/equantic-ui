@@ -115,6 +115,9 @@ public class LoopMotionRealizerTests
 
         LoopStyle(new Built(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 200 })))
             .Should().StartWith("width: 100%; max-width: 200px;", "a component fills when what it built fills");
+        var panel = new Built(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }));
+        LoopStyle(panel).Should().StartWith("width: 100%; height: 100%;", "and on both axes: an empty one was 0 px tall");
+        MaskStyle(panel).Should().StartWith("width: 100%; height: 100%;", "through a mask as well");
     }
 
     private sealed class Built(VisualNode child) : StatelessComponent

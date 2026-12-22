@@ -74,6 +74,8 @@ smoothly. Measured on Chrome 159 at one device pixel a CSS pixel: a 20 px circle
 under `scale(1.125)`, animated or not, it is 22.5 px wide about 61. The box lands on its pixels first and the transform
 moves what landed. `DisplayListBuilder.PushPaintTransform` says that: the edges under it land where they would without
 it, and a transform pushed inside it still places what it moves. A loop's scale uses it. A slide stays a place, as it was.
+The scale is about the centre of the box where it landed, not where it was laid out: Chrome keeps a circle laid out at
+160.5 px centred on 171.00 at a scale of 2.6, and about 170.5 the ring left the dot inside it by 0.8 px.
 
 Painting every round box where it is, and never on whole pixels, was tried and undone: it kept a pulsing dot round, and it
 softened every still circle on Photon, a switch's thumb and a badge's dot among them, where the browser keeps them on
@@ -98,7 +100,8 @@ row that hugs does. `SlideX` got away without it, because the shimmer and the ba
 column is then the same box. A dot is not: in a column 600 wide the wrapper was 600 wide, so its scale grew from the
 column's centre and the dot flew across the page. `fit-content` on every child that does not fill is the opposite defect:
 a centred text wrapped in a fade moved to the column's start, where Photon, and the browser before, kept it centred. The
-width is read off what the child lowered to, as `SafeArea` reads it, because a component says it only once it has built.
+size is read off what the child lowered to, on both axes, as `SafeArea` reads it, because a component says it only once
+it has built: asked of the node, a component that fills its parent's height was 0 px tall in a loop.
 `OpacityMask` stands in for its child the same way, so both use one helper. On Photon neither changes: a loop and a mask
 draw, and pass the constraints through.
 
