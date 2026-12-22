@@ -101,8 +101,8 @@ public class DestinationSemanticsTests
     /// </summary>
     [Theory]
     [InlineData(MainAlign.Start, "flex-start")]
-    [InlineData(MainAlign.Center, "center")]
-    [InlineData(MainAlign.End, "flex-end")]
+    [InlineData(MainAlign.Center, "safe center")]
+    [InlineData(MainAlign.End, "safe flex-end")]
     public void TheRailsDestinationsSitWhereTheAppSays(MainAlign alignment, string css)
     {
         var html = WebRealizer.Lower(new NavigationRail(Items(), 0) { Alignment = alignment },
