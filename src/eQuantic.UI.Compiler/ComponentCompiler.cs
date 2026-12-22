@@ -46,7 +46,7 @@ public class ComponentCompiler
     }
 
     /// <summary>What each module's source map carries. The SDK passes Full in Debug and None
-    /// everywhere else (<c>EQuanticSourceMaps</c>); a direct CLI run keeps Full.</summary>
+    /// everywhere else (<c>EqSourceMaps</c>); a direct CLI run keeps Full.</summary>
     public SourceMapMode SourceMaps { get; set; } = SourceMapMode.Full;
 
     /// <summary>The directory a map's <c>sources</c> are named relative to: the project's. Unset,

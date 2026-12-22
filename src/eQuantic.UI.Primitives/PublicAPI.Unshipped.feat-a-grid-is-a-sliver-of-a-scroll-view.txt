@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ScrollView.OnViewportChanged.get -> System.Action<float>?
+eQuantic.UI.Primitives.ScrollView.OnViewportChanged.get -> System.Action<eQuantic.UI.Primitives.Size>?

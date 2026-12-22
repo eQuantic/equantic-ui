@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace eQuantic.UI.Design;
@@ -73,6 +74,13 @@ public sealed record DesignParams
     /// of everything except the file you happen to be typing in.
     /// </summary>
     [JsonPropertyName("buffers")] public OpenBuffer[]? Buffers { get; init; }
+
+    /// <summary>
+    /// Every other field of the request's params, as the request wrote it, for an operation a host adds: the name of
+    /// the component it extracts, say. The engine's own operations read none of them, and a field of the protocol is
+    /// never here.
+    /// </summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Arguments { get; init; }
 }
 
 /// <summary>One file as the editor currently has it, saved or not.</summary>
@@ -223,7 +231,7 @@ public sealed record NodeList(
 
 /// <summary>One entry a palette can offer, with the smallest call that compiles.</summary>
 /// <param name="Source">
-/// app · framework — where the component comes from. The developer's own are what they
+/// app · framework, or the label a host's <see cref="IPaletteSource"/> gives: where the component comes from. The developer's own are what they
 /// were just writing, so a picker that buries them among a hundred framework names is a picker
 /// they have to search rather than read.
 /// </param>
