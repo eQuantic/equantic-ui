@@ -20,15 +20,18 @@
 #   extension     the VS Code extension
 #   aot           the Photon desktop app's Native AOT publish on Windows (#2204): "false" for a change
 #                 that touches nothing the publish is made of, the native track and the two SDKs, the
-#                 build's own files and the job's. Only a pull request's run reads it: the job runs on
-#                 every push to main and in every merge group, which is where a change to a library the
-#                 track only shares is met.
+#                 build's own files and the job's. A merge group's run does not read it: the job runs in
+#                 every one, which is where a change to a library the track only shares is met.
 #   benchmarks    the benchmark harness's tests (benchmarks/harness/BenchBoard.Harness.Tests): "false" for a
 #                 change that touches nothing they read or build, benchmarks/, the root README.md (whose
 #                 benchmark section they hold to the report writer's output), global.json and the job's file.
 #                 benchmarks/ stays a document for `scope`: the repository's build compiles none of it.
 #
+#   scope=proved      nothing is asked of the paths: a push to main whose commit the merge queue's own run
+#                     proved (scripts/queue-proof.sh, #2679), so every switch is "false".
+#
 #   scripts/ci-changes.sh < paths       classify
+#   scripts/ci-changes.sh --proved      print the scope of a commit already proved
 #   scripts/ci-changes.sh --self-test   prove the classification against its cases
 set -euo pipefail
 
@@ -131,6 +134,7 @@ outputs() {
   case "$scope" in
     docs) echo "code=false"; echo "dotnet_tests=true"; echo "extension=false" ;;
     extension) echo "code=false"; echo "dotnet_tests=false"; echo "extension=true" ;;
+    proved) echo "code=false"; echo "dotnet_tests=false"; echo "extension=false" ;;
     *) echo "code=true"; echo "dotnet_tests=true"; echo "extension=true" ;;
   esac
   echo "aot=$aot"
@@ -247,7 +251,10 @@ self_test() {
   [ "$(outputs docs | grep '^dotnet_tests=')" = "dotnet_tests=true" ] || { echo "FAIL: docs skips the tests that read documents" >&2; failures=$((failures + 1)); }
   [ "$(outputs extension | grep '^dotnet_tests=')" = "dotnet_tests=false" ] || { echo "FAIL: the extension runs the .NET tests" >&2; failures=$((failures + 1)); }
   [ "$(outputs full | grep -c '=false')" -eq 0 ] || { echo "FAIL: full skips something" >&2; failures=$((failures + 1)); }
-  cases=$((cases + 4))
+  # A proved commit turns off every switch there is: as many as a full run turns on.
+  [ "$("$0" --proved | grep -c '=false$')" -eq "$(outputs full | grep -c '=true$')" ] || { echo "FAIL: a proved commit runs something" >&2; failures=$((failures + 1)); }
+  [ "$("$0" --proved | grep '^scope=')" = "scope=proved" ] || { echo "FAIL: a proved commit does not say so" >&2; failures=$((failures + 1)); }
+  cases=$((cases + 6))
 
   if [ "$failures" -ne 0 ]; then
     echo "ci-changes self-test: $failures of $cases cases failed" >&2
@@ -258,8 +265,9 @@ self_test() {
 
 case "${1:-}" in
   --self-test) self_test ;;
+  --proved) outputs proved false false ;;
   "")
     paths=$(cat)
     outputs "$(printf '%s\n' "$paths" | classify)" "$(printf '%s\n' "$paths" | touches_aot)" "$(printf '%s\n' "$paths" | touches_benchmarks)" ;;
-  *) echo "usage: scripts/ci-changes.sh [--self-test] < paths" >&2; exit 2 ;;
+  *) echo "usage: scripts/ci-changes.sh [--self-test | --proved] < paths" >&2; exit 2 ;;
 esac
