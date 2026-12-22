@@ -169,8 +169,8 @@ run everything. The required checks SHALL report under their names whatever runs
 The jobs that restore .NET packages SHALL restore them from a cache keyed on the runner's system, the
 job, and a hash of every line that declares a package or a version (the package items and `...Version`
 properties of the project, props and targets files, `global.json` and the `packages.lock.json` files),
-with no fallback to another key's cache. An edit that declares no package SHALL keep the key. The
-repository's own packages (`equantic.*`) SHALL never be kept in the cache. A pull request reads the caches main's own
+with no fallback to another key's cache. An edit that declares no package SHALL keep the key, and one commit SHALL have one
+key on one system, whatever order a machine's disk gives its files in. The repository's own packages (`equantic.*`) SHALL never be kept in the cache. A pull request reads the caches main's own
 run saved and never a merge group's, so main SHALL run everything, whatever the merge queue proved, until a whole run
 has ended at the packages the repository declares.
 
@@ -188,6 +188,11 @@ has ended at the packages the repository declares.
 
 - **WHEN** a pull request adds a property or a `<Compile Remove>` to a project file
 - **THEN** its jobs restore from the same cache as before
+
+#### Scenario: Two machines read one commit
+
+- **WHEN** two Linux runners key the same commit, and their disks list its files in different orders
+- **THEN** both name the same cache, and the mark a whole run of main left is found by the next push
 
 #### Scenario: A package this repository built
 

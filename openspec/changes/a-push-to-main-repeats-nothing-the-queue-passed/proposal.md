@@ -25,6 +25,9 @@ the same commit. Measured on main's 25 push runs from 2026-12-19 to 2026-12-22 1
   group's. So main still runs everything once when the declared packages or the CI's own files change. A whole run that
   passes leaves a mark, a cache entry named by both, and the pushes after it look for that mark. The caches in use on
   2026-12-22 dated from the 12th and the 17th.
+- That key names one cache for one commit. Two lock files end with no newline, and GNU `sed` leaves it so: their last line
+  ran into the first of the file `find` gave next, in the order of that machine's disk. In run 51034223678 two Linux jobs of
+  one commit read caches of different keys, and a mark named by such a key would often not be found.
 - Main's runs go one at a time and none is cancelled in progress, so the whole run that leaves the mark reaches its end.
 - `publish-github` publishes on a release's tag and by hand, no longer on a push to main.
 
@@ -37,7 +40,7 @@ None applies: this is when this repository's CI runs, and it changes nothing an 
 
 ## Impact
 
-- `.github/workflows/ci.yml`, `scripts/queue-proof.sh` (new), `scripts/ci-changes.sh`, and the words of
+- `.github/workflows/ci.yml`, `scripts/queue-proof.sh` (new), `scripts/ci-changes.sh`, `scripts/nuget-cache-key.sh`, and the words of
   `scripts/commit-proof.sh`, `scripts/rerun-starved-jobs.sh` and `.github/workflows/rerun-starved-jobs.yml`.
 - Specs: `working-agreement` and `release-publishing`.
 - A tag on a commit of documents alone needs a run by hand for its macOS proof. A release tags its version's bump, which
