@@ -176,6 +176,7 @@
     "CodeRows": "eQuantic.UI.Code",
     "CodeSearch": "eQuantic.UI.Code",
     "CodeSearchPattern": "eQuantic.UI.Code",
+    "CodeShift": "eQuantic.UI.Code",
     "CodeSignature": "eQuantic.UI.Code",
     "CodeSignatureCard$build": "CodeSignatureCard",
     "CodeSignatureCard$described": "List",
