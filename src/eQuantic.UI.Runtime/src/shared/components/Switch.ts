@@ -39,7 +39,8 @@ export class Switch extends StatelessComponent {
         let stack = new Stack();
         stack.add(track);
         stack.add(this.on ? new Positioned(draggableThumb, inset, inset) : new Positioned(draggableThumb, inset, null, null, inset));
-        return new Pressable(stack, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'switch', selected: this.on, label: this.label });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        return new Pressable(($n0 = stack, $n1 = this.disabled ? null : this.onChanged, $n2 = this.disabled, $n3 = this.on, $n4 = this.label, $n0), $n1, $n4, $n3, $n2, null, 'switch');
     }
 
     release(offset: number, travel: number) {

@@ -1,4 +1,5 @@
 # The looks the catalog writes that no slot of the theme moves, in dialogs-menus-and-notices (CatalogLookTests, #2567). The format is README.md's.
+Avatar  Box.Background  Colors(Success).Base  #2575
 Avatar  Box.Background  Colors(Success).Subtle  #2575
 Avatar  Box.Content.Role  Caption  #2575
 Avatar  Box.Content.Type.MaxScale  1.3  #2575
@@ -41,7 +42,6 @@ BadgeTheme.AvatarGlyphSize.Small  moves nothing  #2575: read by Avatar.cs, in no
 BadgeTheme.AvatarGlyphSize.XLarge  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
 BadgeTheme.BodyGap  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 BadgeTheme.EmptyBodyColor  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
-BadgeTheme.OfflineColor  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
 Banner  Box.Background  Colors(Destructive).Subtle  #2575
 Banner  Box.Background  Colors(Info).Subtle  #2575
 Banner  Box.Background  Colors(Primary).Subtle  #2575

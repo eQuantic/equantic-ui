@@ -12,10 +12,10 @@
 
 - [x] 2.1 Every call site in the components, the charts, the realizers, the samples, the templates, the benchmark app
   and the tests passes these knobs by name, and none sets one through an initializer
-- [ ] 2.2 The public API files declare the new signatures and retire the old ones, the twins are regenerated, and the
+- [x] 2.2 The public API files declare the new signatures and retire the old ones, the twins are regenerated, and the
   15 knobs leave `factory-knobs.baseline.txt`
 - [x] 2.3 A test holds that each factory hands each knob to its node, on both targets where the node crosses
-- [ ] 2.4 A ledger entry citing #2143, and the wiki's Upgrading page in both languages and its guide pages in the five
+- [x] 2.4 A ledger entry citing #2143, and the wiki's Upgrading page in both languages and its guide pages in the five
 
 ## 3. Proof and archive
 

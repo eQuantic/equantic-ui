@@ -19,7 +19,7 @@ export class Button extends StatelessComponent {
     declare leading: any;
     declare loading: boolean;
 
-    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, props?: any) {
+    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, disabled: any = false, expand: any = false, initialFocus: any = false, loading: any = false, props?: any) {
         super();
         if (child !== undefined) this.child = child;
         if (variant !== undefined) this.variant = variant;
@@ -27,6 +27,10 @@ export class Button extends StatelessComponent {
         if (onPressed !== undefined) this.onPressed = onPressed;
         if (style !== undefined) this.style = style;
         if (leading !== undefined) this.leading = leading;
+        if (disabled !== undefined) this.disabled = disabled;
+        if (expand !== undefined) this.expand = expand;
+        if (initialFocus !== undefined) this.initialFocus = initialFocus;
+        if (loading !== undefined) this.loading = loading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
@@ -39,6 +43,10 @@ export class Button extends StatelessComponent {
         this.size = size;
         this.onPressed = onPressed;
         this.style = style;
+        this.disabled = disabled;
+        this.expand = expand;
+        this.initialFocus = initialFocus;
+        this.loading = loading;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -74,7 +82,7 @@ export class Button extends StatelessComponent {
         let pressedFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.pressed; })();
         let hoverFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.hover; })();
         let container = new Box(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: slot?.minWidth ?? 64, padding: EdgeInsets.symmetric(padX, 0), background: fill, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: borderColor, foreground: textColor, content: look, hover: inert || hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: inert || pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
-        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
+        return new Pressable(container, inert ? null : this.onPressed, null, null, inert, null, 'button', true, this.initialFocus);
     }
 }
 

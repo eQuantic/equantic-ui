@@ -94,7 +94,7 @@ export class DatePicker extends StatefulComponent {
     }
 
     openerGlyph(theme: any, slot: any) {
-        return new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), { label: SdkStrings.chooseDate, expanded: this._open });
+        return new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), SdkStrings.chooseDate, null, false, this._open);
     }
 
     dockedOpener(theme: any, slot: any, panel: VisualNode) {

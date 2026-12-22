@@ -48,7 +48,8 @@ export class ListItem extends StatelessComponent {
         let trailing: any; 
         if ((trailing = this.trailing) != null) row.add(trailing);
         let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight(slot), background: this.selected ? theme.colors('primary').subtle : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }), pressed: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }) }), row);
-        return this.onPressed == null ? body : new Pressable(body, this.disabled ? null : this.onPressed, { disabled: this.disabled, role: this.selected ? 'destination' : 'button', selected: this.selected ? true : null });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        return this.onPressed == null ? body : new Pressable(($n0 = body, $n1 = this.disabled ? null : this.onPressed, $n2 = this.disabled, $n3 = this.selected ? 'destination' : 'button', $n4 = this.selected ? true : null, $n0), $n1, null, $n4, $n2, null, $n3);
     }
 
     minHeight(slot: any) {

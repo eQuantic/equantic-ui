@@ -30,7 +30,7 @@ export class Breadcrumb extends StatelessComponent {
             let builder: any; 
             let content = (builder = this.crumbBuilder) != null ? new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), builder(i)) : new Text(crumb.label, 'caption', tint, 1);
             let destination: any; 
-            row.add(!last && (destination = crumb.destination) != null ? new Link(destination, content, { label: crumb.label }) : content);
+            row.add(!last && (destination = crumb.destination) != null ? new Link(destination, content, crumb.label) : content);
         }
         return row;
     }

@@ -42,7 +42,7 @@ export class CultureSwitcher extends StatelessComponent {
         if (this.shape !== 'menu' && (this.shape === 'segments' || $eq.collections.count(this.options) <= 3)) {
             let labels: string[] = [];
             for (const option of $eq.collections.sequenceWalk(this.options)) $eq.collections.listAdd(labels, option.label);
-            return new SegmentedControl(labels, selected, (index: number) => this.switch(controller, index), this.style, null, { size: this.size, stretch: false });
+            return new SegmentedControl(labels, selected, (index: number) => this.switch(controller, index), this.style, null, false, this.size);
         }
         let items: MenuItem[] = [];
         for (const option of $eq.collections.sequenceWalk(this.options)) {

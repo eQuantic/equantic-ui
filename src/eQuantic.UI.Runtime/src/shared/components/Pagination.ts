@@ -65,7 +65,7 @@ export class Pagination extends StatelessComponent {
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(new Text($eq.text.format(page, null, undefined, undefined, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? theme.colors('primary').base : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
-        return new Pressable(box, current ? null : () => this.onChanged?.(page), { label: SdkStrings.pageNumbered(page), selected: current });
+        return new Pressable(box, current ? null : () => this.onChanged?.(page), SdkStrings.pageNumbered(page), current);
     }
 
     static ellipsis(theme: any, slot: any) {
@@ -76,7 +76,7 @@ export class Pagination extends StatelessComponent {
     }
 
     static step(label: string, enabled: boolean, onPressed: () => void) {
-        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, null, { disabled: !enabled, onPressed: onPressed });
+        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, null, !enabled, false, false, false, { onPressed: onPressed });
     }
 }
 

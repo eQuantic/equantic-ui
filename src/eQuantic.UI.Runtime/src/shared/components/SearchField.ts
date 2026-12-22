@@ -35,7 +35,7 @@ export class SearchField extends StatelessComponent {
         row.add(new Icon(IconGlyph.fromIcons('search'), iconSize, theme.textMuted));
         row.add(new Flexible(new TextEntry(this.query, this.onChanged, this.placeholder.length > 0 ? this.placeholder : null, this.placeholder, false, false, null, false, this.onSubmit, null, 'text', null, 'bodyM'), 1));
         if (this.query.length > 0) {
-            row.add(new Pressable(new Box(new BoxStyle({ width: 48, height: height, cornerRadius: new CornerRadii(theme.shape('full')), hover: new StyleDiff({ background: fill.midpointWith(theme.border) }), pressed: new StyleDiff({ background: theme.border }) }), VisualNodeExtensions.centered(new Icon(IconGlyph.fromIcons('close'), iconSize, theme.textMuted))), () => this.onChanged?.(''), { label: SdkStrings.clearSearch }));
+            row.add(new Pressable(new Box(new BoxStyle({ width: 48, height: height, cornerRadius: new CornerRadii(theme.shape('full')), hover: new StyleDiff({ background: fill.midpointWith(theme.border) }), pressed: new StyleDiff({ background: theme.border }) }), VisualNodeExtensions.centered(new Icon(IconGlyph.fromIcons('close'), iconSize, theme.textMuted))), () => this.onChanged?.(''), SdkStrings.clearSearch));
         }
         return new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: fill, cornerRadius: new CornerRadii(slot?.searchRadius ?? theme.shape('full')), padding: EdgeInsets.symmetric(slot?.paddingX ?? 14, 0) }), row);
     }

@@ -106,7 +106,8 @@ export class Calendar extends StatefulComponent {
         let numeral = new Text($eq.text.format(CultureCalendar.dayOf(day), null, undefined, undefined, 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
         let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? primary.base : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
-        return new Pressable(cell, () => this.choose(day), { role: 'gridCell', selected: selected, label: isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day) });
+        let $n0: any; let $n1: any; let $n2: any; 
+        return new Pressable(($n0 = cell, $n1 = selected, $n2 = isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day), $n0), () => this.choose(day), $n2, $n1, false, null, 'gridCell');
     }
 
     static spoken(day: DateOnly) {

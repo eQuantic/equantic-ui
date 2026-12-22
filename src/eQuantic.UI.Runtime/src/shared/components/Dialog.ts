@@ -42,12 +42,13 @@ export class Dialog extends StatelessComponent {
         let actions = new Row(slot?.dialogActionGap ?? 8, 'start', 'center', false, null, null, { main: 'end' });
         let safe = (this.actions.find((action) => action.variant === 'ghost') ?? null);
         for (const action of this.actions) {
-            actions.add(new Button(action.child, action.variant, 'medium', action.onPressed, null, null, { initialFocus: (action === safe) }));
+            actions.add(new Button(action.child, action.variant, 'medium', action.onPressed, null, null, false, false, (action === safe)));
         }
         let body = new Column(slot?.dialogGap ?? 20, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         body.add(texts);
         body.add(actions);
-        let scrim = new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.dismissible ? this.onDismiss : null, { disabled: !this.dismissible, label: SdkStrings.dismiss });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+        let scrim = new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), $n1 = this.dismissible ? this.onDismiss : null, $n2 = !this.dismissible, $n3 = SdkStrings.dismiss, $n0), $n1, $n3, null, $n2);
         let elevated = new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: slot?.dialogMaxWidth ?? 480, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.dialogShape ?? 'extraLarge')), elevation: slot?.dialogElevation ?? 5, padding: slot?.dialogPadding ?? EdgeInsets.all(20) }), body);
         if (context.inFlow) return elevated;
         let centering = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center', padding: EdgeInsets.symmetric(slot?.dialogGutter ?? 24, 0) });

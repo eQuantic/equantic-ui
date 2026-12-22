@@ -72,7 +72,8 @@ export class Stepper extends StatelessComponent {
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(new Icon(IconGlyph.fromIcons(glyph), iconSize, enabled ? theme.textPrimary : theme.textMuted));
         let box = new Box(new BoxStyle({ width: height, height: SizeValue.fill }), centered);
-        return new Pressable(box, enabled ? onPressed : null, { disabled: !enabled, label: label });
+        let $n2: any; let $n3: any; let $n4: any; 
+        return new Pressable(($n2 = box, $n3 = enabled ? onPressed : null, $n4 = !enabled, $n2), $n3, label, null, $n4);
     }
 }
 
