@@ -11,7 +11,8 @@ internal sealed class ScrollState : IDisposable
     /// <c>Offset</c> stands until then.</summary>
     public float? Offset;
 
-    /// <summary>Where the view glides to, or null when it does not.</summary>
+    /// <summary>Where the view glides to, or null when it does not. A view that glides has an
+    /// <see cref="Offset"/>: where it glides from.</summary>
     public float? Target;
 
     /// <summary>The version of the last <see cref="Primitives.ScrollRequest"/> the view went to, or null

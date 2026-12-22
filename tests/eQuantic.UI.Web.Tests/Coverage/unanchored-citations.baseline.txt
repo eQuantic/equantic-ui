@@ -58,7 +58,6 @@ docs/HANDOFF-FIDELITY-AUDIT.md PhotonViewController.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md PullToRefresh.cs 11
 docs/HANDOFF-FIDELITY-AUDIT.md RadioGroup.cs 4
 docs/HANDOFF-FIDELITY-AUDIT.md SafeAreaTests.cs 1
-docs/HANDOFF-FIDELITY-AUDIT.md ScrollClock.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md SearchField.cs 5
 docs/HANDOFF-FIDELITY-AUDIT.md SegmentedControl.cs 12
 docs/HANDOFF-FIDELITY-AUDIT.md Slider.cs 2
