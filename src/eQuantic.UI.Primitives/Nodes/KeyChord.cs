@@ -13,5 +13,7 @@ public readonly record struct KeyChord(string Key, KeyModifiers Modifiers = KeyM
     public static readonly KeyChord Escape = new("Escape");
     public static readonly KeyChord Enter = new("Enter");
     public static readonly KeyChord ArrowUp = new("ArrowUp");
+    public static readonly KeyChord ArrowRight = new("ArrowRight");
     public static readonly KeyChord ArrowDown = new("ArrowDown");
+    public static readonly KeyChord ArrowLeft = new("ArrowLeft");
 }
