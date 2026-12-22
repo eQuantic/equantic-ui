@@ -33,29 +33,29 @@ retypes it with the rest.
 
 ## 2. The vocabulary
 
-- [ ] 2.1 `Color.Over(Color under)` and `ColorToken.Over(ColorToken under)`: source-over of straight alpha in
+- [x] 2.1 `Color.Over(Color under)` and `ColorToken.Over(ColorToken under)`: source-over of straight alpha in
       sRGB, per leg, the More legs from the More legs. Tests: over an opaque colour, over a translucent one,
       over transparent (the layer itself), and a token whose More legs differ.
-- [ ] 2.2 `ColorRole`, with a member per `ColorToken` property of `IAppTheme` and per member of `VariantColors`,
+- [x] 2.2 `ColorRole`, with a member per `ColorToken` property of `IAppTheme` and per member of `VariantColors`,
       numbered and appended to `enum-values.baseline.txt`. `ColorRoleTests` derives both lists by reflection
       and fails on a role with no member and on a member with no role.
-- [ ] 2.3 `ThemeColor`: the conversions from `ColorToken` and `ColorRole`, `Of(role, variant)`, `None`,
+- [x] 2.3 `ThemeColor`: the conversions from `ColorToken` and `ColorRole`, `Of(role, variant)`, `None`,
       `WithOpacity`, `Over`, `Resolve(theme, variant)`, value equality, and `ColorRoleExtensions`. Tests: every
       role resolves to the theme's own member under `PhotonTheme` and under a theme that recolours it; a
       variant's role follows the variant it is resolved for and the one it names; the opacity scales every leg;
       `None` answers null and erases what is under it in a merge.
-- [ ] 2.4 `PartDiff` with `Merge` and `Resolve(theme, variant)`.
-- [ ] 2.5 `PartStyle` with `Merge` (a diff merged member by member; a type rides the role it was written for, as
+- [x] 2.4 `PartDiff` with `Merge` and `Resolve(theme, variant)`.
+- [x] 2.5 `PartStyle` with `Merge` (a diff merged member by member; a type rides the role it was written for, as
       `ContentStyle.Merge` has it) and `ApplyTo(box, theme, variant, disabled)`. Tests for each member, for the
       shape (`CornerRadius` over `Shape` over the box's), and for the three ways a disabled look resolves: a
       stated diff, none stated (the three colours at the theme's opacity, driven at 0.38 and 0.45), and no
       hover, focus or pressed either way.
-- [ ] 2.6 `PartStyleMirrorTests` and `Coverage/part-style-mirror.baseline.txt`: the names and types against
+- [x] 2.6 `PartStyleMirrorTests` and `Coverage/part-style-mirror.baseline.txt`: the names and types against
       `BoxStyle`, `ContentStyle` and `StyleDiff`, `ApplyTo` setting each mirrored member, and every member left
       out listed as `anatomy` or `later #N`. The baseline is written by hand, and its regenerator serves a
       removal alone.
-- [ ] 2.7 `VariantStyles` with `All`, `Of`, `Every` and `Merge`, and the test that holds it to `Variant`.
-- [ ] 2.8 `ButtonTheme`: `Container` and `Default` arrive, `Merge` merges the table, and the six members go.
+- [x] 2.7 `VariantStyles` with `All`, `Of`, `Every` and `Merge`, and the test that holds it to `Variant`.
+- [x] 2.8 `ButtonTheme`: `Container` and `Default` arrive, `Merge` merges the table, and the six members go.
       Fix every call site the compiler names; delete what the change replaced (`PublicAPI.Shipped.txt` keeps
       its lines, the branch's `PublicAPI.Unshipped.<branch>.txt` carries the six `*REMOVED*` pairs and the
       arrivals).
@@ -65,18 +65,18 @@ retypes it with the rest.
 
 ## 3. The bridge and its twin
 
-- [ ] 3.1 `ThemeBridge.SlotValue`: a form for a `ThemeColor` (a token as the tuple a slot colour is today, so a
+- [x] 3.1 `ThemeBridge.SlotValue`: a form for a `ThemeColor` (a token as the tuple a slot colour is today, so a
       literal's bytes are unchanged; a role with its `of`, `opacity` and `over`; none), a `CornerRadii` and a
       `TransitionSpec`. A slot that is its record's `Default` is not written.
-- [ ] 3.2 `ThemeSlotsTests`: `Populated` learns the three leaf types, so `EveryMemberOfEverySlot_CrossesUnderItsName`
+- [x] 3.2 `ThemeSlotsTests`: `Populated` learns the three leaf types, so `EveryMemberOfEverySlot_CrossesUnderItsName`
       and `EverySlotRecord_MergesMemberByMember` hold the new records with no list edited by hand;
       `NoShippedThemesSlot_CopiesOneOfItsRoles` walks every record a slot holds and reads a `ThemeColor`; and
       `ARecolouredRole_RecoloursTheControlsThatReadIt` gains a theme that answers no Button slot and its own
       `Colors(Primary)`.
-- [ ] 3.3 The runtime's twins in `shared/theme-slots.ts`: `ThemeColor` with `resolve`, `PartDiff`, `PartStyle`
+- [x] 3.3 The runtime's twins in `shared/theme-slots.ts`: `ThemeColor` with `resolve`, `PartDiff`, `PartStyle`
       with `applyTo`, `VariantStyles`, the reader of each from the wire, `slotClasses`, and `over` on the colour
       and the token. Their specs beside them, with the same cases as group 2.
-- [ ] 3.4 `DesignSystemTsGenerator` writes `ButtonTheme.Default`'s twin from the C# value. No second copy is
+- [x] 3.4 `DesignSystemTsGenerator` writes `ButtonTheme.Default`'s twin from the C# value. No second copy is
       written by hand.
 - [ ] 3.5 Proof: `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` green; `theme-bridge.spec.ts` reads a
       theme the C# bridge wrote, with a role, a role at an opacity over another and a literal, and resolves each
@@ -85,13 +85,13 @@ retypes it with the rest.
 
 ## 4. The button
 
-- [ ] 4.1 `Button.Build` builds its box (the ladder's height, padding, gap, icon size and radius, the minimum
+- [x] 4.1 `Button.Build` builds its box (the ladder's height, padding, gap, icon size and radius, the minimum
       width, `Expand`, one line, and the label's type at the ladder's size on the 1.25 line box, as `design.md`
       D6 writes it) and calls `ApplyTo` with the look of its variant and `Disabled || Loading`. The spinner takes
       no colour. Every `??` to a number, a weight or a role's colour leaves the file.
-- [ ] 4.2 `VariantSwitchTests`: `Button.cs` names no member of `Variant` but its constructor's default. It fails
+- [x] 4.2 `VariantSwitchTests`: `Button.cs` names no member of `Variant` but its constructor's default. It fails
       on the file as it is today.
-- [ ] 4.3 `PhotonTheme.Button` answers `ButtonTheme.Default`.
+- [x] 4.3 `PhotonTheme.Button` answers `ButtonTheme.Default`.
 - [ ] 4.4 Proof, against the outputs of 1.1: `VariantMatrix/Components.Button.txt` and
       `component-parity.fixture.json` do not move by a byte; the transpiled pin of `Button` is regenerated
       (`EQ_UPDATE_TRANSPILED=1`) and its diff read; and the dashboard sample is built
@@ -100,21 +100,21 @@ retypes it with the rest.
 
 ## 5. A page's own recipes cross
 
-- [ ] 5.1 A conformance case: a component that builds `new PartStyle { Background = token, BorderColor =
+- [x] 5.1 A conformance case: a component that builds `new PartStyle { Background = token, BorderColor =
       ColorRole.BorderStrong }` and resolves it, executed on both sides, so the two conversions into a
       `ThemeColor` have their statics on the twin.
 - [ ] 5.2 Proof: the conformance suite, both sides executed.
 
 ## 6. Material's buttons
 
-- [ ] 6.1 `MaterialTheme.Button`: the four recipes and the filled one for the five other groups, `All`, and
+- [x] 6.1 `MaterialTheme.Button`: the four recipes and the filled one for the five other groups, `All`, and
       `MinWidth = 58`, each value from the token file `design.md` names, at 41.1.19, with the file's name beside
       it. The slot's ladder stays as it is: sizes are slice 4's.
-- [ ] 6.2 `MaterialButtons.Elevated`.
-- [ ] 6.3 `MaterialPackageConformanceTests`: each recipe is complete (laid over `ButtonTheme.Default` it resolves
+- [x] 6.2 `MaterialButtons.Elevated`.
+- [x] 6.3 `MaterialPackageConformanceTests`: each recipe is complete (laid over `ButtonTheme.Default` it resolves
       to what it resolves alone, in every variant and disabled); `Elevated` resolves the same in every variant;
       and each value of the design's table is asserted by name against the theme's role.
-- [ ] 6.4 The package's `README.md` says which token files it states and at which version, and the three places
+- [x] 6.4 The package's `README.md` says which token files it states and at which version, and the three places
       Compose's own code departs from them.
 - [ ] 6.5 Proof: a golden per kind (filled, tonal, outlined, text, elevated) and state (rest, hovered, focused,
       pressed, disabled, each through `Simulated`) on the web and on Photon's Reference backend, with an
@@ -123,13 +123,13 @@ retypes it with the rest.
 
 ## 7. The census and the catalog
 
-- [ ] 7.1 `SlotLeaf` gains a second value for a `ThemeColor`, a `CornerRadii` and a `TransitionSpec` where
+- [x] 7.1 `SlotLeaf` gains a second value for a `ThemeColor`, a `CornerRadii` and a `TransitionSpec` where
       `StyleSample` has none, and the census's forms draw a button of every variant disabled, so every leaf of
       every recipe is read.
-- [ ] 7.2 Remove the 38 `Button` lines of `catalog-look/buttons-selection-and-progress.baseline.txt`
+- [x] 7.2 Remove the 38 `Button` lines of `catalog-look/buttons-selection-and-progress.baseline.txt`
       (`EQ_UPDATE_CATALOG_LOOK=1`, a removal). No line is added: a `ButtonTheme.… moves nothing` the census
       names is a member `Button` does not hand to `ApplyTo`, and is fixed there.
-- [ ] 7.3 `CatalogCustomizationTests` and its baseline for the buttons' family: read, and corrected where a line
+- [x] 7.3 `CatalogCustomizationTests` and its baseline for the buttons' family: read, and corrected where a line
       names one of the six members.
 - [ ] 7.4 Proof: the census, `CatalogCustomizationTests`, `StyleCoverageTests` and `EnumValueAbiTests` green, and
       the full suites of `tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Native.Engine.Tests` and
@@ -137,7 +137,7 @@ retypes it with the rest.
 
 ## 8. Photon's own goldens
 
-- [ ] 8.1 A golden per variant and state of the SDK's own button on the web and on Photon's Reference backend,
+- [x] 8.1 A golden per variant and state of the SDK's own button on the web and on Photon's Reference backend,
       with an assertion beside each (the fill is the palette's member the recipe names), under `PhotonTheme` and
       under a theme that answers no slot and a palette of its own.
 - [ ] 8.2 Proof: the goldens are byte for byte what the same scenes drew on the branch as cut (1.1), which is
