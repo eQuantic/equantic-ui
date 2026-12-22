@@ -444,7 +444,7 @@ public sealed class TreeView : StatefulComponent
             Width = Width,
             Height = height,
             OnScrolled = offset => _offset = offset,
-            OnViewportChanged = viewport => _viewport = viewport,
+            OnViewportChanged = viewport => _viewport = viewport.Height,
             Request = _scrollRequest,
         };
     }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace eQuantic.UI.Server.Tests;
 
-/// <summary>A Server Action called as the browser calls it: the request's text through the middleware an app runs,
+/// <summary>A Server Action called as the browser calls it: the request's text through the endpoint an app maps,
 /// over a registry the assembly's scan filled, and the status and the text it answered.</summary>
 internal static class ServerActionCall
 {
@@ -18,15 +18,12 @@ internal static class ServerActionCall
         registry.ScanAssembly(actions.Assembly);
         registry.GetAction($"{actions.FullName}/{method}").Should().NotBeNull();
 
-        var root = new ServiceCollection().BuildServiceProvider(validateScopes: true);
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider(validateScopes: true);
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: root,
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions(),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
 
         using var scope = root.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -37,7 +34,7 @@ internal static class ServerActionCall
         var response = new MemoryStream();
         context.Response.Body = response;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()));
     }

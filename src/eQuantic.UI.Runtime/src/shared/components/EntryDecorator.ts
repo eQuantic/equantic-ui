@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, Size, SizeValue, Text, VisualNode } from "../runtime-exports";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
 import { CodeSurface } from "../code-surface-node";
@@ -36,9 +36,9 @@ export class EntryDecorator {
         if (this._followed()) this._rebuild();
     }
 
-    resized(width: number) {
-        if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
-        this._viewportWidth = width;
+    resized(viewport: Size) {
+        if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
+        this._viewportWidth = viewport.width;
         this._rebuild();
     }
 

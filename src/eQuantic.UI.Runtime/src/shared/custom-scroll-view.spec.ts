@@ -18,6 +18,7 @@ import { SliverPersistentHeader } from './components/SliverPersistentHeader';
 import { photonTheme } from './design-system.generated';
 import { Box, BoxStyle, Spacer, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
+import { SizeValue } from './value-types';
 
 const context = new SliverContext(photonTheme as never);
 
@@ -139,7 +140,7 @@ describe('the sliver protocol, transpiled', () => {
   it("answers a list's geometry by arithmetic over its items' extents", () => {
     const list = new SliverList(1000, () => new Text('item', 'bodyM') as never, 0, extent);
 
-    const geometry = list.layout(new SliverConstraints(4000, 0, 400, 400, 400, 0), context);
+    const geometry = list.layout(new SliverConstraints(4000, 0, 400, 400, 400, 0, 600), context);
 
     expect([
       geometry.scrollExtent,
@@ -152,8 +153,8 @@ describe('the sliver protocol, transpiled', () => {
   it('builds what a list below the view has left of the cache', () => {
     const list = new SliverList(100, () => new Text('item', 'bodyM') as never, 20);
 
-    const reached = list.layout(new SliverConstraints(0, 0, 0, 150, 400, 250), context);
-    const beyond = list.layout(new SliverConstraints(0, 0, 0, 0, 400, 250), context);
+    const reached = list.layout(new SliverConstraints(0, 0, 0, 150, 400, 250, 600), context);
+    const beyond = list.layout(new SliverConstraints(0, 0, 0, 0, 400, 250, 600), context);
 
     expect([reached.firstBuilt, reached.lastBuilt]).toEqual([0, 7]);
     expect(beyond.lastBuilt < beyond.firstBuilt).toBe(true);
@@ -383,5 +384,81 @@ describe('the context the view hands its slivers, transpiled', () => {
     expect(
       probe.contexts.every((seen) => seen.theme != null && seen.theme === probe.contexts[0].theme),
     ).toBe(true);
+  });
+});
+
+describe('the extent across the axis the view hands its slivers, transpiled (#2066; C# twin: CustomScrollViewTests)', () => {
+  /** A sliver of the app's own that records the cross-axis extent it is handed, and counts its builds. */
+  class Across extends Sliver {
+    handed: number[] = [];
+    builds = 0;
+    layout(constraints: SliverConstraints) {
+      this.handed.push(constraints.crossAxisExtent);
+      return new SliverGeometry(100, Math.min(100, constraints.remainingPaintExtent), 0, 0);
+    }
+    build(constraints: SliverConstraints) {
+      this.handed.push(constraints.crossAxisExtent);
+      this.builds++;
+      return Spacer.fixed(100) as never;
+    }
+  }
+
+  /** The observers the commit attached, each delivering by hand: a pane resized with no pass. */
+  let resized: (() => void)[] = [];
+  let width = 630;
+
+  beforeEach(() => {
+    resized = [];
+    width = 630;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-eq-scroll') ? width : 0;
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resized.push(() => callback([], this as unknown as ResizeObserver));
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+  });
+
+  it('hands every sliver the width of the view, in a group too, and the guess before it is reported', async () => {
+    const alone = new Across();
+    const grouped = new Across();
+
+    await mount(() => new CustomScrollView([alone, new SliverMainAxisGroup([grouped])]));
+
+    expect(alone.handed[0]).toBe(800);
+    expect(alone.handed[alone.handed.length - 1]).toBe(630);
+    expect(grouped.handed[grouped.handed.length - 1]).toBe(630);
+  });
+
+  it('hands the width a view states before the viewport is reported', async () => {
+    const probe = new Across();
+    width = 1000;
+
+    await mount(() => new CustomScrollView([probe], { width: SizeValue.fixed(630) }));
+
+    expect(probe.handed[0]).toBe(630);
+  });
+
+  it('builds again when the viewport only widens, and hands every sliver the new width', async () => {
+    const alone = new Across();
+    const grouped = new Across();
+    await mount(() => new CustomScrollView([alone, new SliverMainAxisGroup([grouped])]));
+    const before = alone.builds;
+
+    width = 850;
+    for (const deliver of resized) deliver();
+    await nextFrame();
+    await nextFrame();
+
+    expect(alone.builds).toBeGreaterThan(before);
+    expect(alone.handed[alone.handed.length - 1]).toBe(850);
+    expect(grouped.handed[grouped.handed.length - 1]).toBe(850);
   });
 });
