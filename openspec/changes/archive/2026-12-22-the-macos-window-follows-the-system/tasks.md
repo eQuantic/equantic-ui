@@ -57,3 +57,4 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
 
 - [x] 6.1 `openspec archive the-macos-window-follows-the-system --yes`, so `openspec/specs/system-settings` says what the code does.
 - [ ] 6.2 Check: `dotnet test tests/eQuantic.UI.Native.Engine.Tests` whole after the last merge from `main`, and `./scripts/check-openspec.sh`.
+  - 2026-12-22, on 7ba8c464a, merged with `main` at 08c624092: 6,161 passed, 69 skipped, 3 failed, the same three window tests as in 3.9 and with the same words. The display was still off from 01:56:10Z and the session locked, and the five cases of this change passed in that run. The three are owed a run with the screen unlocked. `./scripts/check-openspec.sh`: 146 validated, 0 failed.
