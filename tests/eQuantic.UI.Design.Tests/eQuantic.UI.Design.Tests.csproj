@@ -15,6 +15,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+    <!-- A server that hosts the engine in its own process (AServerHostsTheEngineTests). -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,9 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The design host is an Exe; referencing it from a test project is fine and is how its
-         session logic gets exercised without a process boundary in the way. -->
+    <!-- The engine is a library: its session is exercised without a process boundary in the way, and its door,
+         DesignEngine, the way a host composes it. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Design\eQuantic.UI.Design.csproj" />
+    <!-- The stdio host, eqdesign, started as the VS Code extension starts it (TheStdioHostAnswersTests). -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Design.Host\eQuantic.UI.Design.Host.csproj" />
     <!-- How a test starts a program: one deadline over the exit and both streams (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
         <!-- Puts eqphoton.dll beside the test assembly — the same place it sits beside eqdesign in a

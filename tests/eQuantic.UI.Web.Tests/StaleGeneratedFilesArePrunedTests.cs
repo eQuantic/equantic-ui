@@ -32,7 +32,7 @@ public class StaleGeneratedFilesArePrunedTests
         var sdk = XDocument.Load(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk", "Sdk", "Sdk.targets"));
         var names = new[]
         {
-            "_EQuanticMarkCompileStart", "_EQuanticPruneStaleGeneratedFiles", "_EQuanticVectorInputs", "EQuanticVectors",
+            "_EqMarkCompileStart", "_EqPruneStaleGeneratedFiles", "_EqVectorInputs", "EqVectors",
         };
         var targets = sdk.Root!.Elements("Target")
             .Where(t => names.Contains((string?)t.Attribute("Name")))
@@ -40,9 +40,9 @@ public class StaleGeneratedFilesArePrunedTests
             .ToList();
         targets.Should().HaveCount(names.Length, "the test must run the targets the SDK ships, all of them");
 
-        var eqicon = targets.Single(t => (string?)t.Attribute("Name") == "EQuanticVectors").Elements("RunProgram").Single();
+        var eqicon = targets.Single(t => (string?)t.Attribute("Name") == "EqVectors").Elements("RunProgram").Single();
         eqicon.ReplaceWith(new XElement("WriteLinesToFile",
-            new XAttribute("File", "$(EQuanticVectorsFile)"),
+            new XAttribute("File", "$(EqVectorsFile)"),
             new XAttribute("Lines", "@(_EqVectorSource->'%(Filename)')"),
             new XAttribute("Overwrite", "true")));
         return targets;
@@ -55,9 +55,9 @@ public class StaleGeneratedFilesArePrunedTests
             new XElement("IntermediateOutputPath", "obj/"),
             // The catalog's settings as the SDK names them. The target's condition is an Assets
             // folder, which only the vector tests create.
-            new XElement("EQuanticAssetsDir", "Assets"),
-            new XElement("EQuanticVectorsFile", "generated/Vectors/Vectors.g.cs"),
-            new XElement("EQuanticVectorsNamespace", "Probe"),
+            new XElement("EqAssetsDir", "Assets"),
+            new XElement("EqVectorsFile", "generated/Vectors/Vectors.g.cs"),
+            new XElement("EqVectorsNamespace", "Probe"),
             new XElement("_EqIconToolDir", "tool/")),
         new XElement("ItemGroup",
             new XElement("IntermediateAssembly", new XAttribute("Include", "obj/probe.dll"))),

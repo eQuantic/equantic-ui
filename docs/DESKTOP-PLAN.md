@@ -35,7 +35,7 @@ below are smaller than a cold reading suggests:
   radii), which is the shading an annular sector needs.
 - **The shader toolchain self-resolves** (`scripts/generate-shaders.sh` downloads and
   SHA-256-verifies the pinned slangc) — which is how W1's first shape shipped within days.
-- **Headless screenshots** (`--Photon:ScreenshotPath`, Reference backend) already give any
+- **Headless screenshots** (`--Eq:Photon:ScreenshotPath`, Reference backend) already give any
   desktop app golden tests in CI.
 
 ## Workstreams
@@ -140,7 +140,7 @@ auto-update story. W4's notification work lands on it.
 the bundle is assembled from the PUBLISH output (it was assembled from the build output, so trimming
 and self-contained never reached the `.app` — measured 172 MB against a 23 MB publish), the plist is
 declared in C# (`builder.Bundle.Copyright(…).Category(…).Agent().UrlScheme(…)`), notarization runs
-`ditto` → `notarytool submit --wait` → `stapler staple`, and `EQuanticPackageFormat=Dmg` writes a
+`ditto` → `notarytool submit --wait` → `stapler staple`, and `EqPackageFormat=Dmg` writes a
 signed image. Trimming had to be made to WORK for any of it to mean anything: four defects, all of
 them the trimmer reading the same evidence the design relies on and concluding the opposite.
 

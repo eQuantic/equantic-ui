@@ -7,7 +7,7 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// The server's half of uploads, configured in <c>AddUI(ui =&gt; ui.UseUploads(uploads =&gt; …))</c>:
-/// the policies it accepts files under, and the limits read from <c>EQuantic:Uploads</c>.
+/// the policies it accepts files under, and the limits read from <c>Eq:Uploads</c>.
 /// </summary>
 public sealed class UploadsBuilder
 {
@@ -67,7 +67,7 @@ public sealed class UploadsBuilder
         return this;
     }
 
-    /// <summary>Overrides the settings read from <c>EQuantic:Uploads</c>.</summary>
+    /// <summary>Overrides the settings read from <c>Eq:Uploads</c>.</summary>
     public UploadsBuilder Configure(Action<UploadsOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

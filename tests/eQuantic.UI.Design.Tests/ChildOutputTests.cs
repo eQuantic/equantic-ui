@@ -23,6 +23,18 @@ public sealed class ChildOutputTests
     }
 
     [Fact]
+    public void AChildThatNeverStopsWriting_IsKeptUpToTheLimit_AndReadToItsEnd()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var child = ChildProcess.Started("sh", ["-c", $"head -c {ChildOutput.Kept * 4} /dev/zero | tr '\\0' 'x'"]);
+
+        var (ended, output, _) = ChildOutput.Read(child, TimeSpan.FromSeconds(20));
+
+        ended.Should().BeTrue("what is not kept is still read, so the child does not block on a full pipe");
+        output.Length.Should().Be(ChildOutput.Kept);
+    }
+
+    [Fact]
     public void AChildThatDoesNotEnd_IsToldByTheDeadline()
     {
         if (OperatingSystem.IsWindows()) return;
