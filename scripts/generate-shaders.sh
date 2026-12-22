@@ -44,7 +44,9 @@ done
 # Offline metallib (D3): zero runtime shader compilation on Metal. Requires the Xcode Metal
 # Toolchain (xcodebuild -downloadComponent MetalToolchain); skipped with a warning if absent.
 if xcrun metal --version >/dev/null 2>&1; then
-  xcrun metal -c "$OUT/Sdf.metal" -o "$OUT/Sdf.air"
+  # Compiled for the oldest macOS an app of the SDK states (MacAppBundle's LSMinimumSystemVersion). With no version the
+  # compiler targets the machine that runs it, and a Mac behind that one is outside what the library says it runs on.
+  xcrun metal -mmacosx-version-min=11.0 -c "$OUT/Sdf.metal" -o "$OUT/Sdf.air"
   xcrun metallib "$OUT/Sdf.air" -o "$OUT/Sdf.metallib"
   rm -f "$OUT/Sdf.air"
   # Which Sdf.metal the metallib was compiled from, written here and nowhere else: the Mac loads the metallib first, so
@@ -52,6 +54,8 @@ if xcrun metal --version >/dev/null 2>&1; then
   shasum -a 256 "$OUT/Sdf.metal" | cut -d' ' -f1 > "$OUT/Sdf.metallib.source"
   echo "Generated: $OUT/Sdf.metallib ($(wc -c < "$OUT/Sdf.metallib") bytes)"
 else
-  echo "WARNING: Metal Toolchain missing — Sdf.metallib NOT regenerated (runtime MSL fallback)."
+  echo "WARNING: Metal Toolchain missing, so Sdf.metallib is the one compiled before. A Mac loads it first, and" \
+       "GeneratedShaderEntryTests fails while Sdf.metal is not the one it was compiled from." \
+       "Get the toolchain with: xcodebuild -downloadComponent MetalToolchain"
 fi
 echo "Generated: $OUT/Sdf.metal ($(wc -c < "$OUT/Sdf.metal") bytes), $OUT/Sdf.spv ($(wc -c < "$OUT/Sdf.spv") bytes)"
