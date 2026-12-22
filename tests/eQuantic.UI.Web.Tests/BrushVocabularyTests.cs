@@ -95,6 +95,31 @@ public class BrushVocabularyTests
             "a tile fades as a whole, and its tint is not faded a second time");
     }
 
+    /// <summary>What the part look's roles and a brush's opacity are built on: a kind that holds a colour it does not
+    /// state would keep it under every theme and at every opacity.</summary>
+    [Fact]
+    public void EveryKind_StatesEveryColourItHolds_AndRepaintedInItsOwnIsItself()
+    {
+        Brush[] samples =
+        [
+            new SolidBrush(Red), Brush.Linear(GradientDirection.ToRight, Red, Blue), Brush.Radial(Red, Blue),
+            new GridPattern(8, Red), new DrawingPattern(Art, 40, tint: Red), new ImagePattern("img/linen.png", 120),
+            Brush.Layers(Red, Brush.Linear(GradientDirection.ToRight, Blue, White)),
+        ];
+        samples.Select(sample => sample.GetType()).Should().BeEquivalentTo(
+            typeof(Brush).Assembly.GetTypes().Where(type => !type.IsAbstract && typeof(Brush).IsAssignableFrom(type)),
+            "a new kind gets a sample here");
+
+        foreach (var sample in samples)
+        {
+            sample.WithColors(sample.Colors).Should().Be(sample);
+            var held = sample.GetType().GetProperties()
+                .Where(property => property.PropertyType == typeof(ColorToken) || property.PropertyType == typeof(ColorToken?))
+                .Select(property => property.GetValue(sample)).OfType<ColorToken>();
+            foreach (var colour in held) sample.Colors.Should().Contain(colour, $"{sample.GetType().Name} holds it");
+        }
+    }
+
     [Fact]
     public void ABrushRepainted_TakesTheColoursInTheOrderItStatesThem_AndOneForEach()
     {
