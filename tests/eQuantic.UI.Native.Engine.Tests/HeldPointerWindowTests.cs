@@ -151,7 +151,7 @@ public unsafe class HeldPointerWindowTests
             }
             hwnd.Should().NotBe(IntPtr.Zero, "the window opens");
             Thread.Sleep(600);
-            SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+            ScreenPoint.PutOnTop(hwnd);
             var scale = GetDpiForWindow(hwnd) / 96f;
 
             RECT client;
