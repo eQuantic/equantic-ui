@@ -11,6 +11,8 @@
   the case fails without the change
 - [x] 1.4 A layer open inside a section's header is over the bar, in chromium and in firefox, and the case fails without the
   sheet's rule
+- [x] 1.5 A tooltip Escape hid leaves its header under the bar, in chromium and in firefox, and the case fails when the
+  sheet's rule reads the focus alone
 
 ## 2. Photon's order (#2748)
 

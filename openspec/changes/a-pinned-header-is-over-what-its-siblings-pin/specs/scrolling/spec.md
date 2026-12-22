@@ -43,6 +43,12 @@ in the document SHALL answer, and two live regions that change together SHALL be
 - **THEN** the dialog's layer covers the bar and takes the presses on it, and once it closes the bar is over the header
   again
 
+#### Scenario: A tooltip dismissed in a section's header
+
+- **WHEN** a tooltip opens from a section's header that stands under the bar, and Escape hides it while its control keeps
+  the focus or the pointer, in chromium and in firefox
+- **THEN** the tooltip is over the bar while it shows, and the bar is over the header again once it is hidden
+
 #### Scenario: A header a component builds
 
 - **WHEN** the first child of a scrolled column is a component that builds a pinned header, or an `InView` around one, on

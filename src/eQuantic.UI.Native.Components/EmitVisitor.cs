@@ -289,14 +289,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// Whether <paramref name="node"/> is a pinned header to its siblings: a <see cref="Pinned"/> written there, or one
     /// that components and wrappers that draw no box hold there, through any number of them. The web draws no box for
     /// either, so the sticky element stands among the siblings itself, and Photon already PINS such a header against
-    /// the section that holds it (<c>MeasureVisitor.PinSticky</c>).
+    /// the section that holds it (<c>MeasureVisitor.PinSticky</c>). A floating one is fixed chrome whatever holds it
+    /// (<see cref="IsFixedChrome"/>), so it is met inside its wrapper and never raised.
     /// </summary>
     private static bool IsPinnedHeader(LayoutNode node)
     {
         while (node.Source is not Pinned && node.Children.Count == 1
                && (node.Source is UiComponent || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
             node = node.Children[0];
-        return node.Source is Pinned;
+        return node.Source is Pinned { Float: false };
     }
 
     /// <summary>

@@ -374,11 +374,13 @@ public static class ThemeStylesheet
         // what elevation lifts (1 to 5). A header is a stacking context, so a layer written inside it (a dialog, a menu, a
         // tooltip) reaches no higher than the header does. While one is open the header is over every other pinned one, and
         // under floating chrome (110) as before. A layer that stays mounted while closed carries the atomic class that
-        // hides it, and a tooltip opens by CSS alone, so both are said here and not by the runtime.
+        // hides it, and a tooltip opens by CSS alone, so both are said here and not by the runtime. One that Escape hid is
+        // closed too, with the pointer still on its control.
         var under = $"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}]";
         var shown = $":not(.{StyleAtomizer.AtomicClass("visibility:hidden")})";
+        const string revealing = ".eq-hoverreveal:not(.eq-reveal-suppressed)";
         css.AppendLine($"{under} {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
-        css.AppendLine($"{under}:has(.eq-overlay{shown}, .eq-anchor-panel{shown}, .eq-hoverreveal:hover, .eq-hoverreveal :focus-visible) {{ z-index: 109; }}");
+        css.AppendLine($"{under}:has(.eq-overlay{shown}, .eq-anchor-panel{shown}, {revealing}:hover, {revealing} :focus-visible) {{ z-index: 109; }}");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.

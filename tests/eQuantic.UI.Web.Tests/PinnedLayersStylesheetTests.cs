@@ -30,6 +30,7 @@ public class PinnedLayersStylesheetTests
         sink.Css.Should().Contain($".{hidden}{{visibility:hidden}}");
 
         Css.Should().Contain($"[data-eq-pinned][data-eq-under]:has(.eq-overlay:not(.{hidden}), .eq-anchor-panel:not(.{hidden}), "
-            + ".eq-hoverreveal:hover, .eq-hoverreveal :focus-visible) { z-index: 109; }");
+            + ".eq-hoverreveal:not(.eq-reveal-suppressed):hover, "
+            + ".eq-hoverreveal:not(.eq-reveal-suppressed) :focus-visible) { z-index: 109; }");
     }
 }
