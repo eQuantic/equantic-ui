@@ -70,6 +70,12 @@ Version Management SHALL name the Changelog entry as a step of a release, beside
 - **THEN** `WikiMarkPlaceTests` fails, naming the page, the mark's line, the section's heading and the line
   its text starts on, and naming a second mark in the section with the line of the first
 
+#### Scenario: A mark that shares its line
+
+- **WHEN** a mark stands at the end of a line of text under its heading, or on the heading's own line, which
+  the site gives to the section before that heading
+- **THEN** `WikiMarkPlaceTests` fails, naming the page, the line and the heading
+
 #### Scenario: A mark over a page's first section
 
 - **WHEN** a page carries its mark after its opening words and before its first section, as Uploads does

@@ -24,6 +24,10 @@ public class WikiMarkPlaceTests
     /// italic line beside it is not. Both spellings the wiki has used, as in <see cref="WikiVersionMarkTests"/>.</summary>
     private static readonly Regex Mark = new(@"<!--\s*(?:eq:since|since:)\s+(?<said>.+?)\s*-->");
 
+    /// <summary>What stands before a mark's comment on its line when nothing else does: its italic line, in any
+    /// language, or nothing.</summary>
+    private static readonly Regex ItalicLine = new(@"^\s*(?:\*\w+ \*\*[^*]+\*\*\*\s*)?$");
+
     private static readonly Regex Heading = new(@"^(?<level>#{1,6})\s+(?<text>.*?)\s*$");
 
     private static readonly Regex Fence = new(@"^\s*(?<fence>`{3,}|~{3,})(?<info>.*)$");
@@ -95,6 +99,31 @@ public class WikiMarkPlaceTests
 
         *Since **0.2.0-preview.1***  <!-- eq:since 0.2.0-preview.1 symbol="A" -->
         """).Should().ContainSingle().Which.Should().StartWith("7: ").And.Contain("\"A section\"").And.Contain("line 5");
+
+    /// <summary>The older sentence and the mark share a line, and the site reads the mark as the whole section's.</summary>
+    [Fact]
+    public void AMark_AfterTextOnItsOwnLine_IsNamed() => Misplaced("""
+        # A page
+
+        ## A section
+
+        - **Masks** format what is typed. *Since **0.2.0-preview.1***  <!-- eq:since 0.2.0-preview.1 symbol="A" -->
+        - An older one.
+        """).Should().ContainSingle().Which.Should().StartWith("5: ").And.Contain("\"A section\"").And.Contain("line 5");
+
+    /// <summary>The site gives a mark on a heading's own line to the section BEFORE that heading.</summary>
+    [Fact]
+    public void AMark_OnItsHeadingsLine_IsNamed() => Misplaced("""
+        # A page
+
+        ## An older section
+
+        What it does.
+
+        ## A section  <!-- eq:since 0.2.0-preview.1 symbol="A" -->
+
+        What it does.
+        """).Should().ContainSingle().Which.Should().StartWith("7: ").And.Contain("the heading \"A section\"");
 
     [Fact]
     public void AMark_WhoseSymbolHoldsAnAngleBracket_IsRead() => Misplaced("""
@@ -185,10 +214,16 @@ public class WikiMarkPlaceTests
 
             if (Heading.Match(line) is { Success: true } heading)
             {
+                var name = Mark.Replace(heading.Groups["text"].Value, "").TrimEnd();
                 // The page's title opens the page, not a section of it. A second `#` is a section, as the site reads it.
-                if (titled || heading.Groups["level"].Length > 1) section = heading.Groups["text"].Value;
+                if (titled || heading.Groups["level"].Length > 1) section = name;
                 titled |= heading.Groups["level"].Length == 1;
                 earlierMark = textOver = null;
+                if (Mark.Match(line) is { Success: true } beside)
+                {
+                    marks++;
+                    misplaced.Add($"{i + 1}: `{beside.Groups["said"].Value}` is on the line of the heading \"{name}\", and goes under it");
+                }
                 continue;
             }
             if (Mark.Match(line) is not { Success: true } mark)
@@ -198,6 +233,7 @@ public class WikiMarkPlaceTests
             }
 
             marks++;
+            if (!ItalicLine.IsMatch(line[..mark.Index])) textOver ??= i + 1;
             var where = section is null ? "the page" : $"the section \"{section}\"";
             if (earlierMark is { } earlier)
                 misplaced.Add($"{i + 1}: `{mark.Groups["said"].Value}` is a second mark in {where}, after the one on line {earlier}");
