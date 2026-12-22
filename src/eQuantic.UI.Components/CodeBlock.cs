@@ -288,14 +288,14 @@ public sealed class CodeBlock : StatelessComponent
                     widest = Math.Max(widest, CodeLineCells.WidthOf(fillers.Line(index), TabSize));
             }
         }
-        var codeWidth = widest * metrics.ColumnWidth + metrics.ColumnWidth;
+        var codeWidth = WidthFor(widest * metrics.ColumnWidth, metrics);
         // A folded header draws its marker past its text (#1119), so the code is as wide as that too: the widest
         // line's marker would otherwise be cut where the sideways scroll cannot reach, which Photon sizes by this.
         foreach (var header in FoldedLines)
         {
             if (header < 0 || header >= Document.LineCount || FoldAt(header) is not { } fold) continue;
             var cells = CodeLineCells.WidthOf(Document.Line(header), TabSize) + CodeLineCells.WidthOf(MarkerOf(fold), TabSize);
-            codeWidth = MathF.Max(codeWidth, cells * metrics.ColumnWidth + MarkerRoom + metrics.ColumnWidth);
+            codeWidth = MathF.Max(codeWidth, WidthFor(cells * metrics.ColumnWidth + MarkerRoom, metrics));
         }
 
         // The other document's own colouring: a highlighter keeps one document's state, and sharing
@@ -723,6 +723,15 @@ public sealed class CodeBlock : StatelessComponent
             StyleOverride = metrics.Style,
         };
 
+    /// <summary>
+    /// How wide the code is for a line whose text takes <paramref name="text"/>: the padding its row gives it on
+    /// either side, and one column more, for the caret after its last character and for a face whose runs do not add
+    /// up to a whole count of cells. Without the padding the widest line had less room than its text, and Photon,
+    /// which cuts the texts of a row that does not fit, cut every run of it (#2589).
+    /// </summary>
+    private static float WidthFor(float text, CodeMetrics metrics) =>
+        metrics.ContentLeft + text + metrics.ColumnWidth + metrics.ContentLeft;
+
     private VisualNode LineRow(CodeDocument document, CodeHighlighter highlighter, CodeLineCells cells, int index,
         CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable)
     {
@@ -760,7 +769,7 @@ public sealed class CodeBlock : StatelessComponent
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
         if (selectable && IsFolded(index) && FoldAt(index) is { } fold) code.Add(FoldMarker(fold, metrics, theme));
 
-        row.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(Space.S3, 0) }, code));
+        row.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(metrics.ContentLeft, 0) }, code));
 
         // No wash here, not even for the active line: a row's background would paint OVER every mark
         // under it — the selection on the line you are on first of all. The active line's wash is the
