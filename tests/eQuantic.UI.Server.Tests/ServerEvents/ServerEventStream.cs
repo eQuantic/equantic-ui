@@ -60,10 +60,14 @@ internal sealed class ServerEventStream : IAsyncDisposable
     public async Task<ServerEventFrame> NextAsync(TimeSpan? deadline = null) =>
         await NextOrEndAsync(deadline) ?? throw new InvalidOperationException("The server ended the stream.");
 
-    /// <summary>Reads what is left until the server ends the stream, and fails when it does not.</summary>
+    /// <summary>
+    /// Reads what is left until the server ends the stream, within one deadline for the whole wait, and fails when it
+    /// does not end by then, however many heartbeats came.
+    /// </summary>
     public async Task ReadToEndAsync()
     {
-        while (await NextOrEndAsync() is not null)
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (await NextOrEndAsync(Left(until)) is not null)
         {
         }
     }
@@ -78,12 +82,14 @@ internal sealed class ServerEventStream : IAsyncDisposable
         var until = DateTime.UtcNow + (deadline ?? TimeSpan.FromSeconds(10));
         while (true)
         {
-            var left = until - DateTime.UtcNow;
-            if (left <= TimeSpan.Zero) throw new TimeoutException("Only heartbeats arrived before the deadline.");
-            var frame = await NextAsync(left);
+            var frame = await NextAsync(Left(until));
             if (!frame.IsHeartbeat) return frame;
         }
     }
+
+    private static TimeSpan Left(DateTime until) => until - DateTime.UtcNow is var left && left > TimeSpan.Zero
+        ? left
+        : throw new TimeoutException("What was waited for did not come before the deadline.");
 
     public ValueTask DisposeAsync()
     {
