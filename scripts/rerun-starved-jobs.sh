@@ -20,8 +20,9 @@
 #   - nothing published: publish-nuget, publish-github and release-github are each absent or skipped. A
 #     publish that stopped halfway is finished by hand from its own run, never replayed (CLAUDE.md,
 #     Version Management);
-#   - a run of a push to main is of main's head: main's runs share one concurrency group that cancels
-#     the run in progress, so a rerun of an older head would cancel the newer run (#1378).
+#   - a run of a push to main is of main's head: main's runs share one concurrency group, in
+#     which a run that starts cancels any other that waits, so a rerun of an older head could cancel the
+#     newer run (#1378, #2679).
 #
 # A run on a tag or by hand has a concurrency group of its own, so the last rule is main's alone. A
 # rule that does not hold is said, and the script exits 0: this is a helper, and a refusal is an
@@ -96,7 +97,7 @@ rerun() {
   [ -z "$published" ] || refuse "these publish, and a publish is finished by hand, never replayed: ${published#, }"
   if [ "$event" = push ] && [ "$branch" = main ]; then
     read_api "repos/$repo/git/ref/heads/main" .object.sha
-    [ "$answer" = "$sha" ] || refuse "main has moved on to $answer, and a rerun of $sha would cancel main's newer run"
+    [ "$answer" = "$sha" ] || refuse "main has moved on to $answer, and a rerun of $sha could cancel main's newer run while it waits"
   fi
 
   if [ "$dry_run" = 1 ]; then
@@ -222,7 +223,7 @@ STUB
   echo "$head" > "$work/case/main"
   check "main's run of main's head runs again" 0 "$run_id" "runs its 3 failed job(s) again"
 
-  # The same run once main moved on: a rerun would cancel the newer run.
+  # The same run once main moved on: a rerun could cancel the newer run while it waits.
   echo 9deba1867a45fc2c21696e6a3938de86a5323d12 > "$work/case/main"
   check "main's run behind main's head is left" 0 "" "main has moved on to 9deba1867a45fc2c21696e6a3938de86a5323d12"
 
