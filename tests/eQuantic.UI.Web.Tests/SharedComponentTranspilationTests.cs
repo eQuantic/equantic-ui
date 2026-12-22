@@ -238,7 +238,9 @@ public class SharedComponentTranspilationTests
     /// itself provides through <c>runtime-exports</c> as before (#2196). The aggregator re-exports no twin: the set the
     /// Server builds splits the library into entries, so a twin that took its sibling through the aggregator would pull
     /// every module the aggregator re-exports. A name a module of the runtime's own source owns (the lowering of a
-    /// deferred node kind) is taken from that module. A class that EXTENDS the module's own class stays on the aggregator
+    /// deferred node kind) is taken from that module, and so is one of a hand-written module that is an entry of its own,
+    /// which the aggregator leaves out for the core's sake (<c>standalone-modules.ts</c>: the regex translator the code
+    /// editor's find searches with, #1120). A class that EXTENDS the module's own class stays on the aggregator
     /// (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base that took the derived class from its
     /// file would be evaluated after it. A name a module already imports from its own file is left as it is.
     /// </summary>
@@ -251,11 +253,16 @@ public class SharedComponentTranspilationTests
         var siblings = names.Where(name => name != self && library.Contains(name) && !set.ExtendsSelf(name, self)).ToList();
         var owners = set.Owners;
         var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
-        var others = names.Except(siblings).Except(owned).ToList();
+        var standalone = names.Where(name => set.Standalone.Any(module => module.Exports.Contains(name))).ToList();
+        var others = names.Except(siblings).Except(owned).Except(standalone).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";");
         lines.AddRange(siblings.Select(name => $"import {{ {name} }} from \"./{name}\";"));
         lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        lines.AddRange(set.Standalone
+            .Select(module => (module.Module, Names: standalone.Where(module.Exports.Contains).ToList()))
+            .Where(module => module.Names.Count > 0)
+            .Select(module => $"import {{ {string.Join(", ", module.Names)} }} from \"../../{module.Module}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 

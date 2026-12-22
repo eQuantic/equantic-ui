@@ -94,9 +94,23 @@ describe('S8 shortcuts (C# cross-pin)', () => {
       window.dispatchEvent(event);
       return event.defaultPrevented;
     };
-    const child = new Shortcut(marker() as never, { key: 'f', modifiers: 4 | 2 } as never, () => fired.push('apple'), false, true, 'apple');
+    const child = new Shortcut(
+      marker() as never,
+      { key: 'f', modifiers: 4 | 2 } as never,
+      () => fired.push('apple'),
+      false,
+      true,
+      'apple',
+    );
     lowerVisualNode(
-      new Shortcut(child as never, { key: 'h', modifiers: 4 } as never, () => fired.push('standard'), false, true, 'standard') as unknown as VisualNodeValue,
+      new Shortcut(
+        child as never,
+        { key: 'h', modifiers: 4 } as never,
+        () => fired.push('standard'),
+        false,
+        true,
+        'standard',
+      ) as unknown as VisualNodeValue,
       ctx,
     );
     commitShortcuts();
@@ -112,7 +126,9 @@ describe('S8 shortcuts (C# cross-pin)', () => {
   });
 
   it('a chord that names no tradition answers on both', () => {
-    expect(new Shortcut(marker() as never, { key: 'Escape' } as never, () => {}).convention).toBeNull();
+    expect(
+      new Shortcut(marker() as never, { key: 'Escape' } as never, () => {}).convention,
+    ).toBeNull();
   });
 
   it('command matches ⌘ AND Ctrl — one authored chord, every platform', () => {

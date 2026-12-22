@@ -140,11 +140,8 @@ export class CodeGoTo {
         if (this._open) return;
         this._open = true;
         this._view = this._editor.view;
-        this._editor.completion.dismiss();
-        this._editor.hover.dismiss();
-        this._editor.signatureHelp.dismiss();
+        this._editor.leaveCode();
         this.unsay();
-        if (!(this._editor.composition == null)) this._editor.setComposition('');
     }
 
     static lists(mode: $CodeGoToModeValue) {

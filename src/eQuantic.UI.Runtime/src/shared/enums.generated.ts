@@ -51,7 +51,9 @@ export type CodeCommandValue =
   | 'nextTabStop' | 'previousTabStop' | 'leaveSnippet' | 'goToLine' | 'goToSymbol' | 'navigateBack'
   | 'navigateForward' | 'goToDefinition' | 'goToDeclaration' | 'goToTypeDefinition'
   | 'goToImplementation' | 'findReferences' | 'nextReference' | 'previousReference' | 'fold'
-  | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll';
+  | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll'
+  | 'find' | 'findReplace' | 'findNext' | 'findPrevious' | 'toggleFindMatchCase'
+  | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches';
 
 export type CodeCompletionKindValue =
   'text' | 'method' | 'function' | 'constructor' | 'field' | 'variable' | 'class' | 'interface'
