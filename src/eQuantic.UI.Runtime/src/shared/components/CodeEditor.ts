@@ -140,9 +140,9 @@ export class CodeEditor extends StatefulComponent {
         this.reportView(editor, windowed);
         let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
         let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
-        let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (width: number) => {
-            if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
-            this.setState(() => this._viewportWidth = width);
+        let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
+            if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
+            this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
             if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
@@ -157,9 +157,9 @@ export class CodeEditor extends StatefulComponent {
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
                 this.reportView(editor, windowed);
-            }, request: editor.verticalScroll, onViewportChanged: (height: number) => {
-                if (Math.abs(Math.fround(height - this._viewport)) < 1) return;
-                this.setState(() => this._viewport = height);
+            }, request: editor.verticalScroll, onViewportChanged: (viewport) => {
+                if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
+                this.setState(() => this._viewport = viewport.height);
             } }));
         }
         surface = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, background: CodeBlock.surfaceFor(this.inverse, context.theme), cornerRadius: new CornerRadii(context.theme.shape('medium')), clip: true }), viewport);
