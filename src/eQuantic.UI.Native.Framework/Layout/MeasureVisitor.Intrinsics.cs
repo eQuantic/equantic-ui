@@ -207,8 +207,8 @@ internal sealed partial class MeasureVisitor
 
     /// <summary>
     /// What stands at a position, through the components and the moving values that built it and the arm the
-    /// window resolves an AdaptiveNode to (spec S6), with its own element: read from the element tree, which
-    /// holds what each of them built before any of it is measured.
+    /// window resolves an AdaptiveNode to (spec S6), with its own element, and nothing of it measured: the
+    /// element tree holds what a component built, and a moving value shows its child here for the frame.
     /// <para>
     /// A <see cref="Positioned"/> is a contract with the parent, like a flex weight, and means nothing
     /// anywhere else: asked of the child as it was written, one that came out of a component took the ordinary
@@ -244,14 +244,7 @@ internal sealed partial class MeasureVisitor
         while (true)
         {
             (node, at) = BuiltAt(node, at, ctx);
-            var inside = node switch
-            {
-                Anchored anchored => anchored.Anchor,
-                InheritedComponent inherited => inherited.Child,
-                SingleChildNode wrapper when wrapper.IsLayoutTransparent() => wrapper.Child,
-                _ => null,
-            };
-            if (inside is null) return node;
+            if (SizingChildOf(node) is not { } inside) return node;
             (node, at) = (inside, at?.ChildAt(0));
         }
     }
@@ -332,10 +325,18 @@ internal sealed partial class MeasureVisitor
     }
 
     /// <summary>Whether a measured node is the size of its first child, which is what <see cref="SizedBy"/>
-    /// walks.</summary>
+    /// walks: one that was written with that child, or one that built it.</summary>
     private static bool IsSizedByItsChild(VisualNode node) =>
-        node is Anchored or UiComponent or AnimatedBuilder or InheritedComponent
-        || node is SingleChildNode wrapper && wrapper.IsLayoutTransparent();
+        node is UiComponent or AnimatedBuilder || SizingChildOf(node) is not null;
+
+    /// <summary>The child a node was written with and is the size of, or null when its size is its own.</summary>
+    private static VisualNode? SizingChildOf(VisualNode node) => node switch
+    {
+        Anchored anchored => anchored.Anchor,
+        InheritedComponent inherited => inherited.Child,
+        SingleChildNode wrapper when wrapper.IsLayoutTransparent() => wrapper.Child,
+        _ => null,
+    };
 
     /// <summary>
     /// A Flexible's ITEM around its measured child, the one shape the single-line slot and the

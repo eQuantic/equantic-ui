@@ -32,6 +32,7 @@ public class AFillingChildSpansItsAnchorsTests
         "theme" => new Theme(PhotonTheme.Instance, Filling()),
         "animated" => new AnimatedBuilder(1, _ => Filling()),
         "adaptive" => new AdaptiveNode(Filling()),
+        "a menu's anchor" => new Anchored(Filling(), new Primitives.Text("panel", TypeRole.BodyM)),
         "scroller" => new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 2000 }))
         {
             Width = SizeValue.Fill, Height = SizeValue.Fill,
@@ -47,6 +48,7 @@ public class AFillingChildSpansItsAnchorsTests
     [InlineData("theme")]
     [InlineData("animated")]
     [InlineData("adaptive")]
+    [InlineData("a menu's anchor")]
     [InlineData("scroller")]
     [InlineData("canvas")]
     public void AnchoredOnEverySide_ItTakesTheRoomBetweenTheAnchors(string kind)
