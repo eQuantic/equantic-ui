@@ -74,6 +74,23 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
 
+### `space-scope.spec.ts`
+
+The spacing scale a theme states (#2448), read on the hydration site's `/spacing` page, which holds a section under
+a theme on a 6dp grid, a section nested in it that goes back to the default grid, and text outside both. It runs
+with its own config, `npm run test:space` (`playwright.space.config.ts`, `E2E_SPACE_PORT` for another port), since
+the dashboard config's server does not hold the page. Each case reads COMPUTED values, once on the markup the server
+drew (scripts off) and once after the runtime has adopted the page:
+
+1. **A step resolves against the nearest scale**: `--eq-space-s4` is 16px at `:root`, 24px inside the section,
+   16px in the nested default section and 16px in the text outside, with the other nine rungs alongside it, and a
+   probe padded by `var(--eq-space-s4)` at each label measures that scale's pixels.
+2. **The scopes are the sections' own elements**: two elements carry the `eq-space-scope` marker, the text outside
+   neither.
+
+CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
+the same page in-process and holds its hydration and its two scopes.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -227,6 +244,7 @@ window would, and each case waits for the plates the table names to be built:
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
+├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -239,6 +257,7 @@ tests/e2e/
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
 └── package.json
