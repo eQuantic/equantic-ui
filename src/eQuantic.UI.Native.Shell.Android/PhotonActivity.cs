@@ -974,15 +974,14 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     }
 
     /// <summary>
-    /// The contrast level Android 14 offers under Accessibility, Color and motion: 0 is standard,
-    /// 0.5 medium and 1 high, and anything above standard is the person asking for more (#340).
-    /// Earlier versions have no such setting.
+    /// The contrast level Android 14 offers under Accessibility, Color and motion, a number from -1 to 1 whose
+    /// interface writes 0 (standard), 0.5 (medium) and 1 (high): <see cref="MaterialContrast"/> selects the level
+    /// of the three from it (#2480). Earlier versions have no such setting.
     /// </summary>
     private ContrastLevel Contrast() =>
         OperatingSystem.IsAndroidVersionAtLeast(34)
         && GetSystemService(UiModeService) is global::Android.App.UiModeManager modes
-        && modes.Contrast > 0
-            ? ContrastLevel.More
+            ? new MaterialContrast(modes.Contrast).Level
             : ContrastLevel.Standard;
 
     private object? _contrastListener;

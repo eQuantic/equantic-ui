@@ -71,7 +71,8 @@ public sealed class PhotonTester : IDisposable
     /// <param name="platformTypeSize">The size the platform itself sets a text of a given size at that text size,
     /// when it has a function of its own (Android's converter at a font scale of 1.3 answers 18.8 for 14 and 45 for 45).
     /// A test states it here on any machine; none says the platform answers the size times <paramref name="typeScale"/>.</param>
-    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at.</param>
+    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at: Standard,
+    /// Medium (Android's middle setting) or More.</param>
     /// <param name="reducedMotion">Whether the person asked their system for less motion, which a component reads
     /// from its context (<see cref="ComponentContext.ReducedMotion"/>) and the frame runs its motion at.</param>
     public PhotonTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,

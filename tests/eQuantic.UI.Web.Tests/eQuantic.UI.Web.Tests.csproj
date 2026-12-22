@@ -78,6 +78,7 @@
     <!-- One metadata reference per assembly for the whole test process, shared by every compilation
          a test creates: a new one per compilation held tens of gigabytes (#481). -->
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
+    <Compile Include="..\Shared\TokenShapes.cs" Link="Shared\TokenShapes.cs" />
     <!-- The dashboard's own recognizer (#1563), run by the arena fixture on both sides. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Gestures\HoldThenDrag.cs" Link="Fixtures\HoldThenDrag.cs" />
     <!-- The emission shapes are sources the transpilation test reads from disk, one file each, and never this suite's

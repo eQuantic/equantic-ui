@@ -423,6 +423,19 @@ public class EmailReviewFindingsTests
     }
 
     [Fact]
+    public void ATokenWithAPairAtEachLevel_IsWrittenInItsStandardLightLeg()
+    {
+        var token = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56), Color.FromRgb(0xAB, 0xCD, 0xEF))
+            .WithMedium(Color.FromRgb(0x21, 0x43, 0x65), Color.FromRgb(0xBA, 0xDC, 0xFE))
+            .WithMore(Color.FromRgb(0x31, 0x41, 0x59), Color.FromRgb(0x27, 0x18, 0x28));
+
+        var html = Html(new Text("x", color: token));
+
+        html.Should().Contain("color: #123456", "a mail has one palette, the Standard light one (#2480)")
+            .And.NotContainAny("#214365", "#314159", "#abcdef", "#badcfe", "#271828");
+    }
+
+    [Fact]
     public void ANestedComponentExpandsInsteadOfThrowing()
     {
         var column = new Column(gap: Space.S2);

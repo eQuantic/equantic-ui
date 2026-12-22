@@ -328,6 +328,9 @@ public class HandoffTokenPinTests
             {
                 _differed.Add($"{path}: the SDK steps it up at More and the handoff lists no More pair for it");
             }
+
+            if (token.DiffersAtMedium)
+                _differed.Add($"{path}: the SDK gives it a Medium pair that is not its More pair, and the handoff defines no middle level");
         }
 
         Settle(more, "more");

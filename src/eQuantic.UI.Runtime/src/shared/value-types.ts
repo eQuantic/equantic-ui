@@ -34,7 +34,7 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
-import { hashesByValue } from '../utils/hash';
+import { hashCombine, hashesByValue } from '../utils/hash';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
   FontWeightNumbers,
@@ -100,88 +100,194 @@ export class ColorToken {
   readonly light: ColorValue;
   readonly dark: ColorValue;
   /**
-   * The legs the token STATES at `ContrastLevel.More` (C#'s `_moreLight` and `_moreDark`): null while the leg is
-   * the Standard one, so a token stated with More equal to Standard and one stated without it are the same value,
-   * and equality reads the token, never how it was written. A reader asks {@link moreLight}, {@link moreDark} and
-   * {@link differsAtMore}, which answer as C# does, and never these.
+   * The pairs the token STATES at `ContrastLevel.More` and at `ContrastLevel.Medium` (C#'s `_moreLight`, `_moreDark`,
+   * `_mediumLight` and `_mediumDark`): each both of its legs or neither, a leg equal to its Standard one kept, since
+   * dropping it would make the pair stated after it answer the level it was stated for. A reader asks
+   * {@link moreLight}, {@link mediumLight}, {@link differsAtMore} and the rest, which answer as C# does, and never
+   * these.
    */
   private readonly statedMoreLight: ColorValue | null;
   private readonly statedMoreDark: ColorValue | null;
+  private readonly statedMediumLight: ColorValue | null;
+  private readonly statedMediumDark: ColorValue | null;
 
   /**
    * The members a token revived from the wire is built from, through this constructor (`utils/hydrate.ts`): the
-   * server writes the More legs only where the token steps up, and adopting them as keys would land on the
-   * accessors that answer them, which take nothing.
+   * server writes a pair only where the token steps up, and adopting them as keys would land on the accessors that
+   * answer them, which take nothing.
    */
-  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark'];
+  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark', 'mediumLight', 'mediumDark'];
 
-  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue | null, moreDark?: ColorValue | null) {
+  /**
+   * A pair is stated when either of its legs is given, and a leg it lacks is the one the token answers without the
+   * pair: the other level's, then the Standard one. A leg given as null or undefined is not given.
+   */
+  constructor(
+    light: ColorValue,
+    dark: ColorValue = light,
+    moreLight?: ColorValue | null,
+    moreDark?: ColorValue | null,
+    mediumLight?: ColorValue | null,
+    mediumDark?: ColorValue | null,
+  ) {
     this.light = light;
     this.dark = dark;
-    this.statedMoreLight = moreLight && !sameColor(moreLight, light) ? moreLight : null;
-    this.statedMoreDark = moreDark && !sameColor(moreDark, dark) ? moreDark : null;
+    const more = (moreLight ?? null) !== null || (moreDark ?? null) !== null;
+    const medium = (mediumLight ?? null) !== null || (mediumDark ?? null) !== null;
+    this.statedMoreLight = more ? (moreLight ?? mediumLight ?? light) : null;
+    this.statedMoreDark = more ? (moreDark ?? mediumDark ?? dark) : null;
+    this.statedMediumLight = medium ? (mediumLight ?? moreLight ?? light) : null;
+    this.statedMediumDark = medium ? (mediumDark ?? moreDark ?? dark) : null;
   }
 
-  /** C# `MoreLight`: the light leg at `ContrastLevel.More`, {@link light} unless the token states another. */
+  /**
+   * The token that answers these six legs, stating the fewest pairs that do (C#'s internal six-leg constructor): the
+   * one place a token derived from another's legs is built, so a derivation names every level or none.
+   */
+  static fromLegs(
+    light: ColorValue,
+    dark: ColorValue,
+    moreLight: ColorValue,
+    moreDark: ColorValue,
+    mediumLight: ColorValue,
+    mediumDark: ColorValue,
+  ): ColorToken {
+    const differsAtMedium = !sameColor(mediumLight, moreLight) || !sameColor(mediumDark, moreDark);
+    const differsAtMore = !sameColor(moreLight, light) || !sameColor(moreDark, dark);
+    return new ColorToken(
+      light,
+      dark,
+      differsAtMedium || differsAtMore ? moreLight : null,
+      differsAtMedium || differsAtMore ? moreDark : null,
+      differsAtMedium ? mediumLight : null,
+      differsAtMedium ? mediumDark : null,
+    );
+  }
+
+  /** C# `MoreLight`: the light leg at `ContrastLevel.More`: the More pair, else the Medium pair, else {@link light}. */
   get moreLight(): ColorValue {
-    return this.statedMoreLight ?? this.light;
+    return this.statedMoreLight ?? this.statedMediumLight ?? this.light;
   }
 
-  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`, {@link dark} unless the token states another. */
+  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`: the More pair, else the Medium pair, else {@link dark}. */
   get moreDark(): ColorValue {
-    return this.statedMoreDark ?? this.dark;
+    return this.statedMoreDark ?? this.statedMediumDark ?? this.dark;
   }
 
   /** C# `DiffersAtMore`: whether either More leg differs from its Standard one, the tokens the web switches under
    * `prefers-contrast: more`. */
   get differsAtMore(): boolean {
-    return this.statedMoreLight !== null || this.statedMoreDark !== null;
+    return !sameColor(this.moreLight, this.light) || !sameColor(this.moreDark, this.dark);
+  }
+
+  /** C# `MediumLight`: the light leg at `ContrastLevel.Medium`: the Medium pair, else the More pair, else {@link light}. */
+  get mediumLight(): ColorValue {
+    return this.statedMediumLight ?? this.statedMoreLight ?? this.light;
+  }
+
+  /** C# `MediumDark`: the dark leg at `ContrastLevel.Medium`: the Medium pair, else the More pair, else {@link dark}. */
+  get mediumDark(): ColorValue {
+    return this.statedMediumDark ?? this.statedMoreDark ?? this.dark;
+  }
+
+  /** C# `DiffersAtMedium`: whether either Medium leg differs from its More one. */
+  get differsAtMedium(): boolean {
+    return !sameColor(this.mediumLight, this.moreLight) || !sameColor(this.mediumDark, this.moreDark);
   }
 
   /** C# `Resolve(mode, contrast)`: the leg of that mode at that contrast level. */
   resolve(mode: ThemeModeValue, contrast: ContrastLevelValue): ColorValue {
-    if (mode === 'dark') return contrast === 'more' ? this.moreDark : this.dark;
-    return contrast === 'more' ? this.moreLight : this.light;
+    if (mode === 'dark') return contrast === 'more' ? this.moreDark : contrast === 'medium' ? this.mediumDark : this.dark;
+    return contrast === 'more' ? this.moreLight : contrast === 'medium' ? this.mediumLight : this.light;
   }
 
-  /** C# twin: this token with its legs at `ContrastLevel.More`. */
+  /** C# twin: this token with its pair at `ContrastLevel.More`; the Medium pair, if any, stays as it was. */
   withMore(light: ColorValue, dark: ColorValue): ColorToken {
-    return new ColorToken(this.light, this.dark, light, dark);
+    return new ColorToken(this.light, this.dark, light, dark, this.statedMediumLight, this.statedMediumDark);
+  }
+
+  /** C# twin: this token with its pair at `ContrastLevel.Medium`; the More pair, if any, stays as it was. */
+  withMedium(light: ColorValue, dark: ColorValue): ColorToken {
+    return new ColorToken(this.light, this.dark, this.statedMoreLight, this.statedMoreDark, light, dark);
   }
 
   /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
     const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
-    return new ColorToken(scale(this.light), scale(this.dark), scale(this.moreLight), scale(this.moreDark));
+    return ColorToken.fromLegs(
+      scale(this.light),
+      scale(this.dark),
+      scale(this.moreLight),
+      scale(this.moreDark),
+      scale(this.mediumLight),
+      scale(this.mediumDark),
+    );
   }
 
   /** Per-leg channel midpoint — the §10 hover derivation, byte-exact with C# `ColorToken.MidpointWith`. */
   midpointWith(other: ColorToken): ColorToken {
-    return new ColorToken(
+    return ColorToken.fromLegs(
       Color.midpointWith(this.light, other.light),
       Color.midpointWith(this.dark, other.dark),
       Color.midpointWith(this.moreLight, other.moreLight),
       Color.midpointWith(this.moreDark, other.moreDark),
+      Color.midpointWith(this.mediumLight, other.mediumLight),
+      Color.midpointWith(this.mediumDark, other.mediumDark),
     );
   }
 
-  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flag. */
+  /** C#'s record equality, which `==` on two tokens reads: the same colour in both modes at every level, whatever each
+   * states. A value of another type is unequal, since `$eq.equals` hands it whatever an `object` holds. */
+  equals(other: unknown): boolean {
+    return (
+      other instanceof ColorToken &&
+      sameColor(this.light, other.light) &&
+      sameColor(this.dark, other.dark) &&
+      sameColor(this.moreLight, other.moreLight) &&
+      sameColor(this.moreDark, other.moreDark) &&
+      sameColor(this.mediumLight, other.mediumLight) &&
+      sameColor(this.mediumDark, other.mediumDark)
+    );
+  }
+
+  /** C#'s `GetHashCode`: the six legs this token answers, so tokens that `equals` finds equal hash alike. */
+  getHashCode(): number {
+    return hashCombine(
+      ...[this.light, this.dark, this.moreLight, this.moreDark, this.mediumLight, this.mediumDark].map((c) =>
+        hashCombine(c.r, c.g, c.b, c.a),
+      ),
+    );
+  }
+
+  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flags. */
   toString(): string {
     const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
     return (
       `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
-      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'} }`
+      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'}, ` +
+      `MediumLight = ${color(this.mediumLight)}, MediumDark = ${color(this.mediumDark)}, ` +
+      `DiffersAtMedium = ${this.differsAtMedium ? 'True' : 'False'} }`
     );
   }
 
   /**
-   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, and its
-   * More legs only where it steps up. Its own keys are how it is kept, which no reader on either side knows.
+   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, its More
+   * pair where it differs from Standard at either level, and its Medium pair where that is not its More pair. Its own
+   * keys are how it is kept, which no reader on either side knows.
    */
-  toJSON(): { light: ColorValue; dark: ColorValue; moreLight?: ColorValue; moreDark?: ColorValue } {
-    return this.differsAtMore
-      ? { light: this.light, dark: this.dark, moreLight: this.moreLight, moreDark: this.moreDark }
-      : { light: this.light, dark: this.dark };
+  toJSON(): {
+    light: ColorValue;
+    dark: ColorValue;
+    moreLight?: ColorValue;
+    moreDark?: ColorValue;
+    mediumLight?: ColorValue;
+    mediumDark?: ColorValue;
+  } {
+    const medium = this.differsAtMedium;
+    const standard = { light: this.light, dark: this.dark };
+    if (!medium && !this.differsAtMore) return standard;
+    const more = { ...standard, moreLight: this.moreLight, moreDark: this.moreDark };
+    return medium ? { ...more, mediumLight: this.mediumLight, mediumDark: this.mediumDark } : more;
   }
 }
 
@@ -571,10 +677,10 @@ export class BoxConstraints {
     );
   }
 
-  /** The C# record's value equality, which `==` on two of them reads. */
-  equals(other: BoxConstraints | null | undefined): boolean {
+  /** The C# record's value equality, which `==` on two of them reads: a value of another type is unequal. */
+  equals(other: unknown): boolean {
     return (
-      other != null &&
+      other instanceof BoxConstraints &&
       other.minWidth === this.minWidth &&
       other.maxWidth === this.maxWidth &&
       other.minHeight === this.minHeight &&
