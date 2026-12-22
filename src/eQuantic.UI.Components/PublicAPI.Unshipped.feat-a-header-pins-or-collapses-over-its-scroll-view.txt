@@ -1,6 +1,4 @@
 #nullable enable
-eQuantic.UI.Components.SliverConstraints.Deconstruct(out float ScrollOffset, out float Overlap, out float RemainingPaintExtent, out float RemainingCacheExtent, out float ViewportExtent, out float CacheExtent) -> void
-eQuantic.UI.Components.SliverConstraints.SliverConstraints(float ScrollOffset, float Overlap, float RemainingPaintExtent, float RemainingCacheExtent, float ViewportExtent, float CacheExtent) -> void
 eQuantic.UI.Components.SliverConstraints.Overlap.get -> float
 eQuantic.UI.Components.SliverConstraints.Overlap.init -> void
 eQuantic.UI.Components.SliverGeometry.Deconstruct(out float ScrollExtent, out float PaintExtent, out int FirstBuilt, out int LastBuilt, out float MaxScrollObstructionExtent, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.SliverGeometry!>? Inner) -> void
@@ -65,4 +63,3 @@ eQuantic.UI.Components.SliverAppBar.Style.get -> eQuantic.UI.Primitives.Navigati
 override eQuantic.UI.Components.SliverAppBar.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
 override eQuantic.UI.Components.SliverAppBar.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
 *REMOVED*static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0) -> eQuantic.UI.Primitives.Pinned!
-static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0, float collapseExtent = 0) -> eQuantic.UI.Primitives.Pinned!

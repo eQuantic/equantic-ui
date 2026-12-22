@@ -29,8 +29,9 @@ export interface ColorValue {
 
 /**
  * Paired light/dark color — what a reader asks of a `ColorToken`, the twin every token in the browser is. Its legs
- * at `ContrastLevel.More` answer as C#'s do, the Standard leg where the token states no other, and `differsAtMore`
- * says whether it states one: how the token keeps them is its own.
+ * at `ContrastLevel.More` and at `ContrastLevel.Medium` answer as C#'s do, each the other level's leg where the token
+ * states none and the Standard one where it states neither, and `differsAtMore` and `differsAtMedium` say whether
+ * they differ: how the token keeps them is its own.
  */
 export interface ColorTokenValue {
   readonly light: ColorValue;
@@ -38,6 +39,9 @@ export interface ColorTokenValue {
   readonly moreLight: ColorValue;
   readonly moreDark: ColorValue;
   readonly differsAtMore: boolean;
+  readonly mediumLight: ColorValue;
+  readonly mediumDark: ColorValue;
+  readonly differsAtMedium: boolean;
 }
 
 /**
@@ -1026,8 +1030,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   request?: { readonly version: number; readonly offset: number } | null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
   onScrolled?: ((offset: number) => void) | null;
-  /** How tall the viewport turned out to be, reported after the pass mounts it. */
-  onViewportChanged?: ((height: number) => void) | null;
+  /** The viewport's size, both extents of the room inside the scroller, reported after the pass mounts it and
+   * again whenever either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
 }

@@ -31,7 +31,7 @@ import type {
   TileRepeatValue,
 } from './enums.generated';
 import type { HtmlNode } from '../core/types';
-import type { AppTheme, ContextRequest } from './value-types';
+import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
 import type {
@@ -1886,8 +1886,9 @@ export class ScrollView extends VisualNode {
   request: ScrollRequest | null = null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
   onScrolled: ((offset: number) => void) | null = null;
-  /** How tall the viewport turned out to be, once layout knows. */
-  onViewportChanged: ((height: number) => void) | null = null;
+  /** The viewport's size, both extents of the room inside the scroller, once layout knows and whenever
+   * either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
 
@@ -1902,7 +1903,7 @@ export class ScrollView extends VisualNode {
       offset?: number;
       request?: ScrollRequest | null;
       onScrolled?: ((offset: number) => void) | null;
-      onViewportChanged?: ((height: number) => void) | null;
+      onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
     },
   ) {
@@ -2730,12 +2731,14 @@ export class Spacer extends VisualNode {
     }
   }
 
-  static fixed(length: number): Spacer {
+  static fixed(length: number, key: string | null = null): Spacer {
     const spacer = new Spacer();
     // The rigid form's weight, the one zero a spacer holds, written past the constructor's check
     // as the C# writes it past the accessor's.
     spacer.flex = 0;
     spacer.fixedLength = length;
+    // The node's key, as `Spacer.Fixed(length, key)` gives it (#2500).
+    spacer.key = key;
     return spacer;
   }
 }

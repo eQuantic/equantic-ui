@@ -23,6 +23,8 @@ public sealed class CrossingInksPage : StatelessComponent
         page.Add(new Text($"same {ReferenceEquals(inks, context.Theme.Value<CrossingInks>())}", TypeRole.BodyM));
         page.Add(new Box(new BoxStyle { Background = inks.Forest }, new Text("forest", TypeRole.BodyM)));
         page.Add(new Box(new BoxStyle { Background = inks.Paper }, new Text("paper", TypeRole.BodyM)));
+        page.Add(new Box(new BoxStyle { Background = inks.Moss }, new Text($"moss {inks.Moss.Resolve(ThemeMode.Dark, ContrastLevel.Medium).R} {inks.Moss.DiffersAtMedium}", TypeRole.BodyM)));
+        page.Add(new Box(new BoxStyle { Background = inks.Dawn }, new Text($"dawn {inks.Dawn.Resolve(ThemeMode.Light, ContrastLevel.Medium).R} {inks.Dawn.DiffersAtMedium}", TypeRole.BodyM)));
         return page;
     }
 }
