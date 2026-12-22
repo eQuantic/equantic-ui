@@ -68,6 +68,12 @@ part of the page that is not displayed. The size SHALL be the laid-out one, frac
   is then built again with nothing changed, on the web and on Photon
 - **THEN** it reports 200 by 100, then 200 by 260, and nothing for the last build
 
+#### Scenario: A child narrower than the column it stands in
+
+- **WHEN** a column 590 points wide that stretches what it holds has a `Measured` around a box 200 points wide and 100
+  tall, and the column is then made 400 wide, on the web and on Photon
+- **THEN** it reports 200 by 100, and nothing when the column changes
+
 #### Scenario: A box that is not displayed is not reported as empty
 
 - **WHEN** the part of the page a `Measured` stands in stops being displayed in the browser, and is displayed again at
@@ -191,7 +197,8 @@ SHALL leave its offset where it is.
 view SHALL move its offset by each change of it, once, and SHALL move nothing for the first value it states. A view that
 states none, the default, SHALL take no correction. A
 scroll in flight SHALL go on, its destination moved by the same amount. The offset it goes to SHALL be reported through
-`OnScrolled` and clamped to what the content can scroll. When content that shrank has pulled the view back to its end
+`OnScrolled` and clamped to what the content can scroll, and what the clamp refuses SHALL be let go: it moves nothing with
+a later change, nor under a finger that is scrolling the view. When content that shrank has pulled the view back to its end
 since the view was last heard, the change SHALL be counted from where the view stood before that.
 
 #### Scenario: A correction once
@@ -208,6 +215,18 @@ since the view was last heard, the change SHALL be counted from where the view s
 
 - **WHEN** a wheel on Photon sent a view gliding from 1000 toward 400 points and a correction of 80 arrives on the way
 - **THEN** the glide goes on and comes to rest at 480
+
+#### Scenario: What the end refused is let go
+
+- **WHEN** a `ScrollView` stands at its end, 2800 points, a correction of 50 arrives that the end refuses, the reader
+  scrolls to 2300 and the total grows by 10 more
+- **THEN** it stands at 2310, on the web and on Photon
+
+#### Scenario: A finger at the end after a correction it refused
+
+- **WHEN** a finger rests on a view on Photon that stands at its end, 2800 points, a correction of 50 arrives that the end
+  refuses, and the finger drags the content down by 30
+- **THEN** it stands at 2770
 
 #### Scenario: A correction after the end came nearer
 

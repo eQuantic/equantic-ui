@@ -132,9 +132,18 @@ Alternatives, with what each costs:
 Web: a `div` that passes its child's fill through, as `Hoverable`'s does (`interaction.ts:885-893`,
 `WebLoweringVisitor.Interaction.cs:828-850`), without its pointer target. `InView`'s wrapper with no box and a marker on
 the child (`interaction.ts:845-864`) is refused here: the child may itself draw no box, or be inline, and a
-`ResizeObserver` reports no size for either. The size is the `div`'s computed `width` and `height`: `offsetHeight` is
+`ResizeObserver` reports no size for either. The size is a computed `width` and `height`: `offsetHeight` is
 rounded, and `getBoundingClientRect` is scaled by a transform around it. A box that is not displayed computes to `auto`,
 which is no number, so nothing is reported.
+
+Whose computed size matters. The `div` is a block, so a column stretches it to its own width whatever the child states:
+a box of 200 in a column of 590 was reported as 590 on the web and 200 on Photon (found by the review, and seen in both
+browsers). So the size is the CHILD's box: the first element inside the `div` that is displayed and has one, read through
+wrappers that draw none, with its padding, its border and its scrollbar where its width leaves them out. The `div` is read
+where the child has no box, a run of words, which a column stretches on both targets. It is also asked first, because a
+length a style states computes to itself in a part of the page that is not displayed. Both are observed: the child's
+element, whose width the `div` says nothing of, and the `div`, which hears a child replaced by another. The adapter reads
+a height alone, and a `div` is as tall as its child, so the slivers never met the difference.
 
 Photon: measured by `MeasureWrapper`, reported in the emit walk against the last size its position kept, and only in a
 tree that is drawn again (`PressScope.ReportsInView`, `EmitVisitor.Interaction.cs:95`).
@@ -218,9 +227,18 @@ The channel is new, `ScrollView.OffsetCorrection`, a running total whose changes
 `ScrollView.Request` is refused for this: it is an absolute offset, so a scroll made between the report and the build
 would be undone, and on Photon it ends a glide (`MeasureVisitor.Containers.cs:259-271`), so scrolling up into a section
 would stop dead. A total rather than a step, because two builds may pass before one is drawn, and a step would be lost.
-Each realizer keeps, on the view's position, the total it has applied, which is
-what the scroller took and not what was asked of it (measured below: a browser holds whole pixels). When a build carries a `Request` too, the
-correction goes first and the request wins.
+Each realizer keeps the last total on the view's position. When a build carries a `Request` too, the correction goes first
+and the request wins.
+
+**What an end refuses is let go.** Flutter corrects an offset, then clamps it, and owes nothing. The first version kept
+the refused part and added it to the next change, and the review found what that does: a view at its end refuses 50, the
+reader scrolls 500 up, a box above grows by 10, and the page jumps by 60. The content had moved long before, so the 50 was
+nobody's to give back. One remainder is still owed, on the web alone: what a scroller of whole pixels rounds away, always
+under one pixel (measured below), without which an animated box of short steps would never move the view.
+
+A finger's scroll on Photon is counted from its press, so a correction moves that start too, by what it moved the VIEW and
+not by what the total says: with the refused part in it, a finger at the end dragged through that many points before
+anything moved. `ScrollClock.CorrectedOf` is that count, kept beside the offset it belongs to.
 
 **The total is a `float?`, and null is a view that takes none.** With a `float`, 0 said both "nothing has grown yet" and
 "never asked". A plain view in the browser then declared nothing until its first correction, so nobody had heard where it
@@ -314,9 +332,9 @@ window and extent in the spec's scenarios. The wrong answers the tests must catc
 - **The computed `height` is the box's own**: 100.5 for a box 100.5 tall, also under a `scale(0.5)`, where
   `getBoundingClientRect` reads 50.25. `offsetHeight` reads 101. Inside a part not displayed it reads `auto`.
 - **`scrollTop` holds whole pixels in both**, at a device pixel ratio of 1 and of 2: 1000.4 reads back 1000, 1000.6 reads
-  1001, and ten moves of 0.4 leave it at 1000. So what a realizer keeps as applied is what the browser TOOK, read back,
-  and never what was asked: the rest stays owed and goes with the next change of the total. A realizer that recorded the
-  total it asked for would lose every step of an animated box shorter than half a pixel.
+  1001, and ten moves of 0.4 leave it at 1000. So the web realizer reads back what the browser took, and what the rounding
+  left, under one pixel, goes with the next change of the total. A realizer that recorded the total it asked for would
+  lose every step of an animated box shorter than half a pixel.
 - **A touch fling goes on after `scrollTop` is moved** (chromium): moved by 200 on its way, it ended 212 further than the
   one left alone.
 
