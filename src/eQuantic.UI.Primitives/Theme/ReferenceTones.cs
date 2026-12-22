@@ -44,7 +44,7 @@ public static class ReferenceTones
 
     /// <summary>
     /// A tone for each of <paramref name="hues"/>, in their order, each leg (light, dark, and the two at
-    /// <see cref="ContrastLevel.More"/>) derived against the same leg of <paramref name="surface"/>.
+    /// each of <see cref="ContrastLevel.More"/> and <see cref="ContrastLevel.Medium"/>) derived against the same leg of <paramref name="surface"/>.
     /// </summary>
     public static IReadOnlyList<ColorToken> Derive(IReadOnlyList<ColorToken> hues, ColorToken surface)
     {
@@ -58,8 +58,10 @@ public static class ReferenceTones
         var tones = new List<ColorToken>(hues.Count);
         foreach (var hue in hues)
         {
-            var tone = new ColorToken(Tone(hue.Light, surface.Light), Tone(hue.Dark, surface.Dark));
-            tones.Add(tone.WithMore(Tone(hue.MoreLight, surface.MoreLight), Tone(hue.MoreDark, surface.MoreDark)));
+            tones.Add(new ColorToken(
+                Tone(hue.Light, surface.Light), Tone(hue.Dark, surface.Dark),
+                Tone(hue.MoreLight, surface.MoreLight), Tone(hue.MoreDark, surface.MoreDark),
+                Tone(hue.MediumLight, surface.MediumLight), Tone(hue.MediumDark, surface.MediumDark)));
         }
         var derived = new Derived([.. hues], surface, tones) { Used = Interlocked.Increment(ref _clock) };
         // A full cache gives up the derivation that answered longest ago.

@@ -1,4 +1,4 @@
-import { $eq, BuildContext, Pinned, ScrollView, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, Pinned, ScrollView, Size, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
 import { Sliver } from "./Sliver";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
@@ -8,7 +8,7 @@ import { SliverSequence } from "./SliverSequence";
 export class CustomScrollView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CustomScrollView';
     _offset: number = 0;
-    _viewport: number = 0;
+    _viewport: Size = new Size();
     _built: SliverGeometry[] = [];
     _sequence: SliverSequence;
     _sliverContext: any = null;
@@ -16,6 +16,7 @@ export class CustomScrollView extends StatefulComponent {
     _width!: SizeValue;
     _height!: SizeValue;
     _viewportGuess: number = 800;
+    _crossAxisGuess: number = 800;
     declare slivers: Sliver[];
 
     get cacheExtent() {
@@ -50,6 +51,14 @@ export class CustomScrollView extends StatefulComponent {
         this._viewportGuess = value;
     }
 
+    get crossAxisGuess() {
+        return this._crossAxisGuess;
+    }
+
+    set crossAxisGuess(value) {
+        this._crossAxisGuess = value;
+    }
+
     constructor(slivers?: any, props?: any) {
         super();
         if (slivers !== undefined) this.slivers = slivers;
@@ -61,7 +70,7 @@ export class CustomScrollView extends StatefulComponent {
     build(context: BuildContext) {
         let sliverContext = new SliverContext(context.theme);
         this._sliverContext = sliverContext;
-        let laid = this.layOut(this._offset, this.viewport(), sliverContext);
+        let laid = this.layOut(this._offset, sliverContext);
         let built: SliverGeometry[] = [];
         for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
         this._built = built;
@@ -90,19 +99,36 @@ export class CustomScrollView extends StatefulComponent {
         this._width = fresh.width;
         this._height = fresh.height;
         this._viewportGuess = fresh.viewportGuess;
+        this._crossAxisGuess = fresh.crossAxisGuess;
     }
 
-    layOut(offset: number, viewport: number, context: SliverContext) {
-        return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent), context);
+    layOut(offset: number, context: SliverContext) {
+        let laid = this.layOutAt(offset, context);
+        if (this._viewport.height <= 0) return laid;
+        let extent = 0;
+        for (const sliver of $eq.collections.listWalk(laid)) extent = Math.fround(extent + sliver[1].scrollExtent);
+        let farthest = Math.max(0, Math.fround(extent - this._viewport.height));
+        return offset > farthest ? this.layOutAt(farthest, context) : laid;
     }
 
-    viewport() {
-        return this._viewport > 0 ? this._viewport : this.viewportGuess;
+    layOutAt(offset: number, context: SliverContext) {
+        let viewport = this.mainAxisExtent();
+        return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent, this.crossAxisExtent()), context);
+    }
+
+    mainAxisExtent() {
+        return this._viewport.height > 0 ? this._viewport.height : this.viewportGuess;
+    }
+
+    crossAxisExtent() {
+        if (this._viewport.width > 0) return this._viewport.width;
+        let width: any; 
+        return (($0) => (($0 != null && $0.kind === 'fixed') && (width = $0.value, true)))(this.width) ? width : this.crossAxisGuess;
     }
 
     onScrolled(offset: number) {
         this._offset = offset;
-        let laid = this.layOut(offset, this.viewport(), this._sliverContext!);
+        let laid = this.layOut(offset, this._sliverContext!);
         if (this.sameRanges(laid)) return;
         this.setState(() => {});
     }
@@ -113,8 +139,8 @@ export class CustomScrollView extends StatefulComponent {
         return true;
     }
 
-    onViewportChanged(viewport: number) {
-        if (Math.abs(Math.fround(viewport - this._viewport)) < 0.5) return;
+    onViewportChanged(viewport: Size) {
+        if (Math.abs(Math.fround(viewport.width - this._viewport.width)) < 0.5 && Math.abs(Math.fround(viewport.height - this._viewport.height)) < 0.5) return;
         this.setState(() => this._viewport = viewport);
     }
 }
