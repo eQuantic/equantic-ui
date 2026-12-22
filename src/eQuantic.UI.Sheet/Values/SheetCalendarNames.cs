@@ -68,6 +68,9 @@ internal sealed class SheetCalendarNames
     /// <summary>Whether a short date begins with its year.</summary>
     public bool IsYearFirst => Order.StartsWith("y", StringComparison.Ordinal);
 
+    /// <summary>Whether a short date writes its month before its day.</summary>
+    public bool IsMonthFirst => Order.IndexOf('m') < Order.IndexOf('d');
+
     /// <summary>What a short date ends with after its last number, as Hungary's ends with a point.</summary>
     public string Tail { get; private set; } = "";
 
@@ -122,7 +125,7 @@ internal sealed class SheetCalendarNames
         SheetDateParts.Plain(date.ToString(format, CultureInfo.CurrentCulture));
 
     /// <summary>Whether a word is written in Chinese, Japanese or Korean.</summary>
-    private static bool IsEastAsian(string word) => word.Length > 0 && word[0] >= '\u3040' && word[0] <= '\uD7A3';
+    public static bool IsEastAsian(string word) => word.Length > 0 && word[0] >= '\u3040' && word[0] <= '\uD7A3';
 
     private void ReadOrder(string written)
     {

@@ -44,6 +44,8 @@ public class SheetValueTwinTests
         "31\u200F/1\u200F/2024", "31 जनवरी 2024", "जनवरी 2024", "1:30 p. m.", "1:30 p.\u00A0m.", "6 p. m.", "30 KASIM 2024",
         "1 NİSAN 2024", "31. januar", "31. tammikuuta", "13.30", "14.30", "31.1.2024 13.30", "13.30 31.1.2024",
         "31/01/2024 14.30", "5 jui 2024", "A10-12", "1-2A", "1/31/2024 AD", "1/31/2024 Z",
+        "jan/24", "jan-24", "Jan 24", "jan/5", "fev/30", "dez/31", "ene/24", "janv. 24", "1月", "5日", "2024年", "1월", "5일",
+        "2024年1月31日,", "05. Jan,", "13.30.",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>

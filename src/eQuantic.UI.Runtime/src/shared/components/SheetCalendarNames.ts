@@ -51,6 +51,10 @@ export class SheetCalendarNames {
         return $eq.text.startsWith(this.order, 'y', 'ordinal');
     }
 
+    get isMonthFirst(): boolean {
+        return this.order.indexOf('m') < this.order.indexOf('d');
+    }
+
     static $slots: any = null;
     static $failure: any = null;
 

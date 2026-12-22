@@ -74,13 +74,15 @@ internal sealed class SheetMomentReader
     }
 
     /// <summary>The time a text is, in the culture's own marks. .NET takes the words of a date for midnight
-    /// (<c>31. januar</c> in Danish), so the mark has to stand between two numbers.</summary>
+    /// (<c>31. januar</c> in Danish), so the mark has to stand between two numbers, and it passes over one more at the
+    /// end.</summary>
     private static bool TryTime(string text, string mark, out double days)
     {
         days = 0;
         var at = text.IndexOf(mark, StringComparison.Ordinal);
         var next = at + mark.Length;
         if (at < 1 || next >= text.Length || !SheetClock.IsDigit(text[at - 1]) || !SheetClock.IsDigit(text[next])) return false;
+        if (text.EndsWith(mark, StringComparison.Ordinal)) return false;
         if (!TimeOnly.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var time)) return false;
         days = time.ToTimeSpan().TotalDays;
         return true;
@@ -102,8 +104,10 @@ internal sealed class SheetMomentReader
         var month = parts.Words.Count == 1 ? names.Month(parts.Words[0]) : 0;
         if (month > 0 && names.Order.Length > 0 && !names.IsYearFirst)
             return TryNamed(parts, month, names, format.DateSeparator, out serial);
+        // .NET passes over a comma at the end, and reads one number and its character (1月) as a date.
+        if (parts.Tail.EndsWith(',')) return false;
         foreach (var word in parts.Words)
-            if (names.IsNoDates(word)) return false;
+            if (names.IsNoDates(word) || (parts.Numbers.Count < 2 && SheetCalendarNames.IsEastAsian(word))) return false;
         return TryDotNet(text, out serial);
     }
 
@@ -125,9 +129,8 @@ internal sealed class SheetMomentReader
         if (first.Length > 2) return names.IsYearFirst && TryDate(Year(first), Day(last), 1, out serial);
         if (last.Length <= 2)
         {
-            var monthFirst = names.Order.IndexOf('m') < names.Order.IndexOf('d');
-            if (TryDate(DateTime.Today.Year, Day(monthFirst ? first : last), Day(monthFirst ? last : first), out serial))
-                return true;
+            var month = names.IsMonthFirst ? first : last;
+            if (TryDate(DateTime.Today.Year, Day(month), Day(names.IsMonthFirst ? last : first), out serial)) return true;
         }
         return TryDate(Year(last), Day(first), 1, out serial);
     }
@@ -156,8 +159,10 @@ internal sealed class SheetMomentReader
             return comma.Trim() == "," && char.IsWhiteSpace(comma[comma.Length - 1])
                 && TryDate(Year(parts.Numbers[1]), month, Day(parts.Numbers[0]), out serial);
         }
-        return TryDate(DateTime.Today.Year, month, Day(parts.Numbers[0]), out serial)
-            || TryDate(Year(parts.Numbers[0]), month, 1, out serial);
+        // The number after a month's name is its year where the culture writes the day before the month (jan/24 in
+        // Portuguese), as .NET reads it there, and its day where the month comes first.
+        if (names.IsMonthFirst && TryDate(DateTime.Today.Year, month, Day(parts.Numbers[0]), out serial)) return true;
+        return TryDate(Year(parts.Numbers[0]), month, 1, out serial);
     }
 
     /// <summary>Whether what stands between a number and a month's name may stand there: nothing, spaces, or one mark of a

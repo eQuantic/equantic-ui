@@ -48,6 +48,15 @@ public class SheetMomentReaderTests
     [InlineData("de-DE", "31. Januar 2024", "2024-01-31")]
     [InlineData("de-DE", "5. März 2024", "2024-03-05")]
     [InlineData("fr-FR", "31 janv. 2024", "2024-01-31")]
+    // A month and its year, where the day is written before the month.
+    [InlineData("pt-BR", "jan/24", "2024-01-01")]
+    [InlineData("pt-BR", "jan/5", "2005-01-01")]
+    [InlineData("pt-BR", "dez/31", "1931-12-01")]
+    [InlineData("es-ES", "ene-24", "2024-01-01")]
+    [InlineData("fr-FR", "janv. 24", "2024-01-01")]
+    [InlineData("de-DE", "Jan 24", "2024-01-01")]
+    [InlineData("en-GB", "Jan 24", "2024-01-01")]
+    [InlineData("en-US", "Jan 32", "1932-01-01")]
     [InlineData("fr-FR", "31/01/2024", "2024-01-31")]
     [InlineData("sv-SE", "2024-01-31", "2024-01-31")]
     [InlineData("ja-JP", "2024/1/31", "2024-01-31")]
@@ -126,6 +135,12 @@ public class SheetMomentReaderTests
     [InlineData("en-US", "2024年1月31日")]
     [InlineData("ja-JP", "13時30分")]
     [InlineData("ja-JP", "2024年1月31日 水曜日")]
+    // One number and its character, and a mark left at the end.
+    [InlineData("ja-JP", "1月")]
+    [InlineData("zh-CN", "2024年")]
+    [InlineData("ko-KR", "5일")]
+    [InlineData("ja-JP", "2024年1月31日,")]
+    [InlineData("fi-FI", "13.30.")]
     public void WhatExcelReadsAsNoDate_IsText(string culture, string input) =>
         Read(input, culture).Should().Be(SheetValue.FromText(input));
 
@@ -227,6 +242,7 @@ public class SheetMomentReaderTests
     [InlineData("en-US", "3-4", 3, 4)]
     [InlineData("en-US", "5 Jan", 1, 5)]
     [InlineData("en-US", "Jan 5", 1, 5)]
+    [InlineData("pt-BR", "5/jan", 1, 5)]
     [InlineData("sv-SE", "2-1", 2, 1)]
     public void ADayAndAMonth_AreThisYears(string culture, string input, int month, int day) =>
         Read(input, culture).Should().Be(SheetValue.FromDate(new DateTime(DateTime.Today.Year, month, day)));
