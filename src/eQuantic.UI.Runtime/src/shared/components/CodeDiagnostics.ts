@@ -6,6 +6,7 @@ import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
 
@@ -71,12 +72,13 @@ export class CodeDiagnostics {
     }
 
     carry(edit: CodeEdit) {
-        this._reported = CodeDiagnostics.carried(this._reported, edit);
+        let shift = new CodeShift(edit);
+        this._reported = CodeDiagnostics.carried(this._reported, shift);
         for (let i = 0; i < this._answered.length; i = i + 1 | 0) {
             let [provider, problems] = this._answered[i];
-            $eq.collections.listSet(this._answered, i, [provider, CodeDiagnostics.carried(problems, edit)]);
+            $eq.collections.listSet(this._answered, i, [provider, CodeDiagnostics.carried(problems, shift)]);
         }
-        let items = CodeDiagnostics.carried(this._items, edit);
+        let items = CodeDiagnostics.carried(this._items, shift);
         if (CodeDiagnostics.same(items, this._items)) return;
         this._items = items;
         this._moved = true;
@@ -95,8 +97,8 @@ export class CodeDiagnostics {
         this.ask(!change.replaced);
     }
 
-    static carried(problems: CodeDiagnostic[], edit: CodeEdit) {
-        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: edit.carryProblem(problem.range) })));
+    static carried(problems: CodeDiagnostic[], shift: CodeShift) {
+        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: shift.carryProblem(problem.range) })));
     }
 
     async ask(wait: boolean) {

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -344,6 +345,25 @@ public class CodeFindTests : IDisposable
         editor.Undo().Should().BeTrue();
         editor.Document.Text.Should().Be(before);
         Show(editor.Selection).Should().Be("2:21-2:21");
+    }
+
+    /// <summary>
+    /// Every match of a file of 10,000 lines and 5,000 folds is replaced at once. Past a thousand matches the
+    /// replacement is one edit over the whole stretch, and each fold read all of its text again to know where it had
+    /// gone, which took thirteen seconds.
+    /// </summary>
+    [Fact]
+    public void ReplacingAllInAFileOfManyFolds_IsDoneAtOnce()
+    {
+        var editor = Editor(string.Join("\n", Enumerable.Range(0, 10_000).Select(i => i % 2 == 0 ? $"call{i}(total)" : $"    then{i}(total)")));
+        editor.Folding.Regions.Should().HaveCount(5_000);
+        editor.Find.Search = new CodeSearch("total");
+        editor.Find.Replacement = "sum";
+        var clock = Stopwatch.StartNew();
+        editor.Find.ReplaceAll().Should().BeTrue();
+        clock.Stop();
+        editor.Document.Text.Should().NotContain("total");
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
     }
 
     [Fact]

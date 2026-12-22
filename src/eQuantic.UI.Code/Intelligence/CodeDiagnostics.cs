@@ -118,13 +118,14 @@ public sealed class CodeDiagnostics
     /// </summary>
     internal void Carry(CodeEdit edit)
     {
-        _reported = Carried(_reported, edit);
+        var shift = new CodeShift(edit);
+        _reported = Carried(_reported, shift);
         for (var i = 0; i < _answered.Count; i++)
         {
             var (provider, problems) = _answered[i];
-            _answered[i] = (provider, Carried(problems, edit));
+            _answered[i] = (provider, Carried(problems, shift));
         }
-        var items = Carried(_items, edit);
+        var items = Carried(_items, shift);
         if (Same(items, _items)) return;
         _items = items;
         _moved = true;
@@ -153,8 +154,8 @@ public sealed class CodeDiagnostics
     private bool _moved;
 
     /// <summary><paramref name="problems"/> where they stand once <paramref name="edit"/> is made.</summary>
-    private static List<CodeDiagnostic> Carried(List<CodeDiagnostic> problems, CodeEdit edit) =>
-        problems.Select(problem => problem with { Range = edit.CarryProblem(problem.Range) }).ToList();
+    private static List<CodeDiagnostic> Carried(List<CodeDiagnostic> problems, CodeShift shift) =>
+        problems.Select(problem => problem with { Range = shift.CarryProblem(problem.Range) }).ToList();
 
     // ---- asking -----------------------------------------------------------------------------------
 
