@@ -108,7 +108,7 @@ public class TreeViewTests : IDisposable
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column();
-            column.Add(new Pressable(new Text("Before", TypeRole.BodyM), () => { }) { Label = "Before" });
+            column.Add(new Pressable(new Text("Before", TypeRole.BodyM), () => { }, label: "Before"));
             if (_shown) column.Add(new TreeView(Files()) { Label = "Files" });
             return column;
         }

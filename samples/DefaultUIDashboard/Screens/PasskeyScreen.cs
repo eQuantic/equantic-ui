@@ -182,11 +182,9 @@ public sealed class PasskeyScreen : StatefulComponent
                     + "and reads the answer; the page only hands them across.", TypeRole.BodyM, theme.TextSecondary),
                 available
                     ? Row(gap: Space.S3, children: [
-                        new Button("Create a passkey", onPressed: () => _ = Create()) { Disabled = _creation is null },
-                        new Button("Sign in with a passkey", Variant.Outline, onPressed: () => _ = SignIn())
-                        {
-                            Disabled = _request is null,
-                        },
+                        new Button("Create a passkey", onPressed: () => _ = Create(), disabled: _creation is null),
+                        new Button("Sign in with a passkey", Variant.Outline, onPressed: () => _ = SignIn(),
+                            disabled: _request is null),
                     ])
                     : Text("A passkey needs a secure context: open this page over https, or on localhost.",
                         TypeRole.BodyM, theme.TextPrimary),

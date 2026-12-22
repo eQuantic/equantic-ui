@@ -144,10 +144,14 @@ public class SurfaceSsrTests
     public void WhatItOffers_IsTheInputsListbox()
     {
         var page = new Column(gap: 0);
-        page.Add(new Pressable(new Text("ColorToken", TypeRole.LabelSmall), () => { })
-            { Role = PressableRole.Option, Selected = false, CanRequestFocus = false });
-        page.Add(new Pressable(new Text("Column", TypeRole.LabelSmall), () => { })
-            { Role = PressableRole.Option, Selected = true, CanRequestFocus = false });
+        page.Add(new Pressable(new Text("ColorToken", TypeRole.LabelSmall), () => { },
+            role: PressableRole.Option,
+            selected: false,
+            canRequestFocus: false));
+        page.Add(new Pressable(new Text("Column", TypeRole.LabelSmall), () => { },
+            role: PressableRole.Option,
+            selected: true,
+            canRequestFocus: false));
         var surface = Code("one\nCo", new eQuantic.UI.Code.CodePosition(1, 2));
         surface = new CodeSurface(surface.Child, surface.Model)
         {

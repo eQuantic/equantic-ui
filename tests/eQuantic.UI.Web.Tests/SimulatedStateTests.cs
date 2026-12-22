@@ -79,7 +79,8 @@ public class SimulatedStateTests
                 Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
                 Focus = new StyleDiff { Opacity = 0.9f },
                 Hover = new StyleDiff { Opacity = 0.7f },
-            }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }));
+            }, new Text("x", TypeRole.BodyM)), () => { },
+                disabled: true)));
 
         css.Should().NotContain("scale(0.985)", "a disabled control is never pressed, pictured or real");
         css.Should().NotContain("opacity:0.9", "nor focused");
@@ -95,7 +96,7 @@ public class SimulatedStateTests
         var (_, css) = Render(new Primitives.Pressable(new Primitives.Pressable(new Primitives.Box(new BoxStyle
         {
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
-        }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }, () => { }));
+        }, new Text("x", TypeRole.BodyM)), () => { }, disabled: true), () => { }));
 
         css.Should().NotContain("scale(0.985)");
     }

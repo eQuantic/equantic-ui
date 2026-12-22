@@ -41,7 +41,8 @@ public class DialogInitialFocusTests
         {
             var page = new Stack();
             page.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }),
-                () => SetState(() => _asking = true)) { Label = "Delete card" });
+                () => SetState(() => _asking = true),
+                label: "Delete card"));
             if (_asking)
             {
                 var keep = new DialogAction(new Text("Keep"), () => SetState(() => { Answer = "kept"; _asking = false; }),

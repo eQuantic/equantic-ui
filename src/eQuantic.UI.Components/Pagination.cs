@@ -119,11 +119,9 @@ public sealed class Pagination : StatelessComponent
             Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
         }, centered);
 
-        return new Pressable(box, current ? null : () => OnChanged?.Invoke(page))
-        {
-            Label = SdkStrings.PageNumbered(page),
-            Selected = current,
-        };
+        return new Pressable(box, current ? null : () => OnChanged?.Invoke(page),
+            label: SdkStrings.PageNumbered(page),
+            selected: current);
     }
 
     /// <summary>The skipped run. Not a button — there is no single page it could mean.</summary>
@@ -143,9 +141,8 @@ public sealed class Pagination : StatelessComponent
 
     /// <summary>Previous / Next. Disabled at the ends — never removed, or the row reflows.</summary>
     private static VisualNode Step(string label, bool enabled, Action onPressed) =>
-        new Button(label, Variant.Outline, SizeVariant.Small)
+        new Button(label, Variant.Outline, SizeVariant.Small, disabled: !enabled)
         {
-            Disabled = !enabled,
             OnPressed = onPressed,
         };
 }

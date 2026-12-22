@@ -28,7 +28,9 @@ public class SurfaceOffersLoweringTests
     {
         var list = new Column(gap: 0);
         foreach (var name in new[] { "SUM", "SUMIF" })
-            list.Add(new Pressable(new Text(name, TypeRole.BodyM), () => { }) { Role = PressableRole.Option, Label = name });
+            list.Add(new Pressable(new Text(name, TypeRole.BodyM), () => { },
+                role: PressableRole.Option,
+                label: name));
         return list;
     }
 

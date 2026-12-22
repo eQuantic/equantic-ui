@@ -48,7 +48,7 @@ public class AHoverInsideAControlRealizerTests
 
     [Fact]
     public void ABoxInsideADisabledControl_KeepsItsOwnHover() =>
-        HoverRule(Css(new Pressable(Arrow(), () => { }) { Disabled = true })).Should().MatchRegex(@"^\.eq-[0-9a-z]+:hover$");
+        HoverRule(Css(new Pressable(Arrow(), () => { }, disabled: true))).Should().MatchRegex(@"^\.eq-[0-9a-z]+:hover$");
 
     /// <summary>A picture of the row pictures the row: a control nested in it keeps its real hover.</summary>
     [Fact]
@@ -67,7 +67,8 @@ public class AHoverInsideAControlRealizerTests
     public void AnEnabledControlInsideADisabledOne_TakesItsOwnControlsHover()
     {
         var inner = new Pressable(Arrow(), () => { });
-        var css = Css(new Pressable(new Row(gap: 0) { new Text("Row", TypeRole.Label), inner }, () => { }) { Disabled = true });
+        var css = Css(new Pressable(new Row(gap: 0) { new Text("Row", TypeRole.Label), inner }, () => { },
+            disabled: true));
 
         HoverRule(css).Should().StartWith(":where(.eq-pressable:hover) ", "the arrow's nearest control is enabled");
     }

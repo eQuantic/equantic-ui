@@ -52,9 +52,7 @@ class TogglePage extends StatefulComponent {
     builds++;
     const column = new Column(0);
     column.add(
-      new Pressable(new Text(this.on ? 'status on' : 'status off', 'label'), () => this.setState(() => (this.on = !this.on)), {
-        label: 'toggle',
-      }),
+      new Pressable(new Text(this.on ? 'status on' : 'status off', 'label'), () => this.setState(() => (this.on = !this.on)), 'toggle'),
     );
     return column;
   }
@@ -74,9 +72,7 @@ class Counter extends StatefulComponent {
           this.setState(() => this.count++);
           this.setState(() => this.count++);
           this.setState(() => this.count++);
-        },
-        { label: 'bump' },
-      ),
+        }, 'bump'),
     );
     return column;
   }
@@ -106,9 +102,7 @@ class AsksWhileBuilding extends StatefulComponent {
     }
     const column = new Column(0);
     column.add(
-      new Pressable(new Text(`pressed ${this.presses}, build ${this.built}`, 'label'), () => this.setState(() => this.presses++), {
-        label: 'press',
-      }),
+      new Pressable(new Text(`pressed ${this.presses}, build ${this.built}`, 'label'), () => this.setState(() => this.presses++), 'press'),
     );
     return column;
   }
@@ -127,7 +121,7 @@ class AsksAfterEveryWrite extends StatefulComponent {
       });
     }
     const column = new Column(0);
-    column.add(new Pressable(new Text(`writes ${this.writes}`, 'label'), () => this.setState(() => (this.running = true)), { label: 'start' }));
+    column.add(new Pressable(new Text(`writes ${this.writes}`, 'label'), () => this.setState(() => (this.running = true)), 'start'));
     return column;
   }
 }

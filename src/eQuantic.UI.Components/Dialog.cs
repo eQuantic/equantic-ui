@@ -97,10 +97,8 @@ public sealed class Dialog : StatelessComponent
         var safe = Actions.FirstOrDefault(action => action.Variant == Variant.Ghost);
         foreach (var action in Actions)
         {
-            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
-            {
-                InitialFocus = ReferenceEquals(action, safe),
-            });
+            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed,
+                initialFocus: ReferenceEquals(action, safe)));
         }
 
         var body = new Column(gap: slot?.DialogGap ?? 20) { Width = SizeValue.Fill };
@@ -115,11 +113,9 @@ public sealed class Dialog : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = theme.Scrim,
-        }), Dismissible ? OnDismiss : null)
-        {
-            Disabled = !Dismissible,
-            Label = SdkStrings.Dismiss,
-        };
+        }), Dismissible ? OnDismiss : null,
+            disabled: !Dismissible,
+            label: SdkStrings.Dismiss);
 
         // The card: one Box carries ALL the chrome (fill, radius, E5 shadow — the shadow follows
         // the same rrect) around the layout-only column. Gutters keep it at min(480, screen − 48).

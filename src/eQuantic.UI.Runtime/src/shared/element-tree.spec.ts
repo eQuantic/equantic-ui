@@ -37,9 +37,7 @@ class Counter extends StatefulComponent {
 
   build(): VisualNodeValue {
     built(this.label);
-    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: `bump ${this.label}`,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -95,9 +93,7 @@ describe('the browser builds through the element engine', () => {
       build(): VisualNodeValue {
         built('page');
         return column(
-          new Pressable(new Text('next', 'label'), () => this.setState(() => this.generation++), {
-            label: 'next',
-          }),
+          new Pressable(new Text('next', 'label'), () => this.setState(() => this.generation++), 'next'),
           new Counter(`g${this.generation}`),
         );
       }
@@ -235,9 +231,7 @@ describe('the browser builds through the element engine', () => {
 
         build(): VisualNodeValue {
           return column(
-            new Pressable(new Text(`pressed ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-              label: 'press the holder',
-            }),
+            new Pressable(new Text(`pressed ${this.count}`, 'label'), () => this.setState(() => this.count++), 'press the holder'),
             new Stamp(),
           );
         }

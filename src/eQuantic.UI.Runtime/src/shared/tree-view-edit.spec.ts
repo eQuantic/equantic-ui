@@ -247,8 +247,8 @@ describe('a TreeView edited in place, in the browser', () => {
     class GridHost extends StatefulComponent {
       build(): Column {
         const row = new Row(0);
-        row.add(new Pressable(new Box() as never, () => undefined, { role: 'gridCell' }) as never);
-        row.add(new Pressable(new Box() as never, () => undefined, { role: 'gridCell' }) as never);
+        row.add(new Pressable(new Box() as never, () => undefined, null, null, false, null, 'gridCell') as never);
+        row.add(new Pressable(new Box() as never, () => undefined, null, null, false, null, 'gridCell') as never);
         const column = new Column(0);
         column.add(new Navigable((move) => moves.push(move), [row as never], { label: 'Days' }) as never);
         return column as never;

@@ -37,9 +37,7 @@ class Page extends StatefulComponent {
       actions.add(
         new Pressable(
           new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Cancel', 'bodyM', photonTheme.textPrimary)),
-          () => this.setState(() => (this.asking = false)),
-          { label: 'Cancel', initialFocus: true },
-        ) as never,
+          () => this.setState(() => (this.asking = false)), 'Cancel', null, false, null, 'button', true, true) as never,
       );
       page.add(new Overlay(actions, true, 'Delete the row?') as never);
     }

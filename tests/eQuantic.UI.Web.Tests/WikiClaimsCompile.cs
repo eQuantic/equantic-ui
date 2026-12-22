@@ -839,12 +839,10 @@ public class WikiClaimsCompile
         /// <summary>The vocabulary under it, for a composite of an app's own.</summary>
         public static VisualNode OwnComposite() =>
             new Navigable(_ => { }, [
-                new Pressable(Text("src", TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.TreeItem,
-                    Expanded = false,
-                    TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
-                },
+                new Pressable(Text("src", TypeRole.BodyM), () => { },
+                    role: PressableRole.TreeItem,
+                    expanded: false,
+                    treePlace: new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1)),
             ])
             {
                 Role = NavigableRole.Tree,

@@ -52,7 +52,7 @@ public class RichTextPlainContentTests
         static string TooltipId(string hint)
         {
             var tooltip = new Anchored(
-                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
+                new Pressable(new Text("Save", TypeRole.Label), () => { }, label: "Save"),
                 Styled(hint),
                 openOnHover: true,
                 describesAnchor: true);
@@ -71,7 +71,7 @@ public class RichTextPlainContentTests
         static string TooltipId(VisualNode panel)
         {
             var tooltip = new Anchored(
-                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel,
+                new Pressable(new Text("Save", TypeRole.Label), () => { }, label: "Save"), panel,
                 openOnHover: true,
                 describesAnchor: true);
             return ((HtmlElement)WebRealizer.Lower(tooltip, PhotonTheme.Instance).Children[^1]).Id!;

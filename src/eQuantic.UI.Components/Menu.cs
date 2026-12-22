@@ -81,7 +81,7 @@ public sealed class Menu : StatefulComponent
     {
         var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
 
-        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel,
+        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle, expanded: _open), panel,
             placement: Placement,
             open: _open,
             onDismiss: () => SetState(() => _open = false),

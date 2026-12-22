@@ -158,7 +158,7 @@ public class AnchoredRealizerTests
     public void DescribesAnchor_WiresTooltipSemantics_WithADeterministicId()
     {
         var tooltip = new Anchored(
-            new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
+            new Pressable(new Text("Save", TypeRole.Label), () => { }, label: "Save"),
             new Text("Saves the draft", TypeRole.Caption),
             openOnHover: true,
             describesAnchor: true);

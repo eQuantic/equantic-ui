@@ -86,7 +86,7 @@ public class AScrollViewWithNothingToFocusIsAStopTests
     public void AScrollViewHoldingOnlyADisabledControl_IsOneStop_OnEitherTarget()
     {
         static ScrollView Disabled() =>
-            new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { }) { Disabled = true }))
+            new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { }, disabled: true)))
             {
                 Width = SizeValue.Fill,
                 Height = 200,

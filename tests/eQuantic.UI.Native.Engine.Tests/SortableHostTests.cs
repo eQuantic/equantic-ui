@@ -51,7 +51,8 @@ public class SortableHostTests
                             Width = SizeValue.Fill,
                             Height = CardHeight,
                             Background = context.Theme.Surface,
-                        }), () => Pressed.Add(name)) { Label = name },
+                        }), () => Pressed.Add(name),
+                            label: name),
                         card));
                 }
                 VisualNode body = new Box(new BoxStyle { Width = ColumnWidth, MinHeight = 200 }, column);
@@ -583,7 +584,8 @@ public class SortableHostTests
         public void Rename(string id) => SetState(() => _docs = id);
 
         private static SortableItem Item(string name, int depth) =>
-            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { }) { Label = name },
+            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { },
+                label: name),
                 name) { Depth = depth };
 
         public override VisualNode Build(ComponentContext context)

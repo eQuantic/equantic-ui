@@ -123,10 +123,8 @@ public sealed class FileUpload : StatefulComponent
             TypeRole.Label, theme.TextPrimary));
         invitation.Add(Part(config.Hint ?? new Text(Accepted(config.Policy)), TypeRole.Caption, theme.TextSecondary));
         invitation.Add(new Button(config.Multiple ? SdkStrings.UploadChooseFiles : SdkStrings.UploadChooseFile,
-            Variant.Secondary, SizeVariant.Small, () => _ = Choose(picker, uploads))
-        {
-            Disabled = !enabled,
-        });
+            Variant.Secondary, SizeVariant.Small, () => _ = Choose(picker, uploads),
+            disabled: !enabled));
 
         // The invitation answers a drag carried over it, as a hover is answered.
         var area = new Box(new BoxStyle

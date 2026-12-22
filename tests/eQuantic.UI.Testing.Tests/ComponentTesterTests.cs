@@ -204,7 +204,7 @@ public class ComponentTesterTests
     public void ADisabledControl_CannotBeTapped()
     {
         using var tester = new ComponentTester();
-        tester.Pump(new Components.Button("Save", onPressed: () => { }) { Disabled = true });
+        tester.Pump(new Components.Button("Save", onPressed: () => { }, disabled: true));
 
         var tap = () => tester.Tap("Save");
 

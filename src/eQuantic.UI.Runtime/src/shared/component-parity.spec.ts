@@ -489,7 +489,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'control-states-disabled-simulated': still(
       new Simulated(
         2 | 4,
-        new Pressable(controlStates().child, () => {}, { disabled: true }),
+        new Pressable(controlStates().child, () => {}, null, null, true),
       ),
     ),
     'nested-control-simulated': still(new Simulated(2 | 4, nestedControlStates())),
@@ -725,29 +725,23 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'pressable-with-an-empty-label-around-a-button': still(
-      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, { label: '' }),
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, ''),
     ),
     'pressable-around-a-link': still(
-      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: 'Help' }),
+      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, 'Help'),
     ),
     'pressable-around-a-pressable-around-a-link': still(
-      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, {
-        label: 'Open',
-      }),
+      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, 'Open'),
     ),
     'pressable-around-a-yielded-checkbox': still(
       new Pressable(
-        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { role: 'checkbox' }),
-        () => {},
-        { label: 'Open' },
-      ),
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, null, null, false, null, 'checkbox'),
+        () => {}, 'Open'),
     ),
     'pressable-around-a-disabled-yielded-pressable': still(
       new Pressable(
-        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),
-        () => {},
-        { label: 'Open' },
-      ),
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, null, null, true),
+        () => {}, 'Open'),
     ),
     'tooltip-escaped-message': still(
       new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
@@ -1060,7 +1054,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'checkbox-named-by-the-part-beside-it': still(
       line(
         false,
-        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
+        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, null, true, false, null, 'checkbox'),
         new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
       ),
     ),

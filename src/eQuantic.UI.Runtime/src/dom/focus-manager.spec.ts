@@ -35,9 +35,7 @@ async function until(seen: () => boolean, frames = 30): Promise<void> {
 function control(name: string, onPressed: () => void = () => {}): Pressable {
   return new Pressable(
     new Box(new BoxStyle({ width: 80, height: 24 }), new Text(name, 'bodyM', photonTheme.textPrimary)),
-    onPressed,
-    { label: name },
-  );
+    onPressed, name);
 }
 
 /** The atomic class a ScrollView's lowering writes for a box that scrolls down. */

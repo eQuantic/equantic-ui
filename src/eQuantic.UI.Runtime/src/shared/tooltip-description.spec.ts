@@ -23,7 +23,7 @@ class Words extends StatefulComponent {
   }
 }
 
-const trigger = (name: string) => new Pressable(new Text(name, 'label'), () => {}, { label: name });
+const trigger = (name: string) => new Pressable(new Text(name, 'label'), () => {}, name);
 
 const tooltip = (name: string, message: unknown) =>
   new Anchored(trigger(name), message as never, 'bottomStart', null, 4, false, null, false, true, 'none', -1, true);

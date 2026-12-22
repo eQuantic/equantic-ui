@@ -382,8 +382,8 @@ public static partial class Gallery
         boxes.Add(new Checkbox(state.Agreed, () => mutate(() => state.Agreed = !state.Agreed),
             "Checked"));
         boxes.Add(new Checkbox(false, () => mutate(() => { }), "Unchecked"));
-        boxes.Add(new Checkbox(false, null, "Indeterminate") { Indeterminate = true });
-        boxes.Add(new Checkbox(false, null, "Disabled") { Disabled = true });
+        boxes.Add(new Checkbox(false, null, "Indeterminate", indeterminate: true));
+        boxes.Add(new Checkbox(false, null, "Disabled", disabled: true));
 
         var exclusive = new Column(gap: Space.S3) { Cross = CrossAlign.Start };
         exclusive.Add(new RadioGroup(["Selected", "Option B", "Option C"], state.Choice,
@@ -404,11 +404,9 @@ public static partial class Gallery
         toggles.Add(off);
 
         toggles.Add(new SegmentedControl(["1M", "6M", "1Y"], state.Filter,
-            i => mutate(() => state.Filter = i))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        });
+            i => mutate(() => state.Filter = i),
+            size: SizeVariant.Small,
+            stretch: false));
 
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
         row.Add(boxes);
@@ -433,10 +431,10 @@ public static partial class Gallery
             + $"/{Sizing.Avatar(SizeVariant.Large):0}/{Sizing.Avatar(SizeVariant.XLarge):0} · with presence");
 
         var badges = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
-        badges.Add(new Chip("Beta", ChipKind.Tag) { Variant = Variant.Primary });
-        badges.Add(new Chip("Paid", ChipKind.Tag) { Variant = Variant.Success });
-        badges.Add(new Chip("Pending", ChipKind.Tag) { Variant = Variant.Warning });
-        badges.Add(new Chip("Failed", ChipKind.Tag) { Variant = Variant.Destructive });
+        badges.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Primary));
+        badges.Add(new Chip("Paid", ChipKind.Tag, variant: Variant.Success));
+        badges.Add(new Chip("Pending", ChipKind.Tag, variant: Variant.Warning));
+        badges.Add(new Chip("Failed", ChipKind.Tag, variant: Variant.Destructive));
         badges.Add(new Badge(12));
         badges.Add(new Badge(dot: true));
         var status = Labelled(theme, badges, "Tag · tonal status · Badge count · Badge dot");
@@ -480,7 +478,7 @@ public static partial class Gallery
         });
 
         var delta = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
-        delta.Add(new Chip("+12%", ChipKind.Tag) { Variant = Variant.Success });
+        delta.Add(new Chip("+12%", ChipKind.Tag, variant: Variant.Success));
         delta.Add(new Text("vs March", TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
         var figures = new Column(gap: Space.S1) { Width = SizeValue.Fill };
@@ -1041,10 +1039,10 @@ public static partial class Gallery
     private static VisualNode Device(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
         var pick = Column(Space.S3);
-        pick.Add(new Button("Choose a picture…", Variant.Primary, leading: new Icon(Icons.Plus))
+        pick.Add(new Button("Choose a picture…", Variant.Primary, leading: new Icon(Icons.Plus),
+            disabled: state.OnPickImage is null)
         {
             OnPressed = state.OnPickImage,
-            Disabled = state.OnPickImage is null,
         });
 
         if (state.PickedImage is { } picked)
@@ -1064,10 +1062,9 @@ public static partial class Gallery
         }
 
         var identity = Column(Space.S3);
-        identity.Add(new Button("Confirm it's you", Variant.Secondary)
+        identity.Add(new Button("Confirm it's you", Variant.Secondary, disabled: state.OnAuthenticate is null)
         {
             OnPressed = state.OnAuthenticate,
-            Disabled = state.OnAuthenticate is null,
         });
         identity.Add(Label(theme, state.Authentication
             ?? (state.OnAuthenticate is null
@@ -1134,10 +1131,9 @@ public static partial class Gallery
             "A high-rate stream, and the first capability most devices honestly lack.", movement));
 
         var whereabouts = Column(Space.S3);
-        whereabouts.Add(new Button("Where am I?", Variant.Secondary)
+        whereabouts.Add(new Button("Where am I?", Variant.Secondary, disabled: state.OnLocate is null)
         {
             OnPressed = state.OnLocate,
-            Disabled = state.OnLocate is null,
         });
         whereabouts.Add(Label(theme, state.Position
             ?? (state.OnLocate is null
@@ -1149,15 +1145,14 @@ public static partial class Gallery
 
         var filming = Column(Space.S3);
         var controls = Row(Space.S3);
-        controls.Add(new Button(state.CameraSession is null ? "Start camera" : "Stop", Variant.Secondary)
+        controls.Add(new Button(state.CameraSession is null ? "Start camera" : "Stop", Variant.Secondary,
+            disabled: state.OnToggleCamera is null)
         {
             OnPressed = state.OnToggleCamera,
-            Disabled = state.OnToggleCamera is null,
         });
-        controls.Add(new Button("Capture", Variant.Primary)
+        controls.Add(new Button("Capture", Variant.Primary, disabled: state.CameraSession is null)
         {
             OnPressed = state.OnCapture,
-            Disabled = state.CameraSession is null,
         });
         filming.Add(controls);
         // The node itself: null session = the SurfaceSubtle placeholder, no branching here.

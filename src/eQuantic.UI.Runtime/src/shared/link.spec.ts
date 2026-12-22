@@ -30,7 +30,7 @@ describe('link lowering (navigation semantics)', () => {
       lower(new Link('/a', new Text('a', 'label')))!.attributes['data-eq-keep-position'],
     ).toBeUndefined();
     expect(
-      lower(new Link('/a', new Text('a', 'label'), { keepsPosition: true }))!.attributes[
+      lower(new Link('/a', new Text('a', 'label'), null, false, false, true))!.attributes[
         'data-eq-keep-position'
       ],
     ).toBe('');
@@ -49,7 +49,7 @@ describe('link lowering (navigation semantics)', () => {
   });
 
   it('carries the accessible label for icon-only links', () => {
-    const html = lower(new Link('/x', new Box(new BoxStyle({})), { label: 'Home' }))!;
+    const html = lower(new Link('/x', new Box(new BoxStyle({})), 'Home'))!;
     expect(html.attributes['aria-label']).toBe('Home');
   });
 });

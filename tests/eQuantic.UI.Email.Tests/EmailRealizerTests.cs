@@ -558,7 +558,8 @@ public class EmailSecondWaveTests
     public void ALinkLabelNamesTheAnchor()
     {
         var link = new Link("https://example.com/x",
-            new Image("https://cdn.example.com/logo.png", 10, 10)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/logo.png", 10, 10),
+            label: "Open the dashboard");
 
         Html(link).Should().Contain("aria-label=\"Open the dashboard\"");
     }
@@ -688,7 +689,8 @@ public class EmailRendererThirdWaveTests
     public void AnIconOnlyLinkFallsBackToItsLabelInPlainText()
     {
         var link = new Link("https://example.com/dash",
-            new Image("https://cdn.example.com/gear.png", 16, 16)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/gear.png", 16, 16),
+            label: "Open the dashboard");
 
         var message = EmailRenderer.Render(link, Theme);
 

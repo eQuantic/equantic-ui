@@ -312,17 +312,21 @@ public class ComponentParityFixtureTests
         ("tooltip-around-a-lent-pressable", new Tooltip(
             new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }), "Opens the help"), NoPresses),
         ("pressable-with-an-empty-label-around-a-button",
-            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "" }, NoPresses),
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: ""), NoPresses),
         ("pressable-around-a-link", new Pressable(
-            new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "Help" }, NoPresses),
+            new Link("/help", new Icon(Icons.Info)), () => { },
+            label: "Help"), NoPresses),
         ("pressable-around-a-pressable-around-a-link", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { },
+            label: "Open"), NoPresses),
         ("pressable-around-a-yielded-checkbox", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
-            () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, role: PressableRole.Checkbox),
+            () => { },
+            label: "Open"), NoPresses),
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
-            () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, disabled: true),
+            () => { },
+            label: "Open"), NoPresses),
         // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
         ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
         // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a
@@ -517,11 +521,9 @@ public class ComponentParityFixtureTests
             new LabelPart(new Text("Shipping", TypeRole.Title, Theme.TextPrimary)),
             new Text("Two days", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("checkbox-named-by-the-part-beside-it", Line(false,
-            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
-            {
-                Role = PressableRole.Checkbox,
-                Selected = true,
-            },
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
+                role: PressableRole.Checkbox,
+                selected: true),
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
         // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its

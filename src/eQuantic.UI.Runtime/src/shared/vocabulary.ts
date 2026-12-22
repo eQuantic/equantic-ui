@@ -14,7 +14,6 @@ import type {
   NavigableMoveValue,
   NavigableNode,
   PositionedNode,
-  PressableNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -896,9 +895,6 @@ export class Text extends VisualNode {
   }
 }
 
-// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
-
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
   child: VisualChild;
@@ -918,10 +914,33 @@ export class Pressable extends VisualNode {
   /** Where a tree item stands (C# `Pressable.TreePlace`), or null. */
   treePlace: TreePlace | null = null;
 
-  constructor(child: VisualChild, onPressed: (() => void) | null = null, config?: PressableConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
+  constructor(
+    child: VisualChild,
+    onPressed: (() => void) | null = null,
+    label: string | null = null,
+    selected: boolean | null = null,
+    disabled = false,
+    expanded: boolean | null = null,
+    role = 'button',
+    canRequestFocus = true,
+    initialFocus = false,
+    mixed = false,
+    treePlace: TreePlace | null = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onPressed = onPressed;
+    this.label = label;
+    this.selected = selected;
+    this.disabled = disabled;
+    this.expanded = expanded;
+    this.role = role;
+    this.canRequestFocus = canRequestFocus;
+    this.initialFocus = initialFocus;
+    this.mixed = mixed;
+    this.treePlace = treePlace;
     if (config) Object.assign(this, config);
   }
 }
@@ -1168,14 +1187,23 @@ export class Link extends VisualNode {
   /** Opens the destination beside the page, in a new tab (C# twin, #941). */
   opensBeside = false;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
   constructor(
     destination: string,
     child: VisualChild,
-    config?: SingleChildNodeConfig & { destination?: string; label?: string | null; keepsPosition?: boolean; current?: boolean; opensBeside?: boolean },
+    label: string | null = null,
+    current = false,
+    opensBeside = false,
+    keepsPosition = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.destination = destination;
     this.child = child;
+    this.label = label;
+    this.current = current;
+    this.opensBeside = opensBeside;
+    this.keepsPosition = keepsPosition;
     if (config) Object.assign(this, config);
   }
 }

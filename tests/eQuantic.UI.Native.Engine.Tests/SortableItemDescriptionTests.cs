@@ -39,11 +39,9 @@ public class SortableItemDescriptionTests
             list.Add(new SortableItem(Card("b"), "b") { Enabled = false });
             list.Add(new SortableItem(new TextEntry("", _ => { }, label: "Note"), "note"));
             var task = new Column(gap: 4);
-            task.Add(new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
-            {
-                Role = PressableRole.Checkbox,
-                Label = "Done",
-            });
+            task.Add(new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
+                role: PressableRole.Checkbox,
+                label: "Done"));
             task.Add(new DescriptionPart(new Text("Due today.", TypeRole.Caption)));
             list.Add(new SortableItem(task, "task"));
             list.Add(new SortableItem(holder, "c"));

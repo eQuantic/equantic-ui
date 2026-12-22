@@ -23,10 +23,8 @@ public class Wave2ComponentTests
         node.Children[0].Attributes["style"].Should().Contain("width: 48px");
 
         var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { },
-            selectedIcon: new Icon(Icons.HeartFilled))
-        {
-            Selected = true,
-        });
+            selectedIcon: new Icon(Icons.HeartFilled),
+            selected: true));
         // The glyph's path wherever the button draws it: the icon is a node now, in a box that states its look (#2091).
         Walk(selected).Single(element => element.Tag == "path").Attributes["d"]
             .Should().Be(IconRegistry.Path(Icons.HeartFilled), "selected swaps outline → filled glyph");
@@ -41,7 +39,7 @@ public class Wave2ComponentTests
         box.Attributes["style"].Should().Contain("width: 22px");
         box.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.Colors(Variant.Primary).Base)}");
 
-        var error = Render(new Checkbox(false, () => { }) { Error = true });
+        var error = Render(new Checkbox(false, () => { }, error: true));
         error.Children[0].Children[0].Attributes["style"]
             .Should().Contain($"border: 2px solid {TokenCss.Value(Theme.Colors(Variant.Destructive).Base)}");
     }
@@ -81,7 +79,7 @@ public class Wave2ComponentTests
         link.Css.Should().NotContain(":hover");
 
         var disabled = new StyleSink();
-        WebRealizer.Lower(new Button("Continue") { Disabled = true }, Theme, 1f, disabled).Render();
+        WebRealizer.Lower(new Button("Continue", disabled: true), Theme, 1f, disabled).Render();
         disabled.Css.Should().NotContain(":hover");
     }
 

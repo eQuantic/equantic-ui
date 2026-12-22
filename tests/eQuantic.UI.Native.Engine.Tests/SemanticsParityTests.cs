@@ -109,7 +109,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         foreach (var subject in Curated()) yield return subject;
         foreach (var role in Enum.GetValues<PressableRole>())
             yield return new Subject($"Pressable({role})",
-                () => new Pressable(new Text("Choose"), () => { }) { Role = role });
+                () => new Pressable(new Text("Choose"), () => { }, role: role));
         foreach (var type in ComponentCatalog.Components)
             yield return ComponentCatalog.Overrides.TryGetValue(type, out var build)
                 ? new Subject(type.FullName!, build)
@@ -161,7 +161,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
             anchor.Add(new Text("Find", TypeRole.BodyM));
             anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
             anchor.Add(new TextEntry("", _ => { }, label: "Note"));
-            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option },
+            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { },
+                role: PressableRole.Option),
                 open: true,
                 panelRole: AnchorPanelRole.Listbox,
                 activeIndex: 0);
@@ -231,11 +232,9 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case group named by its part", () => new Group(Lines(
             new LabelPart(new Text("Shipping", TypeRole.Title)), new Text("Two days", TypeRole.BodyM))));
         yield return new("case checkbox named by the part beside it", () => Line(
-            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
-            {
-                Role = PressableRole.Checkbox,
-                Selected = true,
-            },
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
+                role: PressableRole.Checkbox,
+                selected: true),
             new LabelPart(new Text("I accept the terms", TypeRole.BodyM))));
         yield return new("case dialog named and described by its parts", () => ComponentCatalog.Page(Layer(null, Lines(
             new LabelPart(new Text("Delete file?", TypeRole.Title)),
@@ -247,7 +246,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // cell is named by the part beside it as it is anywhere else (#1916).
         yield return new("case part left to a container by the fields beside it", () => Lines(
             Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }, label: "Name")),
-            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }) { Role = PressableRole.Checkbox }));
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }, role: PressableRole.Checkbox)));
         yield return new("case field in a cell named by its part", FieldInACell);
     }
 
@@ -292,11 +291,9 @@ public class SemanticsParityTests(ITestOutputHelper output)
         var list = new Column(gap: 0);
         foreach (var (place, i) in new[] { ("Alpha", 0), ("Beta", 1) })
         {
-            list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { })
-            {
-                Role = PressableRole.Option,
-                Selected = i == 1,
-            });
+            list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { },
+                role: PressableRole.Option,
+                selected: i == 1));
         }
         return new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
             open: open,

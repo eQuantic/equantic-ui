@@ -205,13 +205,11 @@ internal static class CodeGoToView
             Padding = EdgeInsets.Symmetric(Space.S2, 0),
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), pressed)
-        {
-            Role = PressableRole.Option,
-            Selected = selected,
-            CanRequestFocus = false,
-            Label = entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name,
-        };
+        }, row), pressed,
+            role: PressableRole.Option,
+            selected: selected,
+            canRequestFocus: false,
+            label: entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name);
     }
 
     /// <summary>The completion's kind that draws a symbol's: the same letter and colour for what the two lists

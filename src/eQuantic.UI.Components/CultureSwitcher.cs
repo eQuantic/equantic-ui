@@ -122,11 +122,9 @@ public sealed class CultureSwitcher : StatelessComponent
         {
             var labels = new List<string>();
             foreach (var option in Options) labels.Add(option.Label);
-            return new SegmentedControl(labels, selected, index => Switch(controller, index), Style)
-            {
-                Size = Size,
-                Stretch = false,
-            };
+            return new SegmentedControl(labels, selected, index => Switch(controller, index), Style,
+                size: Size,
+                stretch: false);
         }
 
         // The flag rides IN the label rather than in the icon slot: that slot takes a curated

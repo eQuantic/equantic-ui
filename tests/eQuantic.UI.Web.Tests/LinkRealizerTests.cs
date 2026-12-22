@@ -18,7 +18,7 @@ public class LinkRealizerTests
     public void Link_LowersToARealAnchor_ChildInside()
     {
         var node = WebRealizer.Lower(
-            new Link("/users/2", new Text("Open", TypeRole.Label)) { Label = "Open user 2" }, Theme).Render();
+            new Link("/users/2", new Text("Open", TypeRole.Label), label: "Open user 2"), Theme).Render();
 
         node.Tag.Should().Be("a");
         node.Attributes["href"].Should().Be("/users/2");
@@ -41,7 +41,7 @@ public class LinkRealizerTests
     {
         var plain = WebRealizer.Lower(new Link("/docs/b", new Text("B", TypeRole.Label)), Theme).Render();
         var keeps = WebRealizer.Lower(
-            new Link("/docs/b", new Text("B", TypeRole.Label)) { KeepsPosition = true }, Theme).Render();
+            new Link("/docs/b", new Text("B", TypeRole.Label), keepsPosition: true), Theme).Render();
 
         plain.Attributes.Should().NotContainKey("data-eq-keep-position", "a new page starts at its top");
         keeps.Attributes.Should().ContainKey("data-eq-keep-position");

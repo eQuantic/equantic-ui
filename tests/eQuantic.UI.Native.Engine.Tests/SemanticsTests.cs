@@ -26,12 +26,14 @@ public class SemanticsTests
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
             column.Add(new Text("Payments", TypeRole.Heading, context.Theme.TextPrimary));
             column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }),
-                () => SetState(() => Exports++)) { Label = "Export" });
+                () => SetState(() => Exports++),
+                label: "Export"));
             // No explicit Label: the subtree text is the name.
             column.Add(new Pressable(new Text("New payment", TypeRole.Label, context.Theme.TextPrimary),
                 () => { }));
             column.Add(new Pressable(new Text("Delete", TypeRole.Label, context.Theme.TextPrimary),
-                () => { }) { Disabled = true });
+                () => { },
+                disabled: true));
             column.Add(new TextEntry("42", _ => { }, placeholder: "Search payments"));
             column.Add(new Link("/", new Text("Home", TypeRole.Label, context.Theme.TextPrimary)));
 
@@ -39,8 +41,8 @@ public class SemanticsTests
             {
                 var dialog = new Column(gap: Space.S2);
                 dialog.Add(new Text("Confirm export", TypeRole.Title, context.Theme.TextPrimary));
-                dialog.Add(new Pressable(new Text("Yes", TypeRole.Label, context.Theme.TextPrimary), () => { })
-                    { Label = "Confirm" });
+                dialog.Add(new Pressable(new Text("Yes", TypeRole.Label, context.Theme.TextPrimary), () => { },
+                    label: "Confirm"));
                 column.Add(new Overlay(dialog));
             }
 

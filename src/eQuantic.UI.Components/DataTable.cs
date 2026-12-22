@@ -238,12 +238,10 @@ public sealed class DataTable : StatefulComponent
         {
             var anySelected = _config.Selection!.Count > 0;
             // Some-but-not-all is INDETERMINATE — a full tick would claim more than is true.
-            grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll)
-            {
-                Indeterminate = anySelected && _config.Selection.Count < _config.Rows.Count,
+            grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll,
+                indeterminate: anySelected && _config.Selection.Count < _config.Rows.Count,
                 // Named for what it does: no words are drawn beside it (#2432).
-                Label = SdkStrings.SelectAllRows,
-            }), TextAlignment.Center, slot));
+                label: SdkStrings.SelectAllRows)), TextAlignment.Center, slot));
         }
 
         var others = _carried >= 0 ? Without(order, _carried) : order;
@@ -325,10 +323,8 @@ public sealed class DataTable : StatefulComponent
 
         var onSort = _config.OnSort;
         VisualNode heading = column.Sortable && onSort is not null
-            ? new Pressable(Cell(label, column.Align, slot), () => onSort(index))
-            {
-                Label = SdkStrings.SortByColumn(column.Header),
-            }
+            ? new Pressable(Cell(label, column.Align, slot), () => onSort(index),
+                label: SdkStrings.SortByColumn(column.Header))
             : Cell(label, column.Align, slot);
         // Named by its column in the keyboard's steps, not by the press it may hold ("Sort by Amount").
         return Reorders ? new SortableItem(heading, ColumnId(index)) { Name = column.Header } : heading;
@@ -480,12 +476,10 @@ public sealed class DataTable : StatefulComponent
         {
             var toggle = _config.OnToggleRow;
             grid.Add(Cell(new Box(new BoxStyle(),
-                new Checkbox(selected, () => toggle?.Invoke(row))
-                {
-                    Disabled = toggle is null,
+                new Checkbox(selected, () => toggle?.Invoke(row),
+                    disabled: toggle is null,
                     // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
-                    Label = SdkStrings.SelectRow(rowIndex + 1),
-                }), TextAlignment.Center, slot));
+                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot));
         }
 
         // Each cell under its column, read through the drawn order: a row's cells are in declared order. A

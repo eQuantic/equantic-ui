@@ -575,17 +575,12 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Stack();
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
-          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-            label: 'Cancel',
-            initialFocus: true,
-          }) as never,
+          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel', null, false, null, 'button', true, true) as never,
         );
         page.add(new Overlay(actions, true, 'Delete the row?') as never);
       }
@@ -601,17 +596,12 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Column(0);
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
-          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-            label: 'Cancel',
-            initialFocus: true,
-          }) as never,
+          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel', null, false, null, 'button', true, true) as never,
         );
         page.add(new Overlay(new Presence(actions, 'slideUp') as never, true, 'Delete the row?') as never);
       }

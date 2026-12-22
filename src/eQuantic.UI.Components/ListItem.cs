@@ -179,16 +179,14 @@ public sealed class ListItem : StatelessComponent
 
         return OnPressed is null
             ? body
-            : new Pressable(body, Disabled ? null : OnPressed)
-            {
-                Disabled = Disabled,
+            : new Pressable(body, Disabled ? null : OnPressed,
+                disabled: Disabled,
                 // No Label: the row is named by the words of its title and its subtitle, as both targets name a
                 // control that states none, and as Flutter's ListTile merges them (#1615).
                 // Stated only when the row IS one: a plain list row that announced "not current"
                 // for every entry would be noise on every list in the app.
-                Role = Selected ? PressableRole.Destination : PressableRole.Button,
-                Selected = Selected ? true : null,
-            };
+                role: Selected ? PressableRole.Destination : PressableRole.Button,
+                selected: Selected ? true : null);
     }
 }
 

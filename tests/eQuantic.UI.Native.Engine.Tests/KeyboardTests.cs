@@ -237,7 +237,7 @@ public class CursorTests
         var column = new Column(gap: Space.S4) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
         column.Add(new Button("Save", onPressed: () => { }));
         column.Add(new TextEntry("", _ => { }, placeholder: "Email"));
-        column.Add(new Button("Nope") { Disabled = true });
+        column.Add(new Button("Nope", disabled: true));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host;

@@ -33,7 +33,8 @@ public class ANestedControlKeepsItsOwnStateTests
         Background = Theme.Surface,
         Pressed = new StyleDiff { Background = OuterPressed },
         Focus = new StyleDiff { Background = OuterFocused },
-    }, Content()), () => { }) { Label = "Row" };
+    }, Content()), () => { },
+        label: "Row");
 
     private static Row Content()
     {
@@ -51,7 +52,8 @@ public class ANestedControlKeepsItsOwnStateTests
             Background = Theme.SurfaceSubtle,
             Pressed = new StyleDiff { Background = InnerPressed },
             Focus = new StyleDiff { Background = InnerFocused },
-        }), () => { }) { Label = "Inner" });
+        }), () => { },
+            label: "Inner"));
         return content;
     }
 
