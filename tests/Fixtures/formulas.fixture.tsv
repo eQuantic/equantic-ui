@@ -3049,8 +3049,568 @@ index.array.two	{=INDEX(I{row}:K{row},MATCH(1,(C{row}:E{row}="a")*(F{row}:H{row}
 xlookup.array.two	{=XLOOKUP(1,(C{row}:E{row}="a")*(F{row}:H{row}=2),I{row}:K{row})}	a|a|b|1|2|2|x|y|z	y
 sum.array.first	{=LEN(C{row}:E{row})}	abc|d|ef	an array where one value is read is its first: 3
 
+# What a ~ does before an ordinary character, another ~ or the end, in a criteria: each cell that is met adds its own power of two
+sumif.tilde.double	=SUMIF(C{row}:G{row},"a~~",H{row}:L{row})	a~|a~~|a|ab|a~~~|1|2|4|8|16	whether ~~ is one ~ where there is no wildcard
+sumif.tilde.double.star	=SUMIF(C{row}:G{row},"a~~*",H{row}:L{row})	a~b|a~~b|a~*|a*|a~|1|2|4|8|16	whether ~~ is one ~ beside a wildcard
+sumif.tilde.double.question	=SUMIF(C{row}:G{row},"a~~?",H{row}:L{row})	a~b|a~~b|a~?|a~~?|a~|1|2|4|8|16	
+sumif.tilde.plain	=SUMIF(C{row}:G{row},"~a",H{row}:L{row})	a|~a|ab|~ab|A|1|2|4|8|16	
+sumif.tilde.plain.star	=SUMIF(C{row}:G{row},"~a*",H{row}:L{row})	a|~a|ab|~ab|b|1|2|4|8|16	
+sumif.tilde.plain.star.after	=SUMIF(C{row}:G{row},"a~b*",H{row}:L{row})	a~bc|abc|a~b|ab|b|1|2|4|8|16	
+sumif.tilde.end	=SUMIF(C{row}:G{row},"a~",H{row}:L{row})	a~|a|a~~|ab|~|1|2|4|8|16	
+sumif.tilde.end.star	=SUMIF(C{row}:G{row},"*a~",H{row}:L{row})	xa~|xa|a~|a|a~~|1|2|4|8|16	
+sumif.tilde.star.star	=SUMIF(C{row}:G{row},"a~**",H{row}:L{row})	a*b|ab|a*|a**|a~*|1|2|4|8|16	
+sumif.tilde.unequal	=SUMIF(C{row}:G{row},"<>a~~",H{row}:L{row})	a~|a~~|a|1||1|2|4|8|16	
+sumif.tilde.equals	=SUMIF(C{row}:G{row},"=a~~",H{row}:L{row})	a~|a~~|a|ab|a~~~|1|2|4|8|16	
+sumif.tilde.escaped.number	=SUMIF(C{row}:G{row},"~1",H{row}:L{row})	1|t:1|~1|11|t:~~1|1|2|4|8|16	
+
+# An order with nothing after it
+sumif.op.bare.greater	=SUMIF(C{row}:H{row},">",I{row}:N{row})	a||=""|1|TRUE|0|1|2|4|8|16|32	
+sumif.op.bare.greater.equal	=SUMIF(C{row}:H{row},">=",I{row}:N{row})	a||=""|1|TRUE|0|1|2|4|8|16|32	
+sumif.op.bare.less	=SUMIF(C{row}:H{row},"<",I{row}:N{row})	a||=""|1|TRUE|0|1|2|4|8|16|32	
+sumif.op.bare.less.equal	=SUMIF(C{row}:H{row},"<=",I{row}:N{row})	a||=""|1|TRUE|0|1|2|4|8|16|32	
+
+# What a ~ does in a lookup and in SEARCH
+match.tilde.double	=MATCH("a~~",C{row}:G{row},0)	a~~|a~|b|c|d	1 where it is read as it stands, 2 where it is one ~
+match.tilde.plain	=MATCH("a~b",C{row}:G{row},0)	ab|a~b|c|d|e	
+match.tilde.double.star	=MATCH("a~~*",C{row}:G{row},0)	a~~b|a~b|a~*|c|d	
+match.tilde.double.star.one	=MATCH("a~~*",C{row}:G{row},0)	a*|a|a~b|c|d	
+match.tilde.plain.star	=MATCH("a~b*",C{row}:G{row},0)	abc|a~bc|c|d|e	
+match.tilde.end	=MATCH("a~",C{row}:G{row},0)	a|a~|a~~|c|d	
+vlookup.tilde.double	=VLOOKUP("a~~",C{row}:D{row+1},2,FALSE)	a~~|1	a lookup in a table reads it as MATCH does
+vlookup.tilde.double.r2	=C{row}&D{row}	a~|2	row 2 of the table vlookup.tilde.double reads
+xmatch.tilde.double	=XMATCH("a~~",C{row}:G{row},2)	a~~|a~|b|c|d	
+xmatch.tilde.plain	=XMATCH("a~b",C{row}:G{row},2)	ab|a~b|c|d|e	
+xmatch.tilde.end	=XMATCH("a~",C{row}:G{row},2)	a|a~|a~~|c|d	
+xmatch.tilde.exact	=XMATCH("a~~",C{row}:G{row},0)	a~|a~~|b|c|d	mode 0 has no wildcards: 2
+search.tilde.double.plain	=SEARCH("~~b","a~b")		
+search.tilde.end	=SEARCH("b~","ab~")		
+search.tilde.end.only	=SEARCH("~","a~b")		
+search.tilde.plain.star	=SEARCH("~b*c","a~bxc")		
+search.tilde.plain.absent	=SEARCH("~b","a~c")		
+search.tilde.three	=SEARCH("~~~*","a~*b")		
+search.empty.both	=SEARCH("","")		
+search.star.past	=SEARCH("*","abc",4)		
+search.star.last	=SEARCH("*","abc",3)		
+
+# What a function counts of the values written in its call
+mode.call.error	=MODE.SNGL(1,NA(),1)		
+mode.call.text.twice	=MODE.SNGL("1","1",2)		
+mode.call.text.alone	=MODE.SNGL("x","x")		
+mode.call.missing	=MODE.SNGL(1,,2,)		
+mode.call.date	=MODE.SNGL(DATE(2024,1,31),45322,1)		
+xor.call.badtext.alone	=XOR("x")		
+xor.call.text.number	=XOR("1",TRUE)		
+and.call.badtext.true	=AND("x",TRUE)		
+and.call.text.number	=AND("1",TRUE)		
+and.call.text.zero	=AND("0",TRUE)		
+or.call.badtext.true	=OR("x",TRUE)		
+or.call.badtext.false	=OR("x",FALSE)		
+or.call.badtext.alone	=OR("x")		
+
+# The last digits of a variance: enough numbers to tell the ways of computing one apart
+vars.set.tenths	=VAR.S(C{row}:E{row})	1.1|2.2|3.3	
+varp.set.tenths	=VAR.P(C{row}:E{row})	1.1|2.2|3.3	
+vars.set.four.tenths	=VAR.S(C{row}:F{row})	0.1|0.2|0.3|0.4	
+varp.set.four.tenths	=VAR.P(C{row}:F{row})	0.1|0.2|0.3|0.4	
+vars.set.million	=VAR.S(C{row}:E{row})	1000000.1|1000000.2|1000000.3	
+varp.set.million	=VAR.P(C{row}:E{row})	1000000.1|1000000.2|1000000.3	
+vars.set.doubling	=VAR.S(C{row}:G{row})	1|2|4|8|16	
+varp.set.doubling	=VAR.P(C{row}:G{row})	1|2|4|8|16	
+vars.set.four	=VAR.S(C{row}:F{row})	3|7|7|19	
+varp.set.four	=VAR.P(C{row}:F{row})	3|7|7|19	
+vars.set.quarters	=VAR.S(C{row}:F{row})	1.5|2.25|9.75|-4.125	
+varp.set.quarters	=VAR.P(C{row}:F{row})	1.5|2.25|9.75|-4.125	
+vars.set.hundred.million	=VAR.S(C{row}:E{row})	100000001|100000002|100000004	
+varp.set.hundred.million	=VAR.P(C{row}:E{row})	100000001|100000002|100000004	
+vars.set.same.tenth	=VAR.S(C{row}:E{row})	0.1|0.1|0.1	
+varp.set.same.tenth	=VAR.P(C{row}:E{row})	0.1|0.1|0.1	
+vars.set.six	=VAR.S(C{row}:H{row})	4|8|15|16|23|42	
+varp.set.six	=VAR.P(C{row}:H{row})	4|8|15|16|23|42	
+vars.set.seven	=VAR.S(C{row}:I{row})	1|1|2|3|5|8|13	
+varp.set.seven	=VAR.P(C{row}:I{row})	1|1|2|3|5|8|13	
+stdevs.set.tenths	=STDEV.S(C{row}:E{row})	1.1|2.2|3.3	
+stdevp.set.tenths	=STDEV.P(C{row}:E{row})	1.1|2.2|3.3	
+stdevs.set.doubling	=STDEV.S(C{row}:G{row})	1|2|4|8|16	
+stdevp.set.doubling	=STDEV.P(C{row}:G{row})	1|2|4|8|16	
+stdevs.set.seven	=STDEV.S(C{row}:I{row})	1|1|2|3|5|8|13	
+stdevp.set.seven	=STDEV.P(C{row}:I{row})	1|1|2|3|5|8|13	
+vars.set.call	=VAR.S(2,4,4,5,7)		
+varp.set.call	=VAR.P(2,4,4,5,7)		
+
+# A place that is no whole number
+small.fraction.high	=SMALL(C{row}:G{row},1.9)	5|1|9|3|7	
+small.fraction.below	=SMALL(C{row}:G{row},0.9)	5|1|9|3|7	
+small.fraction.past	=SMALL(C{row}:G{row},5.5)	5|1|9|3|7	
+large.fraction.below	=LARGE(C{row}:G{row},0.5)	5|1|9|3|7	
+large.fraction.last	=LARGE(C{row}:G{row},4.5)	5|1|9|3|7	
+large.fraction.past	=LARGE(C{row}:G{row},5.5)	5|1|9|3|7	
+rank.error.cell.absent	=RANK.EQ(4,C{row}:G{row})	5|#N/A|9|3|7	
+
+# An empty cell in SWITCH
+switch.empty.expr.bool	=SWITCH(C{row},FALSE,"false","other")		
+switch.empty.value.zero	=SWITCH(0,C{row},"x","other")		
+switch.empty.value.text	=SWITCH("",C{row},"x","other")		
+switch.empty.value.bool	=SWITCH(FALSE,C{row},"x","other")		
+switch.empty.both	=SWITCH(C{row},D{row},"x","other")		
+
+# Texts
+substitute.overlap.instance.three	=SUBSTITUTE("aaaa","aa","b",3)		
+substitute.overlap.instance.four	=SUBSTITUTE("aaaa","aa","b",4)		
+substitute.overlap.mixed	=SUBSTITUTE("ababab","aba","x",2)		
+proper.dotted.inside	=PROPER("aİb")		
+proper.dotless	=PROPER("ığdır")		
+upper.dotless	=UPPER("ı")		
+upper.dotted	=UPPER("İ")		
+op.concat.limit.past.len	=LEN(REPT("x",32767)&"y")		
+op.concat.limit.past.right	=RIGHT(REPT("x",32767)&"y",1)		
+concatenate.limit.past.len	=LEN(CONCATENATE(REPT("x",32767),"y"))		
+
+# Numbers below the smallest a double holds with all its digits
+exp.small.normal	=EXP(-708)		
+exp.small.subnormal	=EXP(-709)		
+op.mul.subnormal	=1E-300*1E-10		
+op.mul.subnormal.back	=1E-300*1E-10*1E+20		
+op.div.subnormal	=1E-300/1E+10		
+op.sub.subnormal	=2.3E-308-2.25E-308		
+op.pow.subnormal	=10^-310		
+power.subnormal	=POWER(10,-310)		
+product.subnormal	=PRODUCT(1E-300,1E-10)		
+op.cmp.subnormal	=EXP(-745)=0		
+log.ref.ten	=LOG(C{row},D{row})	1000|10	
+log.fifty.ten	=LOG(50,10)		
+log.ten.ten	=LOG(10,10)		
+
+# RANDBETWEEN between fractions, where one number is all it can answer
+randbetween.fraction.reversed	=RANDBETWEEN(1.8,1.2)		
+randbetween.fraction.negative.empty	=RANDBETWEEN(-1.8,-1.2)		
+randbetween.fraction.near	=RANDBETWEEN(1.5,1.6)		
+randbetween.ref.bool	=RANDBETWEEN(C{row},D{row})	TRUE|TRUE	
+randbetween.ref.text	=RANDBETWEEN(C{row},D{row})	t:3|t:3	
+
+# A boolean, and a range, where the functions of dates want one date
+edate.ref.bool	=EDATE(C{row},1)	TRUE	
+eomonth.bool.months	=EOMONTH(DATE(2024,1,15),TRUE)		
+eomonth.ref.bool	=EOMONTH(C{row},0)	TRUE	
+networkdays.ref.bool	=NETWORKDAYS(C{row},D{row})	TRUE|d:2024-01-31	
+workday.bool.days	=WORKDAY(DATE(2024,1,31),TRUE)		
+workday.ref.bool	=WORKDAY(C{row},1)	TRUE	
+weeknum.bool	=WEEKNUM(TRUE)		
+weeknum.ref.bool	=WEEKNUM(C{row})	TRUE	
+weeknum.type.ref.bool	=WEEKNUM(C{row},D{row})	d:2024-06-16|TRUE	
+edate.range.rows	=EDATE(C{row}:C{row+1},1)	d:2024-01-31	a range beside the formula: its own row, or no date at all
+edate.range.rows.r2	=C{row}&""	d:2024-02-15	row 2 of the table edate.range.rows reads
+eomonth.range.rows	=EOMONTH(C{row}:C{row+1},0)	d:2024-01-31	a range beside the formula: its own row, or no date at all
+eomonth.range.rows.r2	=C{row}&""	d:2024-02-15	row 2 of the table eomonth.range.rows reads
+weeknum.range.rows	=WEEKNUM(C{row}:C{row+1})	d:2024-01-31	a range beside the formula: its own row, or no date at all
+weeknum.range.rows.r2	=C{row}&""	d:2024-02-15	row 2 of the table weeknum.range.rows reads
+workday.range.rows	=WORKDAY(C{row}:C{row+1},1)	d:2024-01-31	a range beside the formula: its own row, or no date at all
+workday.range.rows.r2	=C{row}&""	d:2024-02-15	row 2 of the table workday.range.rows reads
+
+# The seconds of a time that is no whole number of them
+second.round.below	=SECOND(30.4/86400)		
+second.round.half	=SECOND(30.5/86400)		
+second.round.half.odd	=SECOND(31.5/86400)		
+second.round.above	=SECOND(30.6/86400)		
+second.round.almost	=SECOND(30.9994/86400)		
+second.round.near	=SECOND(30.9999/86400)		
+minute.round.below	=MINUTE(59.4/86400)		
+minute.round.half	=MINUTE(59.5/86400)		
+minute.round.above	=MINUTE(59.6/86400)		
+minute.round.near	=MINUTE(59.9999/86400)		
+hour.round.below	=HOUR(3599.4/86400)		
+hour.round.half	=HOUR(3599.5/86400)		
+hour.round.above	=HOUR(3599.6/86400)		
+hour.round.near	=HOUR(3599.9999/86400)		
+second.round.midnight	=SECOND(45322.999999)		86399.91 seconds into 31 January 2024
+hour.round.midnight	=HOUR(45322.999999)		86399.91 seconds into 31 January 2024
+day.round.midnight	=DAY(45322.999999)		86399.91 seconds into 31 January 2024
+month.round.midnight	=MONTH(45322.999999)		86399.91 seconds into 31 January 2024
+weekday.round.midnight	=WEEKDAY(45322.999999)		86399.91 seconds into 31 January 2024
+day.round.midnight.near	=DAY(45322.999999999)		
+time.hour.26	=TIME(26,30,0)		
+time.minute.1500	=TIME(0,1500,0)		
+
+# The types of week WEEKNUM takes beyond the ones it names, on three days that tell the first days of a week apart
+weeknum.other.4.sun	=WEEKNUM(C{row},4)	d:2024-06-16	
+weeknum.other.4.newyear	=WEEKNUM(C{row},4)	d:2023-01-01	
+weeknum.other.4.last	=WEEKNUM(C{row},4)	d:2024-12-31	
+weeknum.other.9.sun	=WEEKNUM(C{row},9)	d:2024-06-16	
+weeknum.other.9.newyear	=WEEKNUM(C{row},9)	d:2023-01-01	
+weeknum.other.9.last	=WEEKNUM(C{row},9)	d:2024-12-31	
+weeknum.other.19.sun	=WEEKNUM(C{row},19)	d:2024-06-16	
+weeknum.other.19.newyear	=WEEKNUM(C{row},19)	d:2023-01-01	
+weeknum.other.19.last	=WEEKNUM(C{row},19)	d:2024-12-31	
+weeknum.other.22.sun	=WEEKNUM(C{row},22)	d:2024-06-16	
+weeknum.other.22.newyear	=WEEKNUM(C{row},22)	d:2023-01-01	
+weeknum.other.22.last	=WEEKNUM(C{row},22)	d:2024-12-31	
+weeknum.other.23.sun	=WEEKNUM(C{row},23)	d:2024-06-16	
+weeknum.other.23.newyear	=WEEKNUM(C{row},23)	d:2023-01-01	
+weeknum.other.23.last	=WEEKNUM(C{row},23)	d:2024-12-31	
+weeknum.other.100.sun	=WEEKNUM(C{row},100)	d:2024-06-16	
+weeknum.other.100.newyear	=WEEKNUM(C{row},100)	d:2023-01-01	
+weeknum.other.100.last	=WEEKNUM(C{row},100)	d:2024-12-31	
+weeknum.other.minus1.sun	=WEEKNUM(C{row},-1)	d:2024-06-16	
+weeknum.other.minus1.newyear	=WEEKNUM(C{row},-1)	d:2023-01-01	
+weeknum.other.minus1.last	=WEEKNUM(C{row},-1)	d:2024-12-31	
+weeknum.other.minus2.sun	=WEEKNUM(C{row},-2)	d:2024-06-16	
+weeknum.other.minus2.newyear	=WEEKNUM(C{row},-2)	d:2023-01-01	
+weeknum.other.minus2.last	=WEEKNUM(C{row},-2)	d:2024-12-31	
+weeknum.other.minus10.sun	=WEEKNUM(C{row},-10)	d:2024-06-16	
+weeknum.other.minus10.newyear	=WEEKNUM(C{row},-10)	d:2023-01-01	
+weeknum.other.minus10.last	=WEEKNUM(C{row},-10)	d:2024-12-31	
+weeknum.other.1.sun	=WEEKNUM(C{row},1)	d:2024-06-16	
+weeknum.other.2.sun	=WEEKNUM(C{row},2)	d:2024-06-16	
+weeknum.other.21.sun	=WEEKNUM(C{row},21)	d:2024-06-16	
+weekday.type.22	=WEEKDAY(C{row},22)	d:2024-06-16	
+
+# February 1900
+edate.serial.31	=EDATE(31,1)		
+edate.leap.to.1900	=EDATE(DATE(1904,2,29),-48)		
+eomonth.serial.60.minus	=EOMONTH(60,-1)		
+eomonth.to.1900	=EOMONTH(DATE(1904,2,29),-48)		
+
+# The days past the years, and past the months, over a leap day
+datedif.yd.leap.end	=DATEDIF(C{row},D{row},"YD")	d:2019-01-15|d:2024-03-01	
+datedif.yd.leap.start	=DATEDIF(C{row},D{row},"YD")	d:2020-01-15|d:2023-03-01	
+datedif.yd.feb29.end	=DATEDIF(C{row},D{row},"YD")	d:2019-01-15|d:2024-02-29	
+datedif.yd.feb29.end.before	=DATEDIF(C{row},D{row},"YD")	d:2019-03-15|d:2024-02-29	
+datedif.yd.feb29.start.after	=DATEDIF(C{row},D{row},"YD")	d:2020-02-29|d:2023-03-01	
+datedif.yd.feb29.start.before	=DATEDIF(C{row},D{row},"YD")	d:2020-02-29|d:2023-02-28	
+datedif.yd.cross	=DATEDIF(C{row},D{row},"YD")	d:2018-12-15|d:2024-03-01	
+datedif.md.jan29	=DATEDIF(C{row},D{row},"MD")	d:2023-01-29|d:2023-03-01	
+datedif.md.jan30	=DATEDIF(C{row},D{row},"MD")	d:2023-01-30|d:2023-03-01	
+datedif.md.mar31	=DATEDIF(C{row},D{row},"MD")	d:2023-03-31|d:2023-05-01	
+datedif.md.jan31.leap	=DATEDIF(C{row},D{row},"MD")	d:2024-01-31|d:2024-03-30	
+datedif.unit.bool	=DATEDIF(C{row},D{row},TRUE)	d:2024-01-31|d:2024-03-01	
+datedif.unit.empty.cell	=DATEDIF(C{row},D{row},E{row})	d:2024-01-31|d:2024-03-01	
+
+# Working days
+workday.fraction.half	=WORKDAY(DATE(2024,1,31),0.5)		
+workday.fraction.half.negative	=WORKDAY(DATE(2024,1,31),-0.5)		
+networkdays.holiday.text.bad	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),C{row})	x	
+networkdays.holiday.cell.bool	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),C{row})	TRUE	
+networkdays.holiday.text.number	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),C{row})	t:45322	
+networkdays.holiday.bool.call	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),TRUE)		
+networkdays.holiday.text.range	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),C{row}:D{row})	t:1/31/2024|x	
+networkdays.holiday.empty.text	=NETWORKDAYS(DATE(2024,1,29),DATE(2024,2,2),C{row})	=""	
+workday.holiday.text.bad	=WORKDAY(DATE(2024,1,31),1,C{row})	x	
+workday.holiday.cell.bool	=WORKDAY(DATE(2024,1,31),1,C{row})	TRUE	
+
+# Dates written in ways Excel reads and ways it does not
+datevalue.form.two.digit.50	=DATEVALUE("1/31/50")		
+datevalue.form.two.digit.99	=DATEVALUE("1/31/99")		
+datevalue.form.two.digit.month	=DATEVALUE("31-Jan-30")		
+datevalue.form.two.digit.comma	=DATEVALUE("Jan 31, 30")		
+datevalue.form.two.digit.29.month	=DATEVALUE("31-Jan-29")		
+datevalue.form.month.dashes	=DATEVALUE("Jan-31-2024")		
+datevalue.form.comma.tight	=DATEVALUE("January 31,2024")		
+datevalue.form.month.year	=DATEVALUE("January 2024")		
+datevalue.form.month.year.numbers	=DATEVALUE("1/2024")		
+datevalue.form.year.first	=DATEVALUE("2024 January 31")		
+datevalue.form.weekday	=DATEVALUE("Wednesday, January 31, 2024")		
+datevalue.form.weekday.wrong	=DATEVALUE("Monday, January 31, 2024")		
+datevalue.form.dots	=DATEVALUE("1.31.2024")		
+datevalue.form.spaces.only.between	=DATEVALUE("1 31 2024")		
+datevalue.form.hyphens	=DATEVALUE("1-31-2024")		
+datevalue.form.sept	=DATEVALUE("Sept 5, 2024")		
+datevalue.form.month.dot	=DATEVALUE("Jan. 31, 2024")		
+datevalue.form.1900.leap.time	=DATEVALUE("2/29/1900 12:00")		
+datevalue.form.1900.leap.long	=DATEVALUE("February 29, 1900")		
+datevalue.form.1900.feb.30	=DATEVALUE("2/30/1900")		
+datevalue.form.year.three	=DATEVALUE("1/31/190")		
+datevalue.form.time.over	=DATEVALUE("1/31/2024 25:00")		
+datevalue.form.time.word	=DATEVALUE("1/31/2024 x")		
+datevalue.form.day.first.comma	=DATEVALUE("31 Jan, 2024")		
+datevalue.form.day.first.tight	=DATEVALUE("31Jan2024")		
+
+# Times written past their hours, minutes and seconds, and in short
+timevalue.over.hour.minute	=TIMEVALUE("25:75")		
+timevalue.over.minute.seconds	=TIMEVALUE("12:75:00")		
+timevalue.over.second	=TIMEVALUE("12:30:75")		
+timevalue.over.minute.second	=TIMEVALUE("12:75:75")		
+timevalue.over.hour.second	=TIMEVALUE("25:30:75")		
+timevalue.over.hour.100	=TIMEVALUE("100:00")		
+timevalue.over.hour.9999	=TIMEVALUE("9999:00")		
+timevalue.over.hour.10000	=TIMEVALUE("10000:00")		
+timevalue.over.minute.100	=TIMEVALUE("12:100")		
+timevalue.over.minute.9999	=TIMEVALUE("0:9999")		
+timevalue.over.minute.10000	=TIMEVALUE("0:10000")		
+timevalue.over.second.9999	=TIMEVALUE("0:0:9999")		
+timevalue.over.hour.seconds	=TIMEVALUE("25:00:00")		
+timevalue.over.date	=TIMEVALUE("1/31/2024 25:00")		
+timevalue.over.pm.13	=TIMEVALUE("13:30 PM")		
+timevalue.over.pm.0	=TIMEVALUE("0:30 PM")		
+timevalue.over.pm.minute	=TIMEVALUE("1:75 PM")		
+timevalue.form.p	=TIMEVALUE("1:30 P")		
+timevalue.form.a	=TIMEVALUE("1:30 A")		
+timevalue.form.p.lower	=TIMEVALUE("1:30 p")		
+timevalue.form.p.tight	=TIMEVALUE("1:30p")		
+timevalue.form.hour.pm.tight	=TIMEVALUE("6PM")		
+timevalue.form.hour.p	=TIMEVALUE("6 p")		
+timevalue.form.seconds.fraction	=TIMEVALUE("1:30:15.5")		
+timevalue.form.seconds.millisecond	=TIMEVALUE("0:0:0.001")		
+timevalue.form.minutes.fraction	=TIMEVALUE("1:30.5")		
+timevalue.form.four	=TIMEVALUE("1:2:3:4")		
+timevalue.form.minute.one	=TIMEVALUE("1:5")		
+timevalue.form.end	=TIMEVALUE("12:")		
+timevalue.form.start	=TIMEVALUE(":30")		
+timevalue.form.negative	=TIMEVALUE("-1:00")		
+timevalue.form.spaces.inside	=TIMEVALUE("1 : 30")		
+timevalue.form.spaces.wide	=TIMEVALUE("1:30   PM")		
+timevalue.form.dotted	=TIMEVALUE("1:30 p.m.")		
+timevalue.form.zeros	=TIMEVALUE("001:030")		
+
+# Numbers a lookup tells apart by their last binary digit
+xlookup.float	=XLOOKUP(0.3,C{row}:F{row},G{row}:J{row},"x")	0.1|=0.1+0.2|0.3|0.4|a|b|c|d	
+xmatch.float	=XMATCH(0.3,C{row}:F{row})	0.1|=0.1+0.2|0.3|0.4	
+xmatch.float.smaller	=XMATCH(0.3,C{row}:E{row},-1)	0.1|=0.1+0.2|0.5	
+xmatch.float.binary	=XMATCH(0.3,C{row}:E{row},0,2)	0.1|=0.1+0.2|0.5	
+match.desc.float	=MATCH(0.3,C{row}:F{row},-1)	0.4|=0.1+0.2|0.3|0.1	
+match.asc.float	=MATCH(0.3,C{row}:F{row},1)	0.1|0.3|=0.1+0.2|0.5	
+
+# Where halving stops in a list that is not sorted, or that repeats the value
+match.asc.halving.equal	=MATCH(5,C{row}:I{row},1)	5|1|5|5|9|5|2	
+match.asc.halving.equal.run	=MATCH(5,C{row}:I{row},1)	1|5|5|5|9|5|5	
+match.asc.halving.low	=MATCH(5,C{row}:I{row},1)	5|5|5|1|9|9|9	
+match.asc.halving.even	=MATCH(4,C{row}:F{row},1)	1|9|3|9	
+match.asc.halving.even.six	=MATCH(4,C{row}:H{row},1)	1|9|9|3|9|3	
+match.asc.halving.equal.even	=MATCH(5,C{row}:H{row},1)	9|5|5|9|1|5	
+match.asc.halving.equal.before	=MATCH(5,C{row}:G{row},1)	5|5|3|5|9	
+match.asc.halving.kinds	=MATCH(5,C{row}:G{row},1)	a|3|b|7|5	
+match.desc.halving.low	=MATCH(4,C{row}:F{row},-1)	2|9|7|1	
+match.desc.halving.two	=MATCH(4,C{row}:F{row},-1)	9|3|5|1	
+match.desc.halving.equal	=MATCH(4,C{row}:G{row},-1)	9|4|7|4|1	
+match.desc.halving.below	=MATCH(4,C{row}:G{row},-1)	9|7|2|6|5	
+match.desc.halving.equal.run	=MATCH(4,C{row}:G{row},-1)	9|4|4|4|1	
+xmatch.binary.duplicates	=XMATCH(3,C{row}:G{row},0,2)	1|3|3|3|5	
+xmatch.binary.duplicates.two	=XMATCH(3,C{row}:H{row},0,2)	3|3|3|3|5|7	
+xmatch.binary.duplicates.desc	=XMATCH(3,C{row}:G{row},0,-2)	5|3|3|3|1	
+xmatch.binary.smaller.duplicates	=XMATCH(4,C{row}:G{row},-1,2)	1|3|3|3|5	
+xmatch.binary.larger.duplicates	=XMATCH(2,C{row}:G{row},1,2)	1|3|3|3|5	
+xmatch.binary.smaller.desc	=XMATCH(4,C{row}:G{row},-1,-2)	5|3|3|3|1	
+xmatch.binary.larger.desc	=XMATCH(2,C{row}:G{row},1,-2)	5|3|3|3|1	
+xmatch.smaller.duplicates	=XMATCH(4,C{row}:G{row},-1)	1|3|3|3|5	
+xmatch.smaller.duplicates.last	=XMATCH(4,C{row}:G{row},-1,-1)	1|3|3|3|5	
+
+# An empty cell looked for
+xmatch.empty.among	=XMATCH(C{row},D{row}:G{row})	|1|=""||0	the empty text, the empty cell or the zero
+xmatch.empty.text	=XMATCH("",C{row}:F{row})	1||=""|0	
+xmatch.empty.smaller	=XMATCH(C{row},D{row}:G{row},-1)	|1|0|5|7	
+xmatch.empty.larger	=XMATCH(C{row},D{row}:G{row},1)	|1|0|5|7	
+xmatch.empty.binary	=XMATCH(C{row},D{row}:G{row},0,2)	|0|1|5|7	
+xmatch.empty.wild	=XMATCH(C{row},D{row}:G{row},2)	|1|=""||0	
+xmatch.empty.last	=XMATCH(C{row},D{row}:G{row},0,-1)	||1||0	
+xlookup.empty.zero	=XLOOKUP(C{row},D{row}:G{row},H{row}:K{row},"x")	|1|0|5|7|a|b|c|d	
+xlookup.empty.among	=XLOOKUP(C{row},D{row}:G{row},H{row}:K{row},"x")	|1|=""||0|a|b|c|d	
+xlookup.empty.missing	=XLOOKUP(,D{row}:G{row},H{row}:K{row},"x")	|1|=""||0|a|b|c|d	
+match.empty.among	=MATCH(C{row},D{row}:G{row},0)	|1|=""||0	
+vlookup.empty.among	=VLOOKUP(C{row},D{row}:E{row+1},2,FALSE)	|=""|a	
+vlookup.empty.among.r2	=D{row}&E{row}	|0|b	row 2 of the table vlookup.empty.among reads
+
+# What INDIRECT reads of a text that is more than one reference
+indirect.intersection	=SUM(INDIRECT("C{row}:D{row} D{row}:E{row}"))	1|2|3	
+indirect.spaces	=INDIRECT(" C{row} ")	5	
+indirect.parentheses	=INDIRECT("(C{row})")	5	
+indirect.equals	=INDIRECT("=C{row}")	5	
+indirect.reversed	=SUM(INDIRECT("E{row}:C{row}"))	1|2|3	
+indirect.function	=INDIRECT("ROW()")		
+indirect.spaces.inside	=SUM(INDIRECT("C{row} : E{row}"))	1|2|3	
+
+# How far apart the numbers of a set must be, for the size they have, to be measured from their sums
+vars.near.1	=VAR.S(C{row}:G{row})	5.3|4.2|5.8|7.4|3.6	
+varp.near.1	=VAR.P(C{row}:G{row})	5.3|4.2|5.8|7.4|3.6	
+vars.near.2	=VAR.S(C{row}:G{row})	10.5|15.3|13.5|10.7|12.4	
+varp.near.2	=VAR.P(C{row}:G{row})	10.5|15.3|13.5|10.7|12.4	
+vars.near.3	=VAR.S(C{row}:G{row})	35.4|32.0|37.5|34.9|33.0	
+varp.near.3	=VAR.P(C{row}:G{row})	35.4|32.0|37.5|34.9|33.0	
+vars.near.4	=VAR.S(C{row}:G{row})	100.3|100.6|102.8|102.7|100.5	
+varp.near.4	=VAR.P(C{row}:G{row})	100.3|100.6|102.8|102.7|100.5	
+vars.near.5	=VAR.S(C{row}:G{row})	317.8|316.8|319.8|319.0|316.6	
+varp.near.5	=VAR.P(C{row}:G{row})	317.8|316.8|319.8|319.0|316.6	
+vars.near.6	=VAR.S(C{row}:G{row})	1005.3|1003.7|1000.8|1001.5|1004.1	
+varp.near.6	=VAR.P(C{row}:G{row})	1005.3|1003.7|1000.8|1001.5|1004.1	
+vars.near.7	=VAR.S(C{row}:G{row})	3166.4|3166.1|3162.7|3166.0|3166.1	
+varp.near.7	=VAR.P(C{row}:G{row})	3166.4|3166.1|3162.7|3166.0|3166.1	
+vars.near.8	=VAR.S(C{row}:G{row})	10002.6|10000.4|10001.5|10000.3|10003.6	
+varp.near.8	=VAR.P(C{row}:G{row})	10002.6|10000.4|10001.5|10000.3|10003.6	
+vars.near.9	=VAR.S(C{row}:G{row})	31626.3|31623.6|31626.5|31624.8|31626.4	
+varp.near.9	=VAR.P(C{row}:G{row})	31626.3|31623.6|31626.5|31624.8|31626.4	
+vars.near.10	=VAR.S(C{row}:G{row})	100005.3|100004.4|100001.2|100000.7|100003.8	
+varp.near.10	=VAR.P(C{row}:G{row})	100005.3|100004.4|100001.2|100000.7|100003.8	
+vars.near.11	=VAR.S(C{row}:G{row})	316231.5|316231.9|316229.1|316230.2|316228.5	
+varp.near.11	=VAR.P(C{row}:G{row})	316231.5|316231.9|316229.1|316230.2|316228.5	
+vars.near.12	=VAR.S(C{row}:G{row})	1000003.6|1000004.6|1000000.5|1000003.7|1000000.4	
+varp.near.12	=VAR.P(C{row}:G{row})	1000003.6|1000004.6|1000000.5|1000003.7|1000000.4	
+vars.near.13	=VAR.S(C{row}:G{row})	3162281.7|3162279.1|3162280.9|3162282.1|3162281.2	
+varp.near.13	=VAR.P(C{row}:G{row})	3162281.7|3162279.1|3162280.9|3162282.1|3162281.2	
+vars.near.14	=VAR.S(C{row}:G{row})	10000002.8|10000005.0|10000002.1|10000003.0|10000003.8	
+varp.near.14	=VAR.P(C{row}:G{row})	10000002.8|10000005.0|10000002.1|10000003.0|10000003.8	
+vars.near.15	=VAR.S(C{row}:G{row})	31622781.7|31622777.8|31622781.1|31622781.6|31622778.2	
+varp.near.15	=VAR.P(C{row}:G{row})	31622781.7|31622777.8|31622781.1|31622781.6|31622778.2	
+
+# The days past the years where the end has not reached the day of the start
+datedif.yd.newyear.plain	=DATEDIF(C{row},D{row},"YD")	d:2022-12-15|d:2023-01-15	
+datedif.yd.before.plain	=DATEDIF(C{row},D{row},"YD")	d:2021-03-15|d:2023-02-10	
+datedif.yd.before.leap.start	=DATEDIF(C{row},D{row},"YD")	d:2020-03-15|d:2023-02-10	
+datedif.yd.feb29.january	=DATEDIF(C{row},D{row},"YD")	d:2020-02-29|d:2023-01-15	
+datedif.yd.feb29.january.leap	=DATEDIF(C{row},D{row},"YD")	d:2020-02-29|d:2024-01-15	
+datedif.yd.dec31.feb	=DATEDIF(C{row},D{row},"YD")	d:2020-12-31|d:2023-02-28	
+datedif.yd.march.feb	=DATEDIF(C{row},D{row},"YD")	d:2023-03-01|d:2025-02-28	
+datedif.yd.march.leap.feb	=DATEDIF(C{row},D{row},"YD")	d:2024-03-01|d:2025-02-28	
+datedif.yd.feb29.next	=DATEDIF(C{row},D{row},"YD")	d:2024-02-29|d:2025-02-28	
+datedif.yd.dec.jan.leap	=DATEDIF(C{row},D{row},"YD")	d:2019-12-15|d:2025-01-15	
+datedif.yd.dec.jan.into.leap	=DATEDIF(C{row},D{row},"YD")	d:2022-12-15|d:2024-01-15	
+
+# Empty cells among the ones XMATCH looks in, by size
+xmatch.order.number.smaller	=XMATCH(4,C{row}:E{row},-1)	1||5	
+xmatch.order.number.larger	=XMATCH(9,C{row}:E{row},1)	1||5	
+xmatch.order.number.larger.one	=XMATCH(2,C{row}:E{row},1)	1||5	
+xmatch.order.text.larger	=XMATCH("b",C{row}:E{row},1)	a||1	
+xmatch.order.text.smaller	=XMATCH("b",C{row}:E{row},-1)	||1	
+xmatch.order.empty.smaller.kinds	=XMATCH(G{row},C{row}:F{row},-1)	1|TRUE|a|b	
+xmatch.order.empty.larger.kinds	=XMATCH(G{row},C{row}:F{row},1)	1|TRUE|a|b	
+xmatch.order.empty.binary.found	=XMATCH(G{row},C{row}:F{row},0,2)	0|1|a|	
+xmatch.order.empty.smaller.error	=XMATCH(G{row},C{row}:F{row},-1)	1|#N/A|0|2	
+
+# What a descending MATCH reads of a list that holds more than numbers
+match.desc.kinds	=MATCH(4,C{row}:F{row},-1)	a|9|b|3	
+match.desc.kinds.after	=MATCH(4,C{row}:F{row},-1)	9|a|5|3	
+match.desc.empty.between	=MATCH(4,C{row}:F{row},-1)	9||5|3	
+match.desc.text.among	=MATCH("m",C{row}:F{row},-1)	z|1|p|b	
+
+# Dates and times written in more ways
+datevalue.way.month.dash.comma	=DATEVALUE("Jan-31, 2024")		
+datevalue.way.comma.before.space	=DATEVALUE("Jan 31 ,2024")		
+datevalue.way.comma.wide	=DATEVALUE("Jan 31,  2024")		
+datevalue.way.comma.both	=DATEVALUE("Jan 31 , 2024")		
+datevalue.way.year.first.dashes	=DATEVALUE("2024-Jan-31")		
+datevalue.way.year.day.month	=DATEVALUE("2024 31 January")		
+datevalue.way.month.slashes	=DATEVALUE("31/Jan/2024")		
+datevalue.way.month.long.dashes	=DATEVALUE("31-January-2024")		
+datevalue.way.mixed.dash.space	=DATEVALUE("31 Jan-2024")		
+datevalue.way.mixed.space.dash	=DATEVALUE("31-Jan 2024")		
+datevalue.way.month.first.slashes	=DATEVALUE("Jan/31/2024")		
+datevalue.way.prefix.four	=DATEVALUE("Janu 31, 2024")		
+datevalue.way.prefix.long	=DATEVALUE("Septem 5, 2024")		
+datevalue.way.prefix.two	=DATEVALUE("Ja 31, 2024")		
+datevalue.way.prefix.march	=DATEVALUE("Marc 5, 2024")		
+datevalue.way.prefix.day.first	=DATEVALUE("31 Janu 2024")		
+datevalue.way.month.longer	=DATEVALUE("Januaryx 5, 2024")		
+datevalue.way.weekday.short	=DATEVALUE("Wed, January 31, 2024")		
+datevalue.way.weekday.no.comma	=DATEVALUE("Wednesday January 31, 2024")		
+datevalue.way.ordinal	=DATEVALUE("January 31st, 2024")		
+datevalue.way.month.tight	=DATEVALUE("Jan31, 2024")		
+datevalue.way.month.year.tight	=DATEVALUE("Jan2024")		
+datevalue.way.month.year.space	=DATEVALUE("Jan 2024")		
+datevalue.way.month.year.comma	=DATEVALUE("January, 2024")		
+datevalue.way.month.year.dash	=DATEVALUE("January-2024")		
+datevalue.way.year.month	=DATEVALUE("2024 January")		
+datevalue.way.year.month.numbers	=DATEVALUE("2024/1")		
+datevalue.way.one.digit.year	=DATEVALUE("1/31/5")		
+datevalue.way.mixed.marks	=DATEVALUE("1-31/2024")		
+datevalue.way.spaces.around	=DATEVALUE("1 / 31 / 2024")		
+datevalue.way.spaces.dashes	=DATEVALUE("1 - 31 - 2024")		
+datevalue.way.iso.mixed	=DATEVALUE("2024-1/31")		
+datevalue.way.iso.day.first	=DATEVALUE("2024/31/1")		
+datevalue.way.iso.tight	=DATEVALUE("20240131")		
+datevalue.way.comma.end	=DATEVALUE("1/31/2024,")		
+datevalue.way.time.first	=DATEVALUE("12:00 1/31/2024")		
+datevalue.way.time.first.pm	=DATEVALUE("6 PM 1/31/2024")		
+datevalue.way.time.word.short	=DATEVALUE("1/31/2024 6 p")		
+datevalue.way.time.wide	=DATEVALUE("1/31/2024   6:00")		
+datevalue.way.time.after.name	=DATEVALUE("Jan 31, 2024 6:00 PM")		
+datevalue.way.time.after.day.first	=DATEVALUE("31-Jan-2024 6:00")		
+datevalue.way.time.number	=DATEVALUE("1/31/2024 12")		
+datevalue.way.time.tight	=DATEVALUE("1/31/2024 6PM")		
+datevalue.way.1900.leap.day.first	=DATEVALUE("29-Feb-1900")		
+datevalue.way.1900.leap.iso	=DATEVALUE("1900-02-29")		
+datevalue.way.two.digit.iso	=DATEVALUE("30-1-31")		
+datevalue.way.month.name.alone	=DATEVALUE("January")		
+datevalue.way.month.numbers.two.digit	=DATEVALUE("13/24")		
+datevalue.way.month.numbers.31	=DATEVALUE("1/32")		
+timevalue.way.time.first	=TIMEVALUE("12:00 1/31/2024")		
+timevalue.way.time.first.pm	=TIMEVALUE("6 PM 1/31/2024")		
+timevalue.way.time.word.short	=TIMEVALUE("1/31/2024 6 p")		
+timevalue.way.time.after.name	=TIMEVALUE("Jan 31, 2024 6:00 PM")		
+timevalue.way.zeros.minute	=TIMEVALUE("01:030")		
+timevalue.way.zeros.hour	=TIMEVALUE("001:30")		
+timevalue.way.zeros.hour.four	=TIMEVALUE("0012:00")		
+timevalue.way.zeros.second	=TIMEVALUE("1:30:015")		
+timevalue.way.fraction.four	=TIMEVALUE("0:0:0.0001")		
+timevalue.way.fraction.digits	=TIMEVALUE("0:0:0.1234")		
+timevalue.way.fraction.none	=TIMEVALUE("1:30.")		
+timevalue.way.end.second	=TIMEVALUE("1:30:")		
+timevalue.way.fraction.none.second	=TIMEVALUE("1:30:15.")		
+timevalue.way.fraction.comma	=TIMEVALUE("1:30:15,5")		
+timevalue.way.fraction.pm	=TIMEVALUE("1:30.5 PM")		
+timevalue.way.fraction.second.pm	=TIMEVALUE("1:30:15.5 PM")		
+timevalue.way.fraction.over	=TIMEVALUE("0:0:9999.5")		
+timevalue.way.fraction.minute.over	=TIMEVALUE("1:75.5")		
+timevalue.way.fraction.first.over	=TIMEVALUE("75:30.5")		
+timevalue.way.zero.am	=TIMEVALUE("0:30 AM")		
+timevalue.way.zero.pm.alone	=TIMEVALUE("0 PM")		
+timevalue.way.hour.24.am	=TIMEVALUE("24:00 AM")		
+timevalue.way.end.pm	=TIMEVALUE("12: PM")		
+timevalue.way.hour.13.pm	=TIMEVALUE("13 PM")		
+timevalue.way.hour.zeros	=TIMEVALUE("06 PM")		
+timevalue.way.hour.zeros.three	=TIMEVALUE("006 PM")		
+timevalue.way.hour.wide	=TIMEVALUE("6   PM")		
+timevalue.way.all.second	=TIMEVALUE("99:59:59")		
+timevalue.way.minute.60.last	=TIMEVALUE("23:60")		
+timevalue.way.second.over.pm	=TIMEVALUE("1:30:75 PM")		
+timevalue.way.space.before	=TIMEVALUE("1 :30")		
+timevalue.way.am.twice	=TIMEVALUE("1:30 AM PM")		
+timevalue.way.letters.after	=TIMEVALUE("1:30 x")		
+timevalue.way.word.first	=TIMEVALUE("PM 1:30")		
+
+# Texts longer than a cell holds
+op.concat.limit.past.twice	=LEN(REPT("x",32767)&"y"&"z")		
+substitute.limit.past	=LEN(SUBSTITUTE(REPT("x",32767),"x","yy"))		
+replace.limit.past	=LEN(REPLACE(REPT("x",32767),1,0,"y"))		
+textjoin.limit.past	=LEN(TEXTJOIN("",TRUE,REPT("x",32767),"y"))		
+op.concat.limit.past.equal	=EXACT(REPT("x",32767)&"y",REPT("x",32767))		
+
+# A value left out of a call, where a function counts numbers
+median.call.missing	=MEDIAN(1,,5)		
+vars.call.missing	=VAR.S(1,,5)		
+mode.call.missing.last	=MODE.SNGL(0,1,)		
+large.call.missing	=LARGE(C{row}:E{row},)	1|2|3	
+
+# Moments a breath before midnight, where each function reads a day
+year.round.midnight	=YEAR(45291.999999)		31 December 2023
+day.round.midnight.1900	=DAY(59.999999)		
+day.round.midnight.last	=DAY(2958465.999999)		
+hour.round.midnight.last	=HOUR(2958465.999999)		
+edate.round.midnight	=EDATE(45322.999999,0)		
+eomonth.round.midnight	=EOMONTH(45322.999999,0)		
+weeknum.round.midnight	=WEEKNUM(45326.999999,2)		Sunday 4 February 2024
+workday.round.midnight	=WORKDAY(45322.999999,1)		
+datedif.round.midnight	=DATEDIF(45322.999999,45400,"D")		
+networkdays.round.midnight	=NETWORKDAYS(45322.999999,45323)		
+second.round.half.even.2	=SECOND(2.5/86400)		
+second.round.half.even.4	=SECOND(4.5/86400)		
+second.round.half.even.8	=SECOND(8.5/86400)		
+
+# A range where a function of dates reads one value
+edate.range.one	=EDATE(C{row}:C{row},1)	d:2024-01-31|1|1	
+edate.range.months	=EDATE(C{row},D{row}:E{row})	d:2024-01-31|1|1	
+weeknum.range.type	=WEEKNUM(C{row},D{row}:E{row})	d:2024-01-31|1|1	
+workday.range.days	=WORKDAY(C{row},D{row}:E{row})	d:2024-01-31|1|1	
+randbetween.range.columns	=RANDBETWEEN(D{row}:E{row},1)	d:2024-01-31|1|1	
+datedif.range	=DATEDIF(C{row}:C{row+1},C{row}+5,"D")	d:2024-01-31|1|1	
+networkdays.range.start	=NETWORKDAYS(C{row}:D{row},D{row})	d:2024-01-31|d:2024-02-15	
+
 # What a formula that names its own cell answers: Excel warns of a circular reference where it calls one (last on purpose)
 row.names.itself	=ROW(B{row})		its row, and no cycle
 offset.names.itself	=OFFSET(B{row},0,1)	5	whether OFFSET reads the cell it starts from: 5, or 0 for a cycle
 index.names.itself	=INDEX(B{row}:E{row},1,2)	5|6	whether a range that holds the cell is a cycle whatever is read of it
 if.names.itself	=IF(TRUE,1,B{row})		whether a branch that is not read makes a cycle
+choose.names.itself	=CHOOSE(1,5,B{row})		
+iferror.names.itself	=IFERROR(1,B{row})		
+switch.names.itself	=SWITCH(1,1,"a",B{row})		
+ifs.names.itself	=IFS(TRUE,1,B{row},2)		
+index.sum.names.itself	=SUM(INDEX(B{row}:E{row},1,2):E{row})	1|2|3	
+rows.names.itself	=ROWS(B{row}:B{row+3})		
+offset.range.names.itself	=SUM(OFFSET(B{row},0,1,1,3))	1|2|3	
+if.names.through	=IF(TRUE,D{row},C{row})	=B{row}+1|7	it names a cell that reads it, in the branch it does not take
+if.names.through.r2	=C{row-1}		the cell that reads it: 8

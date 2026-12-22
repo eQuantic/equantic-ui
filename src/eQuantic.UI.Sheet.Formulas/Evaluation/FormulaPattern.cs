@@ -2,9 +2,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary>
 /// Excel's wildcards over a text (#989): <c>*</c> is any run of characters, none included, <c>?</c> is any one character,
-/// and a <c>~</c> before either of them, or before another <c>~</c>, makes it that character; a <c>~</c> before anything
-/// else is a <c>~</c>. Letters are compared without regard to case. The criteria of <c>SUMIF</c> and its family, the
-/// lookups that take wildcards and <c>SEARCH</c> read a pattern here. It walks the text with no recursion and no regular
+/// and a <c>~</c> makes the character after it that character, whichever it is, and is nothing at the pattern's end.
+/// Letters are compared without regard to case. The criteria of <c>SUMIF</c> and its family, the lookups that take
+/// wildcards and <c>SEARCH</c> read a pattern here. It walks the text with no recursion and no regular
 /// expression, so no pattern costs more than its length times the text's.
 /// </summary>
 internal sealed class FormulaPattern
@@ -23,18 +23,17 @@ internal sealed class FormulaPattern
             {
                 _runs.Add(run);
                 run = new List<char?>();
-                HasWildcards = true;
                 continue;
             }
             if (c == '?')
             {
                 run.Add(null);
-                HasWildcards = true;
                 continue;
             }
-            if (c == '~' && i + 1 < pattern.Length && (pattern[i + 1] == '*' || pattern[i + 1] == '?' || pattern[i + 1] == '~'))
+            if (c == '~')
             {
                 i++;
+                if (i == pattern.Length) break;
                 c = pattern[i];
             }
             run.Add(char.ToUpperInvariant(c));
@@ -42,9 +41,9 @@ internal sealed class FormulaPattern
         _runs.Add(run);
     }
 
-    /// <summary>Whether a <c>*</c> or a <c>?</c> of the pattern stands for something, one a <c>~</c> makes a character not
-    /// counted.</summary>
-    public bool HasWildcards { get; }
+    /// <summary>Whether <paramref name="text"/> holds a <c>*</c> or a <c>?</c>, one that a <c>~</c> makes a character
+    /// too.</summary>
+    public static bool IsWritten(string text) => text.Contains('*') || text.Contains('?');
 
     /// <summary>Whether the whole of <paramref name="text"/> is what the pattern says.</summary>
     public bool Matches(string text)

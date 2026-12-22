@@ -42,16 +42,17 @@ public class FormulaPatternTests
     [InlineData("*ab*ab*", "xabyab", true)]
     [InlineData("*ab*ab*", "xaby", false)]
     [InlineData("a**b", "ab", true)]
-    // A ~ makes a wildcard, or a ~, the character it is; before anything else it is a ~.
+    // A ~ makes the character after it that character, whichever it is, and at the end it is nothing.
     [InlineData("a~*", "a*", true)]
     [InlineData("a~*", "ab", false)]
     [InlineData("a~?", "a?", true)]
     [InlineData("a~?", "ab", false)]
     [InlineData("a~~", "a~", true)]
     [InlineData("a~~", "a", false)]
-    [InlineData("a~b", "a~b", true)]
-    [InlineData("a~b", "ab", false)]
-    [InlineData("a~", "a~", true)]
+    [InlineData("a~b", "ab", true)]
+    [InlineData("a~b", "a~b", false)]
+    [InlineData("a~", "a", true)]
+    [InlineData("a~", "a~", false)]
     public void Matches_ReadsTheWholeText(string pattern, string text, bool expected) =>
         new FormulaPattern(pattern).Matches(text).Should().Be(expected);
 
@@ -75,12 +76,12 @@ public class FormulaPatternTests
 
     [Theory]
     [InlineData("abc", false)]
+    [InlineData("~a", false)]
     [InlineData("a*", true)]
     [InlineData("a?", true)]
-    [InlineData("a~*", false)]
-    [InlineData("~?~~", false)]
-    public void HasWildcards_SaysWhetherAnythingStandsForSomething(string pattern, bool expected) =>
-        new FormulaPattern(pattern).HasWildcards.Should().Be(expected);
+    [InlineData("a~*", true)]
+    public void IsWritten_SaysWhetherAStarOrAQuestionMarkIsInTheText(string text, bool expected) =>
+        FormulaPattern.IsWritten(text).Should().Be(expected);
 
     [Fact]
     public void APatternOfManyStarsOverALongText_AnswersWithoutTryingEveryWay()

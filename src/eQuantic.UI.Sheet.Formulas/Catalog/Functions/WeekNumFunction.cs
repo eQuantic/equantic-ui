@@ -4,7 +4,8 @@ namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>WEEKNUM</c>: the week of its year a date is in, the week that holds 1 January being the first and starting
 /// on the day the second argument says, Sunday when left out; 21 is ISO's week, whose first holds the year's first
-/// Thursday.</summary>
+/// Thursday. Of the types that name no day, 0, 3 to 10 and 18 to 20 are <c>#NUM!</c>, and Excel takes any other for
+/// Sunday.</summary>
 internal static class WeekNumFunction
 {
     public static FormulaFunction Create() =>
@@ -15,11 +16,16 @@ internal static class WeekNumFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        if (!WeekdayFunction.TryRead(args, out var day, out var type)) return SheetValue.FromError(SheetError.Number);
+        var number = args.StrictNumber(0);
+        var type = args.Count > 1 ? Math.Floor(args.StrictNumber(1)) : 1;
+        if (args.Error != SheetError.None) return SheetValue.Empty;
+        if (!FormulaCalendar.TryDay(number, out var day)) return SheetValue.FromError(SheetError.Number);
         if (type == 21) return SheetValue.FromNumber(IsoWeek(day));
+        if (type == 0 || (type >= 3 && type <= 10) || (type >= 18 && type <= 20)) return SheetValue.FromError(SheetError.Number);
         var first = FormulaCalendar.FirstDayOf(type);
-        if (first < 0 || !FormulaCalendar.TrySerial(day.Year, 1, 1, out var january)) return SheetValue.FromError(SheetError.Number);
-        FormulaCalendar.TryRead(january, out var start);
+        if (first < 0) first = FormulaCalendar.FirstDayOf(1);
+        FormulaCalendar.TrySerial(day.Year, 1, 1, out var january);
+        FormulaCalendar.TryDay(january, out var start);
         var before = (start.SinceMonday - first + 7) % 7;
         return SheetValue.FromNumber(Math.Floor((day.Serial - january + before) / 7d) + 1);
     }
@@ -30,7 +36,7 @@ internal static class WeekNumFunction
     {
         var thursday = day.Serial - day.SinceMonday + 3;
         if (thursday < 1) return 52;
-        FormulaCalendar.TryRead(thursday, out var middle);
+        FormulaCalendar.TryDay(thursday, out var middle);
         FormulaCalendar.TrySerial(middle.Year, 1, 1, out var january);
         return (thursday - january) / 7 + 1;
     }

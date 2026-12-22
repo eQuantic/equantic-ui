@@ -44,7 +44,8 @@ public class FormulaLogicFunctionsTests
     [InlineData("=XOR(2,5)", false)]
     [InlineData("=XOR(1,0)", true)]
     [InlineData("=XOR(\"TRUE\",TRUE)", false)]
-    [InlineData("=XOR(\"x\",TRUE)", "#VALUE!")]
+    [InlineData("=XOR(\"x\",TRUE)", true)]
+    [InlineData("=XOR(\"x\")", "#VALUE!")]
     [InlineData("=XOR(TRUE,NA())", "#N/A")]
     [InlineData("=XOR(C1:E1)", "#VALUE!")]
     public void Xor_IsTrue_ForAnOddNumberOfTruths(string formula, object expected) =>

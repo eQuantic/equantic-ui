@@ -152,7 +152,7 @@ public class FormulaFixtureSourceTests
         {
             var read = new FormulaParser(fixture.WrittenFormula, FormulaDialect.Excel).Parse();
             read.Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + fixture.WrittenFormula);
-            fixture.Inputs.Count.Should().BeLessThan(10, fixture.Id);
+            fixture.Inputs.Count.Should().BeLessThan(13, fixture.Id);
             foreach (var input in fixture.Inputs.Select((input, index) => (input, index)).Where(pair => pair.input.Kind == FormulaFixtureInputKind.Formula).Select(pair => fixture.WrittenInput(pair.index)))
                 new FormulaParser(input, FormulaDialect.Excel).Parse().Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + input);
         }

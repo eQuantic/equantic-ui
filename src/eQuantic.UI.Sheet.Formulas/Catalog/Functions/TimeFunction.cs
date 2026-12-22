@@ -18,8 +18,8 @@ internal static class TimeFunction
         var minute = Math.Truncate(args.Number(1));
         var second = Math.Truncate(args.Number(2));
         if (hour > 32767 || minute > 32767 || second > 32767) return SheetValue.FromError(SheetError.Number);
-        var seconds = hour * 3600 + minute * 60 + second;
-        if (seconds < 0) return SheetValue.FromError(SheetError.Number);
-        return SheetValue.FromSerial(seconds % 86400 / 86400);
+        var days = (hour * 3600 + minute * 60 + second) / 86400;
+        if (days < 0) return SheetValue.FromError(SheetError.Number);
+        return SheetValue.FromSerial(days - Math.Floor(days));
     }
 }

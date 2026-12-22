@@ -21,7 +21,7 @@ internal static class XLookupFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var keys = FormulaKeys.Of(args, out var error);
+        var keys = FormulaKeys.Of(args, args.Value(0), out var error);
         if (keys is null) return error;
         var answers = FormulaTable.Of(args, 2, out error);
         if (answers is null) return error;
@@ -30,6 +30,6 @@ internal static class XLookupFunction
         var down = keys.Table.Rows > 1 || (keys.Table.Cols == 1 && answers.Rows == 1);
         if (down ? answers.Rows != keys.Table.Rows : answers.Cols != keys.Table.Cols) return SheetValue.FromError(SheetError.Value);
         if (at >= 0) return down ? answers.Slice(at, -1) : answers.Slice(-1, at);
-        return keys.Lookup.Kind == SheetValueKind.Error || args.IsMissing(3) ? keys.Missing : args.Argument(3);
+        return args.IsMissing(3) ? FormulaKeys.Missing : args.Argument(3);
     }
 }

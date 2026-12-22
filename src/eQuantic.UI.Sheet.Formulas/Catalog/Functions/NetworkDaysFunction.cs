@@ -14,11 +14,11 @@ internal static class NetworkDaysFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var from = args.Number(0);
-        var to = args.Number(1);
+        var from = args.StrictNumber(0);
+        var to = args.StrictNumber(1);
         var holidays = new HashSet<int>();
         var problem = Holidays(args, holidays);
-        if (!FormulaCalendar.TryRead(from, out var start) || !FormulaCalendar.TryRead(to, out var end)) return SheetValue.FromError(SheetError.Number);
+        if (!FormulaCalendar.TryDay(from, out var start) || !FormulaCalendar.TryDay(to, out var end)) return SheetValue.FromError(SheetError.Number);
         if (problem != SheetError.None) return SheetValue.FromError(problem);
         var first = Math.Min(start.Serial, end.Serial);
         var last = Math.Max(start.Serial, end.Serial);
@@ -33,17 +33,16 @@ internal static class NetworkDaysFunction
     }
 
     /// <summary>The working days the third argument of <c>NETWORKDAYS</c> and <c>WORKDAY</c> names as holidays, each
-    /// once, a weekend's left out. A cell of a range that holds no number or date is <c>#VALUE!</c>, while a value
-    /// written in the call is read as a date.</summary>
+    /// once, a weekend's left out. A text is read as a date, a cell's too, and one that is none is <c>#VALUE!</c>, as a
+    /// boolean is.</summary>
     internal static SheetError Holidays(FormulaArguments args, HashSet<int> holidays)
     {
         if (args.IsMissing(2)) return SheetError.None;
-        var values = args.IsList(2) ? args.Values(2) : [SheetValue.FromNumber(args.Number(2))];
-        foreach (var value in values)
+        foreach (var value in args.Values(2))
         {
-            if (value.Kind == SheetValueKind.Error) return value.Error;
-            if (!value.IsNumeric) return SheetError.Value;
-            if (!FormulaCalendar.TryRead(value.Number, out var day)) return SheetError.Number;
+            var error = args.Coercion.ToStrictNumber(value, out var number);
+            if (error != SheetError.None) return error;
+            if (!FormulaCalendar.TryDay(number, out var day)) return SheetError.Number;
             if (!FormulaCalendar.IsWeekendDay(day.Serial)) holidays.Add(day.Serial);
         }
         return SheetError.None;

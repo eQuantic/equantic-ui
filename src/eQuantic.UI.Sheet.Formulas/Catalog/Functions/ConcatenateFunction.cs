@@ -16,6 +16,6 @@ internal static class ConcatenateFunction
     {
         var joined = "";
         for (var i = 0; i < args.Count; i++) joined += args.Text(i);
-        return FormulaCoercion.Held(joined);
+        return SheetValue.FromText(FormulaCoercion.Cut(joined));
     }
 }

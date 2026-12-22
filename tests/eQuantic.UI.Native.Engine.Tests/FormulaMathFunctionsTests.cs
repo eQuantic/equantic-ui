@@ -65,7 +65,7 @@ public class FormulaMathFunctionsTests
     [InlineData("=RANDBETWEEN(1,6)", 0.999999, 6)]
     [InlineData("=RANDBETWEEN(1.2,2.8)", 0.9, 2)]
     [InlineData("=RANDBETWEEN(-2.5,-1.5)", 0.5, -2)]
-    [InlineData("=RANDBETWEEN(1.2,1.8)", 0.5, "#NUM!")]
+    [InlineData("=RANDBETWEEN(1.2,1.8)", 0.5, 2)]
     [InlineData("=RANDBETWEEN(10,5)", 0.5, "#NUM!")]
     public void RandBetween_IsAWholeNumberBetweenTheTwo(string formula, double die, object expected) =>
         Rolled(formula, die).Should().Be(Is(expected));

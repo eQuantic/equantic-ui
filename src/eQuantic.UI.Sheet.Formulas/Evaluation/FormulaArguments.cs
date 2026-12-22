@@ -110,7 +110,7 @@ public sealed class FormulaArguments
     internal SheetValue Read(CellRef cell) => _grid.Read(cell);
 
     /// <summary>The value a lookup searches for, read as <see cref="Value"/> reads it, an empty cell being the number 0 as
-    /// Excel looks one up.</summary>
+    /// <c>MATCH</c> and <c>VLOOKUP</c> look one up and <c>SWITCH</c> compares one.</summary>
     internal SheetValue LookupValue(int index)
     {
         var value = Value(index);
@@ -178,6 +178,21 @@ public sealed class FormulaArguments
         return 0;
     }
 
+    /// <summary>The argument as a number, a boolean (<see cref="FormulaCoercion.ToStrictNumber"/>) and a range of more than
+    /// one cell being <c>#VALUE!</c>; 0, with the error recorded, when it is none.</summary>
+    internal double StrictNumber(int index)
+    {
+        if (Reference(index) is { IsSingleCell: false })
+        {
+            Record(SheetError.Value);
+            return 0;
+        }
+        var error = _values.ToStrictNumber(Value(index), out var number);
+        if (error == SheetError.None) return number;
+        Record(error);
+        return 0;
+    }
+
     /// <summary>The argument as a whole number, the number it is read as rounded down (toward minus infinity, so a count of
     /// -0.5 is still below zero); 0, with <c>#VALUE!</c> recorded, when it is no number or does not fit in 32 bits, as
     /// <c>1E+300</c> does not: Excel answers <c>#VALUE!</c> to a position or a count it cannot hold.</summary>
@@ -234,7 +249,8 @@ public sealed class FormulaArguments
     /// <summary>
     /// The truths the argument stands for, a range's cells row by row: only the booleans, numbers and dates of a range
     /// (a number being true unless it is 0), its texts and empty cells skipped, and the first error it holds recorded; a
-    /// value written in the call itself is read as a boolean as <see cref="Boolean"/> reads it.
+    /// value written in the call itself is read as a boolean as <see cref="Boolean"/> reads it, a text that is none
+    /// skipped too, so <c>AND("x",TRUE)</c> is true.
     /// </summary>
     public List<bool> Booleans(int index)
     {
@@ -242,9 +258,10 @@ public sealed class FormulaArguments
         if (!IsList(index))
         {
             if (!There(index)) return truths;
-            var error = _values.ToBoolean(Value(index), out var truth);
+            var written = Value(index);
+            var error = _values.ToBoolean(written, out var truth);
             if (error == SheetError.None) truths.Add(truth);
-            else Record(error);
+            else if (written.Kind != SheetValueKind.Text) Record(error);
             return truths;
         }
         foreach (var value in Values(index))

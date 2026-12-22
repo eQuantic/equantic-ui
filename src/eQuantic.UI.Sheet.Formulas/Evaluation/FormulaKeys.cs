@@ -26,16 +26,18 @@ internal sealed class FormulaKeys
     /// <summary>Whether the keys are one row or one column, which is all these functions search.</summary>
     public bool IsLine => Table.Rows == 1 || Table.Cols == 1;
 
-    /// <summary>What is answered where no key is found: the value looked for when it is an error, <c>#N/A</c>
-    /// otherwise.</summary>
-    public SheetValue Missing =>
-        Lookup.Kind == SheetValueKind.Error ? Lookup : SheetValue.FromError(SheetError.NotAvailable);
+    /// <summary>What is answered where no key is found.</summary>
+    public static SheetValue Missing => SheetValue.FromError(SheetError.NotAvailable);
 
-    /// <summary>The first two arguments of a call, or null with <paramref name="error"/> where the keys are an
-    /// error.</summary>
-    public static FormulaKeys? Of(FormulaArguments args, out SheetValue error)
+    /// <summary>The keys of a call that looks for <paramref name="lookup"/>, or null with <paramref name="error"/>, the
+    /// answer, where the value looked for or the keys are an error: an error is found nowhere, not even among errors.</summary>
+    public static FormulaKeys? Of(FormulaArguments args, SheetValue lookup, out SheetValue error)
     {
-        var lookup = args.LookupValue(0);
+        if (lookup.Kind == SheetValueKind.Error)
+        {
+            error = lookup;
+            return null;
+        }
         var table = FormulaTable.Of(args, 1, out error);
         return table is null ? null : new FormulaKeys(args, lookup, table);
     }
@@ -56,5 +58,5 @@ internal sealed class FormulaKeys
     }
 
     /// <summary>A place as <c>MATCH</c> and <c>XMATCH</c> answer it, counted from 1.</summary>
-    public SheetValue Position(int at) => at < 0 ? Missing : SheetValue.FromNumber(at + 1);
+    public static SheetValue Position(int at) => at < 0 ? Missing : SheetValue.FromNumber(at + 1);
 }

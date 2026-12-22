@@ -3,7 +3,8 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>WORKDAY</c>: the date a count of working days after another, or before where negative, a working day being
-/// no Saturday, no Sunday and no holiday of the third argument. A count of 0 is the date itself.</summary>
+/// no Saturday, no Sunday and no holiday of the third argument. A count that is no whole number is rounded down, and one of 0
+/// is the date itself.</summary>
 internal static class WorkDayFunction
 {
     public static FormulaFunction Create() =>
@@ -14,11 +15,11 @@ internal static class WorkDayFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var from = args.Number(0);
-        var days = Math.Truncate(args.Number(1));
+        var from = args.StrictNumber(0);
+        var days = Math.Floor(args.StrictNumber(1));
         var holidays = new HashSet<int>();
         var problem = NetworkDaysFunction.Holidays(args, holidays);
-        if (!FormulaCalendar.TryRead(from, out var start) || Math.Abs(days) > FormulaCalendar.LastSerial) return SheetValue.FromError(SheetError.Number);
+        if (!FormulaCalendar.TryDay(from, out var start) || Math.Abs(days) > FormulaCalendar.LastSerial) return SheetValue.FromError(SheetError.Number);
         if (problem != SheetError.None) return SheetValue.FromError(problem);
         var serial = start.Serial;
         var step = days < 0 ? -1 : 1;

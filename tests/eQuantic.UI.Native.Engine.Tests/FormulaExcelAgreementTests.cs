@@ -57,7 +57,7 @@ public class FormulaExcelAgreementTests(ITestOutputHelper output)
             var calculator = new FormulaCalculator();
             foreach (var fixture in table.Cases)
             {
-                var stored = calculator.Store(fixture.WrittenFormula).Input;
+                var stored = WholeLines(calculator.Store(fixture.WrittenFormula).Input);
                 // A function newer than Excel 2007 carries _xlfn. in the file (=_xlfn.IFNA), which no one types or sees.
                 var excels = "=" + workbook.Rows[fixture.Row].Formula.Replace("_xlfn.", "");
                 if (stored != excels) otherwise.Add($"{fixture.Id}: ours {stored}, Excel's {excels}");
@@ -70,6 +70,11 @@ public class FormulaExcelAgreementTests(ITestOutputHelper output)
 
         otherwise.Should().BeEmpty("the calculator stores a formula as Excel stores it; a case changed in the table is saved by Excel again");
     }
+
+    /// <summary>A range of every row or of every column of Excel's sheet, which Excel writes <c>C:C</c> and <c>1:1</c>
+    /// whichever way it was typed: a sheet of the engine's has the rows its document gives it, so a range typed with Excel's
+    /// last row stays as it was typed.</summary>
+    private static string WholeLines(string formula) => formula.Replace("C1:C1048576", "C:C").Replace("A1:XFD1", "1:1");
 
     [Fact]
     public void EveryCase_HoldsWhatExcelComputed_ButTheKnownDifferences()

@@ -45,9 +45,11 @@ public class FormulaStatisticsFunctionsTests
     [InlineData("=MODE.SNGL(C1:G1)", "", "#N/A")]
     [InlineData("=MODE.SNGL(C1:G1)", "1|#N/A|1|2|2", "#N/A")]
     [InlineData("=MODE.SNGL(C1:G1)", "TRUE|TRUE|1|2|2", 2)]
-    [InlineData("=MODE.SNGL(1,\"1\",2)", "", 1)]
-    [InlineData("=MODE.SNGL(1,TRUE,2)", "", 1)]
-    [InlineData("=MODE.SNGL(1,\"x\",1)", "", "#VALUE!")]
+    [InlineData("=MODE.SNGL(1,\"1\",2)", "", "#N/A")]
+    [InlineData("=MODE.SNGL(1,TRUE,2)", "", "#N/A")]
+    [InlineData("=MODE.SNGL(1,\"x\",1)", "", 1)]
+    [InlineData("=MODE.SNGL(1,,1)", "", "#VALUE!")]
+    [InlineData("=MODE.SNGL(0,1,)", "", "#VALUE!")]
     [InlineData("=MODE.SNGL(0.1,0.2,0.1+0.1,0.2)", "", 0.2)]
     public void ModeSngl_IsTheFirstOfTheNumbersThatAppearMost(string formula, string inputs, object expected) =>
         Holds(formula, inputs, expected);
@@ -109,7 +111,9 @@ public class FormulaStatisticsFunctionsTests
     [InlineData("=SMALL(C1:G1,2)", Large, 3)]
     [InlineData("=SMALL(C1:G1,5)", Large, 9)]
     [InlineData("=SMALL(C1:G1,6)", Large, "#NUM!")]
-    [InlineData("=SMALL(C1:G1,1.5)", Large, 3)]
+    [InlineData("=SMALL(C1:G1,1.5)", Large, 1)]
+    [InlineData("=SMALL(C1:G1,5.5)", Large, "#NUM!")]
+    [InlineData("=SMALL(C1:G1,0.5)", Large, "#NUM!")]
     [InlineData("=SMALL(C1:E1,2)", "d:2024-03-01|d:2024-01-01|d:2024-02-01", 45323)]
     public void LargeAndSmall_AnswerTheKthNumber(string formula, string inputs, object expected) =>
         Holds(formula, inputs, expected);
@@ -130,10 +134,10 @@ public class FormulaStatisticsFunctionsTests
     [InlineData("=RANK.EQ(\"5\",C1:G1)", Large, 3)]
     [InlineData("=RANK.EQ(\"x\",C1:G1)", Large, "#VALUE!")]
     [InlineData("=RANK.EQ(NA(),C1:G1)", Large, "#N/A")]
-    [InlineData("=RANK.EQ(5,C1:G1)", "5|#N/A|9|3|7", 3)]
+    [InlineData("=RANK.EQ(5,C1:G1)", "5|#N/A|9|3|7", "#N/A")]
     [InlineData("=RANK.EQ(5,C1:G1)", "", "#N/A")]
     [InlineData("=RANK.EQ(-3,C1:G1)", "-5|-1|-9|-3|-7", 2)]
-    [InlineData("=RANK.EQ(0.3,C1:F1)", "0.1|0.2|0.3|=0.1+0.2", 1)]
+    [InlineData("=RANK.EQ(0.3,C1:F1)", "0.1|0.2|0.3|=0.1+0.2", 2)]
     [InlineData("=RANK.EQ(5,C1)", "5", 1)]
     [InlineData("=RANK.EQ(C1,D1:F1)", "t:5|5|6|7", 3)]
     [InlineData("=RANK.EQ(C1,C1:C4)", "5;1;9;3", 2)]

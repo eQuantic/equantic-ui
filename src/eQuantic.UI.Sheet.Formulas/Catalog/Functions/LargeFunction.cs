@@ -18,14 +18,15 @@ internal static class LargeFunction
         return Nth(args, true);
     }
 
-    /// <summary>The k-th number of the first argument, counted from the largest or from the smallest.</summary>
+    /// <summary>The k-th number of the first argument, counted from the largest or from the smallest. Excel rounds a k
+    /// that is no whole number away from the end it counts from: up for <c>LARGE</c>, down for <c>SMALL</c>.</summary>
     internal static SheetValue Nth(FormulaArguments args, bool largest)
     {
         var numbers = args.Numbers(0);
-        var k = Math.Ceiling(args.Number(1));
-        if (k < 1 || k > numbers.Count) return SheetValue.FromError(SheetError.Number);
+        var place = args.Number(1);
+        if (place < 1 || place > numbers.Count) return SheetValue.FromError(SheetError.Number);
+        var k = largest ? Math.Ceiling(place) : Math.Floor(place);
         numbers.Sort((a, b) => a.CompareTo(b));
-        var place = largest ? numbers.Count - (int)k : (int)k - 1;
-        return SheetValue.FromNumber(numbers[place]);
+        return SheetValue.FromNumber(numbers[largest ? numbers.Count - (int)k : (int)k - 1]);
     }
 }

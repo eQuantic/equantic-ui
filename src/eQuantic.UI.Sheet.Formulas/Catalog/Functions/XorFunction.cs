@@ -3,7 +3,7 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>XOR</c>: true when an odd number of the truths its arguments hold are true; <c>#VALUE!</c> when they hold
-/// none.</summary>
+/// none. A text written in the call that is no boolean counts for nothing, where <c>AND</c> and <c>OR</c> refuse it.</summary>
 internal static class XorFunction
 {
     public static FormulaFunction Create() =>

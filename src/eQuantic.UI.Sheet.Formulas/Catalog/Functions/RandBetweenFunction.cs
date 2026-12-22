@@ -3,7 +3,8 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>RANDBETWEEN</c>: a whole number between two, both included, the bottom rounded up and the top down;
-/// <c>#NUM!</c> when nothing lies between them.</summary>
+/// <c>#NUM!</c> when the bottom is above the top as they are written, and the bottom rounded up when no whole number lies
+/// between them.</summary>
 internal static class RandBetweenFunction
 {
     public static FormulaFunction Create() =>
@@ -14,9 +15,11 @@ internal static class RandBetweenFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var bottom = Math.Ceiling(args.Number(0));
-        var top = Math.Floor(args.Number(1));
-        if (bottom > top) return SheetValue.FromError(SheetError.Number);
+        var least = args.StrictNumber(0);
+        var most = args.StrictNumber(1);
+        if (least > most) return SheetValue.FromError(SheetError.Number);
+        var bottom = Math.Ceiling(least);
+        var top = Math.Max(bottom, Math.Floor(most));
         return SheetValue.FromNumber(bottom + Math.Floor(args.NextRandom() * (top - bottom + 1)));
     }
 }

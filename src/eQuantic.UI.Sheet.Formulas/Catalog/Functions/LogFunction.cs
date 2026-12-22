@@ -15,10 +15,12 @@ internal static class LogFunction
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var number = args.Number(0);
-        var radix = args.Count > 1 ? args.Number(1) : 10;
+        if (args.Count < 2) return number <= 0 ? SheetValue.FromError(SheetError.Number) : SheetValue.FromNumber(Math.Log10(number));
+        // A base that is written divides two natural logarithms, 10 too: LOG(1000) is 3 and LOG(1000,10) is
+        // 2.9999999999999996, as Excel keeps them.
+        var radix = args.Number(1);
         if (number <= 0 || radix <= 0) return SheetValue.FromError(SheetError.Number);
         if (radix == 1) return SheetValue.FromError(SheetError.DivideByZero);
-        // Log10 is exact on the powers of ten, which the quotient of two natural logarithms is not.
-        return SheetValue.FromNumber(radix == 10 ? Math.Log10(number) : Math.Log(number) / Math.Log(radix));
+        return SheetValue.FromNumber(Math.Log(number) / Math.Log(radix));
     }
 }

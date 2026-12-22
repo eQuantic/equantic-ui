@@ -14,6 +14,7 @@ internal static class SearchFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        return FindFunction.Position(args, (find, within, from) => new FormulaPattern(find).IndexIn(within, from));
+        // Where FIND finds nothing at the very end of a text, SEARCH finds no place there.
+        return FindFunction.Position(args, (find, within, from) => from < within.Length ? new FormulaPattern(find).IndexIn(within, from) : -1);
     }
 }

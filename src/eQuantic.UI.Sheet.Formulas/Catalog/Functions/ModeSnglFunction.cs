@@ -3,7 +3,8 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>MODE.SNGL</c>: the number its arguments hold most often, the first of them to appear when several do;
-/// <c>#N/A</c> when none appears twice.</summary>
+/// <c>#N/A</c> when none appears twice. A text or a boolean counts for nothing, one written in the call too, and an
+/// argument left out between two commas is <c>#VALUE!</c>.</summary>
 internal static class ModeSnglFunction
 {
     public static FormulaFunction Create() =>
@@ -15,7 +16,16 @@ internal static class ModeSnglFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var numbers = args.AllNumbers();
+        var numbers = new List<double>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (args.IsMissing(i)) return SheetValue.FromError(SheetError.Value);
+            foreach (var value in args.Values(i))
+            {
+                if (value.Kind == SheetValueKind.Error) return value;
+                if (value.IsNumeric) numbers.Add(value.Number);
+            }
+        }
         var seen = new Dictionary<double, int>();
         var most = 1;
         foreach (var number in numbers)

@@ -15,7 +15,7 @@ internal static class DaysFunction
     {
         var to = args.Number(0);
         var from = args.Number(1);
-        if (!FormulaCalendar.TryRead(to, out var end) || !FormulaCalendar.TryRead(from, out var start)) return SheetValue.FromError(SheetError.Number);
+        if (!FormulaCalendar.TryDay(to, out var end) || !FormulaCalendar.TryDay(from, out var start)) return SheetValue.FromError(SheetError.Number);
         return SheetValue.FromNumber(end.Serial - start.Serial);
     }
 }

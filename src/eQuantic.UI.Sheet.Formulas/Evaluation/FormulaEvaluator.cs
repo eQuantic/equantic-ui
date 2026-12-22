@@ -4,8 +4,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// Evaluates a formula's tree as Excel does (#989): arithmetic on doubles, a result that is no finite number being
 /// <c>#NUM!</c> and a division by zero <c>#DIV/0!</c>; text the culture reads as a number taken as one in arithmetic;
 /// <c>TRUE</c> as 1; an empty cell as 0 or as nothing; comparison across kinds; the first error an operand holds as the
-/// result; a date plus or minus a number a date, and a date minus a date a number. Nothing throws: an error is a value
-/// and travels as one. A name that is none is <c>#NAME?</c>, and so is a function the catalog does not hold.
+/// result; a date plus or minus a number a date, and a date minus a date a number. An operator's answer too small to be held
+/// with all its digits is 0, and so is a cell's. Nothing throws: an error is a value and travels as one. A name that is none is <c>#NAME?</c>, and so
+/// is a function the catalog does not hold.
 /// </summary>
 /// <remarks>
 /// A range read as one value is the cell on the formula's own row or column. Where a function reads many values
@@ -17,6 +18,10 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// </remarks>
 internal sealed class FormulaEvaluator
 {
+    /// <summary>The smallest number a double holds with all its digits. Excel holds none below it, though a function may
+    /// answer one to another: <c>EXP(-745)=0</c> is false, and <c>EXP(-745)</c> in a cell is 0.</summary>
+    private const double SmallestNumber = 2.2250738585072014E-308;
+
     private readonly SheetDocument _document;
     private readonly FormulaCatalog _catalog;
     private FormulaCoercion _values;
@@ -43,7 +48,8 @@ internal sealed class FormulaEvaluator
         _grid = new FormulaGrid(_document, step);
         _values = new FormulaCoercion(_document.Reader, step.Numbers);
         var value = Operand(formula, false).Scalar(_grid, at);
-        return value.Kind == SheetValueKind.Empty ? SheetValue.FromNumber(0) : value;
+        if (value.Kind == SheetValueKind.Empty) return SheetValue.FromNumber(0);
+        return value.Kind == SheetValueKind.Number ? Held(value.Number) : value;
     }
 
     /// <summary>What <paramref name="node"/> is, a value, a reference or an array, where <paramref name="many"/> says
@@ -101,14 +107,14 @@ internal sealed class FormulaEvaluator
     {
         if (value.Kind == SheetValueKind.Error) return value;
         var error = _values.ToNumber(value, out var number);
-        return error != SheetError.None ? SheetValue.FromError(error) : Finite(-number);
+        return error != SheetError.None ? SheetValue.FromError(error) : Held(-number);
     }
 
     private SheetValue Hundredth(SheetValue value)
     {
         if (value.Kind == SheetValueKind.Error) return value;
         var error = _values.ToNumber(value, out var number);
-        return error != SheetError.None ? SheetValue.FromError(error) : Finite(number / 100);
+        return error != SheetError.None ? SheetValue.FromError(error) : Held(number / 100);
     }
 
     /// <summary>A chain of binary operators, its leftmost operand evaluated first and each link applied in turn.</summary>
@@ -136,7 +142,7 @@ internal sealed class FormulaEvaluator
 
     /// <summary>The cells two references share: <c>#NULL!</c> when there are none, <c>#VALUE!</c> when an operand is
     /// not a reference.</summary>
-    internal static FormulaOperand Intersect(FormulaOperand left, FormulaOperand right)
+    private static FormulaOperand Intersect(FormulaOperand left, FormulaOperand right)
     {
         if (!left.IsReference || !right.IsReference) return Error(SheetError.Value);
         var a = left.Area;
@@ -218,7 +224,7 @@ internal sealed class FormulaEvaluator
                 if (error != SheetError.None) return SheetValue.FromError(error);
                 error = _values.ToText(right, out var b);
                 if (error != SheetError.None) return SheetValue.FromError(error);
-                return FormulaCoercion.Held(a + b);
+                return SheetValue.FromText(FormulaCoercion.Cut(a + b));
             }
             case FormulaOperator.Equal:
                 return SheetValue.FromBoolean(_values.Compare(left, right) == 0);
@@ -257,28 +263,32 @@ internal sealed class FormulaEvaluator
                 // A date less a date is the days between them; a date less a number is a date.
                 return Dated(x - y, left.Kind == SheetValueKind.Date && right.Kind != SheetValueKind.Date);
             case FormulaOperator.Multiply:
-                return Finite(x * y);
+                return Held(x * y);
             case FormulaOperator.Divide:
-                return y == 0 ? SheetValue.FromError(SheetError.DivideByZero) : Finite(x / y);
+                return y == 0 ? SheetValue.FromError(SheetError.DivideByZero) : Held(x / y);
             case FormulaOperator.Power:
                 // POWER owns the rule, so the operator and the function cannot differ.
                 var power = PowerFunction.Of(x, y);
-                return power.Kind == SheetValueKind.Number ? Finite(power.Number) : power;
+                return power.Kind == SheetValueKind.Number ? Held(power.Number) : power;
             default:
                 return SheetValue.FromError(SheetError.Value);
         }
     }
 
-    /// <summary>The result of arithmetic, or <c>#NUM!</c> when it is no finite number; a negative zero is zero.</summary>
+    /// <summary>The number, or <c>#NUM!</c> when it is no finite one; a negative zero is zero.</summary>
     private static SheetValue Finite(double number)
     {
         if (double.IsNaN(number) || double.IsInfinity(number)) return SheetValue.FromError(SheetError.Number);
         return SheetValue.FromNumber(number == 0 ? 0 : number);
     }
 
+    /// <summary>What an operator or a cell holds of a number: one below <see cref="SmallestNumber"/> in size is
+    /// zero.</summary>
+    private static SheetValue Held(double number) => Finite(Math.Abs(number) < SmallestNumber ? 0 : number);
+
     private static SheetValue Dated(double number, bool isDate)
     {
-        var value = Finite(number);
+        var value = Held(number);
         if (!isDate || value.Kind == SheetValueKind.Error) return value;
         return SheetValue.FromSerial(value.Number);
     }

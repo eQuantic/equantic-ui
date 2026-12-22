@@ -2,7 +2,7 @@ using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
 
-/// <summary><c>SMALL</c>: the number that stands k-th from the smallest, k rounded up; <c>#NUM!</c> when there is no such
+/// <summary><c>SMALL</c>: the number that stands k-th from the smallest, k rounded down; <c>#NUM!</c> when there is no such
 /// place.</summary>
 internal static class SmallFunction
 {

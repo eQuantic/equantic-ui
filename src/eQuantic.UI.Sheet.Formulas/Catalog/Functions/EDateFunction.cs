@@ -14,9 +14,9 @@ internal static class EDateFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var start = args.Number(0);
-        var months = Math.Truncate(args.Number(1));
-        if (!FormulaCalendar.TryRead(start, out var day) || !day.TryMonthsAfter(months, false, out var serial)) return SheetValue.FromError(SheetError.Number);
+        var start = args.StrictNumber(0);
+        var months = Math.Truncate(args.StrictNumber(1));
+        if (!FormulaCalendar.TryDay(start, out var day) || !day.TryMonthsAfter(months, false, out var serial)) return SheetValue.FromError(SheetError.Number);
         return SheetValue.FromSerial(serial);
     }
 }

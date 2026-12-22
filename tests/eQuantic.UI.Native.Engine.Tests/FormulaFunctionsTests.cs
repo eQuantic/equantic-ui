@@ -232,7 +232,9 @@ public class FormulaFunctionsTests
         sheet.Evaluate("=AND(B1:B3)", at: "C1").Should().Be(SheetValue.FromBoolean(false));
         sheet.Evaluate("=OR(B1:B3)", at: "C1").Should().Be(SheetValue.FromBoolean(true));
         sheet.Evaluate("=OR(A2,B3)", at: "C1").Should().Be(Error(SheetError.Value), "a text and no logical at all");
-        sheet.Evaluate("=AND(A1:A3,\"x\")", at: "C1").Should().Be(Error(SheetError.Value), "written in the call, a text is no truth");
+        sheet.Evaluate("=AND(A1:A3,\"x\")", at: "C1").Should().Be(SheetValue.FromBoolean(true), "a text written in the call is skipped as a cell's is");
+        sheet.Evaluate("=AND(\"x\")", at: "C1").Should().Be(Error(SheetError.Value), "a text and no logical at all, written in the call");
+        sheet.Evaluate("=OR(\"x\",FALSE)", at: "C1").Should().Be(SheetValue.FromBoolean(false));
     }
 
     [Theory]

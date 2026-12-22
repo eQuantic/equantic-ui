@@ -3,7 +3,7 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>TEXTJOIN</c>: the texts of its arguments joined with a delimiter between them, the empty ones left out when
-/// the second argument is true. A range of delimiters is used in turn. <c>#VALUE!</c> past what a cell holds.</summary>
+/// the second argument is true or left out. A range of delimiters is used in turn. <c>#VALUE!</c> past what a cell holds.</summary>
 internal static class TextJoinFunction
 {
     public static FormulaFunction Create() =>
@@ -15,7 +15,7 @@ internal static class TextJoinFunction
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var delimiters = args.Texts(0);
-        var ignore = args.Boolean(1);
+        var ignore = args.IsMissing(1) || args.Boolean(1);
         // The empty cells matter only where a delimiter is written around them.
         var keep = !ignore && delimiters.Any(delimiter => delimiter.Length > 0);
         if (keep)

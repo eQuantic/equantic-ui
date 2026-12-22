@@ -8,7 +8,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// sheet reads it, a number, a percent or a date in the culture, a boolean, an error, or else a text with Excel's
 /// wildcards. A number is equal to a number and to a text that reads as it; an order is between values of one kind only;
 /// <c>&lt;&gt;</c> is everything equality is not. A criteria that is an empty cell is the number 0. <c>""</c> meets an
-/// empty cell and an empty text, <c>"="</c> an empty cell alone, <c>"&lt;&gt;"</c> every cell that is not empty.
+/// empty cell and an empty text, <c>"="</c> an empty cell alone, <c>"&lt;&gt;"</c> every cell that is not empty, and an
+/// order with nothing after it (<c>"&gt;"</c>) none. A text with neither a <c>*</c> nor a <c>?</c> is compared as it is
+/// written, a <c>~</c> in it included.
 /// </summary>
 internal sealed class FormulaCriterion
 {
@@ -61,7 +63,7 @@ internal sealed class FormulaCriterion
         else if (text.StartsWith("=", StringComparison.Ordinal)) length = 1;
         _bare = length == 0;
         _operand = Operand(text.Substring(length));
-        if (_operand.Kind == SheetValueKind.Text) _pattern = new FormulaPattern(_operand.Text);
+        if (_operand.Kind == SheetValueKind.Text && FormulaPattern.IsWritten(_operand.Text)) _pattern = new FormulaPattern(_operand.Text);
     }
 
     private SheetValue Operand(string text)
@@ -93,15 +95,17 @@ internal sealed class FormulaCriterion
     private bool Ordered(SheetValue value)
     {
         if (_operand.Kind == SheetValueKind.Number || _operand.Kind == SheetValueKind.Date) return value.IsNumeric;
-        if (_operand.Kind == SheetValueKind.Error) return false;
+        if (_operand.Kind == SheetValueKind.Error || IsNothing) return false;
         return value.Kind == _operand.Kind;
     }
 
+    /// <summary>Whether nothing follows the operator.</summary>
+    private bool IsNothing => _operand.Kind == SheetValueKind.Text && _operand.Text.Length == 0;
+
     private bool IsOperand(SheetValue value)
     {
-        var nothing = _operand.Kind == SheetValueKind.Text && _operand.Text.Length == 0;
-        if (value.Kind == SheetValueKind.Empty) return nothing;
-        if (nothing && !_bare) return false;
+        if (value.Kind == SheetValueKind.Empty) return IsNothing;
+        if (IsNothing && !_bare) return false;
         switch (_operand.Kind)
         {
             case SheetValueKind.Number:
@@ -115,7 +119,10 @@ internal sealed class FormulaCriterion
             case SheetValueKind.Error:
                 return value.Kind == SheetValueKind.Error && value.Error == _operand.Error;
             default:
-                return value.Kind == SheetValueKind.Text && _pattern!.Matches(value.Text);
+                if (value.Kind != SheetValueKind.Text) return false;
+                return _pattern is null
+                    ? string.Equals(value.Text, _operand.Text, StringComparison.OrdinalIgnoreCase)
+                    : _pattern.Matches(value.Text);
         }
     }
 }

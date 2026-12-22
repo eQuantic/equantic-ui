@@ -99,7 +99,7 @@ public class FormulaDateFunctionsTests
     [InlineData("=EOMONTH(DATE(2024,1,15),1)", "=DATE(2024,2,29)")]
     [InlineData("=EOMONTH(DATE(2024,1,15),-1)", "=DATE(2023,12,31)")]
     [InlineData("=EOMONTH(0,0)", "=DATE(1900,1,31)")]
-    [InlineData("=EOMONTH(59,0)", "=DATE(1900,2,29)")]
+    [InlineData("=EOMONTH(59,0)", "=DATE(1900,2,28)")]
     [InlineData("=WORKDAY(DATE(2024,1,31),5)", "=DATE(2024,2,7)")]
     [InlineData("=WORKDAY(DATE(2024,2,5),-1)", "=DATE(2024,2,2)")]
     [InlineData("=WORKDAY(DATE(2024,2,3),0)", "=DATE(2024,2,3)")]

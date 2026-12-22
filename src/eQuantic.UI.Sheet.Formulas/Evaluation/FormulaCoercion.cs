@@ -10,7 +10,7 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// </summary>
 internal sealed class FormulaCoercion
 {
-    /// <summary>The most characters a cell holds in Excel, past which a function answers <c>#VALUE!</c>.</summary>
+    /// <summary>The most characters a cell holds in Excel, past which most functions answer <c>#VALUE!</c>.</summary>
     public const int TextLimit = 32767;
 
     private readonly SheetValueReader _reader;
@@ -60,6 +60,14 @@ internal sealed class FormulaCoercion
         }
     }
 
+    /// <summary>The number <paramref name="value"/> is to the functions Excel took from its Analysis ToolPak (<c>EDATE</c>,
+    /// <c>WEEKNUM</c>, <c>RANDBETWEEN</c>…): as <see cref="ToNumber"/> reads it, but for a boolean, which they refuse.</summary>
+    public SheetError ToStrictNumber(SheetValue value, out double number)
+    {
+        number = 0;
+        return value.Kind == SheetValueKind.Boolean ? SheetError.Value : ToNumber(value, out number);
+    }
+
     /// <summary>The number a text is written as, <see cref="double.NaN"/> when it is none.</summary>
     private double Written(string text)
     {
@@ -107,6 +115,10 @@ internal sealed class FormulaCoercion
     /// <summary><paramref name="text"/> as a function's answer: itself, or <c>#VALUE!</c> past what a cell holds.</summary>
     public static SheetValue Held(string text) =>
         text.Length > TextLimit ? SheetValue.FromError(SheetError.Value) : SheetValue.FromText(text);
+
+    /// <summary><paramref name="text"/> cut at what a cell holds, which is what <c>&amp;</c> and <c>CONCATENATE</c>
+    /// answer.</summary>
+    public static string Cut(string text) => text.Length > TextLimit ? text.Substring(0, TextLimit) : text;
 
     /// <summary>
     /// The text <paramref name="value"/> is when it is joined or asked for as text: a number as General writes it in
@@ -172,7 +184,7 @@ internal sealed class FormulaCoercion
     /// </summary>
     public int Compare(SheetValue a, SheetValue b)
     {
-        // The pair a lookup and a condition compare thousands of times a formula.
+        // The pair a condition compares thousands of times a formula.
         if (a.Kind == SheetValueKind.Number && b.Kind == SheetValueKind.Number) return CompareNumbers(a.Number, b.Number);
         var left = a.Kind == SheetValueKind.Empty ? Neutral(b) : a;
         var right = b.Kind == SheetValueKind.Empty ? Neutral(a) : b;
@@ -182,6 +194,26 @@ internal sealed class FormulaCoercion
         if (rankLeft == 1) return Math.Sign(string.Compare(left.Text, right.Text, StringComparison.CurrentCultureIgnoreCase));
         if (rankLeft == 2) return left.Number.CompareTo(right.Number);
         return CompareNumbers(left.Number, right.Number);
+    }
+
+    /// <summary>
+    /// Orders two values as a lookup does: numbers by every bit they hold, <c>0.1+0.2</c> being above <c>0.3</c>, then texts,
+    /// <c>FALSE</c>, <c>TRUE</c>, the errors, all of them alike, and an empty cell above them all.
+    /// </summary>
+    public int Order(SheetValue a, SheetValue b)
+    {
+        var rankLeft = OrderRank(a);
+        var rankRight = OrderRank(b);
+        if (rankLeft != rankRight) return rankLeft < rankRight ? -1 : 1;
+        if (rankLeft == 0 || rankLeft == 2) return a.Number < b.Number ? -1 : a.Number > b.Number ? 1 : 0;
+        return rankLeft == 1 ? Math.Sign(string.Compare(a.Text, b.Text, StringComparison.CurrentCultureIgnoreCase)) : 0;
+    }
+
+    private static int OrderRank(SheetValue value)
+    {
+        if (value.IsNumeric) return 0;
+        if (value.Kind == SheetValueKind.Error) return 3;
+        return value.Kind == SheetValueKind.Empty ? 4 : Rank(value);
     }
 
     /// <summary>What an empty cell is beside <paramref name="other"/>: its zero, its empty text or its false.</summary>
