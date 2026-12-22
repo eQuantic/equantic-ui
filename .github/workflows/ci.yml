@@ -1,0 +1,39 @@
+name: CI
+
+# A throwaway branch: it proves deliveries on a runner and is never merged.
+on:
+  workflow_dispatch:
+
+jobs:
+  prove:
+    name: ${{ matrix.what }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: "2729-binding", script: "2729.sh", ref: "fix/a-builds-modules-share-one-binding" }
+          - { what: "2652-zero", script: "2652.sh", ref: "fix/a-value-declared-with-nothing-starts-at-its-zero" }
+          - { what: "2682-forms", script: "2682.sh", ref: "fix/a-call-means-what-its-c-sharp-means" }
+          - { what: "2565-runtime", script: "2565.sh", ref: "fix/a-keyed-child-keeps-what-its-key-keeps" }
+          - { what: "2561-pins", script: "pins.sh", ref: "fix/an-explicit-deconstruct-assigns-its-outs" }
+          - { what: "2658-android", script: "2658.sh", ref: "fix/a-list-of-an-iphone-manifest-keeps-both-sides" }
+          - { what: "2658-android-main", script: "2658-main.sh", ref: "5f78ab64f04f" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: proof-branch }
+      - uses: actions/checkout@v4
+        with: { path: repo, ref: "${{ matrix.ref }}", fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Prove
+        shell: bash
+        env: { EQ_REQUIRE_JS: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }
+        run: |
+          mv proof-branch/proof proof
+          mkdir -p out; cd repo; git log -1 --format='%H %s'
+          bash "$GITHUB_WORKSPACE/proof/${{ matrix.script }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.what }}", path: out, if-no-files-found: ignore }

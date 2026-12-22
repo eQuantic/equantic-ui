@@ -1,0 +1,15 @@
+<Project>
+    <!--
+        The Wallet as an app that keeps an Info.plist of its own. check-ios-launch.sh names this file in
+        CustomAfterMicrosoftCommonTargets, a property the whole graph is built with, so it asks which project it is in.
+    -->
+    <!-- Android's manifest of the app's own, for the app alone: a property on the command line reaches the shell's project
+         too, which then packs an empty .aar (WHY-THE-AAR-IS-EMPTY.md). -->
+    <PropertyGroup Condition="'$(MSBuildProjectName)' == 'WalletMobile' And '$(TargetPlatformIdentifier)' == 'android'">
+        <AndroidManifest>../../../proof/android/AndroidManifest.xml</AndroidManifest>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'WalletMobile'">
+        <Compile Include="$(MSBuildThisFileDirectory)Declarations.cs" Link="Declarations.cs" />
+        <None Include="$(MSBuildThisFileDirectory)Info.plist" Link="Info.plist" />
+    </ItemGroup>
+</Project>
