@@ -8,10 +8,17 @@ using Microsoft.CodeAnalysis.Operations;
 namespace eQuantic.UI.Native.Generators;
 
 /// <summary>What an app asked of the device, and the sentence it gave for it.</summary>
-internal readonly struct CapabilityDeclaration(string capability, string reason, Location location)
+internal readonly struct CapabilityDeclaration(string capability, string? reason, Location location)
 {
     public string Capability { get; } = capability;
-    public string Reason { get; } = reason;
+
+    /// <summary>The sentence, or null when it is built at run time.</summary>
+    public string? Reason { get; } = reason;
+
+    /// <summary>Whether the manifest can be written from this: the sentence is there, or nobody is ever shown one.</summary>
+    public bool IsComplete => Reason is not null
+        && (Reason.Length > 0 || CapabilityDeclarations.AsksNobody(Capability));
+
     public Location Location { get; } = location;
 }
 
@@ -68,22 +75,25 @@ internal static class CapabilityDeclarations
             return null;
         if (invocation.TargetMethod.ContainingType?.ToDisplayString() != BuilderType) return null;
 
-        // Both shapes reach here: the named `UseCamera(reason)` and the general
-        // `Use(DeviceCapability.Camera, reason)`.
-        var arguments = invocation.Arguments;
-        var (capability, reason) = arguments.Length switch
-        {
-            1 => (invocation.TargetMethod.Name.Substring(3), arguments[0]),
-            2 => (NameOf(arguments[0]), arguments[1]),
-            _ => (null, null),
-        };
-        if (capability is null || reason is null) return null;
+        // Every shape reaches here: the named `UseCamera(reason)`, `UseNetworkStatus()`, which has no
+        // sentence to give, and the general `Use(DeviceCapability.Camera, reason)`. Each argument is
+        // found by its parameter: their order is the caller's, and their number is no shape's own.
+        IArgumentOperation? Given(string parameter) =>
+            invocation.Arguments.FirstOrDefault(argument => argument.Parameter?.Name == parameter);
 
-        var location = context.Node.GetLocation();
-        return reason.Value.ConstantValue is { HasValue: true, Value: string text }
-            ? new CapabilityDeclaration(capability, text, location)
-            : new CapabilityDeclaration(capability, string.Empty, location);
+        var capability = Given("capability") is { } named ? NameOf(named) : invocation.TargetMethod.Name.Substring(3);
+        if (capability is null) return null;
+
+        var reason = Given("reason") is { } said ? said.Value.ConstantValue.Value as string : string.Empty;
+        return new CapabilityDeclaration(capability, reason, context.Node.GetLocation());
     }
+
+    /// <summary>
+    /// Whether the system grants a capability without a word to anybody, so there is no sentence to give. Whether the
+    /// device is online is the one there is: Apple has no key for it, and Android grants it when the app is installed.
+    /// The builder says the same (<c>PhotonCapabilitiesBuilder.Use</c>).
+    /// </summary>
+    internal static bool AsksNobody(string capability) => capability is "NetworkStatus";
 
     /// <summary>The enum member a `Use(DeviceCapability.X, …)` names.</summary>
     private static string? NameOf(IArgumentOperation argument) =>

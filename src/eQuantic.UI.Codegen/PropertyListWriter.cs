@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace eQuantic.UI.Codegen;
 
 /// <summary>
@@ -73,6 +75,27 @@ public sealed class PropertyListWriter : CodeWriter
         using (BeginScope("<array>", "</array>"))
             foreach (var value in values) AppendLine($"<string>{Escape(value)}</string>");
         return this;
+    }
+
+    /// <summary>An array of entries read from another property list, each as that one wrote it.</summary>
+    public PropertyListWriter Array(string key, IEnumerable<XElement> entries)
+    {
+        Key(key);
+        using (BeginScope("<array>", "</array>"))
+            foreach (var entry in entries) Copy(entry);
+        return this;
+    }
+
+    private void Copy(XElement element)
+    {
+        if (!element.HasElements)
+        {
+            AppendLine(element.ToString(SaveOptions.DisableFormatting));
+            return;
+        }
+
+        using (BeginScope($"<{element.Name.LocalName}>", $"</{element.Name.LocalName}>"))
+            foreach (var child in element.Elements()) Copy(child);
     }
 
     private void Key(string key) => AppendLine($"<key>{Escape(key)}</key>");

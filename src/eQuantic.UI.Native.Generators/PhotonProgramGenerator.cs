@@ -322,7 +322,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         foreach (var asked in capabilities)
         {
             if (asked is not { } declaration) continue;
-            if (string.IsNullOrEmpty(declaration.Reason))
+            if (!declaration.IsComplete)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     CapabilityDeclarations.ReasonMustBeConstant, declaration.Location, declaration.Capability));
@@ -349,7 +349,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             foreach (var declaration in declared.Values)
             {
                 caps.AppendLine($"[assembly: global::eQuantic.UI.Native.Hosting.PhotonCapability("
-                    + $"{Quote(declaration.Capability)}, {Quote(declaration.Reason)})]");
+                    + $"{Quote(declaration.Capability)}, {Quote(declaration.Reason!)})]");
             }
 
             // Android reads its permissions from the manifest, and the manifest is merged from
