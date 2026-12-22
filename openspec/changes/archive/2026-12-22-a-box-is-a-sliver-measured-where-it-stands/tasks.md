@@ -36,18 +36,18 @@ implementations named) is run and recorded in the pull request.
 - [x] 4.3 `SliverContext`: `MeasuredExtent(constraints)` (0 when never measured, or with no view around it), `Measure(child)`, `At(index, sliver)`, which reads the key from the sliver through an internal member the adapter answers; the documentation of `MeasuredExtent` says that it records where the box stood and is asked on every `Layout`, and the class's says what is the same for every sliver and what is the sliver's own. `SliverSequence` hands each sliver its own
 - [x] 4.4 `SliverToBoxAdapter(child)`: `Layout` from the measured extent, always a built range of its one child; `Build` a `Measured` around a full-width column of the child, carrying the child's `Key`. One type per file
 - [x] 4.5 `CustomScrollView`: on a report, store, correct, lay out again, and build when a range moved or half a point of correction is undelivered; hands the total to `ScrollView.OffsetCorrection`
-- [ ] 4.6 The twins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read. The conformance suite gets the adapter's geometry, the places and the correction rule, executed on both sides, extents that are not exact as singles among them (100.1, 33.3)
+- [x] 4.6 The twins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read. The conformance suite gets the adapter's geometry, the places and the correction rule, executed on both sides, extents that are not exact as singles among them (100.1, 33.3)
 - [x] 4.7 The factory `UI.Measured(child, onChanged)`, and `offsetCorrection` last on `UI.ScrollView` (`UiFactoryConformanceTests` asks for every knob), with the trailing `key` if #2598 merged first. `PublicAPI` of Components, additions only
-- [ ] 4.8 Check: 4.1 green on both targets with the A/B recorded, the conformance cases equal, and the list, grid, header and group suites unchanged
-- [ ] 4.9 A box that shrinks above a view near its end moves it once (decision 5): the correction counted from before the end cut the view, in `ScrollState` and in `scroll-viewports.ts`, the cut reported after what the view holds, and no report heard while a correction waits. Tests on both targets, at the end, short of it and by more than the overscan. A/B: the cut not counted, the destination's cut not counted, the cut reported first, the report heard
-- [ ] 4.10 What an end refuses of a correction is let go, on both targets, and a finger's scroll on Photon moves by what the view moved (decision 5). A/B: the refused part kept for the next change, the drag counting the declared total, the drag counting where the end left the view
-- [ ] 4.11 `Measured` reports the child's own box on the web, narrower than a column that stretches the `div` (decision 1), in `measured.spec.ts` and in chromium and firefox, and Photon's answer for the same two children. A/B: the `div` read, the scrollbar left out
+- [x] 4.8 Check: 4.1 green on both targets with the A/B recorded, the conformance cases equal, and the list, grid, header and group suites unchanged
+- [x] 4.9 A box that shrinks above a view near its end moves it once (decision 5): the correction counted from before the end cut the view, in `ScrollState` and in `scroll-viewports.ts`, the cut reported after what the view holds, and no report heard while a correction waits. Tests on both targets, at the end, short of it and by more than the overscan. A/B: the cut not counted, the destination's cut not counted, the cut reported first, the report heard
+- [x] 4.10 What an end refuses of a correction is let go, on both targets, and a finger's scroll on Photon moves by what the view moved (decision 5). A/B: the refused part kept for the next change, the drag counting the declared total, the drag counting where the end left the view
+- [x] 4.11 `Measured` reports the child's own box on the web, narrower than a column that stretches the `div` (decision 1), in `measured.spec.ts` and in chromium and firefox, and Photon's answer for the same two children. A/B: the `div` read, the scrollbar left out
 
 ## 5. The guards
 
 - [x] 5.1 `CatalogCustomizationTests`: `SliverToBoxAdapter` gets a `kept:` entry in lists and tables (it draws the box it is given)
 - [x] 5.2 `FlutterParityPinTests`: probes for `SliverToBoxAdapter`, `SizeChangedLayoutNotifier` (answered by `Measured`) and `scrollOffsetCorrection` (answered by `ScrollView.OffsetCorrection`)
-- [ ] 5.3 Check: the Web and Components suites; no baseline grows but by what this change names
+- [x] 5.3 Check: the Web and Components suites; no baseline grows but by what this change names
 
 ## 6. The sample, on both targets
 
@@ -68,4 +68,4 @@ implementations named) is run and recorded in the pull request.
 - [x] 8.2 The wiki, on a branch named `feat/a-box-is-a-sliver-measured-where-it-stands`, in English, Portuguese, Spanish, French and German: the Components page (the adapter beside `SliverList`, when to prefer a list, the key), the Layout page (`Measured`, with Flutter's warning about building from a size). Upgrading in English and pt-BR: what a group of the app's own writes. Each section under the version mark of its release, and `WikiClaimsCompile` gains the snippets
 - [x] 8.3 One ledger entry citing #2067, a file of its own under `docs/ledger/`. The company site (`../equantic-web`) searched for what this changes, with its own pull request where a sentence no longer holds
 - [ ] 8.4 Photon's displaced frame filed as an issue if 6.4 saw it. The key on `Sliver` is #2622 (decided question 2)
-- [ ] 8.5 Check: the full local suites (Compiler, Web, Server, Native, Conformance, `TestRuntime`), `./scripts/check-openspec.sh`, then `openspec archive a-box-is-a-sliver-measured-where-it-stands --yes` before the merge
+- [x] 8.5 Check: the full suites (Compiler, Web, Server, Native, Conformance, `TestRuntime`), run by CI on Linux and Windows, `./scripts/check-openspec.sh`, then `openspec archive a-box-is-a-sliver-measured-where-it-stands --yes` before the merge
