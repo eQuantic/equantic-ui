@@ -1,4 +1,4 @@
-- **2026-12-16 · A component moves the focus in a direction**: nothing moved the keyboard by direction, so a keypad,
+- **2026-12-22 · A component moves the focus in a direction**: nothing moved the keyboard by direction, so a keypad,
   a board of cards or a toolbar beside a list could only be walked in Tab's order. `FocusNode.FocusInDirection`, with
   Flutter's `TraversalDirection` (`Up`, `Right`, `Down`, `Left`), moves it to the nearest stop that way, decided by the
   one `FocusManager` as Flutter's directional policy decides it: a candidate's centre past the focused stop's edge,

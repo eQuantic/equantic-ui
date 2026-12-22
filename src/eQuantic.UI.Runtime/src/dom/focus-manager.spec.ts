@@ -74,7 +74,10 @@ class Scoped extends StatefulComponent {
   readonly nodes: Record<string, FocusNode> = { A: new FocusNode(), B: new FocusNode(), C: new FocusNode(), D: new FocusNode() };
   readonly scope = new FocusScopeNode();
 
-  constructor(private readonly edge: TraversalEdgeBehaviorValue | null) {
+  constructor(
+    private readonly edge: TraversalEdgeBehaviorValue | null,
+    private readonly directionalEdge: TraversalEdgeBehaviorValue | null = null,
+  ) {
     super();
   }
 
@@ -84,10 +87,23 @@ class Scoped extends StatefulComponent {
     inner.add(new Focus(control('B'), this.nodes.B) as never);
     inner.add(new Focus(control('C'), this.nodes.C) as never);
     page.add(new Focus(control('A'), this.nodes.A) as never);
-    page.add(new FocusScope(inner, this.scope, false, null, this.edge) as never);
+    page.add(new FocusScope(inner, this.scope, false, null, this.edge, this.directionalEdge) as never);
     page.add(new Focus(control('D'), this.nodes.D) as never);
     return page as never;
   }
+}
+
+/**
+ * Draws the four controls of `Scoped` as a column, since happy-dom lays nothing out, and notes each box read in `read`.
+ */
+function drawColumn(read: string[] = []): { mockRestore(): void } {
+  const tops: Record<string, number> = { A: 0, B: 30, C: 60, D: 90 };
+  return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const name = this.getAttribute('aria-label') ?? this.tagName;
+    read.push(name);
+    const top = tops[name] ?? 0;
+    return { x: 0, y: top, left: 0, top, width: 80, height: 24, right: 80, bottom: top + 24, toJSON: () => ({}) } as DOMRect;
+  });
 }
 
 describe('the focus manager on the web', () => {
@@ -143,15 +159,8 @@ describe('the focus manager on the web', () => {
     const page = new Scoped(null);
     mount(page);
     await nextFrame();
-    // A column of four controls; happy-dom lays nothing out, so each box is the one named here, and every read is noted.
-    const tops: Record<string, number> = { A: 0, B: 30, C: 60, D: 90 };
     const read: string[] = [];
-    const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const name = this.getAttribute('aria-label') ?? this.tagName;
-      read.push(name);
-      const top = tops[name] ?? 0;
-      return { x: 0, y: top, left: 0, top, width: 80, height: 24, right: 80, bottom: top + 24, toJSON: () => ({}) } as DOMRect;
-    });
+    const measure = drawColumn(read);
     try {
       named('A').focus();
       tab();
@@ -161,6 +170,27 @@ describe('the focus manager on the web', () => {
       expect(page.nodes.B.focusInDirection('down'), 'C lies below B, in its scope').toBe(true);
       await until(() => focusedName() === 'C');
       expect([...new Set(read)].sort(), 'the stops of the scope, never A and D around it').toEqual(['B', 'C']);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
+  it.each([
+    [null, 'C'],
+    ['stop', 'C'],
+    ['closedLoop', 'B'],
+    ['parentScope', 'D'],
+  ] as const)('a scope\'s edge for a move by direction is what its FocusScope says: %s lands on %s (#1898)', async (edge, lands) => {
+    const page = new Scoped(null, edge);
+    mount(page);
+    await nextFrame();
+    const measure = drawColumn();
+    try {
+      named('C').focus();
+      expect(page.nodes.C.focusInDirection('down'), 'it answers whether the keyboard goes anywhere').toBe(lands !== 'C');
+      await nextFrame();
+      await nextFrame();
+      expect(focusedName(), 'C is the scope\'s last stop going down, and D lies under it in the page').toBe(lands);
     } finally {
       measure.mockRestore();
     }

@@ -353,6 +353,25 @@ public class FocusNodeHostTests
         Tab(host, 1, KeyModifiers.Shift).Should().Equal(["B"], "before B it stays too");
     }
 
+    [Theory]
+    [InlineData(null, "C")]
+    [InlineData(TraversalEdgeBehavior.Stop, "C")]
+    [InlineData(TraversalEdgeBehavior.ClosedLoop, "B")]
+    [InlineData(TraversalEdgeBehavior.ParentScope, "D")]
+    public void AScopesDirectionalEdge_IsWhatItsFocusScopeSays(TraversalEdgeBehavior? edge, string lands)
+    {
+        var c = new FocusNode();
+        var scope = new FocusScope(Controls(Button("B"), new Focus(Button("C"), c)), directionalTraversalEdgeBehavior: edge);
+        var host = Settle(Host(Controls(Button("A"), scope, Button("D"))));
+        c.RequestFocus();
+        Frame(host);
+
+        c.FocusInDirection(TraversalDirection.Down).Should().Be(lands != "C", "it answers whether the keyboard goes anywhere");
+        Frame(host);
+
+        Held(host).Should().Be(lands, "C is the scope's last stop going down, and D lies under it in the page");
+    }
+
     [Fact]
     public void AStopEdge_PastTheField_LeavesItsCaretWhereItWas()
     {
