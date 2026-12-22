@@ -94,7 +94,9 @@ describe('a SpaceScale resolves a step to its rung and a literal to itself', () 
   });
 
   it('refuses no rung', () => {
-    expect(() => SpaceScale.default.of('none')).toThrow(RangeError);
+    expect(() => SpaceScale.default.of('none')).toThrow(
+      "A spacing scale has a value for each rung of the scale. (Parameter 'step')\nActual value was None.",
+    );
   });
 
   it('names its rungs in the order of the scale, one variable each', () => {

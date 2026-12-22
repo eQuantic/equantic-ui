@@ -52,6 +52,11 @@ list of design.md §4) and with the check against the real thing.
       declared in px even at zero and the wire writes it exactly. Verify: `SpaceVocabularyConformanceTests`, executed on
       both sides, fails on each before its fix
 
+- [x] 1.4c From the review before the pull request: a positional struct of the vocabulary written `new Space { Step = … }`
+      builds its zero and is assigned what the initializer names (eqc handed the config to the twin's first parameter, so
+      `EdgeInsets` had it too), and a step that is no rung throws `ArgumentOutOfRangeException` in the browser. Verify:
+      `AStructOfTheVocabulary_IsBuiltFromTheMembersItsInitializerNames` and `AStepThatIsNoRung_ThrowsWhatDotNetThrows`
+
 ### Resolution on each producer
 
 - [x] 1.5 Web, C#: `TokenCss.Space(Space)` writes `var(--eq-space-s4)` for a step (`calc(var(--eq-space-s4) *

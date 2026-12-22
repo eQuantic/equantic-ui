@@ -109,4 +109,33 @@ public class SpaceVocabularyConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
+
+    [SkippableTheory]
+    // ---- a struct written with no arguments and an initializer: its twin takes the members by position, and the ones named land on them ----
+    [InlineData("return new Space { Step = SpaceStep.S4, Value = 2 } == new Space(SpaceStep.S4, 2);")]                                 // true
+    [InlineData("return SpaceScale.OnGrid(6).Resolve(new Space { Step = SpaceStep.S4, Value = 1 });")]                                // 24
+    [InlineData("var insets = new ResolvedInsets { Top = 4, Bottom = 6 }; return insets.Start + insets.Vertical;")]                   // 10
+    [InlineData("var insets = new EdgeInsets { Bottom = 4 }; return insets.Start + insets.Bottom;")]                                  // 4
+    // ---- a with keeps what it does not name ----
+    [InlineData("return (new Space(SpaceStep.S4, 1) with { Value = 3 }) == new Space(SpaceStep.S4, 3);")]                             // true
+    [InlineData("var insets = new ResolvedInsets(1, 2, 3, 4) with { Top = 10 }; return insets.Horizontal + insets.Vertical;")]        // 18
+    // ---- what a target knows, which has no parameters and is built from the config itself ----
+    [InlineData("var at = new LayoutMetrics { WindowWidth = 640 }; return at.WindowWidth;")]                                          // 640
+    [InlineData("return new LayoutMetrics().WindowWidth is null;")]                                                                   // true
+    [InlineData("return SpaceScale.Default.Resolve(new Space(SpaceStep.S4, 1), new LayoutMetrics { WindowWidth = 640 });")]          // 16
+    public void AStructOfTheVocabulary_IsBuiltFromTheMembersItsInitializerNames(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>A step that is no rung throws what .NET throws, so a client's <c>catch</c> of it takes it.</summary>
+    [SkippableTheory]
+    [InlineData("try { SpaceScale.Default.Of(SpaceStep.None); return \"answered\"; } catch (ArgumentOutOfRangeException refused) { return refused.ParamName; }")]
+    [InlineData("try { SpaceScale.Default.Of(SpaceStep.None); return \"answered\"; } catch (ArgumentOutOfRangeException refused) { return refused.Message; }")]
+    public void AStepThatIsNoRung_ThrowsWhatDotNetThrows(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
 }

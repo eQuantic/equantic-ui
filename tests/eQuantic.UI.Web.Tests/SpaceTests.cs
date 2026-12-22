@@ -90,17 +90,4 @@ public class SpaceTests
         Step(SpaceStep.S4).IsLiteral.Should().BeFalse();
         (2 * Step(SpaceStep.S2)).IsLiteral.Should().BeFalse("a factor keeps the rung");
     }
-
-    /// <summary>The operators are <c>with</c> expressions, so a member gained later (a distance that follows the window) survives them.</summary>
-    [Fact]
-    public void TheOperators_ChangeTheValueAndNothingElse()
-    {
-        var source = System.IO.File.ReadAllText(SourceOf("Space.cs"));
-
-        source.Should().Contain("space with { Value = space.Value * factor }").And.Contain("space with { Value = -space.Value }");
-        source.Should().NotContain("new(space.Step");
-    }
-
-    private static string SourceOf(string file, [System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "eQuantic.UI.Primitives", "Theme", file));
 }

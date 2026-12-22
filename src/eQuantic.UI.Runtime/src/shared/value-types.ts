@@ -491,7 +491,11 @@ export class SpaceScale {
       case 's16':
         return this.s16;
       default:
-        throw new RangeError('A spacing scale has a value for each rung of the scale.');
+        throw exception('System.ArgumentOutOfRangeException', 'A spacing scale has a value for each rung of the scale.', {
+          paramName: 'step',
+          actualValue: step,
+          actualText: step === 'none' ? 'None' : String(step),
+        });
     }
   }
 
