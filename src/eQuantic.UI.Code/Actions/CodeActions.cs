@@ -136,16 +136,22 @@ public sealed class CodeActions
         return true;
     }
 
-    /// <summary>Runs the action the keyboard is on (Enter). False with the list closed, or when none can run.</summary>
-    public bool Accept() => Accept(Selected);
-
-    /// <summary>Runs the action at <paramref name="index"/> of <see cref="Items"/> (a press on it), and closes the list.
-    /// False with the list closed, and on one that cannot run.</summary>
-    public bool Accept(int index)
+    /// <summary>Puts the keyboard on the action at <paramref name="index"/> of <see cref="Items"/> (a press on it). False
+    /// with the list closed, and on one that cannot run.</summary>
+    public bool Select(int index)
     {
-        if (!IsOpen || index < 0 || index >= _offers.Count || _editor.ReadOnly) return false;
-        var chosen = _offers[index];
-        if (chosen.Action.DisabledReason is not null) return false;
+        if (!IsOpen || index < 0 || index >= _items.Count || _items[index].DisabledReason is not null) return false;
+        Selected = index;
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Runs the action the keyboard is on (Enter), and closes the list. False with the list closed, or when none
+    /// can run.</summary>
+    public bool Accept()
+    {
+        if (!IsOpen || Selected < 0 || _editor.ReadOnly) return false;
+        var chosen = _offers[Selected];
         Offer([]);
         if (chosen.Action.Edits.Count > 0 || chosen.Action.Run is not null) Apply(chosen.Action);
         else

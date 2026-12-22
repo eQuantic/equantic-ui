@@ -288,9 +288,10 @@ public class CodeActionsTests : IDisposable
         Press(editor, "ArrowUp");
         Press(editor, "ArrowUp");
         editor.Actions.Selected.Should().Be(1);
-        editor.Actions.Accept(2).Should().BeFalse();
-        editor.Actions.IsOpen.Should().BeTrue();
-        editor.Actions.Accept(3).Should().BeTrue();
+        editor.Actions.Select(2).Should().BeFalse();
+        editor.Actions.Selected.Should().Be(1);
+        editor.Actions.Select(3).Should().BeTrue();
+        editor.Actions.Accept().Should().BeTrue();
         ran.Should().Equal("d");
     }
 

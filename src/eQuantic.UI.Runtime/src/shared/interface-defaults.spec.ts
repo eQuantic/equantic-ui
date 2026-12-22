@@ -61,6 +61,9 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
     expect(defaults.ICodeCompletionProvider.triggerCharacters({})).toEqual([]);
     const item = { label: 'Theme' };
     await expect(defaults.ICodeCompletionProvider.resolveAsync({}, item, null)).resolves.toBe(item);
+    // What a provider offers is whole unless it says it completes it later (#1122).
+    const action = { title: 'Extract method' };
+    await expect(defaults.ICodeActionProvider.resolveAsync({}, action, null)).resolves.toBe(action);
     // A call opens at its parenthesis and moves to its next argument at a comma, unless a provider says otherwise.
     expect(defaults.ICodeSignatureProvider.triggerCharacters({})).toEqual(['(']);
     expect(defaults.ICodeSignatureProvider.retriggerCharacters({})).toEqual([',']);

@@ -117,7 +117,7 @@ internal static class CodeNarrowing
     {
         var line = 0;
         var became = 0;
-        foreach (var region in CodeDiffer.Regions(Said(from.Lines), Said(to.Lines)))
+        foreach (var region in CodeDiffer.Regions(EachSaid(from.Lines), EachSaid(to.Lines)))
         {
             for (; line < region.OriginalStart; line++, became++)
                 Blanks(At(origin, new CodePosition(line, 0)), from.Line(line), to.Line(became), edits);
@@ -159,7 +159,7 @@ internal static class CodeNarrowing
     private static CodePosition At(CodePosition origin, CodePosition position) =>
         new(origin.Line + position.Line, position.Line == 0 ? origin.Column + position.Column : position.Column);
 
-    private static List<string> Said(IReadOnlyList<string> lines)
+    private static List<string> EachSaid(IReadOnlyList<string> lines)
     {
         var said = new List<string>(lines.Count);
         foreach (var line in lines) said.Add(Said(line));

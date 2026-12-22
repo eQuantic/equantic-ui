@@ -1481,7 +1481,7 @@ Apple chord j Command => claimed unchanged
 Apple chord j Control => claimed text=alpha beta\n    gamma delta epsilon zeta selection=1:15>1:15
 Apple chord g Control => claimed goto=:
 Apple chord o Shift+Command => claimed goto=@
-Apple chord f Command => claimed find=open
+Apple chord f Command => claimed unchanged
 Apple chord f Command+Alt => claimed find=replacing
 Standard plain ArrowLeft - => claimed selection=1:5>1:5
 Standard plain ArrowLeft Shift => claimed selection=1:6>1:5
@@ -2824,5 +2824,5 @@ Standard chord i Command => claimed card=open
 Standard chord j Command => claimed unchanged
 Standard chord g Command => claimed goto=:
 Standard chord o Shift+Command => claimed goto=@
-Standard chord f Command => claimed find=open
+Standard chord f Command => claimed unchanged
 Standard chord h Command => claimed find=replacing

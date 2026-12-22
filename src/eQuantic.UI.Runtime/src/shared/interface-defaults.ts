@@ -119,6 +119,13 @@ export const ICodeCompletionProvider = {
   resolveAsync: <T>(_provider: unknown, item: T, _cancellation?: unknown): Promise<T> => Promise.resolve(item),
 };
 
+/** `ICodeActionProvider`'s defaults. */
+export const ICodeActionProvider = {
+  /** `Task<CodeAction> ResolveAsync(action, cancellation) => Task.FromResult(action);` */
+  resolveAsync: <T>(_provider: unknown, action: T, _cancellation?: unknown): Promise<T> =>
+    Promise.resolve(action),
+};
+
 /** `ICodeSignatureProvider`'s defaults. */
 export const ICodeSignatureProvider = {
   /** `IReadOnlyList<char> TriggerCharacters => ['('];` — a new list per read, as C#'s is. */
