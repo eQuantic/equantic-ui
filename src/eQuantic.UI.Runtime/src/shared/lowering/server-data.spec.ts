@@ -156,6 +156,14 @@ describe('what the server loaded stays with its component', () => {
     ]);
   });
 
+  it('comes back at a place past every one the server drew', async () => {
+    expect(await shown(['acme', 'beta'], byKey, () => ['beta', 'new'], () => ['beta', 'new', 'acme'])).toEqual([
+      'acme=10;beta=20;',
+      'beta=20;new=0;',
+      'beta=20;new=0;acme=10;',
+    ]);
+  });
+
   it('keeps to the same rules in a component that keeps its instance', async () => {
     const held = (symbols: string[]) => symbols.map((symbol) => keyed(new HeldQuote(symbol), symbol));
 

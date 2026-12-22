@@ -34,6 +34,14 @@ namespace eQuantic.UI.Primitives;
 /// here, so give such a component something comparable if its position is data-driven.
 /// </para>
 /// <para>
+/// WHAT WAS LOADED STAYS WITH ITS COMPONENT. The place names the data while the browser's first tree is
+/// still the server's. From then on the element that took it keeps it, so in a list the page changes give
+/// each component that loads a <see cref="VisualNode.Key"/>: the key moves the data with the component.
+/// Without one, a place keeps its data whatever component comes to stand there. A value the parent hands
+/// is always the parent's, and a component the server never drew has only its defaults, since the
+/// browser cannot run its prefetch (#2677).
+/// </para>
+/// <para>
 /// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from
 /// the client bundle, and it may use the whole server surface (HttpClient, EF, the request's
 /// services). Store results in ordinary FIELDS — those are what the hydration payload carries, by

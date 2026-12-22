@@ -59,6 +59,11 @@ element SHALL hand it the new payload's entry for its place, and an element that
 - **WHEN** a press removes `acme` and the next one adds it back after `beta`
 - **THEN** the page shows `beta=20` and then `acme=10`
 
+#### Scenario: A row returns past every place the server drew
+
+- **WHEN** a press replaces `acme` with `new` at the end of the list and the next one adds `acme` after it
+- **THEN** the page shows `beta=20`, `new=0` and `acme=10`
+
 #### Scenario: A section closes and opens again
 
 - **WHEN** a component without a key leaves the page and the same one returns to its place

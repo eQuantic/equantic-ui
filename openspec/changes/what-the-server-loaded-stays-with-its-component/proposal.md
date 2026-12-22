@@ -40,6 +40,10 @@ a changed argument never showed.
 
 A tree laid out once, which nothing renders again, still takes its data by position.
 
+A member that starts from a value only this build could have, `DateTime.UtcNow` in a field's initializer, differs on
+every build as a changed argument does, so after the first build it is the browser's. Telling the two apart needs the
+compiler to mark what a constructor's parameter reaches, and a loaded member rarely starts from one.
+
 Without a `Key`, a row whose symbol changes keeps the price its element holds, as a Flutter `State` does without one.
 The wiki says to give each loader of a changing list its `Key`.
 

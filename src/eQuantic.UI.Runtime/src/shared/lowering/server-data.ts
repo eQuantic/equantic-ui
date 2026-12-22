@@ -66,11 +66,12 @@ function claimFor(component: object, element: Element, name: string): Claim | nu
   // A navigation that keeps the element brings its place a fresh answer; any other render finds the
   // element's own, and so does a navigation whose answer says nothing of it.
   if (held !== undefined && (here === null || held.loaded === here || held.name !== name)) return held;
-  if (here === null) return null;
-
-  const taken = claimOfEntry.get(here);
-  if (taken === undefined) return hold(element, claimed(component, element, name, here));
-  if (isFreeFor(taken, component)) return hold(element, taken);
+  if (here !== null) {
+    const taken = claimOfEntry.get(here);
+    if (taken === undefined) return hold(element, claimed(component, element, name, here));
+    if (isFreeFor(taken, component)) return hold(element, taken);
+  }
+  // Somebody else's place, or one past every place the server drew.
   return held ?? returning(component, element, name);
 }
 
