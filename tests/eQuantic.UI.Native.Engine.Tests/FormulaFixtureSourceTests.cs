@@ -53,7 +53,7 @@ public class FormulaFixtureSourceTests
     /// any of them is, so that Excel computes their rows first (task 1.1 of <c>the-catalogue-grows-and-speaks-the-culture</c>).
     /// Each tier's functions join the catalogue as they are written, and <see cref="TheTable_HoldsEveryFunctionOfTierOne"/>
     /// reads them from it; this list holds the rows in the meantime.</summary>
-    private static readonly string[] LaterTiers =
+    internal static readonly string[] LaterTiers =
     [
         "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "AVERAGEIFS", "MAXIFS", "MINIFS", "MEDIAN", "MODE.SNGL", "STDEV.S", "STDEV.P",
         "VAR.S", "VAR.P", "LARGE", "SMALL", "RANK.EQ", "SUMPRODUCT", "IFS", "SWITCH", "XOR", "FIND", "SEARCH", "SUBSTITUTE", "REPLACE", "REPT",
