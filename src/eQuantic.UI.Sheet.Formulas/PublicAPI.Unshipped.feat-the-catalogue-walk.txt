@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.Formulas.FormulaCalculator.Dependents(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>! changed) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+*REMOVED*eQuantic.UI.Sheet.Formulas.FormulaCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
+*REMOVED*eQuantic.UI.Sheet.Formulas.FormulaCalculator.FormulaCalculator(eQuantic.UI.Sheet.Formulas.FormulaCatalog? catalog = null) -> void
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.FormulaCalculator(eQuantic.UI.Sheet.Formulas.FormulaCatalog? catalog = null, System.Func<double>? random = null) -> void
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Recalculate(eQuantic.UI.Sheet.SheetRecalculation! step) -> void

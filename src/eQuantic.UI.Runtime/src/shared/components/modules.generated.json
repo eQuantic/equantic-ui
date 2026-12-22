@@ -425,6 +425,7 @@
     "SheetNameBox": "eQuantic.UI.Sheet",
     "SheetPalette": "SheetPalette",
     "SheetRange": "eQuantic.UI.Sheet",
+    "SheetRecalculation": "eQuantic.UI.Sheet",
     "SheetReference$digits": "eQuantic.UI.Sheet",
     "SheetReference$inside": "eQuantic.UI.Sheet",
     "SheetReference$letters": "eQuantic.UI.Sheet",
