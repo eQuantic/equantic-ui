@@ -28,6 +28,10 @@ internal sealed class FormulaVertex
     /// <summary>Whether the formula calls a function that answers something else each time.</summary>
     public bool Volatile { get; set; }
 
+    /// <summary>Whether the formula's value depends on where it stands, as <c>=ROW()</c>'s does: a step that moves the cell
+    /// computes it again, though its text is the same.</summary>
+    public bool Placed { get; set; }
+
     /// <summary>Whether the cell is on a cycle, as the last walk that reached it found.</summary>
     public bool Cyclic { get; set; }
 
@@ -46,8 +50,15 @@ internal sealed class FormulaVertex
     /// <summary>The walk that last reached the vertex, which is how a walk knows it has seen it.</summary>
     public int Mark { get; set; }
 
-    /// <summary>How many of the cells a walk is to calculate before this one it has not yet reached.</summary>
+    /// <summary>How many of the cells a walk is to calculate before this one it has not yet settled.</summary>
     public int Pending { get; set; }
+
+    /// <summary>Whether the walk that last reached the vertex has given it its value.</summary>
+    public bool Settled { get; set; }
+
+    /// <summary>The formulas that found, in this walk, that they read this cell through a reference they compute, once for
+    /// each time they read it: edges of one walk, which it takes away as it releases the cell. Null when there are none.</summary>
+    public List<FormulaVertex>? Waiting { get; set; }
 
     /// <summary>The order cycles are found in (a vertex not yet visited is below zero), and the lowest order its
     /// walk reaches.</summary>

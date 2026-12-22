@@ -10,7 +10,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// The formula engine's budget in the runtime, under Bun (#989, "Recalculation touches only what follows"): a chain of
 /// 100 000 cells whose head changes is recalculated within 400 ms when the record in <c>tests/Fixtures/formulas.budget.json</c>
-/// is written, and every run, the chain's load (which binds every formula) included, within an order of magnitude above it. The .NET half is
+/// is written, and every run, the chain's load (which binds every formula) included, within an order of magnitude above it, and so
+/// are the chain with a volatile cell in its middle and the one whose middle waits for the half before it (#2212). The .NET half is
 /// <c>FormulaBudgetTests</c>, with 100 ms. The time is read by the script that drives the twin, around the calls, and never
 /// in a browser pane, whose animation frames are throttled.
 /// <para>
@@ -43,15 +44,21 @@ public class FormulaBudgetConformanceTests(ITestOutputHelper output)
         {
             private static SheetDocument? _document;
 
-            /// <summary>The chain, loaded in one step as an app loads a workbook: A1 is 1 and each A(n) is =A(n-1)+1.</summary>
-            public static void Bind(int length)
+            /// <summary>The chain, loaded in one step as an app loads a workbook: A1 is 1 and each A(n) is =A(n-1)+1, but the
+            /// middle one where it is not empty, which may call two volatile functions of the app's own: NOTHING() answers
+            /// 0, and AT(text) the cell a text names.</summary>
+            public static void Bind(int length, string middle)
             {
                 var document = new SheetDocument(length + 1, 4);
-                document.Calculator = new FormulaCalculator();
+                document.Calculator = new FormulaCalculator(FormulaCatalog.Standard
+                    .With(new FormulaFunction("NOTHING", [], _ => SheetValue.FromNumber(0), Volatile: true))
+                    .With(new FormulaFunction("AT", [new FormulaParameter("text")],
+                        args => FormulaOperand.FromReference(new SheetRange(CellRef.ParseA1(args.Text(0))!.Value)), Volatile: true)));
                 using (document.BeginStep())
                 {
                     document.SetCell(new CellRef(0, 0), "1");
-                    for (var row = 1; row < length; row++) document.SetCell(new CellRef(row, 0), "=A" + row + "+1");
+                    for (var row = 1; row < length; row++)
+                        document.SetCell(new CellRef(row, 0), row == length / 2 && middle != "" ? middle : "=A" + row + "+1");
                 }
                 _document = document;
             }
@@ -88,17 +95,18 @@ public class FormulaBudgetConformanceTests(ITestOutputHelper output)
     private sealed record Chain(double? Bind, double? Change, double Last, double[] Lasts, string? Threw);
 
     /// <summary>The chain loaded three times and its head changed five, each time read back, in the twin.</summary>
-    private static Chain TheChain(FormulaTwin twin) =>
+    private static Chain TheChain(FormulaTwin twin, string middle = "") =>
         JsonSerializer.Deserialize<Chain>(twin.Run("chain", Import,
             $$"""
             const now = () => performance.now();
             const length = {{Length}};
+            const middle = {{JsonSerializer.Serialize(middle)}};
             const answer = { bind: null, change: null, last: 0, lasts: [], threw: null };
             const fastest = (was, took) => was === null ? took : Math.min(was, took);
             try {
               for (let load = 0; load < 3; load++) {
                 const start = now();
-                ChainProbe.bind(length);
+                ChainProbe.bind(length, middle);
                 answer.bind = fastest(answer.bind, now() - start);
               }
               answer.last = ChainProbe.last(length);
@@ -114,30 +122,33 @@ public class FormulaBudgetConformanceTests(ITestOutputHelper output)
             console.log(JSON.stringify(answer));
             """), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
-    [SkippableFact]
-    public void AChainOfAHundredThousandCells_IsRecalculatedInTheRuntimeWithinItsBudget()
+    [SkippableTheory]
+    [InlineData("recalculationMilliseconds", "")]
+    [InlineData("volatileRecalculationMilliseconds", "=A50000+1+NOTHING()")]
+    [InlineData("waitingRecalculationMilliseconds", "=AT(\"A50000\")+1")]
+    public void AChainOfAHundredThousandCells_IsRecalculatedInTheRuntimeWithinItsBudget(string figure, string middle)
     {
         using var twin = new FormulaTwin(Reach, ("ChainProbe.cs", Probe));
 
-        var chain = TheChain(twin);
+        var chain = TheChain(twin, middle);
 
         chain.Threw.Should().BeNull("a chain of 100 000 cells is loaded and recalculated with no stack overflow, which a walk that recurses down it meets");
         chain.Last.Should().Be(Length, "the last cell counts the chain");
         chain.Lasts.Should().Equal(Enumerable.Range(2, 5).Select(head => (double)(Length + head - 1)),
             "each change of the head reached the end of the chain");
-        output.WriteLine($"{Length} cells in the runtime: head changed and recalculated in {chain.Change!.Value:F1} ms (budget {RecalculationBudget} ms)");
+        output.WriteLine($"{Length} cells in the runtime, {(middle == "" ? "all alike" : middle)}: head changed and recalculated in {chain.Change!.Value:F1} ms (budget {RecalculationBudget} ms)");
         if (FormulaBudgetRecord.Updating)
         {
             // The budget is held where the record is made, a deliberate measurement: a record above it is refused.
             chain.Change!.Value.Should().BeLessThanOrEqualTo(RecalculationBudget,
                 "a chain of 100 000 cells whose head changes is recalculated within 400 ms in the runtime, whatever the depth of the chain");
             var section = FormulaBudgetRecord.Read()["runtime"] as JsonObject ?? new JsonObject();
-            section["recalculationMilliseconds"] = Math.Ceiling(chain.Change!.Value);
+            section[figure] = Math.Ceiling(chain.Change!.Value);
             FormulaBudgetRecord.Record("runtime", Length, section);
             return;
         }
 
-        var recorded = (double)FormulaBudgetRecord.Of("runtime")["recalculationMilliseconds"]!;
+        var recorded = (double)FormulaBudgetRecord.Of("runtime")[figure]!;
         chain.Change!.Value.Should().BeLessThanOrEqualTo(Alarm * recorded,
             $"recalculating the chain costs an order of magnitude above its record ({recorded} ms) at most, on any machine");
     }

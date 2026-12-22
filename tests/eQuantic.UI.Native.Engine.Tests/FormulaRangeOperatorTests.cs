@@ -8,7 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The range operator between two references (#2212), <c>C1:INDEX(C1:F1,3)</c>, and what a formula reads and depends on:
 /// a <see cref="FormulaReading.Reference"/> argument makes no edge, a range whose end is computed makes the formula
-/// volatile, and <c>ROW()</c> or a range outside any call makes it stand where it is. The references inside it are still
+/// volatile, and <c>ROW()</c> makes it depend on where it stands. The references inside it are still
 /// coloured while it is typed and moved with the grid.
 /// </summary>
 public class FormulaRangeOperatorTests
@@ -115,15 +115,11 @@ public class FormulaRangeOperatorTests
     }
 
     [Theory]
-    [InlineData("=A1:A3", true)]
-    [InlineData("=A1:A3*2", true)]
-    [InlineData("=-(A:A)", true)]
-    [InlineData("=C1:LASTOF(C1:E1)", true)]
     [InlineData("=WHERE()+1", true)]
+    [InlineData("=SUM(A1:A3,WHERE())", true)]
     [InlineData("=SUM(A1:A3)", false)]
-    [InlineData("=A1+1", false)]
-    [InlineData("=A1:A1", false)]
-    public void AFormulaStandsWhereItIs_ForAPlacedFunctionOrARangeOutsideAnyCall(string formula, bool placed) =>
+    [InlineData("=A1:A3*2", false)]
+    public void AFormulaDependsOnItsPlace_WhereItCallsAPlacedFunction(string formula, bool placed) =>
         References(formula).Placed.Should().Be(placed);
 
     [Fact]

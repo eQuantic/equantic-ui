@@ -90,9 +90,11 @@ stays. The array kind of decision 3 is not public: `Numbers`, `Values`, `Texts` 
   is `#REF!`. `INDEX`, `CHOOSE`, `IF`, `IFS`, `SWITCH` and `XLOOKUP` always answer a part of an argument.
 - **A `Reference` argument makes no edge** for the cells it names directly. `=ROW(A1)` does not follow A1's value, and
   `=OFFSET(B1,0,1)` written in B1 reads C1 and is no cycle. A nested call in the argument is walked as usual.
-- **`ROW()` and `COLUMN()` depend on where the formula stands.** They carry an internal `Placed` flag, and so does a
-  formula with a range outside any call. The walk recalculates such a cell when a step moved it, although its text did
-  not change: today an insert above would leave `=ROW()` at its old number.
+- **`ROW()` and `COLUMN()` depend on where the formula stands.** They carry an internal `Placed` flag, and the walk
+  recalculates a formula that calls one when a step moved it, although its text did not change: today an insert above
+  would leave `=ROW()` at its old number. A range read as the one cell of the formula's own row needs no flag. An insert
+  or a delete moves the range's lines together with the formula's, so it meets the same cell, and every other move (a
+  fill, a paste, a cut) writes the formula again, which computes it.
 - **The grammar's `:`** joins any two references, not only two cells: `SUM(C1:INDEX(C1:F1,3))`, `C1:OFFSET(C1,0,2)`. Two
   written cells stay a `FormulaRange`; anything else is a `FormulaBinary` with a new `Range` operator, at the highest
   precedence. The range covers cells neither end names, so a formula that holds one is treated as volatile.

@@ -46,6 +46,9 @@ public sealed class FormulaArguments
     /// the function is then computed for each place of it.</summary>
     internal bool ReadsPlaceByPlace { get; private set; }
 
+    /// <summary>The cell the formula stands at. A function that reads it says it is <see cref="FormulaFunction.Placed"/>.</summary>
+    internal CellRef Cell => _at;
+
     /// <summary>The next number of the sheet's dice, from 0 up to and without 1. A function that asks for one says it is
     /// <see cref="FormulaFunction.Volatile"/>.</summary>
     public double NextRandom() => _step.NextRandom();

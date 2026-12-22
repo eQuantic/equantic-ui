@@ -39,6 +39,7 @@ internal sealed class FormulaGraph
         vertex.Claimed = true;
         vertex.Formula = formula;
         if (reads is null) return;
+        vertex.Placed = reads.Placed;
         foreach (var read in reads.Cells) Read(vertex, read);
         foreach (var range in reads.Ranges)
         {
@@ -88,6 +89,7 @@ internal sealed class FormulaGraph
         vertex.Areas.Clear();
         if (vertex.Volatile) _volatile.Remove(vertex);
         vertex.Volatile = false;
+        vertex.Placed = false;
         vertex.Cyclic = false;
         vertex.Claimed = false;
         vertex.Formula = null;
@@ -119,18 +121,42 @@ internal sealed class FormulaGraph
     }
 
     /// <summary>Adds to <paramref name="into"/> the formulas that read the cell of <paramref name="vertex"/>: those that
-    /// name it, and those that name a rectangle it lies in.</summary>
+    /// name it, those that name a rectangle it lies in, and those this walk found waiting for it.</summary>
     public void Followers(FormulaVertex vertex, List<FormulaVertex> into)
     {
         foreach (var dependent in vertex.Dependents) into.Add(dependent);
         _areas.Readers(vertex.Cell, into);
+        if (vertex.Waiting is not { } waiting) return;
+        foreach (var reader in waiting) into.Add(reader);
+    }
+
+    /// <summary>The cells of <paramref name="area"/> that are in <paramref name="cone"/>, the walk's, and hold no value of
+    /// it yet. It walks whichever is fewer, the area's cells or the cone's.</summary>
+    public List<CellRef> Owed(SheetRange area, List<FormulaVertex> cone)
+    {
+        var owed = new List<CellRef>();
+        if ((double)area.RowCount * area.ColCount > cone.Count)
+        {
+            foreach (var vertex in cone)
+                if (!vertex.Settled && area.Contains(vertex.Cell)) owed.Add(vertex.Cell);
+            return owed;
+        }
+        for (var row = area.TopRow; row <= area.BottomRow; row++)
+        {
+            for (var col = area.LeftCol; col <= area.RightCol; col++)
+            {
+                var cell = new CellRef(row, col);
+                if (Find(cell.Key) is { } vertex && vertex.Mark == _walk && !vertex.Settled) owed.Add(cell);
+            }
+        }
+        return owed;
     }
 
     /// <summary>
     /// The formulas a step is to settle, each once: every one whose value follows a cell the step changed, through other
-    /// formulas too, every one it wrote with no value, and every volatile formula with what follows it. Each is told how
-    /// many of the others it waits for (<see cref="FormulaVertex.Pending"/>), and none is on a cycle until the walk
-    /// finds it so.
+    /// formulas too, every one it wrote with no value, every one it moved whose value depends on where it stands, and
+    /// every volatile formula with what follows it. Each is told how many of the others it waits for
+    /// (<see cref="FormulaVertex.Pending"/>), and none is on a cycle until the walk finds it so.
     /// </summary>
     public List<FormulaVertex> Cone(SheetRecalculation step)
     {
@@ -144,7 +170,7 @@ internal sealed class FormulaGraph
             var from = Find(cell.Key);
             if (from is not null)
             {
-                if (from.Claimed && step.Owed(cell)) Reach(from, cone);
+                if (from.Claimed && (step.Owed(cell) || from.Placed)) Reach(from, cone);
                 foreach (var dependent in from.Dependents) followers.Add(dependent);
             }
             _areas.Readers(cell, followers);
@@ -186,6 +212,7 @@ internal sealed class FormulaGraph
         if (vertex.Mark == _walk) return;
         vertex.Mark = _walk;
         vertex.Pending = 0;
+        vertex.Settled = false;
         cone.Add(vertex);
     }
 }

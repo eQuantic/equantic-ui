@@ -12,14 +12,10 @@ internal sealed class FormulaReferences
     public FormulaReferences(FormulaNode root, FormulaCatalog catalog)
     {
         var pending = new List<FormulaNode> { root };
-        // Whether each pending node stands outside any call, where a range is the cell the formula's own place meets.
-        var outside = new List<bool> { true };
         while (pending.Count > 0)
         {
             var node = pending[pending.Count - 1];
-            var alone = outside[outside.Count - 1];
             pending.RemoveAt(pending.Count - 1);
-            outside.RemoveAt(outside.Count - 1);
             switch (node)
             {
                 case FormulaCell cell:
@@ -27,12 +23,10 @@ internal sealed class FormulaReferences
                     break;
                 case FormulaRange range:
                     Ranges.Add(range.Area);
-                    if (alone && !range.Area.IsSingleCell) Placed = true;
                     break;
                 case FormulaBinary { Operator: FormulaOperator.Range }:
                     // The range covers cells neither end names, so no edge reaches them: it is computed in every step.
                     Volatile = true;
-                    if (alone) Placed = true;
                     break;
                 case FormulaCall call:
                     var function = catalog.Find(call.Name);
@@ -43,15 +37,10 @@ internal sealed class FormulaReferences
                         var argument = call.Arguments[i];
                         if (function is not null && function.ReadingOf(i) == FormulaReading.Reference && Names(argument)) continue;
                         pending.Add(argument);
-                        outside.Add(false);
                     }
                     continue;
             }
-            foreach (var child in node.Children)
-            {
-                pending.Add(child);
-                outside.Add(alone);
-            }
+            foreach (var child in node.Children) pending.Add(child);
         }
     }
 
@@ -64,8 +53,9 @@ internal sealed class FormulaReferences
     /// <summary>Whether it calls a function that is volatile, or spans a range between references one of which is computed.</summary>
     public bool Volatile { get; }
 
-    /// <summary>Whether its value depends on where it stands: it calls a placed function, as <c>ROW()</c> is, or holds a
-    /// range outside any call.</summary>
+    /// <summary>Whether its value depends on where it stands: it calls a placed function, as <c>ROW()</c> is. A range read
+    /// as the one cell of the formula's own row does not make it so: an insert or a delete moves the range's rows with the
+    /// formula's, so it meets the same cell, and any other move writes the formula again.</summary>
     public bool Placed { get; }
 
     /// <summary>Whether a node names cells directly: a cell or a range, in parentheses or not.</summary>

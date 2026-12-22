@@ -49,10 +49,14 @@ internal sealed class FormulaStep
     public void Begin() => _awaited.Clear();
 
     /// <summary>Whether a cell of <paramref name="cells"/> is still owed its value, asked before any of them is read. Those
-    /// that are join <see cref="Awaited"/>, and the reader answers nothing for them: the evaluation is thrown away.</summary>
+    /// that are become <see cref="Awaited"/>, and the reader answers nothing for them: the evaluation is thrown away. So
+    /// what it reads after them is asked of nobody, since the value that chose it was not there: in
+    /// <c>=IF(INDIRECT("B1"),C1,INDIRECT("D1"))</c> an owed B1 reads as empty and D1 is not one of its cells yet, and a D1
+    /// that follows the formula would make a cycle of nothing.</summary>
     public bool Awaits(SheetRange cells)
     {
         if (Owed is not { } owed) return false;
+        if (_awaited.Count > 0) return true;
         var found = owed(cells);
         foreach (var cell in found) _awaited.Add(cell);
         return found.Count > 0;

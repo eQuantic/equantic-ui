@@ -25,7 +25,8 @@ public sealed record FormulaFunction(string Name, IReadOnlyList<FormulaParameter
     /// <summary>The function's name in the language of the interface, for a built-in; an app's function keeps its own.</summary>
     internal Func<string>? LocalName { get; init; }
 
-    /// <summary>Whether its value depends on where the formula stands, as <c>ROW()</c>'s does.</summary>
+    /// <summary>Whether its value depends on where the formula stands, as <c>ROW()</c>'s does: a step that moves the cell
+    /// computes it again.</summary>
     internal bool Placed { get; init; }
 
     /// <summary>How the argument at <paramref name="index"/> is read: its parameter's way, and past the parameters that of

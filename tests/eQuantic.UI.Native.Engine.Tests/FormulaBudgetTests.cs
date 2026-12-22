@@ -15,10 +15,15 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <c>FormulaBudgetConformanceTests</c>, under Bun, with 400 ms. Measured here, in the engine, and never in a browser pane,
 /// whose animation frames are throttled.
 /// <para>
+/// The same budget holds for two more chains (#2212): one with a volatile cell in its middle, and one whose middle reads
+/// the cell above through a reference it computes, which no edge puts before it, so it waits for the half of the chain
+/// that is before it. A walk that began again where it met one would be quadratic, and would not end here.
+/// </para>
+/// <para>
 /// A time is the FASTEST of a few runs, since a loaded machine slows a run and never makes one faster, and the budget is
 /// what the engine can do, not what a busy machine happened to let it. A chain evaluated by recursion does not get as far as
 /// a time: a precedent is evaluated before its dependent by calling down the chain, and 100 000 frames are more than the stack
-/// holds (the walk is Kahn's, from a queue and a counter, <c>FormulaGraph.Order</c>).
+/// holds (the walk is Kahn's, from a queue and a counter, <c>FormulaWalk</c>).
 /// </para>
 /// </summary>
 [Collection(PerfHarnessCollection.Name)]
@@ -43,26 +48,39 @@ public class FormulaBudgetTests(ITestOutputHelper output)
 
     private static SheetDocument Empty(int rows) => new(rows, 4) { Calculator = new FormulaCalculator() };
 
-    /// <summary>The chain, loaded in one step as an app loads a workbook: A1 is 1 and each A(n) is <c>=A(n-1)+1</c>.</summary>
-    private static (SheetDocument Document, double Milliseconds) LoadedChain()
+    /// <summary>The chain's middle, where the chains that are not all alike differ.</summary>
+    private const int Middle = Length / 2;
+
+    /// <summary>A calculator with two functions of an app's own, both volatile: <c>NOTHING()</c> answers 0, and
+    /// <c>AT(text)</c> the cell a text names.</summary>
+    private static FormulaCalculator Calculator() => new(FormulaCatalog.Standard
+        .With(new FormulaFunction("NOTHING", [], _ => SheetValue.FromNumber(0), Volatile: true))
+        .With(new FormulaFunction("AT", [new FormulaParameter("text")],
+            args => FormulaOperand.FromReference(new SheetRange(CellRef.ParseA1(args.Text(0))!.Value)), Volatile: true)));
+
+    /// <summary>The chain, loaded in one step as an app loads a workbook: A1 is 1 and each A(n) is <c>=A(n-1)+1</c>, but the
+    /// middle one where it is given.</summary>
+    private static (SheetDocument Document, double Milliseconds) LoadedChain(string? middle = null)
     {
         var document = Empty(Length + 1);
+        if (middle is not null) document.Calculator = Calculator();
         var clock = Stopwatch.StartNew();
         using (document.BeginStep())
         {
             document.SetCell(At(0), "1");
-            for (var row = 1; row < Length; row++) document.SetCell(At(row), "=A" + row + "+1");
+            for (var row = 1; row < Length; row++)
+                document.SetCell(At(row), row == Middle && middle is not null ? middle : "=A" + row + "+1");
         }
         return (document, clock.Elapsed.TotalMilliseconds);
     }
 
-    private static (double Milliseconds, SheetDocument Document) FastestLoad()
+    private static (double Milliseconds, SheetDocument Document) FastestLoad(string? middle = null)
     {
         var fastest = double.MaxValue;
         SheetDocument? last = null;
         for (var load = 0; load < Loads; load++)
         {
-            var (document, milliseconds) = LoadedChain();
+            var (document, milliseconds) = LoadedChain(middle);
             document.GetValue(At(Length - 1)).Number.Should().Be(Length, "the last cell counts the chain");
             fastest = Math.Min(fastest, milliseconds);
             last = document;
@@ -70,10 +88,13 @@ public class FormulaBudgetTests(ITestOutputHelper output)
         return (fastest, last!);
     }
 
-    [Fact]
-    public void AChainOfAHundredThousandCells_IsRecalculatedWithinItsBudget()
+    [Theory]
+    [InlineData("recalculationMilliseconds", null)]
+    [InlineData("volatileRecalculationMilliseconds", "=A50000+1+NOTHING()")]
+    [InlineData("waitingRecalculationMilliseconds", "=AT(\"A50000\")+1")]
+    public void AChainOfAHundredThousandCells_IsRecalculatedWithinItsBudget(string figure, string? middle)
     {
-        var (_, document) = FastestLoad();
+        var (_, document) = FastestLoad(middle);
 
         var fastest = double.MaxValue;
         for (var change = 0; change < Changes; change++)
@@ -85,19 +106,19 @@ public class FormulaBudgetTests(ITestOutputHelper output)
             document.GetValue(At(Length - 1)).Number.Should().Be(Length + head - 1, "the head's change reached the end of the chain");
         }
 
-        output.WriteLine($"{Length} cells in .NET: head changed and recalculated in {fastest:F1} ms (budget {RecalculationBudget} ms)");
+        output.WriteLine($"{Length} cells in .NET, {middle ?? "all alike"}: head changed and recalculated in {fastest:F1} ms (budget {RecalculationBudget} ms)");
         if (FormulaBudgetRecord.Updating)
         {
             // The budget is held where the record is made, a deliberate measurement: a record above it is refused.
             fastest.Should().BeLessThanOrEqualTo(RecalculationBudget,
                 "a chain of 100 000 cells whose head changes is recalculated within 100 ms in .NET, whatever the depth of the chain");
             var section = FormulaBudgetRecord.Read()["dotNet"] as JsonObject ?? new JsonObject();
-            section["recalculationMilliseconds"] = Math.Ceiling(fastest);
+            section[figure] = Math.Ceiling(fastest);
             FormulaBudgetRecord.Record("dotNet", Length, section);
             return;
         }
 
-        var recorded = (double)FormulaBudgetRecord.Of("dotNet")["recalculationMilliseconds"]!;
+        var recorded = (double)FormulaBudgetRecord.Of("dotNet")[figure]!;
         fastest.Should().BeLessThanOrEqualTo(Alarm * recorded,
             $"recalculating the chain costs an order of magnitude above its record ({recorded} ms) at most, on any machine");
     }
