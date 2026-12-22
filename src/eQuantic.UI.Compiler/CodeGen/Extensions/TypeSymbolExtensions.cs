@@ -377,7 +377,7 @@ public static class TypeSymbolExtensions
             // What it says it enumerates, before its own type argument: a Page<TKey> of strings holds strings.
             var enumerable = named.AllInterfaces
                 .FirstOrDefault(i => i.Name == "IEnumerable" && i.TypeArguments.Length == 1);
-            if (named.Name != "IEnumerable" && enumerable != null) return enumerable.TypeArguments[0];
+            if (enumerable != null) return enumerable.TypeArguments[0];
             if (named.TypeArguments.Length == 1) return named.TypeArguments[0];
         }
         return null;
