@@ -97,7 +97,8 @@ const alreadyAdopted = new WeakSet<object>();
 /** The document's server data: one field map per component, by the name the server gave it. */
 type ServerData = Record<string, Record<string, unknown>>;
 
-function serverData(): ServerData | null {
+/** The document's server data now, which a navigation replaces whole. */
+export function serverData(): ServerData | null {
   if (typeof window === 'undefined') return null;
   return (window as unknown as { __INITIAL_STATE__?: ServerData }).__INITIAL_STATE__ ?? null;
 }

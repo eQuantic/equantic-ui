@@ -33,6 +33,7 @@ function keyed<T extends UiComponent>(component: T, key: string | null): T {
 class Quote extends StatelessComponent {
   static $typeId = 'App.Quote';
   static $hydration = { symbol: 'declared', price: 'declared', chosen: 'declared' } as const;
+  static $handed = ['symbol', 'chosen'];
   price = 0;
 
   constructor(
@@ -51,6 +52,7 @@ class Quote extends StatelessComponent {
 class HeldQuote extends StatefulComponent {
   static $typeId = 'App.HeldQuote';
   static $hydration = { symbol: 'declared', price: 'declared' } as const;
+  static $handed = ['symbol'];
   price = 0;
 
   constructor(public symbol: string) {
@@ -66,6 +68,7 @@ class HeldQuote extends StatefulComponent {
 class Watch extends StatelessComponent {
   static $typeId = 'App.Watch';
   static $hydration = { symbols: 'declared', title: 'declared' } as const;
+  static $handed = ['symbols'];
   title = 'untitled';
 
   constructor(public symbols: string[]) {
@@ -225,6 +228,140 @@ describe('what the server loaded stays with its component', () => {
       'Loaded: ACME',
       'Loaded: ACME',
       'Loaded: acme,beta',
+    ]);
+  });
+
+  it('stays where a member of the component starts from another value on every build', async () => {
+    let builds = 0;
+    class Stamp extends StatelessComponent {
+      static $typeId = 'App.Stamp';
+      static $hydration = { at: 'declared' } as const;
+      at = `build ${++builds}`;
+
+      build(): VisualNodeValue {
+        return node(new Text(this.at));
+      }
+    }
+    win.__INITIAL_STATE__ = { 'r0/App.Stamp@1.0': { at: 'served' } };
+
+    const page = (open: boolean) => (open ? [new Stamp()] : []);
+    expect(await shown(true, page, () => true, () => false, () => true)).toEqual(['served', 'served', '', 'served']);
+  });
+
+  it('tells two rows apart by an argument that never crosses, and by one no text can say', async () => {
+    class Priced extends StatelessComponent {
+      static $typeId = 'App.Priced';
+      static $hydration = { price: 'declared', circular: 'declared' } as const;
+      static $handed = ['product', 'circular'];
+      price = 0;
+
+      constructor(
+        public product: { name: string } | null,
+        public circular: object | null = null,
+      ) {
+        super();
+      }
+
+      build(): VisualNodeValue {
+        return node(new Text(`${this.price};`));
+      }
+    }
+    const loop = () => {
+      const made: Record<string, unknown> = {};
+      made.self = made;
+      return made;
+    };
+    const [first, second, one, two] = [{ name: 'a' }, { name: 'b' }, loop(), loop()];
+    win.__INITIAL_STATE__ = { 'r0/App.Priced@1.0': { price: 10 } };
+
+    expect(await shown([first], (list) => list.map((p) => new Priced(p)), () => [first, second])).toEqual(['10;', '10;0;']);
+    win.__INITIAL_STATE__ = { 'r0/App.Priced@1.0': { price: 10 } };
+    expect(await shown([one], (list) => list.map((c) => new Priced(null, c)), () => [one, two])).toEqual(['10;', '10;0;']);
+  });
+
+  /** A layout over a list it keeps, which each step changes or navigates under. */
+  async function framed(make: (symbols: string[]) => UiComponent[], ...steps: (string[] | Record<string, Record<string, unknown>>)[]) {
+    let symbols = ['acme', 'beta'];
+    let refresh = () => {};
+    class Shell extends StatefulComponent {
+      static $typeId = 'App.Shell';
+
+      constructor(private readonly body: VisualNodeValue) {
+        super();
+        refresh = () => this.setState(() => {});
+      }
+
+      build(): VisualNodeValue {
+        return column([column(make(symbols)), this.body]);
+      }
+    }
+    class Home extends StatelessComponent {
+      static $typeId = 'App.Home';
+
+      build(): VisualNodeValue {
+        return node(new Text(''));
+      }
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    win.__INITIAL_STATE__ = answer(10, 20);
+    const host = new LayoutHost(Shell as never, new Home());
+    host.mount(container);
+    const seen = [container.textContent];
+    for (const step of steps) {
+      if (Array.isArray(step)) {
+        symbols = step;
+        refresh();
+      } else {
+        applyPageState({ state: step } as never);
+        host.show(new Home());
+      }
+      await nextFrame();
+      seen.push(container.textContent);
+    }
+    return seen;
+  }
+
+  const answer = (acme: number, beta: number) => ({
+    'r0/App.Quote@0.0.0': { symbol: 'acme', price: acme },
+    'r0/App.Quote@0.0.1': { symbol: 'beta', price: beta },
+  });
+
+  it.each([
+    ['with a key', byKey],
+    ['without one', (symbols: string[]) => symbols.map((symbol) => new Quote(symbol))],
+  ])('is replaced by what a navigation loads for the same row of a layout that reordered it, %s', async (_, make) => {
+    expect(await framed(make, ['beta', 'acme'], answer(11, 21), ['acme', 'beta'], answer(12, 22))).toEqual([
+      'acme=10;beta=20;',
+      'beta=20;acme=10;',
+      'beta=21;acme=11;',
+      'acme=11;beta=21;',
+      'acme=12;beta=22;',
+    ]);
+  });
+
+  it('is not handed by a navigation to a row the layout added, before it or after', async () => {
+    expect(await framed(byKey, ['new', 'acme', 'beta'], answer(11, 21), ['beta'], answer(12, 22), ['late', 'beta'])).toEqual([
+      'acme=10;beta=20;',
+      'new=0;acme=10;beta=20;',
+      'new=0;acme=11;beta=21;',
+      'beta=21;',
+      'beta=22;',
+      'late=0;beta=22;',
+    ]);
+  });
+
+  it('follows its row to the place a navigation draws it at', async () => {
+    const shifted = {
+      'r0/App.Quote@0.0.0': { symbol: 'zeta', price: 5 },
+      'r0/App.Quote@0.0.1': { symbol: 'acme', price: 11 },
+      'r0/App.Quote@0.0.2': { symbol: 'beta', price: 21 },
+    };
+
+    expect(await framed(byKey, shifted, ['zeta', 'acme', 'beta'])).toEqual([
+      'acme=10;beta=20;',
+      'acme=11;beta=21;',
+      'zeta=5;acme=11;beta=21;',
     ]);
   });
 

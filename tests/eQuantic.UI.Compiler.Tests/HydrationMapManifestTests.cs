@@ -235,4 +235,74 @@ public class HydrationMapManifestTests
         Assert.Contains("return { $half: 'long' };", twin);
         Assert.Contains("this.$half", twin);
     }
+
+    [Fact]
+    public void WhatAParentHandsALoadingComponent_IsListed_AndWhatIsItsOwnIsNot()
+    {
+        // The runtime knows a component by what it was handed once its tree changes (#2677). A member that starts
+        // from the time of the build differs on every one, and was taken for an argument the parent had changed.
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public interface IProduct { string Name { get; } }
+
+            public abstract class Row(string id) : StatelessComponent
+            {
+                protected readonly string _id = id;
+                protected DateTime _seenAt = DateTime.UtcNow;
+            }
+
+            public sealed class Quote : Row, IServerPrefetch
+            {
+                private readonly string _symbol;
+                private readonly Guid _build;
+                private readonly string _name = "";
+                private DateTime _loadedAt = DateTime.UtcNow;
+                private decimal _price;
+
+                public Quote(string symbol, bool named) : base(symbol)
+                {
+                    var trimmed = symbol.Trim();
+                    _symbol = trimmed;
+                    _build = Guid.NewGuid();
+                    if (named) _name = "named";
+                }
+
+                public bool Chosen { get; init; }
+                public int Shares { get; private set; }
+                public IProduct? Product { get; init; }
+                public Action? OnPress { get; init; }
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _price = 10;
+                    _loadedAt = DateTime.UtcNow;
+                    Shares = 3;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) =>
+                    new Text($"{_id} {_seenAt} {_symbol} {_build} {_name} {_loadedAt} {_price} {Shares} {Chosen}", TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Contains("static get $handed()", twin);
+        var line = twin.Split('\n').Single(text => text.Contains("return ['"));
+        var names = System.Text.RegularExpressions.Regex.Matches(line, "'([^']+)'").Select(match => match.Groups[1].Value);
+        Assert.Equal(["_id", "_name", "_symbol", "chosen", "product"], names.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
+    {
+        Assert.Contains("return ['symbol'];", Twin("Quote"));
+        Assert.DoesNotContain("$handed", Twin("Stats"));
+        Assert.DoesNotContain("$handed", Twin("Badge"));
+    }
 }

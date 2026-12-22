@@ -103,7 +103,7 @@ function adoptServerData(component: object, owner: BuildOwner): void {
   if (element === null || !(carriesServerData() || holdsServerData(element))) return;
   const name = serverDataKey(component, owner);
   if (name === null) return;
-  if (owner.live) takeServerData(component, element, name);
+  if (owner.live) takeServerData(component, element, name, owner);
   else adoptServerStateFor(component, name);
 }
 

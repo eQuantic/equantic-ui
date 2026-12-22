@@ -17,17 +17,25 @@
  *   comes back is a new element: the browser cannot load again, where Flutter's new `State` would;
  * - an element handed what nothing was loaded for keeps its data beside the new argument, which is the
  *   parent's: a row marked as chosen keeps its price. An element that holds none has its defaults.
+ *
+ * What a component is handed is what the build says its parent hands it (`static $handed`): a member of
+ * its own is always the server's, whatever a fresh instance starts it from.
+ *
+ * A navigation brings a new answer for a tree the layout keeps, drawn by the server as it first stood. An
+ * element takes from it the data loaded for what it is handed, looked for first under the name its own
+ * data came by, and keeps what it held where the answer has none.
  */
 
-import { componentIdentity, serverFieldsOf, serverNamesOf, takeServerFields, wasServed } from '../../core/component';
+import { componentIdentity, serverData, serverFieldsOf, serverNamesOf, takeServerFields, wasServed } from '../../core/component';
+import type { BuildOwner } from '../components/BuildOwner';
 import type { Element } from '../components/Element';
 
 type Fields = Record<string, unknown>;
 
-/** What a component was handed: its key, and each member that crosses, as text. */
+/** What a component was handed: its key, and each member its parent gives it (`witnessOf`). */
 interface Handed {
   readonly key: string | null;
-  readonly members: ReadonlyMap<string, string | undefined>;
+  readonly members: ReadonlyMap<string, unknown>;
 }
 
 /** One component's data, and the component it was loaded for. */
@@ -43,21 +51,33 @@ interface Claim {
 /** What an element took. The element is the key, so a list that reorders moves its rows' data. */
 const claimOfElement = new WeakMap<Element, Claim>();
 
-/** Whom an entry of the document was loaded for, once its place has built. */
+/** Whom an entry of the document was loaded for, once it has been taken. */
 const claimOfEntry = new WeakMap<Fields, Claim>();
+
+/** The elements that have asked for their data: one asks by its place the first time alone. */
+const asked = new WeakSet<Element>();
+
+/** The frame each tree first built in with the document's data: the one the server drew. */
+const arrivals = new WeakMap<BuildOwner, { readonly data: object | null; readonly frame: number }>();
 
 /**
  * Lands on `component`, a fresh instance `element` is about to build, what the server loaded for it.
  * `name` is what the server would call the place the element stands in.
  */
-export function takeServerData(component: object, element: Element, name: string): void {
+export function takeServerData(component: object, element: Element, name: string, owner: BuildOwner): void {
   if (wasServed(component)) return;
+  const byPlace = isArriving(owner) && !asked.has(element);
+  asked.add(element);
   const handed = handedTo(component);
-  const claim = claimFor(component, element, name, handed);
+  const claim = claimFor(component, element, name, handed, byPlace);
   if (claim === undefined) return;
   claimOfElement.set(element, claim);
   // What the parent hands NOW wins: a member it changed since the data was taken is not the server's.
-  takeServerFields(component, claim.loaded, (member) => handed.members.get(member) === claim.handed.members.get(member));
+  takeServerFields(
+    component,
+    claim.loaded,
+    (member) => !handed.members.has(member) || Object.is(handed.members.get(member), claim.handed.members.get(member)),
+  );
 }
 
 /** Whether `element` holds data still, which it keeps where a navigation brought the document none. */
@@ -65,18 +85,45 @@ export function holdsServerData(element: Element): boolean {
   return claimOfElement.has(element);
 }
 
-function claimFor(component: object, element: Element, name: string, handed: Handed): Claim | undefined {
-  const held = claimOfElement.get(element);
-  const here = serverFieldsOf(name);
-  // The first build of a place answers by the place alone, and so does a navigation's fresh answer for a
-  // place whose element the layout kept. An element a key moved there holds its own.
-  if (here !== null && !claimOfEntry.has(here) && (held === undefined || held.name === name)) {
-    const claim: Claim = { loaded: here, name, handed };
-    claimOfEntry.set(here, claim);
-    return claim;
+/** Whether `owner` is building the tree the document's data was drawn with. */
+function isArriving(owner: BuildOwner): boolean {
+  const data = serverData();
+  let arrival = arrivals.get(owner);
+  if (arrival === undefined || arrival.data !== data) {
+    arrival = { data, frame: owner.frame };
+    arrivals.set(owner, arrival);
   }
-  if (held !== undefined && isSame(held.handed, handed)) return held;
+  return arrival.frame === owner.frame;
+}
+
+function claimFor(component: object, element: Element, name: string, handed: Handed, byPlace: boolean): Claim | undefined {
+  const held = claimOfElement.get(element);
+  if (held === undefined) {
+    return (byPlace || wasLoadedFor(name, handed) ? claimEntry(name, handed) : undefined) ?? loadedWith(component, handed);
+  }
+  // Its data came with an earlier document: a navigation has brought another answer.
+  if (serverFieldsOf(held.name) !== held.loaded) {
+    const names = [held.name, name, ...serverNamesOf(componentIdentity(component))];
+    const own = names.find((at) => isFree(at) && wasLoadedFor(at, handed)) ?? held.name;
+    const fresh = claimEntry(own, handed);
+    if (fresh !== undefined) return fresh;
+  }
+  if (isSame(held.handed, handed)) return held;
   return loadedWith(component, handed) ?? held;
+}
+
+/** Takes the document's entry under `name` for a component handed `handed`, unless another one has it. */
+function claimEntry(name: string, handed: Handed): Claim | undefined {
+  if (!isFree(name)) return undefined;
+  const loaded = serverFieldsOf(name)!;
+  const claim: Claim = { loaded, name, handed };
+  claimOfEntry.set(loaded, claim);
+  return claim;
+}
+
+function isFree(name: string): boolean {
+  const entry = serverFieldsOf(name);
+  return entry !== null && !claimOfEntry.has(entry);
 }
 
 /** The data of a component of this type handed the same, wherever the server drew it. */
@@ -89,27 +136,47 @@ function loadedWith(component: object, handed: Handed): Claim | undefined {
 }
 
 function isSame(a: Handed, b: Handed): boolean {
-  return a.key === b.key && [...a.members].every(([member, text]) => b.members.get(member) === text);
+  return a.key === b.key && [...a.members].every(([member, witness]) => Object.is(b.members.get(member), witness));
 }
 
-/** What `component` holds before anything lands on it, for each member the build says crosses. */
+/** Whether the entry under `name`, which nobody has taken, carries the arguments in `handed`, as the server wrote them. */
+function wasLoadedFor(name: string, handed: Handed): boolean {
+  const entry = serverFieldsOf(name);
+  return (
+    entry !== null &&
+    [...handed.members].every(([member, witness]) => !has(entry, member) || witnessOf(entry[member]) === witness)
+  );
+}
+
+/** What `component` holds before anything lands on it, for each member the build says its parent hands it. */
 function handedTo(component: object): Handed {
-  const { $hydration: crossing = {} } = component.constructor as { $hydration?: object };
-  const members = new Map(Object.keys(crossing).map((member) => [member, textOf(component, member)] as const));
+  const { $handed: names = [], $hydration: crossing = {} } = component.constructor as {
+    $handed?: readonly string[];
+    $hydration?: object;
+  };
+  const held = component as Fields;
+  const members = new Map(
+    names.map((name) => [name, has(crossing, name) ? witnessOf(held[name]) : held[name]] as const),
+  );
   return { key: (component as { readonly key?: string | null }).key ?? null, members };
 }
 
 /**
- * A member's value as the text it crosses the wire in, which every value and collection of the runtime
- * writes itself in (`toJSON`), so a list handed as a new array of the same items is the same, and one
- * the page changed in place is not. Undefined for a value with no such text, whose server data stays.
+ * What tells a value from another: the text it crosses the wire in, which every value and collection of
+ * the runtime writes itself in (`toJSON`), so a list handed as a new array of the same items is the same,
+ * and one the page changed in place is not. A value with no such text, and one that never crosses, is
+ * told by itself.
  */
-function textOf(component: object, member: string): string | undefined {
+function witnessOf(value: unknown): unknown {
+  // JSON writes a NaN and both infinities as null, and the server writes them by their names.
+  if (typeof value === 'number' && !Number.isFinite(value)) return JSON.stringify(String(value));
   try {
-    const value = (component as Fields)[member];
-    // JSON writes a NaN and both infinities as null.
-    return typeof value === 'number' ? String(value) : JSON.stringify(value);
+    return JSON.stringify(value ?? null) ?? value;
   } catch {
-    return undefined;
+    return value;
   }
+}
+
+function has(target: object, member: string): boolean {
+  return Object.prototype.hasOwnProperty.call(target, member);
 }

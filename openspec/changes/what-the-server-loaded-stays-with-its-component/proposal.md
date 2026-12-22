@@ -39,18 +39,18 @@ a changed argument never showed.
 - **An element handed what nothing was loaded for keeps its data beside the new argument**, which is the parent's. A row
   marked as chosen keeps its price, and an element that holds no data has its defaults. Values are compared as the text
   they cross the wire in, so a new list of the same items is the same, and one changed in place is not.
-- **A navigation** that keeps an element, as a layout's are kept, brings its place a fresh answer, and an element the
-  answer says nothing of keeps what it held.
+- **What a component is handed is what the build says its parent hands it.** eqc writes it on the twin (`$handed`): a
+  captured parameter, a member other code can set, and one made from a constructor's parameter. Any other member is the
+  component's own and always the server's, so a field that starts from `DateTime.UtcNow` keeps the time that was loaded.
+  A member that never crosses is told apart by its instance.
+- **A navigation** brings a new answer for a tree the layout keeps. Each element takes the data loaded for what it is
+  handed, wherever the page had moved it, and one the answer says nothing of keeps what it held.
 
 A tree laid out once, which nothing renders again, still takes its data by position.
 
 Without a `Key`, a component the server never saw, at a place that holds data, shows that data beside its own arguments:
 nothing tells it from the same component handed a new argument. The wiki says to give each loader of a changing list its
 `Key`. A stateful component keeps its instance in its place, with what it loaded, as a Flutter `State` does.
-
-A member that starts from a value only this build could have, `DateTime.UtcNow` in a field's initializer, differs on
-every build as a changed argument does, so after the first build it is the browser's. Telling the two apart needs the
-compiler to mark what a constructor's parameter reaches, and a loaded member rarely starts from one.
 
 ## Capabilities
 

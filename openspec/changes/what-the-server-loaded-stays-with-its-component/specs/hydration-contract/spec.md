@@ -28,10 +28,17 @@ navigation alike, SHALL adopt for each component only the entry that names it.
 
 In a tree the page keeps, the element a component's server data landed on SHALL keep it: every fresh instance built there
 SHALL take it, wherever the element's key moves it, while the component is handed what it was handed when the data
-landed. A component handed anything else SHALL take the data loaded for a component of its type handed the same key and
-arguments, where the page carries one, and otherwise SHALL keep what its element holds. A member its parent hands another
-value than it did when the data landed SHALL hold the parent's value. A client navigation that keeps an element SHALL
-hand it the new payload's entry for its place, and an element that entry does not name SHALL keep its own.
+landed. A fresh instance handed anything else SHALL take the data loaded for a component of its type handed the same key
+and arguments, where the page carries one, and otherwise SHALL keep what its element holds. A component with state keeps
+its instance in its place, and so what it loaded. A member its parent hands another value than it did when the data
+landed SHALL hold the parent's value.
+
+The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
+a constructor or an initializer makes from a parameter, but for a delegate and a dependency a constructor takes. Any
+other member SHALL hold the server's value on every build. An argument that never crosses SHALL be told by its instance.
+
+A client navigation that keeps an element SHALL hand it the new payload's entry loaded for what it is handed, wherever
+the page had moved it, and an element the payload has no entry for SHALL keep its own.
 
 #### Scenario: A keyed list reorders
 
@@ -73,3 +80,13 @@ hand it the new payload's entry for its place, and an element that entry does no
 
 - **WHEN** a component without a key leaves the page and the same one returns to its place
 - **THEN** it shows what the server loaded for it
+
+#### Scenario: A member starts from the time of the build
+
+- **WHEN** a component's field starts from `DateTime.UtcNow`, its prefetch sets it, and its page builds again
+- **THEN** it shows the time that was loaded
+
+#### Scenario: A navigation under a layout that reordered its list
+
+- **WHEN** a layout's list of loaders was reversed, and a link brings `acme=11` and `beta=21`
+- **THEN** the page shows `beta=21` and then `acme=11`, with a key on the rows or without one

@@ -196,6 +196,18 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
+    /// Which members the parent hands a component the server carries values to:
+    /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
+    /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
+    /// </summary>
+    private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<string> handed)
+    {
+        if (handed.Count == 0) return;
+        c.Member(JsClassMember.Getter("static ", "$handed", "",
+            JsStatement.Raw($"return [{string.Join(", ", handed.Select(name => $"'{name}'"))}];")));
+    }
+
+    /// <summary>
     /// A server value's spec: the projection it crosses as, which is plain data and never the twin of
     /// its class. A twin's getters compute from members, and a projection holds only the members the
     /// browser reads, so rebuilt on the twin it would answer from members that never crossed. Each leaf
@@ -579,7 +591,11 @@ public class TypeScriptEmitter
                     && ModelFor(declaration) is { } classModel
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
-                    EmitHydrationMap(c, HydrationManifest.Of(componentSymbol, classModel.Compilation));
+                    var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
+                    EmitHydrationMap(c, carried);
+                    if (carried.Count > 0)
+                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
+                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order and the
