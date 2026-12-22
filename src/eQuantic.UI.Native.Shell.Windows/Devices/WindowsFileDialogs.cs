@@ -14,7 +14,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// initialised COM — which is exactly the seam that exists for this.
 /// </para>
 /// </summary>
-public sealed unsafe class WindowsFileDialogs : IFileDialogs
+public sealed unsafe partial class WindowsFileDialogs : IFileDialogs
 {
     private static readonly Guid CLSID_FileOpenDialog = new("dc1c5a9c-e88a-4dde-a5a1-60f82a20aef7");
     private static readonly Guid CLSID_FileSaveDialog = new("c0b4e2f3-ba21-4773-8dba-335ec946eb8b");
@@ -31,8 +31,8 @@ public sealed unsafe class WindowsFileDialogs : IFileDialogs
     private const uint FOS_FILEMUSTEXIST = 0x1000;
     private const uint SIGDN_FILESYSPATH = 0x80058000;
 
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SHCreateItemFromParsingName(string path, IntPtr bindContext, Guid* iid, void** item);
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHCreateItemFromParsingName(string path, IntPtr bindContext, Guid* iid, void** item);
 
     /// <inheritdoc />
     public Task<string?> PickFile(string? title, IReadOnlyList<FileFilter>? filters, string? startIn) =>
