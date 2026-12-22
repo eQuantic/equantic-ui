@@ -63,14 +63,15 @@ field.
 - **The text changing, or the caret leaving the name, ends a rename**, while it asks and while its field shows, as
   VS Code ends it. A rename applied to a text that changed under it writes in the wrong places. The code taking
   the keyboard back closes the field too, since a press on the name itself moves no caret; the keyboard going to
-  another window does not, or a person who looks a name up elsewhere would come back to nothing.
+  another window does not, or a person who looks a name up elsewhere would come back to nothing. The code taking it
+  before the field had it is a closing palette giving it back, and closes nothing: the field asks for it after.
 - **An answer whose edits overlap, or leave the document, writes nothing** and is told as a failure. Half a
   rename is worse than none, and the person cannot see which half.
 - **`CodeTextEdit` is one type for every edit a service answers.** The find's internal rewrite becomes it, and
   code actions and formatting (#1122) answer with it too. `CodeDocumentEdit` is the edits of one document, named
   as `CodeLocation` names it: null for the editor's own.
-- **The other documents' edits go out after this one's are written**, in one event with all of them, so an app
-  applies them together or not at all.
+- **The other documents' edits go out after this one's are written and told**, in one event with all of them, so an
+  app applies them together or not at all, and one that saves its files then has this one's new text.
 - **The component hands every kind of provider to its session through one method.** Seven copies of the same four
   lines stood there, and two more would have followed.
 

@@ -20,11 +20,11 @@ internal static class CodeRenameField
     /// <summary>
     /// The field for <paramref name="rename"/>, whose name starts at <paramref name="at"/> on a line
     /// <paramref name="lineHeight"/> tall, both in the coordinates of the editor's frame, kept inside its
-    /// <paramref name="view"/> (a width of zero while nothing has measured it). Whatever a key does goes through
-    /// <paramref name="act"/>.
+    /// <paramref name="view"/> (a width of zero while nothing has measured it), and the stop of <paramref name="stop"/>.
+    /// Whatever a key does goes through <paramref name="act"/>.
     /// </summary>
-    internal static Positioned Build(ComponentContext context, CodeRename rename, Point at, float lineHeight, Size view,
-        Action<Action> act)
+    internal static Positioned Build(ComponentContext context, CodeRename rename, FocusNode stop, Point at,
+        float lineHeight, Size view, Action<Action> act)
     {
         var width = view.Width > 0 ? MathF.Min(Width, MathF.Max(Space.S4 * 6, view.Width - 2 * Space.S2)) : Width;
         var x = view.Width > 0 ? MathF.Max(Space.S2, MathF.Min(at.X, view.Width - width - Space.S2)) : at.X;
@@ -35,12 +35,12 @@ internal static class CodeRenameField
         var lowest = view.Height >= 2 * Height ? view.Height - Height : view.Height;
         var top = MathF.Max(0, MathF.Min(above ? at.Y - Height : below, lowest));
 
-        var field = new Shortcut(new TextEntry(rename.Text,
+        var field = new Shortcut(new Focus(new TextEntry(rename.Text,
             typed => act(() => rename.Text = typed),
             label: SdkStrings.NewName,
             onSubmit: () => act(() => rename.Accept()),
             autofocus: true,
-            selectOnFocus: true), KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);
+            selectOnFocus: true), focusNode: stop), KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);
         return new Positioned(CodeFindBar.Coat(context.Theme, field, width), top: top, start: x);
     }
 }

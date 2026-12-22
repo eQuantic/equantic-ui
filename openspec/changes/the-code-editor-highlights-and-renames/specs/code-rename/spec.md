@@ -5,12 +5,18 @@
 `CodeCommand.Rename`, F2 in both conventions, SHALL ask the providers where the name at the caret is, and open a
 field under it holding the name, or over it where the view has no room below, inside the editor. When no provider
 has anything to say, the word at the caret SHALL be the name. The field SHALL take the keyboard with the whole name
-selected.
+selected, from a menu or a palette that asked for the rename too. A composition an input method has in flight SHALL
+end before the providers are asked.
 
 #### Scenario: Opening
 
 - **WHEN** F2 is pressed with the caret in `_amounts`
 - **THEN** a field stands under it with `_amounts` selected, and the keyboard is in it
+
+#### Scenario: From a command palette
+
+- **WHEN** an app's palette, a modal dialog over the editor, closes as its entry runs `CodeCommand.Rename`
+- **THEN** the field stands at the name with the keyboard, though the dialog gave it back to the code
 
 #### Scenario: The code is left alone
 
@@ -51,7 +57,7 @@ The app SHALL be told of the change as it is of a key's.
 ### Requirement: The edits of other documents are the app's
 
 The edits a rename answers for other documents SHALL be handed to the app together, in one call, after the
-editor's own are written. The editor SHALL open and change no other document.
+editor's own are written and the app was told of them. The editor SHALL open and change no other document.
 
 #### Scenario: A name used in two files
 
@@ -78,8 +84,8 @@ fall outside the document SHALL write nothing and be reported through `Failed`.
 ### Requirement: A rename ends when the code moves under it
 
 The text changing or the caret leaving the name SHALL end a rename, while it is asked for and while its field shows,
-and an answer that comes after SHALL be dropped. The code taking the keyboard back, by a press on the name itself too,
-SHALL close the field. The keyboard going anywhere else SHALL leave it open.
+and an answer that comes after SHALL be dropped. The code taking the keyboard back from the field, by a press on the name
+itself too, SHALL close it. The keyboard going anywhere else SHALL leave it open.
 
 #### Scenario: An edit while the provider works
 

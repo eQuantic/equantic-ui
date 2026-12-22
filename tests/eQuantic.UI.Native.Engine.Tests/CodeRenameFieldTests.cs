@@ -170,6 +170,94 @@ public class CodeRenameFieldTests : IDisposable
         foot.X.Should().BeGreaterThan(top.X);
     }
 
+    /// <summary>An editor whose app opens a command palette over it, a modal dialog with one entry, the rename.</summary>
+    private sealed class Commanded(CodeEditor editor) : StatefulComponent
+    {
+        private bool _shown;
+
+        public void Show() => SetState(() => _shown = true);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            page.Add(editor);
+            if (_shown)
+                page.Add(new Overlay(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }),
+                    () => SetState(() =>
+                    {
+                        _shown = false;
+                        editor.Editor.Execute(CodeCommand.Rename);
+                    })) { Label = "Rename symbol" }, label: "Commands"));
+            return page;
+        }
+    }
+
+    [Fact]
+    public void AModalPaletteThatAsksForIt_LeavesTheKeyboardInTheField()
+    {
+        var editor = new CodeEditor("total = total + 1;", "csharp") { Height = SizeValue.Fill, RenameProviders = [new Words()] };
+        var app = new Commanded(editor);
+        var host = new PhotonHost(app, PhotonTheme.Instance, TestSettings.Light, 700, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            KeyboardConvention = KeyboardConvention.Standard,
+        };
+        RealizeResult frame = null!;
+        void Draw()
+        {
+            for (var i = 0; i < 3; i++) frame = host.RenderFrame(new DisplayListBuilder());
+        }
+        Draw();
+        var code = frame.CodeRegions.Single().Bounds;
+        host.PressDown(code.X + 4, code.Y + 4);
+        host.PressUp(code.X + 4, code.Y + 4);
+        Draw();
+
+        app.Show();
+        Draw();
+        (host.Focused?.Label).Should().Be("Rename symbol");
+        host.ActivateFocused().Should().BeTrue();
+        Draw();
+
+        var field = host.Semantics().Single(node => node.Role == SemanticRole.TextField && node.Label == "New name");
+        host.FocusedId.Should().Be(field.Id);
+        host.TextInput("sum");
+        host.KeyDown("Enter", KeyModifiers.None);
+        editor.Editor.Document.Text.Should().Be("sum = sum + 1;");
+    }
+
+    private sealed class TwoFiles : ICodeRenameProvider
+    {
+        public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+            Task.FromResult<CodeRenameTarget?>(null);
+
+        public Task<CodeRenameEdits?> RenameAsync(CodeDocument document, CodePosition position, string newName,
+            CancellationToken cancellation)
+        {
+            var name = new CodeTextEdit(new CodeRange(new CodePosition(0, 0), new CodePosition(0, 5)), newName);
+            return Task.FromResult<CodeRenameEdits?>(new CodeRenameEdits(
+                [new CodeDocumentEdit([name]), new CodeDocumentEdit([name]) { Document = "Other.cs" }]));
+        }
+    }
+
+    /// <summary>An app that saves its files as it writes the others already has this one's new text.</summary>
+    [Fact]
+    public void TheAppHearsThisTextBeforeTheOthersEdits()
+    {
+        var heard = new List<string>();
+        var editor = new CodeEditor("total = 1;", "csharp")
+        {
+            RenameProviders = [new TwoFiles()],
+            OnChanged = heard.Add,
+            OnEditRequested = edits => heard.Add(edits.Single().Document!),
+        };
+        Marks(editor);
+        editor.Editor.Execute(CodeCommand.Rename).Should().BeTrue();
+        editor.Editor.Rename.Text = "sum";
+        editor.Editor.Rename.Accept();
+        heard.Should().Equal("sum = 1;", "Other.cs");
+    }
+
     [Fact]
     public void ARefusalIsSaidAtTheCaret_AndHeard()
     {

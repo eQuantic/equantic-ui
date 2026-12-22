@@ -192,6 +192,42 @@ public class CodeRenameTests : IDisposable
         told.Should().Equal("Other.cs|var sum = 1;");
     }
 
+    /// <summary>What an input method is still composing is no part of the name: it goes before the document is asked about,
+    /// or the field would hold a name the document does not.</summary>
+    [Fact]
+    public void ACompositionInFlight_GoesBeforeTheNameIsAsked()
+    {
+        var provider = new Provider();
+        var editor = Editor(provider);
+        Caret(editor, 0, 9);
+        editor.SetComposition("s");
+        editor.Document.Line(0).Should().Be("var totals = 1;");
+
+        editor.Execute(CodeCommand.Rename).Should().BeTrue();
+
+        editor.Composition.Should().BeNull();
+        editor.Document.Text.Should().Be(Text);
+        editor.Rename.Text.Should().Be("total");
+        editor.Rename.Range.Should().Be(On(0, 4, 9));
+        provider.Asked.Should().Equal("prepare 0:9");
+    }
+
+    /// <summary>A command palette over the editor gives the keyboard back to the code as it closes, after its entry
+    /// asked for the rename: that is no one leaving the field, which has not had the keyboard yet.</summary>
+    [Fact]
+    public void TheCodeTakingTheKeyboard_ClosesOnlyAFieldThatHadIt()
+    {
+        var editor = Editor(new Provider());
+        editor.FocusChanged(false);
+        editor.Execute(CodeCommand.Rename);
+        editor.FocusChanged(true);
+        editor.Rename.IsOpen.Should().BeTrue();
+
+        editor.FocusChanged(false);
+        editor.FocusChanged(true);
+        editor.Rename.IsOpen.Should().BeFalse();
+    }
+
     [Fact]
     public void EditsThatOverlapWriteNothing_InAnyDocument()
     {

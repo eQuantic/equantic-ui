@@ -188,6 +188,26 @@ describe('the rename', () => {
     expect(said).toContain('A number has no name.');
   });
 
+  it('keeps its field when a closing palette gives the code the keyboard back', async () => {
+    const page = new Page(
+      'total = total + 1;',
+      (editor) => (editor.renameProviders = [new Service()]),
+    );
+    await page.caret(0, 2);
+    expect(page.editor.editor.execute('rename')).toBe(true);
+    // The answer is in before the pass that takes the palette away, whose trap then focuses what had the focus.
+    await vi.advanceTimersByTimeAsync(0);
+    page.draw();
+    page.code.focus();
+    await page.settle();
+    expect(page.field).not.toBeNull();
+    expect(document.activeElement).toBe(page.field);
+
+    page.code.focus();
+    await page.settle();
+    expect(page.field).toBeNull();
+  });
+
   it('leaves F2 to the page with no provider', async () => {
     const page = new Page('total = 1;');
     await page.caret(0, 2);

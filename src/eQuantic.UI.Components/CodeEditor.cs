@@ -26,6 +26,9 @@ public sealed class CodeEditor : StatefulComponent
     private CodeEditorController? _editor;
     // The find bar's field, which every ⌘F gives the keyboard (#1120).
     private readonly FocusNode _findField = new FocusNode();
+    // The rename's field, which asks for the keyboard as it opens: a modal layer closing in the same frame, a command
+    // palette's, gives it back to the code first (#1121).
+    private readonly FocusNode _renameField = new FocusNode();
     private float _offset;
     private float _viewport;
     private float _viewportWidth;
@@ -254,6 +257,7 @@ public sealed class CodeEditor : StatefulComponent
         editor.Occurrences.Changed += () => SetState(() => { });
         editor.Rename.HasField = true;
         editor.Rename.Changed += () => SetState(() => Notify(editor));
+        editor.Rename.Opened += () => _renameField.RequestFocus();
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -1001,7 +1005,7 @@ public sealed class CodeEditor : StatefulComponent
         {
             var name = editor.CaretRect(renamed.Start);
             var gutter = ShowLineNumbers ? metrics.GutterWidth : 0;
-            layers.Add(CodeRenameField.Build(context, editor.Rename, new Point(gutter + name.X - _scrollX, name.Y - viewTop),
+            layers.Add(CodeRenameField.Build(context, editor.Rename, _renameField, new Point(gutter + name.X - _scrollX, name.Y - viewTop),
                 name.Height, new Size(_viewportWidth > 0 ? gutter + _viewportWidth : 0, viewBottom - viewTop), Act));
         }
         // The go-to field over the top of the code, centred, as VS Code's quick input stands over its editor

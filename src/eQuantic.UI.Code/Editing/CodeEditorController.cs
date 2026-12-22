@@ -1401,19 +1401,13 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // Leaving or arriving ends the typing run either way: the next character is a new step.
         History.Break();
         TabMovesFocus = false;
-        if (focused)
-        {
-            // The keyboard came back from the rename's field: a press in the code, on the name itself too, leaves it.
-            if (Rename.IsOpen) Rename.Dismiss();
-            return;
-        }
+        Rename.CodeFocusChanged(focused);
+        if (focused) return;
         // A list and a card belong to the editor being typed in, and this one no longer is; so does a
         // chord half typed, what was said about nothing found, and a link whose ⌘ may be released elsewhere.
         Completion.Dismiss();
         Hover.Dismiss();
         SignatureHelp.Dismiss();
-        // One whose field shows took the keyboard itself, and stays.
-        if (!Rename.IsOpen) Rename.Dismiss();
         Unsay();
         Definitions.ClearLink();
         _linkPress = -1;

@@ -17,6 +17,7 @@ export class CodeRename {
         this._range = null;
         this._by = 0;
         this._text = '';
+        this._held = false;
         this._generation = 0;
         this._request = null;
         this.providers = [];
@@ -25,6 +26,7 @@ export class CodeRename {
         this.name = '';
         this.refusal = null;
         this.changed = null;
+        this.opened = null;
         this.failed = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.moved(true));
@@ -36,6 +38,7 @@ export class CodeRename {
     _range!: CodeRange | null;
     _by!: number;
     _text!: string;
+    _held!: boolean;
     _generation!: number;
     _request!: CancellationTokenSource | null;
     providers!: any[];
@@ -44,6 +47,7 @@ export class CodeRename {
     name!: string;
     refusal!: CodeRenameRefusal | null;
     changed!: (() => void) | null;
+    opened!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get range(): CodeRange | null {
@@ -69,6 +73,7 @@ export class CodeRename {
         this.end();
         this.unsay();
         this._editor.goTo.dismiss();
+        if (!(this._editor.composition == null)) this._editor.setComposition('');
         this._at = this._editor.selection.focus;
         let request = $eq.cancellation.source();
         this._request = request;
@@ -97,6 +102,12 @@ export class CodeRename {
 
     dismiss() {
         if (this.isOpen || this._range == null && !(this._request == null)) this.end();
+    }
+
+    codeFocusChanged(focused: boolean) {
+        if (!this.isOpen) {
+            if (!focused) this.dismiss();
+        } else if (!focused) this._held = true; else if (this._held) this.dismiss();
     }
 
     unsay() {
@@ -164,8 +175,10 @@ export class CodeRename {
         this._by = by;
         this.name = name ?? document.textIn(held);
         this._text = this.name;
+        this._held = false;
         this.isOpen = true;
         this.changed?.();
+        this.opened?.();
     }
 
     async rename(providers: any[], at: number, name: string, refused: string | null, generation: number, cancellation: CancellationToken) {
@@ -207,8 +220,8 @@ export class CodeRename {
         this.end();
         if (this._editor.readOnly) return;
         this._editor.rewrite(ordered);
-        if (elsewhere.length > 0) this._editor.requestEdits(elsewhere);
         this.changed?.();
+        if (elsewhere.length > 0) this._editor.requestEdits(elsewhere);
     }
 
     static said(before: string | null, reason: string | null) {

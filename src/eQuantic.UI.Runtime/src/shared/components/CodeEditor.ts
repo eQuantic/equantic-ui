@@ -28,6 +28,7 @@ export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
     _editor: any = null;
     _findField: FocusNode = new FocusNode();
+    _renameField: FocusNode = new FocusNode();
     _offset: number = 0;
     _viewport: number = 0;
     _viewportWidth: number = 0;
@@ -184,7 +185,7 @@ export class CodeEditor extends StatefulComponent {
         if ((renamed = editor.rename.range) != null && editor.rename.isOpen) {
             let name = editor.caretRect(renamed.start);
             let gutter = this.showLineNumbers ? metrics.gutterWidth : 0;
-            layers.add(CodeRenameField$build(context, editor.rename, new Point(Math.fround(Math.fround(gutter + name.x) - this._scrollX), Math.fround(name.y - viewTop)), name.height, new Size(this._viewportWidth > 0 ? Math.fround(gutter + this._viewportWidth) : 0, Math.fround(viewBottom - viewTop)), $eq.delegates.bound(this, this.act)));
+            layers.add(CodeRenameField$build(context, editor.rename, this._renameField, new Point(Math.fround(Math.fround(gutter + name.x) - this._scrollX), Math.fround(name.y - viewTop)), name.height, new Size(this._viewportWidth > 0 ? Math.fround(gutter + this._viewportWidth) : 0, Math.fround(viewBottom - viewTop)), $eq.delegates.bound(this, this.act)));
         }
         let goTo = editor.goTo;
         if (goTo.isOpen) {
@@ -238,6 +239,7 @@ export class CodeEditor extends StatefulComponent {
         editor.occurrences.changed = $eq.delegates.combine(editor.occurrences.changed, () => this.setState(() => {}));
         editor.rename.hasField = true;
         editor.rename.changed = $eq.delegates.combine(editor.rename.changed, () => this.setState(() => this.notify(editor)));
+        editor.rename.opened = $eq.delegates.combine(editor.rename.opened, () => this._renameField.requestFocus());
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
         editor.editRequested = $eq.delegates.combine(editor.editRequested, $eq.delegates.bound(this, this.edited));

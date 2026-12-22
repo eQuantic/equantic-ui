@@ -1022,14 +1022,11 @@ export class CodeEditorController {
     focusChanged(focused: boolean) {
         this.history.break();
         this.tabMovesFocus = false;
-        if (focused) {
-            if (this.rename.isOpen) this.rename.dismiss();
-            return;
-        }
+        this.rename.codeFocusChanged(focused);
+        if (focused) return;
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
-        if (!this.rename.isOpen) this.rename.dismiss();
         this.unsay();
         this.definitions.clearLink();
         this._linkPress = -1;

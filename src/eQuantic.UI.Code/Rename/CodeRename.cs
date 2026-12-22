@@ -24,6 +24,8 @@ public sealed class CodeRename
     private CodeRange? _range;
     private int _by;
     private string _text = "";
+    // Whether the code has lost the keyboard since the field opened, which is the field having it.
+    private bool _held;
     private int _generation;
     private CancellationTokenSource? _request;
 
@@ -73,6 +75,9 @@ public sealed class CodeRename
     /// refusal said or taken down, the edits written.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised when the field opens: it takes the keyboard.</summary>
+    public event Action? Opened;
+
     /// <summary>Raised when a provider throws, with what it threw, and when one answers edits that cannot be written
     /// together. The first counts as having nothing to say, and either writes nothing.</summary>
     public event Action<Exception>? Failed;
@@ -89,6 +94,8 @@ public sealed class CodeRename
         End();
         Unsay();
         _editor.GoTo.Dismiss();
+        // What an input method is still composing is no part of the name, and goes before the document is asked about.
+        if (_editor.Composition is not null) _editor.SetComposition("");
         _at = _editor.Selection.Focus;
         var request = new CancellationTokenSource();
         _request = request;
@@ -128,6 +135,22 @@ public sealed class CodeRename
     internal void Dismiss()
     {
         if (IsOpen || (_range is null && _request is not null)) End();
+    }
+
+    /// <summary>
+    /// The code took the keyboard, or lost it. Taking it back from the field leaves the rename, a press on the name
+    /// itself too, which moves no caret. Taking it before the field ever had it does not: a menu or a palette that asked
+    /// for the rename gives the code the keyboard back as it closes, with the field open already. Losing it drops a
+    /// rename whose field does not show yet, and one whose field shows took the keyboard itself.
+    /// </summary>
+    internal void CodeFocusChanged(bool focused)
+    {
+        if (!IsOpen)
+        {
+            if (!focused) Dismiss();
+        }
+        else if (!focused) _held = true;
+        else if (_held) Dismiss();
     }
 
     /// <summary>Takes down what was said about a rename that wrote nothing. Answers whether something was.</summary>
@@ -216,8 +239,10 @@ public sealed class CodeRename
         _by = by;
         Name = name ?? document.TextIn(held);
         _text = Name;
+        _held = false;
         IsOpen = true;
         Changed?.Invoke();
+        Opened?.Invoke();
     }
 
     /// <summary>Asks the provider at <paramref name="at"/> for the edits, and the one after it when that one has nothing
@@ -253,8 +278,8 @@ public sealed class CodeRename
     }
 
     /// <summary>
-    /// Writes the edits of the editor's document as one undo step, then hands those of the others to the app, all in
-    /// one call. Edits that cannot be written together write nothing, in any document: half a rename is worse than
+    /// Writes the edits of the editor's document as one undo step and says so, then hands those of the others to the app,
+    /// all in one call: an app that saves its files as it writes them has this one's new text already. Edits that cannot be written together write nothing, in any document: half a rename is worse than
     /// none, and the person cannot see which half.
     /// </summary>
     private void Write(CodeRenameEdits edits)
@@ -277,8 +302,8 @@ public sealed class CodeRename
         End();
         if (_editor.ReadOnly) return;
         _editor.Rewrite(ordered);
-        if (elsewhere.Count > 0) _editor.RequestEdits(elsewhere);
         Changed?.Invoke();
+        if (elsewhere.Count > 0) _editor.RequestEdits(elsewhere);
     }
 
     /// <summary>The reasons given so far with <paramref name="reason"/> after them, a line each, or null when nobody
