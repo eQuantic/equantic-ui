@@ -49,20 +49,14 @@ internal sealed class FormulaTable
     public SheetValue At(int row, int col) =>
         _array is null ? _args.Read(new CellRef(_area.TopRow + row, _area.LeftCol + col)) : _array.At(row, col);
 
-    /// <summary>The column at <paramref name="col"/> for a lookup to search.</summary>
-    public FormulaVector Column(int col) =>
-        _array is null
-            ? _args.Cells(Part(-1, col)).Vector()
-            : FormulaVector.OfArray(_array.Column(col));
+    /// <summary>The first column, for a lookup to search.</summary>
+    public FormulaVector FirstColumn() => _array is null ? _args.Cells(Part(-1, 0)).Vector() : _array.FirstColumn();
 
-    /// <summary>The row at <paramref name="row"/> for a lookup to search.</summary>
-    public FormulaVector Row(int row) =>
-        _array is null
-            ? _args.Cells(Part(row, -1)).Vector()
-            : FormulaVector.OfArray(_array.Row(row));
+    /// <summary>The first row, for a lookup to search.</summary>
+    public FormulaVector FirstRow() => _array is null ? _args.Cells(Part(0, -1)).Vector() : _array.FirstRow();
 
     /// <summary>The one row or one column the table is, which a lookup searches.</summary>
-    public FormulaVector Vector() => Cols == 1 ? Column(0) : Row(0);
+    public FormulaVector Vector() => Cols == 1 ? FirstColumn() : FirstRow();
 
     /// <summary>The part at a row and a column, each -1 for all of them: the whole table, a row, a column or one place.</summary>
     public FormulaOperand Slice(int row, int col)

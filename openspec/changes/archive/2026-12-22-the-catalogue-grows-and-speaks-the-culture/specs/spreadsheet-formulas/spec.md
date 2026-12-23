@@ -442,7 +442,9 @@ Where a function reads an argument as many values, an operator or a function of 
 for each cell of it: a single row, column or value repeating along the other's, and a place past the shorter of two
 other shapes being `#N/A`. `SUMPRODUCT` SHALL answer `#VALUE!` for arguments of different shapes and count a text, a
 boolean or an empty place as 0. An argument over a whole column SHALL cost what the sheet holds. An argument of
-more than 4 194 304 places SHALL be `#NUM!`. Nothing SHALL be written into a cell but the formula's own.
+more than 4 194 304 places, counted up to the last row and the last column that hold something, SHALL be `#NUM!`, and so
+SHALL be the arguments of `SUMPRODUCT` whose places together are more. An argument read for each place of another SHALL be
+read once for all of them. Nothing SHALL be written into a cell but the formula's own.
 
 #### Scenario: A condition times a column
 
@@ -450,6 +452,11 @@ more than 4 194 304 places SHALL be `#NUM!`. Nothing SHALL be written into a cel
   `=SUMPRODUCT(--(A1:A3="a"),B1:B3)`, `=SUM((A1:A3="a")*B1:B3)`, `=SUMPRODUCT(1/COUNTIF(A1:A3,A1:A3))` and
   `=SUMPRODUCT(--(A:A=""))` are written into column C
 - **THEN** they hold 4, 4, 4, 2 and 1048573
+
+#### Scenario: Two arguments that are large together
+
+- **WHEN** A1048576 and CZ1 alone hold a number and `=SUMPRODUCT(A1:Z1048576,CA1:CZ1048576)` is written into another cell
+- **THEN** it holds `#NUM!`
 
 #### Scenario: Outside such an argument
 

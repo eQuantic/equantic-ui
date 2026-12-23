@@ -246,6 +246,18 @@ public sealed class FormulaArguments
         return numbers;
     }
 
+    /// <summary>The numbers of the argument, read as <see cref="Numbers"/> reads them, from the smallest up. A range's and an
+    /// array's are sorted once and shared, so nothing is added to them or taken from them.</summary>
+    internal List<double> SortedNumbers(int index)
+    {
+        // A value written in the call is one number at most.
+        if (!IsList(index)) return Numbers(index);
+        var operand = At(index);
+        var ranking = operand.Array is { } array ? array.Ranking() : _grid.Cells(operand.Area).Ranking();
+        if (ranking.Error != SheetError.None) Record(ranking.Error);
+        return ranking.Numbers;
+    }
+
     /// <summary>
     /// The truths the argument stands for, a range's cells row by row: only the booleans, numbers and dates of a range
     /// (a number being true unless it is 0), its texts and empty cells skipped, and the first error it holds recorded; a

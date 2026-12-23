@@ -229,8 +229,9 @@ Everywhere else (`Value` arguments, the top of a formula) a range is still the o
 **Cost.** A whole column costs what it holds. An array keeps, on each axis, the lines up to the last one held and one
 more that stands for all the empty ones after it, and `SUMPRODUCT` counts that line as many times as it stands for, so
 `SUMPRODUCT(--(A:A=""))` counts the million without holding them. `ROW(A:A)` is the exception: a million different
-numbers. An array of more than 4 194 304 elements is `#NUM!` (our limit; Excel runs out of memory), and so is an argument
-whose places are read one by one, `MEDIAN(B:Z*1)`, past the same count, whatever it holds. Measured in the
+numbers. An array that keeps more than 4 194 304 elements is `#NUM!` (our limit; Excel runs out of memory), and so are the
+arguments of `SUMPRODUCT` whose places together are more, and an argument whose places are read one by one,
+`MEDIAN(B:Z*1)`, past the same count, whatever it holds. Measured in the
 prototype: `(A="a")*B` over 100 000 rows, two arrays of value objects, 5.9 ms in Bun and 6.7 ms in Node.
 
 **What the saved workbook says.** A plain formula of a file is read by the rules from before dynamic arrays, where `IF`

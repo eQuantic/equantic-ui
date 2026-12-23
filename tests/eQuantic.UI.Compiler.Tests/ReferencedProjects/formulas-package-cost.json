@@ -1,6 +1,6 @@
 {
   "measuredWith": "the fastest of 3 builds of one tree, eqc's own build only, over the package's own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas, on GitHub's ubuntu-latest runner. The catalogue went from 42 functions to 113, and a module of the build binds the whole build again (#2729), so the cold build grew by more than its modules: on the Mac that wrote the record before this one, 1317 ms became 9819",
-  "modulesWithThePackage": 310,
+  "modulesWithThePackage": 311,
   "savedModules": 1,
   "coldMilliseconds": 15818,
   "coldMillisecondsWithoutIt": 20,

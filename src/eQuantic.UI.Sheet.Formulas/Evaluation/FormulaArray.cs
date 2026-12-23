@@ -11,6 +11,9 @@ internal sealed class FormulaArray
     public const int Limit = 4_194_304;
 
     private readonly List<SheetValue> _held;
+    private FormulaVector? _firstColumn;
+    private FormulaVector? _firstRow;
+    private FormulaRanking? _ranking;
 
     /// <param name="rows">The rows.</param>
     /// <param name="cols">The columns.</param>
@@ -55,6 +58,17 @@ internal sealed class FormulaArray
         for (var row = 0; row < Rows.Stored; row++) held.Add(_held[row * Cols.Stored + at]);
         return new FormulaArray(Rows, new FormulaAxis(1, 1), held);
     }
+
+    /// <summary>The first column as a lookup searches it, made once: a lookup of a thousand values searches one array a
+    /// thousand times.</summary>
+    public FormulaVector FirstColumn() => _firstColumn ??= FormulaVector.OfArray(Column(0));
+
+    /// <summary>The first row as a lookup searches it, made once.</summary>
+    public FormulaVector FirstRow() => _firstRow ??= FormulaVector.OfArray(Row(0));
+
+    /// <summary>The numbers from the smallest up, sorted once.</summary>
+    public FormulaRanking Ranking() =>
+        _ranking ??= Values() is { } values ? FormulaRanking.Of(values) : FormulaRanking.PastTheLimit();
 
     /// <summary>The places that hold something, each value once with how many places hold it.</summary>
     public List<FormulaRun> Runs()

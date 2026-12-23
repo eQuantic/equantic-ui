@@ -127,6 +127,55 @@ public class FormulaArrayTests
         Evaluate("=SUM(A1:D1048576*1)").Should().Be(Number(1));
     }
 
+    /// <summary>One argument holds a value far down and the other one far across, so each is small and what they make
+    /// together is twenty-seven million places (#2212).</summary>
+    [Fact]
+    public void TheShapeSumProductsArgumentsMakeTogether_IsHeldToTheLimitToo()
+    {
+        var document = new SheetDocument(1_048_576, 104);
+        document.SetValue(new CellRef(1_048_575, 0), "1", Number(1));
+        document.SetValue(new CellRef(0, 103), "2", Number(2));
+        document.SetValue(new CellRef(2, 0), "3", Number(3));
+        document.SetValue(new CellRef(2, 78), "5", Number(5));
+        var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
+        SheetValue Evaluate(string formula) =>
+            evaluator.Evaluate(FormulaTestSupport.Parse(formula), CellRef.ParseA1("AZ9")!.Value, FormulaTestSupport.Step());
+
+        Evaluate("=SUMPRODUCT(A1:Z1048576,CA1:CZ1048576)").Should().Be(Error(SheetError.Number));
+        Evaluate("=SUM(A1:Z1048576*CA1:CZ1048576)").Should().Be(Error(SheetError.Number), "the operator's answer is the same");
+        Evaluate("=SUMPRODUCT(A1:A1048576,CA1:CA1048576)").Should().Be(Number(15), "a column by a column is under the limit");
+    }
+
+    /// <summary>
+    /// A function computed for each place reads an argument of many values once for all of them (#2212). What is counted is
+    /// what the evaluation allocates, which no other test or load changes: reading the array again for each of the places
+    /// takes more than a hundred times as much.
+    /// </summary>
+    [Theory]
+    [InlineData("=SUM(MATCH(ROW(1:400),ROW(1:4000)*1,0))", 80_200)]
+    [InlineData("=SUM(XMATCH(ROW(1:400),ROW(1:4000)*1))", 80_200)]
+    [InlineData("=SUM(XLOOKUP(ROW(1:400),ROW(1:4000)*1,ROW(1:4000)*2))", 160_400)]
+    [InlineData("=SUM(VLOOKUP(ROW(1:400),ROW(1:4000)*1,1,FALSE))", 80_200)]
+    [InlineData("=SUM(LARGE(ROW(1:4000)*1,ROW(1:400)))", 1_520_200)]
+    [InlineData("=SUM(SMALL(ROW(1:4000)*1,ROW(1:400)))", 80_200)]
+    [InlineData("=SUM(LARGE(A1:A4000,ROW(1:400)))", 1_520_200)]
+    public void AnArrayReadForEachPlace_IsReadOnce(string formula, double expected)
+    {
+        var document = new SheetDocument(5000, 26);
+        for (var row = 0; row < 4000; row++) document.SetValue(new CellRef(row, 0), "1", Number(row + 1));
+        var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
+        var node = FormulaTestSupport.Parse(formula);
+        var step = FormulaTestSupport.Step();
+        evaluator.Evaluate(FormulaTestSupport.Parse("=SUM(MATCH(1,ROW(1:2)*1,0),LARGE(ROW(1:2)*1,1))"), new CellRef(0, 5), step);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var value = evaluator.Evaluate(node, new CellRef(0, 5), step);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        value.Should().Be(Number(expected));
+        allocated.Should().BeLessThan(8_000_000, "4 000 values written out once are a megabyte, and 400 times are hundreds");
+    }
+
     [Fact]
     public void AnAppsFunction_Lifts_AndAnArrayReadAsOneValue_IsItsFirst()
     {

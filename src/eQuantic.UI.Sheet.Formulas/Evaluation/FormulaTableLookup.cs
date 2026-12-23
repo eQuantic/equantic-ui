@@ -25,7 +25,7 @@ internal sealed class FormulaTableLookup
         if (args.Error != SheetError.None) return SheetValue.Empty;
         if (line < 1) return SheetValue.FromError(SheetError.Value);
         if (line > (_down ? table.Cols : table.Rows)) return SheetValue.FromError(SheetError.Reference);
-        var search = new FormulaSearch(_down ? table.Column(0) : table.Row(0), args.Coercion);
+        var search = new FormulaSearch(_down ? table.FirstColumn() : table.FirstRow(), args.Coercion);
         var at = approximate ? search.Ascending(lookup) : search.Exact(lookup, wildcards: true, fromEnd: false);
         if (at < 0) return SheetValue.FromError(SheetError.NotAvailable);
         return _down ? table.At(at, line - 1) : table.At(line - 1, at);

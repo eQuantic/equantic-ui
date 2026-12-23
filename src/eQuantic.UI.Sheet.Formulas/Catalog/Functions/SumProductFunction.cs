@@ -3,7 +3,9 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>SUMPRODUCT</c>: the sum of the products of what its arguments hold place by place, all of one shape
-/// (<c>#VALUE!</c> otherwise), a text, a boolean or an empty place counting as 0.</summary>
+/// (<c>#VALUE!</c> otherwise), a text, a boolean or an empty place counting as 0. Two arguments may each hold little and
+/// make a large array together, one far down and the other far across, so the places of all of them are what an array's
+/// limit is asked of.</summary>
 internal static class SumProductFunction
 {
     public static FormulaFunction Create() =>
@@ -30,6 +32,7 @@ internal static class SumProductFunction
             rows = new FormulaAxis(rows.Length, Math.Max(rows.Stored, array.Rows.Stored));
             cols = new FormulaAxis(cols.Length, Math.Max(cols.Stored, array.Cols.Stored));
         }
+        if (!FormulaArray.Fits(rows, cols)) return SheetValue.FromError(SheetError.Number);
         var total = 0.0;
         for (var row = 0; row < rows.Stored; row++)
         {

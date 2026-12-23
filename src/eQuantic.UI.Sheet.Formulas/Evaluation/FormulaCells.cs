@@ -11,6 +11,7 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal sealed class FormulaCells
 {
     private FormulaVector? _vector;
+    private FormulaRanking? _ranking;
 
     public FormulaCells(SheetRange area, List<FormulaHeld> held)
     {
@@ -33,6 +34,9 @@ internal sealed class FormulaCells
     /// <summary>The cells of one row or one column as a lookup searches them, made once: a column of lookups halves one
     /// table's column and never walks it to begin.</summary>
     public FormulaVector Vector() => _vector ??= FormulaVector.OfCells(this);
+
+    /// <summary>The numbers of the cells from the smallest up, sorted once.</summary>
+    public FormulaRanking Ranking() => _ranking ??= FormulaRanking.Of(Held.Select(held => held.Value));
 
     /// <summary>Whether <paramref name="other"/> has as many rows and as many columns.</summary>
     public bool SameShape(SheetRange other) => Area.RowCount == other.RowCount && Area.ColCount == other.ColCount;

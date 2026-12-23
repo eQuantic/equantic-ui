@@ -22,11 +22,10 @@ internal static class LargeFunction
     /// that is no whole number away from the end it counts from: up for <c>LARGE</c>, down for <c>SMALL</c>.</summary>
     internal static SheetValue Nth(FormulaArguments args, bool largest)
     {
-        var numbers = args.Numbers(0);
+        var numbers = args.SortedNumbers(0);
         var place = args.Number(1);
         if (place < 1 || place > numbers.Count) return SheetValue.FromError(SheetError.Number);
         var k = largest ? Math.Ceiling(place) : Math.Floor(place);
-        numbers.Sort((a, b) => a.CompareTo(b));
         return SheetValue.FromNumber(numbers[largest ? numbers.Count - (int)k : (int)k - 1]);
     }
 }
