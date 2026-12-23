@@ -13,6 +13,10 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// marshals through <see cref="IUiDispatcher"/> first — the window's thread is the one that
 /// initialised COM — which is exactly the seam that exists for this.
 /// </para>
+/// <para>
+/// The app's window owns the dialog, so the dialog stays above it and the window takes no input
+/// until the person answers. A link that brings the app forward meanwhile brings the dialog.
+/// </para>
 /// </summary>
 public sealed unsafe partial class WindowsFileDialogs : IFileDialogs
 {
@@ -66,7 +70,7 @@ public sealed unsafe partial class WindowsFileDialogs : IFileDialogs
             Dialog.SetOptions(dialog, options);
             Configure(dialog, title, filters, startIn);
 
-            var shown = Dialog.Show(dialog, IntPtr.Zero);
+            var shown = Dialog.Show(dialog, PhotonWindow.AppWindow);
             if (shown == Com.E_CANCELLED) return [];
             Com.Check(shown, "open dialog");
 
@@ -116,7 +120,7 @@ public sealed unsafe partial class WindowsFileDialogs : IFileDialogs
             }
             Configure(dialog, title, filters, startIn);
 
-            var shown = Dialog.Show(dialog, IntPtr.Zero);
+            var shown = Dialog.Show(dialog, PhotonWindow.AppWindow);
             if (shown == Com.E_CANCELLED) return null;
             Com.Check(shown, "save dialog");
             if (Dialog.GetResult(dialog, &item) < 0) return null;

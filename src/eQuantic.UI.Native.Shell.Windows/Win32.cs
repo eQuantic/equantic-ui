@@ -426,6 +426,11 @@ internal static unsafe partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool AllowSetForegroundWindow(uint processId);
 
+    /// <summary>The owned window of <paramref name="hwnd"/> that was last active, such as a dialog it has open, or
+    /// <paramref name="hwnd"/> itself.</summary>
+    [LibraryImport(User32)]
+    public static partial IntPtr GetLastActivePopup(IntPtr hwnd);
+
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool IsIconic(IntPtr hwnd);

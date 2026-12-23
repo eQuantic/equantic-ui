@@ -19,9 +19,9 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// <item>THE LAUNCH URL — read off the arguments, offered to the same <see cref="DeepLinkRelay"/>
 /// every platform feeds, which decides what a launch URL is and who hears the later ones.</item>
 /// <item>FORWARDING — an app already running has a window of a known class; the new process hands
-/// the URL to it with <c>WM_COPYDATA</c> and exits, so a link never opens a second window over the
-/// one the person is looking at. A window that does not answer is waited for
-/// <see cref="HandOverLimit"/> and no longer.</item>
+/// the URL to it with <c>WM_COPYDATA</c>, marked <see cref="LinkData"/>, and exits, so a link never
+/// opens a second window over the one the person is looking at. A window that does not answer is
+/// waited for <see cref="HandOverLimit"/> and no longer.</item>
 /// </list>
 /// </summary>
 public static class WindowsDeepLinks
@@ -32,6 +32,13 @@ public static class WindowsDeepLinks
     /// waits for it, and a person who opened a link never waits longer than that for a window (#2734).
     /// </summary>
     internal static readonly TimeSpan HandOverLimit = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// What marks a <c>WM_COPYDATA</c> as a link the shell hands over ("EQLK", in the message's <c>dwData</c>): the
+    /// starting process writes it and the window reads it. Any program may send that message, and one that is not marked
+    /// is refused before the window comes forward.
+    /// </summary>
+    internal const nuint LinkData = 0x4551_4C4B;
 
     private static readonly object Gate = new();
     private static DeepLinkRelay? _relay;
@@ -122,13 +129,17 @@ public static class WindowsDeepLinks
         {
             var data = new COPYDATASTRUCT
             {
-                Data = 0,
+                Data = LinkData,
                 Size = (uint)((text.Length + 1) * sizeof(char)),
                 Bytes = (IntPtr)characters,
             };
             if (SendMessageTimeoutW(target, WM_COPYDATA, 0, (nint)(&data), SMTO_ABORTIFHUNG,
                     (uint)HandOverLimit.TotalMilliseconds, out var took) != 0)
-                return took != 0;
+            {
+                if (took != 0) return true;
+                Console.WriteLine("[photon] the window already open refused the link, so the link opens in a window of its own");
+                return false;
+            }
         }
         // Windows says 0 as well as ERROR_TIMEOUT for a window that did not answer.
         var error = Marshal.GetLastPInvokeError();

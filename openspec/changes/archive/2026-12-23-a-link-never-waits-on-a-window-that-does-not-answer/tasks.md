@@ -9,8 +9,15 @@
 
 - [x] 2.1 The process that has the link calls `AllowSetForegroundWindow` for the window's own before it hands it over. The window restores itself when it is minimized and calls `SetForegroundWindow`, after its answer and before `OnCopyData`.
 - [x] 2.2 `WindowsLinkHandOverTests` minimizes a real window, hands it a link and reads, where the app hears it, that the window is restored and in front.
-- [x] 2.3 Check on a Windows runner (same run): it passes, and fails without the restore and over main's window. Without the front it passes, since Windows brings a window it restores to the front; 2.4 is what holds that part.
+- [x] 2.3 Check on a Windows runner (same run): it passes, and fails without the restore and over main's window. Without the front it passes, since Windows brings a window it restores to the front; 2.4 and 2.5 are what hold that part.
 - [x] 2.4 Check on a Windows runner with the PhotonDesktop sample, two real processes and a real click (same run): minimized, behind another window, and maximized then minimized, the window ends in front, and maximized in the last. Without the front, and without the permission the second process gives, it stays behind the other window. Over main it stays in the taskbar. With the app stuck the second process opens a window of its own after 5.8 seconds, and over main it had opened none after 25.
+
+- [x] 2.5 `WindowsLinkHandOverTests` puts a second window of the test's process in the foreground over the app's, which is not minimized, hands it a link and reads that the app's window is in front. CI does not hold `AllowSetForegroundWindow`: it takes two processes, one that has the right to the front and one that does not, and the test is one. The manual run of 2.4 holds it.
+- [x] 2.6 The process marks the message with `WindowsDeepLinks.LinkData`, and the window refuses any other `WM_COPYDATA` before it answers or comes forward. A test sends a minimized window another one.
+- [x] 2.7 A link a window refused is said so in the log. A test reads it, with a window that answers 0.
+- [x] 2.8 A test waits until Windows calls a silent window hung and reads that the hand-over ends in less than half the limit.
+- [x] 2.9 The file dialogs are owned by the app's window, and `ComeForward` raises the window's last active popup. A test opens a real file dialog, puts another window in front, hands a link over and reads the dialog's owner and the foreground window.
+- [ ] 2.10 Check on a Windows runner: the tests of 2.5 to 2.9 pass, and each fails without what it holds.
 
 ## 3. One way to declare a native call (#2735)
 

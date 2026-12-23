@@ -47,6 +47,10 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     private static PhotonWindow? _current;
 
+    /// <summary>The app's window, which a dialog of the app's is owned by (<see cref="WindowsFileDialogs"/>); zero when
+    /// none is open.</summary>
+    internal static IntPtr AppWindow => _current?._hwnd ?? IntPtr.Zero;
+
     private readonly string _className;
     private readonly string _title;
     private readonly float _width;
@@ -144,8 +148,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     /// that says whether the software path is bearable on this machine.</summary>
     public double AveragePresentMs => FramesPresented == 0 ? 0 : _presentTotalMs / FramesPresented;
 
-    /// <summary>Text another process handed this window through <c>WM_COPYDATA</c> — the URL a
-    /// second instance was launched with, forwarded here so the running app opens it.</summary>
+    /// <summary>The URL a second instance was launched with, which that process handed this window through
+    /// <c>WM_COPYDATA</c> so the running app opens it. A <c>WM_COPYDATA</c> that is not the shell's own hand-over is
+    /// refused and never reaches this.</summary>
     public Action<string>? OnCopyData { get; set; }
 
     /// <summary>Where the window reports the app's lifecycle: shown, minimized, activated and destroyed, as
@@ -372,12 +377,13 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     /// <summary>
     /// Shows the window to the person who has just opened a link into the app: out of the taskbar if it was minimized, as
     /// large as it was, and in front of the browser the link was clicked in (#2742). Windows lets it take the front because
-    /// the process that brought the link, which the click started, handed that right over.
+    /// the process that brought the link, which the click started, handed that right over. With a dialog of the app's
+    /// open, the dialog is what comes to the front: the window under it takes no input until it closes.
     /// </summary>
     private void ComeForward()
     {
         if (IsIconic(_hwnd)) ShowWindow(_hwnd, SW_RESTORE);
-        SetForegroundWindow(_hwnd);
+        SetForegroundWindow(GetLastActivePopup(_hwnd));
     }
 
     // ---- Geometry -----------------------------------------------------------------------------
@@ -1138,6 +1144,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             case WM_COPYDATA:
             {
                 var data = (COPYDATASTRUCT*)lParam;
+                // Any program may send this message. Only the shell's own hand-over is a link, and another one is refused
+                // before the window comes forward or the app hears anything.
+                if (data->Data != WindowsDeepLinks.LinkData) return 0;
                 if (data->Bytes != IntPtr.Zero && data->Size >= sizeof(char))
                 {
                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
