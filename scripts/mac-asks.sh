@@ -8,77 +8,64 @@
 # cancelled after 15 to 25 minutes with "The job was not acquired by Runner of type hosted even after
 # multiple attempts". One such job failed its whole merge group, and the queue dropped the pull request
 # with every other job green. So ci.yml asks again inside the run: `mac-<work>-1` is the job, and
-# `mac-<work>-2` to `-5` are the same steps, each asked for only when no Mac answered the one before it.
+# `mac-<work>-2` to `-5` are the same steps, each asked for only when no runner took the one before it.
 # The job under the name the ruleset requires (`test (macos-latest)`, `samples`) runs on Linux and reads
 # them here.
 #
-# Each ask says two things of itself, in outputs: `taken`, from its first step, and `passed`, from its last.
+#   success      a Mac ran it and it passed. The answer is yes.
+#   abandoned    no runner took it, and the next one is asked for.
+#   skipped      it was never made.
+#   any other    a Mac took it and it did not pass, and nothing asks again. A red test is never tried twice,
+#                and neither is a job out of time, or one whose Mac was lost halfway: a test may have been red
+#                before, and nothing is left that says so.
 #
-#   `passed`                 a Mac ran it and it passed. The answer is yes.
-#   `taken` and no `passed`  a Mac took it. A red test or a job out of time is an answer, and nothing asks
-#                            again: a red test is never tried twice.
-#   neither                  no Mac answered, and the next one is asked for. No runner took it, or the one
-#                            that did was lost before it could say anything.
+# `abandoned` is measured (runs 51393529349 and 51450564312), and not one of the four words GitHub's
+# documentation gives: its API calls the same job `cancelled`, as it does one out of time. If GitHub ever says
+# another, no ask is made after the first and the check fails, which is what it did before any of this. It
+# never passes for it.
 #
-# They decide, and never `needs.<ask>.result`, since GitHub does not write down what that says of a job no
-# runner took: its documentation gives four words, and what the next job read was a fifth, `abandoned`
-# (run 51393529349), where the API says `cancelled`. That word only chooses between two messages: a job whose
-# runner was lost reads as any that failed (run 51400398504). An ask may fail without failing the run
-# (`continue-on-error`), so main is not red for a Mac that came at the second ask, and the job that reads
-# them is what fails.
+# GitHub calls a run failed when any of its asks went without, whatever came after and `continue-on-error` or not
+# (run 51450564312). A merge group goes by the checks the ruleset requires, and none of them is an ask.
 #
 # A run the sweep cancelled (scripts/cancel-discarded-merge-groups.sh) asks for nothing more: each later
 # ask is `!cancelled()`, and so is the reader, which then ends cancelled and never as skipped, since a
 # skipped check counts as passed.
 #
 # When no runner took any ask it fails with GitHub's own words, "was not acquired by Runner", which is what
-# scripts/rerun-starved-jobs.sh looks for: on a push or a run by hand it then runs the asks again. When a Mac
-# was lost halfway it does not say them: a change that takes its runner down with it would have fifteen more.
+# scripts/rerun-starved-jobs.sh looks for: on a push or a run by hand it then runs the asks again. Both go by
+# one rule: only a job no runner took is asked for again.
 set -euo pipefail
 
 asks=5
 
 # answer <work>: reads $EQ_ASKS, says what the asks of <work> ended in, and exits with it.
 answer() {
-  local work=$1 rows n result taken passed starved=0 lost=0
+  local work=$1 rows n result starved=0
   rows=$(jq -r --arg work "$work" '
     to_entries
     | map(select(.key | test("^mac-" + $work + "-[0-9]+$")) | {n: (.key | split("-") | last | tonumber), v: .value})
-    | sort_by(.n)[] | "\(.n)\t\(.v.result)\t\(.v.outputs.taken // "-")\t\(.v.outputs.passed // "-")"' <<< "${EQ_ASKS:?EQ_ASKS holds the needs of the job that reads them}")
+    | sort_by(.n)[] | "\(.n)\t\(.v.result)"' <<< "${EQ_ASKS:?EQ_ASKS holds the needs of the job that reads them}")
   if [ -z "$rows" ]; then
     echo "::error::No ask of mac-$work is among the jobs this one needs, so nothing says a Mac ran it."
     return 1
   fi
-  while IFS=$'\t' read -r n result taken passed; do
-    if [ "$passed" = true ]; then
-      echo "A Mac ran it and it passed, at ask $n. Asks before it that no Mac answered: $((starved + lost))."
-      return 0
-    fi
-    if [ "$taken" = true ]; then
-      echo "::error::A Mac took ask $n and it did not pass. Its log is in the job of this name that ends in \"ask $n\"."
-      return 1
-    fi
-    if [ "$result" = skipped ]; then
-      echo "::error::Ask $n was never made, and no ask before it passed, so nothing says a Mac ran it."
-      return 1
-    fi
-    # Measured: a job no runner took reads `abandoned`, and one whose runner was lost reads as any that failed,
-    # `success` here since an ask may fail. Neither said it was taken.
-    if [ "$result" = abandoned ]; then
-      echo "Ask $n: no runner took it."
-      starved=$((starved + 1))
-    else
-      echo "Ask $n: a Mac took it and was lost before it could answer ($result)."
-      lost=$((lost + 1))
-    fi
+  while IFS=$'\t' read -r n result; do
+    case "$result" in
+      success)
+        echo "A Mac ran it and it passed, at ask $n. Asks before it that no runner took: $starved."
+        return 0 ;;
+      abandoned)
+        echo "Ask $n: no runner took it."
+        starved=$((starved + 1)) ;;
+      skipped)
+        echo "::error::Ask $n was never made, and no ask before it passed, so nothing says a Mac ran it."
+        return 1 ;;
+      *)
+        echo "::error::Ask $n ended in '$result', and nothing asks for it again. Its log is in the job of this name that ends in \"ask $n\", and stops halfway if its Mac was lost."
+        return 1 ;;
+    esac
   done <<< "$rows"
-  # Never in GitHub's words for a job no runner took: those are what has a run asked for again by itself, and
-  # what a change does to its runner is for a person to read.
-  if [ "$lost" -gt 0 ]; then
-    echo "::error::No Mac answered it: $lost of its asks lost their Mac halfway, and no runner took the other $starved. The log of a lost one ends where its Mac did, in the job of this name that ends in the ask's number."
-    return 1
-  fi
-  echo "::error::GitHub gave it no Mac: each of its $starved asks was not acquired by Runner of type hosted. No test failed, and none ran to its end."
+  echo "::error::GitHub gave it no Mac: each of its $starved asks was not acquired by Runner of type hosted. No test failed, and none ran."
   return 1
 }
 
@@ -92,12 +79,37 @@ later_ask() {
   mac-$work-$n:
     name: $check, ask $n
     needs: [$before]
-    if: \${{ !cancelled() && needs.$before.result != 'skipped' && needs.$before.outputs.taken != 'true' }}
+    if: \${{ !cancelled() && needs.$before.result == 'abandoned' }}
     runs-on: macos-latest
     timeout-minutes: $minutes
-    continue-on-error: true
-    outputs: *answer
     steps: *mac-$work
+YAML
+}
+
+# reader <work> <job> <check name>: the job of a required name, as ci.yml must write it. `!cancelled()` and no
+# other status function: without one, an ask no runner took would skip it, and a skipped check counts as passed.
+reader() {
+  local work=$1 job=$2 check=$3 n asks_of=""
+  for ((n = 1; n <= asks; n++)); do asks_of="$asks_of, mac-$work-$n"; done
+  echo "  $job:"
+  [ "$job" = "$check" ] || echo "    name: $check"
+  cat <<YAML
+    needs: [changes, test-runtime$asks_of]
+    if: \${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: The commit's own run proves it
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: ./scripts/commit-proof.sh '$check'
+      - name: What the asks for a Mac ended in
+        if: \${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          EQ_ASKS: \${{ toJSON(needs) }}
+        run: ./scripts/mac-asks.sh $work
 YAML
 }
 
@@ -109,16 +121,21 @@ job() {
 }
 
 # behind <file> <job>...: every job whose chain holds one of these, and what is wrong with its condition, a line each.
+# A condition is read as what `&&` joins: a result has to be asked for whole, since beside a `||` it decides nothing.
 # One pass of awk: a process for each line of a workflow this long takes minutes on a busy machine.
 behind() {
   local file=$1
   shift
   awk -v roots="$*" -v q="'" '
+    function trim(text) { gsub(/^[ \t]+|[ \t]+$/, "", text); return text }
     /^  [A-Za-z0-9_-]+:/ { id = $1; sub(/:$/, "", id); ids[++count] = id; on = 0; next }
-    /^    needs:/ { line = $0; sub(/^    needs: */, "", line); gsub(/[],[]/, " ", line); needs[id] = line }
-    /^    if:/ { on = 1; condition[id] = $0; next }
+    /^    needs:/ {
+      line = $0; sub(/^    needs: */, "", line); gsub(/[],[]/, " ", line); needs[id] = line
+      if (trim(line) == "") print id " lists what it needs in a way nothing here reads: write it on the line of its needs"
+    }
+    /^    if:/ { on = 1; line = $0; sub(/^    if: */, "", line); sub(/^\|$/, "", line); condition[id] = line; next }
     /^    [A-Za-z]/ { on = 0 }
-    on && !/^ *#/ { condition[id] = condition[id] $0 }
+    on && !/^ *#/ { condition[id] = condition[id] " " $0 }
     END {
       split(roots, root, " ")
       for (r in root) held[root[r]] = 1
@@ -134,65 +151,71 @@ behind() {
       for (i = 1; i <= count; i++) {
         id = ids[i]
         if (!(id in found)) continue
-        if (!index(condition[id], "!cancelled()") && !index(condition[id], "always()")) print id " is skipped with the asks that were not made"
+        line = condition[id]; gsub(/\$\{\{|\}\}/, "", line)
+        split("", said); runs = 0
+        size = split(line, part, "&&")
+        for (k = 1; k <= size; k++) {
+          part[k] = trim(part[k]); said[part[k]] = 1
+          if (part[k] == "!cancelled()" || part[k] == "always()") runs = 1
+          if (index(part[k], "||") && part[k] !~ /^\(.*\)$/) print id " joins its condition with a || outside parentheses"
+        }
+        if (!runs) print id " is skipped with the asks that were not made"
         size = split(needs[id], need, " ")
-        for (k = 1; k <= size; k++)
-          if (!index(condition[id], "needs." need[k] ".result == " q "success" q)) print id " does not say that " need[k] " passed"
+        for (k = 1; k <= size; k++) {
+          passed = "needs." need[k] ".result == " q "success" q
+          # The gate runs on a tag alone, so anywhere else it is skipped and holds nothing back.
+          gated = "(" passed " || !startsWith(github.ref, " q "refs/tags/v" q "))"
+          if (!(passed in said) && !(need[k] == "gate-templates" && (gated in said))) print id " does not say that " need[k] " passed"
+        }
       }
     }' "$file"
 }
 
 # wiring <ci.yml>: what is wrong with how it asks for a Mac, a line each.
 wiring() {
-  local file=$1 work check reader minutes n text body names others
-  text=$(cat "$file")
+  local file=$1 work check reader minutes n body others
   while IFS='|' read -r work reader check minutes; do
     body=$(job "$file" "mac-$work-1")
-    for line in "    name: $check, ask 1" "    runs-on: macos-latest" "    timeout-minutes: $minutes" "    continue-on-error: true" "    steps: &mac-$work" \
-      '      - { name: A Mac took this ask, id: taken, run: '\''echo "taken=true" >> "$GITHUB_OUTPUT"'\'' }'; do
+    for line in "    name: $check, ask 1" "    runs-on: macos-latest" "    timeout-minutes: $minutes" "    steps: &mac-$work"; do
       grep -qxF -- "$line" <<< "$body" || echo "mac-$work-1 does not hold the line:$line"
     done
-    [ "$(grep -A1 -xF -- "    steps: &mac-$work" <<< "$body" | tail -1)" = '      - { name: A Mac took this ask, id: taken, run: '\''echo "taken=true" >> "$GITHUB_OUTPUT"'\'' }' ] ||
-      echo "mac-$work-1 does not say it was taken before anything else"
-    [ "$(tail -1 <<< "$body")" = '      - { name: And passed it, id: passed, run: '\''echo "passed=true" >> "$GITHUB_OUTPUT"'\'' }' ] ||
-      echo "mac-$work-1 does not say it passed after everything else"
-    grep -qF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && " <<< "$body" ||
+    # GitHub calls a job that may fail a success when it fails, and a success is what the reader takes for a pass.
+    ! grep -q '^    continue-on-error:' <<< "$body" || echo "mac-$work-1 may fail and read as passed"
+    grep -qxF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}" <<< "$body" ||
       echo "mac-$work-1 takes a Mac on a pull request, on a tag or in a cancelled run"
-    names="changes, test-runtime, mac-$work-1"
     for ((n = 2; n <= asks; n++)); do
       [ "$(job "$file" "mac-$work-$n")" = "$(later_ask "$work" "$check" "$n" "$minutes")" ] || echo "mac-$work-$n is not ask $n of mac-$work-1"
-      names="$names, mac-$work-$n"
     done
-    body=$(job "$file" "$reader")
-    grep -qxF -- "    needs: [$names]" <<< "$body" || echo "$reader does not need every ask"
-    # `!cancelled()` and no other status function: without one, a cancelled ask would skip the reader, and
-    # a skipped check counts as passed.
-    grep -qF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && " <<< "$body" || echo "$reader can be skipped by an ask no runner took"
-    grep -qxF -- "    runs-on: ubuntu-latest" <<< "$body" || echo "$reader does not read on Linux"
-    # An ask may fail without failing the run, so what fails it for a red test is this job.
-    ! grep -qF -- "continue-on-error" <<< "$body" || echo "$reader can fail and leave the run green"
-    grep -qxF -- "          EQ_ASKS: \${{ toJSON(needs) }}" <<< "$body" || echo "$reader does not hand over its needs"
-    grep -qxF -- "        run: ./scripts/mac-asks.sh $work" <<< "$body" || echo "$reader does not read the asks of mac-$work"
+    # Whole, its steps' conditions among it: a required check that ran no step is as green as one that passed.
+    body=$(diff <(reader "$work" "$reader" "$check") <(job "$file" "$reader")) ||
+      echo "$reader is not the job that reads the asks of mac-$work: $(grep '^[<>]' <<< "$body" | tr '\n' ' ')"
   done <<'WORKS'
 tests|test-macos|test (macos-latest)|360
 samples|samples|samples|60
 WORKS
-  grep -A2 -xF -- "    outputs: &answer" <<< "$text" | tail -2 | cmp -s - <(printf '%s\n' '      taken: ${{ steps.taken.outputs.taken }}' '      passed: ${{ steps.passed.outputs.passed }}') ||
-    echo "the asks do not hand over what they say of themselves"
   # The packages are made by a job of their own, on Windows, that no rule requires, and read as the asks are.
   body=$(job "$file" build-packages)
   grep -qF -- "    if: \${{ !cancelled() && " <<< "$body" || echo "build-packages can be skipped by packages that were not made"
-  grep -qF -- '[ "$EQ_PACK" = success ] || {' <<< "$body" || echo "build-packages does not fail when the packages were not made"
+  grep -qxF -- "            success) ;;" <<< "$body" && [ "$(grep -c -- '^            .*echo "::error::.*; exit 1 ;;$' <<< "$body")" = 2 ] ||
+    echo "build-packages does not fail when the packages were not made"
+  grep -qF -- 'abandoned) echo "::error::' <<< "$(grep -F -- "was not acquired by Runner" <<< "$body")" ||
+    echo "build-packages does not say that no runner took the packages, so nothing asks for them again"
   if [ "$(grep -cxF -- "          name: nupkgs" <<< "$body")" != 1 ] || grep -qxF -- "          name: nupkgs" <<< "$(job "$file" pack)"; then
     echo "packages a release would publish are uploaded before build-packages checked them"
   fi
   # GitHub's default rule reads the whole chain of a job, so an ask that was not made, and on a tag none is,
   # skips every job behind it that names no result: a release was gated and published by no one, in a green run.
   behind "$file" test-macos samples
+  # What names its needs reads no further than them, so the gate names the one job the default rule read for it.
+  grep -qxF -- "    needs: [changes, build-packages, test, test-macos, samples]" <<< "$(job "$file" gate-templates)" ||
+    echo "gate-templates does not wait for everything a release goes out on"
   # Any other job on a Mac would fail a merge group the first time no runner took it. The template gate is
   # the one other, on a tag, whose run is run again when a job was starved.
   others=$(awk '/^  [A-Za-z0-9_-]+:/ { id = $1 } /^    runs-on:.*macos/ && id !~ /^mac-(tests|samples)-[1-5]:$/ { print id }' "$file")
   [ -z "$others" ] || echo "a Mac is asked for once only by $others"
+  # Where this runs on a pull request has to stop its merge, and the ruleset requires that job.
+  grep -qF -- "run: ./scripts/mac-asks.sh --self-test" <<< "$(job "$file" wiki-checkout)" ||
+    echo "the self-test of the asks is not in a job the ruleset requires"
 }
 
 self_test() {
@@ -202,41 +225,29 @@ self_test() {
   work=$(mktemp -d)
   trap 'rm -rf "$work"' RETURN
 
-  # check <case> <expected exit> <a line it says> <the asks of `samples`, in order: the word GitHub gives as
-  # their result, which only `skipped` decides by, then +taken or +taken+passed>
+  # check <case> <expected exit> <a line it says> <the results of the asks of `samples`, in order>
   check() {
     local name=$1 want=$2 says=$3 got=0 json='{"changes":{"result":"success","outputs":{"code":"true"}},"test-runtime":{"result":"success","outputs":{}}' n=0 ask
     shift 3
-    for ask in "$@"; do
-      n=$((n + 1))
-      case "$ask" in
-        *+passed) json="$json,\"mac-samples-$n\":{\"result\":\"${ask%%+*}\",\"outputs\":{\"taken\":\"true\",\"passed\":\"true\"}}" ;;
-        *+taken) json="$json,\"mac-samples-$n\":{\"result\":\"${ask%%+*}\",\"outputs\":{\"taken\":\"true\"}}" ;;
-        *) json="$json,\"mac-samples-$n\":{\"result\":\"$ask\",\"outputs\":{}}" ;;
-      esac
-    done
+    for ask in "$@"; do n=$((n + 1)); json="$json,\"mac-samples-$n\":{\"result\":\"$ask\",\"outputs\":{}}"; done
     cases=$((cases + 1))
     EQ_ASKS="$json}" bash "$self" samples > "$work/out" 2>&1 || got=$?
     if [ "$got" = "$want" ] && grep -qF -- "$says" "$work/out"; then echo "ok   $name"; else
       echo "FAIL $name: exit $got (want $want), wants: $says" >&2; sed 's/^/  | /' "$work/out" >&2; failures=$((failures + 1)); fi
   }
-  check "the first ask passed" 0 "at ask 1. Asks before it that no Mac answered: 0" success+taken+passed skipped skipped skipped skipped
-  check "no runner took the first, and the second passed" 0 "at ask 2. Asks before it that no Mac answered: 1" abandoned success+taken+passed skipped skipped skipped
-  check "only the last ask got a runner" 0 "at ask 5. Asks before it that no Mac answered: 4" abandoned abandoned abandoned abandoned success+taken+passed
-  check "GitHub calls a job no runner took by the word its API uses" 0 "at ask 2" cancelled success+taken+passed skipped skipped skipped
-  check "a red test at the first ask, which GitHub calls a success since it may fail" 1 "::error::A Mac took ask 1 and it did not pass" success+taken skipped skipped skipped skipped
-  check "a red test at a later ask" 1 "::error::A Mac took ask 3 and it did not pass" abandoned abandoned success+taken skipped skipped
-  check "a Mac that ran out of time" 1 "::error::A Mac took ask 1 and it did not pass" cancelled+taken skipped skipped skipped skipped
-  check "a Mac lost halfway that had said it was taken" 1 "::error::A Mac took ask 1 and it did not pass" failure+taken skipped skipped skipped skipped
-  check "a Mac lost halfway that said nothing, and the second passed" 0 "at ask 2. Asks before it that no Mac answered: 1" success success+taken+passed skipped skipped skipped
-  check "a Mac lost halfway that said nothing, and no other was asked for" 1 "::error::Ask 2 was never made" success skipped skipped skipped skipped
-  check "every Mac was lost halfway" 1 "::error::No Mac answered it: 5 of its asks lost their Mac halfway, and no runner took the other 0." success success success success success
-  check "one Mac was lost halfway, and no runner took the others" 1 "::error::No Mac answered it: 1 of its asks lost their Mac halfway, and no runner took the other 4." abandoned success abandoned abandoned abandoned
-  # What has a run asked for again by itself is that no runner took the job, so a lost Mac never says it.
+  check "the first ask passed" 0 "at ask 1. Asks before it that no runner took: 0" success skipped skipped skipped skipped
+  check "no runner took the first, and the second passed" 0 "at ask 2. Asks before it that no runner took: 1" abandoned success skipped skipped skipped
+  check "only the last ask got a runner" 0 "at ask 5. Asks before it that no runner took: 4" abandoned abandoned abandoned abandoned success
+  check "a red test at the first ask, or a Mac lost halfway" 1 "::error::Ask 1 ended in 'failure', and nothing asks for it again" failure skipped skipped skipped skipped
+  check "a red test at a later ask" 1 "::error::Ask 3 ended in 'failure'" abandoned abandoned failure skipped skipped
+  check "a Mac that ran out of time" 1 "::error::Ask 1 ended in 'cancelled'" cancelled skipped skipped skipped skipped
+  check "a red ask with a later one that passed" 1 "::error::Ask 1 ended in 'failure'" failure success skipped skipped skipped
+  check "GitHub has another word for a job no runner took" 1 "::error::Ask 1 ended in 'unclaimed'" unclaimed skipped skipped skipped skipped
+  # What has a run asked for again by itself is that no runner took the job, so nothing else may say it.
   cases=$((cases + 1))
   if grep -qF "was not acquired by Runner" "$work/out"; then
-    echo "FAIL a lost Mac is told in the words that have a run asked for again" >&2; failures=$((failures + 1))
-  else echo "ok   a lost Mac is not told in the words that have a run asked for again"; fi
+    echo "FAIL an ask that did not pass is told in the words that have a run asked for again" >&2; failures=$((failures + 1))
+  else echo "ok   an ask that did not pass is not told in the words that have a run asked for again"; fi
   check "no ask got a runner, in the words the rerun looks for" 1 "each of its 5 asks was not acquired by Runner" abandoned abandoned abandoned abandoned abandoned
   check "nothing was asked" 1 "::error::Ask 1 was never made" skipped skipped skipped skipped skipped
   check "a later ask that should have been made was not" 1 "::error::Ask 2 was never made" abandoned skipped skipped skipped skipped
@@ -260,33 +271,39 @@ self_test() {
       echo "FAIL a ci.yml that $1 passes" >&2; sed 's/^/  | /' <<< "$found" >&2; failures=$((failures + 1)); fi
   }
   control "asks again in a run that was cancelled" "mac-samples-3 is not ask 3" "s/if: \${{ !cancelled() && needs.mac-samples-2/if: \${{ always() \&\& needs.mac-samples-2/"
-  control "tries a red test again" "mac-tests-2 is not ask 2" "s/needs.mac-tests-1.outputs.taken != 'true'/needs.mac-tests-1.outputs.passed != 'true'/"
-  control "goes by the word GitHub gives a job no runner took" "mac-tests-3 is not ask 3" "s/needs.mac-tests-2.result != 'skipped'/needs.mac-tests-2.result == 'cancelled'/"
-  control "is red for an ask no Mac answered" "mac-tests-5 is not ask 5" "/^  mac-tests-5:/,/^    steps:/s/continue-on-error: true/continue-on-error: false/"
-  control "passes an ask with a step after the last" "mac-samples-1 does not say it passed after everything" "s/^  mac-samples-2:/      - run: 'false'\\
-  mac-samples-2:/"
-  control "tries a job out of time again" "mac-tests-4 is not ask 4" "s/ && needs.mac-tests-3.outputs.taken != 'true'//"
-  control "runs other steps the second time" "mac-samples-2 is not ask 2" "/^  mac-samples-2:/,/^  mac-samples-3:/s/steps: \*mac-samples/steps: *mac-tests/"
-  control "reads four asks of five" "samples does not need every ask" "s/, mac-samples-5\]/]/"
-  control "skips the reader when an ask was starved" "samples can be skipped" "/^  samples:/,/^    runs-on:/s/!cancelled() && //"
-  control "leaves the run green for a red test" "samples can fail and leave the run green" "/^  samples:/,/^    runs-on:/s/^    runs-on: .*/&\\
+  control "tries a red test, or one whose Mac was lost, again" "mac-tests-2 is not ask 2" "s/needs.mac-tests-1.result == 'abandoned'/needs.mac-tests-1.result != 'success'/"
+  control "tries a job out of time again" "mac-tests-4 is not ask 4" "s/needs.mac-tests-3.result == 'abandoned'/(needs.mac-tests-3.result == 'abandoned' || needs.mac-tests-3.result == 'cancelled')/"
+  control "takes a red first ask for one that passed" "mac-samples-1 may fail and read as passed" "/^  mac-samples-1:/,/^    runs-on:/s/^    runs-on: .*/&\\
     continue-on-error: true/"
+  control "takes a red later ask for one that passed" "mac-tests-5 is not ask 5" "/^  mac-tests-5:/,/^    runs-on:/s/^    runs-on: .*/&\\
+    continue-on-error: true/"
+  control "runs other steps the second time" "mac-samples-2 is not ask 2" "/^  mac-samples-2:/,/^  mac-samples-3:/s/steps: \*mac-samples/steps: *mac-tests/"
+  control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
+  control "asks once for one more Mac" "a Mac is asked for once only by pack:" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"
+  control "reads four asks of five" "samples is not the job that reads" "s/, mac-samples-5\]/]/"
+  control "skips the reader when an ask was starved" "samples is not the job that reads" "/^  samples:/,/^    runs-on:/s/!cancelled() && //"
+  control "leaves the run green for a red test" "samples is not the job that reads" "/^  samples:/,/^    runs-on:/s/^    runs-on: .*/&\\
+    continue-on-error: true/"
+  control "reads the asks on a tag alone, and passes having read nothing" "test-macos is not the job that reads" "/^  test-macos:/,/mac-asks.sh tests/s/if: \${{ !startsWith/if: \${{ startsWith/"
   control "gates a release by the default rule" "gate-templates is skipped with the asks that were not made" "/^  gate-templates:/,/^    strategy:/{
     /^      /d
     s/^    if: .*/    if: startsWith(github.ref, 'refs\/tags\/v')/
   }"
+  control "gates a release past a change nothing classified" "gate-templates does not wait for everything" "/^  gate-templates:/,/^    if:/s/needs: \[changes, /needs: [/"
   control "publishes by the default rule" "publish-nuget is skipped with the asks that were not made" "/^  publish-nuget:/,/^    runs-on:/s/!cancelled() && //"
   control "publishes past a gate that failed" "publish-nuget does not say that gate-templates passed" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success'//"
+  control "publishes past a gate a tag skipped" "publish-github does not say that gate-templates passed" "/^  publish-github:/,/^    runs-on:/s/|| !startsWith(github.ref, 'refs\/tags\/v'))/|| needs.gate-templates.result == 'skipped')/"
+  control "publishes for one more reason" "publish-nuget joins its condition with a ||" "/^  publish-nuget:/,/^    runs-on:/s/ }}/ || github.actor == 'someone' }}/"
+  control "needs the gate on a line of its own" "publish-nuget lists what it needs in a way nothing here reads" "/^  publish-nuget:/,/^    runs-on:/s/^    needs: gate-templates/    needs:\\
+      - gate-templates/"
   control "calls main whole with a red test" "main-ran-whole does not say that samples passed" "/^  main-ran-whole:/,/^    runs-on:/{
     /needs.samples.result/d
   }"
-  control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
-  control "says it was taken after the checkout" "mac-samples-1 does not say it was taken before" "s/^    steps: &mac-samples\$/    steps: \&mac-samples\\
-      - uses: actions\/checkout@v4/"
-  control "asks once for one more Mac" "a Mac is asked for once only by pack:" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"
   control "skips build-packages when nothing was packed" "build-packages can be skipped" "/^  build-packages:/,/^    runs-on:/s/!cancelled() && //"
-  control "passes with no packages made" "build-packages does not fail" "/^  build-packages:/,/^  test:/s/\[ \"\$EQ_PACK\" = success \]/true/"
+  control "passes with no packages made" "build-packages does not fail" "/^  build-packages:/,/^  test:/s/; exit 1 ;;/ ;;/"
+  control "leaves packages no runner made for a person to ask for" "build-packages does not say that no runner took" "/^  build-packages:/,/^  test:/s/ was not acquired by Runner of type hosted/ was never built/"
   control "publishes what nothing checked" "are uploaded before build-packages checked them" "/^  pack:/,/^  build-packages:/s/name: packed/name: nupkgs/"
+  control "proves this where no rule requires it" "is not in a job the ruleset requires" "/^  wiki-checkout:/,/^  discarded-merge-groups:/s/mac-asks.sh --self-test/mac-asks.sh --help/"
 
   if [ "$failures" -gt 0 ]; then
     echo "::error::The self-test of how CI asks for a Mac failed $failures of $cases cases." >&2

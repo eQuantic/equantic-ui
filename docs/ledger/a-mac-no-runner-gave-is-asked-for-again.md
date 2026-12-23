@@ -2,8 +2,8 @@
   times in ten, and one such job dropped its whole merge group from the queue with every other job green. Of the 226 runs
   of merge groups in the three days to the 23rd, 136 macOS jobs ended that way, and a group that needs three passed one time
   in five, and one in eleven on the 23rd. `test (macos-latest)` and `samples` are now asked for up to five times in one run,
-  the next time only when no Mac answered the one before, which an ask says of itself: GitHub's word for such a job is not
-  the same in its API and in the next job. A red test and a job out of time are answers, and nothing asks for them twice. The
+  the next time only when no runner took the one before, which the next job reads as `abandoned` and GitHub's API calls
+  `cancelled`. A red test, a job out of time and a Mac lost halfway are answers, and nothing asks for them twice. The
   names the ruleset requires are Linux jobs that read the asks (`scripts/mac-asks.sh`), and its self-test holds the five asks
   to one shape on every pull request. The packages are built on Windows, where the iOS shell's workload installs too, and
   checked on Linux, so a group needs two Macs rather than three and a tag one. Two package sets of one commit were compared

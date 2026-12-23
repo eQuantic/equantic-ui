@@ -72,8 +72,9 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 
 When a CI run of a push or of a run by hand fails, its failed jobs SHALL be run again on their own only when
 all of these hold: every job that failed (failure, cancelled or timed out) carries the annotation that no
-runner acquired it, GitHub's own or the one the job that reads the asks for a Mac writes when none of them got one, an ask
-itself being no failure of the run; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
+runner acquired it, GitHub's own or the one a job on Linux writes for it, which the job that reads the asks for a Mac does
+when none of them got one, an ask itself being no failure of the run, and `build-packages` does when no runner took the job
+that builds the packages; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
 absent or skipped; the run is below its fourth attempt; and a run of a push to main is of main's head, since
 main's runs share a concurrency group in which a rerun of an older head can cancel a newer run that waits. A run on a tag
 or by hand has a group of its own, and the last rule does not bind it. A pull request's run and a merge
@@ -91,6 +92,11 @@ pull request against a stub of the API.
 
 - **WHEN** main's push run of main's head ends with the five asks of `samples` cancelled and `samples` failed for it
 - **THEN** the failed jobs run again, the asks among them
+
+#### Scenario: No runner took the packages
+
+- **WHEN** a tag's run fails because no runner took the Windows job that builds the packages
+- **THEN** `build-packages` fails in GitHub's own words, and both jobs run again
 
 #### Scenario: An ask that went without in a run red for something else
 

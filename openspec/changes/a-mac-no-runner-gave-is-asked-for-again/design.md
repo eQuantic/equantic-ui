@@ -18,37 +18,43 @@ has ended, which is when the queue has already dropped the group. So the asks ar
 
 ## Telling a job no runner took from one that failed
 
-Nothing GitHub says of a job from outside tells it apart. Its API calls a job no runner took `cancelled`, as it does one that
-ran out of time. The job that needs it reads `needs.<job>.result`, for which the documentation gives four words, and what it
-read was a fifth, `abandoned` (run 51393529349). A ladder that went by `cancelled`, as the first one here did, would never have
-asked again, and nothing but a starved Mac would have shown it.
+GitHub's API calls a job no runner took `cancelled`, as it does one that ran out of time. The job that needs it reads
+`needs.<job>.result`, for which the documentation gives four words, and what it read was a fifth, `abandoned` (run
+51393529349). That word alone has the next ask made:
 
-So an ask says it of itself, in two outputs: `taken`, from its first step, and `passed`, from its last.
+| what happened | what the next job reads | asked again |
+|---|---|---|
+| it passed | `success` | no |
+| a test failed, or its Mac was lost halfway | `failure` | no |
+| it ran out of time | `cancelled` | no |
+| no runner took it | `abandoned` | yes |
+| the run was cancelled | any | no: `!cancelled()` |
 
-| what happened | `taken` | `passed` | asked again |
-|---|---|---|---|
-| it passed | true | true | no |
-| a test failed | true | | no |
-| it ran out of time | true | | no |
-| no runner took it | | | yes |
-| the runner was lost before it could report | | | yes |
-| the run was cancelled | either | | no: `!cancelled()` |
+It goes by a word GitHub does not document, and the other way round would have been safer against a change of it: ask again
+unless the ask said, from its first step, that a Mac took it. That was the first shape here, and the second review found
+what it costs. A job's outputs reach the next one only when the job ends, so an ask whose test was red and whose Mac was then
+lost says nothing at all, and a flaky test was tried again until it passed. With the word, a red test is never tried twice,
+whatever became of its Mac. If GitHub ever says another, no ask is made after the first, and the check fails saying the word it
+read, which is what a starved Mac did before this.
 
-The next ask reads `taken` in its own `if:`. That needs no job between two asks, no call to the API and no permission, so an
-ask starts the moment the one before it gives up. `needs.<ask>.result` is read for `skipped` alone, which is how an ask that
-was not needed ends the ladder.
+So a lost Mac fails its group, as it did. Of the 20 Mac jobs that ended in failure in the last 60 merge groups that failed, 15
+were lost runners, all `samples`, and none after its goldens step moved to Linux (#2412): the cure of a change that takes
+its runner down is not five of them.
 
-An ask is `continue-on-error`. Without it, a run whose second ask passed ended red, main's among them, and the badge at the
-top of the README reads main's last run. What fails the run for a red test is the job that reads the asks, which is not.
+That needs no job between two asks, no call to the API and no permission, so an ask starts the moment the one before it gives
+up. `rerun-starved-jobs.sh` keeps the same rule where it looks, at a run that has ended: it reads GitHub's annotation, and the
+reader writes that annotation's words only when every ask went without.
 
-A lost Mac is asked for again too. Of the 20 Mac jobs that ended in failure in the last 60 merge groups that failed, 15 were
-lost runners, all `samples`, and none after its goldens step moved to Linux (#2412). The next job reads such an ask as any that
-failed, with neither output (run 51400398504), so it is told apart from a job no runner took, in the message alone. The
-message matters because GitHub's words for the second are what `rerun-starved-jobs.sh` goes by: with every ask lost to a
-change that kills its runner, main would have asked for fifteen more Macs by itself.
+An ask is no required check, so one that went without holds nothing back: a merge group goes by the checks the ruleset
+requires. No group of ours had shown it, since each of the 155 whose run failed had a required check among what failed. GitHub's
+queue does so elsewhere: of the last 15 failed runs of near/nearcore's merge groups, 15 are on its main branch, and 14 of
+bevyengine/bevy's.
 
-`rerun-starved-jobs.sh` reads GitHub's annotation, since it looks at a run from outside and after it ended. The reader writes
-that annotation's words when every ask went without, so both go by one fact.
+GitHub still calls the run failed. `continue-on-error` was the first answer to that, and does not change it: a run whose
+first ask no runner took, and whose second passed with everything after it, ended failed with it set (run 51450564312). What it does do is
+hide a red test, which the next job then reads as `success`, so the asks go without it and the self-test refuses it. A push to
+main meets it only when it was not proved in the queue, which is a merge by hand: its checks are green, and the README's badge,
+which reads the run, is red until the next one. `rerun-starved-jobs.sh` leaves such a run alone, since nothing in it is owed.
 
 ## The shape in the workflow
 
@@ -59,8 +65,9 @@ Mac ever ran.
 
 Actions has no loop over jobs, so each ask is written out: its name, its `needs:`, its `if:` and its runner. The steps are
 written once and shared by a YAML anchor. What an anchor cannot hold, `mac-asks.sh --self-test` does, on every pull request:
-it compares each later ask with the text it must have, checks that the reader needs all five, and proves itself against broken
-copies of the file.
+it compares each later ask, and the job that reads them, with the text it must have, and proves itself against broken copies of
+the file. It runs in `wiki-checkout`, which the ruleset requires: a mistake here can have a required check skipped, and nothing
+else would then stop the merge.
 
 Five asks is what the ruleset's 120 minutes hold. An ask that goes without takes a median of 19 minutes, 15 at its quickest
 tenth, the work takes 25, and 4 pass before the first ask, so the fifth passes only when the ones before it gave up early.
@@ -98,8 +105,13 @@ own graph with every job an echo). main never left the mark that says it ran who
 everything again (run 51407526120). Neither shows on a pull request or in the queue, where those jobs do not run.
 
 Each of those jobs now names the results it needs, behind `!cancelled()`, and a tag publishes nowhere past a gate it skipped.
-The same graph then ran them all on a tag (run 51407492846) and left the mark on main (run 51407486993). The self-test walks
-the chain in `ci.yml` and refuses a job behind an ask that does not name what it needs.
+What the default rule read for them and a list does not is a job further up, so the gate names `changes` too. @@GRAPH@@ The
+self-test walks the chain in `ci.yml` and refuses a job behind an ask that does not name what it needs.
+
+What a push or a run by hand cannot place is asked for again by `rerun-starved-jobs.sh`, and `gh run rerun --failed` runs every
+job that did not pass and what comes after it. An ask no runner took before one that passed is among them, so a rerun for
+`samples` may ask for one Mac more for tests that had passed. Rerunning one job at a time would spare it, and starts a new
+attempt for each, of which the helper allows three.
 
 ## The packages
 

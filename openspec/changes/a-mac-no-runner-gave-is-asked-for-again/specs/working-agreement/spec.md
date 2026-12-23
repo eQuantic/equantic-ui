@@ -118,22 +118,23 @@ and SHALL fail naming the one that ran out.
 ### Requirement: A Mac no runner gave is asked for again
 
 The CI SHALL ask for a macOS runner for the work of `test (macos-latest)`, and for that of `samples`, up to five times in one
-run. Each ask SHALL say of itself that a Mac took it, in its first step, and that it passed, in its last. An ask after the
-first SHALL be made only when no Mac answered the one before it, which is when it did not say it was taken. A test that
-failed and a job out of time SHALL be answers, and nothing SHALL ask for them again. Every ask of a job SHALL run the same
-steps. A run that was cancelled SHALL ask for nothing more.
+run. An ask after the first SHALL be made only when no runner took the one before it, which is when GitHub calls it
+`abandoned`. A test that failed, a job out of time and a job whose Mac was lost halfway, where a test may have failed before,
+SHALL be answers, and nothing SHALL ask for them again. An ask SHALL fail when a step of it fails, and SHALL NOT be allowed to
+fail and read as passed. Every ask of a job SHALL run the same steps. A run that was cancelled SHALL ask for nothing more.
 
-The job of each required name SHALL run on Linux once its asks have ended, SHALL pass only when one of them said it passed,
-and SHALL never be skipped for one that did not. When it fails it SHALL say which: a Mac took it, and at which ask it did not
-pass, or no runner took any of them, in the words of GitHub's own annotation, or a Mac was lost halfway, never in those
-words, since they have a run asked for again by itself. An ask that did not pass SHALL NOT fail the
-run by itself, and the job of the required name SHALL.
+The job of each required name SHALL run on Linux once its asks have ended, SHALL pass only when one of them passed,
+and SHALL never be skipped for one that did not. When it fails it SHALL say which: the ask that did not pass, or that no
+runner took any of them, and only then in the words of GitHub's own annotation, since those have a run asked for again by
+itself. An ask SHALL NOT be a check the ruleset requires, so one that no runner took holds nothing back when a later one
+passes.
 
 A job whose chain holds an ask SHALL name the result of each job it needs, since GitHub skips a job for any skipped job of
 its chain, and an ask that was not made is one.
 
 What every end of an ask answers, and that each ask of the workflow is the same job made on the same condition, SHALL be
-exercised on every pull request, against the workflow as written and against broken copies of it.
+exercised on every pull request, against the workflow as written and against broken copies of it, in a job the ruleset
+requires.
 
 #### Scenario: The second ask gets a Mac
 
@@ -143,7 +144,7 @@ exercised on every pull request, against the workflow as written and against bro
 #### Scenario: main's run whose second ask got the Mac
 
 - **WHEN** no runner takes the first ask of main's push run, and the second passes
-- **THEN** the run ends green, and nothing runs again
+- **THEN** both checks pass and what waits for them runs, and nothing runs again, though GitHub calls the run failed
 
 #### Scenario: A red test
 
@@ -157,13 +158,13 @@ exercised on every pull request, against the workflow as written and against bro
 
 #### Scenario: A Mac lost halfway
 
-- **WHEN** a runner takes an ask and is lost before the job could say anything of itself
-- **THEN** the next ask is made, and the check passes only if a later one says it passed
+- **WHEN** a runner takes an ask of `test (macos-latest)`, a test fails, and the runner is lost before the job ends
+- **THEN** no other Mac is asked for, and the check fails naming that ask, in no words that have the run asked for again
 
-#### Scenario: Every ask lost its Mac
+#### Scenario: GitHub has another word for a job no runner took
 
-- **WHEN** a change takes its runner down with it, at every ask of `samples`
-- **THEN** the check fails saying how many Macs were lost, and nothing asks for the run again
+- **WHEN** no runner takes an ask, and its result reads neither `abandoned` nor any word known here
+- **THEN** no other Mac is asked for, and the check fails saying the word
 
 #### Scenario: A tag, where no Mac is asked for
 

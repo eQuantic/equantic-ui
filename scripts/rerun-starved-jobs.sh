@@ -21,7 +21,8 @@
 #     its check run's annotations say it "was not acquired by Runner". A red test is never rerun. An ask
 #     for a Mac, `<job>, ask <n>`, decides nothing by itself: the job of that name read them all
 #     (scripts/mac-asks.sh) and says those words only when every one went without. A run that is red for
-#     something else may still hold an ask that was cancelled, and it is not what failed;
+#     something else may still hold an ask that was cancelled, and it is not what failed. In the same way
+#     `build-packages` says them when no runner took `pack`, whose packages it checks;
 #   - nothing published: publish-nuget, publish-github and release-github are each absent or skipped. A
 #     publish that stopped halfway is finished by hand from its own run, never replayed (CLAUDE.md,
 #     Version Management);
@@ -31,7 +32,8 @@
 #
 # A run on a tag or by hand has a concurrency group of its own, so the last rule is main's alone. A
 # rule that does not hold is said, and the script exits 0: this is a helper, and a refusal is an
-# answer. A read the API fails, or a rerun GitHub refuses, reruns nothing and fails, so it is seen.
+# answer. GitHub runs again every job of the run that did not pass and what comes after it, so a starved
+# ask before one that passed is asked for once more with the rest. A read the API fails, or a rerun GitHub refuses, reruns nothing and fails, so it is seen.
 #
 # GITHUB_REPOSITORY  owner/name of the repository (set by Actions)
 # GH_TOKEN           a token that may read the run, its jobs and their check runs, and rerun it
@@ -280,6 +282,22 @@ STUB
   echo "$head" > "$work/case/main"
   check "a job none of whose asks got a Mac runs again" 0 "$run_id" "runs its 1 failed job(s) again"
 
+  # No runner took the job that builds the packages, and the one that checks them failed saying so (#2678):
+  # both run again. In any other words the second is a job a runner took.
+  fixture
+  run_is completed failure 1 push v0.2.0-preview.80
+  job 2 success samples
+  job 3 success "test (macos-latest)"
+  job 4 cancelled pack
+  job 5 failure build-packages
+  job 6 skipped gate-templates
+  job 7 skipped publish-nuget
+  starve 4
+  printf "No package was made: 'pack' was not acquired by Runner of type hosted.\nProcess completed with exit code 1.\n" > "$work/case/annotations-5"
+  check "a tag whose packages no runner made runs again" 0 "$run_id" "runs its 2 failed job(s) again"
+  printf "The job that builds the packages ended in failure. Its log is in 'pack'.\n" > "$work/case/annotations-5"
+  check "a tag whose packages did not build is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: build-packages (failure)"
+
   # Nothing failed but an ask no runner took, before one that passed: it owes nothing.
   fixture
   run_is completed failure 1 push main
@@ -292,7 +310,7 @@ STUB
   run_is completed failure 1 push main
   asks "test (macos-latest)" 30 cancelled failure skipped skipped skipped
   job 41 failure "test (macos-latest)"
-  printf 'A Mac took ask 2 and it ended in failure. Its log is in the job of this name that ends in "ask 2".\n' > "$work/case/annotations-41"
+  printf 'Ask 2 did not pass, and nothing asks for it again.\n' > "$work/case/annotations-41"
   check "a test that was red on a Mac is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: test (macos-latest) (failure)"
 
   # Nothing failed: nothing to run again.
