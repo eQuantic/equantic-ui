@@ -149,12 +149,7 @@ internal static class ServerEventsEndpoints
             return;
         }
 
-        var topic = await ReadTopicAsync(http);
-        if (topic is null)
-        {
-            http.Response.StatusCode = StatusCodes.Status400BadRequest;
-            return;
-        }
+        if (await ReadTopicAsync(http) is not { } topic) return;
 
         if (connection!.Holds(topic))
         {
@@ -224,12 +219,7 @@ internal static class ServerEventsEndpoints
             return;
         }
 
-        var topic = await ReadTopicAsync(http);
-        if (topic is null)
-        {
-            http.Response.StatusCode = StatusCodes.Status400BadRequest;
-            return;
-        }
+        if (await ReadTopicAsync(http) is not { } topic) return;
 
         await connection!.Transitions.WaitAsync(http.RequestAborted);
         try
@@ -279,30 +269,39 @@ internal static class ServerEventsEndpoints
             return false;
         }
 
-        // A chunked body states no length: Kestrel enforces the cap while it reads.
+        // A chunked body states no length: Kestrel enforces the cap while it reads, and so does the stream it is read
+        // through where the feature can no longer be written.
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             limit.MaxRequestBodySize = MaxBodyBytes;
         return true;
     }
 
-    /// <summary>The topic a bind or release request names, or null when the body does not name one.</summary>
+    /// <summary>
+    /// The topic a bind or release request names, or null once the request is refused: 400 when its body names none,
+    /// and what the server says of a body it could not read, 413 for one past <see cref="MaxBodyBytes"/> (#2731).
+    /// </summary>
     private static async Task<string?> ReadTopicAsync(HttpContext http)
     {
         try
         {
-            using var body = await JsonDocument.ParseAsync(http.Request.Body, new JsonDocumentOptions { MaxDepth = 4 },
-                http.RequestAborted);
-            return body.RootElement.ValueKind == JsonValueKind.Object
-                   && body.RootElement.TryGetProperty("topic", out var topic)
-                   && topic.ValueKind == JsonValueKind.String
-                   && topic.GetString() is { Length: > 0 and <= MaxTopicLength } name
-                ? name
-                : null;
+            using var body = await JsonDocument.ParseAsync(new BoundedReadStream(http.Request.Body, MaxBodyBytes),
+                new JsonDocumentOptions { MaxDepth = 4 }, http.RequestAborted);
+            if (body.RootElement.ValueKind == JsonValueKind.Object
+                && body.RootElement.TryGetProperty("topic", out var topic)
+                && topic.ValueKind == JsonValueKind.String
+                && topic.GetString() is { Length: > 0 and <= MaxTopicLength } name)
+                return name;
+            http.Response.StatusCode = StatusCodes.Status400BadRequest;
         }
-        catch (Exception exception) when (exception is JsonException or BadHttpRequestException)
+        catch (JsonException)
         {
-            return null;
+            http.Response.StatusCode = StatusCodes.Status400BadRequest;
         }
+        catch (BadHttpRequestException refused)
+        {
+            http.Response.StatusCode = refused.StatusCode;
+        }
+        return null;
     }
 
     private static async Task RefuseAsync(HttpContext http, ServerTopicRefusalReason reason)

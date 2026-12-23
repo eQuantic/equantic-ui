@@ -12,9 +12,10 @@ namespace eQuantic.UI.Native.Components;
 internal static class LentControl
 {
     /// <summary>The control <paramref name="node"/>, laid out as <paramref name="laidOut"/>, lends itself to, or null when
-    /// it lends itself to none: only an enabled button that may take the keyboard lends itself, as on the web.</summary>
+    /// it lends itself to none: only an enabled button lends itself, as on the web. One that may not take the keyboard
+    /// lends itself too (#2646): the control answers for the keyboard, and the pair is that control.</summary>
     public static LayoutNode? Of(Pressable node, LayoutNode laidOut) =>
-        node.Role == PressableRole.Button && !node.Disabled && node.CanRequestFocus ? ControlAtRoot(laidOut) : null;
+        node.Role == PressableRole.Button && !node.Disabled ? ControlAtRoot(laidOut) : null;
 
     /// <summary>The presses a click on that control runs before <paramref name="node"/>'s, or null when it lends itself to
     /// none: the control's, and first those of the control IT lends itself to, for a pressable around a pressable around a
@@ -25,8 +26,8 @@ internal static class LentControl
             : null;
 
     /// <summary>Whether the keyboard reaches the innermost control of <paramref name="node"/>, itself when it holds none. A
-    /// pressable between the two is asked nothing: on the web one that may not take the keyboard is a span out of the Tab
-    /// order around a button that stays in it.</summary>
+    /// pressable around it is asked nothing: on the web one that may not take the keyboard is a span around a button that
+    /// stays in the Tab order.</summary>
     private static bool TakesKeyboard(Pressable node, LayoutNode laidOut) =>
         ControlAtRoot(laidOut) is { Source: Pressable control } held ? TakesKeyboard(control, held) : node.CanRequestFocus;
 
