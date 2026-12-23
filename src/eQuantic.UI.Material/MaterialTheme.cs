@@ -111,6 +111,13 @@ public sealed class MaterialTheme : IAppTheme
     // ---- Spacing — Material 3's layout grid is 4dp as well --------------------------------------
     public SpaceScale Spacing => SpaceScale.Default;
 
+    // ---- Motion — M3's durations and easing ------------------------------------------------------
+    /// <summary>
+    /// M3's container transform: 500 ms (<c>md.sys.motion.duration.long2</c>) on the emphasized easing, whose cubic,
+    /// 0.2, 0, 0, 1, is <see cref="Curve.Standard"/>.
+    /// </summary>
+    public MotionRoles MotionRoles { get; } = new() { Flight = new MotionSpec(500, Curve.Standard) };
+
     // ---- Slots (docs/ELEMENT-TREE-PLAN.md §3.10) — M3's component specifications -----------------
     // Material 3 states its sizes per component rather than as one ladder of controls, so the shared
     // `Controls` slot stays the design system's and each family's slot carries its component's: the

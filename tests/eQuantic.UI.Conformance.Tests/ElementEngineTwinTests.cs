@@ -19,6 +19,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// build. The cases exercise no throw, so the two builds answer alike.
 /// </para>
 /// </summary>
+[Collection(DevelopmentNoticesCollection.Name)]
 public class ElementEngineTwinTests
 {
     private static readonly ComponentContext Context = new(PhotonTheme.Instance);

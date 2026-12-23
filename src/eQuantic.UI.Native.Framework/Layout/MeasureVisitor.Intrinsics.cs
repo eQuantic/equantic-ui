@@ -169,7 +169,7 @@ internal sealed partial class MeasureVisitor
     private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
     {
         var node = item;
-        while (node.Source is UiComponent or AnimatedBuilder or InView or InFlow or Presence or Shortcut or Simulated
+        while (node.Source is UiComponent or AnimatedBuilder or Hero or InView or InFlow or Presence or Shortcut or Simulated
                && node.Children.Count > 0)
             node = node.Children[0];
         return node.Source switch
