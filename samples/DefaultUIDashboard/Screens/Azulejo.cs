@@ -224,7 +224,7 @@ public static class Azulejo
     /// The tile, bottom layer first, as CSS lists it top first: the four corner circles, the centre circle, the top
     /// rule and the start rule, each 2 dp.
     /// </summary>
-    private static VectorDrawing Tile(Color rule, Color centre, Color corner) =>
+    public static VectorDrawing Tile(Color rule, Color centre, Color corner) =>
         new(0, 0, TileSize, TileSize,
         [
             new VectorShape("M-26.658 0A26.658 26.658 0 1 0 26.658 0A26.658 26.658 0 1 0 -26.658 0Z", VectorPaint.Solid(corner)),
