@@ -47,3 +47,11 @@ would end that.
 
 **The compiler's folder is changed after .NET's import**, where .NET has given it its default, and only when it still has that
 default. An app that names a folder keeps it.
+
+## An app that takes this SDK over an earlier one
+
+What an earlier SDK wrote is still in the bindings' folder of an app's `obj`. With nothing to bind, .NET for Android's cleaning
+takes it. With a library to bind, the folder is emptied only when the bindings are written again, which happens when a library,
+a transform or a reference changed, so the old catalogs were compiled as bindings beside the new ones, and the app stopped with
+CS0101 until a clean. The SDK removes the folders of its own name from there before the bindings are read. It removes nothing
+else: with every `.cs` of the folder removed, the app loses its bindings (measured, CS0103 on the bound class).

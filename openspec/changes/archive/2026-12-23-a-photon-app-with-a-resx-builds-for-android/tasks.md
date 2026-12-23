@@ -13,7 +13,7 @@
 - [x] 2.2 The visual editor's sweep finds the new folder
 - [x] 2.3 `scripts/check-android-app.sh`: the template's app from packages, from clean, again, after a property changed, with a
   Java class bound and with it gone, in CI's `build-packages`
-- [ ] 2.4 The check against main's SDK and against the most plausible wrong versions
+- [x] 2.4 The check against main's SDK and against the most plausible wrong versions
 
 ## 3. Documentation
 
