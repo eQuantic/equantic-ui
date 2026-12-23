@@ -2,6 +2,8 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+// The test project has a record of its own named Control (the control matrix's).
+using ControlNode = eQuantic.UI.Primitives.Control;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -56,7 +58,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void APointerOverAnyPart_HoversThemAll()
     {
-        var host = Host(new Control(Stacked(Part(), Part())));
+        var host = Host(new ControlNode(Stacked(Part(), Part())));
         Frame(host);
 
         host.PointerMove(10, 30);
@@ -69,7 +71,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void APressHeldOnAPartThatIsNoPressable_PressesTheControl_UntilItIsReleased()
     {
-        var host = Host(new Control(Stacked(Part(), Part())));
+        var host = Host(new ControlNode(Stacked(Part(), Part())));
         Frame(host);
 
         host.PressDown(10, 30);
@@ -84,7 +86,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void APressInANestedControl_IsNotTheOuters_AndAHoverIs()
     {
-        var host = Host(new Control(Stacked(Part(), new Control(Part()))));
+        var host = Host(new ControlNode(Stacked(Part(), new ControlNode(Part()))));
         Frame(host);
 
         host.PointerMove(10, 30);
@@ -101,14 +103,14 @@ public class ControlNodeNativeTests
     public void AnEntryUnderEdit_FocusesTheControlThatHoldsIt_AndNotTheOneAroundANestedOne()
     {
         var entry = new Box(new BoxStyle { Width = 100, Height = 40 }, new TextEntry("a", _ => { }));
-        var own = Host(new Control(Stacked(entry, Part())));
+        var own = Host(new ControlNode(Stacked(entry, Part())));
         Frame(own);
         own.PressDown(10, 5);
         own.PressUp(10, 5);
 
         At(Frame(own), 40).Should().Be(Of(Focused));
 
-        var nested = Host(new Control(Stacked(new Control(entry), Part())));
+        var nested = Host(new ControlNode(Stacked(new ControlNode(entry), Part())));
         Frame(nested);
         nested.PressDown(10, 5);
         nested.PressUp(10, 5);
@@ -119,7 +121,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void TheKeyboardOnAPressableInIt_FocusesTheControlAsWellAsThePressable()
     {
-        var host = Host(new Control(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })));
+        var host = Host(new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })));
         Frame(host);
 
         host.KeyDown("Tab");
@@ -132,13 +134,13 @@ public class ControlNodeNativeTests
     [Fact]
     public void ADisabledControl_ShowsNoState_PicturedOrReal()
     {
-        var host = Host(new Control(Part(), disabled: true));
+        var host = Host(new ControlNode(Part(), disabled: true));
         Frame(host);
         host.PointerMove(10, 10);
         host.PressDown(10, 10);
 
         At(Frame(host), 0).Should().Be(Of(Rest));
-        At(Frame(Host(new Simulated(SimulatedState.Pressed, new Control(Part(), disabled: true)))), 0)
+        At(Frame(Host(new Simulated(SimulatedState.Pressed, new ControlNode(Part(), disabled: true)))), 0)
             .Should().Be(Of(Rest));
     }
 
@@ -157,7 +159,7 @@ public class ControlNodeNativeTests
     public void APicturedControl_HasItsStateInItsParts_AndNotInThePartThatIsAControl()
     {
         var frame = Frame(Host(new Simulated(SimulatedState.Pressed,
-            new Control(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })))));
+            new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })))));
 
         At(frame, 0).Should().Be(Of(Pressed));
         At(frame, 20).Should().Be(Of(Rest));
