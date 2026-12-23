@@ -1,7 +1,7 @@
 ## Primary · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1k117pa eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -11,6 +11,7 @@
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -19,7 +20,6 @@
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -41,7 +41,7 @@ Badge 0 0 480x16
 ## Primary · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1k117pa eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -51,6 +51,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1dakdsg{color:var(--eq-color-primary-on, light-dark(#ffffff, #06263f))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -59,7 +60,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -81,7 +81,7 @@ Badge 0 0 480x16
 ## Secondary · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-ymfs57">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-nzrmhs eq-pbx3g3">0</span>
 </div>
 </div>
@@ -91,13 +91,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -121,7 +121,7 @@ Badge 0 0 480x16
 ## Secondary · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-ymfs57">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-nzrmhs eq-pbx3g3">0</span>
 </div>
 </div>
@@ -131,13 +131,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -161,7 +161,7 @@ Badge 0 0 480x16
 ## Destructive · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-d0pl63 eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r94c75">0</span>
 </div>
 </div>
@@ -171,13 +171,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
@@ -201,7 +201,7 @@ Badge 0 0 480x16
 ## Destructive · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-d0pl63 eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r94c75">0</span>
 </div>
 </div>
@@ -211,13 +211,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
@@ -241,7 +241,7 @@ Badge 0 0 480x16
 ## Outline · Comfortable
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -252,13 +252,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -281,7 +281,7 @@ Badge 0 0 480x16
 ## Outline · Compact
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -292,13 +292,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -321,7 +321,7 @@ Badge 0 0 480x16
 ## Ghost · Comfortable
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -332,13 +332,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -361,7 +361,7 @@ Badge 0 0 480x16
 ## Ghost · Compact
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -372,13 +372,13 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -401,7 +401,7 @@ Badge 0 0 480x16
 ## Link · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1fh5had eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-i29sta eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -411,6 +411,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -418,7 +419,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -441,7 +441,7 @@ Badge 0 0 480x16
 ## Link · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1fh5had eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-i29sta eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -451,6 +451,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -458,7 +459,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -481,7 +481,7 @@ Badge 0 0 480x16
 ## Success · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-32r373 eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r1c0xf">0</span>
 </div>
 </div>
@@ -491,6 +491,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
@@ -498,7 +499,6 @@ Badge 0 0 480x16
 .eq-1uhnwvg{flex-direction:row}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -521,7 +521,7 @@ Badge 0 0 480x16
 ## Success · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-32r373 eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r1c0xf">0</span>
 </div>
 </div>
@@ -531,6 +531,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
@@ -538,7 +539,6 @@ Badge 0 0 480x16
 .eq-1uhnwvg{flex-direction:row}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -561,7 +561,7 @@ Badge 0 0 480x16
 ## Warning · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-sws4m">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -571,6 +571,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
@@ -578,7 +579,6 @@ Badge 0 0 480x16
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -601,7 +601,7 @@ Badge 0 0 480x16
 ## Warning · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-sws4m">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -611,6 +611,7 @@ Badge 0 0 480x16
 .eq-17a2pwz{border-radius:999px}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
+.eq-18mx06j{justify-content:safe center}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
 .eq-1jjc6f6{height:100%}
@@ -618,7 +619,6 @@ Badge 0 0 480x16
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -641,7 +641,7 @@ Badge 0 0 480x16
 ## Info · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -652,6 +652,7 @@ Badge 0 0 480x16
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
+.eq-18mx06j{justify-content:safe center}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -659,7 +660,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -681,7 +681,7 @@ Badge 0 0 480x16
 ## Info · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -692,6 +692,7 @@ Badge 0 0 480x16
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
+.eq-18mx06j{justify-content:safe center}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -699,7 +700,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -721,7 +721,7 @@ Badge 0 0 480x16
 ## Tertiary · Comfortable
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -732,6 +732,7 @@ Badge 0 0 480x16
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
+.eq-18mx06j{justify-content:safe center}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -739,7 +740,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
@@ -761,7 +761,7 @@ Badge 0 0 480x16
 ## Tertiary · Compact
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
 </div>
 </div>
@@ -772,6 +772,7 @@ Badge 0 0 480x16
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-17jb6qs{font-weight:700}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
+.eq-18mx06j{justify-content:safe center}
 .eq-19p6vwl{color:var(--eq-color-info-on, light-dark(#ffffff, #062b33))}
 .eq-1gudvpj{min-height:0}
 .eq-1gwwq2x{font-size:clamp(5px, calc(0.625 * var(--eq-rem)), 13px)}
@@ -779,7 +780,6 @@ Badge 0 0 480x16
 .eq-1or4gpz{height:16px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
