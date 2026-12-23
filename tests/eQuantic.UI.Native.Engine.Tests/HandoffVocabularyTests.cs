@@ -43,6 +43,8 @@ public class HandoffVocabularyTests
             "#81 — position: sticky is CSS; the node pins"),
         new(new Regex(@"\bHref\b|\bhref:"), "Destination / destination:",
             "119dd0c8 — href is HTML's attribute; Apple and Android call the same thing a link or a URL span"),
+        new(new Regex(@"\bMaxScale\b|\bmaxScale\b"), "Scaling / growth and clamp",
+            "#343 — a role states how it grows, and a ceiling alone is TypeScaling.Linear(1, ceiling)"),
     ];
 
     private static readonly string[] Extensions = [".html", ".json", ".cs", ".md"];

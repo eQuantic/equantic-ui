@@ -43,6 +43,12 @@ public class TypeStyleRoundTripTests
     [InlineData("{\"kind\":null}", "A type scaling's kind is platform, linear or stops.")]
     [InlineData("{\"kind\":\"stops\",\"table\":[null]}", "A stop is an object.")]
     [InlineData("{\"kind\":\"stops\",\"table\":[17]}", "A stop is an object.")]
+    [InlineData("{\"kind\":256}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":-255}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":\"linear\",\"growth\":\"fast\"}", "A growth, a ceiling and each member of a stop is a number.")]
+    [InlineData("{\"kind\":\"linear\",\"growth\":null}", "A growth, a ceiling and each member of a stop is a number.")]
+    [InlineData("{\"kind\":\"linear\",\"growth\":1,\"ceiling\":{}}", "A growth, a ceiling and each member of a stop is a number.")]
+    [InlineData("{\"kind\":\"stops\",\"table\":[{\"scale\":true}]}", "A growth, a ceiling and each member of a stop is a number.")]
     public void AScalingThisVocabularyDoesNotHave_IsRefused_NeverReadAsThePlatforms(string json, string says)
     {
         var read = () => JsonSerializer.Deserialize<TypeScaling>(json, EqJson.Options);

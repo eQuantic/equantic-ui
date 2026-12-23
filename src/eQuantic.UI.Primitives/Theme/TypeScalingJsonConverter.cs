@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -57,7 +58,7 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
     /// curve, a style a browser sent back would change how it grows with nothing said.</summary>
     private static TypeScalingKind Kind(ref Utf8JsonReader reader) => reader.TokenType switch
     {
-        JsonTokenType.Number when reader.TryGetInt32(out var number) && Enum.IsDefined((TypeScalingKind)number) => (TypeScalingKind)number,
+        JsonTokenType.Number when reader.TryGetByte(out var number) && Enum.IsDefined((TypeScalingKind)number) => (TypeScalingKind)number,
         JsonTokenType.String when Enum.TryParse<TypeScalingKind>(reader.GetString(), ignoreCase: true, out var named) && Enum.IsDefined(named) => named,
         _ => throw new JsonException("A type scaling's kind is platform, linear or stops."),
     };
@@ -83,9 +84,12 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
     }
 
     /// <summary>A number as a single: a JSON number, or the text a non-finite one is written as.</summary>
-    private static float Number(ref Utf8JsonReader reader) => reader.TokenType == JsonTokenType.String
-        ? float.Parse(reader.GetString()!, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture)
-        : reader.GetSingle();
+    private static float Number(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.Number when reader.TryGetSingle(out var number) => number,
+        JsonTokenType.String when float.TryParse(reader.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var written) => written,
+        _ => throw new JsonException("A growth, a ceiling and each member of a stop is a number."),
+    };
 
     public override void Write(Utf8JsonWriter writer, TypeScaling value, JsonSerializerOptions options)
     {
