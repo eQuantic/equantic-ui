@@ -489,6 +489,32 @@ describe('a chord with Option on an Apple keyboard (#2629)', () => {
     expect(press([chord('a'), chord('q')], typed).heard).toEqual(['a']);
   });
 
+  // Read with UCKeyTranslate on each layout; `keyCode` is what Chromium answers for the press.
+  it.each([
+    ['the comma', '<', { key: '≤', code: 'IntlBackslash', keyCode: 188 }, ','],
+    ['the bracket', 'the Ü of a German keyboard', { key: '•', code: 'BracketLeft', keyCode: 219 }, '['],
+    ['the hyphen', 'the ß of a German keyboard', { key: '¿', code: 'Minus', keyCode: 189 }, '-'],
+    ['the equals sign', 'the + of a German keyboard', { key: '±', code: 'BracketRight', keyCode: 187 }, '='],
+    ['the hyphen', 'the ) of an AZERTY keyboard', { key: '}', code: 'Minus', keyCode: 189 }, '-'],
+  ])('%s does not answer to %s, which the browser gives its number', (_, __, typed, key) => {
+    expect(press([chord(key)], { ...typed, metaKey: true })).toEqual({ heard: [], kept: true });
+  });
+
+  it.each([
+    ['Semicolon', '…', 59, ';'],
+    ['Equal', '≠', 61, '='],
+    ['Minus', '–', 173, '-'],
+    ['Backquote', 'Dead', 192, '`'],
+  ])('%s is named whatever number the engine gives it: Firefox answers its own', (code, typed, keyCode, key) => {
+    expect(press([chord(key)], { key: typed, code, keyCode, metaKey: true })).toEqual({ heard: [key], kept: false });
+  });
+
+  it('a digit of an AZERTY keyboard is the digit, and Space is Space', () => {
+    expect(press([chord('2')], { key: 'ë', code: 'Digit2', keyCode: 50, metaKey: true }).heard).toEqual(['2']);
+    resetShortcuts();
+    expect(press([chord(' ')], { key: '\u00a0', code: 'Space', keyCode: 32, metaKey: true }).heard).toEqual([' ']);
+  });
+
   it('a key the layout types WITH Option keeps its chord, and the character typed is asked first', () => {
     const germanBracket = { key: '[', code: 'Digit5', keyCode: 53, metaKey: true };
     expect(press([chord('[')], germanBracket).heard).toEqual(['[']);

@@ -244,6 +244,9 @@ internal static class PhotonContentView
 
     private const ushort EscapeKeyCode = 53;
 
+    /// <summary>AppKit's <c>NSEventModifierFlagCommand</c>.</summary>
+    private const IntPtr CommandFlag = 1 << 20;
+
     private static void OnKeyDown(IntPtr self, IntPtr selector, IntPtr @event)
     {
         var modifiers = MacKeys.ModifiersOf(SendULong(@event, Sel("modifierFlags")));
@@ -253,7 +256,8 @@ internal static class PhotonContentView
         var name = MacKeys.NameOf(keyCode, MacKeys.CharacterOf(text,
             FromNSString(Send(@event, Sel("charactersIgnoringModifiers"))) ?? ""));
         var unmodified = MacKeys.UnmodifiedOf(keyCode, modifiers, name,
-            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), IntPtr.Zero)) ?? "");
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), IntPtr.Zero)) ?? "",
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), CommandFlag)) ?? "");
 
         // While a field holds the caret, the PLATFORM interprets the key: a dead key marks, "´"
         // then "a" arrives as one committed "á", and a CJK method composes over many keystrokes.

@@ -17,7 +17,9 @@ German Mac, where ⌥⌘5 folds today. So a press has two names, and a chord ans
 
 - **Flutter**'s web engine (`web_locale_keymap/locale_keymap.dart`) names the logical key from a table of `code` and `key`,
   and its entries say where to answer `keyCode` instead. On macOS and iOS its embedder
-  (`FlutterEmbedderKeyResponder.mm`) reads `charactersIgnoringModifiers`, and keeps that one name.
+  (`FlutterEmbedderKeyResponder.mm`) reads `charactersIgnoringModifiers`, and keeps that one name. The table it builds of a
+  Mac's layout (`FlutterKeyboardManager.mm`) makes sure every letter and digit is on some key, by the US keyboard's place
+  where the layout types none, and names punctuation by the layout alone.
 - **Blazor** hands a page the DOM's `KeyboardEvent` as it is, `key` and `code` both, and leaves the question to the page.
 - **.NET MAUI** hands a menu's `KeyboardAccelerator` to UIKit as a `UIKeyCommand` (`KeyboardAcceleratorExtensions.cs`), so
   the system compares the press.
@@ -27,6 +29,13 @@ German Mac, where ⌥⌘5 folds today. So a press has two names, and a chord ans
 What we do is CodeMirror's order on both targets, with the platform's own answer where there is one: AppKit and UIKit say
 what the key types with no modifier, and only the browser has to be read through `keyCode`. The three engines take that
 number from the layout for a letter, which `code` does not: it calls the A of an AZERTY keyboard Q.
+
+For punctuation the number says too little. Chromium and WebKit give two characters one number (`<` has the comma's) and
+number by its place a key they do not know, so a German Ü is `[` and ß is `-`, and Firefox has three numbers of its own. So
+the web names a punctuation key by what Option typed: a US keyboard's ⌥[ types “ and no German key does at that place. On
+another layout such a chord does not answer on the web, where Photon answers it, which is better than answering for another
+key. One pair stays: Option types æ on a German or a Swedish Ä and on the US apostrophe, at the same place, so ⌥⌘' answers
+on that Ä. Digits and letters follow Flutter on both targets.
 
 ## What Changes
 

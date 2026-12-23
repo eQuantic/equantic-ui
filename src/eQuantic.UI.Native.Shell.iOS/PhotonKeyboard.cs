@@ -279,7 +279,7 @@ internal sealed class PhotonKeyboard : IDisposable
         var name = chord ? named ?? IosKeys.Typed(key, modifiers)
             : _session.Target == TextInputTarget.Keys || named is "Tab" or "Escape" ? named
             : null;
-        var unmodified = chord && named is null ? IosKeys.Character(key) : null;
+        var unmodified = chord && named is null ? IosKeys.Unmodified(key, modifiers) : null;
         if (name is not { Length: > 0 } || !_host.KeyDown(name, modifiers, unmodified)) return false;
         if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
         return true;

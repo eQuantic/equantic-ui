@@ -63,15 +63,40 @@ public static class MacKeys
 
     /// <summary>
     /// The key a press with ⌥ stands on, where ⌥ changed the character it types, or null where <paramref name="name"/>
-    /// already says it: ⌥⌘C types "ç" on a US keyboard, and it is C (#2629). <paramref name="unmodified"/> is what the
-    /// key types with no modifier at all, which the layout answers, so the A of an AZERTY keyboard is A.
+    /// already says it: ⌥⌘C types "ç" on a US keyboard, and it is C (#2629). The layout answers both characters, so the A
+    /// of an AZERTY keyboard is A. <paramref name="unmodified"/> is what the key types with no modifier at all, and
+    /// <paramref name="commanded"/> what it types under ⌘, which is what the system names a menu's chord by: a layout with
+    /// no Latin letters answers them there, and one that moves its letters under ⌘ says where. The digit row is named by
+    /// its digits, which an AZERTY keyboard types with ⇧ alone, as a browser names it.
     /// </summary>
-    public static string? UnmodifiedOf(ushort keyCode, Primitives.KeyModifiers modifiers, string name, string unmodified) =>
-        (modifiers & Primitives.KeyModifiers.Alt) == 0 || NameOf(keyCode, "").Length > 0
-            || unmodified.Length == 0 || char.IsControl(unmodified[0])
-            || string.Equals(name, unmodified, StringComparison.OrdinalIgnoreCase)
+    public static string? UnmodifiedOf(ushort keyCode, Primitives.KeyModifiers modifiers, string name, string unmodified,
+        string commanded)
+    {
+        if ((modifiers & Primitives.KeyModifiers.Alt) == 0 || NameOf(keyCode, "").Length > 0) return null;
+        var latin = unmodified.Length > 0 && char.IsAscii(unmodified[0]);
+        var key = DigitOf(keyCode)
+            ?? (commanded.Length > 0 && (!latin || (modifiers & Primitives.KeyModifiers.Command) != 0) ? commanded : unmodified);
+        return key.Length == 0 || char.IsControl(key[0]) || string.Equals(name, key, StringComparison.OrdinalIgnoreCase)
             ? null
-            : unmodified;
+            : key;
+    }
+
+    /// <summary>The digit of a key of the digit row, from its key code (<c>kVK_ANSI_1</c>… <c>kVK_ANSI_0</c>, which the
+    /// keyboard does not lay out in order), or null for any other key.</summary>
+    private static string? DigitOf(ushort keyCode) => keyCode switch
+    {
+        18 => "1",
+        19 => "2",
+        20 => "3",
+        21 => "4",
+        23 => "5",
+        22 => "6",
+        26 => "7",
+        28 => "8",
+        25 => "9",
+        29 => "0",
+        _ => null,
+    };
 
     /// <summary>
     /// Whether the key is one of F1 to F20. Such a key composes nothing, so it never goes through the
