@@ -120,67 +120,115 @@ job() {
     on && !/^[[:space:]]*#/ && NF { print }' "$1"
 }
 
-# behind <file> <job>...: every job whose chain holds one of these, and what is wrong with its condition, a line each.
-# A condition is read as what `&&` joins: a result has to be asked for whole, since beside a `||` it decides nothing.
-# One pass of awk: a process for each line of a workflow this long takes minutes on a busy machine.
+# behind <file> <job>...: every job whose chain of needs holds one of these, a line each, however its needs are written.
 behind() {
   local file=$1
   shift
-  awk -v roots="$*" -v q="'" '
-    function trim(text) { gsub(/^[ \t]+|[ \t]+$/, "", text); return text }
+  awk -v roots="$*" '
     /^  [A-Za-z0-9_-]+:/ { id = $1; sub(/:$/, "", id); ids[++count] = id; on = 0; next }
-    /^    needs:/ {
-      line = $0; sub(/^    needs: */, "", line); gsub(/[],[]/, " ", line); needs[id] = line
-      if (trim(line) == "") print id " lists what it needs in a way nothing here reads: write it on the line of its needs"
-    }
-    /^    if:/ { on = 1; line = $0; sub(/^    if: */, "", line); sub(/^\|$/, "", line); condition[id] = line; next }
-    /^    [A-Za-z]/ { on = 0 }
-    on && !/^ *#/ { condition[id] = condition[id] " " $0 }
+    /^[[:space:]]*#/ { next }
+    /^    ["A-Za-z]/ { on = /^    "?needs"?:/ }
+    on { line = $0; sub(/#.*/, "", line); gsub(/[^A-Za-z0-9_-]+/, " ", line); needs[id] = needs[id] " " line }
     END {
       split(roots, root, " ")
       for (r in root) held[root[r]] = 1
       do {
         grew = 0
         for (i = 1; i <= count; i++) {
-          id = ids[i]
-          if (id in held) continue
-          size = split(needs[id], need, " ")
-          for (k = 1; k <= size; k++) if (need[k] in held) { held[id] = 1; found[id] = 1; grew = 1 }
+          if (ids[i] in held) continue
+          size = split(needs[ids[i]], need, " ")
+          for (k = 1; k <= size; k++) if (need[k] in held) { held[ids[i]] = 1; found[ids[i]] = 1; grew = 1 }
         }
       } while (grew)
-      for (i = 1; i <= count; i++) {
-        id = ids[i]
-        if (!(id in found)) continue
-        line = condition[id]; gsub(/\$\{\{|\}\}/, "", line)
-        split("", said); runs = 0
-        size = split(line, part, "&&")
-        for (k = 1; k <= size; k++) {
-          part[k] = trim(part[k]); said[part[k]] = 1
-          if (part[k] == "!cancelled()" || part[k] == "always()") runs = 1
-          if (index(part[k], "||") && part[k] !~ /^\(.*\)$/) print id " joins its condition with a || outside parentheses"
-        }
-        if (!runs) print id " is skipped with the asks that were not made"
-        size = split(needs[id], need, " ")
-        for (k = 1; k <= size; k++) {
-          passed = "needs." need[k] ".result == " q "success" q
-          # The gate runs on a tag alone, so anywhere else it is skipped and holds nothing back.
-          gated = "(" passed " || !startsWith(github.ref, " q "refs/tags/v" q "))"
-          if (!(passed in said) && !(need[k] == "gate-templates" && (gated in said))) print id " does not say that " need[k] " passed"
-        }
-      }
+      for (i = 1; i <= count; i++) if (ids[i] in found) print ids[i]
     }' "$file"
+}
+
+# waits_for <job>: what a job that comes after an ask waits for, and when it runs, as ci.yml must write them.
+#
+# GitHub's default rule reads the whole chain of a job, so an ask that was not made, and on a tag none is, skips every
+# job behind it that names no result: a release was gated and published by no one, in a green run (51407532997). So each
+# of these names the result of every job it needs. A condition can be loosened in more ways than a check can tell apart,
+# with a `||`, a need taken out or one more reason to be skipped, so it is held whole: a change to one is made here too.
+waits_for() {
+  case "$1" in
+    # The packages are made by a job of their own, on Windows, that no rule requires. This one is required, and runs
+    # whatever became of it: skipped, it would count as passed.
+    build-packages) cat <<'YAML'
+    needs: [changes, build-platform-runtimes, pack]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}
+YAML
+    ;;
+    main-ran-whole) cat <<'YAML'
+    needs: [changes, build-packages, test, test-macos, samples, aot-windows]
+    if: |
+      !cancelled()
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.changes.result == 'success'
+      && needs.build-packages.result == 'success'
+      && needs.test.result == 'success'
+      && needs.test-macos.result == 'success'
+      && needs.samples.result == 'success'
+      && needs.aot-windows.result == 'success'
+YAML
+    ;;
+    # What names its needs reads no further than them, so the gate names `changes`, which the default rule read for it.
+    gate-templates) cat <<'YAML'
+    needs: [changes, build-packages, test, test-macos, samples]
+    if: |
+      !cancelled()
+      && startsWith(github.ref, 'refs/tags/v')
+      && needs.changes.result == 'success'
+      && needs.build-packages.result == 'success'
+      && needs.test.result == 'success'
+      && needs.test-macos.result == 'success'
+      && needs.samples.result == 'success'
+YAML
+    ;;
+    # By hand there is no gate, and on a tag a gate that was skipped is one that did not hold.
+    publish-github) cat <<'YAML'
+    needs: [build-packages, gate-templates, test, test-macos, samples]
+    if: |
+      !cancelled()
+      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+      && needs.build-packages.result == 'success'
+      && needs.test.result == 'success'
+      && needs.test-macos.result == 'success'
+      && needs.samples.result == 'success'
+      && (needs.gate-templates.result == 'success' || !startsWith(github.ref, 'refs/tags/v'))
+YAML
+    ;;
+    publish-nuget) cat <<'YAML'
+    needs: gate-templates
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.gate-templates.result == 'success' }}
+YAML
+    ;;
+    release-github) cat <<'YAML'
+    needs: publish-nuget
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.publish-nuget.result == 'success' }}
+YAML
+    ;;
+    *) return 1 ;;
+  esac
+}
+
+# forgiven <file>: every job, or step of one, whose failure does not count, a line each.
+forgiven() {
+  awk '
+    /^  [A-Za-z0-9_-]+:/ { id = $1; sub(/:$/, "", id); step = ""; next }
+    /^[[:space:]]*#/ { next }
+    /^      - / { step = $0; sub(/^      - (name: )?/, "", step) }
+    /^ +(- )?"?continue-on-error"?:/ { print id ": " (step == "" ? "the whole job" : step) }' "$1"
 }
 
 # wiring <ci.yml>: what is wrong with how it asks for a Mac, a line each.
 wiring() {
-  local file=$1 work check reader minutes n body others
+  local file=$1 work check reader minutes n body id want
   while IFS='|' read -r work reader check minutes; do
     body=$(job "$file" "mac-$work-1")
     for line in "    name: $check, ask 1" "    runs-on: macos-latest" "    timeout-minutes: $minutes" "    steps: &mac-$work"; do
       grep -qxF -- "$line" <<< "$body" || echo "mac-$work-1 does not hold the line:$line"
     done
-    # GitHub calls a job that may fail a success when it fails, and a success is what the reader takes for a pass.
-    ! grep -q '^    continue-on-error:' <<< "$body" || echo "mac-$work-1 may fail and read as passed"
     grep -qxF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}" <<< "$body" ||
       echo "mac-$work-1 takes a Mac on a pull request, on a tag or in a cancelled run"
     for ((n = 2; n <= asks; n++)); do
@@ -193,29 +241,55 @@ wiring() {
 tests|test-macos|test (macos-latest)|360
 samples|samples|samples|60
 WORKS
-  # The packages are made by a job of their own, on Windows, that no rule requires, and read as the asks are.
+  # Every job behind an ask, or behind the packages, waits for what it is written here to wait for.
+  while read -r id; do
+    case "$id" in mac-tests-*|mac-samples-*|test-macos|samples) continue ;; esac
+    if ! want=$(waits_for "$id"); then
+      echo "$id comes after an ask, and what it waits for is not written in scripts/mac-asks.sh"
+      continue
+    fi
+    body=$(diff <(echo "$want") <(job "$file" "$id" | awk '/^    ["A-Za-z]/ { on = /^    "?(needs|if)"?:/ } on')) ||
+      echo "$id does not wait for what it has to: $(grep '^[<>]' <<< "$body" | tr '\n' ' ')"
+  done <<< "$(behind "$file" mac-tests-1 mac-samples-1 pack)"
+  # GitHub calls a job that may fail a success when it fails, and a success is what every job here takes for a pass.
+  while read -r body; do
+    case "$body" in
+      "discarded-merge-groups: Cancel the runs of the merge groups the queue discarded") ;;
+      "test: Check out the wiki (for the docs guards)"|"mac-tests-1: Check out the wiki (for the docs guards)") ;;
+      ?*) echo "a failure would read as passed: $body" ;;
+    esac
+  done <<< "$(forgiven "$file")"
   body=$(job "$file" build-packages)
-  grep -qF -- "    if: \${{ !cancelled() && " <<< "$body" || echo "build-packages can be skipped by packages that were not made"
   grep -qxF -- "            success) ;;" <<< "$body" && [ "$(grep -c -- '^            .*echo "::error::.*; exit 1 ;;$' <<< "$body")" = 2 ] ||
     echo "build-packages does not fail when the packages were not made"
   grep -qF -- 'abandoned) echo "::error::' <<< "$(grep -F -- "was not acquired by Runner" <<< "$body")" ||
     echo "build-packages does not say that no runner took the packages, so nothing asks for them again"
-  if [ "$(grep -cxF -- "          name: nupkgs" <<< "$body")" != 1 ] || grep -qxF -- "          name: nupkgs" <<< "$(job "$file" pack)"; then
+  # `Publish a release` takes a run's packages by their name, and does not ask whether their checks passed.
+  [ "$(awk '/^  [A-Za-z0-9_-]+:/ { id = $1 } /^ +(- )?uses:/ { up = /upload-artifact@/ } up && /^ +name: nupkgs$/ { print id }' "$file")" = "build-packages:" ] &&
+    [ "$(tail -n 5 <<< "$body")" = "$(last_step)" ] ||
     echo "packages a release would publish are uploaded before build-packages checked them"
-  fi
-  # GitHub's default rule reads the whole chain of a job, so an ask that was not made, and on a tag none is,
-  # skips every job behind it that names no result: a release was gated and published by no one, in a green run.
-  behind "$file" test-macos samples
-  # What names its needs reads no further than them, so the gate names the one job the default rule read for it.
-  grep -qxF -- "    needs: [changes, build-packages, test, test-macos, samples]" <<< "$(job "$file" gate-templates)" ||
-    echo "gate-templates does not wait for everything a release goes out on"
-  # Any other job on a Mac would fail a merge group the first time no runner took it. The template gate is
-  # the one other, on a tag, whose run is run again when a job was starved.
-  others=$(awk '/^  [A-Za-z0-9_-]+:/ { id = $1 } /^    runs-on:.*macos/ && id !~ /^mac-(tests|samples)-[1-5]:$/ { print id }' "$file")
-  [ -z "$others" ] || echo "a Mac is asked for once only by $others"
+  # Any other job on a Mac would fail a merge group the first time no runner took it. The template gate is the one
+  # other, on a tag, whose run is run again when a job was starved. The macOS runtimes are packed on Linux, and only
+  # the name the ruleset requires is a Mac's.
+  awk '/^  [A-Za-z0-9_-]+:/ { id = $1; sub(/:$/, "", id) } /^ *#/ { next }
+    /macos-(latest|[0-9])/ && id !~ /^(mac-(tests|samples)-[1-5]|test-macos|gate-templates|build-platform-runtimes)$/ && !said[id]++ {
+      print "a Mac is asked for once only by " id }' "$file"
+  grep -qxF -- "    runs-on: \${{ needs.changes.outputs.code != 'false' && matrix.os == 'windows-latest' && 'windows-latest' || 'ubuntu-latest' }}" <<< "$(job "$file" build-platform-runtimes)" ||
+    echo "a Mac is asked for once only by build-platform-runtimes"
   # Where this runs on a pull request has to stop its merge, and the ruleset requires that job.
   grep -qF -- "run: ./scripts/mac-asks.sh --self-test" <<< "$(job "$file" wiki-checkout)" ||
     echo "the self-test of the asks is not in a job the ruleset requires"
+}
+
+# last_step: how build-packages ends, once every check has passed.
+last_step() {
+  cat <<'YAML'
+      - name: Upload All NuGet Packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkgs
+          path: nupkgs/*.nupkg
+YAML
 }
 
 self_test() {
@@ -273,35 +347,68 @@ self_test() {
   control "asks again in a run that was cancelled" "mac-samples-3 is not ask 3" "s/if: \${{ !cancelled() && needs.mac-samples-2/if: \${{ always() \&\& needs.mac-samples-2/"
   control "tries a red test, or one whose Mac was lost, again" "mac-tests-2 is not ask 2" "s/needs.mac-tests-1.result == 'abandoned'/needs.mac-tests-1.result != 'success'/"
   control "tries a job out of time again" "mac-tests-4 is not ask 4" "s/needs.mac-tests-3.result == 'abandoned'/(needs.mac-tests-3.result == 'abandoned' || needs.mac-tests-3.result == 'cancelled')/"
-  control "takes a red first ask for one that passed" "mac-samples-1 may fail and read as passed" "/^  mac-samples-1:/,/^    runs-on:/s/^    runs-on: .*/&\\
+  control "takes a red first ask for one that passed" "a failure would read as passed: mac-samples-1: the whole job" "/^  mac-samples-1:/,/^    runs-on:/s/^    runs-on: .*/&\\
     continue-on-error: true/"
   control "takes a red later ask for one that passed" "mac-tests-5 is not ask 5" "/^  mac-tests-5:/,/^    runs-on:/s/^    runs-on: .*/&\\
     continue-on-error: true/"
+  control "takes a red test for one that passed" "a failure would read as passed: test: the whole job" "/^  test:/,/^    runs-on:/s/^    runs-on: .*/&\\
+    continue-on-error: true/"
+  control "takes a red gate for one that held" "a failure would read as passed: gate-templates: the whole job" "/^  gate-templates:/,/^    runs-on:/s/^    runs-on: .*/&\\
+    continue-on-error: \${{ matrix.os == 'macos-latest' }}/"
+  control "takes a red step of the Mac's tests for one that passed" "a failure would read as passed: mac-tests-1: " "/^  mac-tests-1:/,/^  mac-tests-2:/s/^        run: .*macos-tests.sh --run/        continue-on-error: true\\
+&/"
+  control "forgives a check of the packages" "a failure would read as passed: build-packages: Every assembly" "/^      - name: Every assembly a package ships/a\\
+        continue-on-error: true
+"
   control "runs other steps the second time" "mac-samples-2 is not ask 2" "/^  mac-samples-2:/,/^  mac-samples-3:/s/steps: \*mac-samples/steps: *mac-tests/"
   control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
-  control "asks once for one more Mac" "a Mac is asked for once only by pack:" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"
+  control "asks once for one more Mac" "a Mac is asked for once only by pack" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"
+  control "asks once for a Mac through a matrix" "a Mac is asked for once only by test" "/^  test:/,/^    steps:/s/windows-latest\]/windows-latest, macos-latest]/"
+  control "packs the macOS runtimes on a Mac" "a Mac is asked for once only by build-platform-runtimes" "/^  build-platform-runtimes:/,/^    strategy:/s/^    runs-on: .*/    runs-on: \${{ matrix.os }}/"
   control "reads four asks of five" "samples is not the job that reads" "s/, mac-samples-5\]/]/"
   control "skips the reader when an ask was starved" "samples is not the job that reads" "/^  samples:/,/^    runs-on:/s/!cancelled() && //"
   control "leaves the run green for a red test" "samples is not the job that reads" "/^  samples:/,/^    runs-on:/s/^    runs-on: .*/&\\
     continue-on-error: true/"
   control "reads the asks on a tag alone, and passes having read nothing" "test-macos is not the job that reads" "/^  test-macos:/,/mac-asks.sh tests/s/if: \${{ !startsWith/if: \${{ startsWith/"
-  control "gates a release by the default rule" "gate-templates is skipped with the asks that were not made" "/^  gate-templates:/,/^    strategy:/{
+  control "gates a release by the default rule" "gate-templates does not wait for what it has to" "/^  gate-templates:/,/^    strategy:/{
     /^      /d
     s/^    if: .*/    if: startsWith(github.ref, 'refs\/tags\/v')/
   }"
-  control "gates a release past a change nothing classified" "gate-templates does not wait for everything" "/^  gate-templates:/,/^    if:/s/needs: \[changes, /needs: [/"
-  control "publishes by the default rule" "publish-nuget is skipped with the asks that were not made" "/^  publish-nuget:/,/^    runs-on:/s/!cancelled() && //"
-  control "publishes past a gate that failed" "publish-nuget does not say that gate-templates passed" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success'//"
-  control "publishes past a gate a tag skipped" "publish-github does not say that gate-templates passed" "/^  publish-github:/,/^    runs-on:/s/|| !startsWith(github.ref, 'refs\/tags\/v'))/|| needs.gate-templates.result == 'skipped')/"
-  control "publishes for one more reason" "publish-nuget joins its condition with a ||" "/^  publish-nuget:/,/^    runs-on:/s/ }}/ || github.actor == 'someone' }}/"
-  control "needs the gate on a line of its own" "publish-nuget lists what it needs in a way nothing here reads" "/^  publish-nuget:/,/^    runs-on:/s/^    needs: gate-templates/    needs:\\
+  control "gates a release past a change nothing classified" "gate-templates does not wait for what it has to" "/^  gate-templates:/,/^    if:/s/needs: \[changes, /needs: [/"
+  control "publishes by the default rule" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/!cancelled() && //"
+  control "publishes past a gate that failed" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success'//"
+  control "publishes past a gate a tag skipped" "publish-github does not wait for what it has to" "/^  publish-github:/,/^    runs-on:/s/|| !startsWith(github.ref, 'refs\/tags\/v'))/|| needs.gate-templates.result == 'skipped')/"
+  control "publishes for one more reason" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success' }}/ \&\& needs.gate-templates.result == 'success' \&\& (github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch') }}/"
+  control "publishes when the gate did not hold" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/&& needs.gate-templates.result == 'success' }}/\&\& !(needs.gate-templates.result == 'success' \&\& true) }}/"
+  control "publishes past the tests of the other systems" "publish-github does not wait for what it has to" "/^  publish-github:/,/^    runs-on:/{
+    s/gate-templates, test, /gate-templates, /
+    /needs.test.result/d
+  }"
+  control "publishes what no gate saw" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/gate-templates/build-packages/g"
+  control "writes the gate it needs in quotes, by the default rule" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/{
+    s/^    needs: .*/    needs: 'gate-templates'/
+    s/^    if: .*/    if: startsWith(github.ref, 'refs\/tags\/v')/
+  }"
+  control "needs the gate on a line of its own" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/^    needs: gate-templates/    needs:\\
       - gate-templates/"
-  control "calls main whole with a red test" "main-ran-whole does not say that samples passed" "/^  main-ran-whole:/,/^    runs-on:/{
+  control "calls main whole with a red test" "main-ran-whole does not wait for what it has to" "/^  main-ran-whole:/,/^    runs-on:/{
     /needs.samples.result/d
   }"
-  control "skips build-packages when nothing was packed" "build-packages can be skipped" "/^  build-packages:/,/^    runs-on:/s/!cancelled() && //"
+  control "has a job after an ask that nobody wrote down" "aot-windows comes after an ask, and what it waits for is not written" "/^  aot-windows:/,/^    if:/s/^    needs: .*/    needs: [changes,\\
+      samples]/"
+  control "skips build-packages when nothing was packed" "build-packages does not wait for what it has to" "/^  build-packages:/,/^    runs-on:/s/!cancelled() && //"
+  control "skips build-packages when the packages did not build" "build-packages does not wait for what it has to" "/^  build-packages:/,/^    runs-on:/s/ }}/ \&\& needs.pack.result == 'success' }}/"
   control "passes with no packages made" "build-packages does not fail" "/^  build-packages:/,/^  test:/s/; exit 1 ;;/ ;;/"
   control "leaves packages no runner made for a person to ask for" "build-packages does not say that no runner took" "/^  build-packages:/,/^  test:/s/ was not acquired by Runner of type hosted/ was never built/"
+  control "uploads the packages before it checks them" "are uploaded before build-packages checked them" "/^  build-packages:/,/^  test:/{
+    /^      - name: The packed design engine/,/^        run:/d
+    /^          path: nupkgs\/\*.nupkg/a\\
+      - name: The packed design engine draws a frame\\
+        run: ./scripts/check-design-engine-package.sh nupkgs
+  }"
+  control "uploads the packages whatever their checks said" "are uploaded before build-packages checked them" "/^      - name: Upload All NuGet Packages/a\\
+        if: always()
+"
   control "publishes what nothing checked" "are uploaded before build-packages checked them" "/^  pack:/,/^  build-packages:/s/name: packed/name: nupkgs/"
   control "proves this where no rule requires it" "is not in a job the ruleset requires" "/^  wiki-checkout:/,/^  discarded-merge-groups:/s/mac-asks.sh --self-test/mac-asks.sh --help/"
 

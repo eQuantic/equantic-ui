@@ -42,4 +42,4 @@ Nothing an app meets changes, and neither the public surface nor the developer s
 - `CLAUDE.md` and `AGENTS.md`, which counted three macOS jobs, and the pull request template.
 
 PRINCIPLES: an instrument that fails beats one that warns. The self-test reads `ci.yml` and fails when an ask differs from
-the first, and a pull request runs it, since the asks themselves run in the merge queue alone.
+the first, and a pull request runs it, since no pull request makes the asks themselves.

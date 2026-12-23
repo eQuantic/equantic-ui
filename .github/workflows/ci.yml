@@ -268,9 +268,9 @@ jobs:
       - name: The wiki checkout still discriminates
         run: ./scripts/checkout-wiki.sh --self-test
 
-      # The Mac's jobs are asked for again inside the run (#2678), in the merge queue alone, so this is
-      # where a pull request proves both halves: what every way an ask can end answers, and that each ask
-      # in this file is the same job, made only when no runner took the one before it. Here, since it reads
+      # The Mac's jobs are asked for again inside the run (#2678), and never on a pull request, so this is
+      # where one proves both halves: what every way an ask can end answers, and that each ask in this file
+      # is the same job, made only when no runner took the one before it. Here, since it reads
       # this file as the check above does, and since the ruleset requires this job: what it holds is that a
       # required check is never skipped, and a skipped check counts as passed, so nothing else would say so.
       - name: A Mac no runner gave is asked for again, and a red test never is
@@ -879,8 +879,8 @@ jobs:
   mac-tests-1:
     name: test (macos-latest), ask 1
     needs: [changes, test-runtime]
-    # In the merge queue, on main and by hand, never on a pull request's push (#1385), never on a tag, and
-    # only when the change touches code (#1421).
+    # In the merge queue, on main and by hand, never on a pull request's push (#1385), never on a release's
+    # tag, and only when the change touches code (#1421).
     if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 360
@@ -1021,7 +1021,8 @@ jobs:
     needs: [changes, test-runtime]
     # macOS is the only runner that can build every target framework the samples declare: ios and
     # android need workloads that install on a Mac, and the desktop head needs CoreGraphics. So it
-    # runs in the merge queue, on main and by hand, never on a pull request's push (#1385) nor on a tag.
+    # runs in the merge queue, on main and by hand, never on a pull request's push (#1385) nor on a
+    # release's tag.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: macos-latest
     # The job takes 15 to 23 minutes. Three merge groups held a runner 60 minutes instead, the edit-to-view
@@ -1530,9 +1531,9 @@ jobs:
     #
     # On a run by hand the gate does not run at all (it is tag-only) and this must still
     # publish, there and nowhere else: a gate a tag skipped is a gate that did not hold. A SKIPPED
-    # dependency skips the job under the default rule, which is why the results are named one by one instead. `always()` reaches this condition even when a need was skipped;
-    # build-packages is then required explicitly, because always() would otherwise publish the
-    # packages a failed build never produced.
+    # dependency skips the job under the default rule, so the results are named one by one behind
+    # `!cancelled()`, which reaches this condition even when a need was skipped. build-packages is among
+    # them, since nothing else would then stop the packages a failed build never produced.
     #
     # `needs.test` is in the condition because the cross-OS suite is a GATE, not a report: without
     # it a red Linux or Windows leg sat beside a green packing job and the packages published
@@ -1545,7 +1546,7 @@ jobs:
     # app bundle is ever built, so a feed that publishes past a red one is publishing an SDK nobody
     # has watched compile an app.
     if: |
-      always()
+      !cancelled()
       && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
       && needs.build-packages.result == 'success'
       && needs.test.result == 'success'

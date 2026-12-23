@@ -73,8 +73,8 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 When a CI run of a push or of a run by hand fails, its failed jobs SHALL be run again on their own only when
 all of these hold: every job that failed (failure, cancelled or timed out) carries the annotation that no
 runner acquired it, GitHub's own or the one a job on Linux writes for it, which the job that reads the asks for a Mac does
-when none of them got one, an ask itself being no failure of the run, and `build-packages` does when no runner took the job
-that builds the packages; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
+when none of them got one, and `build-packages` does when no runner took the job that builds the packages, while an ask that
+no runner took is no failure of the run and one that a runner took and that did not pass is; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
 absent or skipped; the run is below its fourth attempt; and a run of a push to main is of main's head, since
 main's runs share a concurrency group in which a rerun of an older head can cancel a newer run that waits. A run on a tag
 or by hand has a group of its own, and the last rule does not bind it. A pull request's run and a merge
@@ -102,6 +102,11 @@ pull request against a stub of the API.
 
 - **WHEN** a push run's first ask of `samples` got no runner, the second passed, and a test failed in another job
 - **THEN** the helper names the test's job alone, and nothing runs again
+
+#### Scenario: A red test whose reader no runner took
+
+- **WHEN** a push run's first ask of `test (macos-latest)` fails for a test, and no runner takes the Linux job that reads it
+- **THEN** nothing runs again, and the helper names the ask that failed
 
 #### Scenario: A red test
 

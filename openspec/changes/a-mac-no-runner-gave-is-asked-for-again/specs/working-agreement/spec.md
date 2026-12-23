@@ -59,7 +59,7 @@ hand, as the `release-publishing` spec says.
 
 - **WHEN** a `v*` tag runs the CI
 - **THEN** `test (macos-latest)` and `samples` run on Linux under their check names and read their
-  commit's proof, and no job of the three takes a macOS runner
+  commit's proof, and neither takes a macOS runner
 
 #### Scenario: The packages did not build
 

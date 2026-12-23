@@ -10,8 +10,8 @@
 # the run fails for a reason outside the tree: 0.2.0-preview.80's tag run (48576014993) and main's push
 # run of the same commit (48575871151) lost their macOS jobs that way, and .79's runs were rerun by
 # hand. The jobs that run on a Mac are asked for again inside the run (#2678), so what reaches this is a
-# run whose asks all went without, or one whose other starved job has a single ask, as a tag's template
-# gate does. .github/workflows/rerun-starved-jobs.yml runs this when a run of the CI on a push or by hand
+# run whose asks all went without, one whose other starved job has a single ask, as a tag's template
+# gate does, or one that passed at a later ask, which GitHub calls failed too and which owes nothing. .github/workflows/rerun-starved-jobs.yml runs this when a run of the CI on a push or by hand
 # fails, and it asks for the failed jobs again (`gh run rerun --failed`) only when all of these hold:
 #
 #   - the run has completed, and ran on a push or by hand: a pull request's run is replaced by its next
@@ -19,9 +19,10 @@
 #   - its attempt is below 4, so a run is rerun three times at most;
 #   - at least one job failed, and every job that failed (failure, cancelled or timed_out) was starved:
 #     its check run's annotations say it "was not acquired by Runner". A red test is never rerun. An ask
-#     for a Mac, `<job>, ask <n>`, decides nothing by itself: the job of that name read them all
-#     (scripts/mac-asks.sh) and says those words only when every one went without. A run that is red for
-#     something else may still hold an ask that was cancelled, and it is not what failed. In the same way
+#     for a Mac, `<job>, ask <n>`, that no runner took is not a job that failed: the job of that name read
+#     them all (scripts/mac-asks.sh), and says those words only when every one went without. An ask that
+#     ended any other way is a job a runner took, and is held to the rule itself: the job that reads the
+#     asks can be starved too, and then nothing else says that the test was red. In the same way
 #     `build-packages` says them when no runner took `pack`, whose packages it checks;
 #   - nothing published: publish-nuget, publish-github and release-github are each absent or skipped. A
 #     publish that stopped halfway is finished by hand from its own run, never replayed (CLAUDE.md,
@@ -91,12 +92,12 @@ rerun() {
       failure|cancelled|timed_out) ;;
       *) continue ;;
     esac
-    if [[ $name =~ ,\ ask\ [0-9]+$ ]]; then
-      echo "  $name ($conclusion): one ask for a Mac, answered by the job that reads them."
+    read_api "repos/$repo/check-runs/$job/annotations" '.[].message' --paginate
+    if [[ $name =~ ,\ ask\ [0-9]+$ && $answer = *"$starved"* ]]; then
+      echo "  $name ($conclusion): an ask for a Mac that no runner took, answered by the job that reads them."
       continue
     fi
     failed=$((failed + 1))
-    read_api "repos/$repo/check-runs/$job/annotations" '.[].message' --paginate
     case "$answer" in
       *"$starved"*) echo "  $name ($conclusion): no runner took it." ;;
       *) echo "  $name ($conclusion): a runner took it."; not_starved="$not_starved, $name ($conclusion)" ;;
@@ -265,11 +266,14 @@ STUB
   check "a job that ran out of time is not run again" 0 "" "samples-extra (timed_out)"
 
   # Every ask for a Mac went without, and the job that reads them failed saying so (#2678): it runs again.
-  # The asks' own annotations are not read, so the stub holds none for them.
-  asks() { # <the job> <its ids start at> <conclusion of each ask>...
+  asks() { # <the job> <its ids start at> <conclusion of each ask>...: a cancelled one is one no runner took
     local reader=$1 at=$2 n=0 ended
     shift 2
-    for ended in "$@"; do n=$((n + 1)); job $((at + n)) "$ended" "$reader, ask $n"; done
+    for ended in "$@"; do
+      n=$((n + 1))
+      job $((at + n)) "$ended" "$reader, ask $n"
+      if [ "$ended" = cancelled ]; then starve $((at + n)); fi
+    done
   }
   fixture
   run_is completed failure 1 push main
@@ -277,7 +281,7 @@ STUB
   asks "test (macos-latest)" 30 cancelled success skipped skipped skipped
   job 40 failure samples
   job 41 success "test (macos-latest)"
-  printf '%s\n' "GitHub gave it no Mac: each of its 5 asks was not acquired by Runner of type hosted. No test failed, and none ran to its end." \
+  printf '%s\n' "GitHub gave it no Mac: each of its 5 asks was not acquired by Runner of type hosted. No test failed, and none ran." \
     "Process completed with exit code 1." > "$work/case/annotations-40"
   echo "$head" > "$work/case/main"
   check "a job none of whose asks got a Mac runs again" 0 "$run_id" "runs its 1 failed job(s) again"
@@ -310,8 +314,27 @@ STUB
   run_is completed failure 1 push main
   asks "test (macos-latest)" 30 cancelled failure skipped skipped skipped
   job 41 failure "test (macos-latest)"
-  printf 'Ask 2 did not pass, and nothing asks for it again.\n' > "$work/case/annotations-41"
-  check "a test that was red on a Mac is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: test (macos-latest) (failure)"
+  printf "Ask 2 ended in 'failure', and nothing asks for it again.\n" > "$work/case/annotations-41"
+  check "a test that was red on a Mac is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: test (macos-latest), ask 2 (failure), test (macos-latest) (failure)"
+
+  # The same red test, and no runner took the Linux job that reads the asks: its words are a starved job's, and the
+  # ask is what says the test was red.
+  fixture
+  run_is completed failure 1 push main
+  asks "test (macos-latest)" 30 failure skipped skipped skipped skipped
+  job 41 cancelled "test (macos-latest)"
+  starve 41
+  echo "$head" > "$work/case/main"
+  check "a red test whose reader no runner took is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: test (macos-latest), ask 1 (failure)"
+
+  # An ask that ran out of time is cancelled as a starved one is, and its own words tell them apart.
+  fixture
+  run_is completed failure 1 push main
+  asks samples 20 cancelled
+  printf 'The job has exceeded the maximum execution time of 1h0m0s\n' > "$work/case/annotations-21"
+  job 40 cancelled samples
+  starve 40
+  check "a job out of time whose reader no runner took is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: samples, ask 1 (cancelled)"
 
   # Nothing failed: nothing to run again.
   fixture
