@@ -238,6 +238,9 @@ describe('fused multiply-add', () => {
       [5e-324, 5e-324, 1 + 2 ** -52],
       [5e-324, -5e-324, 5e-324],
       [1 + 2 ** -26, 2 ** -537 * (1 + 2 ** -27), 2 ** -590],
+      [1 + 2 ** -27, 1 + 2 ** -26, 1e-300], // a product on a middle, and c too far below to count but for its side
+      [-5.245728404941172e-53, -1.5145625291921231e-257, -3.597816e-318], // what was lost says which side of a middle
+      [4.189648358845315e-218, 5.310884513277963e-91, -5e-324], // rounds up to the smallest normal double
     ];
     // A few thousand more: a sum that cancels, one far apart, and answers with a few digits left.
     let seed = 2822;
@@ -277,7 +280,24 @@ function nearestTo(value: bigint, at: number): number {
   const left = size - (kept << cut);
   const half = cut > 0n ? 1n << (cut - 1n) : 0n;
   if (cut > 0n && (left > half || (left === half && (kept & 1n) === 1n))) kept += 1n;
-  return (value < 0n ? -1 : 1) * scaleB(Number(kept), at + Number(cut));
+  const by = at + Number(cut);
+  return (value < 0n ? -1 : 1) * Number(kept) * 2 ** Math.ceil(by / 2) * 2 ** Math.floor(by / 2);
+}
+
+/** Whether 1 / √x lies between the middles on either side of `r`: a middle squared and multiplied by x is under 1 below it,
+ * and over 1 above it. */
+function isNearestOverRoot(x: number, r: number): boolean {
+  const [xDigits, xAt] = digitsOf(x);
+  const [digits, at] = digitsOf(r);
+  const under = (middle: bigint, middleAt: number) => {
+    const product = middle * middle * xDigits;
+    const productAt = 2 * middleAt + xAt;
+    return productAt >= 0 ? false : product < 1n << BigInt(-productAt);
+  };
+  // A power of two stands half as far from the double below it as from the one above.
+  const below: [bigint, number] =
+    digits === 1n << 52n ? [4n * digits - 1n, at - 2] : [2n * digits - 1n, at - 1];
+  return under(...below) && !under(2n * digits + 1n, at - 1);
 }
 
 /** a·b + c over whole numbers, rounded once. */
@@ -363,6 +383,22 @@ describe('a power (#2671)', () => {
     expect(pow(-1, -Infinity)).toBe(1);
     expect(pow(2, NaN)).toBeNaN();
     expect(pow(NaN, 0)).toBe(1);
+  });
+
+  it('is the double nearest one over a root (#2826)', () => {
+    expect(pow(2, -0.5)).toBe(0.7071067811865476); // 0.7071067811865475 where the root and the division each round
+    expect(pow(4, -0.5)).toBe(0.5);
+    expect(pow(5e-324, -0.5)).toBe(4.4989137945431964e161);
+    expect(pow(1.7976931348623157e308, -0.5)).toBe(7.458340731200207e-155);
+    let seed = 2826;
+    const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const bases = Array.from({ length: 4000 }, () => 0.25 + next() * 8);
+    for (let at = -1074; at < 1024; at++) bases.push(scaleB(1 + next(), at));
+    expect(bases.filter((x) => !isNearestOverRoot(x, pow(x, -0.5)))).toEqual([]);
+    expect(pow(0, -0.5)).toBe(Infinity);
+    expect(pow(-0, -0.5)).toBe(Infinity);
+    expect(pow(Infinity, -0.5)).toBe(0);
+    expect(pow(-2, -0.5)).toBeNaN();
   });
 
   it('leaves a negative, a fractional and a zero base to the engine', () => {

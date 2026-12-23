@@ -6,6 +6,7 @@
 - [x] 1.2 A scale by a power of two goes by steps a double holds
 - [x] 1.3 Every spelling of the two crosses to them
 - [x] 1.4 A power below the smallest normal double is rounded once too, and so is a multiply-add, whose split the change moved (#2822)
+- [x] 1.5 A power by -0.5 is the double nearest one over the root (#2826)
 
 ## 2. Proof
 

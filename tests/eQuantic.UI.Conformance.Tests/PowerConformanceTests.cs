@@ -58,6 +58,9 @@ public class PowerConformanceTests
     [InlineData("return MathF.Pow(1.1f, 30f) + \"|\" + float.Pow(3.3f, 7f) + \"|\" + float.Exp10(5f);")]
     // A power that is no whole number of steps is the engine's, and so is one by a negative.
     [InlineData("return Math.Pow(2, 0.5) + \"|\" + Math.Pow(-8, 1.0 / 3) + \"|\" + Math.Pow(1.1, -30) + \"|\" + Math.Pow(1.0001, 2500);")]
+    // One over a root, which the engines of Safari and Firefox round twice (#2826).
+    [InlineData("return Math.Pow(2, -0.5) + \"|\" + double.Pow(3, -0.5) + \"|\" + Math.Pow(1E300, -0.5) + \"|\" + MathF.Pow(2f, -0.5f);")]
+    [InlineData("return Math.Pow(0, -0.5) + \"|\" + Math.Pow(-0.0, -0.5) + \"|\" + Math.Pow(double.PositiveInfinity, -0.5) + \"|\" + Math.Pow(-2, -0.5);")]
     // What JavaScript answers NaN to, and the zeros and infinities.
     [InlineData("return Math.Pow(1, double.NaN) + \"|\" + Math.Pow(-1, double.PositiveInfinity) + \"|\" + Math.Pow(-1, double.NegativeInfinity);")]
     [InlineData("return MathF.Pow(1f, float.NaN) + \"|\" + float.Pow(-1f, float.PositiveInfinity);")]

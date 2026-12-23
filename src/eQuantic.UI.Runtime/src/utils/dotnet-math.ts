@@ -542,12 +542,14 @@ function lostBy(a: number, b: number, product: number): number {
  * .NET's `Math.Pow`, which asks the platform's C library: the double nearest the power, but for a few
  * in a thousand. An engine may multiply a whole power out instead and round at every step, as
  * JavaScriptCore does up to the thousandth, so `Math.pow(Math.PI, 12)` ends in another digit in Safari
- * (#2671). A whole power is multiplied out here with what each product lost kept beside it, and
- * rounded once; every other one is the engine's, which asks the same library. A base of 1, and of -1
- * under an infinite exponent, answers 1 as C# has it, where JavaScript answers NaN.
+ * (#2671). A whole power is multiplied out here to within 2^-96 of itself, what each product lost kept
+ * beside it, and rounded once. Every other one is the engine's, whose library answers as .NET's does, but
+ * the one by -0.5, which Safari and Firefox round twice. A base of 1, and of -1 under an infinite
+ * exponent, answers 1 as C# has it, where JavaScript answers NaN.
  */
 export function pow(x: number, y: number): number {
   if (x === 1 || (x === -1 && Math.abs(y) === Infinity)) return 1;
+  if (y === -0.5 && x > 0 && x < Infinity) return overRoot(x);
   const engines = Math.pow(x, y);
   if (!Number.isInteger(y) || y < 3 || y > 1000 || !Number.isFinite(x) || x === 0) return engines;
   // A whole number a double holds was multiplied out with nothing to round.
@@ -574,6 +576,18 @@ export function pow(x: number, y: number): number {
     baseLost = lost - (base - square);
   }
   return scaleRounded(power, powerLost, exponent * y);
+}
+
+/** 1 / √x rounded once, for a finite x above zero (#2826). The root and the division each round, and what the two left,
+ * 1 - x·r², is worked out exactly enough to right the last digit: over an x between 1 and 4, where nothing is lost. */
+function overRoot(x: number): number {
+  const half = Math.floor(ilogb(x) / 2);
+  const over = scaleB(x, -2 * half);
+  const near = 1 / Math.sqrt(over);
+  const square = near * near;
+  const whole = square * over;
+  const left = 1 - whole - (lostBy(square, over, whole) + lostBy(near, near, square) * over);
+  return scaleB(near + (near * left) / 2, -half);
 }
 
 /**

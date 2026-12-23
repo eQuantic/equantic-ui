@@ -2,9 +2,11 @@
 
 ### Requirement: A whole power and a scale by a power of two are rounded once
 
-`Math.Pow` by a whole exponent from 3 to 1000 SHALL answer the double nearest the power on every engine, and so SHALL its
-`double`, `float` and `MathF` spellings and `Exp10`, a single rounding that double to a single. A power by another exponent
-SHALL be the engine's. A base of 1 under any exponent, and of -1 under an infinite one, SHALL answer 1. `Math.ScaleB`, and
+`Math.Pow` by a whole exponent from 3 to 1000 SHALL be worked out to within 2^-96 of itself and rounded once on every
+engine, which is the double nearest the power, and so SHALL its `double`, `float` and `MathF` spellings and `Exp10`, a
+single rounding that double to a single. A power by -0.5 SHALL be the double nearest one over the root, on every engine. A
+power by another exponent SHALL be the engine's, whose library answers as .NET's does. A base of 1 under any exponent, and
+of -1 under an infinite one, SHALL answer 1. `Math.ScaleB`, and
 its `double`, `float` and `MathF` spellings, SHALL answer x times 2 to the n as .NET does, also where 2 to the n alone is
 past what a double holds, rounding once where the answer is below the smallest normal double, as a whole power SHALL be.
 `Math.FusedMultiplyAdd`, its `double` spelling and `double.Lerp`, written over it, SHALL round their sum once, whatever
@@ -14,6 +16,11 @@ double the operands are.
 
 - **WHEN** `Math.Pow(Math.PI, 12)` runs in Safari's engine
 - **THEN** it answers `924269.1815233737`, as in .NET; it was `924269.1815233739`
+
+#### Scenario: One over a root
+
+- **WHEN** `Math.Pow(2, -0.5)` runs in the engine of Safari or of Firefox
+- **THEN** it answers `0.7071067811865476`, as in .NET; it was `0.7071067811865475`
 
 #### Scenario: A power of ten
 
@@ -32,7 +39,7 @@ double the operands are.
 
 #### Scenario: A power below the smallest normal double
 
-- **WHEN** `Math.Pow(0.119, 336)` runs, whose answer holds 40 digits of the 53
+- **WHEN** `Math.Pow(0.119, 336)` runs, whose answer holds 43 digits of the 53
 - **THEN** it is the double nearest the power, `2.4197975233333E-311`; rounded to 53 digits and then to those it holds, it was the next one
 
 #### Scenario: A multiply-add near the largest double
