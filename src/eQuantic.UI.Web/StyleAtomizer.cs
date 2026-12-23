@@ -291,6 +291,13 @@ public sealed class StyleSink
     /// box's scrolled rule reads to stop at a nested header that is not scrolled (#1769).</summary>
     internal const string PinnedMarker = "data-eq-pinned";
 
+    /// <summary>The attribute the runtime sets on a pinned header that stands under others, with how many (markers.ts'
+    /// <c>UNDER_MARKER</c>, #2337). The theme's sheet puts it that much lower.</summary>
+    internal const string UnderMarker = "data-eq-under";
+
+    /// <summary>The same count as a property the sheet can subtract (pinned-layers.ts' <c>UNDER_VARIABLE</c>).</summary>
+    internal const string UnderVariable = "--eq-under";
+
     /// <summary>SCROLL-LINKED variant (Pinned.ScrolledStyle): the declaration only applies while
     /// the header carries <c>data-eq-scrolled</c>, which the runtime sets from the surface the header
     /// pins to, its own ScrollView or the page (#506). The same hash family as the pseudo variants

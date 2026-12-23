@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 311,
+  "bought": "A pinned header is over the headers its siblings pin: the runtime counts what each header stands under (#2337)"
+}

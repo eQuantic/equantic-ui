@@ -37,6 +37,8 @@ const ANCHOR_MOTION_LIFT = 8;
  *
  * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
  * let document order decide, which is how a rail painted over an open mega menu.
+ *
+ * Two PINNED headers are ordered among themselves once the page is written (`pinned-layers.ts`, #2337).
  */
 const PINNED_LAYER = '100';
 

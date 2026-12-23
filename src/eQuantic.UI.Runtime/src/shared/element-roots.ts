@@ -38,6 +38,7 @@ import { scheduleLayoutBuilderCommit } from './layout-builders';
 import { scheduleCustomLayoutCommit } from './custom-layouts';
 import { scheduleAnchorOffset } from './sticky-offset';
 import { scheduleScrolledSync } from './scrolled-pinned';
+import { schedulePinnedLayers } from './pinned-layers';
 import { setPassInvalidator } from './pass-invalidator';
 
 /** What a page asked of its next render: nothing, only what its owners marked, or a build of itself. */
@@ -253,6 +254,9 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // A pinned header mounted this pass is set from its surface once the pass is WRITTEN, so one on a
   // page that is already scrolled is scrolled from its first frame (#506).
   scheduleScrolledSync();
+  // And each pinned header takes its layer among the others: one inside a section is under the one the
+  // section scrolls under (#2337).
+  schedulePinnedLayers();
   activePass = null;
   setPassInvalidator(null);
 }

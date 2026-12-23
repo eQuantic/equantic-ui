@@ -210,6 +210,116 @@ test.describe('the field guide, measured in the browser', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a section header pushed off goes under the toolbar it was pinned below, all across it', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    // Mammals' header is pushed up to 32, so its first 24 points stand in the toolbar's band (0 to 56), where the bar is
+    // what a reader sees and presses. Both were drawn at one number, and the later in the document won (#2337).
+    const pushed = table.pushedOff;
+    await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
+    const y = (pushed.header.top + table.toolbarHeight) / 2;
+    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, at) => {
+      const box = view.getBoundingClientRect();
+      const toolbar = view.querySelector('[data-eq-collapse] [data-eq-pinned]')!;
+      const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === at.family)!.closest('[data-eq-pinned]')!;
+      const band = header.getBoundingClientRect();
+      return {
+        overlaps: band.top < box.top + at.y && band.bottom > box.top + at.y,
+        inTheBar: [0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98].map((x) => {
+          const hit = document.elementFromPoint(box.left + view.clientWidth * x, box.top + at.y);
+          return toolbar.closest('[data-eq-collapse]')!.contains(hit);
+        }),
+      };
+    }, { y, family: pushed.header.family });
+
+    expect(topmost.overlaps, 'the pushed header stands in the band that is read').toBe(true);
+    expect(topmost.inTheBar, 'the topmost element across the band is the bar').toEqual(Array(7).fill(true));
+    expect(problems).toEqual([]);
+  });
+
+  test('a layer open inside a pushed section header is over the toolbar, and the toolbar is back once it closes', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+    const pushed = table.pushedOff;
+    await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
+
+    // The layers are written by hand, with the classes the lowering gives a dialog's layer and a menu that opens upward:
+    // what is read is the sheet's rule, which a tooltip opens by with no pass of the runtime. A header is a stacking
+    // context, so a layer inside one that is under the bar was under it too.
+    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, family) => {
+      const box = view.getBoundingClientRect();
+      const bar = view.querySelector('[data-eq-collapse]')!;
+      const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === family)!.closest('[data-eq-pinned]')!;
+      const at = (x: number, y: number) => document.elementFromPoint(box.left + x, box.top + y);
+      const read = (markup: string, x: number, y: number) => {
+        const host = document.createElement('div');
+        host.innerHTML = markup;
+        header.appendChild(host);
+        const layer = host.querySelector<HTMLElement>('[data-layer]')!;
+        // The page's policy takes no inline style from markup, and a menu is the size of its content.
+        if (layer.closest('.eq-anchor-panel')) Object.assign(layer.style, { width: '80px', height: '60px' });
+        const over = layer.contains(at(x, y));
+        host.remove();
+        return { over, barAfter: bar.contains(at(x, y)) };
+      };
+      // A box, as a layer's content is: it takes the pointer, which the layer itself inherits from the rows above it.
+      const content = '<div class="eq-box" data-layer></div>';
+      return {
+        dialog: read(`<div class="eq-overlay">${content}</div>`, view.clientWidth / 2, 28),
+        menu: read(`<div class="eq-anchorhost"><div class="eq-anchor-panel eq-anchor-t-start">${content}</div></div>`, 40, 44),
+      };
+    }, pushed.header.family);
+
+    expect(topmost.dialog).toEqual({ over: true, barAfter: true });
+    expect(topmost.menu).toEqual({ over: true, barAfter: true });
+    expect(problems).toEqual([]);
+  });
+
+  test('a tooltip of a pushed section header is over the toolbar, and under it once Escape hides it', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+    const pushed = table.pushedOff;
+    await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
+
+    // Written by hand, as the layers above, with the classes the lowering gives a tooltip that opens upward: at rest its
+    // panel carries the atomic class that hides it, read here off a tooltip's own rule and not spelled again.
+    const point = await page.locator('[data-eq-scroll]').evaluate((view, family) => {
+      const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === family)!.closest('[data-eq-pinned]')!;
+      const hidden = Array.from(document.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules))
+        .map((rule) => /:has\(\.eq-overlay:not\(\.([\w-]+)\)/.exec(rule.cssText)?.[1]).find((name) => name)!;
+      const host = document.createElement('div');
+      host.id = 'pushed-tooltip';
+      host.className = 'eq-anchorhost eq-hoverreveal eq-box';
+      host.innerHTML = `<button class="eq-box" data-control></button><div class="eq-anchor-panel eq-anchor-t-start ${hidden}"><div class="eq-box" data-layer></div></div>`;
+      const control = host.querySelector<HTMLElement>('[data-control]')!;
+      Object.assign(control.style, { width: '80px', height: '16px' });
+      Object.assign(host.querySelector<HTMLElement>('[data-layer]')!.style, { width: '80px', height: '60px' });
+      header.appendChild(host);
+      // In the panel, and in the bar's band: the panel stands on the control, which is under the bar.
+      const place = control.getBoundingClientRect();
+      return { x: place.left + 40, y: view.getBoundingClientRect().top + 44, top: place.top };
+    }, pushed.header.family);
+    expect(point.y, 'the point is in the panel').toBeLessThan(point.top);
+    expect(point.y, 'the point is in the panel').toBeGreaterThan(point.top - 60);
+
+    const control = page.locator('#pushed-tooltip [data-control]');
+    const topmost = () => page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      if (hit?.closest('#pushed-tooltip [data-layer]')) return 'the tooltip';
+      return hit?.closest('[data-eq-collapse]') ? 'the bar' : hit?.outerHTML.slice(0, 80);
+    }, point);
+
+    await expect.poll(topmost, 'at rest').toBe('the bar');
+    await control.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
+    await expect.poll(topmost, 'shown').toBe('the tooltip');
+    await page.keyboard.press('Escape');
+    // The control keeps the focus, so the header would stay over the bar for a tooltip nobody sees.
+    await expect.poll(topmost, 'dismissed').toBe('the bar');
+    await expect(control).toBeFocused();
+    expect(problems).toEqual([]);
+  });
+
   test('the title scales from 1.5 to 1 and the background fades from 1 to 0 with the collapse', async ({ page }) => {
     const problems = watch(page);
     await open(page);

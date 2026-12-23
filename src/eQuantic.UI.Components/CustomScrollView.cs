@@ -48,8 +48,8 @@ public sealed class CustomScrollView : StatefulComponent
     public SizeValue Width { get => _width; init => _width = value; }
     public SizeValue Height { get => _height; init => _height = value; }
 
-    /// <summary>The viewport the first frame builds against, before the realized frame reports it: a spare screenful.
-    /// <see cref="ListView"/> states its own, a dozen of its rows.</summary>
+    /// <summary>The viewport the first frame builds against when the view states no fixed height, before the realized
+    /// frame reports it: a spare screenful. <see cref="ListView"/> states its own, a dozen of its rows.</summary>
     internal float ViewportGuess { get => _viewportGuess; init => _viewportGuess = value; }
 
     /// <summary>The extent across the axis the first frame builds against when the view states no fixed width, before
@@ -99,8 +99,13 @@ public sealed class CustomScrollView : StatefulComponent
             context);
     }
 
-    /// <summary>The viewport's extent along the axis: the one reported, or the guess until it is.</summary>
-    private float MainAxisExtent() => _viewport.Height > 0 ? _viewport.Height : ViewportGuess;
+    /// <summary>The viewport's extent along the axis: the one reported, or, until it is, the view's own height when it
+    /// states a fixed one and the guess when it does not.</summary>
+    private float MainAxisExtent()
+    {
+        if (_viewport.Height > 0) return _viewport.Height;
+        return Height is { Kind: SizeKind.Fixed, Value: var height } ? height : ViewportGuess;
+    }
 
     /// <summary>The viewport's extent across the axis: the one reported, or, until it is, the view's own width when it
     /// states a fixed one and the guess when it does not.</summary>
