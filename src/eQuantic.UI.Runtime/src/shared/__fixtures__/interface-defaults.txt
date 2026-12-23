@@ -29,6 +29,7 @@ IAppTheme.spacing
 IAppTheme.table
 IAppTheme.textFamily
 IAppTheme.values
+ICodeActionProvider.resolveAsync
 ICodeCompletionProvider.resolveAsync
 ICodeCompletionProvider.triggerCharacters
 ICodeLanguage.keywords

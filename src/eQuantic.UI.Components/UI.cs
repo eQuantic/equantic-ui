@@ -496,8 +496,8 @@ public static class UI
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
     public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
-        bool enabled = true, string? key = null) =>
-        new Shortcut(child, chord, onPressed, focusScoped, enabled) { Key = key };
+        bool enabled = true, KeyboardConvention? convention = null, string? key = null) =>
+        new Shortcut(child, chord, onPressed, focusScoped, enabled, convention) { Key = key };
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,

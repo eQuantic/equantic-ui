@@ -253,7 +253,13 @@ export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
 // interface's name, and an embedded twin imports from this aggregator, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.
-export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvider } from './interface-defaults';
+export {
+  IAppTheme,
+  ICodeActionProvider,
+  ICodeCompletionProvider,
+  ICodeLanguage,
+  ICodeSignatureProvider,
+} from './interface-defaults';
 
 // The shared component LIBRARY is not here (#2196). Its twins are the modules of the runtime's set, each imported from its
 // file by a twin that needs it and by a page from the entry of the manifest that names it; a hand-written module of the core

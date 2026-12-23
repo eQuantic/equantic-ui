@@ -63,7 +63,7 @@ public class CodeEditorPerfTests
     public void AScrollStepThroughALongSelectedSearchedFile_StaysInsideTheAlarm()
     {
         var text = string.Join("\n", Enumerable.Range(0, 50_000).Select(i => $"    var needle{i} = compute(a, {i});"));
-        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = "needle" };
+        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = new CodeSearch("needle") };
         editor.Editor.SelectAll();
         var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());

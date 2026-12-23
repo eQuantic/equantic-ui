@@ -32,6 +32,11 @@ export type BiometricResultValue =
 
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
+export type CodeActionKindValue =
+  'quickFix' | 'extract' | 'inline' | 'rewrite' | 'move' | 'surround' | 'source' | 'other';
+
+export type CodeActionTriggerValue = 'invoked' | 'automatic';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -51,7 +56,10 @@ export type CodeCommandValue =
   | 'nextTabStop' | 'previousTabStop' | 'leaveSnippet' | 'goToLine' | 'goToSymbol' | 'navigateBack'
   | 'navigateForward' | 'goToDefinition' | 'goToDeclaration' | 'goToTypeDefinition'
   | 'goToImplementation' | 'findReferences' | 'nextReference' | 'previousReference' | 'fold'
-  | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll';
+  | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll'
+  | 'find' | 'findReplace' | 'findNext' | 'findPrevious' | 'toggleFindMatchCase'
+  | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches'
+  | 'rename' | 'showActions' | 'formatDocument' | 'formatSelection';
 
 export type CodeCompletionKindValue =
   'text' | 'method' | 'function' | 'constructor' | 'field' | 'variable' | 'class' | 'interface'
@@ -79,6 +87,8 @@ export type CodeGutterKindValue =
 
 export type CodeMotionValue =
   'character' | 'word' | 'line' | 'lineBoundary' | 'documentBoundary' | 'page';
+
+export type CodeOccurrenceKindValue = 'text' | 'read' | 'write';
 
 export type CodePatchLineKindValue = 'context' | 'removed' | 'added';
 
@@ -296,6 +306,8 @@ export type {
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
+    CodeActionKindValue as $CodeActionKindValue,
+    CodeActionTriggerValue as $CodeActionTriggerValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -306,6 +318,7 @@ export type {
     CodeGoToModeValue as $CodeGoToModeValue,
     CodeGutterKindValue as $CodeGutterKindValue,
     CodeMotionValue as $CodeMotionValue,
+    CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,
     CodeRowKindValue as $CodeRowKindValue,
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,

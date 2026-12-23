@@ -84,8 +84,12 @@ public sealed class CodeDiagnostics
 
     /// <summary>The problems at <paramref name="position"/>: those whose range holds it, its ends
     /// included, the worst first.</summary>
-    public IReadOnlyList<CodeDiagnostic> At(CodePosition position) =>
-        _items.Where(problem => problem.Range.Start <= position && position <= problem.Range.End)
+    public IReadOnlyList<CodeDiagnostic> At(CodePosition position) => Over(new CodeRange(position));
+
+    /// <summary>The problems <paramref name="range"/> touches, its ends and theirs included, the worst first: what a code
+    /// action is asked to fix (#1122).</summary>
+    internal IReadOnlyList<CodeDiagnostic> Over(CodeRange range) =>
+        _items.Where(problem => problem.Range.Start <= range.End && range.Start <= problem.Range.End)
             .OrderByDescending(problem => (int)problem.Severity)
             .ThenBy(problem => problem.Range.Start.Line)
             .ThenBy(problem => problem.Range.Start.Column)
@@ -118,13 +122,14 @@ public sealed class CodeDiagnostics
     /// </summary>
     internal void Carry(CodeEdit edit)
     {
-        _reported = Carried(_reported, edit);
+        var shift = new CodeShift(edit);
+        _reported = Carried(_reported, shift);
         for (var i = 0; i < _answered.Count; i++)
         {
             var (provider, problems) = _answered[i];
-            _answered[i] = (provider, Carried(problems, edit));
+            _answered[i] = (provider, Carried(problems, shift));
         }
-        var items = Carried(_items, edit);
+        var items = Carried(_items, shift);
         if (Same(items, _items)) return;
         _items = items;
         _moved = true;
@@ -152,9 +157,9 @@ public sealed class CodeDiagnostics
     /// change that made it says once it is heard.</summary>
     private bool _moved;
 
-    /// <summary><paramref name="problems"/> where they stand once <paramref name="edit"/> is made.</summary>
-    private static List<CodeDiagnostic> Carried(List<CodeDiagnostic> problems, CodeEdit edit) =>
-        problems.Select(problem => problem with { Range = edit.CarryProblem(problem.Range) }).ToList();
+    /// <summary><paramref name="problems"/> where they stand once <paramref name="shift"/> is made.</summary>
+    private static List<CodeDiagnostic> Carried(List<CodeDiagnostic> problems, CodeShift shift) =>
+        problems.Select(problem => problem with { Range = shift.CarryProblem(problem.Range) }).ToList();
 
     // ---- asking -----------------------------------------------------------------------------------
 

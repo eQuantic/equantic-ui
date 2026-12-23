@@ -234,6 +234,14 @@ public sealed class CodeDocument
         return new CodeRange(here with { Column = start }, here with { Column = end });
     }
 
+    /// <summary>The word a caret at <paramref name="position"/> is on, the one after it before the one it ends, or null
+    /// when it touches none: the name a language service is asked about.</summary>
+    internal CodeRange? NameAt(CodePosition position)
+    {
+        var word = WordAt(position);
+        return !word.IsEmpty && IsWordChar(_lines[word.Start.Line][word.Start.Column]) ? word : null;
+    }
+
     /// <summary>The leading whitespace of a line — what a new line inherits (auto-indent).</summary>
     public string IndentOf(int line)
     {
@@ -244,4 +252,16 @@ public sealed class CodeDocument
     }
 
     public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+    /// <summary>Whether <paramref name="range"/> cuts a word at either of its edges: a word character on both sides
+    /// of it. What a whole-word search leaves out.</summary>
+    internal bool CutsWord(CodeRange range) => InsideWord(range.Start) || InsideWord(range.End);
+
+    /// <summary>Whether <paramref name="position"/> stands between two characters of one word.</summary>
+    private bool InsideWord(CodePosition position)
+    {
+        var line = _lines[position.Line];
+        return position.Column > 0 && position.Column < line.Length && IsWordChar(line[position.Column - 1])
+            && IsWordChar(line[position.Column]);
+    }
 }

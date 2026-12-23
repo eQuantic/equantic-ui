@@ -188,21 +188,31 @@ internal static class CodeCompletionView
     {
         var theme = context.Theme;
         var items = completion.Items;
-        // The columns a row has for its label and its detail: the list's width less its chrome.
-        var columns = (int)MathF.Floor((width - WidthOf(metrics, 0)) / metrics.ColumnWidth);
+        var columns = ColumnsIn(metrics, width);
+        return Page(theme, metrics, top, rows, items.Count, width, above,
+            Documentation(context, metrics, documentation, documentationLines, above),
+            index => Option(theme, metrics, items[index], index == completion.Selected, columns, () => pick(index)));
+    }
+
+    /// <summary>How many columns a row of a list <paramref name="width"/> wide has for its label and its detail: the
+    /// width less the list's chrome.</summary>
+    internal static int ColumnsIn(CodeBlock.CodeMetrics metrics, float width) =>
+        (int)MathF.Floor((width - WidthOf(metrics, 0)) / metrics.ColumnWidth);
+
+    /// <summary>A list's frame, <paramref name="width"/> wide, whatever it lists: the <paramref name="rows"/> rows from
+    /// <paramref name="top"/> that <paramref name="rowOf"/> draws, of <paramref name="count"/>, the mark that says where
+    /// they are in the whole, and <paramref name="documented"/> on the side away from the line, if anything.</summary>
+    internal static VisualNode Page(IAppTheme theme, CodeBlock.CodeMetrics metrics, int top, int rows, int count,
+        float width, bool above, VisualNode? documented, Func<int, VisualNode> rowOf)
+    {
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
-        for (var i = top; i < top + rows && i < items.Count; i++)
-        {
-            var index = i;
-            page.Add(Option(theme, metrics, items[i], i == completion.Selected, columns, () => pick(index)));
-        }
+        for (var i = top; i < top + rows && i < count; i++) page.Add(rowOf(i));
 
         var paged = new Row(gap: Space.S1, cross: CrossAlign.Start) { Width = SizeValue.Fill };
         paged.Add(new Flexible(page));
-        paged.Add(PageMark(theme, metrics, top, rows, items.Count));
+        paged.Add(PageMark(theme, metrics, top, rows, count));
 
         var list = new Column(gap: 0) { Width = SizeValue.Fill };
-        var documented = Documentation(context, metrics, documentation, documentationLines, above);
         if (above && documented is not null) list.Add(documented);
         list.Add(paged);
         if (!above && documented is not null) list.Add(documented);
@@ -232,19 +242,29 @@ internal static class CodeCompletionView
         bool selected, int columns, Action pressed)
     {
         var item = match.Item;
+        return Entry(theme, metrics, Glyph(theme, metrics, item.Kind), item.Label, match.Highlights, item.Detail, selected,
+            disabled: false, columns, pressed);
+    }
+
+    /// <summary>A row of a list, whatever it lists: <paramref name="glyph"/>, <paramref name="named"/> with the characters
+    /// at <paramref name="marks"/> in the accent colour, and <paramref name="about"/> muted after it. A
+    /// <paramref name="disabled"/> one is dimmed, and is announced all the same.</summary>
+    internal static VisualNode Entry(IAppTheme theme, CodeBlock.CodeMetrics metrics, VisualNode glyph, string named,
+        IReadOnlyList<int> marks, string? about, bool selected, bool disabled, int columns, Action pressed)
+    {
         var ink = selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary;
-        var label = Fit(item.Label, columns);
+        var label = Fit(named, columns);
         var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        row.Add(Glyph(theme, metrics, item.Kind));
+        row.Add(glyph);
         row.Add(new Text(label, TypeRole.LabelSmall, ink, maxLines: 1,
-            spans: Marked(label, match.Highlights, ink, theme.Colors(Variant.Primary).Base))
+            spans: Marked(label, marks, ink, theme.Colors(Variant.Primary).Base))
         {
             Mono = true,
             StyleOverride = metrics.Style,
         });
         // The detail has what the label left, less the two columns between them.
         var room = columns - CellsOf(label) - 2;
-        var detail = item.Detail is { Length: > 0 } said && room >= 2 ? Fit(said, room) : null;
+        var detail = about is { Length: > 0 } said && room >= 2 ? Fit(said, room) : null;
         if (detail is not null)
         {
             row.Add(new Flexible(new Spacer()));
@@ -263,13 +283,15 @@ internal static class CodeCompletionView
             // The keyboard's entry wears the selected coat and the pointer's the hover one, as in a
             // Select's list.
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
-            Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), pressed)
+            Hover = selected || disabled ? null : new StyleDiff { Background = theme.SurfaceSubtle },
+            Opacity = disabled ? theme.DisabledOpacity : null,
+        }, row), disabled ? null : pressed)
         {
             Role = PressableRole.Option,
             Selected = selected,
+            Disabled = disabled,
             CanRequestFocus = false,
-            Label = item.Detail is { Length: > 0 } whole ? item.Label + ", " + whole : item.Label,
+            Label = about is { Length: > 0 } whole ? named + ", " + whole : named,
         };
     }
 

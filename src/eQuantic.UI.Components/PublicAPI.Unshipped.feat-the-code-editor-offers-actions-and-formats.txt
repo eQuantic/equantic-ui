@@ -1,0 +1,7 @@
+#nullable enable
+eQuantic.UI.Components.CodeEditor.ActionProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeActionProvider!>!
+eQuantic.UI.Components.CodeEditor.ActionProviders.set -> void
+eQuantic.UI.Components.CodeEditor.FormattingProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeFormattingProvider!>!
+eQuantic.UI.Components.CodeEditor.FormattingProviders.set -> void
+static eQuantic.UI.Components.SdkStrings.NoCodeActions.get -> string!
+static eQuantic.UI.Components.SdkStrings.ShowCodeActions.get -> string!

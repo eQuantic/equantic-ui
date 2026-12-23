@@ -1,0 +1,409 @@
+using eQuantic.UI.Code;
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The light bulb and the list of actions on Photon, driven as a person drives them (#1122): where the bulb stands, a press
+/// on it, ⌘. in the code, the arrows, Enter, Escape and a press on a row, and what the app hears of the edit.
+/// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
+public class CodeActionViewTests : IDisposable
+{
+    private const string BulbLabel = "Show code actions";
+
+    private readonly IUiDispatcher? _outer = UiDispatcher.Current;
+
+    public CodeActionViewTests() => UiDispatcher.Current = null;
+
+    public void Dispose() => UiDispatcher.Current = _outer;
+
+    private sealed class Offers(params CodeAction[] actions) : ICodeActionProvider
+    {
+        public int Asked { get; private set; }
+
+        public Task<IReadOnlyList<CodeAction>> ActionsAsync(CodeActionRequest request, CancellationToken cancellation)
+        {
+            Asked++;
+            return Task.FromResult<IReadOnlyList<CodeAction>>(actions);
+        }
+    }
+
+    private static CodeTextEdit On(int line, int from, int to, string text) =>
+        new(new CodeRange(new CodePosition(line, from), new CodePosition(line, to)), text);
+
+    private static CodeAction Writes(string title, string text) =>
+        new(title) { Kind = CodeActionKind.QuickFix, Edits = [new CodeDocumentEdit([On(0, 0, 5, text)])] };
+
+    private sealed class Screen
+    {
+        private float _now;
+
+        public Screen(string text, ICodeActionProvider provider, float width = 700, float height = 400, bool numbers = false,
+            float? tall = null)
+        {
+            Editor = new CodeEditor(text, "csharp")
+            {
+                Height = tall is { } fixedAt ? SizeValue.Fixed(fixedAt) : SizeValue.Fill,
+                ShowLineNumbers = numbers,
+                ActionProviders = [provider],
+                OnChanged = Changes.Add,
+            };
+            Editor.Editor.Actions.Delay = TimeSpan.Zero;
+            Host = new PhotonHost(Editor, PhotonTheme.Instance, TestSettings.Light, width, height)
+            {
+                TextRasterizer = new FixedWidthRasterizer(),
+                KeyboardConvention = KeyboardConvention.Standard,
+                SmoothScroll = false,
+            };
+            Draw();
+            Draw();
+        }
+
+        public CodeEditor Editor { get; }
+
+        public PhotonHost Host { get; }
+
+        public RealizeResult Frame { get; private set; } = null!;
+
+        public List<string> Changes { get; } = [];
+
+        public string Text => Editor.Editor.Document.Text;
+
+        public float Row => Editor.Editor.Grid.Cell.Height;
+
+        /// <summary>The bulb on screen, or null while there is none.</summary>
+        public Rect? Bulb => Host.Semantics().Where(node => node.Label == BulbLabel).Select(node => (Rect?)node.Bounds).SingleOrDefault();
+
+        public IReadOnlyList<SemanticNode> Rows => [.. Host.Semantics().Where(node => node.Role == SemanticRole.Option)];
+
+        public void Draw() => Frame = Host.RenderFrame(new DisplayListBuilder(), _now += 1100);
+
+        /// <summary>Where a place of the code is on screen.</summary>
+        public Rect At(int line, int column)
+        {
+            var code = Frame.CodeRegions.Single().Bounds;
+            var at = Editor.Editor.CaretRect(new CodePosition(line, column));
+            return at with { X = code.X + at.X, Y = code.Y + at.Y };
+        }
+
+        public void PressAt(float x, float y)
+        {
+            Host.PressDown(x, y);
+            Host.PressUp(x, y);
+            Draw();
+            Draw();
+        }
+
+        public void Press(Rect at) => PressAt(at.X + at.Width / 2, at.Y + at.Height / 2);
+
+        /// <summary>A press in the code, which takes the keyboard and puts the caret there.</summary>
+        public void Click(int line, int column)
+        {
+            var at = At(line, column);
+            PressAt(at.X + 1, at.Y + at.Height / 2);
+        }
+
+        public bool Key(string key, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            var claimed = Host.KeyDown(key, modifiers);
+            Draw();
+            Draw();
+            return claimed;
+        }
+
+        public bool Ask() => Key(".", KeyModifiers.Command);
+    }
+
+    // ---- the bulb --------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void ThereIsNoBulb_UntilTheCodeHasTheKeyboard_NorWithNothingToDo()
+    {
+        var screen = new Screen("total", new Offers(Writes("Fix", "sum")));
+        screen.Bulb.Should().BeNull();
+        screen.Click(0, 0);
+        screen.Bulb.Should().NotBeNull();
+
+        var idle = new Screen("total", new Offers());
+        idle.Click(0, 0);
+        idle.Bulb.Should().BeNull();
+    }
+
+    /// <summary>In the indent against the code, on the empty line over or under it, or past its end: never over the
+    /// code.</summary>
+    [Theory]
+    [InlineData("a;\n        total = 1;\nb;", 1, 8, 1, 8, true)]
+    [InlineData("\ntotal = 1;\nb;", 1, 0, 0, 0, false)]
+    [InlineData("a;\ntotal = 1;\n   \nb;", 1, 0, 2, 0, false)]
+    [InlineData("a;\ntotal = 1;\nb;", 1, 0, 1, 11, false)]
+    [InlineData("a;\n\nb;", 1, 0, 1, 1, false)]
+    public void TheBulbStandsByTheLine_NeverOverTheCode(string text, int line, int column, int bulbLine, int bulbColumn, bool before)
+    {
+        var screen = new Screen(text, new Offers(Writes("Fix", "sum")));
+        screen.Click(line, column);
+        var bulb = screen.Bulb!.Value;
+        var cell = screen.Editor.Editor.Grid.Cell;
+        bulb.Width.Should().BeApproximately(cell.Height, 0.5f);
+        bulb.Height.Should().BeApproximately(cell.Height, 0.5f);
+        // Column 0 of the same line is where the grid starts, and a column past the text is counted from there.
+        var start = screen.At(bulbLine, 0);
+        bulb.Y.Should().BeApproximately(start.Y, 0.5f);
+        bulb.X.Should().BeApproximately(start.X + bulbColumn * cell.Width - (before ? bulb.Width : 0), 0.5f);
+    }
+
+    [Fact]
+    public void WithLineNumbers_TheBulbStandsInTheCodesOwnColumn()
+    {
+        var screen = new Screen("a;\n        total = 1;", new Offers(Writes("Fix", "sum")), numbers: true);
+        screen.Click(1, 8);
+        screen.Bulb!.Value.Right.Should().BeApproximately(screen.At(1, 8).X, 0.5f);
+    }
+
+    /// <summary>A line scrolled out of the view takes its bulb with it, and brings it back.</summary>
+    [Fact]
+    public void ALineOutOfTheView_ShowsNoBulb()
+    {
+        var text = string.Join("\n", Enumerable.Range(0, 100).Select(i => $"        line{i};"));
+        var screen = new Screen(text, new Offers(Writes("Fix", "sum")));
+        screen.Click(2, 8);
+        screen.Bulb.Should().NotBeNull();
+        screen.Host.ScrollBy(100, 100, 0, 30 * screen.Row);
+        screen.Draw();
+        screen.Draw();
+        screen.Bulb.Should().BeNull();
+        screen.Host.ScrollBy(100, 100, 0, -30 * screen.Row);
+        screen.Draw();
+        screen.Draw();
+        screen.Bulb.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void AFoldedHeaderWithNoRoomInItsIndent_ShowsNoBulbOverItsMark()
+    {
+        var screen = new Screen("a;\nif (x)\n    total = 1;\nb;", new Offers(Writes("Fix", "sum")));
+        screen.Click(1, 0);
+        screen.Bulb.Should().NotBeNull();
+        screen.Editor.Editor.Folding.Toggle(screen.Editor.Editor.Folding.Regions[0].StartLine).Should().BeTrue();
+        screen.Draw();
+        screen.Draw();
+        screen.Editor.Editor.Folding.IsFolded(screen.Editor.Editor.Caret.Line).Should().BeTrue();
+        screen.Bulb.Should().BeNull();
+    }
+
+    [Fact]
+    public void APressOnTheBulb_ListsUnderIt_AndTheCodeKeepsTheKeyboard()
+    {
+        var screen = new Screen("total = 1;\n" + new string(' ', 60) + "x;", new Offers(Writes("Fix it", "sum"), Writes("Other", "all")));
+        screen.Click(1, 61);
+        var bulb = screen.Bulb!.Value;
+        var caret = screen.Editor.Editor.Caret;
+        screen.Press(bulb);
+
+        screen.Rows.Select(row => row.Label).Should().Equal("Fix it", "Other");
+        screen.Editor.Editor.Caret.Should().Be(caret, "a press on the bulb is not a press in the code");
+        screen.Rows[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(bulb.Bottom);
+        screen.Rows[0].Bounds.X.Should().BeLessThan(bulb.X + bulb.Width);
+
+        screen.Key("Enter").Should().BeTrue();
+        screen.Text.Should().StartWith("sum = 1;");
+        screen.Changes.Should().ContainSingle();
+        screen.Rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ASecondPressOnTheBulb_ClosesTheList()
+    {
+        var screen = new Screen("total", new Offers(Writes("Fix it", "sum")));
+        screen.Click(0, 0);
+        screen.Press(screen.Bulb!.Value);
+        screen.Rows.Should().HaveCount(1);
+        screen.Press(screen.Bulb!.Value);
+        screen.Rows.Should().BeEmpty();
+        screen.Text.Should().Be("total");
+    }
+
+    // ---- the list --------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void TheKeyListsAtTheCaret_TheArrowsWalkWhatCanRun_AndEnterRunsIt()
+    {
+        var screen = new Screen("total = 1;", new Offers(Writes("Fix it", "sum"),
+            new CodeAction("Extract method") { Kind = CodeActionKind.Extract, DisabledReason = "Select an expression" },
+            new CodeAction("Rewrite") { Kind = CodeActionKind.Rewrite, Edits = [new CodeDocumentEdit([On(0, 0, 5, "all")])] }));
+        screen.Click(0, 5);
+        screen.Ask().Should().BeTrue();
+
+        screen.Rows.Select(row => row.Label).Should().Equal("Fix it", "Extract method, Select an expression", "Rewrite");
+        screen.Rows.Select(row => row.Disabled).Should().Equal(false, true, false);
+        screen.Rows.Select(row => row.Selected == true).Should().Equal(true, false, false);
+        var caret = screen.At(0, 5);
+        screen.Rows[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(caret.Bottom);
+
+        screen.Key("ArrowDown").Should().BeTrue();
+        screen.Rows.Select(row => row.Selected == true).Should().Equal(false, false, true);
+        screen.Key("Enter").Should().BeTrue();
+        screen.Text.Should().Be("all = 1;");
+        screen.Changes.Should().Equal("all = 1;");
+        screen.Host.TextInput("x");
+        screen.Text.Should().Contain("x", "the code still has the keyboard");
+    }
+
+    [Fact]
+    public void EscapeClosesTheList_AndAPressOnARowRunsThatOne_ButNotOneThatCannotRun()
+    {
+        var screen = new Screen("total = 1;", new Offers(Writes("Fix it", "sum"), Writes("Other", "all"),
+            new CodeAction("Never") { DisabledReason = "It cannot" }));
+        screen.Click(0, 2);
+        screen.Ask();
+        screen.Key("Escape").Should().BeTrue();
+        screen.Rows.Should().BeEmpty();
+        screen.Text.Should().Be("total = 1;");
+
+        screen.Ask();
+        screen.Press(screen.Rows[2].Bounds);
+        screen.Rows.Should().HaveCount(3);
+        screen.Press(screen.Rows[1].Bounds);
+        screen.Text.Should().Be("all = 1;");
+        screen.Changes.Should().Equal("all = 1;");
+    }
+
+    /// <summary>A press in the code, where the caret is already too, and one that takes the keyboard elsewhere.</summary>
+    [Fact]
+    public void APressOutsideTheList_ClosesIt()
+    {
+        var screen = new Screen("total = 1;\nb;\nc;\nd;\ne;\nf;", new Offers(Writes("Fix it", "sum")));
+        screen.Click(0, 8);
+        screen.Ask();
+        screen.Rows.Should().HaveCount(1);
+        screen.Click(5, 1);
+        screen.Rows.Should().BeEmpty();
+
+        screen.Click(0, 8);
+        screen.Ask();
+        screen.Rows.Should().HaveCount(1);
+        screen.Click(0, 8);
+        screen.Rows.Should().BeEmpty("the press is not on the list, wherever the caret was");
+
+        screen.Ask();
+        screen.Editor.Editor.FocusChanged(false);
+        screen.Draw();
+        screen.Rows.Should().BeEmpty();
+        screen.Bulb.Should().BeNull();
+        screen.Text.Should().StartWith("total");
+    }
+
+    [Fact]
+    public void ALongList_ShowsAPage_WhichFollowsTheKeyboard()
+    {
+        var screen = new Screen("total = 1;", new Offers([.. Enumerable.Range(0, 30).Select(i => Writes($"Action {i:00}", $"v{i}"))]));
+        screen.Click(0, 2);
+        screen.Ask();
+        screen.Rows.Should().HaveCount(12);
+        for (var i = 0; i < 20; i++) screen.Key("ArrowDown");
+        screen.Rows.Single(row => row.Selected == true).Label.Should().Be("Action 20");
+        screen.Key("Enter");
+        screen.Text.Should().StartWith("v20");
+    }
+
+    /// <summary>In an editor of a few lines the list keeps to the room it has, as the completion's does.</summary>
+    [Fact]
+    public void InASmallEditor_TheListStaysInTheView()
+    {
+        var screen = new Screen("a;\ntotal = 1;\nb;", new Offers([.. Enumerable.Range(0, 9).Select(i => Writes($"Action {i}", $"v{i}"))]),
+            width: 260, tall: 110);
+        screen.Click(1, 2);
+        screen.Ask();
+        screen.Rows.Should().NotBeEmpty();
+        var frame = screen.Frame.CodeRegions.Single().Offered!.Value;
+        frame.Bottom.Should().BeLessThanOrEqualTo(110.5f);
+        frame.Right.Should().BeLessThanOrEqualTo(260.5f);
+    }
+
+    [Fact]
+    public void WithNothingToDo_ItIsSaidAtTheCaret_AndHeard()
+    {
+        var screen = new Screen("total = 1;", new Offers());
+        screen.Click(0, 2);
+        screen.Host.TakeAnnouncements();
+        screen.Ask().Should().BeTrue();
+        screen.Rows.Should().BeEmpty();
+        screen.Host.TakeAnnouncements().Select(said => said.Text).Should().Contain("No code actions available");
+    }
+
+    // ---- what the app hands ----------------------------------------------------------------------------------
+
+    private sealed class Tidy(string to) : ICodeFormattingProvider
+    {
+        public Task<IReadOnlyList<CodeTextEdit>?> FormatAsync(CodeFormattingRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeTextEdit>?>(
+                [new CodeTextEdit(new CodeRange(CodePosition.Start, request.Document.End), to)]);
+    }
+
+    [Fact]
+    public void AFormattingByKey_IsDrawnAndHeardByTheApp()
+    {
+        var screen = new Screen("total=1;", new Offers());
+        screen.Editor.FormattingProviders = [new Tidy("total = 1;")];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Click(0, 2);
+        screen.Key("F", KeyModifiers.Shift | KeyModifiers.Alt).Should().BeTrue();
+        screen.Text.Should().Be("total = 1;");
+        screen.Changes.Should().Equal("total = 1;");
+    }
+
+    /// <summary>Other providers take the place of the ones handed before, and one the app put on the session itself
+    /// stays.</summary>
+    [Fact]
+    public void OtherProviders_TakeThePlaceOfTheOnesHanded_AndTheAppsOwnStay()
+    {
+        var context = new ComponentContext(PhotonTheme.Instance);
+        var editor = new CodeEditor("total", "csharp") { ActionProviders = [new Offers()], FormattingProviders = [new Tidy("")] };
+        editor.Build(context);
+        var own = new Offers();
+        var ownTidy = new Tidy("");
+        editor.Editor.Actions.Providers.Add(own);
+        editor.Editor.Formatting.Providers.Add(ownTidy);
+        ICodeActionProvider[] next = [new Offers()];
+        ICodeFormattingProvider[] nextTidy = [new Tidy("")];
+        editor.AdoptConfig(new CodeEditor("total", "csharp") { ActionProviders = next, FormattingProviders = nextTidy });
+        editor.Build(context);
+        editor.Editor.Actions.Providers.Should().Equal(own, next[0]);
+        editor.Editor.Formatting.Providers.Should().Equal(ownTidy, nextTidy[0]);
+    }
+
+    /// <summary>The bulb stands for what the providers answer now, with the caret where it was.</summary>
+    [Fact]
+    public void OtherProviders_AnswerForTheBulb()
+    {
+        var screen = new Screen("total", new Offers(Writes("Fix", "sum")));
+        screen.Click(0, 0);
+        screen.Bulb.Should().NotBeNull();
+
+        screen.Editor.ActionProviders = [new Offers(Writes("Other", "all"))];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Editor.Editor.Actions.Items.Select(action => action.Title).Should().Equal("Other");
+
+        screen.Editor.ActionProviders = [];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Draw();
+        screen.Bulb.Should().BeNull();
+    }
+
+    [Fact]
+    public void AReadOnlyEditor_OffersNothing()
+    {
+        var offers = new Offers(Writes("Fix", "sum"));
+        var screen = new Screen("total", offers);
+        screen.Editor.ReadOnly = true;
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Click(0, 0);
+        screen.Bulb.Should().BeNull();
+        screen.Ask().Should().BeFalse();
+        offers.Asked.Should().Be(0);
+    }
+}

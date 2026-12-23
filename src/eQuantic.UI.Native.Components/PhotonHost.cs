@@ -4153,7 +4153,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
-    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus.</summary>
+    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the
+    /// other keyboard tradition.</summary>
     private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers)
     {
         var bindings = _lastFrame?.Shortcuts;
@@ -4163,6 +4164,7 @@ public sealed partial class PhotonHost
             var chord = bindings[i].Chord;
             if (chord.Modifiers != modifiers) continue;
             if (!string.Equals(chord.Key, key, StringComparison.OrdinalIgnoreCase)) continue;
+            if (bindings[i].Convention is { } convention && convention != KeyboardConvention) continue;
             if (bindings[i].Scope is { } scope && !FocusIsWithin(scope)) continue;
             return bindings[i];
         }

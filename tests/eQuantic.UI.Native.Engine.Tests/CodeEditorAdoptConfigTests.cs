@@ -19,7 +19,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class CodeEditorAdoptConfigTests
 {
     private static CodeEditor Editor(IReadOnlyList<CodeDecoration>? marks = null, string? search = null) =>
-        new("var x = 1;", "csharp") { Decorations = marks ?? [], Search = search };
+        new("var x = 1;", "csharp") { Decorations = marks ?? [], Search = search is null ? null : new CodeSearch(search) };
 
     private static CodeDecoration Squiggle(int line) =>
         new(new CodeRange(new CodePosition(line, 0), new CodePosition(line, 4)), CodeDecorationKind.Squiggle);
@@ -55,7 +55,62 @@ public class CodeEditorAdoptConfigTests
 
         retained.AdoptConfig(Editor(search: "needle"));
 
-        retained.Search.Should().Be("needle");
+        retained.Search.Should().Be(new CodeSearch("needle"));
+    }
+
+    /// <summary>What washes and renames a name (#1121), and who hears of the edits elsewhere, are the page's as it is
+    /// now.</summary>
+    [Fact]
+    public void WhatWashesAndRenames_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        var heard = 0;
+        fresh.HighlightOccurrences = false;
+        fresh.OccurrenceProviders = [new CodeWordOccurrenceProvider()];
+        fresh.RenameProviders = [new NoRename()];
+        fresh.OnEditRequested = _ => heard++;
+
+        retained.AdoptConfig(fresh);
+
+        retained.HighlightOccurrences.Should().BeFalse();
+        retained.OccurrenceProviders.Should().BeSameAs(fresh.OccurrenceProviders);
+        retained.RenameProviders.Should().BeSameAs(fresh.RenameProviders);
+        retained.OnEditRequested!([]);
+        heard.Should().Be(1);
+    }
+
+    /// <summary>What offers actions and what formats (#1122) are the page's as it is now.</summary>
+    [Fact]
+    public void WhatOffersActionsAndFormats_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ActionProviders = [new Nothing()];
+        fresh.FormattingProviders = [new Nothing()];
+
+        retained.AdoptConfig(fresh);
+
+        retained.ActionProviders.Should().BeSameAs(fresh.ActionProviders);
+        retained.FormattingProviders.Should().BeSameAs(fresh.FormattingProviders);
+    }
+
+    private sealed class Nothing : ICodeActionProvider, ICodeFormattingProvider
+    {
+        public Task<IReadOnlyList<CodeAction>> ActionsAsync(CodeActionRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeAction>>([]);
+
+        public Task<IReadOnlyList<CodeTextEdit>?> FormatAsync(CodeFormattingRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeTextEdit>?>(null);
+    }
+
+    private sealed class NoRename : ICodeRenameProvider
+    {
+        public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+            Task.FromResult<CodeRenameTarget?>(null);
+
+        public Task<CodeRenameEdits?> RenameAsync(CodeDocument document, CodePosition position, string newName,
+            CancellationToken cancellation) => Task.FromResult<CodeRenameEdits?>(null);
     }
 
     /// <summary>
@@ -84,6 +139,6 @@ public class CodeEditorAdoptConfigTests
         retained.AdoptConfig(new TextInput("unrelated"));
 
         retained.Decorations.Should().ContainSingle();
-        retained.Search.Should().Be("keep");
+        retained.Search.Should().Be(new CodeSearch("keep"));
     }
 }
