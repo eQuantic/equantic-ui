@@ -196,6 +196,17 @@ public class RectangularArrayConformanceTests
         ("cleared by a cast", "var g = new[,] { { 1, 2 }, { 3, 4 } }; Array a = g; Array.Clear((int[,])a); return g.Length + \"|\" + g[1, 1];"),
         ("ToString", "var g = new int[1, 1]; return g.ToString() + $\"{g}\";"));
 
+    /// <summary>What a value is held as says its elements' type, so a test over one built, and answers whether it is
+    /// null. Asked for a JavaScript array, as an array of one dimension is, it answered false for every one.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ATypeTest_OverAValueHeldAsOne(bool annotate) => Same(annotate,
+        ("is", "var b = new Board(); var none = b.Late is int[,]; b.Late = new int[1, 2]; return none + \"|\" + (b.Late is int[,]);"),
+        ("a declaration", "var b = new Board { Late = new[,] { { 1, 2 } } }; return b.Late is int[,] grid ? grid[0, 1] : 9;"),
+        ("as", "var b = new Board(); var none = b.Late as int[,]; b.Late = new int[1, 2]; return (none == null) + \"|\" + (b.Late as int[,])!.Length;"),
+        ("a base element", "var g = new[,] { { \"a\", \"b\" } }; return g is object[,] held ? held[0, 1] : \"none\";"),
+        ("OfType", "var l = new List<int[,]?> { new int[1, 2], null, new int[3, 1] }; return string.Join(\",\", l.OfType<int[,]>().Select(g => g.Length));"),
+        ("an array of them", "IEnumerable<int[,]> l = new[] { new int[1, 2] }; return l is int[][,] held ? held[0].Length : 0;"));
+
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void ItCrossesAMethodAndAMember_AsTheReferenceItIs(bool annotate) => Same(annotate,
         ("read by a method", "return Take.Sum(new[,] { { 1, 2 }, { 3, 4 } });"),

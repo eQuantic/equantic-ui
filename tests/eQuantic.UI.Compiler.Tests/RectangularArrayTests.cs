@@ -43,12 +43,25 @@ public class RectangularArrayTests
     [InlineData("var b = (object)new int[1, 2] is int[]", "A type test of 'int[]'")]
     [InlineData("var b = (object)new int[1, 2] is int[][,]", "A type test of 'int[][,]'")]
     [InlineData("var b = (object)new int[1, 2] as int[,]", "A type test of 'int[,]'")]
+    [InlineData("var b = ((object[,])new string[1, 2]) is string[,]", "A type test of 'string[,]' over a value held as 'object[*,*]'")]
     public void WhatHasNoForm_FailsTheBuild_NamingIt(string use, string named)
     {
         var refused = TestHelper.DiagnosticsFor(use).Should().ContainSingle().Which;
 
         refused.Code.Should().Be("EQ2004");
         refused.Message.Should().StartWith(named).And.Contain("has no JavaScript translation");
+    }
+
+    /// <summary>A value held as such an array is one whenever it is not null: the test asks that alone, and never whether it
+    /// is a JavaScript array, which the runtime's class is not.</summary>
+    [Theory]
+    [InlineData("int[,]? g = null; var b = g is int[,];", "g != null")]
+    [InlineData("string[,]? g = null; var b = g is object[,];", "g != null")]
+    [InlineData("var held = new List<int[,]>(); var b = held.OfType<int[,]>();", " != null")]
+    public void ATypeTestOverAValueHeldAsOne_AsksForNull(string code, string expected)
+    {
+        TestHelper.DiagnosticsForBlock(code).Should().BeEmpty();
+        TestHelper.ConvertCodeBlock(code).Should().Contain(expected).And.NotContain("Array.isArray");
     }
 
     /// <summary>The way out that refusal names: a cast to the array's own type says what the clear needs.</summary>

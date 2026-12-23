@@ -1421,14 +1421,22 @@ size `OverflowException`, in .NET's words.
 - **WHEN** `g[0, 3]` of a `new int[2, 3]`
 - **THEN** it throws `IndexOutOfRangeException`, where a flat position alone would answer the next row's first element
 
-### Requirement: A type test of an array is refused
+### Requirement: A type test of a rectangular array asks what the value is held as
 
-A type test of an array type, of any rank, by `is`, `as` or a pattern, SHALL fail the build with EQ2004 naming the type:
-the browser's array says nothing of its elements' type.
+A type test of an array of more than one dimension, by `is`, `as`, a pattern or `OfType`, SHALL answer whether the value is
+null where the type it is held as is that array's, or one C# converts to it by reference (`string[,]` asked for
+`object[,]`), and SHALL never ask for a JavaScript array, which the runtime's class is not. Over any other value it SHALL
+fail the build with EQ2004 naming the type, as a test of an array of one dimension does over a value that does not say what
+its elements are.
 
-#### Scenario: A test for an array
+#### Scenario: A member that may be null
 
-- **WHEN** a component writes `o is int[,]`, `o is int[]` or `o as int[,]` of an `object`
+- **WHEN** `Late is int[,] grid` over a member `int[,]? Late` that holds `{ { 1, 2 } }`
+- **THEN** it is true and `grid[0, 1]` is 2, and it is false while the member holds null
+
+#### Scenario: A test over an object
+
+- **WHEN** a component writes `o is int[,]` or `o as int[,]` of an `object`
 - **THEN** the build fails with EQ2004 naming the type and saying why no test can tell it, where the refusal named a package
 
 ### Requirement: An explicit Deconstruct call assigns every out

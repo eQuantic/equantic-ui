@@ -14,8 +14,9 @@ What was right was mostly a read of a form with values.
 - **Creation with sizes.** Every write threw, and so did every read of a second index over an array of a reference type.
 - **`Length`, `foreach`, LINQ and a spread.** They saw the rows.
 - **An index out of a dimension** answered undefined where .NET throws `IndexOutOfRangeException`.
-- **A type test.** `o is int[,]`, `o is int[]` and `o as int[]` failed the build with EQ2004, which is right, under a
-  message about a package: it named an assembly with no name and offered to reference the project it comes from.
+- **A type test.** `o is int[,]` and `o as int[,]` of an `object` failed the build with EQ2004, which is right, under a
+  message about a package: it named an assembly with no name and offered to reference the project it comes from. So did
+  one over a value already held as an `int[,]`, which only asks whether it is null.
 - **Crossing.** `System.Text.Json` refuses the type, so a page's field of it was left out of the document, and a Server
   Action could neither take nor answer one.
 
@@ -53,8 +54,9 @@ members, and `g[1]` would answer an element C# has no way to ask for.
 - **It crosses**, as `{"lengths":[2,3],"items":[…]}`, to a page's field, and to and from a Server Action. What a browser
   sends is refused where the lengths are not the type's rank, cannot be created, or do not count the elements sent.
 - **What has no form is refused with EQ2004**, saying what to write: the other statics of `Array` over one, `Array.Clear`
-  of a value typed `Array`, which says neither the rank nor what an element starts as, and a type test of an array of any
-  rank, whose refusal says why in place of naming a package.
+  of a value typed `Array`, which says neither the rank nor what an element starts as, and a type test of such an array over
+  a value that is not held as one, whose refusal says why in place of naming a package. Over a value that is, the test
+  answers whether it is null. One of an array of one dimension keeps the rule it has (#2626).
 
 Refusing the whole type was the other way the issue allows. It was not taken: a board, a grid or a matrix is ordinary
 C#, the class is small, and the flat form gives every answer .NET gives.
@@ -72,7 +74,7 @@ would read its parameter through a call, and the methods already answer what the
 
 **An app may meet one break.** `Array.Clear` of a value typed `Array` built before, and took every element out of the array
 where .NET keeps its length and empties each one. It fails the build now, and clears by a variable of the array's own
-type or by a cast to it. A type test of an array failed the build before, and only what its refusal says changes.
+type or by a cast to it.
 
 Not changed: a value the method writes through another name of the same place while it runs, which its own parameter does
 not see, since the call hands it a value and not a reference.
