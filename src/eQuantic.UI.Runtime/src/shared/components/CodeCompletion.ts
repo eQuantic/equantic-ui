@@ -14,6 +14,7 @@ import { CodeEditorController } from "./CodeEditorController";
 import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
 
@@ -422,21 +423,9 @@ export class CodeCompletion {
         this.resolve(offer, this._list.token);
     }
 
-    async resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
-        let resolved = null;
-        try {
-            resolved = await offer.answer.provider.resolveAsync(offer.item, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-                return;
-            }
-        }
-        UiThread$run(() => {
-            if (!this._active || (resolved === offer.item)) return;
+    resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
+        return ProviderRequest$answer((token) => offer.answer.provider.resolveAsync(offer.item, token)!, cancellation, (error) => this.failed?.(error), (resolved) => {
+            if (resolved == null || !this._active || (resolved === offer.item)) return;
             offer.item = resolved;
             let at = $eq.collections.indexOf(this._shown, offer, 'item');
             if (at < 0) return;
@@ -479,7 +468,7 @@ export class CodeCompletion {
 
     inCommentOrString(caret: CodePosition) {
         if (caret.column === 0) return false;
-        for (const token of $eq.collections.sequenceWalk(this._editor.highlighter.tokensFor(this._editor.document, caret.line))) {
+        for (const token of $eq.collections.sequenceWalk(this._editor.highlighter.grammarFor(this._editor.document, caret.line))) {
             if (token.start <= (caret.column - 1 | 0) && (caret.column - 1 | 0) < token.end) return (($0) => ($0 === 'comment' || $0 === 'string'))(token.kind);
         }
         return false;

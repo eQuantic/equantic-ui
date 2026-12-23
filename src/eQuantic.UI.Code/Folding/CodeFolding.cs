@@ -15,8 +15,9 @@ namespace eQuantic.UI.Code;
 /// <para>
 /// A fold never hides what is worked on. Between answers the regions are carried through every edit, a folded one
 /// staying folded; an edit that changes a hidden line unfolds the regions hiding it, and a selection moved onto a
-/// hidden line (a jump, find, go to line) unfolds them too, as VS Code's hidden range model does. When the next
-/// answer arrives, a region whose header line was folded is folded still.
+/// hidden line (a jump, find, go to line) unfolds them too, as VS Code's hidden range model does. A formatting is no
+/// such edit: it changes how the hidden lines are written and not what they say, so what is folded stays folded. When
+/// the next answer arrives, a region whose header line was folded is folded still.
 /// </para>
 /// </summary>
 public sealed class CodeFolding
@@ -31,12 +32,15 @@ public sealed class CodeFolding
     // The rows a grid draws with what is folded hidden, or null when nothing is.
     private CodeRows? _rows;
     private List<CodeCollapse> _collapses = [];
-    private int _generation;
-    private CancellationTokenSource? _request;
+    // Where the regions go in a formatting being written, and the headers of those that are folded.
+    private List<CodeFold>? _carried;
+    private List<int> _carriedFolded = [];
+    private readonly ProviderQuestion _question;
 
     internal CodeFolding(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         editor.Changed += Edited;
         editor.SelectionChanged += Selected;
     }
@@ -64,9 +68,7 @@ public sealed class CodeFolding
                 Check();
                 return;
             }
-            _generation++;
-            ProviderRequest.Cancel(_request, Failed);
-            _request = null;
+            _question.Drop();
             _regions = [];
             _folded = [];
             Apply();
@@ -114,7 +116,7 @@ public sealed class CodeFolding
 
     /// <summary>Asks the providers now, without waiting for the text to rest: when a document opens, or the
     /// providers change.</summary>
-    public void Check() => _ = Ask(wait: false);
+    public void Check() => Ask(TimeSpan.Zero);
 
     // ---- the commands -----------------------------------------------------------------------------------
 
@@ -324,20 +326,30 @@ public sealed class CodeFolding
             Check();
             return;
         }
+        if (_carried is { } formatted)
+        {
+            _carried = null;
+            Take(formatted, line => _carriedFolded.Contains(line));
+            AskAgain();
+            return;
+        }
         var regions = new List<CodeFold>();
         var folded = new List<bool>();
+        var shifts = new List<CodeShift>();
+        foreach (var edit in change.Edits) shifts.Add(new CodeShift(edit));
         for (var i = 0; i < _regions.Count; i++)
         {
             var region = _regions[i];
             var isFolded = _folded[i];
             var kept = true;
-            foreach (var edit in change.Edits)
+            for (var at = 0; at < shifts.Count; at++)
             {
+                var edit = change.Edits[at];
                 var from = edit.Range.Start.Line;
                 var to = edit.Range.End.Line;
                 // An edit that reaches a hidden line shows it.
                 if (isFolded && from <= region.EndLine && to > region.StartLine) isFolded = false;
-                var carried = edit.Carry(new CodeRange(new CodePosition(region.StartLine, 0),
+                var carried = shifts[at].Carry(new CodeRange(new CodePosition(region.StartLine, 0),
                     new CodePosition(region.EndLine, LineEnd)));
                 // An edit from above the header that takes text of the header line, or leaves the header after
                 // text of the line above, removed the header line: the lines above it deleted leave it a line. So
@@ -359,15 +371,80 @@ public sealed class CodeFolding
         _regions = regions;
         _folded = folded;
         Apply();
+        AskAgain();
+    }
+
+    /// <summary>Asks about the text an edit left, once typing pauses.</summary>
+    private void AskAgain()
+    {
         // A grid with rows of its own (a diff's side, a formula bar) hides no fold, so nothing is asked for it; and
         // what was asked before this edit is answered about a document that is gone, so it goes, asked again or not.
-        if (_editor.HidesFolds) _ = Ask(wait: true);
-        else
+        if (_editor.HidesFolds) Ask(Delay);
+        else _question.Drop();
+    }
+
+    /// <summary>
+    /// Runs <paramref name="write"/>, which writes <paramref name="rewrites"/> as one step, and leaves folded what is
+    /// folded: a formatting (#1122). The regions go where the text of their first and last lines goes, whatever became
+    /// of the lines, and whether the step makes an edit for each or one over them all.
+    /// </summary>
+    internal bool Keeping(IReadOnlyList<CodeTextEdit> rewrites, Func<bool> write)
+    {
+        Carry(rewrites);
+        try
         {
-            _generation++;
-            ProviderRequest.Cancel(_request, Failed);
-            _request = null;
+            return write();
         }
+        finally
+        {
+            _carried = null;
+        }
+    }
+
+    /// <summary>Works out where the regions go as every one of <paramref name="rewrites"/>, which are in document order
+    /// and never overlap, is written.</summary>
+    private void Carry(IReadOnlyList<CodeTextEdit> rewrites)
+    {
+        // How many lines the rewrites before each one add: a file of regions is carried through thousands of them.
+        var added = new List<int> { 0 };
+        foreach (var rewrite in rewrites)
+            added.Add(added[added.Count - 1] + CodeDocument.FromText(rewrite.Text).LineCount - 1
+                - (rewrite.Range.End.Line - rewrite.Range.Start.Line));
+        var carried = new List<CodeFold>();
+        _carriedFolded = [];
+        for (var i = 0; i < _regions.Count; i++)
+        {
+            var region = _regions[i];
+            var header = _editor.Document.Line(region.StartLine);
+            var last = _editor.Document.Line(region.EndLine);
+            var from = LineOf(new CodePosition(region.StartLine, header.Length - header.TrimStart().Length), rewrites, added, end: false);
+            carried.Add(region with
+            {
+                StartLine = from,
+                EndLine = LineOf(new CodePosition(region.EndLine, last.TrimEnd().Length), rewrites, added, end: true),
+            });
+            if (_folded[i]) _carriedFolded.Add(from);
+        }
+        _carried = carried;
+    }
+
+    /// <summary>The line <paramref name="position"/>, where a region's text starts or, with <paramref name="end"/>, ends,
+    /// is on once <paramref name="rewrites"/> are written. Inside one, it is where that one starts, or ends.</summary>
+    private static int LineOf(CodePosition position, IReadOnlyList<CodeTextEdit> rewrites, List<int> added, bool end)
+    {
+        // The first rewrite that is not all before the position. Text put right where a region ends is after it.
+        var low = 0;
+        var high = rewrites.Count;
+        while (low < high)
+        {
+            var middle = low + (high - low) / 2;
+            var range = rewrites[middle].Range;
+            if (range.End < position || (range.End == position && !(end && range.IsEmpty))) low = middle + 1;
+            else high = middle;
+        }
+        if (low == rewrites.Count || rewrites[low].Range.Start >= position) return position.Line + added[low];
+        var over = rewrites[low].Range;
+        return end ? over.End.Line + added[low + 1] : over.Start.Line + added[low];
     }
 
     /// <summary>The selection moved: a line a selection ends on that is hidden is shown, every caret's of several,
@@ -398,93 +475,50 @@ public sealed class CodeFolding
 
     // ---- asking -----------------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Asks every provider, or the indentation's when there is none, after the pause when <paramref name="wait"/>
-    /// says so. Whatever was waiting or out is cancelled first; an answer is applied only while its generation is
-    /// the latest.
-    /// </summary>
-    private async Task Ask(bool wait)
+    /// <summary>Asks every provider about the document as it stands after <paramref name="pause"/>, or the indentation's when
+    /// there is none, in the place of whatever was waiting or out, and applies their answers when the last one
+    /// comes.</summary>
+    private void Ask(TimeSpan pause)
     {
-        var generation = ++_generation;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         if (!_enabled) return;
-        var request = new CancellationTokenSource();
-        _request = request;
-        if (wait && Delay > TimeSpan.Zero)
+        _question.Start(pause, number =>
         {
-            var waited = true;
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                waited = false;
-            }
-            // Back where the editor lives before anything of it is read: a timer ends the wait on a thread of its
-            // own, and the document, the providers and the generation are the UI thread's (a Photon host has no
-            // synchronization context to bring an await back to it), as the problems' session does.
-            UiThread.Run(() =>
-            {
-                if (waited && generation == _generation) _ = AskEvery(generation, request.Token);
-            });
-            return;
-        }
-        await AskEvery(generation, request.Token);
-    }
-
-    /// <summary>Asks every provider about the document as it stands, on the UI thread, each before any is waited for,
-    /// and applies their answers there when the last one comes.</summary>
-    private async Task AskEvery(int generation, CancellationToken cancellation)
-    {
-        var document = _editor.Document;
-        var providers = new List<ICodeFoldProvider>(Providers);
-        if (providers.Count == 0) providers.Add(new IndentationFoldProvider(_editor.Rules.IndentWidth));
-        var asked = new List<Task<IReadOnlyList<CodeFold>?>>();
-        foreach (var provider in providers) asked.Add(AskOne(provider, document, cancellation));
-        var answers = new List<IReadOnlyList<CodeFold>>();
-        foreach (var one in asked)
-        {
-            // A provider that failed changes nothing: the regions and what is folded stay until the next answer, as
-            // a language server that timed out once must not open everything the person folded.
-            if (await one is not { } answer) return;
-            answers.Add(answer);
-        }
-        // Back where the editor lives: a provider and a timer end on a thread of their own, and the regions are the
-        // UI thread's (a Photon host has no synchronization context to bring an await back to it).
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            Answered(answers, document);
+            var document = _editor.Document;
+            var providers = new List<ICodeFoldProvider>(Providers);
+            if (providers.Count == 0) providers.Add(new IndentationFoldProvider(_editor.Rules.IndentWidth));
+            _question.Every<ICodeFoldProvider, IReadOnlyList<CodeFold>>(number, providers,
+                (provider, cancellation) => provider.FoldsAsync(document, cancellation)!, answers =>
+                {
+                    // A provider that failed changes nothing: the regions and what is folded stay until the next answer, as
+                    // a language server that timed out once must not open everything the person folded.
+                    var answered = new List<IReadOnlyList<CodeFold>>();
+                    foreach (var answer in answers)
+                    {
+                        if (answer is null) return;
+                        answered.Add(answer);
+                    }
+                    Answered(answered, document);
+                });
         });
     }
 
-    /// <summary>What <paramref name="provider"/> answers, or null when it threw or was cancelled.</summary>
-    private async Task<IReadOnlyList<CodeFold>?> AskOne(ICodeFoldProvider provider, CodeDocument document,
-        CancellationToken cancellation)
+    /// <summary>The regions answered: one whose header was folded stays folded.</summary>
+    private void Answered(List<IReadOnlyList<CodeFold>> answers, CodeDocument document)
     {
-        try
-        {
-            return await provider.FoldsAsync(document, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return null;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-            return null;
-        }
+        var all = new List<CodeFold>();
+        foreach (var answer in answers)
+            foreach (var region in answer)
+                if (region.StartLine >= 0 && region.EndLine < document.LineCount) all.Add(region);
+        Take(all, IsFolded);
     }
 
     /// <summary>
-    /// The regions answered, joined as VS Code joins them. A region whose header was folded stays folded, unless it
-    /// would hide a line a selection ends on, as VS Code's folding model blocks the lines its selections stand on: an
-    /// answer never hides the caret.
+    /// Takes <paramref name="all"/> as the regions, joined as VS Code joins them. One whose header
+    /// <paramref name="wasFolded"/> says was folded is folded, unless it would hide a line a selection ends on, as VS
+    /// Code's folding model blocks the lines its selections stand on: the caret is never hidden.
     /// </summary>
-    private void Answered(List<IReadOnlyList<CodeFold>> answers, CodeDocument document)
+    private void Take(List<CodeFold> all, Func<int, bool> wasFolded)
     {
         var blocked = new List<int>();
         foreach (var selection in _editor.Selections)
@@ -492,11 +526,6 @@ public sealed class CodeFolding
             blocked.Add(selection.Anchor.Line);
             blocked.Add(selection.Focus.Line);
         }
-        var all = new List<CodeFold>();
-        foreach (var answer in answers)
-            foreach (var region in answer)
-                if (region.StartLine >= 0 && region.EndLine < document.LineCount && region.EndLine > region.StartLine)
-                    all.Add(region);
         // By header, and of two on one header the one reaching furthest first, which is the one kept.
         all.Sort((a, b) => a.StartLine != b.StartLine ? a.StartLine.CompareTo(b.StartLine) : b.EndLine.CompareTo(a.EndLine));
         var regions = new List<CodeFold>();
@@ -504,6 +533,7 @@ public sealed class CodeFolding
         var open = new List<CodeFold>();
         foreach (var region in all)
         {
+            if (region.EndLine <= region.StartLine) continue;
             while (open.Count > 0 && open[open.Count - 1].EndLine < region.StartLine) open.RemoveAt(open.Count - 1);
             if (open.Count > 0)
             {
@@ -513,7 +543,7 @@ public sealed class CodeFolding
             }
             open.Add(region);
             regions.Add(region);
-            folded.Add(IsFolded(region.StartLine) && !Hides(region, blocked));
+            folded.Add(wasFolded(region.StartLine) && !Hides(region, blocked));
         }
         _regions = regions;
         _folded = folded;

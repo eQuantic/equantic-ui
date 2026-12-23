@@ -26,7 +26,7 @@ public class InheritedComponentTests
     {
         public int Value { get; } = value;
 
-        protected override bool UpdateShouldNotify(InheritedComponent old) => ((Score)old).Value != Value;
+        protected internal override bool UpdateShouldNotify(InheritedComponent old) => ((Score)old).Value != Value;
     }
 
     /// <summary>Another value, which a lookup for a <see cref="Score"/> passes over.</summary>
@@ -34,7 +34,7 @@ public class InheritedComponentTests
     {
         public string Text { get; } = text;
 
-        protected override bool UpdateShouldNotify(InheritedComponent old) => ((Caption)old).Text != Text;
+        protected internal override bool UpdateShouldNotify(InheritedComponent old) => ((Caption)old).Text != Text;
     }
 
     private sealed class Log

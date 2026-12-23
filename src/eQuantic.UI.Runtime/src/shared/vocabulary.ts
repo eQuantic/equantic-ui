@@ -24,6 +24,7 @@ import type {
   AnimationRepeatValue,
   BoxAreaValue,
   ImageFitValue,
+  KeyboardConventionValue,
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
@@ -1331,6 +1332,8 @@ export class Shortcut extends VisualNode {
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
    * goes on to whatever else would take it. */
   enabled = true;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); null for both. */
+  convention: KeyboardConventionValue | null = null;
 
   constructor(
     child: VisualChild,
@@ -1338,6 +1341,7 @@ export class Shortcut extends VisualNode {
     onPressed: (() => void) | null = null,
     focusScoped = false,
     enabled = true,
+    convention: KeyboardConventionValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -1346,6 +1350,7 @@ export class Shortcut extends VisualNode {
     this.onPressed = onPressed;
     this.focusScoped = focusScoped;
     this.enabled = enabled;
+    this.convention = convention;
     if (config) Object.assign(this, config);
   }
 }

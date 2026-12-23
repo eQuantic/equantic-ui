@@ -1,0 +1,15 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true, string? key = null) -> eQuantic.UI.Primitives.Shortcut!
+*REMOVED*eQuantic.UI.Components.CodeEditor.Search.get -> string?
+*REMOVED*eQuantic.UI.Components.CodeEditor.SearchMatchCase.get -> bool
+*REMOVED*eQuantic.UI.Components.CodeEditor.SearchMatchCase.set -> void
+eQuantic.UI.Components.CodeEditor.Search.get -> eQuantic.UI.Code.CodeSearch?
+static eQuantic.UI.Components.SdkStrings.MatchCase.get -> string!
+static eQuantic.UI.Components.SdkStrings.WholeWord.get -> string!
+static eQuantic.UI.Components.SdkStrings.UseRegex.get -> string!
+static eQuantic.UI.Components.SdkStrings.ToggleReplace.get -> string!
+static eQuantic.UI.Components.SdkStrings.Replace.get -> string!
+static eQuantic.UI.Components.SdkStrings.ReplaceAll.get -> string!
+static eQuantic.UI.Components.SdkStrings.NoMatches.get -> string!
+static eQuantic.UI.Components.SdkStrings.MatchPosition(string! index, string! count) -> string!
+static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true, eQuantic.UI.Primitives.KeyboardConvention? convention = null, string? key = null) -> eQuantic.UI.Primitives.Shortcut!

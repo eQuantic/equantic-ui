@@ -51,19 +51,21 @@ public class VocabularyInterfaceDefaultsTests
         .Order(StringComparer.Ordinal);
 
     /// <summary>
-    /// `IAppTheme.Code` over the reference theme for every token kind, as `code|kind|light|dark`,
+    /// `IAppTheme.Code`'s default over the reference theme's palette for every token kind, as `code|kind|light|dark`,
     /// each colour its r,g,b,a. The runtime's copy is `codeTokenColor`, a hand transcription of the
-    /// default's switch, and one arm checked is not the switch checked. `PhotonTheme` declares no
-    /// `Code`, so this is the interface's default itself, and the runtime's `photonTheme` carries
-    /// the same palette.
+    /// default's switch, and one arm checked is not the switch checked. The reference theme colours
+    /// some kinds on its own, as `own|kind|light|dark`, which the runtime's `photonTheme` answers too.
     /// </summary>
     private static IEnumerable<string> CodeColors() => Enum.GetValues<eQuantic.UI.Primitives.CodeTokenKind>()
-        .Select(kind =>
-        {
-            var token = ((eQuantic.UI.Primitives.IAppTheme)eQuantic.UI.Primitives.PhotonTheme.Instance).Code(kind);
-            var name = kind.ToString();
-            return $"code|{char.ToLowerInvariant(name[0]) + name[1..]}|{Rgba(token.Light)}|{Rgba(token.Dark)}";
-        });
+        .Select(kind => Colour("code", kind, eQuantic.UI.Primitives.CodeInk.Of(eQuantic.UI.Primitives.PhotonTheme.Instance, kind)))
+        .Concat(Enum.GetValues<eQuantic.UI.Primitives.CodeTokenKind>()
+            .Select(kind => Colour("own", kind, eQuantic.UI.Primitives.PhotonTheme.Instance.Code(kind))));
+
+    private static string Colour(string list, eQuantic.UI.Primitives.CodeTokenKind kind, eQuantic.UI.Primitives.ColorToken token)
+    {
+        var name = kind.ToString();
+        return $"{list}|{char.ToLowerInvariant(name[0]) + name[1..]}|{Rgba(token.Light)}|{Rgba(token.Dark)}";
+    }
 
     private static string Rgba(eQuantic.UI.Primitives.Color color) => $"{color.R},{color.G},{color.B},{color.A}";
 

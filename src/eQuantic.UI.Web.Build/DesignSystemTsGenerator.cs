@@ -321,6 +321,9 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("    return shapeScale[scale] ?? shapeScale.medium;");
         ts.AppendLine("  },");
         ts.AppendLine("  code(kind: string): ColorToken {");
+        // The kinds the theme colours on its own, and codeTokenColor for the rest, which is the palette's default.
+        foreach (var kind in Enum.GetValues<CodeTokenKind>().Where(kind => theme.Code(kind) != CodeInk.Of(theme, kind)))
+            ts.AppendLine($"    if (kind === '{Camel(kind.ToString())}') return {Token(theme.Code(kind))};");
         ts.AppendLine("    return codeTokenColor(this, kind);");
         ts.AppendLine("  },");
         ts.AppendLine("};");

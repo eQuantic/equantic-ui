@@ -1,0 +1,26 @@
+namespace eQuantic.UI.Primitives;
+
+/// <summary>
+/// The colours a theme's own palette gives a code token, <see cref="IAppTheme.Code"/>'s default, out of the interface so
+/// that a theme that colours one kind on its own takes the rest from here: C# lets no implementation call the default it
+/// replaces.
+/// </summary>
+internal static class CodeInk
+{
+    internal static ColorToken Of(IAppTheme theme, CodeTokenKind kind) => kind switch
+    {
+        CodeTokenKind.Keyword => theme.Colors(Variant.Primary).Base,
+        CodeTokenKind.Type => theme.Colors(Variant.Info).Base,
+        CodeTokenKind.String => theme.Colors(Variant.Success).Base,
+        CodeTokenKind.Number => theme.Colors(Variant.Warning).Base,
+        CodeTokenKind.Comment => theme.TextMuted,
+        CodeTokenKind.Function => theme.Colors(Variant.Tertiary).Base,
+        CodeTokenKind.Attribute => theme.Colors(Variant.Warning).OnSubtle,
+        CodeTokenKind.Property => theme.Colors(Variant.Info).OnSubtle,
+        CodeTokenKind.Constant => theme.Colors(Variant.Destructive).Base,
+        CodeTokenKind.Parameter => theme.Colors(Variant.Primary).OnSubtle,
+        CodeTokenKind.Operator => theme.TextSecondary,
+        CodeTokenKind.Punctuation => theme.TextSecondary,
+        _ => theme.TextPrimary,
+    };
+}

@@ -20,9 +20,11 @@ const lines = readFileSync('src/shared/__fixtures__/interface-defaults.txt', 'ut
   .split('\n')
   .filter((line) => line.length > 0);
 /** `Interface.member`: a default the runtime carries. */
-const fixture = lines.filter((line) => !line.startsWith('code|'));
-/** `code|kind|light|dark`: the C# default `Code` over the reference theme, for every token kind. */
+const fixture = lines.filter((line) => !line.includes('|'));
+/** `code|kind|light|dark`: the C# default `Code` over the reference theme's palette, for every token kind. */
 const codeColors = lines.filter((line) => line.startsWith('code|'));
+/** `own|kind|light|dark`: what the reference theme itself answers, which colours some kinds on its own. */
+const ownColors = lines.filter((line) => line.startsWith('own|'));
 
 /** A colour's channels as the fixture writes them. */
 const rgba = (color: { r: number; g: number; b: number; a: number }): string =>
@@ -44,12 +46,20 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
 
   // `codeTokenColor` is a hand copy of `IAppTheme.Code`'s switch; every arm is held here, not one.
   it('holds a colour for every token kind', () => {
-    expect(codeColors.length).toBeGreaterThanOrEqual(12);
+    expect(codeColors.length).toBeGreaterThanOrEqual(13);
+    expect(ownColors).toHaveLength(codeColors.length);
   });
   for (const line of codeColors) {
     const [, kind, light, dark] = line.split('|');
     it(`colours ${kind} as C#'s default does`, () => {
       const token = codeTokenColor(photonTheme, kind);
+      expect(`${rgba(token.light)}|${rgba(token.dark)}`).toBe(`${light}|${dark}`);
+    });
+  }
+  for (const line of ownColors) {
+    const [, kind, light, dark] = line.split('|');
+    it(`colours ${kind} as C#'s Photon theme does`, () => {
+      const token = photonTheme.code(kind);
       expect(`${rgba(token.light)}|${rgba(token.dark)}`).toBe(`${light}|${dark}`);
     });
   }
@@ -61,6 +71,9 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
     expect(defaults.ICodeCompletionProvider.triggerCharacters({})).toEqual([]);
     const item = { label: 'Theme' };
     await expect(defaults.ICodeCompletionProvider.resolveAsync({}, item, null)).resolves.toBe(item);
+    // What a provider offers is whole unless it says it completes it later (#1122).
+    const action = { title: 'Extract method' };
+    await expect(defaults.ICodeActionProvider.resolveAsync({}, action, null)).resolves.toBe(action);
     // A call opens at its parenthesis and moves to its next argument at a comma, unless a provider says otherwise.
     expect(defaults.ICodeSignatureProvider.triggerCharacters({})).toEqual(['(']);
     expect(defaults.ICodeSignatureProvider.retriggerCharacters({})).toEqual([',']);
@@ -87,7 +100,11 @@ describe('AppThemeExtensions.with, the C# OverriddenTheme (E6a, #1241)', () => {
   it('keeps its slot through a further with, as the C# override does', () => {
     const button = new ButtonTheme({ minWidth: 88 });
     const controls = new ControlsTheme();
-    const again = AppThemeExtensions.with(AppThemeExtensions.with(photonTheme, null, button), controls, null);
+    const again = AppThemeExtensions.with(
+      AppThemeExtensions.with(photonTheme, null, button),
+      controls,
+      null,
+    );
 
     // An empty controls slot laid over Photon's is Photon's ladder, rung for rung.
     expect(again.controls).toEqual(photonTheme.controls);
