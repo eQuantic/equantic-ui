@@ -1,0 +1,12 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+index c0f66eea0..236becdc8 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+@@ -137,7 +137,6 @@ public static class WindowsDeepLinks
+                     (uint)HandOverLimit.TotalMilliseconds, out var took) != 0)
+             {
+                 if (took != 0) return true;
+-                Console.WriteLine("[photon] the window already open refused the link, so the link opens in a window of its own");
+                 return false;
+             }
+         }

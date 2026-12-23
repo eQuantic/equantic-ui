@@ -1,0 +1,13 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+index c0f66eea0..cb6733291 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsDeepLinks.cs
+@@ -133,7 +133,7 @@ public static class WindowsDeepLinks
+                 Size = (uint)((text.Length + 1) * sizeof(char)),
+                 Bytes = (IntPtr)characters,
+             };
+-            if (SendMessageTimeoutW(target, WM_COPYDATA, 0, (nint)(&data), SMTO_ABORTIFHUNG,
++            if (SendMessageTimeoutW(target, WM_COPYDATA, 0, (nint)(&data), 0,
+                     (uint)HandOverLimit.TotalMilliseconds, out var took) != 0)
+             {
+                 if (took != 0) return true;

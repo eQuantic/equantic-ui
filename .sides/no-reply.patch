@@ -1,0 +1,13 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs b/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
+index 526060aa8..fd71100b1 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
+@@ -1152,7 +1152,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
+                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
+                     // Answered before the app hears it. The process that sent it waits for this answer, for a while: an app
+                     // that is slow with a link it took would be opened a second time, with the same link (#2734).
+-                    ReplyMessage(1);
++                    ;
+                     ComeForward();
+                     OnCopyData?.Invoke(text.TrimEnd('\0'));
+                 }

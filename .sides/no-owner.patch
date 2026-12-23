@@ -1,0 +1,13 @@
+diff --git a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsFileDialogs.cs b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsFileDialogs.cs
+index 6737b9ede..63c0f9267 100644
+--- a/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsFileDialogs.cs
++++ b/src/eQuantic.UI.Native.Shell.Windows/Devices/WindowsFileDialogs.cs
+@@ -70,7 +70,7 @@ public sealed unsafe partial class WindowsFileDialogs : IFileDialogs
+             Dialog.SetOptions(dialog, options);
+             Configure(dialog, title, filters, startIn);
+ 
+-            var shown = Dialog.Show(dialog, PhotonWindow.AppWindow);
++            var shown = Dialog.Show(dialog, IntPtr.Zero);
+             if (shown == Com.E_CANCELLED) return [];
+             Com.Check(shown, "open dialog");
+ 
