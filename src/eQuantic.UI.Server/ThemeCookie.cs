@@ -13,16 +13,22 @@ public static class ThemeCookie
     /// <paramref name="declared"/> when they have not made one (null there means "follow the OS",
     /// which the server cannot resolve and must leave to CSS).
     /// <para>
-    /// An unrecognised cookie value is ignored rather than trusted — it is user-supplied text, and
-    /// the only two answers this can have are light and dark.
+    /// A visitor who handed the mode back to their system (<c>Apply(null)</c>) is remembered as <c>system</c>,
+    /// which outranks a declared mode as a chosen one does. An unrecognised cookie value is ignored rather than
+    /// trusted — it is user-supplied text.
+    /// </para>
+    /// <para>
+    /// The name is asked for, with no default: read under the default name, a cookie the app had renamed was never
+    /// found, and one it had turned off still was (#2613).
     /// </para>
     /// </summary>
     public static eQuantic.UI.Primitives.ThemeMode? Resolve(
-        HttpContext? context, eQuantic.UI.Primitives.ThemeMode? declared, string? cookieName = null) =>
-        context?.Request.Cookies[cookieName ?? Name] switch
+        HttpContext? context, eQuantic.UI.Primitives.ThemeMode? declared, string cookieName) =>
+        context?.Request.Cookies[cookieName] switch
         {
             "dark" => eQuantic.UI.Primitives.ThemeMode.Dark,
             "light" => eQuantic.UI.Primitives.ThemeMode.Light,
+            "system" => null,
             _ => declared,
         };
 }

@@ -131,6 +131,38 @@ public class RunProgramTests
         }
     }
 
+    /// <summary>
+    /// A program the build has just written, held open for writing as a process forked at that moment holds it until it
+    /// execs, starts once it is let go of: Linux refused the start with "Text file busy", and the step failed with
+    /// MSB6003. The file is held here, so the refusal comes on every run and not on the race.
+    /// </summary>
+    [LinuxFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    public void AProgramHeldOpenForWriting_StartsOnceItIsLetGo()
+    {
+        var folder = Directory.CreateTempSubdirectory("eq-run-busy-").FullName;
+        try
+        {
+            var program = Path.Combine(folder, "says");
+            File.WriteAllText(program, "#!/bin/sh\necho started\n");
+            File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            var held = new FileStream(program, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            var letGo = System.Threading.Tasks.Task.Delay(TimeSpan.FromMilliseconds(300)).ContinueWith(_ => held.Dispose());
+            var engine = new RecordingBuildEngine();
+
+            var ran = new RunProgram { BuildEngine = engine, Program = program }.Execute();
+
+            letGo.Wait(TimeSpan.FromSeconds(10));
+            engine.Errors.Should().BeEmpty();
+            ran.Should().BeTrue();
+            engine.Messages.Should().Contain("started", "the program ran once nothing held it open for writing");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public void EchoOff_KeepsTheArgumentsOutOfTheLog_EvenWhenTheProgramFails()
     {

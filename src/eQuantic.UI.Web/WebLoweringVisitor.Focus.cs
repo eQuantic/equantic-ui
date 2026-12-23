@@ -30,7 +30,7 @@ internal sealed partial class WebLoweringVisitor
         var child = Lower(focus.Child, horizontalAxis: null, LoweringPath.Child);
         if (child is not null) host.Children.Add(child);
         var mayTakeFocus = focus.CanRequestFocus ?? focus.FocusNode?.CanRequestFocus ?? true;
-        if ((child is null || !TakesFocus(child.Render())) && mayTakeFocus) host.TabIndex = 0;
+        if ((child is null || !Focusables.Holds(child.Render())) && mayTakeFocus) host.TabIndex = 0;
         return host;
     }
 
@@ -61,59 +61,5 @@ internal sealed partial class WebLoweringVisitor
         };
         element.CustomEvents["eq-focus"] = ClientDispatches;
         return element;
-    }
-
-    /// <summary>
-    /// Whether a lowered subtree holds an element the keyboard reaches by Tab of its own: the HTML standard's focusable
-    /// areas the SDK can write, read from the element and its attributes, which is what the browser decides by. The
-    /// TypeScript twin (<c>takesFocus</c>) reads the same node shape by the same rule.
-    /// </summary>
-    private static bool TakesFocus(HtmlNode node)
-    {
-        if (TakesFocusItself(node)) return true;
-        foreach (var child in node.Children)
-            if (TakesFocus(child)) return true;
-        return false;
-    }
-
-    private static bool TakesFocusItself(HtmlNode node)
-    {
-        string? Attribute(string name) => node.Attributes.TryGetValue(name, out var value) ? value : null;
-        bool Has(string name) => node.Attributes.TryGetValue(name, out var value) && value is not null;
-
-        if (Attribute("tabindex") is { } tabIndex)
-            return HtmlInteger(tabIndex) is not { } index || index >= 0;
-        if (Attribute("contenteditable") is { } editable && editable != "false") return true;
-        return node.Tag switch
-        {
-            "a" or "area" => Has("href"),
-            "button" or "select" or "textarea" => !Has("disabled"),
-            "input" => !Has("disabled") && Attribute("type") != "hidden",
-            "iframe" or "summary" => true,
-            "audio" or "video" => Has("controls"),
-            _ => false,
-        };
-    }
-
-    /// <summary>
-    /// The integer an attribute's value holds, read by the HTML standard's rules for parsing integers, as the browser
-    /// reads a <c>tabindex</c> and the TypeScript twin's <c>parseInt</c> does: leading whitespace skipped, an optional
-    /// sign, the digits, and whatever follows them ignored (<c>"-1x"</c> is -1). Null when no digit begins it.
-    /// </summary>
-    internal static long? HtmlInteger(string value)
-    {
-        var at = 0;
-        while (at < value.Length && value[at] is ' ' or '\t' or '\n' or '\f' or '\r') at++;
-        var negative = false;
-        if (at < value.Length && value[at] is '-' or '+')
-        {
-            negative = value[at] == '-';
-            at++;
-        }
-        if (at >= value.Length || !char.IsAsciiDigit(value[at])) return null;
-        long result = 0;
-        for (; at < value.Length && char.IsAsciiDigit(value[at]); at++)
-            result = Math.Min(result * 10 + (value[at] - '0'), int.MaxValue + 1L);
-        return negative ? -result : result;
     }
 }

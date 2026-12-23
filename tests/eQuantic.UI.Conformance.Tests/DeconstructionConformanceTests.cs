@@ -177,4 +177,125 @@ public class DeconstructionConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Shapes);
     }
+
+    private const string Called = """
+        public record Point(int X, int Y);
+        public record Tall(int X, int Y, int Z) : Point(X, Y)
+        {
+            public int Sum() { base.Deconstruct(out var x, out var y); Deconstruct(out _, out _, out var z); return x * 100 + y * 10 + z; }
+        }
+        public record Both(int A, int B) { public void Deconstruct(out int sum) => sum = A + B; }
+        public record Pair<T, U>(T First, U Second);
+        public record Counted(int Total) { public int Total = Total + 1; }
+        public record Loud(int A, List<string> Log) { public int A { get { Log.Add("a"); return 3; } } }
+        public record Told(int A, int B, List<string> Log)
+        {
+            public int A { get { Log.Add("a"); return 1; } }
+            public int B { get { Log.Add("b"); return 2; } }
+        }
+        public record struct Spot(int X);
+        public record Holder(Spot At);
+        public record Node { public int Value; }
+        public struct Cell { public int Value; }
+        public record Link(Link? Next, int Value);
+        public record Swap(Node First, int Second);
+        public record Put(Cell At, int Value);
+        public struct Box { public Cell In; public int Size; }
+        public record Packed(Box Whole, int Value);
+        public record Paired((int A, int B) At, int Value);
+        public record struct Turn(int X, int Y) { public int X = X; public int Y = Y; }
+        """;
+
+    /// <summary>
+    /// A record's own <c>Deconstruct</c> called by name, with its outs written: the compiler writes that method, so the
+    /// record's twin carries none and the call named one that is not there, or the record's own overload of the name,
+    /// whose outs left the variables with no value (#2561). It assigns every out, each once, and reads every part, a
+    /// discarded one too, in the parts' order whatever order names them, as the method does. The places the outs name are
+    /// taken in the order they are written, after the record and before any part is read, so an element, a member or the
+    /// record itself is the one the call named, whatever another out of it assigns.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var pair = new Point(1, 2); pair.Deconstruct(out var a, out var b); return a * 10 + b;")]                 // 12
+    [InlineData("int c = 9; new Point(3, 4).Deconstruct(Y: out var y, X: out c); return c * 10 + y;")]                       // 34: named, out of order, into a local
+    [InlineData("var made = 0; Func<Point> make = () => { made++; return new Point(5, 6); }; make().Deconstruct(out _, out var y); return made * 10 + y;")] // 16
+    [InlineData("new Both(1, 2).Deconstruct(out var a, out var b); return a * 10 + b;")]                                      // 12: beside an overload the app wrote
+    [InlineData("new Both(1, 2).Deconstruct(out var sum); return sum;")]                                                     // 3: the overload
+    [InlineData("return new Tall(1, 2, 3).Sum();")]                                                                         // 123: bare, and on base
+    [InlineData("Point? none = null; int a = 7, b = 8; none?.Deconstruct(out a, out b); return a * 10 + b;")]                // 78
+    [InlineData("Point? some = new Point(1, 2); int a = 7, b = 8; some?.Deconstruct(out a, out b); return a * 10 + b;")]     // 12
+    [InlineData("var p = new Point(3, 4); var xs = new int[2]; var i = 0; p.Deconstruct(out xs[i++], out xs[i++]); return xs[0] * 100 + xs[1] * 10 + i;")] // 342
+    [InlineData("new Pair<long, string>(5L, \"a\").Deconstruct(out var n, out var s); return s + (n + 1L);")]               // "a6"
+    [InlineData("new Counted(4).Deconstruct(out var n); return n;")]                                                         // 5: a field in the property's place
+    [InlineData("var log = new List<string>(); new Loud(1, log).Deconstruct(out _, out _); return log.Count;")]              // 1
+    [InlineData("var log = new List<string>(); new Told(1, 2, log).Deconstruct(Log: out _, B: out var b, A: out var a); return string.Join(\"\", log) + a + b;")] // "ab12"
+    [InlineData("int c; new Point(1, 2).Deconstruct(Y: out c, X: out c); return c;")]                                       // 2: the last part is assigned last
+    [InlineData("var p = new Point(3, 4); var xs = new int[2]; var i = 0; p.Deconstruct(Y: out xs[i++], X: out xs[i++]); return xs[0] * 100 + xs[1] * 10 + i;")] // 432
+    [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(Y: out xs[i], X: out i); return xs[0] * 100 + xs[3] * 10 + i;")]        // 403: the index another out assigns
+    [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(out i, out xs[i]); return xs[0] * 100 + xs[3] * 10 + i;")]              // 403: written in the record's order
+    [InlineData("var made = new List<Node>(); Func<Node> next = () => { made.Add(new Node()); return made[made.Count - 1]; }; new Point(3, 4).Deconstruct(Y: out next().Value, X: out next().Value); return made[0].Value * 10 + made[1].Value;")] // 43: a member of a call's answer
+    [InlineData("var p = new Point(3, 4); int[,] grid = { { 0, 0, 0 }, { 0, 0, 0 } }; var i = 0; p.Deconstruct(Y: out grid[i++, 0], X: out grid[i++, 1]); return grid[0, 0] * 100 + grid[1, 1] * 10 + i;")] // 432: two dimensions
+    [InlineData("var xs = new int[2]; Func<Point> make = () => { xs = new[] { 7, 7, 7 }; return new Point(3, 4); }; make().Deconstruct(out xs[^1], out xs[^3]); return xs[0] * 100 + xs[1] * 10 + xs[2];")] // 473: counted from the end, after the record
+    [InlineData("Link? at = new Link(new Link(null, 2), 1); at.Deconstruct(out at, out var value); return value * 10 + at!.Value;")]                               // 12: into the variable the record is read from
+    [InlineData("var node = new Node(); var first = node; new Swap(new Node(), 5).Deconstruct(out node, out node.Value); return first.Value * 10 + node.Value;")] // 50: a member of the object the variable held
+    [InlineData("var cell = new Cell(); new Put(new Cell { Value = 1 }, 5).Deconstruct(out cell, out cell.Value); return cell.Value;")]                          // 5: a field of a struct is its variable's
+    [InlineData("var pairs = new (int A, int B)[2]; var i = 0; new Point(3, 4).Deconstruct(Y: out pairs[i++].B, X: out pairs[i++].A); return pairs[0].B * 100 + pairs[1].A * 10 + i;")] // 432: a tuple's, in an array
+    [InlineData("var h = new Holder(new Spot(1)); h.Deconstruct(out var s); s.X = 9; return h.At.X * 10 + s.X;")]           // 19: a copy of the struct it holds
+    [InlineData("var said = 0; Action<Point> take = p => { p.Deconstruct(out var a, out var b); said += a * 10 + b; }; take(new Point(1, 2)); take(new Point(3, 4)); return said;")] // 46
+    public void ARecordsOwnDeconstruct_CalledByName_AssignsEveryOut(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);
+    }
+
+    /// <summary>
+    /// A part written into a member of a struct or of a tuple changes the variable the out names and no other name that
+    /// holds the value, as an assignment to it does: the browser shares such a value until it is written (#560), and the
+    /// call wrote the shared one (#2561). The record it reads is one of those names, where an earlier out of the call
+    /// handed over a value the record holds.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var old = new Turn(1, 2); var next = old; new Point(3, 4).Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    [InlineData("var old = (A: 1, B: 2); var next = old; new Point(3, 4).Deconstruct(Y: out next.A, X: out next.B); return old.A * 1000 + old.B * 100 + next.A * 10 + next.B;")] // 1243: a tuple's
+    [InlineData("var old = new Box { In = new Cell { Value = 1 } }; var next = old; new Point(3, 4).Deconstruct(out next.In.Value, out next.Size); return old.In.Value * 1000 + old.Size * 100 + next.In.Value * 10 + next.Size;")] // 1034: a value inside a value
+    [InlineData("var cells = new Cell[1]; var old = cells[0]; new Point(3, 4).Deconstruct(out cells[0].Value, out _); return old.Value * 10 + cells[0].Value;")] // 3: an array's element
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); Cell cell; put.Deconstruct(out cell, out cell.Value); return put.At.Value * 10 + cell.Value;")] // 15: the record's own value, handed over first
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); put.Deconstruct(out Cell cell, out cell.Value); return put.At.Value * 10 + cell.Value;")] // 15: into a variable the call declares
+    [InlineData("var kept = new Cell { Value = 1 }; Point Make(out Cell c) { c = kept; return new Point(3, 4); } Make(out Cell cell).Deconstruct(out cell.Value, out _); return kept.Value * 10 + cell.Value;")] // 13: one its receiver declares
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; put.Deconstruct(out cells[0], out cells[0].Value); return put.At.Value * 10 + cells[0].Value;")] // 15
+    [InlineData("var put = new Paired((1, 2), 5); var at = (A: 0, B: 0); put.Deconstruct(out at, out at.B); return put.At.B * 100 + at.A * 10 + at.B;")] // 215: a tuple's
+    [InlineData("var put = new Packed(new Box { In = new Cell { Value = 1 } }, 5); var box = new Box(); put.Deconstruct(out box, out box.In.Value); return put.Whole.In.Value * 10 + box.In.Value;")] // 15: a value inside the one handed over
+    [InlineData("var turn = new Turn(1, 2); var old = turn; turn.Deconstruct(Y: out turn.X, X: out turn.Y); return old.X * 1000 + old.Y * 100 + turn.X * 10 + turn.Y;")] // 1211: into the record struct it reads
+    [InlineData("Point? pair = new Point(3, 4); var old = new Turn(1, 2); var next = old; pair?.Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    public void APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);
+    }
+
+    /// <summary>The same call over the SDK's own records, whose method the build reads from metadata: it was written
+    /// <c>token.deconstruct()</c>, with its outs dropped and nothing said (#2561).</summary>
+    [SkippableTheory]
+    [InlineData("var token = new ColorToken(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)); token.Deconstruct(out var light, out var dark); return light.G * 10 + dark.B;")] // 26
+    [InlineData("Color.FromRgba(1, 2, 3, 4).Deconstruct(out var r, out var g, out var b, out var a); return r * 1000 + g * 100 + b * 10 + a;")]                              // 1234: a value the browser holds as data
+    public void ARecordOfTheVocabulary_CalledByName_AssignsEveryOut(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>
+    /// A method of the SDK's that hands values back through its outs, called from an app: its twin is emitted with the
+    /// runtime and answers the object every such method answers, and the app's module read none of it. So
+    /// <c>TryParse</c> was that object, which is always true, and what it found was never assigned (#2561).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var found = SheetReference.TryParse(\"B2\", 10, 10, out var range); return found + \" \" + range.Anchor.Row + \",\" + range.Anchor.Col;")]
+    [InlineData("return SheetReference.TryParse(\"??\", 10, 10, out _) ? \"named\" : \"not\";")]
+    [InlineData("var next = CodeDocument.Empty.Replace(default, \"ab\", out var caret); return next.LineCount + \":\" + caret.Line + \",\" + caret.Column;")]
+    public void AMethodOfTheSdkWithOuts_CalledFromAnApp_HandsThemBack(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements,
+            prelude: "using eQuantic.UI.Primitives;\nusing eQuantic.UI.Code;\nusing eQuantic.UI.Sheet;");
+    }
 }
