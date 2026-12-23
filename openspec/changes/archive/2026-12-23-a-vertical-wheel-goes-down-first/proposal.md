@@ -25,13 +25,15 @@ plain mouse has no other way to move it. That is what the rule was written for, 
   table, stands around it or inside it.
 - Such a view keeps the wheel at its end too. It does not turn sideways there: the end of a file is where a wheel stops.
 - One whose content fits has nowhere to go, so the strip moves.
-- What stands in another layer has no say: a strip in a dialog moves, whatever the page behind it does.
+- What stands in another layer has no say in it: a strip in a dialog moves sideways, whatever the page behind it can do. What
+  the wheel does to that page itself is as it was.
 - A horizontal movement no longer leaves its vertical part to a second horizontal view.
 - Shift still asks for sideways, over a table whose columns ran out as well.
 - What a `LayoutBuilder` or an `AnimatedBuilder` answers is inside what holds the builder. The host's walk from a control to
   what is around it stopped at both, taking them for a layer over the page, since all of them are built late. So a page
   written through a builder kept the defect, a focus-scoped `Shortcut` did not answer for a control in one, and Tab scrolled
-  nothing into view there.
+  nothing into view there. A `Sortable` whose items came from one did not own them, and neither did a `DropZone`, and the menu key
+  opened no menu declared around one.
 
 ## Impact
 

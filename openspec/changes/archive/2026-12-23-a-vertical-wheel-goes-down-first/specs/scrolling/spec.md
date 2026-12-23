@@ -9,7 +9,7 @@ horizontal movement. A vertical wheel SHALL go to what scrolls vertically under 
 view or a table, from the topmost out, and SHALL NOT move a scroller that only scrolls horizontally and
 stands inside one of those or around it, at its end included. It SHALL move a horizontal scroller
 sideways where nothing around it or inside it, under the pointer, has anywhere to go vertically. What
-stands in another layer, the page behind a dialog, SHALL count for nothing.
+scrolls in the page behind a dialog SHALL NOT keep a strip of the dialog from moving sideways.
 
 #### Scenario: A horizontal swipe on a Mac trackpad
 

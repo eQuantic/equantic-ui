@@ -65,4 +65,45 @@ public class WhatABuilderAnswersTests
         host.RenderFrame(new DisplayListBuilder());
         offset.Should().BeGreaterThan(400, "the button is 600 down a view 200 tall");
     }
+
+    [Theory]
+    [MemberData(nameof(Builders))]
+    public void ASortableListOwnsItsItems(string builder)
+    {
+        var dropped = new List<string>();
+        var list = new Column(gap: 0);
+        foreach (var id in (string[])["a", "b", "c"])
+            list.Add(new SortableItem(new Pressable(new Box(new BoxStyle { Width = 100, Height = 40 }), () => { }) { Label = id }, id));
+        var host = Host(new Sortable(Through(builder, list), "list", drop => dropped.Add($"{drop.Item} at {drop.Index}"))
+            { Label = "Cards" });
+
+        host.KeyDown("Tab").Should().BeTrue();
+        host.KeyDown(" ").Should().BeTrue();
+        host.KeyDown("ArrowDown").Should().BeTrue();
+        host.KeyDown(" ").Should().BeTrue();
+        dropped.Should().Equal("a at 1");
+    }
+
+    [Fact]
+    public void AnOpenPanelIsALayer_AndIsInsideNothingThatHoldsItsAnchor()
+    {
+        float offset = 0;
+        var (copied, answered) = (0, 0);
+        var content = new Column(gap: 0);
+        content.Add(new Shortcut(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }),
+            new Button("Copy", onPressed: () => copied++), open: true), new KeyChord("F7"), () => answered++, focusScoped: true));
+        content.Add(new Box(new BoxStyle { Width = 100, Height = 600 }));
+        var host = Host(new ScrollView(content) { Width = SizeValue.Fill, Height = 45, OnScrolled = to => offset = to });
+
+        for (var i = 0; i < 4 && copied == 0; i++)
+        {
+            host.KeyDown("Tab").Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder());
+            host.KeyDown("Enter");
+        }
+        copied.Should().Be(1, "Tab reaches the panel");
+        offset.Should().Be(0, "the panel stands over the page, which has nothing to bring into view");
+        host.KeyDown("F7");
+        answered.Should().Be(0, "the keyboard is in the panel and not around its anchor");
+    }
 }
