@@ -74,8 +74,9 @@ and no animation code, on the web with no JavaScript, and the theme states the v
   changes is the bug". So no seventh flag can join `All`.
 - The web writes a corner as it is written: `TokenCss.Radius` writes `Px(radii.TopLeft)`, and the scale's full
   step is 999 (`Tokens.cs`, `Radius.Full`, "engine-clamped").
-- The web's sheet states less motion for presences, spinners, loops and the caret, and for no box's transition
-  (`ThemeStylesheet.cs`); Photon's clock snaps every channel under the setting (`TransitionClock.Resolve`).
+- The web's sheet stated less motion for presences, spinners, loops and the caret, and for no box's transition,
+  until #2719 (`ThemeStylesheet.cs`, `TokenCss.MotionTime`); Photon's clock snaps every channel under the setting
+  (`TransitionClock.Resolve`).
 - A lowered `Box` is a block (`Display = CapsItsChild(box) ? Display.Flex : null`), and the runtime lowers a
   component on its own, so a box cannot count on what its parent is.
 
@@ -140,9 +141,9 @@ no transition, or one without that channel, changes shape and size at once.
   17.91px; the same box written 20 is at 14px at half.
 - **A glide reversed mid-flight starts from what is drawn**, which `TransitionClock` and a CSS transition both do.
 - **Less motion.** A person who asked for less motion sees the state's shape and size at once, on both targets.
-  Photon's clock already snaps every channel. The web writes no rule of this change's own: a transition the SDK
-  writes takes no time under the setting (#2673), which covers these properties as it covers every other, so this
-  change merges after it.
+  Photon's clock already snaps every channel. The web writes no rule of this change's own: every time the SDK
+  writes in a transition carries `var(--eq-motion)`, which the sheet sets to 0 under the setting (#2673, #2719),
+  and `border-radius`, `width` and `height` take their time from the same writer.
 - **What it glides ON is the transition's motion**, a duration and a curve today. Material's two motions here are
   springs. A spring is #341's and a role that may be one is #2465's (`docs/design-systems/2450-…`, G10), both
   before #1045, and this design adds nothing to wait for: the same two members glide on whatever the box's
@@ -275,7 +276,7 @@ the catalog's controls state their height, and so does any box a state sizes.
 |---|---|---|
 | A box glides every channel on ONE motion | Compose glides a button's state layer in 15 ms, linear (`Ripple.kt`), its shape on a spring of 1.0 and 1600, and a switch's handle on one of 0.9 and 1400; `BoxStyle.Transition` is one `TransitionSpec` | #2728, under #2451, before #1045: a box's transition states a motion per channel |
 | The motion is a duration and a curve | the two springs above | #341 and #2465, as #2450's plan has it (G10) |
-| The web glides a box's transitions under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | #2673, already filed: a transition the SDK writes takes no time in a browser under the setting (Fluent does the same: `transitionDuration: '0.01ms'`). This change writes no rule of its own and merges after it |
+| The web glides a box's transitions under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | #2673, fixed by #2719: a transition the SDK writes takes no time in a browser under the setting (Fluent does the same: `transitionDuration: '0.01ms'`). This change writes no rule of its own |
 | A pressed member of a group takes room from its neighbours | Compose's button group | #2454, as that group's layout |
 | A corner's profile under a state | #346 gives `CornerRadii` a profile | #346 settles whether two profiles glide; a state's corners take the box's profile until then |
 

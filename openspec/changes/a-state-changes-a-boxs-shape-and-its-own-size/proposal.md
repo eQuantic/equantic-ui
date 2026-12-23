@@ -23,8 +23,7 @@ never laid out again. Flutter draws the same handle with a painter, so there too
   every realizer refuses a state's size on a box whose own width and height are not both numbers.
 - **Both glide with the box's transition**, on the geometry channel (`StyleChannels.Size`, which now covers a
   box's corners). A corner glides as it is drawn, held to half the box's shorter side first. A person who asked
-  for less motion sees the change at once: Photon's clock snaps, and the web's one rule for it is #2673's, which
-  this change merges after.
+  for less motion sees the change at once: Photon's clock snaps, and the web's one rule for it is #2673's.
 - **A part's look states them.** `PartDiff.CornerRadius`, `.Shape`, `.Width` and `.Height`, and `PartStyle.Width`
   and `.Height`, so a theme states a handle's size at rest, when selected and when pressed.
 - **`MaterialTheme`'s buttons morph when pressed**, to the shape their tokens state.

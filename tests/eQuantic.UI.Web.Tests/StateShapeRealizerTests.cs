@@ -157,7 +157,8 @@ public class StateShapeRealizerTests
     public void TheCorners_GlideOnTheGeometryChannel_AndNotOnTheColours()
     {
         var (geometry, css) = Pressed(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Size, 100) });
-        Written(geometry, css).Should().Contain("border-radius 100ms");
+        // The time carries the variable less motion sets to 0, so the corners are drawn at once under it (#2673).
+        Written(geometry, css).Should().Contain("border-radius calc(100ms * var(--eq-motion, 1))");
 
         var (colours, coloursCss) = Pressed(new BoxStyle { Transition = TransitionSpec.Colors() });
         Written(colours, coloursCss).Should().NotContain("border-radius");

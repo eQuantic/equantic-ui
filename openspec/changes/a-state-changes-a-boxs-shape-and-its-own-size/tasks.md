@@ -48,7 +48,7 @@ landed first, the diff's other members have the types those gave them, and nothi
       its children. The focus ring, the default press transition and the lift reach the box through it. The same in
       `shared/lowering`.
 - [ ] 3.4 `TokenCss.TransitionProperties`: `border-radius` on the geometry channel. No rule for less motion here:
-      #2673's covers it, and this change merges after it.
+      #2673's covers it, on `main` since #2719.
 - [ ] 3.5 The refusal of 2.1, called where a box is lowered, on both producers.
 - [ ] 3.6 Proof: the suite passes for the web and the twin; the hydration contract's suite passes on a page with
       a sized state; a browser test reads the handle's rectangles at rest, pressed and half way, and its

@@ -95,7 +95,7 @@ describe('a state changes a box\'s shape and size', () => {
 
   it('glides the corners on the geometry channel and not on the colours', () => {
     const geometry = press(new BoxStyle({ transition: new TransitionSpec(StyleChannels.size, 100) }));
-    expect(effectiveStyle(geometry)).toContain('border-radius 100ms');
+    expect(effectiveStyle(geometry)).toContain('border-radius calc(100ms * var(--eq-motion, 1))');
     const colours = press(new BoxStyle({ transition: TransitionSpec.colors() }));
     expect(effectiveStyle(colours)).not.toContain('border-radius');
   });
