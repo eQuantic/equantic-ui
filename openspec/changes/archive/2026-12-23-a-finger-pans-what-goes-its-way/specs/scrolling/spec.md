@@ -5,7 +5,8 @@
 On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
 axis. Once the finger has gone past the slop it SHALL take the one it has gone further along, and keep it until it lifts,
 whichever way it goes from there. A surface that is dragged SHALL keep its own axis, and leave the other to a scroll view around
-it or inside it, by the same rule. A scroll view behind a dialog SHALL take no part in a press on the dialog.
+it or inside it, by the same rule, for a finger and a pen. A mouse that pressed such a surface SHALL drag it alone. The page
+behind a dialog SHALL take no part in a press on a strip or on a dragged surface of the dialog.
 
 #### Scenario: A strip in a page
 
@@ -26,6 +27,11 @@ it or inside it, by the same rule. A scroll view behind a dialog SHALL take no p
 
 - **WHEN** a finger goes 100 up over a horizontal `Draggable` that is a row of a vertical scroll view
 - **THEN** the list moves by 100, and the row reports nothing
+
+#### Scenario: A mouse on a surface that is dragged
+
+- **WHEN** a mouse presses that row, goes 40 up and 3 to the left, and then 57 more to the left
+- **THEN** the row opens by 60, and the list stays
 
 #### Scenario: A strip in a dialog
 

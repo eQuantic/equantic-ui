@@ -2992,9 +2992,11 @@ public sealed partial class PhotonHost
         // A drag surface inside a table's cell keeps its gesture, as one anywhere else does: the table's
         // candidate pan lets go of the press (#1007). One the table stands inside is the outer gesture,
         // and the table, the more specific one, keeps it.
+        Element? letGo = null;
         if (_drag is { } armed && _tablePress is { Active: false } underDrag && Encloses(underDrag.Element, armed.Element))
         {
             _tablePress = null;
+            letGo = underDrag.Element;
             underDrag.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
         // A press over a sortable item is a candidate to carry it (#1537), which a drag surface under the
@@ -3008,11 +3010,13 @@ public sealed partial class PhotonHost
 
         // …and the topmost SCROLLABLE surface, the same way. A drag surface is the more specific
         // gesture and keeps its own axis; along the other, and where there is none, a finger scrolls (#2809).
+        // A mouse over one scrolls nothing: it drags a slider's thumb however crookedly it starts, and it has
+        // a wheel. Nor does what is around a table that let go of the press, which stands nearer.
         // Under a finger's candidate
         // pan of a table it is the scroller AROUND the table, which takes what the table cannot follow
         // (#1007). Around either, one scroller on each axis: the nearest, and the nearest around it on the
-        // other axis (#2809), but never the page behind a dialog.
-        if (_tablePress is not { Active: true })
+        // other axis (#2809), which the page behind the dialog a strip is in is not.
+        if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
         {
             var scrollRegions = _lastFrame.ScrollRegions;
             for (var i = scrollRegions.Count - 1; i >= 0; i--)
@@ -3020,6 +3024,7 @@ public sealed partial class PhotonHost
                 var region = scrollRegions[i];
                 if (!Covers(scrollRegions, i, region.Bounds, point) || region.MaxOffset <= 0) continue;
                 if (_tablePress is { } candidate && !Encloses(region.Element, candidate.Element)) continue;
+                if (letGo is not null && Encloses(region.Element, letGo)) continue;
                 if (_drag is { } dragged && (region.Axis == AxisOf(dragged.Node)
                     || !IsUnder(dragged.Element, region.Element) && !IsUnder(region.Element, dragged.Element))) continue;
                 if (_pan is { } nearest

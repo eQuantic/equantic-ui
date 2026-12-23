@@ -30,9 +30,13 @@ around it (#1007), and this is that pair used everywhere.
 
 - A press arms the nearest scroll view under the finger and the nearest one around it on the other axis.
 - The finger takes the one it has gone further along once it is past the slop, and keeps it until it lifts. The other lets go.
-- A drag surface keeps its own axis, and leaves the other one to a scroll view around it or inside it.
-- What stands in another layer has no part: the page behind a dialog stays where it is under a strip or a row of the dialog.
-- On the axis of the drag surface itself nothing changes. A list inside a sheet that is dragged down is #349's.
+- A drag surface keeps its own axis, and leaves the other one to a scroll view around it or inside it. A table inside such a
+  surface hands on to those views what it cannot follow, as it does with no surface around it.
+- That is for a finger and a pen. A mouse that pressed a slider keeps it, however crookedly it starts: it has a wheel for the page.
+- The page behind a dialog stays where it is under a strip or a row of the dialog. Over the rest of the dialog a press still
+  reaches it, as it did, which is #2818's.
+- On the axis of the drag surface itself nothing changes. A list inside a sheet that is dragged down is #349's. Nor does anything
+  for a drag surface in a table's cell: the table lets go of that press (#1007), and nothing around the table takes it.
 
 ## Impact
 

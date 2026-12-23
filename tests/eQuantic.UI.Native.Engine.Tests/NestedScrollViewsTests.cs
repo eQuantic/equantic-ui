@@ -49,11 +49,14 @@ public class NestedScrollViewsTests
     }
 
     /// <summary>A finger that goes down at the first point, through the others and up at the last.</summary>
-    private static void Swipe(PhotonHost host, params (float X, float Y)[] through)
+    private static void Swipe(PhotonHost host, params (float X, float Y)[] through) =>
+        Drag(host, PointerKind.Touch, through);
+
+    private static void Drag(PhotonHost host, PointerKind kind, params (float X, float Y)[] through)
     {
-        host.PressDown(through[0].X, through[0].Y, kind: PointerKind.Touch);
-        foreach (var (x, y) in through[1..]) host.PointerMove(x, y, PointerKind.Touch);
-        host.PressUp(through[^1].X, through[^1].Y, PointerKind.Touch);
+        host.PressDown(through[0].X, through[0].Y, kind: kind);
+        foreach (var (x, y) in through[1..]) host.PointerMove(x, y, kind);
+        host.PressUp(through[^1].X, through[^1].Y, kind);
     }
 
     /// <summary>How far each scroll view stands from its start, by the axis it moves along.</summary>
@@ -215,6 +218,31 @@ public class NestedScrollViewsTests
     }
 
     [Fact]
+    public void AMouse_KeepsTheSurfaceItPressed_HoweverItStarts()
+    {
+        // A mouse drags a thumb that slides sideways after going down first, and the page under it is the wheel's.
+        var released = new List<float>();
+        var host = Mount(SwipeableRows(released));
+
+        Drag(host, PointerKind.Mouse, (150, 150), (147, 110), (90, 110));
+
+        released.Should().Equal(-60);
+        Down(host).Should().Be(0);
+    }
+
+    [Fact]
+    public void APen_ScrollsAsAFingerDoes()
+    {
+        var released = new List<float>();
+        var host = Mount(SwipeableRows(released));
+
+        Drag(host, PointerKind.Stylus, (150, 150), (150, 100), (150, 50));
+
+        Down(host).Should().Be(100);
+        released.Should().BeEmpty();
+    }
+
+    [Fact]
     public void ASurfaceDraggedDown_KeepsItsAxis_AndLeavesAStripInsideItItsOwn()
     {
         // The surface's own axis is still the surface's: a sheet that is dragged down is not a page that scrolls.
@@ -245,11 +273,16 @@ public class NestedScrollViewsTests
     {
         // A sheet goes down and no other way, and a list inside it is on its axis: which of them a finger moves is the
         // hand-over #349 is about, and until then neither goes up.
-        var host = Mount(new DragDismiss(Filling(Sized(Width, 1200)), () => { }));
+        var dismissed = 0;
+        var host = Mount(new DragDismiss(Filling(Sized(Width, 1200)), () => dismissed++));
 
         Swipe(host, (150, 150), (150, 100), (150, 50));
-
         Down(host).Should().Be(0);
+        dismissed.Should().Be(0);
+
+        Swipe(host, (150, 50), (150, 100), (150, 51 + DragDismiss.ThresholdDp));
+        Down(host).Should().Be(0);
+        dismissed.Should().Be(1);
     }
 
     [Fact]
