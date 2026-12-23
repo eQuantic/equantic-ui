@@ -95,6 +95,7 @@ export class ButtonTheme {
   controls: ControlsTheme | null = null;
   minWidth: number | null = null;
   container: VariantStyles | null = null;
+  icon: VariantStyles | null = null;
 
   constructor(config?: Partial<ButtonTheme>) {
     if (config) Object.assign(this, config);
@@ -425,6 +426,11 @@ export class PartStyle {
 
   constructor(config?: Partial<PartStyle>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `StatesNothing`: whether the look states no member at all. */
+  statesNothing(): boolean {
+    return Object.values(this).every(value => value === null || value === undefined);
   }
 
   /** C# `PartStyle.Merge`: `over`'s members laid over `under`'s, each diff merged in turn, a type riding its role. */

@@ -128,6 +128,8 @@ public sealed class MaterialTheme : IAppTheme
     /// </summary>
     public ButtonTheme? Button { get; } = new()
     {
+        // What leads the label states what differs from it: the disabled ink (#2602).
+        Icon = new VariantStyles { All = MaterialButtons.Icon },
         Controls = new ControlsTheme
         {
             PaddingX = new DensityLadder { Comfortable = new SizeLadder { Medium = 24 } },

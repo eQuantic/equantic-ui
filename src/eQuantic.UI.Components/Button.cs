@@ -105,22 +105,28 @@ public sealed class Button : StatelessComponent
                 Type = typed with { Size = labelSize, LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f, Fluid = null },
             };
 
+        // What leads the label has a look of its own where a layer states one (#2602): read as the container's is.
+        var lead = VariantStyles.LookOf(own.Icon, slot?.Icon, Variant);
+        if (Style?.Icon is { } myIcon) lead = PartStyle.Merge(lead, myIcon.Of(Variant))!;
+        var inert = Disabled || Loading;
+
         var content = new Row(gap: gap)
         {
             Height = SizeValue.Fill,
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        // The spinner takes no colour: it is drawn in the box's ink, as a leading icon is.
-        if (Loading) content.Add(new Spinner(iconSize));
-        else if (Leading is { } leading) content.Add(leading);
+        // The spinner takes no colour: it is drawn in the box's ink, as a leading icon is. Where the icon's look states
+        // anything, what leads is drawn in a box of that look, which the control's states reach.
+        var leading = Loading ? new Spinner(lead.IconSize ?? iconSize) : Leading;
+        if (leading is not null)
+            content.Add(lead.StatesNothing() ? leading : new Box(lead.ApplyTo(new BoxStyle(), theme, Variant, inert), leading));
         content.Add(Child);
 
         // The box states what the component is: the ladder's height, padding, gap and radius, the minimum width, whether it
         // fills its row, one line (never two, spec A12) and the icon size. The look is laid over it, and the container
         // states the label's role and type with the colour for whatever the child is (#1607): a string or a bare Text is
         // drawn as the label always was, and an Icon in it at the size the leading icon takes.
-        var inert = Disabled || Loading;
         var container = new Box(look.ApplyTo(new BoxStyle
         {
             Height = height,

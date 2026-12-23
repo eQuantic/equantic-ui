@@ -85,6 +85,11 @@ public sealed record PartStyle
     /// </summary>
     public PartDiff? Disabled { get; init; }
 
+    private static readonly PartStyle Nothing = new();
+
+    /// <summary>Whether the look states no member at all, so a component draws the part as it does without one.</summary>
+    public bool StatesNothing() => this == Nothing;
+
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins, what
     /// it leaves null is <paramref name="under"/>'s, and each of the four diffs merges member by member in turn, so a look

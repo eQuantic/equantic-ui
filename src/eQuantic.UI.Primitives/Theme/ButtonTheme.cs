@@ -31,6 +31,13 @@ public sealed record ButtonTheme
     public VariantStyles? Container { get; init; }
 
     /// <summary>
+    /// The look of what leads the label, the leading node or the spinner, in each variant: its ink, its icon size, and
+    /// what the button's hover, focus, press and disabled condition change of it (#2602). Where it states nothing, what
+    /// leads takes the container's ink, as it did.
+    /// </summary>
+    public VariantStyles? Icon { get; init; }
+
+    /// <summary>
     /// The SDK's own button: what a theme that states no recipe draws, from that theme's roles. It is Photon's ten kinds
     /// (spec A12) as data, the switch the component used to hold, so a theme that answers no Button slot, which is every
     /// theme an app of the SDK has written, is drawn by the same recipes from its own palette. A slot laid over it
@@ -89,5 +96,6 @@ public sealed record ButtonTheme
             Controls = ControlsTheme.Merge(under.Controls, over.Controls),
             MinWidth = over.MinWidth ?? under.MinWidth,
             Container = VariantStyles.Merge(under.Container, over.Container),
+            Icon = VariantStyles.Merge(under.Icon, over.Icon),
         };
 }

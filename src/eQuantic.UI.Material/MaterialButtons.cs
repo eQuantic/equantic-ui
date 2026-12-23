@@ -68,6 +68,16 @@ public static class MaterialButtons
     private static PartDiff Layer(ThemeColor ink, ThemeColor container, float opacity, int elevation) =>
         new() { Background = ink.WithOpacity(opacity).Over(container), Elevation = elevation };
 
+    /// <summary>
+    /// What a button's icon states apart from its label: disabled, <c>OnSurface</c> at 0.38 (<c>DisabledIconColor</c>,
+    /// <c>DisabledIconOpacity</c>) where the label is <c>OnSurfaceVariant</c> at 0.38. Every other state of the five
+    /// token files gives the icon the label's colour, which it takes from the container.
+    /// </summary>
+    internal static PartStyle Icon { get; } = new()
+    {
+        Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledLabel) },
+    };
+
     /// <summary>Filled: <c>Primary</c> under <c>OnPrimary</c>, level 0 at rest, 1 hovered, 0 focused and pressed.</summary>
     internal static PartStyle Filled { get; } = Contained(ColorRole.Base, ColorRole.OnBase, 0, 1, 0, 0);
 
@@ -118,6 +128,7 @@ public static class MaterialButtons
     /// </summary>
     public static ButtonTheme Elevated { get; } = new()
     {
+        Icon = new VariantStyles { All = Icon },
         Container = VariantStyles.Every(Contained(ColorRole.Surface, ThemeColor.Of(ColorRole.Base, Variant.Primary), 1, 2, 1, 1) with
         {
             // Material's 24dp, which the text kinds' 12 must not leak into: a look cannot un-state a member.
