@@ -1,0 +1,513 @@
+{
+  "name": "CI",
+  "run-name": "${{ inputs.event }} ${{ inputs.ref }} red ${{ inputs.red }}",
+  "on": {
+    "workflow_dispatch": {
+      "inputs": {
+        "event": {
+          "type": "string",
+          "default": "push"
+        },
+        "ref": {
+          "type": "string",
+          "default": "refs/heads/main"
+        },
+        "red": {
+          "type": "string",
+          "default": "none"
+        },
+        "none": {
+          "type": "string",
+          "default": ""
+        }
+      }
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "changes": {
+      "runs-on": "ubuntu-latest",
+      "outputs": {
+        "code": "true",
+        "extension": "true",
+        "scope": "true",
+        "dotnet_tests": "true",
+        "aot": "true",
+        "benchmarks": "true",
+        "whole": "true"
+      },
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"changes\" ]; then exit 1; fi; echo changes"
+        }
+      ]
+    },
+    "test-runtime": {
+      "runs-on": "ubuntu-latest",
+      "needs": "changes",
+      "if": "${{ !cancelled() && needs.changes.outputs.code != 'false' }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"test-runtime\" ]; then exit 1; fi; echo test-runtime"
+        }
+      ]
+    },
+    "build-platform-runtimes": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime"
+      ],
+      "if": "${{ !cancelled() && needs.changes.outputs.scope != 'proved' && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"build-platform-runtimes\" ]; then exit 1; fi; echo build-platform-runtimes"
+        }
+      ]
+    },
+    "pack": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "build-platform-runtimes"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"pack\" ]; then exit 1; fi; echo pack"
+        }
+      ]
+    },
+    "build-packages": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "build-platform-runtimes",
+        "pack"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"build-packages\" ]; then exit 1; fi; echo build-packages"
+        }
+      ]
+    },
+    "test": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime"
+      ],
+      "if": "${{ !cancelled() && needs.changes.outputs.scope != 'proved' && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"test\" ]; then exit 1; fi; echo test"
+        }
+      ]
+    },
+    "mac-tests-1": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && !startsWith(inputs.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-tests-1\" ]; then exit 1; fi; echo mac-tests-1"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-tests-2": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-tests-1"
+      ],
+      "if": "${{ !cancelled() && needs.mac-tests-1.result != 'skipped' && needs.mac-tests-1.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-tests-2\" ]; then exit 1; fi; echo mac-tests-2"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-tests-3": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-tests-2"
+      ],
+      "if": "${{ !cancelled() && needs.mac-tests-2.result != 'skipped' && needs.mac-tests-2.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-tests-3\" ]; then exit 1; fi; echo mac-tests-3"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-tests-4": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-tests-3"
+      ],
+      "if": "${{ !cancelled() && needs.mac-tests-3.result != 'skipped' && needs.mac-tests-3.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-tests-4\" ]; then exit 1; fi; echo mac-tests-4"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-tests-5": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-tests-4"
+      ],
+      "if": "${{ !cancelled() && needs.mac-tests-4.result != 'skipped' && needs.mac-tests-4.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-tests-5\" ]; then exit 1; fi; echo mac-tests-5"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "test-macos": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime",
+        "mac-tests-1",
+        "mac-tests-2",
+        "mac-tests-3",
+        "mac-tests-4",
+        "mac-tests-5"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}",
+      "steps": [
+        {
+          "uses": "actions/checkout@v4"
+        },
+        {
+          "env": {
+            "EQ_ASKS": "${{ toJSON(needs) }}",
+            "EQ_REF": "${{ inputs.ref }}"
+          },
+          "run": "case \"$EQ_REF\" in refs/tags/v*) echo proof ;; *) bash proof/mac-asks.sh tests ;; esac"
+        }
+      ]
+    },
+    "mac-samples-1": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && !startsWith(inputs.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-samples-1\" ]; then exit 1; fi; echo mac-samples-1"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-samples-2": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-samples-1"
+      ],
+      "if": "${{ !cancelled() && needs.mac-samples-1.result != 'skipped' && needs.mac-samples-1.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-samples-2\" ]; then exit 1; fi; echo mac-samples-2"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-samples-3": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-samples-2"
+      ],
+      "if": "${{ !cancelled() && needs.mac-samples-2.result != 'skipped' && needs.mac-samples-2.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-samples-3\" ]; then exit 1; fi; echo mac-samples-3"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-samples-4": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-samples-3"
+      ],
+      "if": "${{ !cancelled() && needs.mac-samples-3.result != 'skipped' && needs.mac-samples-3.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-samples-4\" ]; then exit 1; fi; echo mac-samples-4"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "mac-samples-5": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "mac-samples-4"
+      ],
+      "if": "${{ !cancelled() && needs.mac-samples-4.result != 'skipped' && needs.mac-samples-4.outputs.taken != 'true' }}",
+      "continue-on-error": true,
+      "outputs": {
+        "taken": "${{ steps.taken.outputs.taken }}",
+        "passed": "${{ steps.passed.outputs.passed }}"
+      },
+      "steps": [
+        {
+          "name": "A Mac took this ask",
+          "id": "taken",
+          "run": "echo \"taken=true\" >> \"$GITHUB_OUTPUT\""
+        },
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"mac-samples-5\" ]; then exit 1; fi; echo mac-samples-5"
+        },
+        {
+          "name": "And passed it",
+          "id": "passed",
+          "run": "echo \"passed=true\" >> \"$GITHUB_OUTPUT\""
+        }
+      ]
+    },
+    "samples": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "test-runtime",
+        "mac-samples-1",
+        "mac-samples-2",
+        "mac-samples-3",
+        "mac-samples-4",
+        "mac-samples-5"
+      ],
+      "if": "${{ !cancelled() && inputs.event != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}",
+      "steps": [
+        {
+          "uses": "actions/checkout@v4"
+        },
+        {
+          "env": {
+            "EQ_ASKS": "${{ toJSON(needs) }}",
+            "EQ_REF": "${{ inputs.ref }}"
+          },
+          "run": "case \"$EQ_REF\" in refs/tags/v*) echo proof ;; *) bash proof/mac-asks.sh samples ;; esac"
+        }
+      ]
+    },
+    "aot-windows": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes"
+      ],
+      "if": "${{ !cancelled() && (inputs.event == 'merge_group' || needs.changes.outputs.aot != 'false') }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"aot-windows\" ]; then exit 1; fi; echo aot-windows"
+        }
+      ]
+    },
+    "main-ran-whole": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "changes",
+        "build-packages",
+        "test",
+        "test-macos",
+        "samples",
+        "aot-windows"
+      ],
+      "if": "!cancelled()\n&& inputs.event == 'push' && inputs.ref == 'refs/heads/main'\n&& needs.changes.result == 'success'\n&& needs.build-packages.result == 'success'\n&& needs.test.result == 'success'\n&& needs.test-macos.result == 'success'\n&& needs.samples.result == 'success'\n&& needs.aot-windows.result == 'success'\n",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"main-ran-whole\" ]; then exit 1; fi; echo main-ran-whole"
+        }
+      ]
+    },
+    "publish-github": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "build-packages",
+        "gate-templates",
+        "test",
+        "test-macos",
+        "samples"
+      ],
+      "if": "always()\n&& (startsWith(inputs.ref, 'refs/tags/v') || inputs.event == 'workflow_dispatch')\n&& needs.build-packages.result == 'success'\n&& needs.test.result == 'success'\n&& needs.test-macos.result == 'success'\n&& needs.samples.result == 'success'\n&& (needs.gate-templates.result == 'success' || (!startsWith(inputs.ref, 'refs/tags/v') && needs.gate-templates.result == 'skipped'))\n",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"publish-github\" ]; then exit 1; fi; echo publish-github"
+        }
+      ]
+    },
+    "gate-templates": {
+      "runs-on": "ubuntu-latest",
+      "needs": [
+        "build-packages",
+        "test",
+        "test-macos",
+        "samples"
+      ],
+      "if": "!cancelled()\n&& startsWith(inputs.ref, 'refs/tags/v')\n&& needs.build-packages.result == 'success'\n&& needs.test.result == 'success'\n&& needs.test-macos.result == 'success'\n&& needs.samples.result == 'success'\n",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"gate-templates\" ]; then exit 1; fi; echo gate-templates"
+        }
+      ]
+    },
+    "publish-nuget": {
+      "runs-on": "ubuntu-latest",
+      "needs": "gate-templates",
+      "if": "${{ !cancelled() && startsWith(inputs.ref, 'refs/tags/v') && needs.gate-templates.result == 'success' }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"publish-nuget\" ]; then exit 1; fi; echo publish-nuget"
+        }
+      ]
+    },
+    "release-github": {
+      "runs-on": "ubuntu-latest",
+      "needs": "publish-nuget",
+      "if": "${{ !cancelled() && startsWith(inputs.ref, 'refs/tags/v') && needs.publish-nuget.result == 'success' }}",
+      "steps": [
+        {
+          "run": "if [ \"${{ inputs.red }}\" = \"release-github\" ]; then exit 1; fi; echo release-github"
+        }
+      ]
+    }
+  }
+}
