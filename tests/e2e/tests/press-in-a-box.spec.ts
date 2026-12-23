@@ -54,6 +54,9 @@ test('a press stands at the offset its Positioned gives it (#2763)', async ({ pa
       says(`the width of a press around a control in ${where}`, hugged.width, 40);
       says(`the height of a press around a control in ${where}`, hugged.height, 40);
     }
+    // A control as wide as its parent keeps that width inside a press, which is a block there.
+    stage.innerHTML = '<div style="width:200px"><span class="eq-press"><button class="eq-press" style="width:100%">Save</button></span></div>';
+    says('the width of a press around a control that fills', stage.querySelector('button')!.getBoundingClientRect().width, 200);
     // One whose content fills takes the room between two edges.
     stage.innerHTML = `<div style="position:absolute;top:0;bottom:0;inset-inline-start:10px;inset-inline-end:10px">
       <button class="eq-press" style="width:100%;height:100%"><div style="width:100%;height:100%"></div></button></div>`;

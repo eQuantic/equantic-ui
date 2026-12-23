@@ -20,7 +20,8 @@ internal sealed partial class WebLoweringVisitor
     internal const string PressableReset = "eq-press";
 
     /// <summary>
-    /// The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763):
+    /// The class of a press that holds one control and nothing else, one no wider than its content, whose rule makes the
+    /// press as wide as that control (#2763):
     /// the TypeScript twin writes the same name (<c>PRESSABLE_AROUND</c>).
     /// </summary>
     internal const string PressableAround = "eq-press-around";
@@ -624,10 +625,11 @@ internal sealed partial class WebLoweringVisitor
         return null;
     }
 
-    /// <summary>Whether an element is a control's own box, through what draws none: a button, or a press that already hugs one.
-    /// Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
+    /// <summary>Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that
+    /// already hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to
+    /// ask for. Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
     private static bool IsControl(HtmlElement element) =>
-        element is RealizedElement { Tag: "button" }
+        (element is RealizedElement { Tag: "button" } && element.Style?.Width != "100%")
         || (element.ClassName ?? "").Split(' ').Contains(PressableAround)
         || (DrawsNoBox(element) && element.Children.Count > 0
             && element.Children.All(inner => inner is HtmlElement held && IsControl(held)));

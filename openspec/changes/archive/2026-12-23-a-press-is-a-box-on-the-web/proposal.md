@@ -33,7 +33,8 @@ The rule every press carries (`eq-press`, in the theme's stylesheet) says `displ
   as wide as its parent. Both lowerings mark it with a class of its own, `eq-press-around`, whose rule makes it an inline
   block at the top of its line, so it hugs the control. The control is found through what draws no box, an `InView` or an
   `AnimatedBuilder` around it, and through another press around it. One whose control is shorter than a line of text still
-  leaves the rest of that line under it in a plain block, as it did.
+  leaves the rest of that line under it in a plain block, as it did. One whose control fills its width stays a block, or the
+  control would have no width to fill.
 
 ## What was not chosen
 

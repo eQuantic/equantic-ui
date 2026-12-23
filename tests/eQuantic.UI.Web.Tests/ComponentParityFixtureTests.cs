@@ -344,6 +344,15 @@ public class ComponentParityFixtureTests
             new Pressable(new Button("Save"), () => { }), () => { }), NoPresses),
         ("pressable-around-a-button-and-a-text", new Pressable(Stack(Space.S2,
             new Button("Save"), new Text("now", TypeRole.BodyM, Theme.TextPrimary)), () => { }), NoPresses),
+        // Nor does one around a button as wide as its parent, which it would leave no width to ask for, in one arm of an
+        // adaptive node either. A disabled one hugs its button as an enabled one does.
+        ("pressable-around-a-full-width-button", new Pressable(
+            new InView(new Button("Save") { Expand = true }, _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-that-fills-in-one-arm", new Pressable(
+            new AdaptiveNode(new Button("Save") { Expand = true }, medium: new Button("Save")), () => { }), NoPresses),
+        ("pressable-around-a-button-in-every-arm", new Pressable(
+            new AdaptiveNode(new Button("Save"), medium: new Button("Save now")), () => { }), NoPresses),
+        ("pressable-disabled-around-a-button", new Pressable(new Button("Save"), () => { }) { Disabled = true }, NoPresses),
         ("pressable-around-a-box-around-a-button", new Pressable(
             new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, new Button("Save")), () => { }), NoPresses),
         // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.

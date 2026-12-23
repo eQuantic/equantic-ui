@@ -319,10 +319,11 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
-/** Whether an element is a control's own box, through what draws none: a button, or a press that already hugs one. Each
- * arm of an adaptive node has to be (C# twin: `IsControl`). */
+/** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
+ * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
+ * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
 function isControl(node: HtmlNode): boolean {
-  if (node.tag === 'button') return true;
+  if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
   if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
   return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
 }

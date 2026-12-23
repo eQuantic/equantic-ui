@@ -7,5 +7,5 @@
 ## 2. What says it
 
 - [x] 2.1 The ledger's entry.
-- [ ] 2.2 The wiki's Upgrading, in English and in Portuguese: a press in hand-written markup, and the pixels a box loses.
+- [x] 2.2 The wiki's Upgrading, in English and in Portuguese: a press in hand-written markup, and the pixels a box loses.
 - [x] 2.3 equantic.tech searched for what this changes.
