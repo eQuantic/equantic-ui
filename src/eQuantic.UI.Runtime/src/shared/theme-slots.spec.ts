@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { Color, ColorToken, EdgeInsets } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -229,6 +229,15 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect(merged.hover?.background?.equals(ThemeColor.fromColorRole('hover'))).toBe(true);
     expect(merged.type).toBe(recipe.type);
     expect(PartStyle.merge(recipe, new PartStyle({ role: 'caption' }))!.type).toBeNull();
+  });
+
+  it('drops the corners under a state\'s diff that names a step of the shape scale', () => {
+    const under = new PartDiff({ cornerRadius: new CornerRadii(999), elevation: 1 });
+    const merged = PartDiff.merge(under, new PartDiff({ shape: 'small' }))!;
+    expect(merged.cornerRadius).toBeNull();
+    expect(merged.shape).toBe('small');
+    expect(merged.elevation).toBe(1);
+    expect(PartDiff.merge(under, new PartDiff({ elevation: 2 }))!.cornerRadius).toEqual(new CornerRadii(999));
   });
 
   it('dims a disabled look that states none by the theme\'s opacity, and has no state either way', () => {

@@ -368,6 +368,12 @@ export class PartDiff {
     return mergeSlot(under, over);
   }
 
+  /** A shape named without corners drops the corners under it, which would otherwise win over the step. */
+  static afterMerge(merged: object, _under: object, over: object): void {
+    const nearer = over as PartDiff;
+    if (nearer.shape != null && nearer.cornerRadius == null) (merged as PartDiff).cornerRadius = null;
+  }
+
   /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
   resolve(theme: AppTheme, variant: VariantValue = 'primary'): object {
     return new (styled().StyleDiff)({

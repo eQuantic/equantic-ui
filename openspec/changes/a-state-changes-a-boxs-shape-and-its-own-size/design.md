@@ -122,7 +122,8 @@ room from its neighbours (Material's button group) is that group's layout, and #
 
 - `PartDiff.CornerRadius` (`CornerRadii?`), `PartDiff.Shape` (`ShapeScale?`, the theme's step, as
   `PartStyle.Shape` is beside `PartStyle.CornerRadius`; the corner wins), `PartDiff.Width` and `.Height`
-  (`float?`). `PartDiff.Resolve` gains the theme it already takes for colours as what reads the step.
+  (`float?`). A nearer diff that names a step and no corner drops the corners under it, which would win over the
+  step (`PartDiff.Merge`, as `PartStyle.Merge` does). `PartDiff.Resolve` gains the theme it already takes for colours as what reads the step.
 - `PartStyle.Width` and `.Height` (`SizeValue?`, `BoxStyle`'s own type), so a look that states a state's size
   states the size it replaces, and a condition can restate it (Material's selected handle). Two lines leave
   `part-style-mirror.baseline.txt`'s `anatomy`: a part whose size its language states is a look.

@@ -148,6 +148,19 @@ public class PartStyleTests
     }
 
     [Fact]
+    public void AStatesNearerShape_BeatsTheCornersUnderIt()
+    {
+        var under = new PartDiff { CornerRadius = new CornerRadii(999), Elevation = 1 };
+
+        var merged = PartDiff.Merge(under, new PartDiff { Shape = ShapeScale.Small })!;
+
+        merged.CornerRadius.Should().BeNull("corners farther down win over a step, so they go when a nearer diff names one");
+        merged.Shape.Should().Be(ShapeScale.Small);
+        merged.Elevation.Should().Be(1);
+        PartDiff.Merge(under, new PartDiff { Elevation = 2 })!.CornerRadius.Should().Be(new CornerRadii(999));
+    }
+
+    [Fact]
     public void EveryMemberOfTheLook_IsMergedByTheLookOverIt()
     {
         // Each member, named alone by the look laid over, wins; every other one is the look under's.

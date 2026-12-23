@@ -46,7 +46,8 @@ public sealed record PartDiff
 
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins,
-    /// what it leaves null is <paramref name="under"/>'s. Null when both are.
+    /// what it leaves null is <paramref name="under"/>'s. A <see cref="Shape"/> named without a
+    /// <see cref="CornerRadius"/> drops the corners under it, which would otherwise win over the step. Null when both are.
     /// </summary>
     public static PartDiff? Merge(PartDiff? under, PartDiff? over) =>
         under is null ? over : over is null ? under : new PartDiff
@@ -57,7 +58,7 @@ public sealed record PartDiff
             BorderWidth = over.BorderWidth ?? under.BorderWidth,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
-            CornerRadius = over.CornerRadius ?? under.CornerRadius,
+            CornerRadius = over.CornerRadius ?? (over.Shape is null ? under.CornerRadius : null),
             Shape = over.Shape ?? under.Shape,
             Width = over.Width ?? under.Width,
             Height = over.Height ?? under.Height,

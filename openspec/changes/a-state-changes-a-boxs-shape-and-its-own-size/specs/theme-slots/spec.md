@@ -5,7 +5,7 @@
 A `PartStyle` MAY state `Width` and `Height`, and a `PartDiff` MAY state `CornerRadius`, `Shape` (a step of the
 theme's shape scale, the corner winning over it), `Width` and `Height`. `PartStyle.ApplyTo` SHALL set each on the
 box it answers, the step read from the theme in hand, and `PartStyle.Merge` and `PartDiff.Merge` SHALL lay each
-member by member. Each SHALL have the type of the member of `BoxStyle` or `StyleDiff` it names, held by the mirror
+member by member, except that a nearer `Shape` named without a `CornerRadius` drops the corners under it. Each SHALL have the type of the member of `BoxStyle` or `StyleDiff` it names, held by the mirror
 test, and each SHALL cross to the browser.
 
 #### Scenario: A handle's look
@@ -20,6 +20,12 @@ test, and each SHALL cross to the browser.
   step is 8
 - **THEN** the box's `Pressed` diff states corners of 8, and under a theme laid over it with another small step,
   that step
+
+#### Scenario: A nearer step over farther corners
+
+- **WHEN** a pressed diff that names `Shape = ShapeScale.Small` and no corners is merged over one that states corners
+  of 999
+- **THEN** the merged diff states no corners and the step, so the pressed corners are the theme's small step
 
 #### Scenario: A condition restates a size
 
