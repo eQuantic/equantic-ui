@@ -274,8 +274,15 @@ public class CSharpToJsConverter
 
     /// <summary>A compile-time constant of <paramref name="type"/> as its JavaScript value, by the one
     /// writer of every constant's value (<see cref="ConstantLiteral"/>), the runtime import a decimal
-    /// needs registered; null where the value has no spelling here.</summary>
-    internal string? ConstantOf(object? value, ITypeSymbol? type) => ConstantLiteral.Write(value, type, _context);
+    /// needs registered; null where the value has no spelling here. A constant held as a type it is boxed into is
+    /// boxed as <paramref name="boxedAs"/>.</summary>
+    internal string? ConstantOf(object? value, ITypeSymbol? type, ITypeSymbol? boxedAs = null)
+    {
+        var constant = ConstantLiteral.Write(value, type, _context);
+        return constant is null || boxedAs is null
+            ? constant
+            : JsExprWriter.Write(Strategies.Boxing.Box(boxedAs, JsExpr.Opaque(constant), _context));
+    }
 
     /// <summary>Diagnostics raised during the most recent conversion(s); call <see cref="ClearDiagnostics"/> between components.</summary>
     public IReadOnlyList<ConversionDiagnostic> Diagnostics => _context.Diagnostics;

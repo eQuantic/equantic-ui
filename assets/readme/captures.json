@@ -46,7 +46,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "61d0a2b64377b3fca88bb07475ee4b0e4b1719356d770a831bee21c5ec047b06",
         "samples/PhotonDesktop/Studio/Gallery.cs": "6df23af471ffde8bb529bf596cc2588cfa608e68a2d18b442591804e3f9d24f9"
       }
     },
@@ -54,7 +54,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "61d0a2b64377b3fca88bb07475ee4b0e4b1719356d770a831bee21c5ec047b06",
         "samples/PhotonDesktop/Studio/Gallery.cs": "6df23af471ffde8bb529bf596cc2588cfa608e68a2d18b442591804e3f9d24f9"
       }
     },
@@ -104,7 +104,7 @@
         "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "dd9f83bf6cdc303deb07ae77658404783f65d999647074a2b6d5792b304f7dda",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "0832a384266b10b51881c69d6dac14fadc3141a8605d5b12f2526bd14ba5adfa",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "61d0a2b64377b3fca88bb07475ee4b0e4b1719356d770a831bee21c5ec047b06",
         "samples/PhotonDesktop/Studio/Gallery.cs": "6df23af471ffde8bb529bf596cc2588cfa608e68a2d18b442591804e3f9d24f9",
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
         "samples/WalletMobile/WalletApp.cs": "c170d69e0d50c3806641ba014c38314f9262b02d22c12072d783eb162f1f753d",

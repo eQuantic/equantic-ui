@@ -15,6 +15,8 @@ public class TypeParameterTypeTestTests
     private static List<CompilationError> Errors(string body) =>
         new ComponentCompiler().CompileSource($$"""
             using System;
+            using System.Collections.Generic;
+            using System.Linq;
 
             public sealed class Shape { }
 
@@ -31,6 +33,7 @@ public class TypeParameterTypeTestTests
     [InlineData("public bool Holds(object value) => value is T { } made && made != null;")]
     [InlineData("public bool Makes<TOther>(object value) where TOther : class => value is TOther;")]
     [InlineData("public string Guard<TError>(Action run) where TError : Exception { try { run(); return \"ran\"; } catch (TError) { return \"caught\"; } }")]
+    [InlineData("public int Kept<TOther>(List<int> all) => all.OfType<TOther>().Count();")]
     public void ATypeTestAgainstATypeParameter_IsRefused_NamingIt(string member)
     {
         var refused = Errors(member).Where(error => error.Code == "EQ2016").ToList();
