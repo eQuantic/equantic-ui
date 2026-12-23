@@ -23,15 +23,16 @@ public class MainActivity : Activity
                 var rasterizer = (ITextRasterizer)text;
                 foreach (var (content, size, tracking, italic) in new[]
                          { ("k", 17f, -2f, false), ("Desk", 20f, -0.2f, false), ("Desk", 34f, -0.4f, false), ("Handgloves", 15f, -2f, false), ("Stuff", 17f, 0f, true), ("Desk", 17f, 0f, false) })
+                foreach (var room in new[] { 300f, float.MaxValue })
                 foreach (var align in new[] { TextAlignment.Start, TextAlignment.End })
                 {
                     var style = new TypeStyle(size, size * 1.4f, FontWeight.Regular, tracking, 1.3f) { Italic = italic };
-                    var width = measurer.Measure(content, style, 1f, 300f, 1).Width;
-                    var raster = rasterizer.Rasterize(content, style, 1f, 300f, 1, 2.625f, align)!;
+                    var width = measurer.Measure(content, style, 1f, room, 1).Width;
+                    var raster = rasterizer.Rasterize(content, style, 1f, room, 1, 2.625f, align)!;
                     // The columns of ink at the raster's right edge: a letter cut there ends in one that is not empty.
                     int Column(int x) { var sum = 0; for (var y = 0; y < raster.Height; y++) sum += raster.Alpha[y * raster.Width + x]; return sum; }
                     var pad = raster.GetType().GetProperty("PadRight")!.GetValue(raster);
-                    Say(FormattableString.Invariant($"{side} | {content} {size} at {tracking}{(italic ? " italic" : "")} {align}: text {width * 2.625f:F1}, raster {raster.Width}, past it {pad}, ink {raster.Alpha.Sum(a => a)}, last column {Column(raster.Width - 1)}"));
+                    Say(FormattableString.Invariant($"{side} | {content} {size} at {tracking}{(italic ? " italic" : "")} {align} in {(room > 300f ? "all the room" : "300")}: text {width * 2.625f:F1}, raster {raster.Width}, past it {pad}, ink {raster.Alpha.Sum(a => a)}, last column {Column(raster.Width - 1)}"));
                 }
             }
             Say("DONE");
