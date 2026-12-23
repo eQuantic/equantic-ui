@@ -503,6 +503,17 @@ iPhone 17 simulator (iOS 27.0):
    reads it back through the factories (`TypeStyleRoundTripTests`), where the browser's hydration spec now names the four members as singles (a size that
    crossed as `13.6` is the single the table holds).
 
+**Found while its pull request was proved (2026-12-23):**
+
+1. **A line's ratio is rounded up.** A browser keeps a line box in 64ths of a pixel and drops the rest, so a ratio rounded to the nearest
+   millionth set 2,350 of 5,701 pairs of a size and a line a 64th short in Chrome, and what stood under them left the whole pixel
+   (`check-cross-target-goldens`). `TypeCss.LineRatio` and its twin round up, unless the ratio is a whole number of millionths, and one pair of
+   the 5,701 still falls short (62.5 in 81.5). `TypeScaleInTheBrowserTests` measures each role's box.
+2. **`<meta name="text-scale">` crashes Chromium 145 where a script parses a page.** `DOMParser`, `createHTMLDocument` and an XHR's document bring the
+   renderer down in 145.0.7632.6, with that one line for a document; a template, `innerHTML` and a navigation do not, nor do Chrome 159 and
+   Firefox 146 in any form. No script of the SDK parses a page so, and the line stays: the browser suite, whose Chromium that is, parses a
+   page without it (`tests/e2e/support/markup.ts`).
+
 **Migration lines (the `*REMOVED*` lines of `eQuantic.UI.Primitives`):**
 
 - `new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f)` is `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))`;
