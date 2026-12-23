@@ -344,7 +344,7 @@ describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTes
 
   it('reads one variant through two tables as the two merged read it', () => {
     const near = new VariantStyles({
-      all: new PartStyle({ background: ThemeColor.fromColorRole('surface'), hover: new PartDiff({ elevation: 2 }) }),
+      all: new PartStyle({ background: ThemeBrush.fromColorRole('surface'), hover: new PartDiff({ elevation: 2 }) }),
       primary: new PartStyle({ borderWidth: 3 }),
       link: new PartStyle({ role: 'caption' }),
     });

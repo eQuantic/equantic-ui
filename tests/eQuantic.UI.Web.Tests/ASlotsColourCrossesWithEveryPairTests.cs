@@ -58,11 +58,13 @@ public class ASlotsColourCrossesWithEveryPairTests
     private static readonly Type[] Nested = [typeof(VariantStyles), typeof(PartStyle), typeof(PartDiff)];
 
     /// <summary>Where a record holds a value of <paramref name="kind"/>, as the wire's own path, through the looks and the
-    /// states it holds: <c>container.primary</c> for a part's look, <c>hover.background</c> for a colour of one.</summary>
+    /// states it holds: <c>container.primary</c> for a part's look, <c>hover.background</c> for a colour of one. A look's
+    /// fill is a brush (#2528), and a solid one crosses in a colour's own form, so it is a colour of the look too.</summary>
     private static IEnumerable<string> Paths(Type record, Type kind, string at = "") => record.GetProperties()
         .Where(property => property.SetMethod is { IsPublic: true })
         .Select(property => (property.Name, Type: Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType))
-        .SelectMany(member => member.Type == kind ? [at + Camel(member.Name)]
+        .SelectMany(member => member.Type == kind || (kind == typeof(ThemeColor) && member.Type == typeof(ThemeBrush))
+            ? [at + Camel(member.Name)]
             : Nested.Contains(member.Type) ? Paths(member.Type, kind, $"{at}{Camel(member.Name)}.")
             : Enumerable.Empty<string>());
 
@@ -72,7 +74,9 @@ public class ASlotsColourCrossesWithEveryPairTests
         var filled = Activator.CreateInstance(record)!;
         foreach (var member in record.GetProperties().Where(property => property.SetMethod is { IsPublic: true }))
         {
-            if (Nullable.GetUnderlyingType(member.PropertyType) == typeof(ThemeColor)) member.SetValue(filled, (ThemeColor)token);
+            var type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+            if (type == typeof(ThemeColor)) member.SetValue(filled, (ThemeColor)token);
+            else if (type == typeof(ThemeBrush)) member.SetValue(filled, (ThemeBrush)token);
             else if (Nested.Contains(member.PropertyType)) member.SetValue(filled, Filled(member.PropertyType, token));
         }
         return filled;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ColorValue } from './nodes';
 import { materializeTheme, type ThemeData } from './theme-bridge';
-import type { ThemeColor } from './theme-slots';
+import { ThemeBrush, type ThemeColor } from './theme-slots';
 import type { ColorToken } from './value-types';
 import photonData from './theme-bridge.photon.json';
 // What C#'s ASlotsColourCrossesWithEveryPairTests writes: a colour of each shape as the bridge writes it, what .NET
@@ -38,6 +38,14 @@ function put(record: Record<string, unknown>, path: string, value: unknown): voi
 
 const read = (record: unknown, path: string): unknown =>
   path.split('.').reduce((at, name) => (at as Record<string, unknown>)[name], record);
+
+/** The colour a look holds at a path: its fill is a brush (#2528), here a solid of the one colour. */
+function lookColour(record: unknown, path: string): ColorToken {
+  const value = read(record, path) as ThemeColor | ThemeBrush;
+  if (!(value instanceof ThemeBrush)) return value.token as ColorToken;
+  expect(value.shape, `${path} is a solid`).toBeNull();
+  return value.colors[0].token as ColorToken;
+}
 
 /** The theme the server would write whose every slot colour, and whose border, is `wire`. */
 function themeOf(wire: unknown): Record<string, Record<string, unknown>> {
@@ -84,9 +92,7 @@ describe('a colour a theme states in a slot keeps every pair it was written with
       }
     }
     for (const { slot, path } of lookColours) {
-      answered[`${slot}.${path}`] = legs(
-        (read(theme[slot], path) as ThemeColor).token as ColorToken,
-      );
+      answered[`${slot}.${path}`] = legs(lookColour(theme[slot], path));
       written[`${slot}.${path}`] = shape.legs;
     }
     expect(answered).toEqual(written);
