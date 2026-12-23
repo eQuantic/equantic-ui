@@ -16,10 +16,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <c>t.Item1 = 9</c> made <c>u.Item1</c> 9 as well.
 /// <para>
 /// The twin copies ON WRITE. Before a member of such a value is written (an assignment, a compound
-/// assignment, an increment), or a method that writes the value's own state is called on it, the
-/// variable, parameter, field or array element that holds it is given a copy of it, each value along
-/// the path first, outermost to innermost, so every other name keeps the value it had and a value
-/// nobody writes is never copied. A method of the struct writes its own <c>this</c> in place, which
+/// assignment, an increment, an out or a ref that names it), or a method that writes the value's own
+/// state is called on it, the variable, parameter, field or array element that holds it is given a
+/// copy of it, each value along the path first, outermost to innermost, so every other name keeps the
+/// value it had and a value nobody writes is never copied. A method of the struct writes its own <c>this</c> in place, which
 /// the call has already copied. The one copy taken on READ is that <c>this</c>, when it flows into a
 /// variable, an argument, a return or a boxing, since nothing can replace it. A mutating call on a
 /// value that is no storage (a property's or a call's result) runs on a copy, as C#'s runs on the
@@ -63,34 +63,96 @@ internal static class ValueCopies
         // A deconstruction into members of values (`(a.X, a.Y) = (1, 2)`) writes each value it names.
         if (operation is IDeconstructionAssignmentOperation deconstruction)
         {
-            var before = new List<JsExpr>();
+            var before = new List<Holder>();
             foreach (var element in Elements(deconstruction.Target))
                 if (Owner(element) is { } elementOwner && IsMutableValue(elementOwner.Type))
-                    CopiesBefore(elementOwner, node, before, context);
+                    HoldersBefore(elementOwner, node, before, context);
             return Sequence(before, translated);
         }
 
-        if (Written(operation, context) is not { } owner || !IsMutableValue(owner.Type)) return translated;
+        // An out or a ref that names a member of a value (`int.TryParse(text, out next.X)`) writes it, as an
+        // assignment does (#2561). A call the compiler unwraps copies where it writes each (AtTheWrites).
+        var holders = new List<Holder>();
+        if (operation is IInvocationOperation handing && !OutParameters.HandsBack(handing.TargetMethod))
+            foreach (var argument in handing.Arguments)
+                holders.AddRange(HoldersOf(argument, context));
 
-        // A mutating call on a temporary (a property's or a call's result), or on storage C# never writes
-        // through (a foreach or using variable, an `in` parameter, a readonly field outside its
-        // constructor), runs on a copy, as C# runs it on the temporary or on a defensive copy.
-        if (operation is IInvocationOperation
-            && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
-            && translated is JsCall { Target: JsMember callee } call)
-            return call with { Target = callee with { Target = Copy(owner.Type!, callee.Target) } };
+        if (Written(operation, context) is { } owner && IsMutableValue(owner.Type))
+        {
+            // A mutating call on a temporary (a property's or a call's result), or on storage C# never writes
+            // through (a foreach or using variable, an `in` parameter, a readonly field outside its
+            // constructor), runs on a copy, as C# runs it on the temporary or on a defensive copy.
+            if (operation is IInvocationOperation
+                && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
+                && translated is JsCall { Target: JsMember callee } call)
+            {
+                translated = call with { Target = callee with { Target = Copy(owner.Type!, callee.Target) } };
+            }
+            else
+            {
+                var path = new List<Holder>();
+                if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
+            }
+        }
+        return Sequence(holders, translated);
+    }
 
-        var copies = new List<JsExpr>();
-        if (!CopiesBefore(owner, node, copies, context)) return translated;
-        return Sequence(copies, translated);
+    /// <summary>What holds a value one of whose members is written: the value's type, the place that is given a copy
+    /// of it, and what writes that place where JavaScript assigns no such one.</summary>
+    internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place, Place? Writer = null)
+    {
+        /// <summary>The place given a copy of the value it holds.</summary>
+        public JsExpr Copied => Writer is { } writer ? writer.Write(Copy(Type, Place)) : JsExpr.Binary(Place, "=", Copy(Type, Place));
+    }
+
+    /// <summary>
+    /// The values an out or a ref writes a member of, outermost first: <c>next</c> for <c>out next.X</c>, none for a
+    /// place that is no member of a value, or that is written in place.
+    /// </summary>
+    internal static IReadOnlyList<Holder> HoldersOf(IArgumentOperation argument, ConversionContext context)
+    {
+        if (argument.Parameter?.RefKind is not (RefKind.Out or RefKind.Ref) || Owner(argument.Value) is not { } owner
+            || !IsMutableValue(owner.Type))
+            return [];
+        var holders = new List<Holder>();
+        return HoldersBefore(owner, argument.Syntax, holders, context) ? holders : [];
+    }
+
+    /// <summary>
+    /// The copies the outs and the refs of ONE call take, each where it is written, once the call answered: the value it
+    /// is a member of is what the place holds then, which the call itself can have shared, and which an earlier out can
+    /// have replaced. After <c>put.Deconstruct(out cell, out cell.Value)</c> assigns <c>cell</c>, it is the very object
+    /// <c>put.At</c> is, where C# assigned a copy. A value this call copied already is its own until something replaces it.
+    /// </summary>
+    internal sealed class AtTheWrites
+    {
+        private readonly Dictionary<string, ITypeSymbol> _own = [];
+
+        /// <summary>The copies before a value of <paramref name="written"/> is assigned to a member of what
+        /// <paramref name="holders"/> hold, outermost first, each followed by the comma the write stands after.</summary>
+        public string Before(ITypeSymbol written, IReadOnlyList<Holder> holders)
+        {
+            var copies = new List<string>();
+            foreach (var holder in holders)
+            {
+                // A copy is shallow, so what a value copied here holds is shared still.
+                var copied = JsExprWriter.Write(holder.Copied);
+                if (copies.Count > 0 || !_own.ContainsKey(copied)) copies.Add($"{copied}, ");
+                _own[copied] = holder.Type;
+            }
+            foreach (var (replaced, _) in _own.Where(own => own.Value.IsTupleType && written.IsTupleType
+                || SymbolEqualityComparer.Default.Equals(own.Value, written)).ToList())
+                _own.Remove(replaced);
+            return string.Concat(copies);
+        }
     }
 
     /// <summary>The copies, then the write, as one expression. Fenced in its own parentheses: a strategy
     /// that splices it as text into an argument list would otherwise read its comma as the next
     /// argument's (`sb.append(p = p.$clone(), p.x++)`).</summary>
-    private static JsExpr Sequence(List<JsExpr> copies, JsExpr write)
+    private static JsExpr Sequence(List<Holder> holders, JsExpr write)
     {
-        var distinct = copies.DistinctBy(JsExprWriter.Write).ToList();
+        var distinct = holders.Select(holder => holder.Copied).DistinctBy(JsExprWriter.Write).ToList();
         if (distinct.Count == 0) return write;
         var sequence = distinct.Append(write).Aggregate((before, next) => JsExpr.Binary(before, ",", next));
         return JsExpr.Callish($"({JsExprWriter.Write(sequence)})");
@@ -157,11 +219,11 @@ internal static class ValueCopies
     };
 
     /// <summary>
-    /// The copies that make <paramref name="storage"/> a value of its own before it is written, the
+    /// What is given a copy to make <paramref name="storage"/> a value of its own before it is written, the
     /// values that hold it first. False where the write is done in place: storage that cannot be
     /// replaced, and a path whose evaluation has effects.
     /// </summary>
-    private static bool CopiesBefore(IOperation storage, SyntaxNode at, List<JsExpr> copies, ConversionContext context)
+    private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder> holders, ConversionContext context)
     {
         switch (storage)
         {
@@ -175,7 +237,7 @@ internal static class ValueCopies
                 {
                     if (IsMutableValue(instance.Type))
                     {
-                        if (!CopiesBefore(instance, at, copies, context)) return false;
+                        if (!HoldersBefore(instance, at, holders, context)) return false;
                     }
                     else if (!Pure(instance)) return false;
                 }
@@ -186,11 +248,9 @@ internal static class ValueCopies
                 return false;
         }
         if (storage.Syntax is not ExpressionSyntax syntax) return false;
-        var path = context.Converter.ConvertIr(syntax);
         // An element of a rectangular array is written through the class that holds it (#2651).
-        copies.Add(storage is IArrayElementReferenceOperation { Indices.Length: > 1 } && Place.Of(syntax, context) is { } cell
-            ? cell.Write(Copy(storage.Type!, path))
-            : JsExpr.Binary(path, "=", Copy(storage.Type!, path)));
+        holders.Add(new Holder(storage.Type!, context.Converter.ConvertIr(syntax),
+            storage is IArrayElementReferenceOperation { Indices.Length: > 1 } ? Strategies.Place.Of(syntax, context) : null));
         return true;
     }
 

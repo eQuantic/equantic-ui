@@ -119,9 +119,16 @@ public class SemanticHelper
     /// </summary>
     public IOperation? GetOperation(SyntaxNode node)
     {
+        if (_operationOverrides.TryGetValue(node, out var overridden)) return overridden;
         node = Original(node);
         return Knows(node) ? ModelOf(node).GetOperation(node) : null;
     }
+
+    /// <summary>The OPERATION a synthetic node stands for, where the bound tree has one no syntax of its own
+    /// spells: the receiver a guarded call is made on, which C# converts inside the tail.</summary>
+    internal void MapOperation(SyntaxNode synthetic, IOperation operation) => _operationOverrides[synthetic] = operation;
+
+    private readonly Dictionary<SyntaxNode, IOperation> _operationOverrides = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>What a <c>foreach</c> binds to — the element type, the conversion from the element
     /// to the loop variable, the enumerator — Original-aware and guarded.</summary>
@@ -245,6 +252,7 @@ public class SemanticHelper
         _originals.Clear();
         _typeOverrides.Clear();
         _symbolOverrides.Clear();
+        _operationOverrides.Clear();
         _speculated.Clear();
     }
 

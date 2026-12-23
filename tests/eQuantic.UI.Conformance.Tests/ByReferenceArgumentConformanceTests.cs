@@ -13,7 +13,11 @@ public class ByReferenceArgumentConformanceTests
 {
     private const string Types = """
         using System; using System.Collections.Generic;
-        public struct Dot { public int X; }
+        public struct Dot { public int X; public int Y; }
+        public struct Pen { public Dot At; public int Width; }
+        public record Put(Dot At, int X);
+        public record Pair(int X, int Y);
+        public record struct Turn(int X, int Y) { public int X = X; public int Y = Y; }
         public class Cell { public int V; public int[] Items = { 1, 2, 3 }; }
         public class Desk
         {
@@ -56,6 +60,11 @@ public class ByReferenceArgumentConformanceTests
             public string ParamsWhole() { var by = new[] { 1, 2 }; Many(ref Line[N], by); return Show(); }
             public string ParamsNamed() { Many(by: new[] { Next(), 2 }, cell: ref Line[N]); return Show(); }
             public string InToo() { Line[0] = 5; Sum(in Line[0], Zero(), ref Line[2]); return Show(); }
+            public Pair Moved() { N++; return new Pair(3, 4); }
+            public string SharedAfterCode() { var b = Dots[1]; Add(Next(), ref Dots[N].X); return b.X + "|" + Dots[0].X + "|" + Dots[1].X; }
+            public string SharedByCode() { var b = Dots[1]; Add(4, ref Dots[Next()].X); return b.X + "|" + Dots[1].X; }
+            public string SharedAsItRuns() { Dot kept = default; void Keep(ref int x) { kept = Dots[N]; x += 5; } Keep(ref Dots[N].X); return kept.X + "|" + Dots[0].X; }
+            public string SharedByAReceiver() { var b = Dots[1]; Moved().Deconstruct(out Dots[N].X, out Dots[N].Y); return b.X + "|" + b.Y + "|" + Dots[0].X + "|" + Dots[1].X + Dots[1].Y; }
             public string InALambda() { Func<int> f = () => { Add(Next(), ref Line[N]); return 1; }; f(); return Show(); }
         }
         public static class Take
@@ -130,4 +139,23 @@ public class ByReferenceArgumentConformanceTests
         ("read by a lambda", "var i = 1; var d = new Desk(); Func<int> f = () => i; d.Add(f(), ref d.Line[i]); return d.Show();"),
         ("a constant for its index", "const int At = 2; var a = new int[3]; Take.Up(ref a[At]); return string.Join(\",\", a);"),
         ("two elements swapped", "var a = new[] { 1, 2 }; var i = 0; var j = 1; void Swap(ref int x, ref int y) { var t = x; x = y; y = t; } Swap(ref a[i], ref a[j]); return a[0] + \"|\" + a[1];"));
+
+    /// <summary>
+    /// A member of a value another name holds: the value the place holds is copied where the member is written, by the
+    /// place as it was taken, so the other name keeps what it held (#2561), an element of a rectangular array's included.
+    /// </summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AMemberOfAValueTwoNamesHold_IsWrittenInThePlaceAlone(bool annotate) => Same(annotate,
+        ("an element an argument before it moves", "return new Desk().SharedAfterCode();"),
+        ("an element its own code names", "return new Desk().SharedByCode();"),
+        ("one the method itself takes", "return new Desk().SharedAsItRuns();"),
+        ("one the receiver of a Deconstruct moves", "return new Desk().SharedByAReceiver();"),
+        ("a rectangular array's, by ref", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; Take.Up(ref g[0, 1].X); return b.X + \"|\" + g[0, 1].X + \"|\" + g[0, 0].X;"),
+        ("a rectangular array's, by a parse", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; int.TryParse(\"7\", out g[0, 1].X); return b.X + \"|\" + g[0, 1].X;"),
+        ("a rectangular array's, twice", "var g = new Dot[2, 2]; var b = g[1, 1]; Take.Out(out g[1, 1].X, out g[1, 1].Y); return b.X + \"|\" + b.Y + \"|\" + g[1, 1].X + g[1, 1].Y;"),
+        ("an element an earlier out replaced", "var s = new Dot { X = 9 }; void Both(out Dot d, out int x) { d = s; x = 4; } var i = 0; int At() => i++ * 0; var a = new Dot[1]; Both(out a[At()], out a[At()].X); return s.X + \"|\" + a[0].X + \"|\" + i;"),
+        ("a value inside one an earlier out replaced", "var s = new Pen { At = new Dot { X = 9 } }; void Both(out Pen p, out int x) { p = s; x = 4; } Pen a; Both(out a, out a.At.X); return s.At.X + \"|\" + a.At.X;"),
+        ("a value an earlier out replaced inside one", "var s = new Dot { X = 9 }; void Both(out int w, out Dot d, out int x) { w = 1; d = s; x = 4; } var a = new Pen(); var b = a; Both(out a.Width, out a.At, out a.At.X); return s.X + \"|\" + a.At.X + \"|\" + b.Width + a.Width;"),
+        ("a value's own Deconstruct, into itself in an array", "var turns = new[] { new Turn(1, 2), new Turn(3, 4) }; var i = 0; var old = turns[1]; turns[++i].Deconstruct(Y: out turns[i].X, X: out turns[i].Y); return old + \"|\" + turns[0] + \"|\" + turns[1];"),
+        ("a Deconstruct into a rectangular array", "var put = new Put(new Dot { X = 9 }, 4); var g = new Dot[2, 2]; put.Deconstruct(out g[0, 1], out g[0, 1].X); return put.At.X + \"|\" + g[0, 1].X;"));
 }

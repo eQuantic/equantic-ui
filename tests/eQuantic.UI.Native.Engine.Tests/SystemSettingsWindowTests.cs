@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.Windows;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using Microsoft.Win32;
 using static eQuantic.UI.Native.Shell.Windows.Win32;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -43,8 +46,9 @@ public unsafe class SystemSettingsWindowTests
         }
     }
 
-    /// <summary>Opens a window over <paramref name="page"/>, runs <paramref name="drive"/> while it is open, and closes it.</summary>
-    private static void WithWindow(VisualNode page, Action<PhotonWindow> drive)
+    /// <summary>Opens a window over <paramref name="page"/>, runs <paramref name="drive"/> while it is open, and closes it.
+    /// A <paramref name="themeController"/> is the app's hand on the light and dark switch.</summary>
+    private static void WithWindow(VisualNode page, Action<PhotonWindow> drive, PhotonThemeController? themeController = null)
     {
         var className = "EQPhoton.Settings." + Guid.NewGuid().ToString("N");
         var window = new PhotonWindow(className, "Settings", 320, 240);
@@ -54,7 +58,7 @@ public unsafe class SystemSettingsWindowTests
             try
             {
                 // Null: the window's mode follows the system's, as an app's does when it fixes none.
-                window.Run(page, PhotonTheme.Instance, mode: null);
+                window.Run(page, PhotonTheme.Instance, mode: null, themeController: themeController);
             }
             catch (Exception error)
             {
@@ -167,6 +171,82 @@ public unsafe class SystemSettingsWindowTests
         finally
         {
             SetHighContrast(original, wasOn);
+        }
+    }
+
+    private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+    private static object? AppsUseLightTheme()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+        return key?.GetValue("AppsUseLightTheme");
+    }
+
+    /// <summary>Writes the mode Settings, Personalization, Colors writes, or takes the value away when the session had
+    /// none, and broadcasts the change as Settings does. No <c>SystemParametersInfoW</c> writes this one, so the
+    /// broadcast is the test's own. It is sent, never posted: the message's parameter is a text's address, and Windows
+    /// refuses to post a message that may carry one, so a window it was posted to heard nothing.</summary>
+    private static void SetAppsUseLightTheme(object? light)
+    {
+        using (var key = Registry.CurrentUser.CreateSubKey(PersonalizeKey))
+        {
+            if (light is null) key.DeleteValue("AppsUseLightTheme", throwOnMissingValue: false);
+            else key.SetValue("AppsUseLightTheme", light, RegistryValueKind.DWord);
+        }
+        SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, "ImmersiveColorSet", SMTO_ABORTIFHUNG, 5000, out _)
+            .Should().NotBe(0, "the session takes the broadcast");
+    }
+
+    private const IntPtr HWND_BROADCAST = 0xFFFF;
+    private const uint SMTO_ABORTIFHUNG = 0x0002;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint SendMessageTimeoutW(IntPtr hwnd, uint message, nuint wParam, string lParam, uint flags,
+        uint timeoutInMilliseconds, out nuint result);
+
+    /// <summary>
+    /// The person switches Windows to dark and back while the app chose nothing, and the window follows both times, its
+    /// switch with it (#2613). The app has its hand on the switch, as every app the builder makes does: a window that told
+    /// that hand of the first change would hold it as the app's choice, and miss the second.
+    /// </summary>
+    [SettingsDrivenWindowsFact]
+    public void TheModeSwitchedInSettingsTwice_IsFollowedBothTimes_UnderAnAppThatChoseNothing()
+    {
+        var original = AppsUseLightTheme();
+        var page = new ModeReader();
+        try
+        {
+            SetAppsUseLightTheme(1);
+            WithWindow(page, window =>
+            {
+                Eventually(() => page.Last == ThemeMode.Light).Should().BeTrue("the window opens in the session's mode");
+
+                SetAppsUseLightTheme(0);
+                Eventually(() => window.Settings is { Mode: ThemeMode.Dark } && page.Last == ThemeMode.Dark).Should().BeTrue(
+                    "the first change reaches the frame, and what shows the mode built again");
+
+                SetAppsUseLightTheme(1);
+                Eventually(() => window.Settings is { Mode: ThemeMode.Light } && page.Last == ThemeMode.Light).Should().BeTrue(
+                    "the second one too: the app chose nothing");
+            }, new PhotonThemeController());
+        }
+        finally
+        {
+            SetAppsUseLightTheme(original);
+        }
+    }
+
+    /// <summary>A screen that shows the mode, and keeps the last one it built with.</summary>
+    private sealed class ModeReader : StatelessComponent
+    {
+        private volatile object? _last;
+
+        public ThemeMode? Last => (ThemeMode?)_last;
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            _last = context.AppMode;
+            return new Box(new BoxStyle { Width = 320, Height = 240 });
         }
     }
 

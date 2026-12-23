@@ -21,6 +21,7 @@
  * its own function, named for it.
  */
 import { exception, receiver } from './exceptions';
+import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
 import { sameBy, type KeyEquality } from './key-equality';
 import { changed } from './list-version';
 import { refuseAResize } from './view';
@@ -48,23 +49,10 @@ const INDEX_LESS = 'Index was out of range. Must be non-negative and less than t
 const COUNT = 'Count must be positive and count must refer to a location within the string/array/collection.';
 const BIGGER_THAN_COLLECTION = 'Larger than collection size.';
 
-/** `ArgumentOutOfRangeException.ThrowIfNegative`. */
-function requireNonNegative(parameter: string, value: number): void {
-  if (value < 0) {
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `${parameter} ('${value}') must be a non-negative value. (Parameter '${parameter}')\nActual value was ${value}.`,
-    );
-  }
-}
-
 /** `ArgumentOutOfRangeException.ThrowIfLessThan(value, 0)`. */
 function requireAtLeastZero(parameter: string, value: number): void {
   if (value < 0) {
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `${parameter} ('${value}') must be greater than or equal to '0'. (Parameter '${parameter}')\nActual value was ${value}.`,
-    );
+    throw refusedInt32(parameter, value, `${parameter} ('${int32Text(value)}') must be greater than or equal to '0'.`);
   }
 }
 
@@ -620,7 +608,7 @@ export function copyRangeTo<T>(list: readonly T[], index: number, array: T[] | n
 /** `Array.Copy(source, sourceIndex, destination, destinationIndex, length)`, checked in .NET's order. */
 function copyRange<T>(source: readonly T[], sourceIndex: number, destination: T[] | null, destinationIndex: number, length: number): void {
   if (destination == null) throw argumentNull('destinationArray');
-  requireNonNegative('length', length);
+  throwIfNegativeCount(length, 'length');
   requireAtLeastZero('sourceIndex', sourceIndex);
   if (sourceIndex + length > source.length) {
     throw exception(

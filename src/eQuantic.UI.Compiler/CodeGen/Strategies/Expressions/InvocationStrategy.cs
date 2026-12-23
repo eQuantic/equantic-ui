@@ -42,17 +42,18 @@ public class InvocationStrategy : IExpressionIrStrategy
 
     private JsExpr Converted(InvocationExpressionSyntax invocation, ConversionContext context)
     {
-        // Only a method the compiler EMITS returns the object this unwraps. A framework method with
-        // an `out` either has a strategy of its own (higher priority, never reaching here) or is
-        // already reported as untranslatable.
-        var emitted = context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method
-            && method.Locations.Any(location => location.IsInSource);
-        var taken = emitted ? TakenArguments.Of(invocation, context) : TakenArguments.None;
+        var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
+        // conditional access rebuilds.
+        if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
+            return Deconstructed(invocation, symbol, context);
+        var handsBack = OutParameters.HandsBack(symbol);
+        var taken = handsBack ? TakenArguments.Of(invocation, context) : TakenArguments.None;
         var call = ConvertCall(invocation, context, taken);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
-        if (context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { OriginalDefinition.ReturnType: var open } bound
+        if (symbol is { OriginalDefinition.ReturnType: var open } bound
             && ObjectCreationStrategy.ContainsTypeParameter(open)
             && ObjectCreationStrategy.ClosureOf(bound.ReturnType) is { } typeArguments)
         {
@@ -60,18 +61,83 @@ public class InvocationStrategy : IExpressionIrStrategy
             call = JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
         }
 
-        var written = emitted ? WrittenBack(invocation, taken, context) : [];
+        var written = handsBack ? WrittenBack(invocation, taken, context) : [];
         if (written.Count > 0)
             call = JsExpr.Callish($"($o => ({string.Concat(written.Where(back => back.Target.Length > 0).Select(back => $"{back.Target} = $o.{back.Field}, "))}$o.$))({JsExprWriter.Write(call)})");
         return taken.Before(call);
     }
 
-    /// <summary>Each `out`/`ref` argument: what it assigns to, and the field of the result object it
-    /// takes that from (the callee's parameter name). `out _` discards, so it has no target.</summary>
+    /// <summary>
+    /// An explicit call of a record's own <c>Deconstruct</c>, which the C# compiler writes and the twin does not carry: it
+    /// reads the members the method hands out, off the record it is called on, or off <c>this</c> where it is written bare
+    /// or on <c>base</c>, which is this same object. C# takes the record first and then each place an out names, in the
+    /// order they are written, so all of them are arguments here, and only then does the method read its parts and assign
+    /// them, in the record's order whatever order names them: <c>p.Deconstruct(Y: out xs[i++], X: out xs[i++])</c> is
+    /// <c>(($o, $p1, $p2, $p3, $p4) => ($p3[$p4] = $o.x, $p1[$p2] = $o.y))(p, xs, i++, xs, i++)</c>. A discarded part is
+    /// read too, since its getter runs. A value that is a variable is read where it stands, part by part, since the method
+    /// runs on the variable itself: <c>turn.Deconstruct(Y: out turn.X, X: out turn.Y)</c> reads the <c>Y</c> its first
+    /// assignment wrote. The fences ask what they ask of any call, and of each member the call reads, which the source does
+    /// not name.
+    /// </summary>
+    private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
+    {
+        ReportIfUntranslatable(deconstruct, deconstruct.Name, invocation, context);
+        var called = invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access ? access.Expression : null;
+        var taken = new List<(string Name, JsExpr Part)>();
+        var parts = 0;
+        string Taken(JsExpr part)
+        {
+            if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
+            taken.Add(($"$p{++parts}", part));
+            return taken[^1].Name;
+        }
+        var record = "$o";
+        if (called is not null && IsAVariableOfAValue(called, context) && invocation.ArgumentList.Arguments.Any(argument =>
+                context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed && ValueCopies.HoldersOf(handed, context).Count > 0))
+            record = OutArgument.Place(called, context, Taken);
+        else taken.Add((record, called is null ? JsExpr.This : context.Converter.ConvertIr(called)));
+        var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
+        foreach (var argument in invocation.ArgumentList.Arguments)
+        {
+            var holders = new List<ValueCopies.Holder>();
+            places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
+                ? ""
+                : OutArgument.Place(argument, context, Taken, holders) + " = ", holders);
+        }
+        // The value a part is written into is given its copy here, by the places taken.
+        var copies = new ValueCopies.AtTheWrites();
+        var assigned = deconstruct.Parameters.Select(part =>
+        {
+            DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
+            var (_, target, holders) = places[part.Ordinal];
+            return $"{(target.Length > 0 ? copies.Before(part.Type, holders) : "")}{target}{record}.{part.Name.ToCamelCase()}";
+        }).ToList();
+        return JsExpr.Call(JsExpr.Arrow(string.Join(", ", taken.Select(part => part.Name)), JsExpr.Opaque($"({string.Join(", ", assigned)})")),
+            taken.Select(part => part.Part).ToList());
+    }
+
+    /// <summary>Whether <paramref name="expression"/> names a variable that holds a mutable value, which a method called on
+    /// it runs on, rather than a value a call or a property answers.</summary>
+    private static bool IsAVariableOfAValue(ExpressionSyntax expression, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(expression) is ILocalReferenceOperation or IParameterReferenceOperation
+            or IFieldReferenceOperation or IArrayElementReferenceOperation
+        && ValueCopies.IsMutableValue(context.SemanticHelper.GetType(expression));
+
+    /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
+    /// or the one at its place in the list.</summary>
+    private static IParameterSymbol PartOf(IMethodSymbol deconstruct, ArgumentSyntax argument) =>
+        argument.NameColon?.Name.Identifier.ValueText is { } name
+            ? deconstruct.Parameters.First(part => part.Name == name)
+            : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
+
+    /// <summary>Each `out`/`ref` argument: what it assigns to, after the copies of the values it is a member of
+    /// (<see cref="ValueCopies.AtTheWrites"/>), and the field of the result object it takes that from (the callee's
+    /// parameter name). `out _` discards, so it has no target.</summary>
     private static List<(string Target, string Field)> WrittenBack(InvocationExpressionSyntax invocation, TakenArguments taken,
         ConversionContext context)
     {
         var result = new List<(string, string)>();
+        var copies = new ValueCopies.AtTheWrites();
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         var arguments = invocation.ArgumentList.Arguments;
         for (var index = 0; index < arguments.Count; index++)
@@ -93,6 +159,8 @@ public class InvocationStrategy : IExpressionIrStrategy
                 : symbol is not null && index < symbol.Parameters.Length
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
+            if (target.Length > 0 && context.SemanticHelper.GetOperation(argument) is IArgumentOperation { Parameter.Type: { } type } handed)
+                target = copies.Before(type, taken.HoldersOf(argument) ?? ValueCopies.HoldersOf(handed, context)) + target;
             result.Add((target, field));
         }
         return result;

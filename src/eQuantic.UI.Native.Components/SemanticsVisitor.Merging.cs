@@ -61,7 +61,8 @@ internal sealed partial class SemanticsVisitor
         for (var i = 0; i < heard.Count; i++)
         {
             if (i != control && IsControl(heard[i].Role)) continue;
-            if (heard[i].Label is { Length: > 0 } name) names.Add(name);
+            // A name of spaces says nothing, as the web leaves it out (MergedReading.SaysSomething).
+            if (heard[i].Label is { } name && !string.IsNullOrWhiteSpace(name)) names.Add(name);
         }
         var label = string.Join(" ", names);
 

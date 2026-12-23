@@ -31,6 +31,7 @@ internal sealed class TakenArguments
     private static readonly IReadOnlySet<ISymbol> Nothing = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
 
     private readonly Dictionary<ArgumentSyntax, JsExpr> _held = [];
+    private readonly Dictionary<ArgumentSyntax, IReadOnlyList<ValueCopies.Holder>> _holders = [];
     private readonly List<JsExpr> _assignments = [];
 
     /// <summary>The receiver as it was taken, or null where the call reads its own.</summary>
@@ -41,6 +42,10 @@ internal sealed class TakenArguments
 
     /// <summary>What <paramref name="argument"/> was taken as, or null where it is read from its own C#.</summary>
     public JsExpr? Of(ArgumentSyntax argument) => _held.GetValueOrDefault(argument);
+
+    /// <summary>The mutable values the place <paramref name="argument"/> names is a member of, outermost first, by the
+    /// place as it was taken, or null where the argument is read from its own C#.</summary>
+    public IReadOnlyList<ValueCopies.Holder>? HoldersOf(ArgumentSyntax argument) => _holders.GetValueOrDefault(argument);
 
     /// <summary><paramref name="call"/> once all of it was taken: <c>($n0 = …, $n1 = …, call)</c>.</summary>
     public JsExpr Before(JsExpr call) => _assignments.Count == 0 ? call
@@ -97,7 +102,11 @@ internal sealed class TakenArguments
             if (index < 0)
                 taken.Receiver = taken.Hold(context.Converter.ConvertIr(receiver!), context);
             else if (places[index] is { } place)
-                taken._held[arguments[index]] = JsExpr.Opaque(Place.ThroughHeld(JsExprWriter.Write(taken.Hold(place.Held, context))) + place.Inside);
+            {
+                var held = Place.ThroughHeld(JsExprWriter.Write(taken.Hold(place.Held, context)));
+                taken._held[arguments[index]] = JsExpr.Opaque(held + place.Inside);
+                taken._holders[arguments[index]] = [.. place.Values.Select(value => new ValueCopies.Holder(value.Type, JsExpr.Opaque(held + value.At)))];
+            }
             else
                 taken._held[arguments[index]] = BoundArguments.Convert(arguments[index], context) switch
                 {
@@ -134,14 +143,15 @@ internal sealed class TakenArguments
 
     /// <summary>
     /// The place <paramref name="target"/> names, as the one value to hold (<c>[receiver, position]</c>, which
-    /// <see cref="Place.ThroughHeld"/> reads and writes through) and what follows it, or null where it is named again: a
-    /// variable, and an element or a field whose names nothing moves. A field of a struct is inside the place the struct
+    /// <see cref="Place.ThroughHeld"/> reads and writes through), what follows it and the mutable values it goes through,
+    /// each by what follows the held place to it, outermost first; or null where it is named again: a variable, and an
+    /// element or a field whose names nothing moves. A field of a struct is inside the place the struct
     /// is in, <c>ref cells[N].X</c>, since C# refers to the storage and never to the value.
     /// </summary>
-    private static (JsExpr Held, string Inside)? PlaceOf(ExpressionSyntax target, ArgumentSyntax argument, CallNames names, ConversionContext context)
+    private static (JsExpr Held, string Inside, IReadOnlyList<(ITypeSymbol Type, string At)> Values)? PlaceOf(ExpressionSyntax target, ArgumentSyntax argument, CallNames names, ConversionContext context)
     {
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
-        if (Place.HeldFor(target, context) is { } computed) return (computed, "");
+        if (Place.HeldFor(target, context) is { } computed) return (computed, "", []);
         var receiver = target switch
         {
             ElementAccessExpressionSyntax access => access.Expression,
@@ -161,8 +171,10 @@ internal sealed class TakenArguments
             _ => (null, null, ""),
         };
         if (from is null || at is null) return null;
-        if (!inAStruct) return (JsExpr.Array([from, at]), "");
-        return PlaceOf(receiver, argument, names, context) is { } outer ? (outer.Held, outer.Inside + inside) : null;
+        if (!inAStruct) return (JsExpr.Array([from, at]), "", []);
+        if (PlaceOf(receiver, argument, names, context) is not { } outer) return null;
+        return (outer.Held, outer.Inside + inside, context.SemanticHelper.GetType(receiver) is { } type && ValueCopies.IsMutableValue(type)
+            ? [.. outer.Values, (type, outer.Inside)] : outer.Values);
     }
 
     /// <summary>Whether <paramref name="expression"/> answers the same wherever it is evaluated, and changes nothing: a
