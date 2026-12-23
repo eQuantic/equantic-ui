@@ -28,7 +28,8 @@ export class Hero extends VisualNode {
   ) {
     super();
     // C# twin: ArgumentException.ThrowIfNullOrEmpty and ThrowIfNull.
-    if (!tag) throw new TypeError('A Hero needs a tag: it is what it shares with the one it flies to.');
+    if (!tag)
+      throw new TypeError('A Hero needs a tag: it is what it shares with the one it flies to.');
     if (!child) throw new TypeError('A Hero needs a child.');
     if (config) Object.assign(this, config);
   }
