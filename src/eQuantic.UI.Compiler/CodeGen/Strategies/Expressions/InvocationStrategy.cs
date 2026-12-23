@@ -37,7 +37,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         if (context.Temporaries.CanBind) return Converted(invocation, context);
         var (converted, bound) = context.Temporaries.In(() => Converted(invocation, context));
         return bound.Count == 0 ? converted
-            : JsExpr.Callish($"(() => {{ {context.Temporaries.Declarations(bound, context.TypeAnnotations)}return {JsExprWriter.Write(converted)}; }})()");
+            : JsExpr.Callish(Temporaries.Around(context.Temporaries.Declarations(bound, context.TypeAnnotations), JsExprWriter.Write(converted)));
     }
 
     private JsExpr Converted(InvocationExpressionSyntax invocation, ConversionContext context)

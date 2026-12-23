@@ -545,7 +545,7 @@ public class CSharpToJsConverter
         var (converted, bound) = _context.Temporaries.In(convert);
         var declared = ExpressionVariables(expression, typeAnnotations)
             + _context.Temporaries.Declarations(bound, typeAnnotations);
-        return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
+        return Temporaries.Around(declared, converted);
     }
 
     /// <summary>
