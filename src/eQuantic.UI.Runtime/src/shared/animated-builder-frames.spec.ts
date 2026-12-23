@@ -32,6 +32,7 @@ import {
   Box,
   BoxStyle,
   Column,
+  Image,
   InView,
   KeyChord,
   LabelPart,
@@ -174,15 +175,16 @@ function column(...children: unknown[]): VisualNode {
   return drawn as unknown as VisualNode;
 }
 
-/** A builder that goes from 0 to 1 over 200 ms, evenly: 0.5 at 100 ms. */
+/** A builder that goes from 0 to 1 over 200 ms, evenly, unless told how long: 0.5 at 100 ms. */
 const moving = (
   builder: (value: number) => unknown,
   onEnd: (() => void) | null = null,
+  over = 200,
 ): VisualNode =>
   new AnimatedBuilder(
     1,
     builder as (value: number) => VisualNode,
-    new MotionSpec(200, LINEAR as never),
+    new MotionSpec(over, LINEAR as never),
     0,
     'none',
     onEnd,
@@ -312,6 +314,24 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     expect(nameOf(group())).toBe('Total ready');
   });
 
+  it('names a merged reading by a picture that has a name only from a frame on', async () => {
+    const { container } = await mounted(
+      () =>
+        new MergeSemantics(
+          column(
+            text('Total'),
+            moving((value) => new Image('/a.png', 10, 10, 'cover', value > 0.4 ? 'paid' : ' ')),
+          ),
+        ) as never,
+    );
+    const parts = () =>
+      container.querySelector('[role="group"]')!.getAttribute('aria-labelledby')!.split(' ');
+    expect(parts()).toHaveLength(1);
+    await frame(100);
+    expect(parts()).toHaveLength(2);
+    expect(document.getElementById(parts()[1])?.getAttribute('alt')).toBe('paid');
+  });
+
   it('names a merged reading by a part that appears in a frame', async () => {
     const { container } = await mounted(
       () =>
@@ -415,6 +435,24 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     Told.kept!.show(2);
     await settled();
     expect(input(container).value).toBe('2');
+    expect(nameOf(input(container))).toBe('Email');
+  });
+
+  it('gives a field a builder inside another first shows the name of the label beside them', async () => {
+    const { container } = await mounted(() =>
+      column(
+        new LabelPart(text('Email')),
+        moving(
+          () => moving((value) => (value > 0.7 ? new TextEntry('', () => {}) : text('before'))),
+          null,
+          100,
+        ),
+      ),
+    );
+    await frame(50);
+    await frame(100);
+    await frame(116);
+    await frame(150);
     expect(nameOf(input(container))).toBe('Email');
   });
 

@@ -306,8 +306,13 @@ export interface LoweringStand extends LoweringInputs {
 /** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path, the ambients and
  * the page. */
 export function standAt(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringStand {
-  return { ...inputsOf(context, horizontalAxis, path), renderPage: passInvalidator(), roots: getActivePass()?.roots ?? null };
+  const roots = getActivePass()?.roots ?? rootsOfStand;
+  return { ...inputsOf(context, horizontalAxis, path), renderPage: passInvalidator(), roots };
 }
+
+/** The trees of the page `lowerAgain` is lowering for, with no pass in flight: what a node inside it that stands for
+ * frames of its own, a builder in a builder, asks the page through. */
+let rootsOfStand: ElementRoots | null = null;
 
 /** What a node lowered to alone, and what it leaves to the nodes above it (`LoweredRecord.leaves`). */
 export interface LoweredAgain {
@@ -329,8 +334,10 @@ export function lowerAgain(
 ): LoweredAgain {
   const outer = walkAmbients();
   const outerPage = passInvalidator();
+  const outerRoots = rootsOfStand;
   setWalkAmbients(stand.ambients);
   setPassInvalidator(stand.renderPage);
+  rootsOfStand = stand.roots;
   try {
     const context: LoweringContext = { ...stand.context, frame };
     return runLoweringWalk(() =>
@@ -341,6 +348,7 @@ export function lowerAgain(
       }),
     );
   } finally {
+    rootsOfStand = outerRoots;
     setPassInvalidator(outerPage);
     setWalkAmbients(outer);
   }

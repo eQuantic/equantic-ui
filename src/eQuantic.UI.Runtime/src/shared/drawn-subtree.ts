@@ -25,7 +25,7 @@ interface Place {
   readonly outermost: boolean;
 }
 
-/** The attributes whose VALUE says what an element is. Of any other, that it is there. */
+/** The attributes whose VALUE says what an element is. Of any other, that it is there and whether it says anything. */
 const KINDS: ReadonlySet<string> = new Set([
   'role',
   'type',
@@ -92,7 +92,11 @@ function kindOf({ node, outermost }: Place): string {
   const says = Object.keys(node.attributes)
     .filter((name) => node.attributes[name] !== undefined && !LOOKS.has(name))
     .sort()
-    .map((name) => (KINDS.has(name) ? `${name}=${node.attributes[name]}` : name));
+    .map((name) => {
+      const value = String(node.attributes[name]);
+      if (KINDS.has(name)) return `${name}=${value}`;
+      return value.trim() ? name : `${name}=`;
+    });
   const inside = node.tag === 'svg' ? 0 : node.children.length;
   return [node.tag, inside, !node.textContent?.trim(), ...says, outermost ? roomOf(node) : ''].join(
     ' ',
