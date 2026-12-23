@@ -200,7 +200,7 @@ public class AGestureThatTakesAPressEndsTheOthersTests
 
         host.PressDown(100, 40);
         host.KeyDown("Tab");
-        host.Focused?.Label.Should().Be("item");
+        (host.Focused?.Label).Should().Be("item");
         host.KeyDown(" ").Should().BeTrue("Space picks the focused item up");
         host.PointerMove(100, 60);
         host.RenderFrame(new DisplayListBuilder(), 16);

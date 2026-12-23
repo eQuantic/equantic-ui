@@ -95,9 +95,9 @@ A press on Photon MAY arm several of the host's own gestures. When one of them t
 pan, a `Draggable`'s or a `DragDismiss`'s drag, an item of a `Sortable` or a `DropZone` picked up, a `ContextTarget`'s
 hold), every other SHALL end there: a control is drawn at rest, a selection being drawn stops where it is, an item is no
 longer waiting to be picked up, and a table's scroll is told once that it lost the press. Two SHALL go on. The scroll views
-around a table go on with its pan, since they take what the table cannot follow. A finger's tap on a sheet's cell goes on
-under a hold that asked for a menu, so its release selects the cell the menu was asked of, as it does on the web. A release SHALL leave nothing armed, whatever it
-went to.
+around a table go on with its pan, since they take what the table cannot follow. A finger's press on a sheet goes on under a
+hold that asked for a menu, so its release selects the cell or the header the menu was asked of, as it does on the web. A pen
+selected it as it went down, and the range it draws from there ends. A release SHALL leave nothing armed, whatever it went to.
 
 #### Scenario: An item to carry in a table that pans
 
@@ -120,6 +120,11 @@ went to.
 
 - **WHEN** a finger holds a cell of a sheet inside a `ContextTarget` until its menu is asked for, and lifts
 - **THEN** that cell is the active one
+
+#### Scenario: A pen that goes on after its menu
+
+- **WHEN** a pen holds that cell until the menu is asked for, and then moves two rows down
+- **THEN** that cell alone is selected
 
 #### Scenario: A surface dragged around a table
 
