@@ -4,6 +4,13 @@
 
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
 
+    <!-- The folder this SDK generates C# in, for the resource accessors, the vector catalog and the font
+         catalog: the compiler's own generated folder, which eqc reads. The native SDK gives it another
+         name on Android, where that folder is the Java bindings' (#2762). -->
+    <PropertyGroup>
+        <_EqGeneratedDir>$(IntermediateOutputPath)generated/</_EqGeneratedDir>
+    </PropertyGroup>
+
     <!--
         What a transpiled module's source map carries (#352): full in Debug (the C# inside, linked
         from the module, for the browser's debugger), none everywhere else. A map with the C# inside
@@ -227,7 +234,7 @@
             DependsOnTargets="_EqMirrorResources" Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
-            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(_EqGeneratedDir)eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
             <EmbeddedResource
@@ -264,7 +271,7 @@
             Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
-            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(_EqGeneratedDir)eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
             <!-- Mirrored by the path the project names them by, which is relative for every .resx the
@@ -968,7 +975,7 @@
         test compares (#1946): a change here is made there too.
     -->
     <PropertyGroup>
-        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
+        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
     </PropertyGroup>
@@ -1051,7 +1058,7 @@
         stop the compile on the duplicate resource, naming it.
     -->
     <PropertyGroup>
-        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
+        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
     </PropertyGroup>
