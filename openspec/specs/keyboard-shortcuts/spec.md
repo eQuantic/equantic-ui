@@ -32,10 +32,11 @@ control character it makes.
 
 Where Option changed the character a key types, on a Mac, an iPhone or an iPad and in a browser on one, a chord
 SHALL answer to the character typed and then to the key, as the keyboard's own layout names it. A key of the digit row
-SHALL be named by its digit, whatever the layout types on it, and a key of a layout with no Latin letters by what it types
-under Command, or on an iPhone or an iPad, which do not tell it, by the letter a US keyboard has there. On the web a punctuation key SHALL be named only where the press typed what Option types on that key of a US
-keyboard, because the browser reports no other layout's punctuation. Anywhere else a press
-SHALL have the one name it types, since AltGr on Windows arrives as Ctrl and Alt and types ordinary characters. On the web
+SHALL be named by its digit, whatever the layout types on it, and a key that types a letter of another script by what it
+types under Command, or on an iPhone or an iPad, which do not tell it, by the letter a US keyboard has there. In a Mac's
+window a press with Command SHALL be named by what the key types under Command, as a menu's chord is. On the web a
+punctuation key SHALL be named only where the press typed what Option types on that key of a US keyboard, because the
+browser reports no other layout's punctuation. Anywhere else a press SHALL have the one name it types, since AltGr on Windows arrives as Ctrl and Alt and types ordinary characters. On the web
 Option alone SHALL NOT reach a chord by the key while a field takes the text, where the press is the character it types.
 
 #### Scenario: F7 on a Mac

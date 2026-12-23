@@ -11,9 +11,6 @@ internal static class AppleKeys
 {
     private const long A = 0x04, Z = 0x1D, One = 0x1E, Zero = 0x27;
 
-    /// <summary>The last letter of the Latin script's blocks: past it a key's letter is another script's.</summary>
-    private const char LastLatin = '\u024F';
-
     /// <summary>
     /// The key a chord names: a key of the digit row is its digit, whatever the layout types on it, a key that types a
     /// letter of another script is the letter a US keyboard has there, as a Russian layout's own ⌘ answers it, and any other is
@@ -21,6 +18,10 @@ internal static class AppleKeys
     /// </summary>
     public static string KeyOf(long usage, string character) =>
         usage is >= One and <= Zero ? ((usage - One + 1) % 10).ToString(CultureInfo.InvariantCulture)
-        : usage is >= A and <= Z && character.Length > 0 && character[0] > LastLatin ? ((char)('a' + (usage - A))).ToString()
+        : usage is >= A and <= Z && character.Length > 0 && !IsLatin(character[0]) ? ((char)('a' + (usage - A))).ToString()
         : character;
+
+    /// <summary>Whether a character is in one of the blocks the Latin script's letters are typed from: up to the IPA's, where
+    /// ɛ and ɔ are, and the one of ẹ and ṣ.</summary>
+    private static bool IsLatin(char character) => character is <= '\u02AF' or >= '\u1E00' and <= '\u1EFF';
 }

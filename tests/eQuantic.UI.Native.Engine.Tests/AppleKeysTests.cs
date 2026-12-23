@@ -19,6 +19,10 @@ public class AppleKeysTests
     [InlineData(0x2F, "[", "[")]
     [InlineData(0x2F, "ü", "ü")] // German
     [InlineData(0x1A, "é", "é")] // French BÉPO: a Latin letter at the place of a US W is itself
+    [InlineData(0x1A, "ł", "ł")] // a letter of the Latin script past the first blocks is itself too
+    [InlineData(0x08, "ɛ", "ɛ")]
+    [InlineData(0x14, "ẹ", "ẹ")]
+    [InlineData(0x14, "/", "/")] // Hebrew: the punctuation it types at the place of a US Q
     [InlineData(0x06, "с", "c")] // Russian
     [InlineData(0x1D, "я", "z")]
     [InlineData(0x04, "α", "a")] // Greek
