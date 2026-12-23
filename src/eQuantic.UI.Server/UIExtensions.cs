@@ -216,17 +216,12 @@ public static class UIExtensions
 
         // Add SSR rendering service
         services.TryAddSingleton<IServerRenderingService, ServerRenderingService>();
-        // The server half of the light/dark hand. TryAdd, so an app that registers its own — one
-        // that reads a cookie, say — keeps it. Without this a toggle resolved nothing during SSR
-        // and had to guess the mode it was drawing.
-        // The controller reads the request's cookie, so it needs the accessor.
-        services.AddHttpContextAccessor();
-        // The request's route, for a prefetch outside the tree (#1395).
+        // The server half of the light/dark hand, so a component whose constructor asks for it resolves
+        // while its page is drawn. It is inert: the mode a page is drawn in is the request's
+        // (RequestThemeMode), and a component reads it from its context.
+        services.TryAddSingleton<eQuantic.UI.Primitives.IThemeController, SsrThemeController>();
+        // The request's route, for a prefetch outside the tree (#1395), with the accessor it reads.
         services.AddRequestRoute();
-        services.TryAddSingleton<eQuantic.UI.Primitives.IThemeController>(provider =>
-            new SsrThemeController(
-                provider.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>(),
-                options.InitialThemeMode));
 
         // The server half of the LANGUAGE hand (Track L D6). It reports the culture ASP.NET's own
         // middleware negotiated — a switcher rendering server-side must show the language the page
@@ -1061,7 +1056,7 @@ public static class UIExtensions
         // localStorage would never let it do. This is what removes the flash: the very first byte
         // already carries the right mode, instead of the default arriving and hydration correcting
         // it in front of the reader.
-        var requestedMode = ThemeCookie.Resolve(context, options.InitialThemeMode, options.ThemeCookie?.Name);
+        var requestedMode = RequestThemeMode.Of(context, options);
         // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
         var resources = context.RequestServices.GetRequiredService<ShellResources>();
