@@ -561,15 +561,17 @@ jobs:
         run: |
           set -euo pipefail
           package=$(ls src/eQuantic.UI.Server/bin/Release/eQuantic.UI.Server.[0-9]*.nupkg)
-          unzip -p "$package" tools/runtime/runtime.js > packed-runtime.js
-          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
+          # The Windows image's 7-Zip, since its bash carries no unzip (#2184).
+          7z x -y -opacked-server "$package" 'tools/runtime/*' > /dev/null
+          packed=packed-server/tools/runtime
+          cmp "$packed/runtime.js" src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
           # The package ships the whole set, not one file: the manifest eqc imports by, and the modules a page imports by name.
-          unzip -p "$package" tools/runtime/runtime.modules.json | grep -q '"CodeEditor"'
-          unzip -l "$package" | grep -q 'tools/runtime/CodeEditor.js'
+          grep -q '"CodeEditor"' "$packed/runtime.modules.json"
+          test -s "$packed/CodeEditor.js"
           # The bundle EXPORTS boot, under its own name whatever the minifier calls the function inside
           # (`sPe as boot` since #2199 shortened the locals), so the export is what is looked for (#2229).
-          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' packed-runtime.js
-          echo "$package ships the served runtime ($(wc -c < packed-runtime.js) bytes)."
+          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' "$packed/runtime.js"
+          echo "$package ships the served runtime ($(wc -c < "$packed/runtime.js") bytes)."
 
       - name: Collect All NuGet Packages
         shell: bash
@@ -875,8 +877,10 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 360
-    outputs: &taken
+    continue-on-error: true
+    outputs: &answer
       taken: ${{ steps.taken.outputs.taken }}
+      passed: ${{ steps.passed.outputs.passed }}
     steps: &mac-tests
       - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
 
@@ -925,47 +929,55 @@ jobs:
       - name: Run the tests that need a Mac
         run: ./scripts/macos-tests.sh --run
 
+      # The last step, so it runs only when every one above it passed.
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+
   # GitHub's macOS pool leaves about half the jobs that ask it without a runner, after 15 to 25 minutes,
   # and one of them failed its whole merge group (#2678). So a job no runner took is asked for again here,
   # up to five times, which is what fits the 120 minutes the ruleset waits for a check. Each ask is the
-  # same steps, and is made only when no runner took the one before it: `taken` is what the first step of a
-  # job says, so a test that failed, a job out of time or a runner that died is an answer, and is never
-  # asked for twice. A run the sweep cancelled asks for nothing. GitHub has no loop over jobs, so the asks
-  # are written out, and scripts/mac-asks.sh --self-test holds them to one shape on every pull request.
+  # same steps, and is made only when no Mac answered the one before it: `taken` is what the first step of a
+  # job says, so a test that failed or a job out of time is an answer, and is never asked for twice. An ask
+  # may fail without failing the run, and the job that reads them fails it. A run the sweep cancelled asks
+  # for nothing. GitHub has no loop over jobs, so the asks are written out, and scripts/mac-asks.sh
+  # --self-test, which every pull request runs, holds them to one shape.
   mac-tests-2:
     name: test (macos-latest), ask 2
     needs: [mac-tests-1]
-    if: ${{ !cancelled() && needs.mac-tests-1.result == 'cancelled' && needs.mac-tests-1.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-tests-1.result != 'skipped' && needs.mac-tests-1.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 360
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-tests
 
   mac-tests-3:
     name: test (macos-latest), ask 3
     needs: [mac-tests-2]
-    if: ${{ !cancelled() && needs.mac-tests-2.result == 'cancelled' && needs.mac-tests-2.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-tests-2.result != 'skipped' && needs.mac-tests-2.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 360
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-tests
 
   mac-tests-4:
     name: test (macos-latest), ask 4
     needs: [mac-tests-3]
-    if: ${{ !cancelled() && needs.mac-tests-3.result == 'cancelled' && needs.mac-tests-3.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-tests-3.result != 'skipped' && needs.mac-tests-3.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 360
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-tests
 
   mac-tests-5:
     name: test (macos-latest), ask 5
     needs: [mac-tests-4]
-    if: ${{ !cancelled() && needs.mac-tests-4.result == 'cancelled' && needs.mac-tests-4.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-tests-4.result != 'skipped' && needs.mac-tests-4.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 360
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-tests
 
   # The check the ruleset requires, and what the jobs below need: whether a Mac passed one of the asks above.
@@ -1023,7 +1035,8 @@ jobs:
     # step sitting until the runner died with no log, and the queue waited on each (#1473). A job's limit
     # is enforced by the service, so it holds even where a starved runner cannot end its own step.
     timeout-minutes: 60
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: &mac-samples
       - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
 
@@ -1319,41 +1332,48 @@ jobs:
           dotnet run scripts/measure-edit-to-view.cs -- web --runs 4 --budget scripts/edit-to-view.budget.json || status=1
           exit $status
 
+      # The last step, so it runs only when every one above it passed.
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+
   # Asked for again when no runner took it, as the tests above are (#2678).
   mac-samples-2:
     name: samples, ask 2
     needs: [mac-samples-1]
-    if: ${{ !cancelled() && needs.mac-samples-1.result == 'cancelled' && needs.mac-samples-1.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-samples-1.result != 'skipped' && needs.mac-samples-1.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-samples
 
   mac-samples-3:
     name: samples, ask 3
     needs: [mac-samples-2]
-    if: ${{ !cancelled() && needs.mac-samples-2.result == 'cancelled' && needs.mac-samples-2.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-samples-2.result != 'skipped' && needs.mac-samples-2.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-samples
 
   mac-samples-4:
     name: samples, ask 4
     needs: [mac-samples-3]
-    if: ${{ !cancelled() && needs.mac-samples-3.result == 'cancelled' && needs.mac-samples-3.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-samples-3.result != 'skipped' && needs.mac-samples-3.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-samples
 
   mac-samples-5:
     name: samples, ask 5
     needs: [mac-samples-4]
-    if: ${{ !cancelled() && needs.mac-samples-4.result == 'cancelled' && needs.mac-samples-4.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.mac-samples-4.result != 'skipped' && needs.mac-samples-4.outputs.taken != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
-    outputs: *taken
+    continue-on-error: true
+    outputs: *answer
     steps: *mac-samples
 
   # Whether a Mac passed one of the asks above, under the name the ruleset requires. On a tag it reads the
@@ -1668,7 +1688,7 @@ jobs:
           fi
           test -s served-runtime.js
           cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime/runtime.js
-          # boot is looked for as the bundle exports it, as in build-packages (#2229).
+          # boot is looked for as the bundle exports it, as in `pack` (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' served-runtime.js
 
           if [ "$RUNNER_OS" = "macOS" ]; then
