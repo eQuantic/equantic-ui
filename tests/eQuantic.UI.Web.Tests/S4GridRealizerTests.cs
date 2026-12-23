@@ -26,6 +26,17 @@ public class S4GridRealizerTests
         ((HtmlElement)element.Children[1]).Style!.ToCssString().Should().NotContain("grid-column");
     }
 
+    /// <summary>A flexible track's minimum is the first half of its minmax, and 0 with none (#2722).</summary>
+    [Fact]
+    public void FlexTrack_LowersToAMinmaxOfItsMinimum()
+    {
+        var grid = new Grid([GridTrack.Flex(2, 64.5f), GridTrack.Flex(1, 0), GridTrack.Fixed(40)], gap: 10);
+
+        var style = WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString();
+
+        style.Should().Contain("grid-template-columns: minmax(64.5px, 2fr) minmax(0, 1fr) 40px");
+    }
+
     /// <summary>An auto-fill track is the whole column list: as many as fit the minimum, sharing the rest.</summary>
     [Fact]
     public void AutoFill_LowersToARepeatOfAMinmax()

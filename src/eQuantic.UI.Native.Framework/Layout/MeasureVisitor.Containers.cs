@@ -701,10 +701,39 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
+    /// Shares <paramref name="leftover"/> among the flexible tracks by weight, as CSS finds the size of an <c>fr</c>: every
+    /// track whose share is under its minimum takes the minimum and leaves the sharing, and the others share what is then
+    /// left, until every share holds. Minimums that do not fit overflow the grid.
+    /// </summary>
+    private static void ShareAmongFlexible(IReadOnlyList<GridTrack> columns, float[] widths, float leftover)
+    {
+        Span<bool> held = widths.Length <= 64 ? stackalloc bool[widths.Length] : new bool[widths.Length];
+        for (var again = true; again;)
+        {
+            again = false;
+            var weights = 0f;
+            for (var c = 0; c < widths.Length; c++)
+                if (columns[c].Kind == SizeKind.Fill && !held[c]) weights += MathF.Max(0, columns[c].Value);
+            var taken = 0f;
+            for (var c = 0; c < widths.Length; c++)
+            {
+                if (columns[c].Kind != SizeKind.Fill || held[c]) continue;
+                widths[c] = weights > 0 ? leftover * (MathF.Max(0, columns[c].Value) / weights) : 0;
+                if (widths[c] >= columns[c].Min) continue;
+                widths[c] = columns[c].Min;
+                taken += widths[c];
+                held[c] = again = true;
+            }
+            leftover = MathF.Max(0, leftover - taken);
+        }
+    }
+
+    /// <summary>
     /// Spec S4 — the grid track-sizing pass (CSS Grid twin, v1 auto-flow): Fixed tracks take their
     /// dp; Auto tracks size to their widest starting single-span item; Flex tracks share the
-    /// remaining width by weight (collapsing to 0 in unbounded space). Children flow left→right,
-    /// wrapping to a new row; a span clamps to the row's remainder. Rows size to their tallest cell.
+    /// remaining width by weight, each its minimum at least (and no more than that in unbounded space).
+    /// Children flow left→right, wrapping to a new row; a span clamps to the row's remainder. Rows size
+    /// to their tallest cell.
     /// </summary>
     private LayoutNode MeasureGrid(Grid grid, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
@@ -735,15 +764,12 @@ internal sealed partial class MeasureVisitor
             if (col >= count) { col = 0; row++; }
         }
 
-        // Track sizing: fixed → value; auto → widest starting single-span item; flex → weighted rest.
+        // Track sizing: fixed → value; auto → widest starting single-span item; flex → weighted rest, and
+        // its minimum at least.
         var widths = new float[count];
-        var flexTotal = 0f;
         var used = gapTotal;
         for (var c = 0; c < count; c++)
-        {
             if (columns[c].Kind == SizeKind.Fixed) { widths[c] = columns[c].Value; used += widths[c]; }
-            else if (columns[c].Kind == SizeKind.Fill) flexTotal += MathF.Max(0, columns[c].Value);
-        }
         for (var c = 0; c < count; c++)
         {
             if (columns[c].Kind != SizeKind.Hug) continue;
@@ -763,9 +789,7 @@ internal sealed partial class MeasureVisitor
             used += widest;
         }
         var leftover = float.IsPositiveInfinity(avail) ? 0 : MathF.Max(0, avail - used);
-        for (var c = 0; c < count; c++)
-            if (columns[c].Kind == SizeKind.Fill && flexTotal > 0)
-                widths[c] = leftover * (MathF.Max(0, columns[c].Value) / flexTotal);
+        ShareAmongFlexible(columns, widths, leftover);
 
         // Measure each child at its cell width; rows size to the tallest cell.
         var rowCount = placements.Length > 0 ? placements[^1].Row + 1 : 0;

@@ -42,6 +42,52 @@ public class S4GridLayoutTests
         node.Children[2].Bounds.Width.Should().Be(100);
     }
 
+    /// <summary>A flexible column whose share is under its minimum is its minimum, and the others share what is then left, until
+    /// every share holds: 300 among three is 100 each, 50 each once the first took 200, and 40 for the second once the third
+    /// took 60. Minimums that do not fit overflow (#2722).</summary>
+    [Theory]
+    [InlineData(300, 200, 0, 60, 200, 40, 60)]
+    [InlineData(300, 60, 60, 60, 100, 100, 100)]
+    [InlineData(100, 64, 64, 0, 64, 64, 0)]
+    public void AFlexTrack_IsItsMinimumAtLeast(float width, float first, float second, float third,
+        float expectedFirst, float expectedSecond, float expectedThird)
+    {
+        var grid = new Grid([GridTrack.Flex(1, first), GridTrack.Flex(1, second), GridTrack.Flex(1, third)], gap: 0)
+        {
+            Width = SizeValue.Fill,
+        };
+        grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
+
+        var node = Layout(grid, width);
+
+        node.Children.Select(cell => cell.Bounds.Width).Should().Equal(expectedFirst, expectedSecond, expectedThird);
+        node.Children[2].Bounds.X.Should().Be(expectedFirst + expectedSecond);
+    }
+
+    /// <summary>In a width with no bound there is nothing to share, and a flexible column is its minimum.</summary>
+    [Fact]
+    public void AFlexTrack_IsItsMinimum_WhereTheWidthHasNoBound()
+    {
+        var grid = new Grid([GridTrack.Fixed(80), GridTrack.Flex(1, 64), GridTrack.Flex()], gap: 0);
+        grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
+
+        var node = LayoutEngine.Layout(new ScrollView(grid, ScrollAxis.Horizontal), 100, 400,
+            new LayoutContext(PhotonTheme.Instance, new ApproximateTextMeasurer())).Children[0];
+
+        node.Children.Select(cell => cell.Bounds.Width).Should().Equal(80, 64, 0);
+    }
+
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NaN)]
+    public void AFlexTrack_RefusesAMinimumThatIsNoWidth(float min)
+    {
+        var act = () => GridTrack.Flex(1, min);
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("min");
+    }
+
     /// <summary>An auto-fill track repeats as often as fits: 820dp with a 10dp gap holds three
     /// tracks of at least 210 ((820 + 10) / 220 = 3.77), each 266.67 — the web's auto-fill.</summary>
     [Fact]

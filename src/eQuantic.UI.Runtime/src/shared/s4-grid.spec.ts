@@ -34,6 +34,16 @@ describe('S4 grid lowering (C# cross-pin)', () => {
     expect(style).toContain('gap: 8px');
   });
 
+  it('a flexible track lowers to a minmax of its minimum, and 0 with none (#2722)', () => {
+    const grid = new Grid([GridTrack.flex(2, 64.5), GridTrack.flex(1, 0), GridTrack.fixed(40)], 10);
+    const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));
+    expect(style).toContain('grid-template-columns: minmax(64.5px, 2fr) minmax(0, 1fr) 40px');
+  });
+
+  it('refuses a flexible minimum that is no width, as C# does (#2722)', () => {
+    for (const min of [-1, Infinity, NaN]) expect(() => GridTrack.flex(1, min)).toThrow(/finite minimum of at least 0dp/);
+  });
+
   it('an auto-fill track lowers to a repeat of a minmax', () => {
     const grid = new Grid([GridTrack.autoFill(210)], 10, null, { width: { kind: 'fill', value: 0 } as never });
 
