@@ -1,0 +1,133 @@
+#nullable enable
+eQuantic.UI.Code.CodeCommand.Rename = 103 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeDocumentEdit.Document.get -> string?
+eQuantic.UI.Code.CodeDocumentEdit.Document.init -> void
+eQuantic.UI.Code.CodeDocumentEdit
+eQuantic.UI.Code.CodeDocumentEdit.<Clone>$() -> eQuantic.UI.Code.CodeDocumentEdit!
+eQuantic.UI.Code.CodeDocumentEdit.CodeDocumentEdit(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>! Edits) -> void
+eQuantic.UI.Code.CodeDocumentEdit.Deconstruct(out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>! Edits) -> void
+eQuantic.UI.Code.CodeDocumentEdit.Equals(eQuantic.UI.Code.CodeDocumentEdit? other) -> bool
+override eQuantic.UI.Code.CodeDocumentEdit.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeDocumentEdit.GetHashCode() -> int
+override eQuantic.UI.Code.CodeDocumentEdit.ToString() -> string!
+static eQuantic.UI.Code.CodeDocumentEdit.operator !=(eQuantic.UI.Code.CodeDocumentEdit? left, eQuantic.UI.Code.CodeDocumentEdit? right) -> bool
+static eQuantic.UI.Code.CodeDocumentEdit.operator ==(eQuantic.UI.Code.CodeDocumentEdit? left, eQuantic.UI.Code.CodeDocumentEdit? right) -> bool
+eQuantic.UI.Code.CodeDocumentEdit.Edits.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>!
+eQuantic.UI.Code.CodeDocumentEdit.Edits.init -> void
+eQuantic.UI.Code.CodeEditorController.Occurrences.get -> eQuantic.UI.Code.CodeOccurrences!
+eQuantic.UI.Code.CodeEditorController.Rename.get -> eQuantic.UI.Code.CodeRename!
+eQuantic.UI.Code.CodeEditorController.EditRequested -> System.Action<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>!>?
+eQuantic.UI.Code.CodeTextEdit
+eQuantic.UI.Code.CodeTextEdit.CodeTextEdit() -> void
+eQuantic.UI.Code.CodeTextEdit.CodeTextEdit(eQuantic.UI.Code.CodeRange Range, string! Text) -> void
+eQuantic.UI.Code.CodeTextEdit.Deconstruct(out eQuantic.UI.Code.CodeRange Range, out string! Text) -> void
+eQuantic.UI.Code.CodeTextEdit.Equals(eQuantic.UI.Code.CodeTextEdit other) -> bool
+override eQuantic.UI.Code.CodeTextEdit.GetHashCode() -> int
+static eQuantic.UI.Code.CodeTextEdit.operator !=(eQuantic.UI.Code.CodeTextEdit left, eQuantic.UI.Code.CodeTextEdit right) -> bool
+static eQuantic.UI.Code.CodeTextEdit.operator ==(eQuantic.UI.Code.CodeTextEdit left, eQuantic.UI.Code.CodeTextEdit right) -> bool
+~override eQuantic.UI.Code.CodeTextEdit.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeTextEdit.ToString() -> string
+eQuantic.UI.Code.CodeTextEdit.Range.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Code.CodeTextEdit.Range.init -> void
+eQuantic.UI.Code.CodeTextEdit.Text.get -> string!
+eQuantic.UI.Code.CodeTextEdit.Text.init -> void
+eQuantic.UI.Code.CodeOccurrence
+eQuantic.UI.Code.CodeOccurrence.CodeOccurrence() -> void
+eQuantic.UI.Code.CodeOccurrence.CodeOccurrence(eQuantic.UI.Code.CodeRange Range, eQuantic.UI.Code.CodeOccurrenceKind Kind = eQuantic.UI.Code.CodeOccurrenceKind.Text) -> void
+eQuantic.UI.Code.CodeOccurrence.Deconstruct(out eQuantic.UI.Code.CodeRange Range, out eQuantic.UI.Code.CodeOccurrenceKind Kind) -> void
+eQuantic.UI.Code.CodeOccurrence.Equals(eQuantic.UI.Code.CodeOccurrence other) -> bool
+override eQuantic.UI.Code.CodeOccurrence.GetHashCode() -> int
+static eQuantic.UI.Code.CodeOccurrence.operator !=(eQuantic.UI.Code.CodeOccurrence left, eQuantic.UI.Code.CodeOccurrence right) -> bool
+static eQuantic.UI.Code.CodeOccurrence.operator ==(eQuantic.UI.Code.CodeOccurrence left, eQuantic.UI.Code.CodeOccurrence right) -> bool
+~override eQuantic.UI.Code.CodeOccurrence.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeOccurrence.ToString() -> string
+eQuantic.UI.Code.CodeOccurrence.Range.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Code.CodeOccurrence.Range.init -> void
+eQuantic.UI.Code.CodeOccurrence.Kind.get -> eQuantic.UI.Code.CodeOccurrenceKind
+eQuantic.UI.Code.CodeOccurrence.Kind.init -> void
+eQuantic.UI.Code.CodeOccurrenceKind.Read = 1 -> eQuantic.UI.Code.CodeOccurrenceKind
+eQuantic.UI.Code.CodeOccurrenceKind.Write = 2 -> eQuantic.UI.Code.CodeOccurrenceKind
+eQuantic.UI.Code.CodeOccurrenceKind
+eQuantic.UI.Code.CodeOccurrenceKind.Text = 0 -> eQuantic.UI.Code.CodeOccurrenceKind
+eQuantic.UI.Code.CodeOccurrences
+eQuantic.UI.Code.CodeOccurrences.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeOccurrenceProvider!>!
+eQuantic.UI.Code.CodeOccurrences.Enabled.get -> bool
+eQuantic.UI.Code.CodeOccurrences.Enabled.set -> void
+eQuantic.UI.Code.CodeOccurrences.Delay.get -> System.TimeSpan
+eQuantic.UI.Code.CodeOccurrences.Delay.set -> void
+eQuantic.UI.Code.CodeOccurrences.Items.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeOccurrence>!
+eQuantic.UI.Code.CodeOccurrences.Changed -> System.Action?
+eQuantic.UI.Code.CodeOccurrences.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeOccurrences.Check() -> void
+eQuantic.UI.Code.CodeWordOccurrenceProvider.OccurrencesAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeOccurrence>?>!
+static eQuantic.UI.Code.CodeWordOccurrenceProvider.Of(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeOccurrence>!
+eQuantic.UI.Code.CodeWordOccurrenceProvider
+eQuantic.UI.Code.CodeWordOccurrenceProvider.CodeWordOccurrenceProvider() -> void
+eQuantic.UI.Code.ICodeOccurrenceProvider.OccurrencesAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeOccurrence>?>!
+eQuantic.UI.Code.ICodeOccurrenceProvider
+eQuantic.UI.Code.CodeRename.Accept() -> bool
+eQuantic.UI.Code.CodeRename.Close() -> bool
+eQuantic.UI.Code.CodeRename
+eQuantic.UI.Code.CodeRename.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeRenameProvider!>!
+eQuantic.UI.Code.CodeRename.HasField.get -> bool
+eQuantic.UI.Code.CodeRename.HasField.set -> void
+eQuantic.UI.Code.CodeRename.IsOpen.get -> bool
+eQuantic.UI.Code.CodeRename.Range.get -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Code.CodeRename.Name.get -> string!
+eQuantic.UI.Code.CodeRename.Text.get -> string!
+eQuantic.UI.Code.CodeRename.Text.set -> void
+eQuantic.UI.Code.CodeRename.Refusal.get -> eQuantic.UI.Code.CodeRenameRefusal?
+eQuantic.UI.Code.CodeRename.Changed -> System.Action?
+eQuantic.UI.Code.CodeRename.Opened -> System.Action?
+eQuantic.UI.Code.CodeRename.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeRename.Start() -> bool
+static eQuantic.UI.Code.CodeRenameEdits.Here(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>! edits) -> eQuantic.UI.Code.CodeRenameEdits!
+static eQuantic.UI.Code.CodeRenameEdits.Refused(string! reason) -> eQuantic.UI.Code.CodeRenameEdits!
+eQuantic.UI.Code.CodeRenameEdits
+eQuantic.UI.Code.CodeRenameEdits.<Clone>$() -> eQuantic.UI.Code.CodeRenameEdits!
+eQuantic.UI.Code.CodeRenameEdits.CodeRenameEdits(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>! Documents) -> void
+eQuantic.UI.Code.CodeRenameEdits.Deconstruct(out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>! Documents) -> void
+eQuantic.UI.Code.CodeRenameEdits.Equals(eQuantic.UI.Code.CodeRenameEdits? other) -> bool
+override eQuantic.UI.Code.CodeRenameEdits.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeRenameEdits.GetHashCode() -> int
+override eQuantic.UI.Code.CodeRenameEdits.ToString() -> string!
+static eQuantic.UI.Code.CodeRenameEdits.operator !=(eQuantic.UI.Code.CodeRenameEdits? left, eQuantic.UI.Code.CodeRenameEdits? right) -> bool
+static eQuantic.UI.Code.CodeRenameEdits.operator ==(eQuantic.UI.Code.CodeRenameEdits? left, eQuantic.UI.Code.CodeRenameEdits? right) -> bool
+eQuantic.UI.Code.CodeRenameEdits.Documents.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>!
+eQuantic.UI.Code.CodeRenameEdits.Documents.init -> void
+eQuantic.UI.Code.CodeRenameEdits.Refusal.get -> string?
+eQuantic.UI.Code.CodeRenameEdits.Refusal.init -> void
+eQuantic.UI.Code.CodeRenameRefusal
+eQuantic.UI.Code.CodeRenameRefusal.<Clone>$() -> eQuantic.UI.Code.CodeRenameRefusal!
+eQuantic.UI.Code.CodeRenameRefusal.CodeRenameRefusal(eQuantic.UI.Code.CodePosition At, string? Reason) -> void
+eQuantic.UI.Code.CodeRenameRefusal.Deconstruct(out eQuantic.UI.Code.CodePosition At, out string? Reason) -> void
+eQuantic.UI.Code.CodeRenameRefusal.Equals(eQuantic.UI.Code.CodeRenameRefusal? other) -> bool
+override eQuantic.UI.Code.CodeRenameRefusal.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeRenameRefusal.GetHashCode() -> int
+override eQuantic.UI.Code.CodeRenameRefusal.ToString() -> string!
+static eQuantic.UI.Code.CodeRenameRefusal.operator !=(eQuantic.UI.Code.CodeRenameRefusal? left, eQuantic.UI.Code.CodeRenameRefusal? right) -> bool
+static eQuantic.UI.Code.CodeRenameRefusal.operator ==(eQuantic.UI.Code.CodeRenameRefusal? left, eQuantic.UI.Code.CodeRenameRefusal? right) -> bool
+eQuantic.UI.Code.CodeRenameRefusal.At.get -> eQuantic.UI.Code.CodePosition
+eQuantic.UI.Code.CodeRenameRefusal.At.init -> void
+eQuantic.UI.Code.CodeRenameRefusal.Reason.get -> string?
+eQuantic.UI.Code.CodeRenameRefusal.Reason.init -> void
+eQuantic.UI.Code.CodeRenameTarget.Name.get -> string?
+eQuantic.UI.Code.CodeRenameTarget.Name.init -> void
+eQuantic.UI.Code.CodeRenameTarget.Refusal.get -> string?
+eQuantic.UI.Code.CodeRenameTarget.Refusal.init -> void
+static eQuantic.UI.Code.CodeRenameTarget.Refused(string! reason) -> eQuantic.UI.Code.CodeRenameTarget!
+eQuantic.UI.Code.CodeRenameTarget
+eQuantic.UI.Code.CodeRenameTarget.<Clone>$() -> eQuantic.UI.Code.CodeRenameTarget!
+eQuantic.UI.Code.CodeRenameTarget.CodeRenameTarget(eQuantic.UI.Code.CodeRange Range) -> void
+eQuantic.UI.Code.CodeRenameTarget.Deconstruct(out eQuantic.UI.Code.CodeRange Range) -> void
+eQuantic.UI.Code.CodeRenameTarget.Equals(eQuantic.UI.Code.CodeRenameTarget? other) -> bool
+override eQuantic.UI.Code.CodeRenameTarget.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeRenameTarget.GetHashCode() -> int
+override eQuantic.UI.Code.CodeRenameTarget.ToString() -> string!
+static eQuantic.UI.Code.CodeRenameTarget.operator !=(eQuantic.UI.Code.CodeRenameTarget? left, eQuantic.UI.Code.CodeRenameTarget? right) -> bool
+static eQuantic.UI.Code.CodeRenameTarget.operator ==(eQuantic.UI.Code.CodeRenameTarget? left, eQuantic.UI.Code.CodeRenameTarget? right) -> bool
+eQuantic.UI.Code.CodeRenameTarget.Range.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Code.CodeRenameTarget.Range.init -> void
+eQuantic.UI.Code.ICodeRenameProvider.PrepareAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeRenameTarget?>!
+eQuantic.UI.Code.ICodeRenameProvider.RenameAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, string! newName, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeRenameEdits?>!
+eQuantic.UI.Code.ICodeRenameProvider

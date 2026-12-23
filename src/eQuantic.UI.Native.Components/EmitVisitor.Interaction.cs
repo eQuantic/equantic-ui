@@ -139,7 +139,7 @@ internal sealed partial class EmitVisitor
         // would take it.
         if (!shortcut.Enabled) return;
         s.Input.Add(new ShortcutBinding(shortcut.Chord, shortcut.OnPressed,
-            shortcut.FocusScoped ? PositionOf(s.Node) : null));
+            shortcut.FocusScoped ? PositionOf(s.Node) : null, shortcut.Convention));
     }
 
     private void EmitLink(Link link, EmitState s)

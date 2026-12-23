@@ -1,4 +1,5 @@
 using System.Reflection;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -23,7 +24,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// parameter carries;</item>
 /// <item><b>a state flipped</b>, in the first cell that draws, from the plain form and from the filled one: each <c>bool</c> field a component
 /// declares below the base component (focus, hover, open, expanded: a stateful component's state IS its fields) turned
-/// on before the first build, alone. A look written for a state the component holds privately is drawn only then.</item>
+/// on before the first build, alone. A look written for a state the component holds privately is drawn only then.
+/// The code editor's find is the one state kept in a model of the component's, so it is opened there.</item>
 /// </list>
 /// Each form also carries a <see cref="Twin"/>, itself drawn with another data set, which says what the data decides.
 /// A form a control refuses in every cell is dropped from the census and named in the census's list of dropped forms.
@@ -104,6 +106,15 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                     return node;
                 });
         foreach (var state in States(basis, from)) yield return state;
+        // The code editor's find bar is open when its controller says so, a state no field of the component holds.
+        if (basis.Type == typeof(CodeEditor))
+            foreach (var replacing in new[] { false, true })
+                yield return Make(basis, $"{from} finding{(replacing ? " and replacing" : "")}", true, (control, cell) =>
+                {
+                    var editor = (CodeEditor)ControlMatrix.Build(control, cell);
+                    editor.Editor.Find.Open(replacing);
+                    return editor;
+                });
     }
 
     /// <summary>The flags a component holds as its own state: the <c>bool</c> fields declared by its types, each flipped.</summary>

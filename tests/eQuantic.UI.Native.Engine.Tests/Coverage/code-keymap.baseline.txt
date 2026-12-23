@@ -16,14 +16,14 @@ Apple plain ArrowUp Command => claimed selection=0:0>0:0
 Apple plain ArrowUp Shift+Command => claimed selection=1:6>0:0
 Apple plain ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6
 Apple plain ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Apple plain ArrowUp Command+Alt => claimed selection=0:6>0:6
+Apple plain ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Apple plain ArrowDown - => claimed selection=2:6>2:6
 Apple plain ArrowDown Shift => claimed selection=1:6>2:6
 Apple plain ArrowDown Command => claimed selection=2:12>2:12
 Apple plain ArrowDown Shift+Command => claimed selection=1:6>2:12
 Apple plain ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6
 Apple plain ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6
-Apple plain ArrowDown Command+Alt => claimed selection=2:6>2:6
+Apple plain ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Apple plain Home - => claimed selection=1:4>1:4
 Apple plain Home Shift => claimed selection=1:6>1:4
 Apple plain Home Command => claimed selection=0:0>0:0
@@ -66,6 +66,8 @@ Apple plain j Command => claimed text=alpha beta\n    gamma delta epsilon zeta s
 Apple plain j Control => claimed text=alpha beta\n    gamma delta epsilon zeta selection=1:15>1:15
 Apple plain g Control => claimed goto=:
 Apple plain o Shift+Command => claimed goto=@
+Apple plain f Command => claimed find=open
+Apple plain f Command+Alt => claimed find=replacing
 Apple selection ArrowLeft - => claimed selection=1:4>1:4
 Apple selection ArrowLeft Shift => claimed selection=1:4>1:8
 Apple selection ArrowLeft Command => claimed selection=1:4>1:4
@@ -84,14 +86,14 @@ Apple selection ArrowUp Command => claimed selection=0:0>0:0
 Apple selection ArrowUp Shift+Command => claimed selection=1:4>0:0
 Apple selection ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:4>0:9
 Apple selection ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Apple selection ArrowUp Command+Alt => claimed selection=0:9>0:9
+Apple selection ArrowUp Command+Alt => claimed selection=0:9>0:9 carets=2
 Apple selection ArrowDown - => claimed selection=2:9>2:9
 Apple selection ArrowDown Shift => claimed selection=1:4>2:9
 Apple selection ArrowDown Command => claimed selection=2:12>2:12
 Apple selection ArrowDown Shift+Command => claimed selection=1:4>2:12
 Apple selection ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:4>2:9
 Apple selection ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:4>2:9
-Apple selection ArrowDown Command+Alt => claimed selection=2:9>2:9
+Apple selection ArrowDown Command+Alt => claimed selection=2:9>2:9 carets=2
 Apple selection Home - => claimed selection=1:4>1:4
 Apple selection Home Shift => claimed selection=1:4>1:4
 Apple selection Home Command => claimed selection=0:0>0:0
@@ -130,8 +132,14 @@ Apple selection k Command => claimed unchanged
 Apple selection k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:9>1:9
 Apple selection j Command => claimed text=alpha beta\n    gamma delta epsilon zeta
 Apple selection j Control => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple selection g Command => claimed unchanged
+Apple selection g Shift+Command => claimed unchanged
 Apple selection g Control => claimed goto=:
 Apple selection o Shift+Command => claimed goto=@
+Apple selection f Command => claimed find=open
+Apple selection f Command+Alt => claimed find=replacing
+Apple selection F3 - => claimed unchanged
+Apple selection F3 Shift => claimed unchanged
 Apple no-clipboard ArrowLeft - => claimed selection=1:4>1:4
 Apple no-clipboard ArrowLeft Shift => claimed selection=1:4>1:8
 Apple no-clipboard ArrowLeft Command => claimed selection=1:4>1:4
@@ -150,14 +158,14 @@ Apple no-clipboard ArrowUp Command => claimed selection=0:0>0:0
 Apple no-clipboard ArrowUp Shift+Command => claimed selection=1:4>0:0
 Apple no-clipboard ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:4>0:9
 Apple no-clipboard ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Apple no-clipboard ArrowUp Command+Alt => claimed selection=0:9>0:9
+Apple no-clipboard ArrowUp Command+Alt => claimed selection=0:9>0:9 carets=2
 Apple no-clipboard ArrowDown - => claimed selection=2:9>2:9
 Apple no-clipboard ArrowDown Shift => claimed selection=1:4>2:9
 Apple no-clipboard ArrowDown Command => claimed selection=2:12>2:12
 Apple no-clipboard ArrowDown Shift+Command => claimed selection=1:4>2:12
 Apple no-clipboard ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:4>2:9
 Apple no-clipboard ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:4>2:9
-Apple no-clipboard ArrowDown Command+Alt => claimed selection=2:9>2:9
+Apple no-clipboard ArrowDown Command+Alt => claimed selection=2:9>2:9 carets=2
 Apple no-clipboard Home - => claimed selection=1:4>1:4
 Apple no-clipboard Home Shift => claimed selection=1:4>1:4
 Apple no-clipboard Home Command => claimed selection=0:0>0:0
@@ -193,8 +201,14 @@ Apple no-clipboard k Command => claimed unchanged
 Apple no-clipboard k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:9>1:9
 Apple no-clipboard j Command => claimed text=alpha beta\n    gamma delta epsilon zeta
 Apple no-clipboard j Control => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple no-clipboard g Command => claimed unchanged
+Apple no-clipboard g Shift+Command => claimed unchanged
 Apple no-clipboard g Control => claimed goto=:
 Apple no-clipboard o Shift+Command => claimed goto=@
+Apple no-clipboard f Command => claimed find=open
+Apple no-clipboard f Command+Alt => claimed find=replacing
+Apple no-clipboard F3 - => claimed unchanged
+Apple no-clipboard F3 Shift => claimed unchanged
 Apple read-only ArrowLeft - => claimed selection=1:5>1:5
 Apple read-only ArrowLeft Shift => claimed selection=1:6>1:5
 Apple read-only ArrowLeft Command => claimed selection=1:4>1:4
@@ -211,12 +225,12 @@ Apple read-only ArrowUp - => claimed selection=0:6>0:6
 Apple read-only ArrowUp Shift => claimed selection=1:6>0:6
 Apple read-only ArrowUp Command => claimed selection=0:0>0:0
 Apple read-only ArrowUp Shift+Command => claimed selection=1:6>0:0
-Apple read-only ArrowUp Command+Alt => claimed selection=0:6>0:6
+Apple read-only ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Apple read-only ArrowDown - => claimed selection=2:6>2:6
 Apple read-only ArrowDown Shift => claimed selection=1:6>2:6
 Apple read-only ArrowDown Command => claimed selection=2:12>2:12
 Apple read-only ArrowDown Shift+Command => claimed selection=1:6>2:12
-Apple read-only ArrowDown Command+Alt => claimed selection=2:6>2:6
+Apple read-only ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Apple read-only Home - => claimed selection=1:4>1:4
 Apple read-only Home Shift => claimed selection=1:6>1:4
 Apple read-only Home Command => claimed selection=0:0>0:0
@@ -240,6 +254,7 @@ Apple read-only v Command => claimed unchanged
 Apple read-only k Command => claimed unchanged
 Apple read-only g Control => claimed goto=:
 Apple read-only o Shift+Command => claimed goto=@
+Apple read-only f Command => claimed find=open
 Apple released ArrowLeft - => claimed selection=1:5>1:5 trap=armed
 Apple released ArrowLeft Shift => claimed selection=1:6>1:5 trap=armed
 Apple released ArrowLeft Command => claimed selection=1:4>1:4 trap=armed
@@ -282,7 +297,7 @@ Apple released ArrowUp Command+Control => unclaimed trap=armed
 Apple released ArrowUp Shift+Command+Control => unclaimed trap=armed
 Apple released ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6 trap=armed
 Apple released ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta trap=armed
-Apple released ArrowUp Command+Alt => claimed selection=0:6>0:6 trap=armed
+Apple released ArrowUp Command+Alt => claimed selection=0:6>0:6 trap=armed carets=2
 Apple released ArrowUp Shift+Command+Alt => unclaimed trap=armed
 Apple released ArrowUp Control+Alt => unclaimed trap=armed
 Apple released ArrowUp Shift+Control+Alt => unclaimed trap=armed
@@ -298,7 +313,7 @@ Apple released ArrowDown Command+Control => unclaimed trap=armed
 Apple released ArrowDown Shift+Command+Control => unclaimed trap=armed
 Apple released ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6 trap=armed
 Apple released ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6 trap=armed
-Apple released ArrowDown Command+Alt => claimed selection=2:6>2:6 trap=armed
+Apple released ArrowDown Command+Alt => claimed selection=2:6>2:6 trap=armed carets=2
 Apple released ArrowDown Shift+Command+Alt => unclaimed trap=armed
 Apple released ArrowDown Control+Alt => unclaimed trap=armed
 Apple released ArrowDown Shift+Control+Alt => unclaimed trap=armed
@@ -722,6 +737,118 @@ Apple released Minus Control+Alt => unclaimed trap=armed
 Apple released Minus Shift+Control+Alt => unclaimed trap=armed
 Apple released Minus Command+Control+Alt => unclaimed trap=armed
 Apple released Minus Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released f - => unclaimed trap=armed
+Apple released f Shift => unclaimed trap=armed
+Apple released f Command => claimed trap=armed find=open
+Apple released f Shift+Command => unclaimed trap=armed
+Apple released f Control => unclaimed trap=armed
+Apple released f Shift+Control => unclaimed trap=armed
+Apple released f Command+Control => unclaimed trap=armed
+Apple released f Shift+Command+Control => unclaimed trap=armed
+Apple released f Alt => unclaimed trap=armed
+Apple released f Shift+Alt => unclaimed trap=armed
+Apple released f Command+Alt => claimed trap=armed find=replacing
+Apple released f Shift+Command+Alt => unclaimed trap=armed
+Apple released f Control+Alt => unclaimed trap=armed
+Apple released f Shift+Control+Alt => unclaimed trap=armed
+Apple released f Command+Control+Alt => unclaimed trap=armed
+Apple released f Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released h - => unclaimed trap=armed
+Apple released h Shift => unclaimed trap=armed
+Apple released h Command => unclaimed trap=armed
+Apple released h Shift+Command => unclaimed trap=armed
+Apple released h Control => unclaimed trap=armed
+Apple released h Shift+Control => unclaimed trap=armed
+Apple released h Command+Control => unclaimed trap=armed
+Apple released h Shift+Command+Control => unclaimed trap=armed
+Apple released h Alt => unclaimed trap=armed
+Apple released h Shift+Alt => unclaimed trap=armed
+Apple released h Command+Alt => unclaimed trap=armed
+Apple released h Shift+Command+Alt => unclaimed trap=armed
+Apple released h Control+Alt => unclaimed trap=armed
+Apple released h Shift+Control+Alt => unclaimed trap=armed
+Apple released h Command+Control+Alt => unclaimed trap=armed
+Apple released h Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released w - => unclaimed trap=armed
+Apple released w Shift => unclaimed trap=armed
+Apple released w Command => unclaimed trap=armed
+Apple released w Shift+Command => unclaimed trap=armed
+Apple released w Control => unclaimed trap=armed
+Apple released w Shift+Control => unclaimed trap=armed
+Apple released w Command+Control => unclaimed trap=armed
+Apple released w Shift+Command+Control => unclaimed trap=armed
+Apple released w Alt => unclaimed trap=armed
+Apple released w Shift+Alt => unclaimed trap=armed
+Apple released w Command+Alt => unclaimed trap=armed
+Apple released w Shift+Command+Alt => unclaimed trap=armed
+Apple released w Control+Alt => unclaimed trap=armed
+Apple released w Shift+Control+Alt => unclaimed trap=armed
+Apple released w Command+Control+Alt => unclaimed trap=armed
+Apple released w Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released r - => unclaimed trap=armed
+Apple released r Shift => unclaimed trap=armed
+Apple released r Command => unclaimed trap=armed
+Apple released r Shift+Command => unclaimed trap=armed
+Apple released r Control => unclaimed trap=armed
+Apple released r Shift+Control => unclaimed trap=armed
+Apple released r Command+Control => unclaimed trap=armed
+Apple released r Shift+Command+Control => unclaimed trap=armed
+Apple released r Alt => unclaimed trap=armed
+Apple released r Shift+Alt => unclaimed trap=armed
+Apple released r Command+Alt => unclaimed trap=armed
+Apple released r Shift+Command+Alt => unclaimed trap=armed
+Apple released r Control+Alt => unclaimed trap=armed
+Apple released r Shift+Control+Alt => unclaimed trap=armed
+Apple released r Command+Control+Alt => unclaimed trap=armed
+Apple released r Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released F3 - => unclaimed trap=armed
+Apple released F3 Shift => unclaimed trap=armed
+Apple released F3 Command => unclaimed trap=armed
+Apple released F3 Shift+Command => unclaimed trap=armed
+Apple released F3 Control => unclaimed trap=armed
+Apple released F3 Shift+Control => unclaimed trap=armed
+Apple released F3 Command+Control => unclaimed trap=armed
+Apple released F3 Shift+Command+Control => unclaimed trap=armed
+Apple released F3 Alt => unclaimed trap=armed
+Apple released F3 Shift+Alt => unclaimed trap=armed
+Apple released F3 Command+Alt => unclaimed trap=armed
+Apple released F3 Shift+Command+Alt => unclaimed trap=armed
+Apple released F3 Control+Alt => unclaimed trap=armed
+Apple released F3 Shift+Control+Alt => unclaimed trap=armed
+Apple released F3 Command+Control+Alt => unclaimed trap=armed
+Apple released F3 Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released 1 - => unclaimed trap=armed
+Apple released 1 Shift => unclaimed trap=armed
+Apple released 1 Command => unclaimed trap=armed
+Apple released 1 Shift+Command => unclaimed trap=armed
+Apple released 1 Control => unclaimed trap=armed
+Apple released 1 Shift+Control => unclaimed trap=armed
+Apple released 1 Command+Control => unclaimed trap=armed
+Apple released 1 Shift+Command+Control => unclaimed trap=armed
+Apple released 1 Alt => unclaimed trap=armed
+Apple released 1 Shift+Alt => unclaimed trap=armed
+Apple released 1 Command+Alt => unclaimed trap=armed
+Apple released 1 Shift+Command+Alt => unclaimed trap=armed
+Apple released 1 Control+Alt => unclaimed trap=armed
+Apple released 1 Shift+Control+Alt => unclaimed trap=armed
+Apple released 1 Command+Control+Alt => unclaimed trap=armed
+Apple released 1 Shift+Command+Control+Alt => unclaimed trap=armed
+Apple released ! - => unclaimed trap=armed
+Apple released ! Shift => unclaimed trap=armed
+Apple released ! Command => unclaimed trap=armed
+Apple released ! Shift+Command => unclaimed trap=armed
+Apple released ! Control => unclaimed trap=armed
+Apple released ! Shift+Control => unclaimed trap=armed
+Apple released ! Command+Control => unclaimed trap=armed
+Apple released ! Shift+Command+Control => unclaimed trap=armed
+Apple released ! Alt => unclaimed trap=armed
+Apple released ! Shift+Alt => unclaimed trap=armed
+Apple released ! Command+Alt => unclaimed trap=armed
+Apple released ! Shift+Command+Alt => unclaimed trap=armed
+Apple released ! Control+Alt => unclaimed trap=armed
+Apple released ! Shift+Control+Alt => unclaimed trap=armed
+Apple released ! Command+Control+Alt => unclaimed trap=armed
+Apple released ! Shift+Command+Control+Alt => unclaimed trap=armed
 Apple list ArrowLeft - => claimed selection=2:14>2:14
 Apple list ArrowLeft Shift => claimed selection=2:15>2:14 list=-
 Apple list ArrowLeft Command => claimed selection=2:0>2:0 list=-
@@ -740,7 +867,7 @@ Apple list ArrowUp Command => claimed selection=0:0>0:0 list=-
 Apple list ArrowUp Shift+Command => claimed selection=2:15>0:0 list=-
 Apple list ArrowUp Alt => claimed text=alpha beta\nepsilon zeta ga\n    gamma delta selection=1:15>1:15
 Apple list ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta ga\nepsilon zeta ga list=-
-Apple list ArrowUp Command+Alt => claimed selection=1:15>1:15 list=-
+Apple list ArrowUp Command+Alt => claimed selection=1:15>1:15 list=- carets=2
 Apple list ArrowDown - => claimed list=1
 Apple list ArrowDown Shift => claimed unchanged
 Apple list ArrowDown Command => claimed unchanged
@@ -787,6 +914,8 @@ Apple list k Command => claimed unchanged
 Apple list k Shift+Command => claimed text=alpha beta\n    gamma delta selection=1:15>1:15 list=-
 Apple list g Control => claimed list=- goto=:
 Apple list o Shift+Command => claimed list=- goto=@
+Apple list f Command => claimed list=- find=open
+Apple list f Command+Alt => claimed list=- find=replacing
 Apple card ArrowLeft - => claimed selection=1:5>1:5 card=-
 Apple card ArrowLeft Shift => claimed selection=1:6>1:5 card=-
 Apple card ArrowLeft Command => claimed selection=1:4>1:4 card=-
@@ -805,14 +934,14 @@ Apple card ArrowUp Command => claimed selection=0:0>0:0 card=-
 Apple card ArrowUp Shift+Command => claimed selection=1:6>0:0 card=-
 Apple card ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6 card=-
 Apple card ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta card=-
-Apple card ArrowUp Command+Alt => claimed selection=0:6>0:6 card=-
+Apple card ArrowUp Command+Alt => claimed selection=0:6>0:6 card=- carets=2
 Apple card ArrowDown - => claimed selection=2:6>2:6 card=-
 Apple card ArrowDown Shift => claimed selection=1:6>2:6 card=-
 Apple card ArrowDown Command => claimed selection=2:12>2:12 card=-
 Apple card ArrowDown Shift+Command => claimed selection=1:6>2:12 card=-
 Apple card ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6 card=-
 Apple card ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6 card=-
-Apple card ArrowDown Command+Alt => claimed selection=2:6>2:6 card=-
+Apple card ArrowDown Command+Alt => claimed selection=2:6>2:6 card=- carets=2
 Apple card Home - => claimed selection=1:4>1:4 card=-
 Apple card Home Shift => claimed selection=1:6>1:4 card=-
 Apple card Home Command => claimed selection=0:0>0:0 card=-
@@ -855,6 +984,8 @@ Apple card j Command => claimed text=alpha beta\n    gamma delta epsilon zeta se
 Apple card j Control => claimed text=alpha beta\n    gamma delta epsilon zeta selection=1:15>1:15 card=-
 Apple card g Control => claimed card=- goto=:
 Apple card o Shift+Command => claimed card=- goto=@
+Apple card f Command => claimed card=- find=open
+Apple card f Command+Alt => claimed card=- find=replacing
 Apple panel ArrowLeft - => claimed selection=2:18>2:18 panel=-
 Apple panel ArrowLeft Shift => claimed selection=2:19>2:18 panel=-
 Apple panel ArrowLeft Command => claimed selection=2:0>2:0 panel=-
@@ -873,7 +1004,7 @@ Apple panel ArrowUp Command => claimed selection=0:0>0:0 panel=-
 Apple panel ArrowUp Shift+Command => claimed selection=2:19>0:0 panel=-
 Apple panel ArrowUp Alt => claimed panel=2
 Apple panel ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta x.Add()\nepsilon zeta x.Add()
-Apple panel ArrowUp Command+Alt => claimed selection=1:15>1:15 panel=-
+Apple panel ArrowUp Command+Alt => claimed selection=1:15>1:15 panel=- carets=2
 Apple panel ArrowDown - => claimed panel=1
 Apple panel ArrowDown Shift => claimed unchanged
 Apple panel ArrowDown Command => claimed selection=2:20>2:20 panel=-
@@ -923,6 +1054,8 @@ Apple panel k Command => claimed unchanged
 Apple panel k Shift+Command => claimed text=alpha beta\n    gamma delta selection=1:15>1:15 panel=-
 Apple panel g Control => claimed panel=- goto=:
 Apple panel o Shift+Command => claimed panel=- goto=@
+Apple panel f Command => claimed panel=- find=open
+Apple panel f Command+Alt => claimed panel=- find=replacing
 Apple problems ArrowLeft - => claimed unchanged
 Apple problems ArrowLeft Shift => claimed unchanged
 Apple problems ArrowLeft Command => claimed unchanged
@@ -946,7 +1079,7 @@ Apple problems ArrowDown Command => claimed selection=2:12>2:12
 Apple problems ArrowDown Shift+Command => claimed selection=0:0>2:12
 Apple problems ArrowDown Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=1:0>1:0
 Apple problems ArrowDown Shift+Alt => claimed text=alpha beta\nalpha beta\n    gamma delta\nepsilon zeta selection=1:0>1:0
-Apple problems ArrowDown Command+Alt => claimed selection=1:0>1:0
+Apple problems ArrowDown Command+Alt => claimed selection=1:0>1:0 carets=2
 Apple problems Home - => claimed unchanged
 Apple problems Home Shift => claimed unchanged
 Apple problems Home Command => claimed unchanged
@@ -987,6 +1120,8 @@ Apple problems F8 - => claimed selection=1:4>1:4 card=open
 Apple problems F8 Shift => claimed selection=2:8>2:8 card=open
 Apple problems g Control => claimed goto=:
 Apple problems o Shift+Command => claimed goto=@
+Apple problems f Command => claimed find=open
+Apple problems f Command+Alt => claimed find=replacing
 Apple jumped ArrowLeft - => claimed selection=1:15>1:15
 Apple jumped ArrowLeft Shift => claimed selection=2:0>1:15
 Apple jumped ArrowLeft Command => claimed unchanged
@@ -1005,7 +1140,7 @@ Apple jumped ArrowUp Command => claimed selection=0:0>0:0
 Apple jumped ArrowUp Shift+Command => claimed selection=2:0>0:0
 Apple jumped ArrowUp Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=1:0>1:0
 Apple jumped ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta\nepsilon zeta
-Apple jumped ArrowUp Command+Alt => claimed selection=1:0>1:0
+Apple jumped ArrowUp Command+Alt => claimed selection=1:0>1:0 carets=2
 Apple jumped ArrowDown - => claimed unchanged
 Apple jumped ArrowDown Shift => claimed unchanged
 Apple jumped ArrowDown Command => claimed selection=2:12>2:12
@@ -1053,6 +1188,8 @@ Apple jumped g Control => claimed goto=:
 Apple jumped o Shift+Command => claimed goto=@
 Apple jumped - Control => claimed selection=0:0>0:0
 Apple jumped Minus Control => claimed selection=0:0>0:0
+Apple jumped f Command => claimed find=open
+Apple jumped f Command+Alt => claimed find=replacing
 Apple walked-back ArrowLeft - => claimed unchanged
 Apple walked-back ArrowLeft Shift => claimed unchanged
 Apple walked-back ArrowLeft Command => claimed unchanged
@@ -1076,7 +1213,7 @@ Apple walked-back ArrowDown Command => claimed selection=2:12>2:12
 Apple walked-back ArrowDown Shift+Command => claimed selection=0:0>2:12
 Apple walked-back ArrowDown Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=1:0>1:0
 Apple walked-back ArrowDown Shift+Alt => claimed text=alpha beta\nalpha beta\n    gamma delta\nepsilon zeta selection=1:0>1:0
-Apple walked-back ArrowDown Command+Alt => claimed selection=1:0>1:0
+Apple walked-back ArrowDown Command+Alt => claimed selection=1:0>1:0 carets=2
 Apple walked-back Home - => claimed unchanged
 Apple walked-back Home Shift => claimed unchanged
 Apple walked-back Home Command => claimed unchanged
@@ -1118,6 +1255,163 @@ Apple walked-back o Shift+Command => claimed goto=@
 Apple walked-back - Shift+Control => claimed selection=2:0>2:0
 Apple walked-back _ Shift+Control => claimed selection=2:0>2:0
 Apple walked-back Minus Shift+Control => claimed selection=2:0>2:0
+Apple walked-back f Command => claimed find=open
+Apple walked-back f Command+Alt => claimed find=replacing
+Apple finding ArrowLeft - => claimed selection=1:13>1:13
+Apple finding ArrowLeft Shift => claimed selection=1:13>1:14
+Apple finding ArrowLeft Command => claimed selection=1:4>1:4
+Apple finding ArrowLeft Shift+Command => claimed selection=1:13>1:4
+Apple finding ArrowLeft Alt => claimed selection=1:10>1:10
+Apple finding ArrowLeft Shift+Alt => claimed selection=1:13>1:10
+Apple finding ArrowRight - => claimed selection=1:15>1:15
+Apple finding ArrowRight Shift => claimed selection=1:13>2:0
+Apple finding ArrowRight Command => claimed selection=1:15>1:15
+Apple finding ArrowRight Shift+Command => claimed unchanged
+Apple finding ArrowRight Alt => claimed selection=2:0>2:0
+Apple finding ArrowRight Shift+Alt => claimed selection=1:13>2:0
+Apple finding ArrowUp - => claimed selection=0:10>0:10
+Apple finding ArrowUp Shift => claimed selection=1:13>0:10
+Apple finding ArrowUp Command => claimed selection=0:0>0:0
+Apple finding ArrowUp Shift+Command => claimed selection=1:13>0:0
+Apple finding ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:13>0:15
+Apple finding ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
+Apple finding ArrowUp Command+Alt => claimed selection=0:10>0:10 carets=2
+Apple finding ArrowDown - => claimed selection=2:12>2:12
+Apple finding ArrowDown Shift => claimed selection=1:13>2:12
+Apple finding ArrowDown Command => claimed selection=2:12>2:12
+Apple finding ArrowDown Shift+Command => claimed selection=1:13>2:12
+Apple finding ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:13>2:15
+Apple finding ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:13>2:15
+Apple finding ArrowDown Command+Alt => claimed selection=2:12>2:12 carets=2
+Apple finding Home - => claimed selection=1:4>1:4
+Apple finding Home Shift => claimed selection=1:13>1:4
+Apple finding Home Command => claimed selection=0:0>0:0
+Apple finding Home Shift+Command => claimed selection=1:13>0:0
+Apple finding End - => claimed selection=1:15>1:15
+Apple finding End Shift => claimed unchanged
+Apple finding End Command => claimed selection=2:12>2:12
+Apple finding End Shift+Command => claimed selection=1:13>2:12
+Apple finding PageUp - => claimed selection=0:10>0:10
+Apple finding PageUp Shift => claimed selection=1:13>0:10
+Apple finding PageDown - => claimed selection=2:12>2:12
+Apple finding PageDown Shift => claimed selection=1:13>2:12
+Apple finding Enter - => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Apple finding Enter Shift => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Apple finding Enter Command => claimed text=alpha beta\n    gamma delta\n    \nepsilon zeta selection=2:4>2:4
+Apple finding Enter Shift+Command => claimed text=alpha beta\n    \n    gamma delta\nepsilon zeta selection=1:4>1:4
+Apple finding Enter Alt => claimed carets=3
+Apple finding Backspace - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Backspace Shift => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Backspace Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Backspace Alt => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Delete - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Delete Alt => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple finding Tab - => claimed text=alpha beta\n        gamma delta\nepsilon zeta selection=1:17>1:19
+Apple finding Tab Shift => claimed text=alpha beta\ngamma delta\nepsilon zeta selection=1:9>1:11
+Apple finding Escape - => unclaimed trap=released
+Apple finding Escape Shift => unclaimed trap=released
+Apple finding a Command => claimed selection=0:0>2:12
+Apple finding c Command => claimed clipboard=ta
+Apple finding c Command+Alt => claimed find=open+case
+Apple finding x Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13 clipboard=ta
+Apple finding v Command => claimed text=alpha beta\n    gamma delPASTED\nepsilon zeta selection=1:19>1:19
+Apple finding / Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple finding / Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple finding Slash Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple finding Slash Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple finding k Command => claimed unchanged
+Apple finding k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:12>1:12
+Apple finding j Command => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple finding j Control => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple finding g Command => claimed selection=2:10>2:12
+Apple finding g Shift+Command => claimed selection=0:8>0:10
+Apple finding g Control => claimed goto=:
+Apple finding o Shift+Command => claimed goto=@
+Apple finding f Command => claimed unchanged
+Apple finding f Command+Alt => claimed find=replacing
+Apple finding w Command+Alt => claimed find=open+word
+Apple finding r Command+Alt => claimed find=open+regex
+Apple finding F3 - => claimed selection=2:10>2:12
+Apple finding F3 Shift => claimed selection=0:8>0:10
+Apple replacing ArrowLeft - => claimed selection=1:13>1:13
+Apple replacing ArrowLeft Shift => claimed selection=1:13>1:14
+Apple replacing ArrowLeft Command => claimed selection=1:4>1:4
+Apple replacing ArrowLeft Shift+Command => claimed selection=1:13>1:4
+Apple replacing ArrowLeft Alt => claimed selection=1:10>1:10
+Apple replacing ArrowLeft Shift+Alt => claimed selection=1:13>1:10
+Apple replacing ArrowRight - => claimed selection=1:15>1:15
+Apple replacing ArrowRight Shift => claimed selection=1:13>2:0
+Apple replacing ArrowRight Command => claimed selection=1:15>1:15
+Apple replacing ArrowRight Shift+Command => claimed unchanged
+Apple replacing ArrowRight Alt => claimed selection=2:0>2:0
+Apple replacing ArrowRight Shift+Alt => claimed selection=1:13>2:0
+Apple replacing ArrowUp - => claimed selection=0:10>0:10
+Apple replacing ArrowUp Shift => claimed selection=1:13>0:10
+Apple replacing ArrowUp Command => claimed selection=0:0>0:0
+Apple replacing ArrowUp Shift+Command => claimed selection=1:13>0:0
+Apple replacing ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:13>0:15
+Apple replacing ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
+Apple replacing ArrowUp Command+Alt => claimed selection=0:10>0:10 carets=2
+Apple replacing ArrowDown - => claimed selection=2:12>2:12
+Apple replacing ArrowDown Shift => claimed selection=1:13>2:12
+Apple replacing ArrowDown Command => claimed selection=2:12>2:12
+Apple replacing ArrowDown Shift+Command => claimed selection=1:13>2:12
+Apple replacing ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:13>2:15
+Apple replacing ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:13>2:15
+Apple replacing ArrowDown Command+Alt => claimed selection=2:12>2:12 carets=2
+Apple replacing Home - => claimed selection=1:4>1:4
+Apple replacing Home Shift => claimed selection=1:13>1:4
+Apple replacing Home Command => claimed selection=0:0>0:0
+Apple replacing Home Shift+Command => claimed selection=1:13>0:0
+Apple replacing End - => claimed selection=1:15>1:15
+Apple replacing End Shift => claimed unchanged
+Apple replacing End Command => claimed selection=2:12>2:12
+Apple replacing End Shift+Command => claimed selection=1:13>2:12
+Apple replacing PageUp - => claimed selection=0:10>0:10
+Apple replacing PageUp Shift => claimed selection=1:13>0:10
+Apple replacing PageDown - => claimed selection=2:12>2:12
+Apple replacing PageDown Shift => claimed selection=1:13>2:12
+Apple replacing Enter - => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Apple replacing Enter Shift => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Apple replacing Enter Command => claimed text=alpha beta\n    gamma delta\n    \nepsilon zeta selection=2:4>2:4
+Apple replacing Enter Shift+Command => claimed text=alpha beta\n    \n    gamma delta\nepsilon zeta selection=1:4>1:4
+Apple replacing Enter Alt => claimed carets=3
+Apple replacing Enter Command+Alt => claimed text=alpha beTO\n    gamma delTO\nepsilon zeTO
+Apple replacing Backspace - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Backspace Shift => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Backspace Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Backspace Alt => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Delete - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Delete Alt => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Apple replacing Tab - => claimed text=alpha beta\n        gamma delta\nepsilon zeta selection=1:17>1:19
+Apple replacing Tab Shift => claimed text=alpha beta\ngamma delta\nepsilon zeta selection=1:9>1:11
+Apple replacing Escape - => unclaimed trap=released
+Apple replacing Escape Shift => unclaimed trap=released
+Apple replacing a Command => claimed selection=0:0>2:12
+Apple replacing c Command => claimed clipboard=ta
+Apple replacing c Command+Alt => claimed find=replacing+case
+Apple replacing x Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13 clipboard=ta
+Apple replacing v Command => claimed text=alpha beta\n    gamma delPASTED\nepsilon zeta selection=1:19>1:19
+Apple replacing / Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple replacing / Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple replacing Slash Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple replacing Slash Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Apple replacing k Command => claimed unchanged
+Apple replacing k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:12>1:12
+Apple replacing j Command => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple replacing j Control => claimed text=alpha beta\n    gamma delta epsilon zeta
+Apple replacing g Command => claimed selection=2:10>2:12
+Apple replacing g Shift+Command => claimed selection=0:8>0:10
+Apple replacing g Control => claimed goto=:
+Apple replacing o Shift+Command => claimed goto=@
+Apple replacing f Command => claimed unchanged
+Apple replacing f Command+Alt => claimed unchanged
+Apple replacing w Command+Alt => claimed find=replacing+word
+Apple replacing r Command+Alt => claimed find=replacing+regex
+Apple replacing F3 - => claimed selection=2:10>2:12
+Apple replacing F3 Shift => claimed selection=0:8>0:10
+Apple replacing 1 Shift+Command => claimed text=alpha beta\n    gamma delTO\nepsilon zeta selection=2:10>2:12
+Apple replacing ! Shift+Command => claimed text=alpha beta\n    gamma delTO\nepsilon zeta selection=2:10>2:12
 Apple chord ArrowLeft - => claimed selection=1:5>1:5
 Apple chord ArrowLeft Shift => claimed selection=1:6>1:5
 Apple chord ArrowLeft Command => claimed selection=1:4>1:4
@@ -1136,14 +1430,14 @@ Apple chord ArrowUp Command => claimed selection=0:0>0:0
 Apple chord ArrowUp Shift+Command => claimed selection=1:6>0:0
 Apple chord ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6
 Apple chord ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Apple chord ArrowUp Command+Alt => claimed selection=0:6>0:6
+Apple chord ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Apple chord ArrowDown - => claimed selection=2:6>2:6
 Apple chord ArrowDown Shift => claimed selection=1:6>2:6
 Apple chord ArrowDown Command => claimed selection=2:12>2:12
 Apple chord ArrowDown Shift+Command => claimed selection=1:6>2:12
 Apple chord ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6
 Apple chord ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6
-Apple chord ArrowDown Command+Alt => claimed selection=2:6>2:6
+Apple chord ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Apple chord Home - => claimed selection=1:4>1:4
 Apple chord Home Shift => claimed selection=1:6>1:4
 Apple chord Home Command => claimed selection=0:0>0:0
@@ -1187,6 +1481,8 @@ Apple chord j Command => claimed unchanged
 Apple chord j Control => claimed text=alpha beta\n    gamma delta epsilon zeta selection=1:15>1:15
 Apple chord g Control => claimed goto=:
 Apple chord o Shift+Command => claimed goto=@
+Apple chord f Command => claimed find=open
+Apple chord f Command+Alt => claimed find=replacing
 Standard plain ArrowLeft - => claimed selection=1:5>1:5
 Standard plain ArrowLeft Shift => claimed selection=1:6>1:5
 Standard plain ArrowLeft Command => claimed selection=1:4>1:4
@@ -1199,12 +1495,12 @@ Standard plain ArrowUp - => claimed selection=0:6>0:6
 Standard plain ArrowUp Shift => claimed selection=1:6>0:6
 Standard plain ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6
 Standard plain ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Standard plain ArrowUp Command+Alt => claimed selection=0:6>0:6
+Standard plain ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Standard plain ArrowDown - => claimed selection=2:6>2:6
 Standard plain ArrowDown Shift => claimed selection=1:6>2:6
 Standard plain ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6
 Standard plain ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6
-Standard plain ArrowDown Command+Alt => claimed selection=2:6>2:6
+Standard plain ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Standard plain Home - => claimed selection=1:4>1:4
 Standard plain Home Shift => claimed selection=1:6>1:4
 Standard plain Home Command => claimed selection=0:0>0:0
@@ -1244,6 +1540,8 @@ Standard plain k Command => claimed unchanged
 Standard plain k Shift+Command => claimed text=alpha beta\nepsilon zeta
 Standard plain g Command => claimed goto=:
 Standard plain o Shift+Command => claimed goto=@
+Standard plain f Command => claimed find=open
+Standard plain h Command => claimed find=replacing
 Standard selection ArrowLeft - => claimed selection=1:4>1:4
 Standard selection ArrowLeft Shift => claimed selection=1:4>1:8
 Standard selection ArrowLeft Command => claimed selection=1:4>1:4
@@ -1256,12 +1554,12 @@ Standard selection ArrowUp - => claimed selection=0:9>0:9
 Standard selection ArrowUp Shift => claimed selection=1:4>0:9
 Standard selection ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:4>0:9
 Standard selection ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Standard selection ArrowUp Command+Alt => claimed selection=0:9>0:9
+Standard selection ArrowUp Command+Alt => claimed selection=0:9>0:9 carets=2
 Standard selection ArrowDown - => claimed selection=2:9>2:9
 Standard selection ArrowDown Shift => claimed selection=1:4>2:9
 Standard selection ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:4>2:9
 Standard selection ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:4>2:9
-Standard selection ArrowDown Command+Alt => claimed selection=2:9>2:9
+Standard selection ArrowDown Command+Alt => claimed selection=2:9>2:9 carets=2
 Standard selection Home - => claimed selection=1:4>1:4
 Standard selection Home Shift => claimed selection=1:4>1:4
 Standard selection Home Command => claimed selection=0:0>0:0
@@ -1299,6 +1597,10 @@ Standard selection k Command => claimed unchanged
 Standard selection k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:9>1:9
 Standard selection g Command => claimed goto=:
 Standard selection o Shift+Command => claimed goto=@
+Standard selection f Command => claimed find=open
+Standard selection h Command => claimed find=replacing
+Standard selection F3 - => claimed unchanged
+Standard selection F3 Shift => claimed unchanged
 Standard no-clipboard ArrowLeft - => claimed selection=1:4>1:4
 Standard no-clipboard ArrowLeft Shift => claimed selection=1:4>1:8
 Standard no-clipboard ArrowLeft Command => claimed selection=1:4>1:4
@@ -1311,12 +1613,12 @@ Standard no-clipboard ArrowUp - => claimed selection=0:9>0:9
 Standard no-clipboard ArrowUp Shift => claimed selection=1:4>0:9
 Standard no-clipboard ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:4>0:9
 Standard no-clipboard ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Standard no-clipboard ArrowUp Command+Alt => claimed selection=0:9>0:9
+Standard no-clipboard ArrowUp Command+Alt => claimed selection=0:9>0:9 carets=2
 Standard no-clipboard ArrowDown - => claimed selection=2:9>2:9
 Standard no-clipboard ArrowDown Shift => claimed selection=1:4>2:9
 Standard no-clipboard ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:4>2:9
 Standard no-clipboard ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:4>2:9
-Standard no-clipboard ArrowDown Command+Alt => claimed selection=2:9>2:9
+Standard no-clipboard ArrowDown Command+Alt => claimed selection=2:9>2:9 carets=2
 Standard no-clipboard Home - => claimed selection=1:4>1:4
 Standard no-clipboard Home Shift => claimed selection=1:4>1:4
 Standard no-clipboard Home Command => claimed selection=0:0>0:0
@@ -1351,6 +1653,10 @@ Standard no-clipboard k Command => claimed unchanged
 Standard no-clipboard k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:9>1:9
 Standard no-clipboard g Command => claimed goto=:
 Standard no-clipboard o Shift+Command => claimed goto=@
+Standard no-clipboard f Command => claimed find=open
+Standard no-clipboard h Command => claimed find=replacing
+Standard no-clipboard F3 - => claimed unchanged
+Standard no-clipboard F3 Shift => claimed unchanged
 Standard read-only ArrowLeft - => claimed selection=1:5>1:5
 Standard read-only ArrowLeft Shift => claimed selection=1:6>1:5
 Standard read-only ArrowLeft Command => claimed selection=1:4>1:4
@@ -1361,10 +1667,10 @@ Standard read-only ArrowRight Command => claimed selection=1:10>1:10
 Standard read-only ArrowRight Shift+Command => claimed selection=1:6>1:10
 Standard read-only ArrowUp - => claimed selection=0:6>0:6
 Standard read-only ArrowUp Shift => claimed selection=1:6>0:6
-Standard read-only ArrowUp Command+Alt => claimed selection=0:6>0:6
+Standard read-only ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Standard read-only ArrowDown - => claimed selection=2:6>2:6
 Standard read-only ArrowDown Shift => claimed selection=1:6>2:6
-Standard read-only ArrowDown Command+Alt => claimed selection=2:6>2:6
+Standard read-only ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Standard read-only Home - => claimed selection=1:4>1:4
 Standard read-only Home Shift => claimed selection=1:6>1:4
 Standard read-only Home Command => claimed selection=0:0>0:0
@@ -1388,6 +1694,7 @@ Standard read-only v Command => claimed unchanged
 Standard read-only k Command => claimed unchanged
 Standard read-only g Command => claimed goto=:
 Standard read-only o Shift+Command => claimed goto=@
+Standard read-only f Command => claimed find=open
 Standard released ArrowLeft - => claimed selection=1:5>1:5 trap=armed
 Standard released ArrowLeft Shift => claimed selection=1:6>1:5 trap=armed
 Standard released ArrowLeft Command => claimed selection=1:4>1:4 trap=armed
@@ -1430,7 +1737,7 @@ Standard released ArrowUp Command+Control => unclaimed trap=armed
 Standard released ArrowUp Shift+Command+Control => unclaimed trap=armed
 Standard released ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6 trap=armed
 Standard released ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta trap=armed
-Standard released ArrowUp Command+Alt => claimed selection=0:6>0:6 trap=armed
+Standard released ArrowUp Command+Alt => claimed selection=0:6>0:6 trap=armed carets=2
 Standard released ArrowUp Shift+Command+Alt => unclaimed trap=armed
 Standard released ArrowUp Control+Alt => unclaimed trap=armed
 Standard released ArrowUp Shift+Control+Alt => unclaimed trap=armed
@@ -1446,7 +1753,7 @@ Standard released ArrowDown Command+Control => unclaimed trap=armed
 Standard released ArrowDown Shift+Command+Control => unclaimed trap=armed
 Standard released ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6 trap=armed
 Standard released ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6 trap=armed
-Standard released ArrowDown Command+Alt => claimed selection=2:6>2:6 trap=armed
+Standard released ArrowDown Command+Alt => claimed selection=2:6>2:6 trap=armed carets=2
 Standard released ArrowDown Shift+Command+Alt => unclaimed trap=armed
 Standard released ArrowDown Control+Alt => unclaimed trap=armed
 Standard released ArrowDown Shift+Control+Alt => unclaimed trap=armed
@@ -1870,6 +2177,118 @@ Standard released Minus Control+Alt => unclaimed trap=armed
 Standard released Minus Shift+Control+Alt => unclaimed trap=armed
 Standard released Minus Command+Control+Alt => unclaimed trap=armed
 Standard released Minus Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released f - => unclaimed trap=armed
+Standard released f Shift => unclaimed trap=armed
+Standard released f Command => claimed trap=armed find=open
+Standard released f Shift+Command => unclaimed trap=armed
+Standard released f Control => unclaimed trap=armed
+Standard released f Shift+Control => unclaimed trap=armed
+Standard released f Command+Control => unclaimed trap=armed
+Standard released f Shift+Command+Control => unclaimed trap=armed
+Standard released f Alt => unclaimed trap=armed
+Standard released f Shift+Alt => unclaimed trap=armed
+Standard released f Command+Alt => unclaimed trap=armed
+Standard released f Shift+Command+Alt => unclaimed trap=armed
+Standard released f Control+Alt => unclaimed trap=armed
+Standard released f Shift+Control+Alt => unclaimed trap=armed
+Standard released f Command+Control+Alt => unclaimed trap=armed
+Standard released f Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released h - => unclaimed trap=armed
+Standard released h Shift => unclaimed trap=armed
+Standard released h Command => claimed trap=armed find=replacing
+Standard released h Shift+Command => unclaimed trap=armed
+Standard released h Control => unclaimed trap=armed
+Standard released h Shift+Control => unclaimed trap=armed
+Standard released h Command+Control => unclaimed trap=armed
+Standard released h Shift+Command+Control => unclaimed trap=armed
+Standard released h Alt => unclaimed trap=armed
+Standard released h Shift+Alt => unclaimed trap=armed
+Standard released h Command+Alt => unclaimed trap=armed
+Standard released h Shift+Command+Alt => unclaimed trap=armed
+Standard released h Control+Alt => unclaimed trap=armed
+Standard released h Shift+Control+Alt => unclaimed trap=armed
+Standard released h Command+Control+Alt => unclaimed trap=armed
+Standard released h Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released w - => unclaimed trap=armed
+Standard released w Shift => unclaimed trap=armed
+Standard released w Command => unclaimed trap=armed
+Standard released w Shift+Command => unclaimed trap=armed
+Standard released w Control => unclaimed trap=armed
+Standard released w Shift+Control => unclaimed trap=armed
+Standard released w Command+Control => unclaimed trap=armed
+Standard released w Shift+Command+Control => unclaimed trap=armed
+Standard released w Alt => unclaimed trap=armed
+Standard released w Shift+Alt => unclaimed trap=armed
+Standard released w Command+Alt => unclaimed trap=armed
+Standard released w Shift+Command+Alt => unclaimed trap=armed
+Standard released w Control+Alt => unclaimed trap=armed
+Standard released w Shift+Control+Alt => unclaimed trap=armed
+Standard released w Command+Control+Alt => unclaimed trap=armed
+Standard released w Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released r - => unclaimed trap=armed
+Standard released r Shift => unclaimed trap=armed
+Standard released r Command => unclaimed trap=armed
+Standard released r Shift+Command => unclaimed trap=armed
+Standard released r Control => unclaimed trap=armed
+Standard released r Shift+Control => unclaimed trap=armed
+Standard released r Command+Control => unclaimed trap=armed
+Standard released r Shift+Command+Control => unclaimed trap=armed
+Standard released r Alt => unclaimed trap=armed
+Standard released r Shift+Alt => unclaimed trap=armed
+Standard released r Command+Alt => unclaimed trap=armed
+Standard released r Shift+Command+Alt => unclaimed trap=armed
+Standard released r Control+Alt => unclaimed trap=armed
+Standard released r Shift+Control+Alt => unclaimed trap=armed
+Standard released r Command+Control+Alt => unclaimed trap=armed
+Standard released r Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released F3 - => unclaimed trap=armed
+Standard released F3 Shift => unclaimed trap=armed
+Standard released F3 Command => unclaimed trap=armed
+Standard released F3 Shift+Command => unclaimed trap=armed
+Standard released F3 Control => unclaimed trap=armed
+Standard released F3 Shift+Control => unclaimed trap=armed
+Standard released F3 Command+Control => unclaimed trap=armed
+Standard released F3 Shift+Command+Control => unclaimed trap=armed
+Standard released F3 Alt => unclaimed trap=armed
+Standard released F3 Shift+Alt => unclaimed trap=armed
+Standard released F3 Command+Alt => unclaimed trap=armed
+Standard released F3 Shift+Command+Alt => unclaimed trap=armed
+Standard released F3 Control+Alt => unclaimed trap=armed
+Standard released F3 Shift+Control+Alt => unclaimed trap=armed
+Standard released F3 Command+Control+Alt => unclaimed trap=armed
+Standard released F3 Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released 1 - => unclaimed trap=armed
+Standard released 1 Shift => unclaimed trap=armed
+Standard released 1 Command => unclaimed trap=armed
+Standard released 1 Shift+Command => unclaimed trap=armed
+Standard released 1 Control => unclaimed trap=armed
+Standard released 1 Shift+Control => unclaimed trap=armed
+Standard released 1 Command+Control => unclaimed trap=armed
+Standard released 1 Shift+Command+Control => unclaimed trap=armed
+Standard released 1 Alt => unclaimed trap=armed
+Standard released 1 Shift+Alt => unclaimed trap=armed
+Standard released 1 Command+Alt => unclaimed trap=armed
+Standard released 1 Shift+Command+Alt => unclaimed trap=armed
+Standard released 1 Control+Alt => unclaimed trap=armed
+Standard released 1 Shift+Control+Alt => unclaimed trap=armed
+Standard released 1 Command+Control+Alt => unclaimed trap=armed
+Standard released 1 Shift+Command+Control+Alt => unclaimed trap=armed
+Standard released ! - => unclaimed trap=armed
+Standard released ! Shift => unclaimed trap=armed
+Standard released ! Command => unclaimed trap=armed
+Standard released ! Shift+Command => unclaimed trap=armed
+Standard released ! Control => unclaimed trap=armed
+Standard released ! Shift+Control => unclaimed trap=armed
+Standard released ! Command+Control => unclaimed trap=armed
+Standard released ! Shift+Command+Control => unclaimed trap=armed
+Standard released ! Alt => unclaimed trap=armed
+Standard released ! Shift+Alt => unclaimed trap=armed
+Standard released ! Command+Alt => unclaimed trap=armed
+Standard released ! Shift+Command+Alt => unclaimed trap=armed
+Standard released ! Control+Alt => unclaimed trap=armed
+Standard released ! Shift+Control+Alt => unclaimed trap=armed
+Standard released ! Command+Control+Alt => unclaimed trap=armed
+Standard released ! Shift+Command+Control+Alt => unclaimed trap=armed
 Standard list ArrowLeft - => claimed selection=2:14>2:14
 Standard list ArrowLeft Shift => claimed selection=2:15>2:14 list=-
 Standard list ArrowLeft Command => claimed selection=2:13>2:13 list=-
@@ -1882,7 +2301,7 @@ Standard list ArrowUp - => claimed list=2
 Standard list ArrowUp Shift => claimed selection=2:15>1:15 list=-
 Standard list ArrowUp Alt => claimed text=alpha beta\nepsilon zeta ga\n    gamma delta selection=1:15>1:15
 Standard list ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta ga\nepsilon zeta ga list=-
-Standard list ArrowUp Command+Alt => claimed selection=1:15>1:15 list=-
+Standard list ArrowUp Command+Alt => claimed selection=1:15>1:15 list=- carets=2
 Standard list ArrowDown - => claimed list=1
 Standard list ArrowDown Shift => claimed unchanged
 Standard list ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta ga\nepsilon zeta ga selection=3:15>3:15 list=-
@@ -1926,6 +2345,8 @@ Standard list k Command => claimed unchanged
 Standard list k Shift+Command => claimed text=alpha beta\n    gamma delta selection=1:15>1:15 list=-
 Standard list g Command => claimed list=- goto=:
 Standard list o Shift+Command => claimed list=- goto=@
+Standard list f Command => claimed list=- find=open
+Standard list h Command => claimed list=- find=replacing
 Standard card ArrowLeft - => claimed selection=1:5>1:5 card=-
 Standard card ArrowLeft Shift => claimed selection=1:6>1:5 card=-
 Standard card ArrowLeft Command => claimed selection=1:4>1:4 card=-
@@ -1938,12 +2359,12 @@ Standard card ArrowUp - => claimed selection=0:6>0:6 card=-
 Standard card ArrowUp Shift => claimed selection=1:6>0:6 card=-
 Standard card ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6 card=-
 Standard card ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta card=-
-Standard card ArrowUp Command+Alt => claimed selection=0:6>0:6 card=-
+Standard card ArrowUp Command+Alt => claimed selection=0:6>0:6 card=- carets=2
 Standard card ArrowDown - => claimed selection=2:6>2:6 card=-
 Standard card ArrowDown Shift => claimed selection=1:6>2:6 card=-
 Standard card ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6 card=-
 Standard card ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6 card=-
-Standard card ArrowDown Command+Alt => claimed selection=2:6>2:6 card=-
+Standard card ArrowDown Command+Alt => claimed selection=2:6>2:6 card=- carets=2
 Standard card Home - => claimed selection=1:4>1:4 card=-
 Standard card Home Shift => claimed selection=1:6>1:4 card=-
 Standard card Home Command => claimed selection=0:0>0:0 card=-
@@ -1983,6 +2404,8 @@ Standard card k Command => claimed unchanged
 Standard card k Shift+Command => claimed text=alpha beta\nepsilon zeta card=-
 Standard card g Command => claimed card=- goto=:
 Standard card o Shift+Command => claimed card=- goto=@
+Standard card f Command => claimed card=- find=open
+Standard card h Command => claimed card=- find=replacing
 Standard panel ArrowLeft - => claimed selection=2:18>2:18 panel=-
 Standard panel ArrowLeft Shift => claimed selection=2:19>2:18 panel=-
 Standard panel ArrowLeft Command => claimed selection=2:18>2:18 panel=-
@@ -1995,7 +2418,7 @@ Standard panel ArrowUp - => claimed panel=2
 Standard panel ArrowUp Shift => claimed selection=2:19>1:15 panel=-
 Standard panel ArrowUp Alt => claimed panel=2
 Standard panel ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta x.Add()\nepsilon zeta x.Add()
-Standard panel ArrowUp Command+Alt => claimed selection=1:15>1:15 panel=-
+Standard panel ArrowUp Command+Alt => claimed selection=1:15>1:15 panel=- carets=2
 Standard panel ArrowDown - => claimed panel=1
 Standard panel ArrowDown Shift => claimed unchanged
 Standard panel ArrowDown Alt => claimed panel=1
@@ -2042,6 +2465,8 @@ Standard panel k Command => claimed unchanged
 Standard panel k Shift+Command => claimed text=alpha beta\n    gamma delta selection=1:15>1:15 panel=-
 Standard panel g Command => claimed panel=- goto=:
 Standard panel o Shift+Command => claimed panel=- goto=@
+Standard panel f Command => claimed panel=- find=open
+Standard panel h Command => claimed panel=- find=replacing
 Standard problems ArrowLeft - => claimed unchanged
 Standard problems ArrowLeft Shift => claimed unchanged
 Standard problems ArrowLeft Command => claimed unchanged
@@ -2057,7 +2482,7 @@ Standard problems ArrowDown - => claimed selection=1:0>1:0
 Standard problems ArrowDown Shift => claimed selection=0:0>1:0
 Standard problems ArrowDown Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=1:0>1:0
 Standard problems ArrowDown Shift+Alt => claimed text=alpha beta\nalpha beta\n    gamma delta\nepsilon zeta selection=1:0>1:0
-Standard problems ArrowDown Command+Alt => claimed selection=1:0>1:0
+Standard problems ArrowDown Command+Alt => claimed selection=1:0>1:0 carets=2
 Standard problems Home - => claimed unchanged
 Standard problems Home Shift => claimed unchanged
 Standard problems Home Command => claimed unchanged
@@ -2096,6 +2521,8 @@ Standard problems F8 - => claimed selection=1:4>1:4 card=open
 Standard problems F8 Shift => claimed selection=2:8>2:8 card=open
 Standard problems g Command => claimed goto=:
 Standard problems o Shift+Command => claimed goto=@
+Standard problems f Command => claimed find=open
+Standard problems h Command => claimed find=replacing
 Standard jumped ArrowLeft - => claimed selection=1:15>1:15
 Standard jumped ArrowLeft Shift => claimed selection=2:0>1:15
 Standard jumped ArrowLeft Command => claimed selection=1:15>1:15
@@ -2109,7 +2536,7 @@ Standard jumped ArrowUp - => claimed selection=1:0>1:0
 Standard jumped ArrowUp Shift => claimed selection=2:0>1:0
 Standard jumped ArrowUp Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=1:0>1:0
 Standard jumped ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta\nepsilon zeta
-Standard jumped ArrowUp Command+Alt => claimed selection=1:0>1:0
+Standard jumped ArrowUp Command+Alt => claimed selection=1:0>1:0 carets=2
 Standard jumped ArrowDown - => claimed unchanged
 Standard jumped ArrowDown Shift => claimed unchanged
 Standard jumped ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\nepsilon zeta\nepsilon zeta selection=3:0>3:0
@@ -2152,6 +2579,8 @@ Standard jumped k Command => claimed unchanged
 Standard jumped k Shift+Command => claimed text=alpha beta\n    gamma delta selection=1:0>1:0
 Standard jumped g Command => claimed goto=:
 Standard jumped o Shift+Command => claimed goto=@
+Standard jumped f Command => claimed find=open
+Standard jumped h Command => claimed find=replacing
 Standard walked-back ArrowLeft - => claimed unchanged
 Standard walked-back ArrowLeft Shift => claimed unchanged
 Standard walked-back ArrowLeft Command => claimed unchanged
@@ -2168,7 +2597,7 @@ Standard walked-back ArrowDown - => claimed selection=1:0>1:0
 Standard walked-back ArrowDown Shift => claimed selection=0:0>1:0
 Standard walked-back ArrowDown Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=1:0>1:0
 Standard walked-back ArrowDown Shift+Alt => claimed text=alpha beta\nalpha beta\n    gamma delta\nepsilon zeta selection=1:0>1:0
-Standard walked-back ArrowDown Command+Alt => claimed selection=1:0>1:0
+Standard walked-back ArrowDown Command+Alt => claimed selection=1:0>1:0 carets=2
 Standard walked-back Home - => claimed unchanged
 Standard walked-back Home Shift => claimed unchanged
 Standard walked-back Home Command => claimed unchanged
@@ -2205,6 +2634,137 @@ Standard walked-back k Command => claimed unchanged
 Standard walked-back k Shift+Command => claimed text=    gamma delta\nepsilon zeta
 Standard walked-back g Command => claimed goto=:
 Standard walked-back o Shift+Command => claimed goto=@
+Standard walked-back f Command => claimed find=open
+Standard walked-back h Command => claimed find=replacing
+Standard finding ArrowLeft - => claimed selection=1:13>1:13
+Standard finding ArrowLeft Shift => claimed selection=1:13>1:14
+Standard finding ArrowLeft Command => claimed selection=1:10>1:10
+Standard finding ArrowLeft Shift+Command => claimed selection=1:13>1:10
+Standard finding ArrowRight - => claimed selection=1:15>1:15
+Standard finding ArrowRight Shift => claimed selection=1:13>2:0
+Standard finding ArrowRight Command => claimed selection=2:0>2:0
+Standard finding ArrowRight Shift+Command => claimed selection=1:13>2:0
+Standard finding ArrowUp - => claimed selection=0:10>0:10
+Standard finding ArrowUp Shift => claimed selection=1:13>0:10
+Standard finding ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:13>0:15
+Standard finding ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
+Standard finding ArrowUp Command+Alt => claimed selection=0:10>0:10 carets=2
+Standard finding ArrowDown - => claimed selection=2:12>2:12
+Standard finding ArrowDown Shift => claimed selection=1:13>2:12
+Standard finding ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:13>2:15
+Standard finding ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:13>2:15
+Standard finding ArrowDown Command+Alt => claimed selection=2:12>2:12 carets=2
+Standard finding Home - => claimed selection=1:4>1:4
+Standard finding Home Shift => claimed selection=1:13>1:4
+Standard finding Home Command => claimed selection=0:0>0:0
+Standard finding Home Shift+Command => claimed selection=1:13>0:0
+Standard finding End - => claimed selection=1:15>1:15
+Standard finding End Shift => claimed unchanged
+Standard finding End Command => claimed selection=2:12>2:12
+Standard finding End Shift+Command => claimed selection=1:13>2:12
+Standard finding PageUp - => claimed selection=0:10>0:10
+Standard finding PageUp Shift => claimed selection=1:13>0:10
+Standard finding PageDown - => claimed selection=2:12>2:12
+Standard finding PageDown Shift => claimed selection=1:13>2:12
+Standard finding Enter - => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Standard finding Enter Shift => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Standard finding Enter Command => claimed text=alpha beta\n    gamma delta\n    \nepsilon zeta selection=2:4>2:4
+Standard finding Enter Shift+Command => claimed text=alpha beta\n    \n    gamma delta\nepsilon zeta selection=1:4>1:4
+Standard finding Enter Alt => claimed carets=3
+Standard finding Backspace - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard finding Backspace Shift => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard finding Backspace Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard finding Delete - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard finding Delete Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard finding Tab - => claimed text=alpha beta\n        gamma delta\nepsilon zeta selection=1:17>1:19
+Standard finding Tab Shift => claimed text=alpha beta\ngamma delta\nepsilon zeta selection=1:9>1:11
+Standard finding Escape - => unclaimed trap=released
+Standard finding Escape Shift => unclaimed trap=released
+Standard finding a Command => claimed selection=0:0>2:12
+Standard finding c Command => claimed clipboard=ta
+Standard finding c Alt => claimed find=open+case
+Standard finding x Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13 clipboard=ta
+Standard finding v Command => claimed text=alpha beta\n    gamma delPASTED\nepsilon zeta selection=1:19>1:19
+Standard finding / Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard finding / Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard finding Slash Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard finding Slash Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard finding k Command => claimed unchanged
+Standard finding k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:12>1:12
+Standard finding g Command => claimed goto=:
+Standard finding o Shift+Command => claimed goto=@
+Standard finding f Command => claimed unchanged
+Standard finding h Command => claimed find=replacing
+Standard finding w Alt => claimed find=open+word
+Standard finding r Alt => claimed find=open+regex
+Standard finding F3 - => claimed selection=2:10>2:12
+Standard finding F3 Shift => claimed selection=0:8>0:10
+Standard replacing ArrowLeft - => claimed selection=1:13>1:13
+Standard replacing ArrowLeft Shift => claimed selection=1:13>1:14
+Standard replacing ArrowLeft Command => claimed selection=1:10>1:10
+Standard replacing ArrowLeft Shift+Command => claimed selection=1:13>1:10
+Standard replacing ArrowRight - => claimed selection=1:15>1:15
+Standard replacing ArrowRight Shift => claimed selection=1:13>2:0
+Standard replacing ArrowRight Command => claimed selection=2:0>2:0
+Standard replacing ArrowRight Shift+Command => claimed selection=1:13>2:0
+Standard replacing ArrowUp - => claimed selection=0:10>0:10
+Standard replacing ArrowUp Shift => claimed selection=1:13>0:10
+Standard replacing ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:13>0:15
+Standard replacing ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
+Standard replacing ArrowUp Command+Alt => claimed selection=0:10>0:10 carets=2
+Standard replacing ArrowDown - => claimed selection=2:12>2:12
+Standard replacing ArrowDown Shift => claimed selection=1:13>2:12
+Standard replacing ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:13>2:15
+Standard replacing ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:13>2:15
+Standard replacing ArrowDown Command+Alt => claimed selection=2:12>2:12 carets=2
+Standard replacing Home - => claimed selection=1:4>1:4
+Standard replacing Home Shift => claimed selection=1:13>1:4
+Standard replacing Home Command => claimed selection=0:0>0:0
+Standard replacing Home Shift+Command => claimed selection=1:13>0:0
+Standard replacing End - => claimed selection=1:15>1:15
+Standard replacing End Shift => claimed unchanged
+Standard replacing End Command => claimed selection=2:12>2:12
+Standard replacing End Shift+Command => claimed selection=1:13>2:12
+Standard replacing PageUp - => claimed selection=0:10>0:10
+Standard replacing PageUp Shift => claimed selection=1:13>0:10
+Standard replacing PageDown - => claimed selection=2:12>2:12
+Standard replacing PageDown Shift => claimed selection=1:13>2:12
+Standard replacing Enter - => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Standard replacing Enter Shift => claimed text=alpha beta\n    gamma del\n    \nepsilon zeta selection=2:4>2:4
+Standard replacing Enter Command => claimed text=alpha beta\n    gamma delta\n    \nepsilon zeta selection=2:4>2:4
+Standard replacing Enter Shift+Command => claimed text=alpha beta\n    \n    gamma delta\nepsilon zeta selection=1:4>1:4
+Standard replacing Enter Alt => claimed carets=3
+Standard replacing Enter Command+Alt => claimed text=alpha beTO\n    gamma delTO\nepsilon zeTO
+Standard replacing Backspace - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard replacing Backspace Shift => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard replacing Backspace Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard replacing Delete - => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard replacing Delete Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13
+Standard replacing Tab - => claimed text=alpha beta\n        gamma delta\nepsilon zeta selection=1:17>1:19
+Standard replacing Tab Shift => claimed text=alpha beta\ngamma delta\nepsilon zeta selection=1:9>1:11
+Standard replacing Escape - => unclaimed trap=released
+Standard replacing Escape Shift => unclaimed trap=released
+Standard replacing a Command => claimed selection=0:0>2:12
+Standard replacing c Command => claimed clipboard=ta
+Standard replacing c Alt => claimed find=replacing+case
+Standard replacing x Command => claimed text=alpha beta\n    gamma del\nepsilon zeta selection=1:13>1:13 clipboard=ta
+Standard replacing v Command => claimed text=alpha beta\n    gamma delPASTED\nepsilon zeta selection=1:19>1:19
+Standard replacing / Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard replacing / Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard replacing Slash Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard replacing Slash Shift+Command => claimed text=alpha beta\n    // gamma delta\nepsilon zeta selection=1:16>1:18
+Standard replacing k Command => claimed unchanged
+Standard replacing k Shift+Command => claimed text=alpha beta\nepsilon zeta selection=1:12>1:12
+Standard replacing g Command => claimed goto=:
+Standard replacing o Shift+Command => claimed goto=@
+Standard replacing f Command => claimed unchanged
+Standard replacing h Command => claimed unchanged
+Standard replacing w Alt => claimed find=replacing+word
+Standard replacing r Alt => claimed find=replacing+regex
+Standard replacing F3 - => claimed selection=2:10>2:12
+Standard replacing F3 Shift => claimed selection=0:8>0:10
+Standard replacing 1 Shift+Command => claimed text=alpha beta\n    gamma delTO\nepsilon zeta selection=2:10>2:12
+Standard replacing ! Shift+Command => claimed text=alpha beta\n    gamma delTO\nepsilon zeta selection=2:10>2:12
 Standard chord ArrowLeft - => claimed selection=1:5>1:5
 Standard chord ArrowLeft Shift => claimed selection=1:6>1:5
 Standard chord ArrowLeft Command => claimed selection=1:4>1:4
@@ -2217,12 +2777,12 @@ Standard chord ArrowUp - => claimed selection=0:6>0:6
 Standard chord ArrowUp Shift => claimed selection=1:6>0:6
 Standard chord ArrowUp Alt => claimed text=    gamma delta\nalpha beta\nepsilon zeta selection=0:6>0:6
 Standard chord ArrowUp Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta
-Standard chord ArrowUp Command+Alt => claimed selection=0:6>0:6
+Standard chord ArrowUp Command+Alt => claimed selection=0:6>0:6 carets=2
 Standard chord ArrowDown - => claimed selection=2:6>2:6
 Standard chord ArrowDown Shift => claimed selection=1:6>2:6
 Standard chord ArrowDown Alt => claimed text=alpha beta\nepsilon zeta\n    gamma delta selection=2:6>2:6
 Standard chord ArrowDown Shift+Alt => claimed text=alpha beta\n    gamma delta\n    gamma delta\nepsilon zeta selection=2:6>2:6
-Standard chord ArrowDown Command+Alt => claimed selection=2:6>2:6
+Standard chord ArrowDown Command+Alt => claimed selection=2:6>2:6 carets=2
 Standard chord Home - => claimed selection=1:4>1:4
 Standard chord Home Shift => claimed selection=1:6>1:4
 Standard chord Home Command => claimed selection=0:0>0:0
@@ -2264,3 +2824,5 @@ Standard chord i Command => claimed card=open
 Standard chord j Command => claimed unchanged
 Standard chord g Command => claimed goto=:
 Standard chord o Shift+Command => claimed goto=@
+Standard chord f Command => claimed find=open
+Standard chord h Command => claimed find=replacing

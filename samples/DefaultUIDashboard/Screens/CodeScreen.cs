@@ -106,7 +106,7 @@ public sealed class CodeScreen : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = new EdgeInsets(Space.S4, Space.S4, 0, Space.S4),
-        }, new Text(_status.Length == 0 ? "Rest the pointer on a name, ⌘-click it or press F12 to go to it and ⇧F12 for its uses, type a call such as Add(, press ⌃G or ⇧⌘O, or press F8." : _status,
+        }, new Text(_status.Length == 0 ? "Rest the pointer on a name, ⌘-click it or press F12 to go to it, ⇧F12 for its uses and F2 to rename it, type a call such as Add(, press ⌃G or ⇧⌘O, or press F8." : _status,
             TypeRole.BodyM, theme.TextSecondary, maxLines: 1)));
         // A pane of its own, as an IDE gives an editor: the editor fills it, and a file shorter than the pane
         // leaves the room under its last line to the code, which takes a press there.
@@ -128,6 +128,8 @@ public sealed class CodeScreen : StatefulComponent
             SymbolProviders = [_symbols],
             DefinitionProviders = [_names],
             ReferenceProviders = [_names],
+            OccurrenceProviders = [_names],
+            RenameProviders = [_names],
             // The framework's names are defined in its own source, which this screen does not have: an IDE opens it.
             OnOpenRequested = place => SetState(() => _status =
                 $"{place.Document}, line {place.Range.Start.Line + 1}: an IDE opens it here."),

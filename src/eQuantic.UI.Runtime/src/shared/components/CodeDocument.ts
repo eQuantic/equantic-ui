@@ -188,6 +188,11 @@ export class CodeDocument {
         return new CodeRange($eq.withPatch(here, { column: start }), $eq.withPatch(here, { column: end }));
     }
 
+    nameAt(position: CodePosition) {
+        let word = this.wordAt(position);
+        return !word.isEmpty && CodeDocument.isWordChar(this._lines[word.start.line][word.start.column]) ? word : null;
+    }
+
     indentOf(line: number) {
         let text = this.line(line);
         let indent = 0;
@@ -197,6 +202,15 @@ export class CodeDocument {
 
     static isWordChar(c: string) {
         return (/^[\p{L}\p{Nd}]$/u.test(c)) || c === '_';
+    }
+
+    cutsWord(range: CodeRange) {
+        return this.insideWord(range.start) || this.insideWord(range.end);
+    }
+
+    insideWord(position: CodePosition) {
+        let line = this._lines[position.line];
+        return position.column > 0 && position.column < line.length && CodeDocument.isWordChar(line[position.column - 1 | 0]) && CodeDocument.isWordChar(line[position.column]);
     }
 
     toString(): string {

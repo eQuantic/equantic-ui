@@ -81,6 +81,34 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'CloseFind');
     }
 
+    static get matchCase(): string {
+        return $eq.str('SdkResources', 'MatchCase');
+    }
+
+    static get wholeWord(): string {
+        return $eq.str('SdkResources', 'WholeWord');
+    }
+
+    static get useRegex(): string {
+        return $eq.str('SdkResources', 'UseRegex');
+    }
+
+    static get toggleReplace(): string {
+        return $eq.str('SdkResources', 'ToggleReplace');
+    }
+
+    static get replace(): string {
+        return $eq.str('SdkResources', 'Replace');
+    }
+
+    static get replaceAll(): string {
+        return $eq.str('SdkResources', 'ReplaceAll');
+    }
+
+    static get noMatches(): string {
+        return $eq.str('SdkResources', 'NoMatches');
+    }
+
     static get goTo(): string {
         return $eq.str('SdkResources', 'GoTo');
     }
@@ -131,6 +159,14 @@ export class SdkStrings {
 
     static get noReferences(): string {
         return $eq.str('SdkResources', 'NoReferences');
+    }
+
+    static get newName(): string {
+        return $eq.str('SdkResources', 'NewName');
+    }
+
+    static get cannotRename(): string {
+        return $eq.str('SdkResources', 'CannotRename');
     }
 
     static get copyCode(): string {
@@ -319,6 +355,10 @@ export class SdkStrings {
 
     static hiddenLines(count: number) {
         return count === 1 ? $eq.str('SdkResources', 'HiddenLine') : $eq.text.stringFormat($eq.str('SdkResources', 'HiddenLines'), $eq.text.asNumber(count, 'int32'));
+    }
+
+    static matchPosition(index: string, count: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'MatchPosition'), index, count);
     }
 
     static goToLinePrompt(lines: number) {

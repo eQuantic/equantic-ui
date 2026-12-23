@@ -33,6 +33,30 @@
   <data name="CloseFind" xml:space="preserve">
     <value>Close find bar</value>
   </data>
+  <data name="MatchCase" xml:space="preserve">
+    <value>Match case</value>
+  </data>
+  <data name="WholeWord" xml:space="preserve">
+    <value>Whole word</value>
+  </data>
+  <data name="UseRegex" xml:space="preserve">
+    <value>Regular expression</value>
+  </data>
+  <data name="ToggleReplace" xml:space="preserve">
+    <value>Show or hide the replacement</value>
+  </data>
+  <data name="Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="ReplaceAll" xml:space="preserve">
+    <value>Replace all</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="MatchPosition" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
   <data name="CopyCode" xml:space="preserve">
     <value>Copy code</value>
   </data>
@@ -288,6 +312,12 @@
   </data>
   <data name="NoReferences" xml:space="preserve">
     <value>No references found</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="CannotRename" xml:space="preserve">
+    <value>This cannot be renamed</value>
   </data>
   <data name="FoldLines" xml:space="preserve">
     <value>Fold lines {0} to {1}</value>

@@ -534,7 +534,7 @@ export function lowerShortcut(
       child.attributes[FOCUS_SCOPE] = scope;
       live = () => focusWithin(scope) && (arms === undefined || arms());
     }
-    declareShortcut({ chord, handler: node.onPressed, live }, mark);
+    declareShortcut({ chord, handler: node.onPressed, live, convention: node.convention }, mark);
   }
   return child;
 }

@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { lowerVisualNode } from './lowering';
 import { commitShortcuts, activeShortcuts, chordOf, resetShortcuts, TAKES_KEY_FIRST } from '../dom/shortcuts';
+import { keyboardConvention } from '../dom/keyboard-convention';
 import { Reconciler } from '../dom/reconciler';
 import { photonTheme } from './design-system.generated';
 import type { LoweringContext } from './lowering';
@@ -84,6 +85,86 @@ describe('S8 shortcuts (C# cross-pin)', () => {
     // A pass that does NOT re-lower the subtree (the dialog closed) leaves nothing behind.
     commitShortcuts();
     expect(activeShortcuts()).toHaveLength(0);
+  });
+
+  it('a chord of one keyboard tradition answers on a host of that tradition alone (#1120)', () => {
+    const fired: string[] = [];
+    const press = (platform: string, init: KeyboardEventInit): boolean => {
+      vi.stubGlobal('navigator', { platform });
+      const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const child = new Shortcut(
+      marker() as never,
+      { key: 'f', modifiers: 4 | 2 } as never,
+      () => fired.push('apple'),
+      false,
+      true,
+      'apple',
+    );
+    lowerVisualNode(
+      new Shortcut(
+        child as never,
+        { key: 'h', modifiers: 4 } as never,
+        () => fired.push('standard'),
+        false,
+        true,
+        'standard',
+      ) as unknown as VisualNodeValue,
+      ctx,
+    );
+    commitShortcuts();
+    try {
+      expect(press('Win32', { key: 'h', ctrlKey: true })).toBe(true);
+      expect(press('Win32', { key: 'f', ctrlKey: true, altKey: true })).toBe(false);
+      expect(press('MacIntel', { key: 'f', metaKey: true, altKey: true })).toBe(true);
+      expect(press('MacIntel', { key: 'h', metaKey: true })).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(fired).toEqual(['standard', 'apple']);
+  });
+
+  it('a chord that names no tradition answers on both', () => {
+    const fired: string[] = [];
+    const press = (platform: string): boolean => {
+      vi.stubGlobal('navigator', { platform });
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const node = new Shortcut(marker() as never, { key: 'Escape' } as never, () =>
+      fired.push('hit'),
+    );
+    expect(node.convention).toBeNull();
+    lowerVisualNode(node as unknown as VisualNodeValue, ctx);
+    commitShortcuts();
+    try {
+      expect(press('Win32')).toBe(true);
+      expect(press('MacIntel')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(fired).toEqual(['hit', 'hit']);
+  });
+
+  it.each([
+    ['', 'MacIntel', 'apple'],
+    ['macOS', '', 'apple'],
+    ['Windows', 'MacIntel', 'standard'],
+    ['', '', 'standard'],
+  ])('a platform told as "%s", then "%s", is of the %s tradition', (hint, platform, tradition) => {
+    vi.stubGlobal('navigator', { userAgentData: { platform: hint }, platform });
+    try {
+      expect(keyboardConvention()).toBe(tradition);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('command matches ⌘ AND Ctrl — one authored chord, every platform', () => {
