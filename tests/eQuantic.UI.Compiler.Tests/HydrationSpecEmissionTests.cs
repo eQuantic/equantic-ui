@@ -237,7 +237,8 @@ public class HydrationSpecEmissionTests
         Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
-        Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
+        // A kind's own members come before its bases': a pattern's attachment, then the areas every brush has (#2528).
+        Assert.Contains("_pattern: { of: Pattern, members: { attachment: 'enum', area: 'enum', clipTo: 'enum' }, kinds: [", page.TypeScript);
         foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
             Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
         Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);

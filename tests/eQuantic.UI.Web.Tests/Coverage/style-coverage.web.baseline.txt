@@ -10,7 +10,16 @@
 #   unprobed:   a node with no child the suite has no stage for yet
 #
 # path  reason
+BoxStyle.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: CSS gives background-color no origin, and the image of one colour a layer takes tiles over its whole clip, so no origin box changes a pixel (BrushLayers.Visit(SolidBrush))
+BoxStyle.Focus.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: CSS gives background-color no origin, and the image of one colour a layer takes tiles over its whole clip, so no origin box changes a pixel (BrushLayers.Visit(SolidBrush))
+BoxStyle.Hover.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: CSS gives background-color no origin, and the image of one colour a layer takes tiles over its whole clip, so no origin box changes a pixel (BrushLayers.Visit(SolidBrush))
+BoxStyle.Pressed.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: CSS gives background-color no origin, and the image of one colour a layer takes tiles over its whole clip, so no origin box changes a pixel (BrushLayers.Visit(SolidBrush))
+BoxStyle.Scrolled.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: CSS gives background-color no origin, and the image of one colour a layer takes tiles over its whole clip, so no origin box changes a pixel (BrushLayers.Visit(SolidBrush))
 BoxStyle.Content.Type.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
+Text.gradient:LinearGradient.Area.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: its glyphs are the clip (background-clip: text)
+Text.gradient:LinearGradient.ClipTo.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: its glyphs are the clip (background-clip: text)
+Text.gradient:RadialGradient.Area.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: its glyphs are the clip (background-clip: text)
+Text.gradient:RadialGradient.ClipTo.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: its glyphs are the clip (background-clip: text)
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer

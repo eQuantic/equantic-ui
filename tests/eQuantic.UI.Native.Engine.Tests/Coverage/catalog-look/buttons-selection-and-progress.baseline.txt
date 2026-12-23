@@ -113,6 +113,7 @@ RadioGroup  Column.Gap  4  #2572
 RadioGroup  Text.Color  TextMuted  #2572
 RadioGroup  Text.Color  TextPrimary  #2572
 RadioGroup  Text.Role  BodyM  #2572
+Skeleton  Box.Background.Line  ToRight  kept: the shimmer's glint sweeps along X (LoopMotion slideX), so its gradient runs the way it moves
 Skeleton  Box.CornerRadius.BottomLeft  999  #2572
 Skeleton  Box.CornerRadius.BottomRight  999  #2572
 Skeleton  Box.CornerRadius.TopLeft  999  #2572

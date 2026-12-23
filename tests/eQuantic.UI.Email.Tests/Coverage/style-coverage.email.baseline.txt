@@ -11,6 +11,17 @@
 #
 # path  reason
 BoxStyle.AspectRatio  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.Background:DrawingPattern.*  fence #2556: an email writes nothing for a pattern (EmailFill), and whether a mail client draws a tile is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Background:GridPattern.*  fence #2556: an email writes nothing for a pattern (EmailFill), and whether a mail client draws a tile is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Background:ImagePattern.*  fence #2556: an email writes nothing for a pattern (EmailFill), and whether a mail client draws a tile is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Background:LayeredBrush.Area.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:LayeredBrush.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:LinearGradient.Area.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:LinearGradient.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:RadialGradient.Area.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:RadialGradient.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:SolidBrush.Area.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Background:SolidBrush.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
 BoxStyle.BackdropBlur  fence #2529: slice 4's frosted brush gives a message its opaque leg
 BoxStyle.Blur  fence #2556: an email writes no blur; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
 BoxStyle.Clip  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))

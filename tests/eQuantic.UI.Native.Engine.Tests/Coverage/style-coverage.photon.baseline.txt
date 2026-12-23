@@ -10,9 +10,16 @@
 #   unprobed:   a node with no child the suite has no stage for yet
 #
 # path  reason
+BoxStyle.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Focus.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Hover.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Pressed.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
+BoxStyle.Scrolled.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Blur  fence #2529: Photon draws no element blur (BoxStyle.Blur's own comment calls it a fence); slice 4 of #2451 draws it through the pyramid BackdropBlur uses
-Text.gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-Text.gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+Text.gradient:LinearGradient.Area.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: Photon paints the glyphs with it
+Text.gradient:LinearGradient.ClipTo.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: Photon paints the glyphs with it
+Text.gradient:RadialGradient.Area.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: Photon paints the glyphs with it
+Text.gradient:RadialGradient.ClipTo.*  ladder: a text has no border, padding or content box to lay or clip a gradient in: Photon paints the glyphs with it
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
