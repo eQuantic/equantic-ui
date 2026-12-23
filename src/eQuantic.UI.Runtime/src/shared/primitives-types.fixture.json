@@ -63,6 +63,8 @@
   "CodeHistory",
   "CodeHover",
   "CodeHoverSession",
+  "CodeInlayHint",
+  "CodeInlayHints",
   "CodeInnerChange",
   "CodeJumpList",
   "CodeKeyBinding",
