@@ -135,7 +135,7 @@ class Page<T> extends StatefulComponent {
 
   build(): VisualNodeValue {
     const press = () => this.setState(() => (this.held = this.changes.shift()!(this.held)));
-    return column([new Pressable(new Text('', 'label'), press, { label: 'change' }), column(this.body(this.held))]);
+    return column([new Pressable(new Text('', 'label'), press), column(this.body(this.held))]);
   }
 }
 
