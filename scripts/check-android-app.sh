@@ -11,6 +11,7 @@
 #   from clean, again with nothing changed, and after a property changed;
 #   then with a Java class of its own to bind, twice, with the compiler's generated files written to disk too, since those
 #   go to the same folder by default;
+#   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
 #   then with the Java class gone, and its binding gone with it.
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
 # It needs the android workload and a JDK.
@@ -107,6 +108,16 @@ build bound "with a Java class bound" -p:EmitCompilerGeneratedFiles=true
 build again "with a Java class bound, again" -p:EmitCompilerGeneratedFiles=true
 binding() { find "$obj/generated" -name '*Greeter.cs' -print 2>/dev/null | head -1; }
 [ -n "$(binding)" ] || said "the binding of Greeter.java is not where .NET for Android keeps it" again
+
+# An SDK before #2762 wrote its files beside the bindings, and .NET for Android empties their folder only when a library
+# or a reference changed, which taking a newer SDK need not do.
+for file in eQuantic.UI.Resources/Resources/Strings.Designer.cs eQuantic.UI.Vectors/Vectors.g.cs; do
+  mkdir -p "$obj/generated/$(dirname "$file")"
+  cp "$(find "$obj" -name "$(basename "$file" | sed 's/^Strings/*Strings/')" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
+done
+build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerGeneratedFiles=true
+[ -z "$(find "$obj/generated" -path '*eQuantic.UI.*' -name '*.cs' -print)" ] || said "what an older SDK left among the bindings is still there" upgraded
+[ -n "$(binding)" ] || said "the binding of Greeter.java went with what an older SDK left" upgraded
 
 rm Greeter.java Greeting.cs
 build unbound "with the Java class gone"

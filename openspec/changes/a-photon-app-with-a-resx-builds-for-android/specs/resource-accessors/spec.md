@@ -7,7 +7,8 @@ and font catalogs, in a folder of the SDK's own under the build's intermediate f
 keeps the app's Java bindings in. What the compiler writes SHALL go to the SDK's folder too when the app sets
 `EmitCompilerGeneratedFiles` and names no folder, and SHALL go to the folder the app names when it names one. The SDK's folder
 SHALL be called `generated`, which is what the visual editor looks for. .NET for Android's cleaning of its own folder SHALL
-run as it does without the SDK.
+run as it does without the SDK. What an earlier SDK left in that folder SHALL be removed before the bindings are read from it,
+since .NET for Android empties it only when a library or a reference changed.
 
 #### Scenario: The template's app for Android
 
@@ -25,3 +26,9 @@ run as it does without the SDK.
 
 - **WHEN** the Java class is then removed, with the C# that called it
 - **THEN** the next build succeeds, and its binding is no longer on disk
+
+#### Scenario: An app that binds Java takes this SDK over an earlier one
+
+- **WHEN** the accessor class and the vector catalog an earlier SDK wrote are still beside the bindings, and nothing the bindings
+  are made from has changed
+- **THEN** the next build succeeds, removes both, and keeps the bindings

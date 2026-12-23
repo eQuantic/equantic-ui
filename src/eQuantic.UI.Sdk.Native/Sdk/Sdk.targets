@@ -403,6 +403,20 @@
     </PropertyGroup>
 
     <!--
+        What an SDK before that folder left among the bindings of an app that has some. The bindings are
+        written again, their folder emptied first, only when a library or a reference is newer than they are,
+        so an app that only took a newer SDK kept the old catalogs there, compiled as bindings beside the new
+        ones: CS0101, on every build until a clean. Nothing of .NET for Android's is named after us.
+    -->
+    <Target Name="_EqLeaveNothingAmongTheBindings" BeforeTargets="_CollectGeneratedManagedBindingFiles"
+            Condition="'$(_EqPlatform)' == 'android'">
+        <ItemGroup>
+            <_EqAmongTheBindings Include="$(IntermediateOutputPath)generated/eQuantic.UI.*/**/*.cs" />
+        </ItemGroup>
+        <Delete Files="@(_EqAmongTheBindings)" />
+    </Target>
+
+    <!--
         The app manifest an iOS app cannot do without. UILaunchScreen is the one that is not
         cosmetic: without it iOS runs the app in a compatibility window and every safe-area inset it
         reports belongs to that fiction rather than to the phone. An app that wants different

@@ -4,7 +4,8 @@
 
 - [x] 1.1 On Android, the accessors, the vector catalog and the font catalog go to a folder of the SDK's own
 - [x] 1.2 What the compiler writes follows, unless the app names a folder
-- [x] 1.3 The web SDK names its folder by the same property, and writes where it wrote
+- [x] 1.3 What an earlier SDK left among an app's bindings is removed before they are read
+- [x] 1.4 The web SDK names its folder by the same property, and writes where it wrote
 
 ## 2. Proof
 
