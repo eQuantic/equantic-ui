@@ -144,6 +144,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(Group node, TState state);
 
+    /// <summary>One control of several nodes (#2602): the boxes inside it follow its states. It draws nothing and
+    /// adds no geometry.</summary>
+    TResult Visit(Control node, TState state);
+
     TResult Visit(MergeSemantics node, TState state);
 
     /// <summary>A subtree that fades along a gradient of opacities (#1938): composited as one group, multiplied at

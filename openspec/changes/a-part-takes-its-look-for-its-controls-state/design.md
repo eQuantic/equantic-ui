@@ -229,9 +229,11 @@ box of its own.**
 
 `ControlStates` (#2569) gains the node: a `Control` is hovered while its position is in the host's hover chain,
 focused while the focused stop is inside it and inside no `Control` nested in it, pressed while the pointer that
-is held went down inside it and inside no `Control` nested in it. The host keeps the positions under a held
-pointer beside the ones under the pointer (`PressScope.HoveredAt`'s twin), which a press on a part that is no
-pressable needs. A state change draws the frame again, as today, and nothing is added per frame.
+is held went down inside it and inside no `Control` nested in it. Each `Control` registers a hover region, under
+what it holds, and as a press goes down the host keeps the position of the innermost one covering the point, which
+a press on a part that is no pressable needs; one position is enough, since no other control is pressed. The focus
+is read by walking down from the control's position to the focused stop or the entry under edit, past no nested
+`Control`. A state change draws the frame again, as today, and nothing is added per frame.
 
 ### D9. An email
 

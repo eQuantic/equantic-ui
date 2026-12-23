@@ -20,7 +20,7 @@ internal sealed partial class EmitVisitor
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            if (child.Source is Pressable) continue;
+            if (child.Source is Pressable or Control) continue;
             if (child.Source is Box { Style.Hover.IsEmpty: false }) return true;
             if (HoversWithItsControl(child)) return true;
         }
@@ -53,6 +53,15 @@ internal sealed partial class EmitVisitor
         // invalid), and what matters is that the two walks agree about what one control is.
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
+    }
+
+    // One control of several nodes (#2602) registers the hover region its hover and a press on any part of it are read
+    // from, under what it holds, and draws nothing.
+    private void EmitControl(Control control, EmitState s)
+    {
+        s.Input.Add(new HoverRegion(s.Node.Bounds, control, PositionOf(s.Node)));
+        foreach (var child in s.Node)
+            Emit(s with { Node = child });
     }
 
     // Draws its subtree AS IF it were in these states. Nothing is tracked and no handler

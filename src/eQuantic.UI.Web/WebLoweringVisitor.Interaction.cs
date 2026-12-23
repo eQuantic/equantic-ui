@@ -555,6 +555,7 @@ internal sealed partial class WebLoweringVisitor
         Progress progress => CapsAt(progress.Child),
         LiveRegion live => CapsAt(live.Child),
         Group group => CapsAt(group.Child),
+        Control control => CapsAt(control.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
         Semantics part => CapsAt(part.Child),
@@ -624,30 +625,58 @@ internal sealed partial class WebLoweringVisitor
         element is { Tag: "span", Role: { } role } && role != "treeitem"
         && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
 
+    /// <summary>
+    /// Enters a control, a <see cref="Pressable"/> or a <see cref="Control"/>, and answers what to put back on
+    /// leaving it. A disabled control shows no state, pictured or real (#508, #2602): its boxes write none, up to
+    /// an enabled control nested in it. A control nested in another is masked under a picture of the outer one,
+    /// as a real press or focus of the outer stops at it (#616).
+    /// </summary>
+    private (SimulatedState, bool, bool, bool, bool) EnterControl(bool disabled, bool severalNodes)
+    {
+        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode);
+        if (disabled || _inControl) _simulated = SimulatedState.None;
+        _inDisabledControl = disabled;
+        _inControl = true;
+        _inEnabledControl = !disabled;
+        _inControlNode = severalNodes;
+        return outer;
+    }
+
+    private void LeaveControl((SimulatedState, bool, bool, bool, bool) outer) =>
+        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode) = outer;
+
+    /// <summary>
+    /// One control of several nodes (#2602): a host that draws no box, carrying the class its boxes' rules select.
+    /// A disabled one writes the same host with no class, so its tree has the same shape. The TypeScript twin is
+    /// <c>lowerControl</c>.
+    /// </summary>
+    private HtmlElement LowerControl(Control control, bool? horizontalAxis)
+    {
+        var outer = EnterControl(control.Disabled, severalNodes: true);
+        HtmlElement? child;
+        try
+        {
+            child = Lower(control.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            LeaveControl(outer);
+        }
+
+        var host = new RealizedElement("div")
+        {
+            ClassName = control.Disabled ? null : StyleSink.ControlMarker,
+            Style = new HtmlStyle { Display = Display.Contents },
+        };
+        if (child is not null) host.Children.Add(child);
+        return host;
+    }
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
         var cap = CapsAt(pressable.Child);
-        // A disabled control shows no press and no focus, pictured or real (#508): its subtree is
-        // lowered with the CONTROL's simulated states masked and its boxes writing no focus or press
-        // rule, so neither a picture nor an enabled control around it reaches them. A hover is the
-        // box's own state and stays. A control NESTED in another one under a picture is masked the
-        // same way: the picture is the outer control's, and a real press or focus of it stops at the
-        // inner control too (#616, the state selectors).
-        var outerSimulated = _simulated;
-        var outerDisabled = _inDisabledControl;
-        var outerInControl = _inControl;
-        var outerInEnabledControl = _inEnabledControl;
-        if (pressable.Disabled)
-        {
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            _inDisabledControl = true;
-        }
-        else if (_inControl)
-            // The hover too, since #614 made it the control's: a picture of the row is the row's.
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
-        _inControl = true;
-        _inEnabledControl = !pressable.Disabled;
+        var outer = EnterControl(pressable.Disabled, severalNodes: false);
         // What THIS control is pictured as: its ring below reads it, so a nested control under a
         // picture of the one around it draws no ring either.
         var pictured = _simulated;
@@ -658,10 +687,7 @@ internal sealed partial class WebLoweringVisitor
         }
         finally
         {
-            _simulated = outerSimulated;
-            _inDisabledControl = outerDisabled;
-            _inControl = outerInControl;
-            _inEnabledControl = outerInEnabledControl;
+            LeaveControl(outer);
         }
 
         // A Pressable AROUND a control — a Menu making its trigger open the panel — is ordinary

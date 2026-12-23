@@ -429,7 +429,9 @@ public static class PhotonRealizer
         // an invalidation) changed what a build would read.
         bool rebuildAll = true,
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
-        Action<string>? log = null)
+        Action<string>? log = null,
+        // The innermost control of several nodes under a held pointer (#2602), which a press on any part of it presses.
+        Element? heldControlAt = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -468,6 +470,7 @@ public static class PhotonRealizer
             selectionStart, selectionEnd, density, hoveredAt)
         {
             HoveredPart = hoveredPart,
+            HeldControlAt = heldControlAt,
             MarkedText = markedText,
             Composing = composing,
             Surface = new Rect(0, 0, viewportWidth, viewportHeight),

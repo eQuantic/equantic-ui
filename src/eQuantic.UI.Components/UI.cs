@@ -416,6 +416,14 @@ public static class UI
         new Group(child) { Label = label, Key = key };
 
     /// <summary>
+    /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
+    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
+    /// inside it applies a state.
+    /// </summary>
+    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
+        new(child, disabled) { Key = key };
+
+    /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
     /// among them the stop is that control, named by the whole of <paramref name="child"/>: a row that draws
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.

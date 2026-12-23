@@ -48,6 +48,14 @@ public class ControlStates
     /// (the web twin's semantics). Null = reference-only (tests).</summary>
     public IReadOnlyList<Element>? HoveredAt { get; }
 
+    /// <summary>The text entry under edit, by its position: a <see cref="Primitives.Control"/> that holds it is focused,
+    /// however the field came to be edited.</summary>
+    public Element? EditingAt { get; init; }
+
+    /// <summary>The position of the innermost <see cref="Primitives.Control"/> under a held pointer, the one a press on any
+    /// part of it presses (#2602), or null while none is held.</summary>
+    public Element? HeldControlAt { get; init; }
+
     /// <summary>The states this subtree is being DRAWN as, set by a <see cref="Primitives.Simulated"/> node
     /// (<see cref="Picture"/>). Not part of the host's tracking: nothing was pressed, the picture just says it was.</summary>
     public SimulatedState Simulated { get; private set; }
@@ -63,18 +71,18 @@ public class ControlStates
     /// <see cref="InPressedControl"/>'s show their press.</summary>
     public bool InFocusedControl { get; private set; }
 
-    /// <summary>Whether the nearest control around the box is hovered: null outside every control and inside a disabled
-    /// one, where a box's hover is its own; true or false inside an enabled one, whose hover its boxes take (#614), up to a
-    /// control nested in it, which sets its own.</summary>
+    /// <summary>Whether the nearest control around the box is hovered: null outside every control, where a box's hover is
+    /// its own; true or false inside an enabled one, whose hover its boxes take (#614), up to a control nested in it, which
+    /// sets its own; false inside a disabled one, whose boxes show none (#2602).</summary>
     public bool? ControlHovered { get; private set; }
 
-    /// <summary>True while an enabled control's subtree is walked under a <see cref="Primitives.Simulated"/> node: a control
+    /// <summary>True while a control's subtree is walked under a <see cref="Primitives.Simulated"/> node: a control
     /// nested in it is another control, and the picture's press and focus stop at it, as the real ones do (#616). A
     /// <see cref="Primitives.Simulated"/> node starts it over.</summary>
     public bool InControl { get; private set; }
 
-    /// <summary>True while a DISABLED control's subtree is walked: its boxes show no focus and no press, pictured or real,
-    /// whatever control around it is in that state (#508). The web twin lowers no focus or press rule for them.</summary>
+    /// <summary>True while the nearest control is DISABLED: its boxes show no hover, focus or press, pictured or real,
+    /// whatever control around it is in that state (#508, #2602). The web twin lowers no rule for them.</summary>
     public bool InDisabledControl { get; private set; }
 
     /// <summary>
@@ -116,30 +124,31 @@ public class ControlStates
     }
 
     /// <summary>
-    /// Walks into <paramref name="node"/>: an enabled control lends every box of its subtree its press, its focus and its
-    /// hover, and a disabled one lends none and masks the pictured ones; any other node changes nothing. The control is
-    /// tracked by its position, so one that rebuilt as disabled while held is decided by the CURRENT node (#508).
+    /// Walks into <paramref name="node"/>: a control, a <see cref="Pressable"/> or a <see cref="Primitives.Control"/>, lends
+    /// every box of its subtree its press, its focus and its hover, and a disabled one lends none and masks the pictured
+    /// ones; any other node changes nothing. The control is tracked by its position, so one that rebuilt as disabled while
+    /// held is decided by the CURRENT node (#508).
     /// </summary>
     /// <returns>What stood before, which <see cref="Leave"/> restores.</returns>
     public ControlScope Enter(Element? at, VisualNode node)
     {
         var before = Scope;
-        if (node is not Pressable pressable) return before;
-        // A disabled control's boxes keep their own hover, and show no press and no focus, pictured or real.
-        if (pressable.Disabled)
+        bool disabled;
+        switch (node)
         {
-            Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            InDisabledControl = true;
-            ControlHovered = null;
-            return before;
+            case Pressable pressable: disabled = pressable.Disabled; break;
+            case Control control: disabled = control.Disabled; break;
+            default: return before;
         }
-        InPressedControl = IsPressed(at, node);
-        InFocusedControl = IsFocused(at, node);
-        // The hover is the control's too (#614): its own place in the host's hover chain.
-        ControlHovered = IsHovered(at, node);
-        // A control nested in another under a picture is another control: the picture is the outer one's.
-        if (InControl) Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
+        // A control nested in another under a picture is another control: the picture is the outer one's. A disabled
+        // one shows nothing, pictured or real.
+        if (disabled || InControl) Simulated = SimulatedState.None;
         InControl = true;
+        InDisabledControl = disabled;
+        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, HeldControlAt) : IsPressed(at, node));
+        InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
+        // The hover is the control's too (#614): its own place in the host's hover chain.
+        ControlHovered = !disabled && IsHovered(at, node);
         return before;
     }
 
@@ -182,6 +191,19 @@ public class ControlStates
             && (InFocusedControl || (Simulated & SimulatedState.Focused) != 0) ? focus : null,
         style.Pressed is { IsEmpty: false } pressed && !InDisabledControl
             && (InPressedControl || (Simulated & SimulatedState.Pressed) != 0) ? pressed : null);
+
+    // Whether a stop that shows its focus is inside this control's position, and in no control of several nodes nested in
+    // it, whose focus is its own (#2602): the focused stop by its id or its node, or the entry under edit.
+    private bool HoldsFocus(Element control)
+    {
+        if (ReferenceEquals(control, EditingAt) || IsFocused(control, control.Configuration)) return true;
+        var held = false;
+        control.VisitChildren(child =>
+        {
+            if (!held && child.Configuration is not Control) held = HoldsFocus(child);
+        });
+        return held;
+    }
 
     private ControlScope Scope =>
         new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl);

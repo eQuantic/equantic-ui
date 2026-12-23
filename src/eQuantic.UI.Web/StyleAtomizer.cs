@@ -317,6 +317,28 @@ public sealed class StyleSink
     /// <see cref="Primitives.Pressable"/> it is inside is pressed (#508).</summary>
     internal const string ControlPressed = "pressed";
 
+    /// <summary>The three families of a box whose control is a <see cref="Primitives.Control"/>, a control of
+    /// several nodes (#2602): the pressable's three, selected through <see cref="ControlMarker"/>.</summary>
+    internal const string NodeHover = "node-hover";
+
+    /// <inheritdoc cref="NodeHover"/>
+    internal const string NodeFocus = "node-focus";
+
+    /// <inheritdoc cref="NodeHover"/>
+    internal const string NodePressed = "node-pressed";
+
+    /// <summary>The class of an enabled <see cref="Primitives.Control"/>'s host, what the node families select. A
+    /// disabled one carries none. The TypeScript twin is <c>CONTROL_MARKER</c>.</summary>
+    internal const string ControlMarker = "eq-control";
+
+    /// <summary>A <see cref="Primitives.Control"/> a stop inside it shows the focus of, and no control nested in it
+    /// does: a nested control's focus is its own.</summary>
+    private const string FocusedNode =
+        $".{ControlMarker}:has(:focus-visible):not(:has(.{ControlMarker} :focus-visible))";
+
+    /// <summary>A <see cref="Primitives.Control"/> a press is held in, and in no control nested in it.</summary>
+    private const string PressedNode = $".{ControlMarker}:active:not(:has(.{ControlMarker}:active))";
+
     /// <summary>
     /// The family of a HEADER's scroll: the <see cref="Primitives.BoxStyle.Scrolled"/> diff of a box
     /// applies while the nearest <see cref="Primitives.Pinned"/> around it carries
@@ -373,6 +395,17 @@ public sealed class StyleSink
         ControlPressed =>
             $".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .{className}"
             + $":not(:where(.eq-pressable:not(:active) .{className}))",
+        // The same three of a control of several nodes (#2602). Every part of the control rides in a :where(), so
+        // the weight is the box's own class written two, three and four times: the pressable families' order.
+        NodeHover =>
+            $":where(.{ControlMarker}:hover) .{className}.{className}"
+            + $":not(:where(.{ControlMarker}:not(:hover) .{className}))",
+        NodeFocus =>
+            $":where({FocusedNode}) .{className}.{className}.{className}"
+            + $":not(:where({FocusedNode} .{ControlMarker} .{className}))",
+        NodePressed =>
+            $":where({PressedNode}) .{className}.{className}.{className}.{className}"
+            + $":not(:where({PressedNode} .{ControlMarker} .{className}))",
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"
             + $":not(:where([{ScrolledMarker}] [{PinnedMarker}]:not([{ScrolledMarker}]) .{className}))",
@@ -407,7 +440,7 @@ public sealed class StyleSink
                     // that can actually hover. The gate wraps the RULE, never the hash: the class
                     // string is untouched and hydration compares equal.
                     var pseudo = rule.Value[..split];
-                    var gated = pseudo is ":hover" or ControlHover;
+                    var gated = pseudo is ":hover" or ControlHover or NodeHover;
                     if (gated) css.Append("@media (hover: hover){");
                     css.Append(StateSelector(pseudo, rule.Key))
                        .Append('{').Append(rule.Value[(split + 1)..]).Append('}');

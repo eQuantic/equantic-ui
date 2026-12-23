@@ -371,6 +371,17 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         return measured;
     }
 
+    // One control of several nodes takes no space of its own, and lends what it holds its states while it is measured
+    // (#2602), since a state can size a box.
+    public LayoutNode Visit(Control node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
+
     // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

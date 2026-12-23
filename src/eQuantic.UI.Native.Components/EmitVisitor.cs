@@ -497,6 +497,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // A Group paints nothing and takes no focus: it is a name the semantics walk reads, and the paint
     // walk carries on through it.
     public Nothing Visit(Group node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    public Nothing Visit(Control node, EmitState s) { EmitControl(node, s); return Nothing.Value; }
     // The semantics wrappers paint nothing and take no focus either: what they change is what the
     // semantics walk says, and a control inside keeps its press and its Tab stop.
     public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }

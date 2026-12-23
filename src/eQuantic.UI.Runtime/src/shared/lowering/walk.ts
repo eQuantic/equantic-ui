@@ -374,6 +374,8 @@ interface WalkAmbients {
   readonly simulatedState: number;
   readonly inDisabledControl: boolean;
   readonly inControl: boolean;
+  readonly inEnabledControl: boolean;
+  readonly inControlNode: boolean;
   readonly enclosingGates: readonly string[];
 }
 
@@ -381,20 +383,21 @@ interface WalkAmbients {
  * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
  * children and puts it back after (a module `let` could not be assigned from another module, and the
  * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
- * control's subtree only.
+ * write every one of them, since a component re-lowered on its own stands where it stood.
  */
 interface WalkState {
   /** The rule of the container a component stands in, while it builds (C# `_placing`). */
   placing: PlaceRule | null;
   /** What the subtree being lowered right now is being DRAWN as (the C# WebRealizer ambient twin). */
   simulatedState: number;
-  /** True while a DISABLED control's subtree is lowered (C# `_inDisabledControl`, #508). */
+  /** True while the nearest control is DISABLED (C# `_inDisabledControl`, #508, #2602). */
   inDisabledControl: boolean;
   /** True while an enabled control's subtree is lowered under a Simulated node (C# `_inControl`, #616). */
   inControl: boolean;
   /** True while the nearest control is ENABLED, whose hover its boxes then take (C# `_inEnabledControl`, #614). */
   inEnabledControl: boolean;
+  /** True while the nearest control is a `Control`, a control of several nodes (C# `_inControlNode`, #2602). */
+  inControlNode: boolean;
   /**
    * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
    * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
@@ -409,6 +412,7 @@ export const walkState: WalkState = {
   inDisabledControl: false,
   inControl: false,
   inEnabledControl: false,
+  inControlNode: false,
   enclosingGates: [],
 };
 
@@ -417,8 +421,9 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 }
 
 function walkAmbients(): WalkAmbients {
-  const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
+  const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates } =
+    walkState;
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -426,6 +431,8 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.simulatedState = ambients.simulatedState;
   walkState.inDisabledControl = ambients.inDisabledControl;
   walkState.inControl = ambients.inControl;
+  walkState.inEnabledControl = ambients.inEnabledControl;
+  walkState.inControlNode = ambients.inControlNode;
   walkState.enclosingGates = ambients.enclosingGates;
 }
 

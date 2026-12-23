@@ -481,6 +481,7 @@ internal sealed partial class WebLoweringVisitor
         FlexNode flex => string.Concat(flex.Children.Select(TextContentOf)),
         Pressable pressable => TextContentOf(pressable.Child),
         Group group => TextContentOf(group.Child),
+        Control control => TextContentOf(control.Child),
         MergeSemantics merge => TextContentOf(merge.Child),
         ExcludeSemantics exclude => TextContentOf(exclude.Child),
         Semantics part => TextContentOf(part.Child),
@@ -1111,12 +1112,14 @@ internal sealed partial class WebLoweringVisitor
         // element are decided by stylesheet insertion order — which depends on what the rest of
         // the page happened to emit first.
         var simulated = _simulated;
-        if (box.Style.Hover is { IsEmpty: false } hover)
+        if (box.Style.Hover is { IsEmpty: false } hover && !_inDisabledControl)
         {
-            // Inside an enabled control the hover is the control's, as the focus and the press are
-            // (#614); outside every control, and inside a disabled one, it is the box's own.
+            // Inside a control the hover is the control's, as the focus and the press are (#614); outside every
+            // control it is the box's own. A disabled control shows none (#2602).
             if (simulated.HasFlag(SimulatedState.Hovered)) ApplyDiff(element.Style, hover, box.Style);
-            else AppendDiff(element, _inEnabledControl ? StyleSink.ControlHover : ":hover", hover, box.Style);
+            else AppendDiff(element,
+                _inControlNode ? StyleSink.NodeHover : _inEnabledControl ? StyleSink.ControlHover : ":hover",
+                hover, box.Style);
         }
         // Focus and press are the CONTROL's states, so they go to the families that select every box
         // inside the control (#508), and they are laid over the base in the handoff's order: a
@@ -1124,12 +1127,12 @@ internal sealed partial class WebLoweringVisitor
         if (box.Style.Focus is { IsEmpty: false } focus && !_inDisabledControl)
         {
             if (simulated.HasFlag(SimulatedState.Focused)) ApplyDiff(element.Style, focus, box.Style);
-            else AppendDiff(element, StyleSink.ControlFocus, focus, box.Style);
+            else AppendDiff(element, _inControlNode ? StyleSink.NodeFocus : StyleSink.ControlFocus, focus, box.Style);
         }
         if (box.Style.Pressed is { IsEmpty: false } pressed && !_inDisabledControl)
         {
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
-            else AppendDiff(element, StyleSink.ControlPressed, pressed, box.Style);
+            else AppendDiff(element, _inControlNode ? StyleSink.NodePressed : StyleSink.ControlPressed, pressed, box.Style);
         }
         // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
         // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a

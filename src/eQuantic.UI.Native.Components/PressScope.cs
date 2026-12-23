@@ -25,6 +25,7 @@ internal sealed class PressScope : ControlStates
         SelectionStart = selectionStart;
         SelectionEnd = selectionEnd;
         TextAt = textAt;
+        EditingAt = textAt;
         CaretIndex = caretIndex;
         CaretVisible = caretVisible;
     }

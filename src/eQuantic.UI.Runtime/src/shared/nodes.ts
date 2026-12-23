@@ -1251,6 +1251,13 @@ export interface LiveRegionNode extends VisualNodeValue {
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
 
+/** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
+export interface ControlNode extends VisualNodeValue {
+  nodeKind: 'control';
+  child: VisualNodeValue;
+  disabled?: boolean;
+}
+
 /** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
 export interface GroupNode extends VisualNodeValue {
   nodeKind: 'group';

@@ -444,6 +444,8 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Simulated node, LayoutNode laidOut) => Wraps;
 
+    public bool Visit(Control node, LayoutNode laidOut) => Wraps;
+
     /// <summary>A mask changes how the child is composited and what it hides of itself, never what a person
     /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on
     /// through it.</summary>

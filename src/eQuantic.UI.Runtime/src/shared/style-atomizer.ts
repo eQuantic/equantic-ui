@@ -585,6 +585,17 @@ export const CONTROL_FOCUS = 'focus';
 /** The family of a CONTROL's press (C# `StyleSink.ControlPressed`). */
 export const CONTROL_PRESSED = 'pressed';
 
+/** The three families of a box whose control is a `Control` (C# `StyleSink.NodeHover` and its two, #2602). */
+export const NODE_HOVER = 'node-hover';
+export const NODE_FOCUS = 'node-focus';
+export const NODE_PRESSED = 'node-pressed';
+
+/** The class of an enabled `Control`'s host (C# `StyleSink.ControlMarker`). */
+export const CONTROL_MARKER = 'eq-control';
+
+const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(.${CONTROL_MARKER} :focus-visible))`;
+const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(.${CONTROL_MARKER}:active))`;
+
 /**
  * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
  * around it carries SCROLLED_MARKER (C# `StyleSink.HeaderScrolled`, #1769). Not `scrolled`, the
@@ -621,6 +632,22 @@ export function stateSelector(family: string, className: string): string {
       `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
     );
+  // The same three of a control of several nodes (C# twin, #2602).
+  if (family === NODE_HOVER)
+    return (
+      `:where(.${CONTROL_MARKER}:hover) .${className}.${className}` +
+      `:not(:where(.${CONTROL_MARKER}:not(:hover) .${className}))`
+    );
+  if (family === NODE_FOCUS)
+    return (
+      `:where(${FOCUSED_NODE}) .${className}.${className}.${className}` +
+      `:not(:where(${FOCUSED_NODE} .${CONTROL_MARKER} .${className}))`
+    );
+  if (family === NODE_PRESSED)
+    return (
+      `:where(${PRESSED_NODE}) .${className}.${className}.${className}.${className}` +
+      `:not(:where(${PRESSED_NODE} .${CONTROL_MARKER} .${className}))`
+    );
   if (family === HEADER_SCROLLED)
     return (
       `html :where([${SCROLLED_MARKER}]) .${className}` +
@@ -656,7 +683,7 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
         // can hover. The gate wraps the rule, never the hash: the class string stays identical.
         const selector = stateSelector(pseudo, className);
         const rule =
-          pseudo === ':hover' || pseudo === CONTROL_HOVER
+          pseudo === ':hover' || pseudo === CONTROL_HOVER || pseudo === NODE_HOVER
             ? `@media (hover: hover){${selector}{${declaration}}}`
             : `${selector}{${declaration}}`;
         target?.insertRule(rule, target.cssRules.length);

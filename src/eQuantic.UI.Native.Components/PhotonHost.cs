@@ -421,7 +421,7 @@ public sealed partial class PhotonHost
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
             markedText: _marked, composing: _composing,
-            hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
+            hoveredAt: _hoverAt, hoveredPart: _hoveredPart, heldControlAt: _heldControlAt,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
             rebuildAll: rebuildAll, log: Log);
@@ -547,6 +547,10 @@ public sealed partial class PhotonHost
     /// by then. The node itself does not survive a Build; its position does, for as long as the same
     /// control stands there, and a control that took its place is not the one pressed.</summary>
     private Element? _pressedAt;
+
+    /// <summary>The position of the innermost <see cref="Control"/> under a held pointer (#2602): a press on a part of it
+    /// that is no pressable presses the control all the same.</summary>
+    private Element? _heldControlAt;
 
     /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
     /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
@@ -2305,6 +2309,7 @@ public sealed partial class PhotonHost
             {
                 _pressed = null;
                 _pressedAt = null;
+                HoldControl(null);
                 // A sheet's press under the pan is taken away, and told so: a finger's tap selects
                 // nothing once the grid moved under it.
                 CancelSheetPress(kind);
@@ -2394,6 +2399,7 @@ public sealed partial class PhotonHost
                 _drag = drag with { Active = true };
                 _pressed = null;
                 _pressedAt = null;
+                HoldControl(null);
                 drag = _drag.Value;
                 AskFor(BuiltInGestureKind.Drag);
             }
@@ -2436,6 +2442,7 @@ public sealed partial class PhotonHost
             {
                 _pressed = null;
                 _pressedAt = null;
+                HoldControl(null);
                 pan.Active = true;
                 _pan = pan;
                 AskFor(BuiltInGestureKind.Pan);
@@ -2855,6 +2862,7 @@ public sealed partial class PhotonHost
         _held = true;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
+        HoldControl(InnermostControlAt(point));
         var time = PointerTime(timeMs);
         // The listeners under the press hear it and follow it, beside the press itself (#1562).
         HearDown(point, kind, PointerButtons.Primary, modifiers, time);
@@ -3177,6 +3185,7 @@ public sealed partial class PhotonHost
         _gestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
         _held = false;
+        HoldControl(null);
         // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
         // the pointerleave of a pointer it cancels.
         EndArmedPress(kind);
@@ -3277,6 +3286,25 @@ public sealed partial class PhotonHost
     private static float Report(Draggable draggable, float travel, float extent) =>
         draggable.RestOffset + (draggable.Normalized && extent > 0 ? travel / extent : travel);
 
+    // The controls of several nodes register a hover region, added before what they hold: the last one covering the
+    // point is the innermost, and the front one where two overlap.
+    private Element? InnermostControlAt(Point point)
+    {
+        var regions = _lastFrame?.HoverRegions;
+        if (regions is null) return null;
+        for (var i = regions.Count - 1; i >= 0; i--)
+            if (regions[i].Node is Control && Covers(regions, i, regions[i].Bounds, point))
+                return regions[i].Element;
+        return null;
+    }
+
+    private void HoldControl(Element? at)
+    {
+        if (ReferenceEquals(at, _heldControlAt)) return;
+        _heldControlAt = at;
+        NeedsRender = true;
+    }
+
     /// <summary>
     /// Ends a press: fires <c>OnPressed</c> when the release lands inside the pressed node's region
     /// (release outside cancels), clears the pressed visual either way.
@@ -3292,6 +3320,7 @@ public sealed partial class PhotonHost
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
         Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _held = false;
+        HoldControl(null);
         _contextHold = null;
         // Where a drag ended is where the pointer is (#1084): ⌘ pressed next, with no move, is heard there.
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);

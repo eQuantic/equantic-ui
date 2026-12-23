@@ -2104,6 +2104,23 @@ export class LiveRegion extends VisualNode {
 }
 
 /**
+ * Mirror of the C# `Control` node: one control of several nodes, whose boxes follow its states (#2602). It draws
+ * nothing and adds no geometry.
+ */
+export class Control extends VisualNode {
+  readonly nodeKind = 'control';
+  child: VisualNode;
+  disabled = false;
+
+  constructor(child: VisualNode, disabled: boolean = false, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.disabled = disabled;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
  * Mirror of the C# `Group` node: a labelled group a reader names and then walks into. It draws
  * nothing and adds no geometry.
  */
