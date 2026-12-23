@@ -32,9 +32,10 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066).
+    // Where a button stands on a line of text, and how wide it is as a block, is each engine's own answer (#2763).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|sliver-grid|press-in-a-box)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

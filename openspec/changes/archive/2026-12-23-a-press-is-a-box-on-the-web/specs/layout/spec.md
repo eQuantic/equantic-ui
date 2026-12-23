@@ -5,7 +5,8 @@
 A `Pressable` SHALL be laid out as a box on every target: a parent that hugs it SHALL be as tall as what the press holds, and
 a `Positioned` around it SHALL put what it holds at the offsets it was given, at each of the four edges, whatever its height
 and whatever the page's own text size. On the web the press SHALL NOT be laid on a line of text. It SHALL keep the width of
-what it holds where its parent does not stretch it.
+what it holds where its parent does not stretch it. A `Pressable` that holds one control and nothing else SHALL be as wide
+as that control there, so the room beside the control presses nothing.
 
 #### Scenario: At each edge of a stack
 
@@ -17,3 +18,8 @@ what it holds where its parent does not stretch it.
 
 - **WHEN** a `Box` with no height holds a press around a 40 by 40 box
 - **THEN** it is 40 tall on both targets, and the press is 40 wide
+
+#### Scenario: Around another control
+
+- **WHEN** a `Box` 200 wide holds a press whose content is a `Button` 40 by 40
+- **THEN** the box is 40 tall, the press is 40 wide, and a click beside the button presses nothing

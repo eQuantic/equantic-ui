@@ -239,8 +239,8 @@ public static class ThemeStylesheet
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
         // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
-        // its visuals: the same seven declarations on every control, stated here once rather than as seven
-        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // its visuals: the same declarations on every control, stated here once rather than as an atomic
+        // class for each of them (#2283). At a class's specificity, as the atomic classes were, so an app's
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
@@ -250,6 +250,10 @@ public static class ThemeStylesheet
         // flex or a grid parent nothing changes, since each makes a block of its item.
         css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
             + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
+        // One that holds a control and nothing else, a Menu around its trigger, yields the button to it and is a span, and
+        // a span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
+        // block, at the top of its line, which hugs the control and is as tall. After the reset and at its weight.
+        css.AppendLine($":where(span:has(> button)).{WebLoweringVisitor.PressableReset} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.

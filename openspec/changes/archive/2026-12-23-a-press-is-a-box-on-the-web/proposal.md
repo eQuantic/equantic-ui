@@ -22,23 +22,28 @@ already undoes the button's padding, border and background.
 
 ## What Changes
 
-The rule every press carries (`eq-press`, in the theme's stylesheet) says `display: block`. That is all.
+The rule every press carries (`eq-press`, in the theme's stylesheet) says `display: block`.
 
 - As a block a button keeps the width of what it holds, which HTML asks of a button and both engines do, so a press between two
   anchors or in a box is not stretched, as `layout` already says of it.
 - In a flex or a grid parent nothing changes: each makes a block of its item.
 - One rule reaches every parent that is a plain block, a press behind a `Focus` or a `Shortcut` included, whose element has no
   box. No lowering changes, so the server and the browser write what they wrote.
+- A press that holds one control and nothing else yields the button to it and is a `span` (#2319), which as a block would be
+  as wide as its parent. It is an inline block at the top of its line instead, so it hugs the control. One whose control is
+  shorter than a line of text still leaves the rest of that line under it in a plain block, as it did.
 
 ## What was not chosen
 
 - **A flex or a grid cell.** Each stretches the press across its line, or stops stretching the box beside it, which
   `layout` asks to span its two anchors. And it leaves the `Box` as it is.
-- **`vertical-align: top`.** The press leaves the baseline and the line stays: a 16 px icon's cell is still as tall as a line.
+- **`display: table` for the press around a control.** It hugs in a block, and in a column it stops eliding a title: a row
+  300 wide measured 540.
+- **`vertical-align: top`, for every press.** The press leaves the baseline and the line stays: a 16 px icon's cell is still as tall as a line.
 
 ## Impact
 
-- `ThemeStylesheet`, one declaration. No public name moves.
+- `ThemeStylesheet`, one declaration and one rule. No public name moves.
 - A box around a press is up to 4 px shorter than it was, which is what Photon draws.
 - In markup an app writes by hand (`HtmlElement`), a press beside text or beside another press stands on a line of its own. A
   `Row` puts them side by side.
