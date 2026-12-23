@@ -401,7 +401,9 @@
     <PropertyGroup>
         <_EqGeneratedDir>$(IntermediateOutputPath)generated/</_EqGeneratedDir>
         <_EqGeneratedDir Condition="'$(_EqPlatform)' == 'android'">$(IntermediateOutputPath)equantic/generated/</_EqGeneratedDir>
-        <CompilerGeneratedFilesOutputPath Condition="'$(_EqPlatform)' == 'android' AND '$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)'))' == '$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)generated'))'">$(IntermediateOutputPath)equantic/generated</CompilerGeneratedFilesOutputPath>
+        <_EqBindingsDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)generated'))</_EqBindingsDir>
+        <_EqCompilerDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)'))</_EqCompilerDir>
+        <CompilerGeneratedFilesOutputPath Condition="'$(_EqPlatform)' == 'android' AND '$(_EqCompilerDir)' == '$(_EqBindingsDir)'">$(IntermediateOutputPath)equantic/generated</CompilerGeneratedFilesOutputPath>
     </PropertyGroup>
 
     <!--
