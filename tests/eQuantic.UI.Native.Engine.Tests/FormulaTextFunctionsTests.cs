@@ -213,4 +213,35 @@ public class FormulaTextFunctionsTests
     public void TextJoin_UsesARangeOfDelimitersInTurn() =>
         new FormulaTestSupport().Has(("C1", "-"), ("D1", "+"))
             .Evaluate("=TEXTJOIN(C1:D1,TRUE,\"a\",\"b\",\"c\",\"d\")").Should().Be(Is("a-b+c-d"));
+
+    /// <summary>What Excel for the web answered, with C1 <c>-</c>, C2 empty and C3 <c>*</c> (#2776).</summary>
+    [Theory]
+    [InlineData("=TEXTJOIN(C1:C3,TRUE,\"a\",\"b\",\"c\",\"d\")", "a-bc*d")]
+    [InlineData("=TEXTJOIN(C1:C3,FALSE,\"a\",\"b\",\"c\",\"d\")", "a-bc*d")]
+    [InlineData("=TEXTJOIN(C1:C3,TRUE,\"a\",\"\",\"c\",\"d\")", "a-cd")]
+    [InlineData("=TEXTJOIN(C2,TRUE,\"a\",\"b\")", "ab")]
+    [InlineData("=TEXTJOIN(C2:C3,TRUE,\"a\",\"b\",\"c\")", "ab*c")]
+    [InlineData("=TEXTJOIN(C1:C3&\"\",TRUE,\"a\",\"b\",\"c\",\"d\")", "a-bc*d")]
+    [InlineData("=TEXTJOIN(C1:C4,TRUE,\"a\",\"b\",\"c\",\"d\",\"e\",\"f\")", "a-bc*de-f")]
+    [InlineData("=TEXTJOIN(C1:D3,TRUE,\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\",\"h\")", "a-bcde*fg-h")]
+    [InlineData("=TEXTJOIN(C:C,TRUE,\"a\",\"b\",\"c\",\"d\",\"e\")", "a-bc*de")]
+    public void TextJoin_AnEmptyDelimiterWritesNothingInItsTurn(string formula, string expected) =>
+        new FormulaTestSupport().Has(("C1", "-"), ("C3", "*")).Evaluate(formula).Should().Be(Is(expected));
+
+    /// <summary>An array holds so many characters and no more, on every target: thirty billion of them are what a browser
+    /// answers and .NET has no memory for (#2776).</summary>
+    [Fact]
+    public void AnArrayOfTexts_HoldsAsManyCharactersAsItMay()
+    {
+        var document = new SheetDocument(10, 5);
+        document.SetValue(new CellRef(0, 0), "a", SheetValue.FromText(new string('a', 30000)));
+        var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
+
+        evaluator.Evaluate(FormulaTestSupport.Parse("=SUM(LEN(A1&ROW(1:99)))"), new CellRef(5, 4), FormulaTestSupport.Step())
+            .Should().Be(Is(99 * 30000 + 9 + 90 * 2));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=SUM(LEN(A1&ROW(1:1048576)))"), new CellRef(5, 4), FormulaTestSupport.Step())
+            .Should().Be(Is("#NUM!"));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=SUM(LEN(REPT(\"a\",ROW(1:1048576))))"), new CellRef(5, 4), FormulaTestSupport.Step())
+            .Should().Be(Is("#NUM!"));
+    }
 }

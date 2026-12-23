@@ -39,6 +39,11 @@ public class FormulaOperandTwinConformanceTests
                 "=SUM(C1:C3*C1:C2)",
                 "=LEN(A1:A3)",
                 "=Z9OF()",
+                "=TEXTJOIN(D2:D4,TRUE,\"a\",\"b\",\"c\",\"d\")",
+                "=TEXTJOIN(D2:D4&\"\",TRUE,\"a\",\"b\",\"c\",\"d\")",
+                "=MOD(1125899999999,1)",
+                "=MOD(-1125900000000,1)",
+                "=SUM(LEN(REPT(\"a\",30000)&ROW(1:1048576)))",
             ];
 
             private static FormulaOperand LastOf(FormulaArguments args)
@@ -67,6 +72,8 @@ public class FormulaOperandTwinConformanceTests
                 }
                 document.SetCell(new CellRef(1, 2), "5");
                 document.SetCell(new CellRef(2, 2), "7");
+                document.SetCell(new CellRef(1, 3), "/");
+                document.SetCell(new CellRef(3, 3), "*");
                 for (var i = 0; i < Formulas.Length; i++) document.SetCell(new CellRef(i + 1, 5), Formulas[i]);
 
                 var answers = new List<string>();
@@ -99,9 +106,10 @@ public class FormulaOperandTwinConformanceTests
         {
             inTwin[culture].Should().Equal(inDotNet[culture], $"the twin answers what .NET answers in {culture}");
             // Before E1 changes, then after: the reference an app's function answers is followed.
-            inDotNet[culture].Take(14).Select(answer => answer.Split('|')).Select(part => part[0] == "Number" ? part[1] : part[0] == "Text" ? part[2] : part[3])
-                .Should().Equal("12", "13", "6", "no", "1", "6", "6", "18", "8", "1048573", "a-b-a-", "NotAvailable", "Value", "Reference");
-            inDotNet[culture][14 + 1].Should().StartWith("Number|40|", $"LASTOF follows E1 in {culture}");
+            inDotNet[culture].Take(19).Select(answer => answer.Split('|')).Select(part => part[0] == "Number" ? part[1] : part[0] == "Text" ? part[2] : part[3])
+                .Should().Equal("12", "13", "6", "no", "1", "6", "6", "18", "8", "1048573", "a-b-a-", "NotAvailable", "Value", "Reference",
+                    "a/bc*d", "a/bc*d", "0", "Number", "Number");
+            inDotNet[culture][19 + 1].Should().StartWith("Number|40|", $"LASTOF follows E1 in {culture}");
         }
     }
 }

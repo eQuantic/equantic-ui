@@ -4,7 +4,8 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary><c>TEXTJOIN</c>: the texts of its arguments joined with a delimiter between them, the empty ones left out when
-/// the second argument is true or left out. A range of delimiters is used in turn. <c>#VALUE!</c> past what a cell holds.</summary>
+/// the second argument is true or left out. A range of delimiters is used in turn, cell by cell, and an empty one of its cells
+/// writes nothing in its turn, as Excel's does. <c>#VALUE!</c> past what a cell holds.</summary>
 internal static class TextJoinFunction
 {
     public static FormulaFunction Create() =>
@@ -15,7 +16,9 @@ internal static class TextJoinFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
+        // The held ones say whether any delimiter writes something; the turn is taken among all the places, the empty ones too.
         var delimiters = args.Texts(0);
+        var turns = args.Size(0);
         var ignore = args.IsMissing(1) || args.Boolean(1);
         // The empty cells matter only where a delimiter is written around them.
         var keep = !ignore && delimiters.Any(delimiter => delimiter.Length > 0);
@@ -32,7 +35,7 @@ internal static class TextJoinFunction
             foreach (var text in keep ? args.PlaceTexts(i) : args.Texts(i))
             {
                 if (ignore && text.Length == 0) continue;
-                if (written > 0 && delimiters.Count > 0) joined.Append(delimiters[(written - 1) % delimiters.Count]);
+                if (written > 0 && delimiters.Count > 0) joined.Append(args.PlaceText(0, (int)((written - 1) % turns)));
                 joined.Append(text);
                 written++;
                 if (joined.Length > FormulaCoercion.TextLimit) return SheetValue.FromError(SheetError.Value);

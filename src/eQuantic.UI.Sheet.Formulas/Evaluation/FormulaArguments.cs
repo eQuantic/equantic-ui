@@ -406,6 +406,22 @@ public sealed class FormulaArguments
         return texts;
     }
 
+    /// <summary>The text at one place of the argument, the places counted row by row from 0, the empty ones too. A place that
+    /// holds no text is an empty one, its error recorded by whoever read the argument whole.</summary>
+    internal string PlaceText(int index, int place)
+    {
+        var operand = At(index);
+        var value = operand.Value;
+        if (operand.IsReference)
+        {
+            var area = operand.Area;
+            value = _grid.Read(new CellRef(area.TopRow + place / area.ColCount, area.LeftCol + place % area.ColCount));
+        }
+        else if (operand.Array is { } array) value = array.At(place / array.Cols.Length, place % array.Cols.Length);
+        var error = _values.ToText(value, out var text);
+        return error == SheetError.None ? text : "";
+    }
+
     /// <summary>The value at every place the argument covers, row by row, the empty ones too.</summary>
     private List<SheetValue> Places(int index)
     {

@@ -264,6 +264,14 @@ mod.10	=MOD(-7,-3)		-1
 mod.11	=MOD(7.5,2)		1.5
 mod.12	=MOD("7",2)		1
 mod.13	=MOD(5,2.5)		0
+mod.14	=MOD(1125899999999,1)		the largest quotient Excel divides: 0
+mod.15	=MOD(1125900000000,1)		a quotient of 1.1259E+12 and past it is #NUM!
+mod.16	=MOD(-1125899999999,1)		0
+mod.17	=MOD(-1125900000000,1)		#NUM!, on either side of zero
+mod.18	=MOD(3377699999999,3)		2: the quotient decides, not the number
+mod.19	=MOD(3377700000000,3)		#NUM!
+mod.20	=MOD(1E+20,3)		#NUM!
+mod.21	=MOD(1E+16,1E+10)		0
 
 # COUNT, COUNTA, COUNTBLANK, MIN, MAX
 count.range	=COUNT(C{row}:E{row})	1|x|TRUE	1
@@ -1196,6 +1204,10 @@ textjoin.delimiter.long	=TEXTJOIN(" - ",TRUE,"a","b")		a - b
 textjoin.delimiter.error	=TEXTJOIN(NA(),TRUE,"a","b")		#N/A
 textjoin.delimiter.empty.cell	=TEXTJOIN(C{row},TRUE,"a","b")		ab
 textjoin.delimiters.range	=TEXTJOIN(C{row}:D{row},TRUE,"a","b","c","d")	-|+	a delimiter range is used in turn: a-b+c-d
+textjoin.delimiters.empty	=TEXTJOIN(C{row}:E{row},TRUE,"a","b","c","d")	-||*	an empty delimiter writes nothing in its turn: a-bc*d
+textjoin.delimiters.empty.keep	=TEXTJOIN(C{row}:E{row},FALSE,"a","b","c","d")	-||*	a-bc*d
+textjoin.delimiters.empty.first	=TEXTJOIN(C{row}:D{row},TRUE,"a","b","c")	|*	ab*c
+textjoin.delimiters.empty.last	=TEXTJOIN(C{row}:F{row},TRUE,"a","b","c","d","e","f")	-||*|	a-bc*de-f
 textjoin.ignore.number	=TEXTJOIN(",",0,"a","","b")		a,,b
 textjoin.ignore.number.true	=TEXTJOIN(",",2,"a","","b")		a,b
 textjoin.ignore.text	=TEXTJOIN(",","TRUE","a","","b")		a,b

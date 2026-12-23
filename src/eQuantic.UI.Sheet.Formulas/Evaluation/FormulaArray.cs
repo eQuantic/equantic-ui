@@ -10,6 +10,11 @@ internal sealed class FormulaArray
     /// <summary>The most values an array holds; past it the answer is <c>#NUM!</c>.</summary>
     public const int Limit = 4_194_304;
 
+    /// <summary>The most characters the texts of an array hold together, sixteen for each of the most values; past it the answer
+    /// is <c>#NUM!</c> too. A text of a cell's whole length beside each row of the sheet would be thirty billion of them, which
+    /// a browser answers and .NET has no memory for (#2776).</summary>
+    public const int CharacterLimit = 67_108_864;
+
     private readonly List<SheetValue> _held;
     private FormulaVector? _firstColumn;
     private FormulaVector? _firstRow;

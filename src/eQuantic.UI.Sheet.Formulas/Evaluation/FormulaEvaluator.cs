@@ -178,10 +178,11 @@ internal sealed class FormulaEvaluator
         var rows = FormulaAxis.Combine(a.Rows, b.Rows);
         var cols = FormulaAxis.Combine(a.Cols, b.Cols);
         if (!FormulaArray.Fits(rows, cols)) return Error(SheetError.Number);
-        var held = new List<SheetValue>();
+        var held = new FormulaArrayValues();
         for (var row = 0; row < rows.Stored; row++)
-            for (var col = 0; col < cols.Stored; col++) held.Add(Apply(op, a.At(row, col), b.At(row, col)));
-        return FormulaOperand.FromArray(new FormulaArray(rows, cols, held));
+            for (var col = 0; col < cols.Stored; col++)
+                if (!held.Add(Apply(op, a.At(row, col), b.At(row, col)))) return Error(SheetError.Number);
+        return FormulaOperand.FromArray(new FormulaArray(rows, cols, held.Values));
     }
 
     /// <summary>The operand's values place by place, null when they are more than an array holds.</summary>
@@ -351,7 +352,7 @@ internal sealed class FormulaEvaluator
         }
         if (!FormulaArray.Fits(rows, cols)) return Error(SheetError.Number);
 
-        var held = new List<SheetValue>();
+        var held = new FormulaArrayValues();
         for (var row = 0; row < rows.Stored; row++)
         {
             for (var col = 0; col < cols.Stored; col++)
@@ -365,11 +366,13 @@ internal sealed class FormulaEvaluator
                 var arguments = new FormulaArguments(_values, _grid!, _at, _step!, operands, place);
                 var answer = Invoke(function, operands, arguments);
                 // A place holds one value: a reference of one cell is read, and of more is #VALUE!.
-                if (!answer.IsReference) held.Add(answer.Scalar(_grid!, _at));
-                else held.Add(answer.Area.IsSingleCell ? _grid!.Read(answer.Area.TopLeft) : SheetValue.FromError(SheetError.Value));
+                var value = !answer.IsReference ? answer.Scalar(_grid!, _at)
+                    : answer.Area.IsSingleCell ? _grid!.Read(answer.Area.TopLeft)
+                    : SheetValue.FromError(SheetError.Value);
+                if (!held.Add(value)) return Error(SheetError.Number);
             }
         }
-        return FormulaOperand.FromArray(new FormulaArray(rows, cols, held));
+        return FormulaOperand.FromArray(new FormulaArray(rows, cols, held.Values));
     }
 
     /// <summary>Whether a call of <paramref name="count"/> arguments has what the function asks: every parameter that is
