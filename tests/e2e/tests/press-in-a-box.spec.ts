@@ -48,7 +48,7 @@ test('a press stands at the offset its Positioned gives it (#2763)', async ({ pa
     // Around one control it yields the button and is a span, which hugs the control and stands where the control does.
     const control = '<button class="eq-press"><div style="width:40px;height:40px"></div></button>';
     for (const [where, css, tall] of [['a box', '', 40], ['a cell at the bottom', 'position:absolute;bottom:0', 40]] as const) {
-      stage.innerHTML = `<div class="eq-box" style="${css}"><span class="eq-press" role="button">${control}</span></div>`;
+      stage.innerHTML = `<div class="eq-box" style="${css}"><span class="eq-press eq-press-around">${control}</span></div>`;
       says(`the height of ${where} around a press around a control`, stage.firstElementChild!.getBoundingClientRect().height, tall);
       const hugged = stage.querySelector('span')!.getBoundingClientRect();
       says(`the width of a press around a control in ${where}`, hugged.width, 40);

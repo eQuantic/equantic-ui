@@ -304,7 +304,7 @@ public class WebRealizerTests
         node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
         var sheet = ThemeStylesheet.Generate(Theme);
         sheet.Should().MatchRegex(@"\n\.eq-press \{ display: block; padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
-        sheet.Should().MatchRegex(@"\n\.eq-press \{[^}]*\}\s+:where\(span:has\(> button\)\)\.eq-press \{ display: inline-block; vertical-align: top; \}",
+        sheet.Should().MatchRegex(@"\n\.eq-press \{[^}]*\}\s+\.eq-press-around \{ display: inline-block; vertical-align: top; \}",
             "a press around one control hugs it (#2763), and only after the reset, whose weight it shares");
         sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 

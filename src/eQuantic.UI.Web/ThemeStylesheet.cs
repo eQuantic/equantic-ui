@@ -252,8 +252,8 @@ public static class ThemeStylesheet
             + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
         // One that holds a control and nothing else, a Menu around its trigger, yields the button to it and is a span, and
         // a span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
-        // block, at the top of its line, which hugs the control and is as tall. After the reset and at its weight.
-        css.AppendLine($":where(span:has(> button)).{WebLoweringVisitor.PressableReset} {{ display: inline-block; vertical-align: top; }}");
+        // block, at the top of its line, which hugs the control. After the reset and at its weight.
+        css.AppendLine($".{WebLoweringVisitor.PressableAround} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.

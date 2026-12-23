@@ -28,10 +28,12 @@ The rule every press carries (`eq-press`, in the theme's stylesheet) says `displ
   anchors or in a box is not stretched, as `layout` already says of it.
 - In a flex or a grid parent nothing changes: each makes a block of its item.
 - One rule reaches every parent that is a plain block, a press behind a `Focus` or a `Shortcut` included, whose element has no
-  box. No lowering changes, so the server and the browser write what they wrote.
+  box.
 - A press that holds one control and nothing else yields the button to it and is a `span` (#2319), which as a block would be
-  as wide as its parent. It is an inline block at the top of its line instead, so it hugs the control. One whose control is
-  shorter than a line of text still leaves the rest of that line under it in a plain block, as it did.
+  as wide as its parent. Both lowerings mark it with a class of its own, `eq-press-around`, whose rule makes it an inline
+  block at the top of its line, so it hugs the control. The control is found through what draws no box, an `InView` or an
+  `AnimatedBuilder` around it, and through another press around it. One whose control is shorter than a line of text still
+  leaves the rest of that line under it in a plain block, as it did.
 
 ## What was not chosen
 
@@ -39,11 +41,13 @@ The rule every press carries (`eq-press`, in the theme's stylesheet) says `displ
   `layout` asks to span its two anchors. And it leaves the `Box` as it is.
 - **`display: table` for the press around a control.** It hugs in a block, and in a column it stops eliding a title: a row
   300 wide measured 540.
+- **A selector for the press around a control**, `span:has(> button)`. It misses the control inside an `InView`, whose
+  element stands between the two, and a browser without `:has` stretches every one of them.
 - **`vertical-align: top`, for every press.** The press leaves the baseline and the line stays: a 16 px icon's cell is still as tall as a line.
 
 ## Impact
 
-- `ThemeStylesheet`, one declaration and one rule. No public name moves.
+- `ThemeStylesheet`, one declaration and one rule, and one class in both lowerings. No public name moves.
 - A box around a press is up to 4 px shorter than it was, which is what Photon draws.
 - In markup an app writes by hand (`HtmlElement`), a press beside text or beside another press stands on a line of its own. A
   `Row` puts them side by side.

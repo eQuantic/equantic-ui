@@ -53,5 +53,6 @@ for (const what of ['itself', 'a picture', 'a link'] as const) {
 
 test('a picture whose markup asks for the browser\'s drag keeps it (#2757)', async ({ page }) => {
   const drag = await carried(page, await grabbedBy(page, 'a picture that says draggable'));
+  await expect.poll(drag.heard, 'the browser took the pointer for its own drag').toContain('pointercancel');
   expect(await drag.moved()).toBe(false);
 });

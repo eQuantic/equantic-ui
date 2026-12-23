@@ -20,6 +20,12 @@ internal sealed partial class WebLoweringVisitor
     internal const string PressableReset = "eq-press";
 
     /// <summary>
+    /// The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763):
+    /// the TypeScript twin writes the same name (<c>PRESSABLE_AROUND</c>).
+    /// </summary>
+    internal const string PressableAround = "eq-press-around";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -618,6 +624,14 @@ internal sealed partial class WebLoweringVisitor
         return null;
     }
 
+    /// <summary>Whether an element is a control's own box, through what draws none: a button, or a press that already hugs one.
+    /// Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
+    private static bool IsControl(HtmlElement element) =>
+        element is RealizedElement { Tag: "button" }
+        || (element.ClassName ?? "").Split(' ').Contains(PressableAround)
+        || (DrawsNoBox(element) && element.Children.Count > 0
+            && element.Children.All(inner => inner is HtmlElement held && IsControl(held)));
+
     /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
     /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
     private static bool YieldedPressable(RealizedElement element) =>
@@ -716,6 +730,8 @@ internal sealed partial class WebLoweringVisitor
                 + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
+        // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+        if (wrapping && !treeItem && IsControl(child!)) element.ClassName += " " + PressableAround;
 
         // §10 initial focus: the marker the trap controller prefers over the first focusable —
         // static, identical on both producers, so hydration compares equal.

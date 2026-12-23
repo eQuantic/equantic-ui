@@ -25,7 +25,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
@@ -319,6 +319,14 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/** Whether an element is a control's own box, through what draws none: a button, or a press that already hugs one. Each
+ * arm of an adaptive node has to be (C# twin: `IsControl`). */
+function isControl(node: HtmlNode): boolean {
+  if (node.tag === 'button') return true;
+  if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+}
+
 export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
@@ -379,7 +387,9 @@ export function lowerPressable(
   // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
-  prependClass(node, PRESSABLE_RESET);
+  // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+  const around = wrapping && !treeItem && child != null && isControl(child);
+  prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
