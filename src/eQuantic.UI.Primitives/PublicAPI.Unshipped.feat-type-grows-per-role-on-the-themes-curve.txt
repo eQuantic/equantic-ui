@@ -9,7 +9,6 @@
 *REMOVED*static eQuantic.UI.Primitives.TypeStyle.OfSize(float size, eQuantic.UI.Primitives.FontWeight weight, float tracking = 0, float maxScale = 1.3) -> eQuantic.UI.Primitives.TypeStyle
 *REMOVED*eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> float
 eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
-eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.TypeScale? typeScale = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false) -> void
 eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
 eQuantic.UI.Primitives.TypeScale
 eQuantic.UI.Primitives.TypeScale.<Clone>$() -> eQuantic.UI.Primitives.TypeScale!
@@ -74,3 +73,4 @@ eQuantic.UI.Primitives.TypeStyle.TypeStyle(float Size, float LineHeight, eQuanti
 static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextRun! run, eQuantic.UI.Primitives.TypeStyle paragraph, eQuantic.UI.Primitives.TypeStyle original, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
 *REMOVED*eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> float
 *REMOVED*eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false) -> void
+eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.TypeScale? typeScale = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode appMode = eQuantic.UI.Primitives.ThemeMode.Light) -> void
