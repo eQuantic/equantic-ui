@@ -1,0 +1,159 @@
+name: CI
+
+# A throwaway branch: it proves how CI asks for a runner again, and is never merged.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { type: string, default: linux }
+
+permissions: { contents: read }
+
+jobs:
+  mac-samples-1:
+    name: samples, ask 1
+    if: ${{ inputs.version != 'lost' }}
+    runs-on: ${{ inputs.version == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          echo "${{ inputs.version }}"; [ "${{ inputs.version }}" = mac ] && sleep 20
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-samples-2:
+    name: samples, ask 2
+    needs: [mac-samples-1]
+    if: ${{ !cancelled() && needs.mac-samples-1.result != 'skipped' && needs.mac-samples-1.outputs.taken != 'true' }}
+    runs-on: ${{ inputs.version == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          echo "${{ inputs.version }}"; [ "${{ inputs.version }}" = mac ] && sleep 20
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-samples-3:
+    name: samples, ask 3
+    needs: [mac-samples-2]
+    if: ${{ !cancelled() && needs.mac-samples-2.result != 'skipped' && needs.mac-samples-2.outputs.taken != 'true' }}
+    runs-on: ${{ inputs.version == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          echo "${{ inputs.version }}"; [ "${{ inputs.version }}" = mac ] && sleep 20
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-samples-4:
+    name: samples, ask 4
+    needs: [mac-samples-3]
+    if: ${{ !cancelled() && needs.mac-samples-3.result != 'skipped' && needs.mac-samples-3.outputs.taken != 'true' }}
+    runs-on: ${{ inputs.version == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          echo "${{ inputs.version }}"; [ "${{ inputs.version }}" = mac ] && sleep 20
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-samples-5:
+    name: samples, ask 5
+    needs: [mac-samples-4]
+    if: ${{ !cancelled() && needs.mac-samples-4.result != 'skipped' && needs.mac-samples-4.outputs.taken != 'true' }}
+    runs-on: ${{ inputs.version == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          echo "${{ inputs.version }}"; [ "${{ inputs.version }}" = mac ] && sleep 20
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  samples:
+    needs: [mac-samples-1, mac-samples-2, mac-samples-3, mac-samples-4, mac-samples-5]
+    if: ${{ !cancelled() && (inputs.version != 'lost') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { EQ_ASKS: "${{ toJSON(needs) }}" }
+        run: |
+          echo "$EQ_ASKS"
+          if [ "${{ inputs.version }}" = mac ]; then bash proof/mac-asks.sh samples; else ! bash proof/mac-asks.sh samples; fi
+  mac-tests-1:
+    name: tests, ask 1
+    if: ${{ inputs.version != 'mac' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.version == 'lost' && 60 || 1 }}
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          if [ "${{ inputs.version }}" = lost ]; then [ "$GITHUB_JOB" != mac-tests-1 ] || { sleep 5; sudo pkill -9 -f 'Runner.Listener|Runner.Worker'; sleep 900; }; else sleep 200; fi
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-tests-2:
+    name: tests, ask 2
+    needs: [mac-tests-1]
+    if: ${{ !cancelled() && needs.mac-tests-1.result != 'skipped' && needs.mac-tests-1.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.version == 'lost' && 60 || 1 }}
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          if [ "${{ inputs.version }}" = lost ]; then [ "$GITHUB_JOB" != mac-tests-1 ] || { sleep 5; sudo pkill -9 -f 'Runner.Listener|Runner.Worker'; sleep 900; }; else sleep 200; fi
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-tests-3:
+    name: tests, ask 3
+    needs: [mac-tests-2]
+    if: ${{ !cancelled() && needs.mac-tests-2.result != 'skipped' && needs.mac-tests-2.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.version == 'lost' && 60 || 1 }}
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          if [ "${{ inputs.version }}" = lost ]; then [ "$GITHUB_JOB" != mac-tests-1 ] || { sleep 5; sudo pkill -9 -f 'Runner.Listener|Runner.Worker'; sleep 900; }; else sleep 200; fi
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-tests-4:
+    name: tests, ask 4
+    needs: [mac-tests-3]
+    if: ${{ !cancelled() && needs.mac-tests-3.result != 'skipped' && needs.mac-tests-3.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.version == 'lost' && 60 || 1 }}
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          if [ "${{ inputs.version }}" = lost ]; then [ "$GITHUB_JOB" != mac-tests-1 ] || { sleep 5; sudo pkill -9 -f 'Runner.Listener|Runner.Worker'; sleep 900; }; else sleep 200; fi
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-tests-5:
+    name: tests, ask 5
+    needs: [mac-tests-4]
+    if: ${{ !cancelled() && needs.mac-tests-4.result != 'skipped' && needs.mac-tests-4.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.version == 'lost' && 60 || 1 }}
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - run: |
+          if [ "${{ inputs.version }}" = lost ]; then [ "$GITHUB_JOB" != mac-tests-1 ] || { sleep 5; sudo pkill -9 -f 'Runner.Listener|Runner.Worker'; sleep 900; }; else sleep 200; fi
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  tests:
+    needs: [mac-tests-1, mac-tests-2, mac-tests-3, mac-tests-4, mac-tests-5]
+    if: ${{ !cancelled() && (inputs.version != 'mac') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { EQ_ASKS: "${{ toJSON(needs) }}" }
+        run: |
+          echo "$EQ_ASKS"
+          bash proof/mac-asks.sh tests || echo "exit $?"
