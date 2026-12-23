@@ -15,7 +15,8 @@ namespace eQuantic.UI.Primitives;
 /// is moved back inside, <see cref="ViewportInset"/> from the edge, on both targets (#1933), and a box that cuts
 /// what it holds (<see cref="BoxStyle.Clip"/>) cuts no panel opened inside it (#2681). v1 fences: a vertical flip (a
 /// panel near the bottom does not open upward), and, on the web, a scroller, which cuts the panels opened straight
-/// inside it.
+/// inside it, and a box with <see cref="BoxStyle.Clip"/> that has a transform, a blur or a backdrop blur, or holds the
+/// panel inside a box that has one, which cuts it still (#2806).
 /// </summary>
 public sealed class Anchored : VisualNode
 {

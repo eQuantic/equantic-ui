@@ -13,8 +13,9 @@
  * is a layer of its own that no box cuts: a menu in a table's cell showed the cell's width of itself (#2681). So a panel
  * such a box would cut leaves it, FIXED at the place its placement put it, and is placed again in the frame its anchor
  * moves, by a scroll or by anything else. A fixed box adds nothing to what the page scrolls, so what would hang below the
- * window goes above its anchor, or up into the window where it fits on neither side. A scroller is another matter: it cuts and scrolls its panels as it does the rest of its
- * content.
+ * window goes above its anchor, or up into the window where it fits on neither side. Two boxes still cut a panel (#2806). A
+ * scroller cuts and scrolls its panels as it does the rest of its content. And a box with a transform, a blur or a
+ * backdrop blur is what a fixed box inside it is placed against and cut with, so a panel in one leaves no box around that.
  */
 
 /** The C# `Anchored.ViewportInset` twin: the distance a panel keeps from the viewport's start and end edges. */
