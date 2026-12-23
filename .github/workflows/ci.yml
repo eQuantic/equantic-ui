@@ -1,6 +1,6 @@
 name: CI
 
-# A throwaway branch: it proves a delivery on a runner and is never merged.
+# A throwaway branch: it proves a delivery on runners and is never merged.
 on:
   workflow_dispatch:
 
@@ -10,17 +10,10 @@ env:
   EQ_REQUIRE_JS: "1"
 
 jobs:
-  prove:
-    name: ${{ matrix.what }}
-    runs-on: ubuntu-latest
+  web:
+    name: web and wiki
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { what: runtime, run: "dotnet build src/eQuantic.UI.Runtime -t:TestRuntime" }
-          - { what: wrong-native-1, run: "python3 proof/hero-mutants.py native-1" }
-          - { what: wrong-web, run: "python3 proof/hero-mutants.py web" }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -28,15 +21,29 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - name: Prove
         shell: bash
-        env: { PROOF: "${{ matrix.run }}" }
         run: |
-          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*' || true
-          ./scripts/checkout-wiki.sh ../equantic-ui.wiki || true
-          mkdir -p "$RUNNER_TEMP/out"
           set +e
-          $PROOF > "$RUNNER_TEMP/out/proof.log" 2>&1; r=$?
-          grep -E "error (TS|CS|CA|RS|EQ)|FAIL|^\s+Failed |Passed!|Failed!|Tests  |Test Files|^## |^    " "$RUNNER_TEMP/out/proof.log" | sort -u | head -80 | cut -c1-300
+          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
+          git clone -q --branch feat/an-element-flies-between-routes https://github.com/eQuantic/equantic-ui.wiki.git ../equantic-ui.wiki
+          dotnet test tests/eQuantic.UI.Web.Tests --nologo --filter "FullyQualifiedName~DocsIndexTests|FullyQualifiedName~LedgerTests|FullyQualifiedName~WorkflowSectionTests|FullyQualifiedName~Wiki|FullyQualifiedName~Repeat|FullyQualifiedName~ReadmeCaptures|FullyQualifiedName~DeveloperSurface" > proof.log 2>&1; r=$?
+          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected|wiki|\.md|^   " | cut -c1-600 | head -150
           exit $r
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "${{ matrix.what }}", path: "${{ runner.temp }}/out" }
+  budget:
+    name: budget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Prove
+        shell: bash
+        run: |
+          set +e
+          git checkout -q -B feat/an-element-flies-between-routes
+          export EQ_UPDATE_RUNTIME_BUDGET=1 EQ_RUNTIME_BOUGHT="Hero: an element that flies between two screens, on a path, with a shuttle and a placeholder of the developer's (#1561)"
+          dotnet test tests/eQuantic.UI.Server.Tests --nologo --filter "FullyQualifiedName~ServedRuntimeBudgetTests" --logger "console;verbosity=detailed" > proof.log 2>&1; r=$?
+          grep -E "recording|grown by|gzipped, and|Failed|Passed:|error" proof.log | cut -c1-300 | head -30
+          git add -N tests/eQuantic.UI.Server.Tests/Budgets; git diff -- tests/eQuantic.UI.Server.Tests/Budgets
+          exit $r

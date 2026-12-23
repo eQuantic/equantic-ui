@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.SystemSettingsFollower.SystemSettingsFollower(eQuantic.UI.Native.Components.PhotonHost! host, eQuantic.UI.Primitives.SystemSettings! system, bool followsMode) -> void
+[EQX0001]eQuantic.UI.Native.Components.SystemSettingsFollower.Choose(eQuantic.UI.Primitives.ThemeMode? mode) -> void
+[EQX0001]eQuantic.UI.Native.Components.SystemSettingsFollower.SystemSettingsFollower(eQuantic.UI.Native.Components.PhotonHost! host, eQuantic.UI.Primitives.SystemSettings! system, eQuantic.UI.Primitives.ThemeMode? chosen) -> void

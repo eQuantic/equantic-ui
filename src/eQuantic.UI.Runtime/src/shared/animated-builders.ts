@@ -15,15 +15,16 @@
  */
 
 import type { HtmlNode } from '../core/types';
-import { getRootServiceProvider } from '../core/service-provider';
 import { getReconciler } from '../dom/reconciler';
+import { aboutToWrite } from './before-write';
 import { reportComponentFailure } from './component-boundary';
 import type { Element as Position } from './components/Element';
 import type { ValueAnimation } from './components/ValueAnimation';
-import { WebFrameTicker, type FrameTick } from './devices/frame-ticker';
+import type { FrameTick, WebFrameTicker } from './devices/frame-ticker';
 import { ElementFrame } from './element-frame';
 import { DISPOSABLE, type NodeState } from './node-states';
 import type { AnimatedBuilderValue, VisualNodeValue } from './nodes';
+import { frameTicker } from './page-ticker';
 import type { VisualNode } from './vocabulary';
 import { reducedMotion } from '../utils/reduced-motion';
 
@@ -154,6 +155,7 @@ export class AnimatedBuilderState implements NodeState {
     const frame = new ElementFrame(position);
     frame.show(node, built as unknown as VisualNode);
     const next = lower(built, frame);
+    aboutToWrite();
     getReconciler().reconcile(host, this.child, next, 0);
     wrapper.children.splice(0, wrapper.children.length, ...(next ? [next] : []));
     this.child = next;
@@ -175,14 +177,4 @@ export class AnimatedBuilderState implements NodeState {
     this.lower = null;
     this.built = null;
   }
-}
-
-/** The page's frame ticker: the one the device registry made, or one made now and registered for everyone. */
-function frameTicker(): WebFrameTicker {
-  const services = getRootServiceProvider();
-  const registered = services.getService<WebFrameTicker>('IFrameTicker');
-  if (registered) return registered;
-  const made = new WebFrameTicker();
-  services.registerInstance('IFrameTicker', made);
-  return made;
 }

@@ -153,6 +153,8 @@ public class RegexConformanceTests
                 + "|" + ((Match)held[0]).Index
                 + "|" + string.Join(",", Regex.Matches("a1b2", @"\d").OfType<Match>().Select(m => m.Value))
                 + "|" + string.Join(",", Regex.Matches("a1b2", @"\d").Cast<Match>().Select(m => m.Index))
+                + "|" + string.Join(",", Regex.Match("a1b2", @"([a-z])(\d)").Groups.OfType<Group>().Select(g => g.Value))
+                + "|" + string.Join(",", Regex.Match("a1b2", @"([a-z])(\d)").Groups.Cast<Group>().Select(g => g.Index))
                 + "|" + held.OfType<Group>().Count() + held.OfType<Regex>().Count();
             """);
 

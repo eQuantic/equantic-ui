@@ -85,6 +85,8 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
         return receiver.IsStructuralValueType() || receiver is { IsAnonymousType: true }
             || IsNullablesEquals(bound) && receiver.UnwrapNullable().IsStructuralValueType()
             || receiver.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { TypeKind: TypeKind.Enum }
+            // Held as Enum or ValueType, whose Equals(object) is the boxed value's (#2499).
+            || receiver?.SpecialType is SpecialType.System_Enum or SpecialType.System_ValueType
             || bound is null && receiver?.SpecialType == SpecialType.System_Object;
     }
 
@@ -203,15 +205,26 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
                     ? JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, Function(known))
                     : JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other);
             }
+            JsExpr a = JsExpr.Identifier("$a"), b = JsExpr.Identifier("$b");
+            JsExpr Comparing(JsExpr body) => JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other,
+                JsExpr.Arrow(context.TypeAnnotations ? "$a: any, $b: any" : "$a, $b", body));
+            // What ValueType holds is a value type's, so a string, a list and an instance of a class equal it only where
+            // an Equals the app wrote says so: that one is asked, and any other value is unequal. A char is a string of
+            // one character in the browser, and `v.Equals("a")` found it equal. No enum writes an Equals.
+            if (argument is { IsReferenceType: true, TypeKind: TypeKind.Class or TypeKind.Array or TypeKind.Delegate }
+                && !Boxing.IsABox(argument))
+            {
+                if (type?.SpecialType == SpecialType.System_Enum)
+                    return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, JsExpr.Literal("null"));
+                if (type?.SpecialType == SpecialType.System_ValueType)
+                    return Comparing(JsExpr.Call(JsExpr.Identifier(Eq.EqualsOwn), a, b, JsExpr.Arrow("", JsExpr.Literal("false"))));
+            }
             var (function, afterOwn) = WithoutAType(argument);
             if (function is null)
                 return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other);
             if (!afterOwn)
                 return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, Function(function));
-            JsExpr a = JsExpr.Identifier("$a"), b = JsExpr.Identifier("$b");
-            return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other,
-                JsExpr.Arrow(context.TypeAnnotations ? "$a: any, $b: any" : "$a, $b",
-                    JsExpr.Binary(JsExpr.Call(JsExpr.Identifier(Eq.SameItem), a, b), "||", JsExpr.Call(Function(function), a, b))));
+            return Comparing(JsExpr.Binary(JsExpr.Call(JsExpr.Identifier(Eq.SameItem), a, b), "||", JsExpr.Call(Function(function), a, b)));
         }
 
         if (ElementEquality.Refuses(type, equatable: false, inv, context)) return JsExpr.Literal("undefined");

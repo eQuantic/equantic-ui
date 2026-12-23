@@ -494,6 +494,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'nested-control-simulated': still(new Simulated(2 | 4, nestedControlStates())),
+    'lent-pressable-focused-simulated': still(
+      new Simulated(4, new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {})),
+    ),
     'draggable-open': still(
       new Draggable(
         new Box(
@@ -748,6 +751,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         { label: 'Open' },
       ),
     ),
+    'pressable-that-takes-no-keyboard-around-a-button': still(
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, {
+        label: 'Open',
+        canRequestFocus: false,
+      }),
+    ),
     'pressable-around-a-disabled-yielded-pressable': still(
       new Pressable(
         new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),
@@ -985,6 +994,70 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new Pressable(new Text('Close', 'bodyM', photonTheme.textPrimary), () => {}),
         ),
         2,
+      ),
+    ),
+    // And one that says nothing is no heading (#2060): a title of spaces, and one made only of controls.
+    'merge-a-heading-with-nothing-to-say': still(new MergeSemantics(new Text('  ', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-of-controls-alone': still(
+      new MergeSemantics(
+        line(false, new Pressable(new Text('Choose an account', 'bodyM', photonTheme.textPrimary), () => {})),
+        1,
+      ),
+    ),
+    'merge-a-heading-that-is-a-link': still(
+      new MergeSemantics(
+        new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+          new TextRun('Acme', null, false, { destination: '/home' }),
+        ]),
+        1,
+      ),
+    ),
+    // Named by its author, over a control or not, and what an inner merge already made one control of.
+    'merge-a-heading-of-a-group-over-a-picture': still(
+      new MergeSemantics(new Group(new Image('/logo.png', 96, 24), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-around-a-merged-group': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Group(new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}), { label: 'Acme' }),
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-around-a-merged-named-link': still(
+      new MergeSemantics(
+        new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' })),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-a-picture-named-with-spaces': still(
+      new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1),
+    ),
+    'merge-a-heading-named-over-a-link': still(
+      new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-of-a-named-group': still(
+      new MergeSemantics(
+        new Group(
+          line(
+            false,
+            new Text('beta', 'caption', photonTheme.textPrimary),
+            new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}),
+          ),
+          { label: 'Acme' },
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-around-a-merged-link': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+            new TextRun('Welcome to '),
+            new TextRun('Acme', null, false, { destination: '/home' }),
+          ]),
+        ),
+        1,
       ),
     ),
     'app-bar-row-title': still(
@@ -1553,10 +1626,12 @@ function canonical(node: HtmlNode): unknown {
     // client's frame, which lowerShortcut stamps for the same reason ("only the client stamps it"). A
     // layout builder's box is an eighth: the pass's commit measures the box by it (#1555), and the server
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
-    // to draw the child again, and the server draws once.
+    // to draw the child again, and the server draws once. A Hero's is a tenth (#1561), on its child's own element: a
+    // flight finds the element by it, and the server's page flies nothing.
     if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
-      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder')
+      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
+      || key === 'data-eq-hero')
       continue;
     const value = node.attributes[key];
     if (value !== undefined && value !== null) attrs[key] = normalize(key, value);

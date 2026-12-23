@@ -106,6 +106,9 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     /// its box for the flight a commit may start from it or to it.</summary>
     TResult Visit(Hero node, TState state);
 
+    /// <summary>What a Hero in flight looked like (#1561): a leaf that fills its box and covers it with the drawing.</summary>
+    TResult Visit(HeroPicture node, TState state);
+
     TResult Visit(Hoverable node, TState state);
 
     TResult Visit(Icon node, TState state);

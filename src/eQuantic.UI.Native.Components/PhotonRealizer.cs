@@ -31,9 +31,10 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// pressable on the web. Null for a pressable that lent itself to nothing.</summary>
     internal LentPress? Lent { get; init; }
 
-    /// <summary>Whether the keyboard may come here: this pressable may take it, and so may the control it lent itself
-    /// to, which it is.</summary>
-    internal bool TakesKeyboard => Node.CanRequestFocus && Lent is not { TakesKeyboard: false };
+    /// <summary>Whether Tab may stop here: the control this pressable lent itself to answers, and the pressable for itself
+    /// when it lent itself to none. One that may not take the keyboard, around a button that may, is that button's stop,
+    /// and a press on what it shows around the button still leaves the keyboard where it is (#2646).</summary>
+    internal bool IsStop => Lent?.TakesKeyboard ?? Node.CanRequestFocus;
 }
 
 /// <summary>Spec S5/gestures: a hover-reactive region — a Box carrying a Hover diff. The host's
@@ -52,7 +53,12 @@ public readonly record struct HoverRegion(Rect Bounds, VisualNode Node, Element 
 /// <param name="Axis">The axis it scrolls along.</param>
 /// <param name="Fallback">The node's own <c>Offset</c>, where it stands until the host scrolls it.</param>
 public readonly record struct ScrollRegion(Rect Bounds, Element Element, float MaxOffset, ScrollAxis Axis,
-    float Fallback);
+    float Fallback)
+{
+    /// <summary>The offset this frame drew the view at. The view may have been scrolled since, by a key pressed before the
+    /// next frame, and every box the frame kept inside it stands where this says.</summary>
+    internal float Drawn { get; init; }
+}
 
 /// <summary>
 /// W3: a <see cref="Canvas"/> the host routes pointer events to, in the canvas's OWN coordinates.
@@ -327,6 +333,10 @@ public sealed class RealizeResult
     /// <summary>Scrollable viewports, in paint order (topmost last).</summary>
     public IReadOnlyList<ScrollRegion> ScrollRegions { get; }
 
+    /// <summary>The scroll views with somewhere to move that nothing of is on screen: what the focus is brought into
+    /// view through, and no pointer reaches (<see cref="FrameRegions.ScrollsOffScreen"/>).</summary>
+    internal IReadOnlyList<ScrollRegion> ScrollRegionsOffScreen { get; init; } = Array.Empty<ScrollRegion>();
+
     /// <summary>Drag-to-dismiss surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<DragRegion> DragRegions { get; }
 
@@ -429,13 +439,15 @@ public static class PhotonRealizer
         // an invalidation) changed what a build would read.
         bool rebuildAll = true,
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
-        Action<string>? log = null)
+        Action<string>? log = null,
+        // The host's flights (#1561): a Hero of a tree realized without them is its child, in place.
+        HeroClock? heroes = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
             (settings.Mode, settings.Contrast, settings.ReducedMotion, settings.TypeScale);
         var context = new LayoutContext(theme, measurer ?? ApproximateTextMeasurer.Instance, typeScale,
-            density, reducedMotion)
+            density, reducedMotion, mode)
         {
             Pool = nodePool,
             // The HOST's cutouts. Zero on a desktop window, and the shell's real numbers on a phone
@@ -451,6 +463,7 @@ public static class PhotonRealizer
         transitions?.BeginFrame();
         presences?.BeginFrame(timeMs);
         drags?.BeginFrame();
+        heroes?.BeginFrame(reducedMotion, timeMs);
         // The BASE layer is the page's body: an auto-sized root stretches to the real containing
         // block — the window — the way a CSS block does, and ONLY in width: block height hugs
         // (pages grow downward; a full-height page asks for Height = Fill). Overlay layers below
@@ -468,6 +481,7 @@ public static class PhotonRealizer
         {
             Presences = presences,
             Transitions = transitions,
+            Heroes = heroes,
             ViewportW = viewportWidth,
             ViewportH = viewportHeight,
             TextRasterizer = textRasterizer,
@@ -557,6 +571,9 @@ public static class PhotonRealizer
         // in this frame fades from this frame, not from the next.
         builds.EndFrame();
 
+        // The commit is whole: every Hero that leaves has left, and every one that arrives is drawn (#1561).
+        heroes?.Commit(builder, context, motion, timeMs);
+
         // Mid-flight exits replay here, ABOVE everything (departed layers were topmost), as pixels
         // only — no hit regions, input passes through immediately.
         if (presences != null)
@@ -575,8 +592,10 @@ public static class PhotonRealizer
                 builder.PopLayer();
             }
         }
+        // What flies goes over all of it, the layers and what is leaving included.
+        heroes?.DrawFlights(builder, context, timeMs);
         return new RealizeResult(layout, regions.Hits,
-            motion.Active || transitions is { AnyActive: true } || presences is { AnyActive: true }
+            motion.Active || heroes is { AnyActive: true } || transitions is { AnyActive: true } || presences is { AnyActive: true }
                 || drags is { AnyActive: true },
             regions.Hovers, regions.Scrolls, regions.Drags, regions.Links, regions.Shortcuts,
             regions.Texts, regions.Stops, regions.Codes, overlayRoots,
@@ -587,6 +606,7 @@ public static class PhotonRealizer
             // unchanged, which is also what every existing caller wants.
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
+            ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,

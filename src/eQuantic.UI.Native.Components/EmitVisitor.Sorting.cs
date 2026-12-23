@@ -64,21 +64,22 @@ internal sealed partial class EmitVisitor
         if (lift.CopyShadow is { IsNone: false } shadow)
             copy.ShadowRRect(new RRect(bounds, CornerOf(s.Node)), shadow.OffsetY, shadow.Blur, shadow.Spread,
                 shadow.Color.Resolve(s.Mode, s.Contrast));
-        var still = s with
-        {
-            Input = new InputSink(new FrameRegions()),
-            Press = new PressScope(null, null, density: s.Press.Density) { Surface = s.Press.Surface, Window = s.Press.Window },
-            Motion = s.Motion.Still(),
-            Builder = copy,
-            Overlays = [],
-            // The copy is drawn again wherever the pointer carries it: a moved picture (#1937).
-            UnderTransform = true,
-        };
-        foreach (var child in s.Node)
-            Emit(still with { Node = child });
+        EmitStill(s, copy);
         copy.Pop();
         lift.Copy = copy.PictureFrom(0);
         lift.Center = transform.Transform(new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
+    }
+
+    /// <summary>
+    /// What stands under a node drawn once more into <paramref name="copy"/>, at rest: with nothing that remembers,
+    /// and nothing the frame would take for the node itself. What a carried item's copy and a Hero's picture (#1561)
+    /// are drawn by.
+    /// </summary>
+    private void EmitStill(EmitState s, DisplayListBuilder copy)
+    {
+        var still = s.Apart(copy);
+        foreach (var child in s.Node)
+            Emit(still with { Node = child });
     }
 
     /// <summary>The corners the item's shadow follows: those of the first box down its first children, the

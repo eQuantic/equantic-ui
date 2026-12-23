@@ -19,7 +19,8 @@ namespace eQuantic.UI.Web;
 /// <para>
 /// A merge that is a HEADING reads differently in one way: the host is the stop, whatever is inside, named
 /// by the parts it hides, and a control inside is left as it is and is no part of the name, since a heading
-/// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to.
+/// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to,
+/// and only when a part says something: a heading with nothing to say is no stop, as on Photon.
 /// </para>
 ///
 /// <para>
@@ -53,27 +54,28 @@ internal static class MergedReading
         "menuitem", "menuitemcheckbox", "menuitemradio", "option", "combobox", "treeitem",
     };
 
-    /// <summary>Writes the merged reading of <paramref name="child"/>, lowered under <paramref name="host"/>.
-    /// A <paramref name="heading"/> is named by its parts and names itself, never a control inside it.</summary>
-    public static void Merge(RealizedElement host, IComponent child, string idPrefix, bool heading = false)
+    /// <summary>Writes the merged reading into <paramref name="child"/>, and answers the ids that name the host
+    /// around it, or null when the host is no stop: a control inside is the stop, or nothing in the subtree says
+    /// anything. A <paramref name="heading"/> is named by its parts and names itself, never a control inside
+    /// it.</summary>
+    public static string? Merge(IComponent child, string idPrefix, bool heading = false)
     {
         var control = heading ? null : FirstControl(child);
         var ids = new List<string>();
         var next = 0;
-        Collect(child, control, ids, idPrefix, ref next);
+        Collect(child, control, ids, idPrefix, heading, ref next);
         if (control is not null)
         {
             // Only its own name: nothing to join, so the control is read as it was.
             if (ids.Count > 1) Set(control, "aria-labelledby", string.Join(" ", ids));
+            if (child is RealizedElement read && FirstControl(child, heard: true) is not null) read.MergedIntoAControl = true;
+            return null;
         }
-        else if (ids.Count > 0)
-        {
-            if (!heading) Set(host, "role", "group");
-            Set(host, "aria-labelledby", string.Join(" ", ids));
-        }
+        return ids.Count > 0 ? string.Join(" ", ids) : null;
     }
 
-    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, ref int next)
+    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, bool heading,
+        ref int next)
     {
         if (node is not RealizedElement element || Hidden(element)) return;
         if (ReferenceEquals(element, control))
@@ -86,6 +88,9 @@ internal static class MergedReading
             return;
         }
         if (IsControl(element)) return;
+        // An inner merge made one control of all of this, so a heading around it has no part to take from it, as
+        // Photon's outer merge hears the control alone.
+        if (heading && element.MergedIntoAControl) return;
         if (Attribute(element, "aria-labelledby") is { Length: > 0 } merged)
         {
             // An inner merge's group: its parts are hidden already and become this merge's, and the group
@@ -97,15 +102,41 @@ internal static class MergedReading
             element.RawAttributes?.Remove("role");
             return;
         }
-        if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
+        if (heading && IsLinkedText(element))
         {
-            foreach (var child in element.Children) Collect(child, control, ids, prefix, ref next);
+            // The words of a link inside a text are the text's, as Photon announces the paragraph whole and then its
+            // links: the text names the heading and is not hidden, since hiding it would hide the link with it.
+            if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
             return;
         }
-        if (!SaysSomething(element)) return;
-        ids.Add(IdOf(element, $"{prefix}-{next++}"));
+        if (heading && NamedByAuthor(element) && (!ReadsAsOne(element) || Holds(element, control, namedByAuthor: true)))
+        {
+            // A group its author named says its name and is then read into, and a part named over a control (a logo that
+            // is a link) says its name alone, as Photon announces each. What holds a control is not hidden, for the same
+            // reason, and a group that holds none is, or a reader would land on it and hear its name again.
+            ids.Add(IdOf(element, $"{prefix}-{next++}"));
+            if (ReadsAsOne(element)) return;
+            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
+            if (!Holds(element, control, namedByAuthor: true)) Set(element, "aria-hidden", "true");
+            return;
+        }
+        if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
+        {
+            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
+            return;
+        }
+        if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
+        // A picture named with spaces gives no name, and a reader would still land on it: Photon's merge consumes it.
+        else if (Attribute(element, "aria-label") is not { Length: > 0 } && Attribute(element, "alt") is not { Length: > 0 }) return;
         Set(element, "aria-hidden", "true");
     }
+
+    /// <summary>Whether an element is a <see cref="Primitives.Text"/> with a run that links: runs and nothing else, one of them an
+    /// <c>a</c>. A <see cref="Primitives.Link"/> is a control of its own, never a run, and it holds what it wraps.</summary>
+    private static bool IsLinkedText(RealizedElement element) =>
+        element.Children.Count > 0
+        && element.Children.All(child => child is RealizedElement { Tag: "span" or "a", Children.Count: 0 })
+        && element.Children.Any(child => child is RealizedElement run && IsControl(run));
 
     /// <summary>Whether an element must be walked into rather than be a part: it holds a control, the merge's
     /// or another, which a hidden part would hide with it, or something a reader already passes over, which a
@@ -125,9 +156,9 @@ internal static class MergedReading
     }
 
     /// <summary>Whether an element is named by its author, an <c>aria-label</c> or an <c>alt</c>, rather than by
-    /// what it holds.</summary>
+    /// what it holds. A name of spaces names nothing, for a browser and on Photon.</summary>
     private static bool NamedByAuthor(RealizedElement element) =>
-        Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 };
+        !string.IsNullOrWhiteSpace(Attribute(element, "aria-label")) || !string.IsNullOrWhiteSpace(Attribute(element, "alt"));
 
     private static string[] Ids(string list) => list.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -137,7 +168,7 @@ internal static class MergedReading
     {
         if (Attribute(element, "role") is { } role)
             return !(role.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var first, ..] && ContainerRoles.Contains(first));
-        if (Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 }) return true;
+        if (NamedByAuthor(element)) return true;
         return element.Tag == "img" || (element.Children.Count == 0 && !string.IsNullOrEmpty(element.InnerHtml));
     }
 
@@ -145,18 +176,21 @@ internal static class MergedReading
     private static bool SaysSomething(RealizedElement element)
     {
         if (!string.IsNullOrWhiteSpace(element.InnerHtml)) return true;
-        if (Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 }) return true;
+        if (NamedByAuthor(element)) return true;
         foreach (var child in element.Children)
             if (child is RealizedElement inner && !Hidden(inner) && SaysSomething(inner)) return true;
         return false;
     }
 
-    private static RealizedElement? FirstControl(IComponent node)
+    /// <summary>The first control in reading order, or, when only one <paramref name="heard"/> counts, the first that
+    /// is not inside a part its author named: Photon announces such a part whole and never reaches what it holds.</summary>
+    private static RealizedElement? FirstControl(IComponent node, bool heard = false)
     {
         if (node is not RealizedElement element || Hidden(element)) return null;
         if (IsControl(element)) return element;
+        if (heard && NamedByAuthor(element) && ReadsAsOne(element)) return null;
         foreach (var child in element.Children)
-            if (FirstControl(child) is { } found) return found;
+            if (FirstControl(child, heard) is { } found) return found;
         return null;
     }
 

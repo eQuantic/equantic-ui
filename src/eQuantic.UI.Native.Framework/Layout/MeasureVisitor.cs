@@ -356,6 +356,11 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Hero node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // Its picture fills the box a builder gives it, as a filling canvas does.
+    public LayoutNode Visit(HeroPicture node, MeasureState s) => _ctx.Node(node, new Rect(0, 0,
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxWidth, 0, _ctx.WindowWidth, s.Constraints.Width.Indeterminate),
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxHeight, 0, _ctx.WindowHeight, s.Constraints.Height.Indeterminate)));
+
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

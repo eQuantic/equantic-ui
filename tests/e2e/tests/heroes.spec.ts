@@ -1,0 +1,128 @@
+import { test, expect, type Page } from '@playwright/test';
+import { hydration, open } from '../support/pages';
+
+/**
+ * The gallery's pictures flying from the wall to the page of the one that is opened, and back (#1561), in a browser's own
+ * layout and its own top layer. The clock is held, so every number here is one frame's.
+ */
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const middle = (box: Box): [number, number] => [box.x + box.width / 2, box.y + box.height / 2];
+const apart = (a: Box, b: Box): number => Math.hypot(middle(a)[0] - middle(b)[0], middle(a)[1] - middle(b)[1]);
+
+/** What flies now, the largest first: the panel's picture, then its name. */
+const flying = (page: Page): Promise<Box[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('body > [popover="manual"][inert] > *')]
+      .map((element) => element.getBoundingClientRect())
+      .map(({ x, y, width, height }) => ({ x, y, width, height }))
+      .sort((a, b) => b.width * b.height - a.width * a.height));
+
+/** The box and the opacity of the largest Hero in `within`: the panel's picture. */
+const picture = (page: Page, within: string): Promise<Box & { opacity: number }> =>
+  page.evaluate((selector) => {
+    const [largest] = [...document.querySelectorAll(`${selector} [data-eq-hero]:not([inert] *)`)]
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height);
+    const { x, y, width, height } = largest.box;
+    return { x, y, width, height, opacity: Number(getComputedStyle(largest.element).opacity) };
+  }, within);
+
+/** Opens `route` with the clock in the test's hand from the moment the page is up. */
+async function held(page: Page, route: string): Promise<void> {
+  await page.clock.install();
+  await open(page, route);
+  await hydration(page);
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+}
+
+/** Runs the clock a frame at a time until `true` is answered: what a navigation loads arrives in real time. */
+async function until(page: Page, what: string, is: () => Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 400; i++) {
+    if (await is()) return;
+    await page.clock.runFor(16);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`${what} never came`);
+}
+
+const wall = 'a[href="/gallery/6"]';
+
+test('a picture flies to the page that opens, and the page keeps its place meanwhile', async ({ page }, info) => {
+  await held(page, '/gallery');
+  await page.locator(wall).scrollIntoViewIfNeeded();
+  const from = await picture(page, wall);
+  await page.locator(wall).click();
+  await until(page, 'the flight', async () => (await flying(page)).length > 0);
+
+  const to = await picture(page, 'body');
+  expect(to.width).toBeGreaterThan(from.width * 1.5);
+  expect(to.opacity).toBe(0);
+  const start = await flying(page);
+  expect(start).toHaveLength(2);
+  expect(apart(start[0], from), 'the flight starts where the picture was').toBeLessThan(30);
+
+  const widths: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const [box] = await flying(page);
+    widths.push(box.width);
+    await page.screenshot({ path: info.outputPath(`flight-${i}.png`) });
+    await page.clock.runFor(50);
+  }
+  expect(widths).toEqual([...widths].sort((a, b) => a - b));
+  expect(new Set(widths).size).toBe(widths.length);
+
+  await page.clock.runFor(200);
+  expect(await flying(page)).toEqual([]);
+  expect((await picture(page, 'body')).opacity).toBe(1);
+  await page.screenshot({ path: info.outputPath('landed.png') });
+});
+
+test('a back pressed in flight turns the picture where it is', async ({ page }) => {
+  await held(page, '/gallery');
+  await page.locator(wall).scrollIntoViewIfNeeded();
+  const home = await picture(page, wall);
+  await page.locator(wall).click();
+  await until(page, 'the flight', async () => (await flying(page)).length > 0);
+  await page.clock.runFor(100);
+  const [turned] = await flying(page);
+
+  await page.evaluate(() => history.back());
+  let last = turned;
+  let jump = 0;
+  await until(page, 'the wall', async () => {
+    const [box] = await flying(page);
+    if (!box) return new URL(page.url()).pathname === '/gallery';
+    jump = Math.max(jump, apart(box, last));
+    last = box;
+    return false;
+  });
+  expect(jump, 'how far the picture moved in one frame').toBeLessThan(120);
+  const landed = await picture(page, wall);
+  expect(landed.opacity).toBe(1);
+  expect(apart(landed, home)).toBeLessThan(2);
+});
+
+test('nothing flies for a reader who asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await held(page, '/gallery');
+  await page.locator(wall).click();
+  const seen: number[] = [];
+  await until(page, 'the panel', async () => {
+    seen.push((await flying(page)).length);
+    return new URL(page.url()).pathname === '/gallery/6' && (await page.getByText('Tile panel, Évora').count()) > 0;
+  });
+  for (let i = 0; i < 20; i++) {
+    seen.push((await flying(page)).length);
+    await page.clock.runFor(16);
+  }
+  expect(Math.max(...seen)).toBe(0);
+  await page.clock.runFor(400);
+  expect((await picture(page, 'body')).opacity).toBe(1);
+});

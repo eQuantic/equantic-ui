@@ -6,7 +6,7 @@
 import type { HtmlNode } from '../../core/types';
 import type { ElementFrame } from '../element-frame';
 import type { PartsMark } from '../naming-parts';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HeroNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HeroNode, HeroPictureNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
 import type { AppTheme } from '../value-types';
 import type { STRATEGIES } from './strategies';
@@ -35,6 +35,11 @@ export interface LoweringContext {
    * record keeps, as `content` is, so a component lowered again alone is lowered under the faces it first was.
    */
   faces?: AppTheme;
+  /**
+   * Whether the tree is drawn APART from the page (`tree-apart.ts`): what a Hero's builder answers (#1561). A Hero in it
+   * is its child and flies nowhere, since no screen gives way to it.
+   */
+  apart?: boolean;
 }
 
 // ---- the table: one strategy per node kind ----------------------------------------------------------
@@ -72,6 +77,7 @@ interface NodeOfKindMap {
   grid: GridNode;
   group: GroupNode;
   hero: HeroNode;
+  heroPicture: HeroPictureNode;
   hoverable: HoverableNode;
   icon: IconNode;
   image: ImageNode;

@@ -20,11 +20,10 @@ import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$til
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
-import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
-import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
+import { inheritedBy, pictureOf, settle, wear } from './picture';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { reducedMotion } from '../utils/reduced-motion';
@@ -41,23 +40,14 @@ function shadowOf(level: number): string {
 }
 
 /** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims
- * the item under it). The copy keeps none of the `marks` that make an item or its container findable: a zone's item
- * (#2117) is lifted with its own. */
-export function lift(item: HTMLElement, look: SortableTheme, marks: readonly string[]): HTMLElement {
+ * the item under it). It is a picture of the item, so nothing in it is a list or an item of its own. */
+export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
   const box = item.getBoundingClientRect();
-  const copy = item.cloneNode(true) as HTMLElement;
-  // A copy is a picture: no id answers twice, and nothing in it is a list or an item of its own.
-  for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
-    element.removeAttribute('id');
-    for (const mark of marks) element.removeAttribute(mark);
-  }
-  copy.setAttribute('aria-hidden', 'true');
-  // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
-  const inherited = getComputedStyle(item);
+  const copy = pictureOf(item);
+  // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it: its face and
+  // its steps the ones of the section it stands in (#2300, #2448).
+  wear(copy, inheritedBy(item));
   Object.assign(copy.style, {
-    font: inherited.font,
-    color: inherited.color,
-    direction: inherited.direction,
     position: 'fixed',
     left: `${box.left}px`,
     top: `${box.top}px`,
@@ -73,14 +63,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     // never makes the copy trail the pointer.
     transition: 'rotate 0.1s ease-out',
   });
-  // The face variables too, which the mono text and the named faces inside read where they are used: a section's
-  // scope declares them on an element above the item (#2300), and outside it they would read the document's. The
-  // spacing variables the same (#2448): a step the item's gap and padding are written with is the section's rung.
-  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)]) {
-    const value = inherited.getPropertyValue(variable).trim();
-    if (value) copy.style.setProperty(variable, value);
-  }
   item.ownerDocument.body.appendChild(copy);
+  settle(copy);
   return copy;
 }
 
@@ -294,8 +278,6 @@ export interface PointerCarryRules<Drop> {
   /** The mark every item carries, its id as the value, and the one it carries while it is dimmed. */
   itemMark: string;
   liftedMark: string;
-  /** The marks a copy of the item drops, so nothing in it is a holder or an item of its own. */
-  marks: readonly string[];
   /** One carry, one look. */
   look: SortableTheme;
   /** Where the item would land with the pointer there, offered to the holder's guard; null where it lands nowhere. */
@@ -388,7 +370,7 @@ export function carryByPointer<Drop>(
           : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement$pickUpTravel,
       holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
-        copy = lift(item, rules.look, rules.marks);
+        copy = lift(item, rules.look);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
         releaseShortcuts = holdShortcuts();
         host.addEventListener('keydown', escape, true);

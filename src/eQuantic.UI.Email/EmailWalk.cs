@@ -93,6 +93,8 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
 
     /// <summary>A Hero reaches a message as its child: there is no other screen for it to fly to (#1561).</summary>
     public Nothing Visit(Hero node, Nothing state) => node.Child.Accept(this, state);
+
+    public Nothing Visit(HeroPicture node, Nothing state) => Refuse(node);
     /// <summary>A pointer heard over a subtree is, in a message, the subtree (#1562): nothing in an email has a
     /// pointer to hear.</summary>
     public Nothing Visit(Listener node, Nothing state) => node.Child.Accept(this, state);

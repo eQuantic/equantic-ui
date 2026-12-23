@@ -197,7 +197,7 @@ describe("a carried item's copy keeps its section's scale", () => {
         : real(element),
     );
 
-    const copy = lift(item, {} as never, []);
+    const copy = lift(item, {} as never);
 
     expect(copy.parentElement, 'the copy stands outside the section').toBe(document.body);
     for (const rung of SPACE_STEPS)

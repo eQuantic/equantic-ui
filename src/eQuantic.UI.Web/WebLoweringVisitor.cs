@@ -348,6 +348,9 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>A Hero is its child: nothing marks it, and the browser keeps what a flight needs (#1561).</summary>
     public HtmlElement? Visit(Hero node, bool? horizontalAxis) => Lower(node.Child, horizontalAxis, LoweringPath.Child);
 
+    /// <summary>A Hero's picture exists while a flight lasts, and the server flies none: nothing is drawn (#1561).</summary>
+    public HtmlElement? Visit(HeroPicture node, bool? horizontalAxis) => null;
+
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
 
@@ -567,7 +570,7 @@ internal sealed partial class WebLoweringVisitor(
     {
         var outer = _context;
         _context = new ComponentContext(theme.Value, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route,
-            outer.InFlow, outer.ReducedMotion);
+            outer.InFlow, outer.ReducedMotion, outer.AppMode);
         try
         {
             return Lower(theme.Child, horizontalAxis, LoweringPath.Child);
@@ -659,6 +662,8 @@ internal sealed partial class WebLoweringVisitor(
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // A Hero's picture covers the room it is given.
+        HeroPicture => (true, true),
         // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
         // it asks for the fill of the child it appears with.
         AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
