@@ -82,6 +82,8 @@
   "CodePatchFile",
   "CodePatchHunk",
   "CodePatchLine",
+  "CodePinnedLine",
+  "CodePinnedScopes",
   "CodePosition",
   "CodeRange",
   "CodeReferences",
