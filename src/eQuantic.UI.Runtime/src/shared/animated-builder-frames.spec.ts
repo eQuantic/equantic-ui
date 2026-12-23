@@ -520,6 +520,28 @@ describe('a builder inside another, on a frame the other hands to the page', () 
     await heldToARender(page, container);
   });
 
+  it('leaves the frames of a builder elsewhere on the page alone', async () => {
+    const { page, container } = await mounted(() =>
+      column(
+        new Nothing(
+          column(
+            new MergeSemantics(
+              column(
+                text('Total'),
+                moving((value) => (value > 0.4 ? column(text('12')) : column())),
+              ) as never,
+            ),
+          ),
+        ),
+        moving((value) => text(`${value}`)),
+      ),
+    );
+    const whole = vi.spyOn(page, 'render');
+    await frame(100);
+    expect(container.textContent).toBe('Total120.5');
+    expect(whole).not.toHaveBeenCalled();
+  });
+
   it('tells its end once, after the page drew the value it rests at', async () => {
     const said: string[] = [];
     const { container } = await later(() =>
@@ -562,6 +584,32 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     expect(container.textContent).toBe('before');
     await frame(100);
     expect(container.textContent).toBe('inside');
+  });
+
+  it('lays a layout builder out again for a room given after a frame', async () => {
+    const resized: Array<() => void> = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(told: () => void) {
+          resized.push(told);
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { container } = await mounted(() =>
+      column(moving(() => new LayoutBuilder((room) => text(`${room.maxWidth}`)))),
+    );
+    // A box is measured with its content taken out, twice, so a side that does not move is its parent's.
+    expect(container.textContent).toBe('100');
+    await frame(100);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 60, 100),
+    );
+    for (const told of resized) told();
+    await settled();
+    expect(container.textContent).toBe('60');
   });
 
   it('watches what first appears in a frame', async () => {
@@ -764,6 +812,28 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     expect(activeShortcuts()).toHaveLength(1);
     await frame(150);
     expect(activeShortcuts()).toHaveLength(1);
+  });
+
+  it('binds a chord that first answers in a frame, in its place among the others', async () => {
+    const pressed: string[] = [];
+    const chord = () => new KeyChord('k') as never;
+    await mounted(() =>
+      column(
+        moving(
+          (value) =>
+            new Shortcut(
+              text('x') as never,
+              chord(),
+              value > 0.4 ? () => pressed.push('inside') : null,
+            ),
+        ),
+        new Shortcut(text('y') as never, chord(), () => pressed.push('beside')),
+      ),
+    );
+    expect(activeShortcuts()).toHaveLength(1);
+    await frame(100);
+    for (const binding of activeShortcuts()) binding.handler();
+    expect(pressed).toEqual(['inside', 'beside']);
   });
 });
 
