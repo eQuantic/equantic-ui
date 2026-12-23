@@ -59,7 +59,7 @@ public class CodeRenameTwinTests
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(path => Path.GetFileName(path).StartsWith("System.", StringComparison.Ordinal))
             .Append(typeof(object).Assembly.Location).Append(typeof(Rect).Assembly.Location).Distinct()
-            .Select(path => MetadataReference.CreateFromFile(path));
+            .Select(path => TestReferences.Of(path));
         // The project's own name, so what the vocabulary shows it alone binds too.
         var compilation = CSharpCompilation.Create("eQuantic.UI.Code",
             trees.Append(CSharpSyntaxTree.ParseText(usings, options)), references,
