@@ -22,9 +22,12 @@ it, and not the sign that turned glyphs follow.
 
 - An ancestor that writes by reading its child's root says so with its rule, and the rule is kept with the component's
   record. A component lowered alone has its new root asked by the same rules, so it still lowers alone.
-- The attributes a rule decides are its own: the difference is not done again for them.
+- The rules and the differences are done again in the order the ancestors did them: the record keeps the root as it stood
+  before and after each rule, so what a rule wrote is never taken for a difference, and a class appended after one, a
+  bookmark's, comes back where it stood.
 - A layer that plays its exit and the copy of a carried item take what their section says through one function, the
-  direction as the `dir` attribute the token sheet's sign follows.
+  direction as the `dir` attribute the token sheet's sign follows, and as the style the browser computed, which is another
+  answer where markup an app wrote by hand says `dir="auto"`.
 
 The section lowers no more of the page than it did. Marking the child as read, as a `Theme` does for its faces, would have
 been the shorter fix, and every press inside a section would have lowered the whole page.

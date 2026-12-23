@@ -133,6 +133,8 @@ interface Case {
 const sortable = (child: unknown) => new Sortable(child as never, 'list', () => {}, null, null, { label: 'Tasks' });
 const zone = (child: unknown) => new DropZone(child as never, 'zone', () => {}, null, { label: 'Board' });
 
+const bookmarked = (node: unknown) => Object.assign(node as object, { bookmark: 'here' });
+
 /** The atomic class of the pointer a surface takes, and of the one an element that paints nothing lets through. */
 const TAKES = atomicClass(declarationFor('pointer-events', 'auto'));
 const LETS_THROUGH = atomicClass(declarationFor('pointer-events', 'none'));
@@ -191,6 +193,21 @@ describe('what an ancestor writes by what its child says itself', () => {
     const item = element(patched);
     expect(item).toContain(TAKES);
     expect(item, 'the two would leave the answer to the order of the rules').not.toContain(LETS_THROUGH);
+  });
+
+  it.each([
+    { name: 'a sorted item', around: (child: unknown) => new SortableItem(child as never, 'a', { bookmark: 'here' } as never) },
+    { name: 'a dragged item', around: (child: unknown) => new DragItem(child as never, 'a', { bookmark: 'here' } as never) },
+    { name: 'a dismissed surface', around: (child: unknown) => bookmarked(new DragDismiss(child as never, () => {})) },
+    { name: 'a named list', around: (child: unknown) => bookmarked(sortable(child)) },
+  ])('$name that is bookmarked still draws the component alone', async ({ around }) => {
+    // The bookmark's class is appended behind the ones the rule sorted, so the two are done again in that order.
+    const { first, lowered, patched, whole } = await changeAndCompare(() => around(new Changes(button, plain)));
+
+    expect(whole).not.toBe(first);
+    expect(whole).toContain('id="here"');
+    expect(patched).toBe(whole);
+    expect(lowered).toBe(1);
   });
 
   it('is written again on every later change, not on the first alone', async () => {

@@ -20,7 +20,8 @@
  * Between the two stands what a parent writes BY A RULE THAT READS THE CHILD'S ROOT: a section's direction or a
  * dragged item's Tab stop, written only where the child says none itself, or a style it takes the place of,
  * whatever the child's was. The difference it made to one root is not what it would do to another, but the rule
- * is known, so the record keeps it (`writeByRule`) and the replay asks it again of the root a lowering alone makes.
+ * is known, so the record keeps it (`writeByRule`), with the root as it stood before and after it, and the replay asks
+ * it again of the root a lowering alone makes, in its place among the differences.
  *
  * Held weakly, by position and by root: a position that leaves the tree, or a root the page no longer
  * draws, takes its record with it.
@@ -38,12 +39,14 @@ interface RootSnapshot {
 }
 
 /**
- * How an ancestor writes on a root by what the root says itself: the attributes the rule alone decides, besides
- * the class, and the rule, which reads the root it is given and writes on it.
+ * How an ancestor wrote on a root by what the root says itself: the rule, which reads the root it is given and writes on
+ * it, and the root as it stood before and after. What the other ancestors did is the difference between one rule's
+ * `after` and the next one's `before`, so nothing a rule wrote is ever taken for a difference.
  */
 interface RootRule {
-  readonly names: readonly string[];
+  readonly before: RootSnapshot;
   readonly write: (root: HtmlNode) => void;
+  readonly after: RootSnapshot;
 }
 
 /** What a component's position lowered to in the last render that lowered it. */
@@ -171,15 +174,20 @@ export function reachedInto(node: HtmlNode | null | undefined): void {
 
 /**
  * An ancestor writes on `node`, what its child lowered to, by a rule that reads it: `write` decides from the node it is
- * given and nothing else, writes there its class or the attributes in `names`, and changes nothing when it runs again
- * on what it wrote. When the node is a component's root the rule is kept with its record, so the component can still
- * be lowered alone: what it says about itself may come or go, and the rule answers for the new root (`replay`). Where
- * two ancestors write the same attribute only if it is unsaid, the nearest one wrote first and the other finds it said.
+ * given and from nothing else, and writes on it alone. When the node is a component's root the rule is kept with its
+ * record, so the component can still be lowered alone: what it says about itself may come or go, and the rule answers for
+ * the new root (`replay`). Where two ancestors write the same attribute only if it is unsaid, the nearest one wrote first
+ * and the other finds it said.
  */
-export function writeByRule(node: HtmlNode, names: readonly string[], write: (root: HtmlNode) => void): void {
+export function writeByRule(node: HtmlNode, write: (root: HtmlNode) => void): void {
+  if (byRoot.get(node)?.root !== node) return write(node);
+  const before = snapshotOf(node);
   write(node);
-  const rule: RootRule = { names, write };
-  // Every component whose root it is, from the innermost out, as `reachedInto` walks them.
+  keepRule(node, { before, write, after: snapshotOf(node) });
+}
+
+/** Keeps `rule` with every component whose root `node` is, from the innermost out, as `reachedInto` walks them. */
+function keepRule(node: HtmlNode, rule: RootRule): void {
   for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
     record.rules = [...record.rules, rule];
 }
@@ -217,53 +225,74 @@ export function replay(
   const drawn = record.root;
   const before = record.snapshot;
   if (!drawn || !before || !next) return next === null && drawn === null ? null : undefined;
-  const ruled = new Set(record.rules.flatMap((rule) => rule.names));
-  const applied = (target: RootSnapshot, tag: string): RootSnapshot | undefined => {
-    const done = apply(before, current(drawn), target, ruled);
-    if (!done) return undefined;
-    // The rules last, in the order they were written: each reads the root as the others left it.
-    const root = { ...next, tag, attributes: { ...done.attributes } as Record<string, string> };
-    for (const rule of record.rules) rule.write(root);
-    return { ...done, attributes: root.attributes };
-  };
   // The replay must give back what the page drew from what the component lowered to; anything it
   // cannot say exactly is refused rather than guessed.
-  const check = applied(before, drawn.tag);
-  if (!check || !same(check, current(drawn))) return undefined;
-  const result = applied(snapshotOf(next), next.tag);
-  if (!result) return undefined;
-  if (result.key === undefined) delete next.key;
-  else next.key = result.key as string;
-  next.attributes = { ...result.attributes } as Record<string, string>;
-  next.events = { ...result.events } as HtmlNode['events'];
+  const check = redo(before, record.rules, drawn, before, drawn.tag);
+  if (!check || !same(check.root, snapshotOf(drawn))) return undefined;
+  const done = redo(before, record.rules, drawn, snapshotOf(next), next.tag);
+  if (!done) return undefined;
+  if (done.root.key === undefined) delete next.key;
+  else next.key = done.root.key as string;
+  next.attributes = { ...done.root.attributes } as Record<string, string>;
+  next.events = { ...done.root.events } as HtmlNode['events'];
   // The records the fresh lowering made hold the rules too, for the next time one of them is lowered alone.
-  for (const rule of record.rules) writeByRule(next, rule.names, rule.write);
+  for (const rule of done.rules) keepRule(next, rule);
   return next;
+}
+
+/**
+ * What the ancestors did from `before` to `drawn`, in the order they did it, laid on `target`, a root of the tag `tag`:
+ * the difference up to each rule, then the rule, asked of the root it finds, and after the last one the difference that is
+ * left. Answers the root it comes to and the rules as they were asked on the way, or undefined where a difference cannot
+ * be said.
+ */
+function redo(
+  before: RootSnapshot,
+  rules: readonly RootRule[],
+  drawn: HtmlNode,
+  target: RootSnapshot,
+  tag: string,
+): { root: RootSnapshot; rules: RootRule[] } | undefined {
+  const asked: RootRule[] = [];
+  let from = before;
+  let root = target;
+  for (const rule of rules) {
+    const found = apply(from, rule.before, root);
+    if (!found) return undefined;
+    const node = nodeOf(found, tag);
+    rule.write(node);
+    root = snapshotOf(node);
+    asked.push({ before: found, write: rule.write, after: root });
+    from = rule.after;
+  }
+  const last = apply(from, snapshotOf(drawn), root);
+  return last && { root: last, rules: asked };
+}
+
+/** `root` as a node a rule reads and writes on: its element alone, with nothing inside. */
+function nodeOf(root: RootSnapshot, tag: string): HtmlNode {
+  return {
+    tag,
+    key: root.key,
+    attributes: { ...root.attributes },
+    events: { ...root.events },
+    children: [],
+  } as unknown as HtmlNode;
 }
 
 function snapshotOf(node: HtmlNode): RootSnapshot {
   return { key: node.key ?? undefined, attributes: { ...node.attributes }, events: { ...node.events } };
 }
 
-function current(node: HtmlNode): RootSnapshot {
-  return snapshotOf(node);
-}
-
 /**
  * `target` with the difference from `before` to `after` laid on it: a key set, an attribute written
  * or taken away, an event handled, and classes as the lowering adds them, a semantic class in front
- * and an atomic one into the sorted set behind. The attributes in `ruled` are left as `target` has them:
- * their writers decide again (`writeByRule`).
+ * and an atomic one into the sorted set behind.
  */
-function apply(
-  before: RootSnapshot,
-  after: RootSnapshot,
-  target: RootSnapshot,
-  ruled: ReadonlySet<string>,
-): RootSnapshot | undefined {
+function apply(before: RootSnapshot, after: RootSnapshot, target: RootSnapshot): RootSnapshot | undefined {
   const attributes: Record<string, string | undefined> = { ...target.attributes };
   for (const name of new Set([...Object.keys(before.attributes), ...Object.keys(after.attributes)])) {
-    if (name === 'class' || ruled.has(name)) continue;
+    if (name === 'class') continue;
     if (before.attributes[name] === after.attributes[name]) continue;
     if (after.attributes[name] === undefined) delete attributes[name];
     else attributes[name] = after.attributes[name];
@@ -290,11 +319,13 @@ function apply(
  *   `mergeAtomicDeclaration`, `replaceAtomicDeclaration`): the semantic classes a parent added stay
  *   where they stood around the child's own, and the atomic set takes the parent's and loses what
  *   the parent took away;
- * - the child's classes as one run, with the parent's before and after it (a class appended to the
- *   string, as a bookmark's room is).
+ * - the child's classes as one run, with the parent's before and after it (a class put in front of the
+ *   string, or appended to it).
  * Neither giving back `after` means the classes cannot be said, and the record is not patched alone.
  */
 function mergeClasses(before: string | undefined, after: string | undefined, target: string | undefined): string | undefined {
+  // Nothing was done to them, so the target's stay in the order they are in.
+  if (before === after) return target ?? '';
   const own = tokens(before);
   const drawn = tokens(after);
   const next = tokens(target);

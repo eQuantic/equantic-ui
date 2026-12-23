@@ -19,6 +19,12 @@ ink and the steps of the spacing scale. They SHALL be read before the layer leav
 - **THEN** the copy that follows the pointer says `dir="rtl"`, and a glyph in it that turns with the direction points as
   it did in the item
 
+#### Scenario: An item is carried inside markup that leaves its direction to the browser
+
+- **WHEN** an item inside an `HtmlElement` whose `Dir` is `auto`, and whose text reads right to left, is picked up by a
+  pointer
+- **THEN** the copy that follows the pointer is laid out right to left
+
 ## MODIFIED Requirements
 
 ### Requirement: A dirty element in the browser lowers its own subtree
@@ -29,8 +35,8 @@ to its root done again, and SHALL patch only the DOM those components drew. The 
 a whole-page lowering leaves. A component whose lowering a parent read or walked into SHALL be lowered with the
 nearest component above it that nothing reached into, and the page SHALL lower whole when none is left. What a
 parent writes on the component's root by a rule that reads that root alone (only where it says nothing itself, or
-in the place of what it says) SHALL be decided again on the new root, and SHALL NOT take the component out of
-what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
+in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
+and SHALL NOT take the component out of what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
 and every other binding SHALL stay.
 
 #### Scenario: One component changes its state
@@ -78,6 +84,11 @@ and every other binding SHALL stay.
   pressable to a row
 - **THEN** one component is lowered, and its element is a Tab stop and takes the pointer, with no class that lets the
   pointer through
+
+#### Scenario: A sorted item that is bookmarked
+
+- **WHEN** a component that is the child of a `SortableItem` with a `Bookmark` changes its state
+- **THEN** one component is lowered, and the DOM is the DOM a whole lowering leaves, the order of its classes included
 
 #### Scenario: What a named list holds says its own role
 

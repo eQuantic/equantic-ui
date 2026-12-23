@@ -53,6 +53,8 @@ beforeEach(() => {
       ({
         font: declared(element, 'font'),
         color: declared(element, 'color'),
+        // As a browser does: `dir="auto"` reads right to left here, whose text these cases do not write.
+        direction: /^(rtl|auto)$/.test(element.closest('[dir]')?.getAttribute('dir') ?? '') ? 'rtl' : 'ltr',
         getPropertyValue: (name: string) => declared(element, name),
       }) as unknown as CSSStyleDeclaration,
   );
@@ -86,5 +88,11 @@ describe('what leaves its section', () => {
     reconciler.reconcile(host, open, section(el('div', { dir: 'ltr' })));
 
     expect(document.querySelector('[data-eq-exiting]')!.getAttribute('dir')).toBe('ltr');
+  });
+
+  it('a direction the browser decided, by markup that says dir="auto", is kept', () => {
+    const { host } = mounted(el('div', { dir: 'auto' }, el('div', { id: 'item' })));
+
+    expect(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []).style.direction).toBe('rtl');
   });
 });

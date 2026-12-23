@@ -35,7 +35,7 @@ export function lowerInherited(
   const child = lowerNode(node.child, context, horizontalAxis, path + '/0');
   const direction = directionSetBy(node);
   if (direction !== null && child) {
-    writeByRule(child, ['dir'], (root) => {
+    writeByRule(child, (root) => {
       if (root.tag !== '#text') root.attributes['dir'] ??= direction === 'rightToLeft' ? 'rtl' : 'ltr';
     });
   }

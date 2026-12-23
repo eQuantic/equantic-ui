@@ -403,7 +403,7 @@ export function replaceAtomicDeclaration(
   prop: string,
   value: string,
 ): void {
-  writeByRule(node as HtmlNode, [], (root) => {
+  writeByRule(node as HtmlNode, (root) => {
     const kept = (root.attributes['class'] ?? '').split(' ').filter((cls) => {
       const rule = ruleTexts.get(cls);
       return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));

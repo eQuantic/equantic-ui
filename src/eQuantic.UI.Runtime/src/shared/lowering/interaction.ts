@@ -995,14 +995,14 @@ const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
 
 /** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */
 export function writeTabStopWhereUnsaid(child: HtmlNode): void {
-  writeByRule(child, ['tabindex'], (root) => {
+  writeByRule(child, (root) => {
     if (!FOCUSABLE_TAGS.has(root.tag)) root.attributes['tabindex'] ??= '0';
   });
 }
 
 /** A named list or zone is a labelled group to a reader, unless what it marks already says what it is (a tree's host). */
 export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
-  writeByRule(child, ['role', 'aria-label'], (root) => {
+  writeByRule(child, (root) => {
     if (root.attributes['role'] !== undefined) return;
     root.attributes['role'] = 'group';
     root.attributes['aria-label'] ??= label;
