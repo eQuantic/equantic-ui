@@ -1,30 +1,22 @@
 /**
- * What in a lowered tree takes the keyboard, read where the lowering decides around it (C# twin: `Focusables`): a
- * button, a field, a link that goes somewhere, an element given a place in the Tab order, or one a person types into.
+ * What in a lowered tree takes the keyboard, read where the lowering decides around it (C# twin: `Focusables`): one
+ * element is read as `tab-stops.ts` reads it, which is how the browser does.
  */
 
 import type { HtmlNode } from '../../core/types';
-
-const CONTROLS = ['button', 'input', 'select', 'textarea'];
+import { reachOf } from '../tab-stops';
 
 /** Whether `node` itself is a Tab stop. */
-function takesFocus(node: HtmlNode): boolean {
-  const control = CONTROLS.includes(node.tag);
-  // A disabled control takes no focus in a browser, whatever its tabindex says, so a scroll view of them needs a stop
-  // of its own (#2433).
-  if (control && node.attributes['disabled'] !== undefined) return false;
-  const index = node.attributes['tabindex'];
-  if (index !== undefined) return Number(index) >= 0;
-  return (
-    control ||
-    (node.tag === 'a' && node.attributes['href'] !== undefined) ||
-    node.attributes['contenteditable'] === 'true'
-  );
-}
+const takesFocus = (node: HtmlNode, disabledAround: boolean): boolean =>
+  reachOf(node.tag, (name) => node.attributes?.[name], disabledAround) === 'tab';
 
 /** Whether anything inside `node`, or `node` itself, is a Tab stop (#2433). */
-export function holdsFocusable(node: HtmlNode): boolean {
-  return takesFocus(node) || node.children.some(holdsFocusable);
+export function holdsFocusable(node: HtmlNode, disabledAround = false): boolean {
+  if (takesFocus(node, disabledAround)) return true;
+  // A disabled fieldset disables the controls in it, but for the ones in its first legend.
+  const disables = node.tag === 'fieldset' && node.attributes?.['disabled'] != null;
+  const legend = disables ? node.children?.find((child) => child.tag === 'legend') : undefined;
+  return node.children?.some((child) => holdsFocusable(child, disabledAround || (disables && child !== legend))) ?? false;
 }
 
 /**
@@ -33,7 +25,7 @@ export function holdsFocusable(node: HtmlNode): boolean {
  */
 export function untabbable(node: HtmlNode): void {
   for (const child of node.children) {
-    if (takesFocus(child)) child.attributes['tabindex'] = '-1';
+    if (takesFocus(child, false)) child.attributes['tabindex'] = '-1';
     untabbable(child);
   }
 }

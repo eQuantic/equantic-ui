@@ -744,11 +744,13 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Scrolls whatever contains this stop until the stop is inside it.
+    /// Brings a stop into view: whole, or by where it types, for a surface with a caret of its own (<see cref="InputOf"/>).
     /// <para>
-    /// The container is found by POSITION: a scroll region whose element lies above the stop's holds
-    /// it, and the deepest such one is the innermost. The tree already says who contains whom — asking
-    /// it is cheaper and truer than keeping a second map that can disagree.
+    /// Brought into view NOW, not glided to: the ring has to be on screen in the frame that draws it, and
+    /// the next Tab may arrive before a glide would have landed. The browser scrolls a focused element into
+    /// view the same way. A wheel still glides; only focus jumps. (Found by the first gallery section tall
+    /// enough to put a control below the fold: the glide's first frame had not moved, and the walk read the
+    /// ring off-screen.)
     /// </para>
     /// </summary>
     private bool ScrollIntoView(FocusStop stop)
@@ -756,44 +758,43 @@ public sealed partial class PhotonHost
         if (_lastFrame is null || stop.Bounds.Height <= 0) return false;
         if (RevealInTable(stop)) return true;
 
-        var regions = _lastFrame.ScrollRegions;
-        var best = -1;
-        for (var i = 0; i < regions.Count; i++)
-        {
-            if (regions[i].MaxOffset <= 0) continue;
-            if (!IsUnder(stop.Element, regions[i].Element)) continue;
-            if (best < 0 || regions[i].Element.Depth > regions[best].Element.Depth) best = i;
-        }
-        if (best < 0) return false;
-
         var (laid, toScreen) = Laid(stop);
-        var (own, viewport) = InScrollSpace(regions, best, laid, toScreen);
-        var horizontal = regions[best].Axis == ScrollAxis.Horizontal;
-        var (start, end, viewStart, viewEnd) = horizontal
-            ? (own.X, own.X + own.Width, viewport.X, viewport.X + viewport.Width)
-            : (own.Y, own.Y + own.Height, viewport.Y, viewport.Y + viewport.Height);
-
-        // Scrolled to just inside the near edge, with a control's worth of margin, rather than to
-        // the exact edge: a field flush against the top of a viewport looks like the first one, and
-        // there is no way to tell there is more above it.
-        var margin = MathF.Min(ScrollIntoViewMargin, (viewEnd - viewStart) / 4);
-        var delta = 0f;
-        if (start < viewStart + margin) delta = start - viewStart - margin;
-        else if (end > viewEnd - margin) delta = end - viewEnd + margin;
-        if (delta == 0) return false;
-
-        // Brought into view NOW, not glided to: the ring has to be on screen in the frame that draws
-        // it, and the next Tab may arrive before a glide would have landed — the browser scrolls a
-        // focused element into view the same way. A wheel still glides; only focus jumps. (Found by
-        // the first gallery section tall enough to put a control below the fold: the glide's first
-        // frame had not moved, and the walk read the ring off-screen.)
-        var current = ScrollClock.OffsetOf(regions[best].Element) ?? regions[best].Fallback;
-        _scrolls.ScrollTo(regions[best].Element, current + delta, regions[best].MaxOffset);
-        NeedsRender = true;
-        return true;
+        // The browser scrolls to the textarea a surface takes the keyboard through, which stands where the surface types:
+        // brought into view whole, one taller than its view showed one end while its caret stayed past the other (#2400).
+        var scrolled = InputOf(stop) is { } input
+            ? RevealRect(stop.Element, Within(laid, input), toScreen)
+            : RevealRect(stop.Element, laid, toScreen, ScrollIntoViewMargin);
+        NeedsRender |= scrolled;
+        return scrolled;
     }
 
+    /// <summary>
+    /// Room left around a stop brought into view, about a control's worth: a field flush against the top of a viewport looks
+    /// like the first one, and nothing tells that there is more above it.
+    /// </summary>
     private const float ScrollIntoViewMargin = 24f;
+
+    /// <summary>
+    /// Where the stop types, in the surface's own space: a code surface's caret, and a sheet's entry caret or its active
+    /// cell. Null for every other stop, which is brought into view whole.
+    /// </summary>
+    private static Rect? InputOf(FocusStop stop)
+    {
+        if (stop.Code is { } code) return code.Model.Carets is { Count: > 0 } carets ? carets[0] : null;
+        return stop.Sheet?.Model.InputBounds;
+    }
+
+    /// <summary>
+    /// Where a surface laid out at <paramref name="surface"/> shows <paramref name="input"/>, a box in its own space: where
+    /// it stands, or at the edge it went past. A sheet that scrolls its own grid keeps the keyboard with its active cell
+    /// thousands of points above what it shows, and the page around it was scrolled there, past the sheet.
+    /// </summary>
+    private static Rect Within(Rect surface, Rect input)
+    {
+        var (width, height) = (MathF.Min(input.Width, surface.Width), MathF.Min(input.Height, surface.Height));
+        return new Rect(surface.X + Math.Clamp(input.X, 0, surface.Width - width),
+            surface.Y + Math.Clamp(input.Y, 0, surface.Height - height), width, height);
+    }
 
     /// <summary>
     /// A stop in a table viewport's cell is brought into view by the table's own scroll, which the
@@ -861,23 +862,13 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Brings what is being edited into view: a code surface by its caret when it is on screen to
-    /// have one, and otherwise the field or surface whole, by its focus stop, which a frame keeps
-    /// where its viewport no longer reaches (a field the keyboard just covered has no region left to
-    /// find it by). Answers whether anything scrolled.
+    /// Brings what is being edited into view, by its focus stop, which a frame keeps where its
+    /// viewport no longer reaches (a field the keyboard just covered has no region left to find it
+    /// by). Answers whether anything scrolled.
     /// </summary>
     private bool RevealEditing()
     {
         if (_lastFrame is null || _textAt is not { } editing) return false;
-        var surfaces = _lastFrame.CodeRegions;
-        for (var i = 0; i < surfaces.Count; i++)
-        {
-            if (!ReferenceEquals(surfaces[i].Element, editing)) continue;
-            var carets = surfaces[i].Surface.Model.Carets;
-            if (carets.Count == 0) break;
-            var (laid, toScreen) = Laid(surfaces, i, surfaces[i].Bounds, carets[0]);
-            return RevealRect(editing, laid, toScreen);
-        }
         var stops = _lastFrame.FocusStops;
         for (var i = 0; i < stops.Count; i++)
             if (stops[i].Id == editing.Id) return ScrollIntoView(stops[i]);
@@ -927,37 +918,71 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Scrolls every scroll region that holds <paramref name="at"/>, each on its own axis, the
-    /// least that brings <paramref name="rect"/> inside it — a code viewport scrolls down AND across
-    /// for the same caret, which is why this is not <see cref="ScrollIntoView"/>'s innermost-only
-    /// rule. A small margin keeps the caret off the very edge, so the line after it is seen coming.
+    /// Scrolls every scroll region that holds <paramref name="at"/>, each on its own axis, the least that brings
+    /// <paramref name="rect"/> inside it, as the browser scrolls to what takes the focus: a code viewport scrolls down AND
+    /// across for one caret, and a page scrolls to the strip whose button has the keyboard. The innermost goes first, and
+    /// each one around it finds the rect where the ones inside it left it. Measured where the last frame drew it, a caret
+    /// three thousand down a code viewport moved the page around it three thousand too. A view scrolled since that frame, by
+    /// a Tab pressed before the next one, has moved the rect with it. <paramref name="margin"/> is the
+    /// room left around the rect, and by default a caret's: a small one that keeps it off the very edge, so the line after
+    /// it is seen coming.
     /// </summary>
-    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen)
+    private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen, float? margin = null)
     {
-        var regions = _lastFrame!.ScrollRegions;
         var scrolled = false;
-        for (var i = 0; i < regions.Count; i++)
+        var depth = int.MaxValue;
+        while (Around(_lastFrame!, at, depth) is var (regions, i))
         {
             var region = regions[i];
-            if (region.MaxOffset <= 0 || !IsUnder(at, region.Element)) continue;
-
+            depth = region.Element.Depth;
             var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
+            var current = Math.Clamp(ScrollClock.OffsetOf(region.Element) ?? region.Fallback, 0, region.MaxOffset);
+            var since = region.Drawn - current;
             var (start, end, viewStart, viewEnd) = horizontal
-                ? (own.X, own.X + own.Width, viewport.X, viewport.X + viewport.Width)
-                : (own.Y, own.Y + own.Height, viewport.Y, viewport.Y + viewport.Height);
+                ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
+                : (own.Y + since, own.Y + own.Height + since, viewport.Y, viewport.Y + viewport.Height);
 
-            var margin = MathF.Min(horizontal ? own.Height : own.Height / 2, (viewEnd - viewStart) / 4);
+            var room = MathF.Min(margin ?? (horizontal ? own.Height : own.Height / 2), (viewEnd - viewStart) / 4);
             var delta = 0f;
-            if (start < viewStart + margin) delta = start - viewStart - margin;
-            else if (end > viewEnd - margin) delta = end - viewEnd + margin;
-            if (delta == 0) continue;
+            if (start < viewStart + room) delta = start - viewStart - room;
+            else if (end > viewEnd - room) delta = end - viewEnd + room;
 
-            var current = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
-            _scrolls.ScrollTo(region.Element, current + delta, region.MaxOffset);
-            scrolled = true;
+            var offset = Math.Clamp(current + delta, 0, region.MaxOffset);
+            if (offset != current)
+            {
+                _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
+                scrolled = true;
+            }
+            var shift = region.Drawn - offset;
+            if (shift == 0) continue;
+
+            var moved = horizontal ? Matrix2D.Translation(shift, 0) : Matrix2D.Translation(0, shift);
+            var carry = toScreen ?? Matrix2D.Identity;
+            toScreen = TransformedAt(regions, i) is { } view && view.Inverse.Invert() is { } forward
+                ? carry * view.Inverse * moved * forward
+                : carry * moved;
         }
         return scrolled;
+    }
+
+    /// <summary>The innermost scroll region of <paramref name="frame"/> with somewhere to move that holds
+    /// <paramref name="at"/> and lies above <paramref name="depth"/> in the tree, on screen or not, by the list that keeps
+    /// it and its place there; null for none. The tree already says who contains whom: asking it is cheaper and truer than
+    /// keeping a second map that can disagree.</summary>
+    private static (IReadOnlyList<ScrollRegion> Regions, int Index)? Around(RealizeResult frame, Element at, int depth)
+    {
+        (IReadOnlyList<ScrollRegion> Regions, int Index)? innermost = null;
+        var deepest = -1;
+        foreach (var regions in (ReadOnlySpan<IReadOnlyList<ScrollRegion>>)[frame.ScrollRegions, frame.ScrollRegionsOffScreen])
+            for (var i = 0; i < regions.Count; i++)
+            {
+                var above = regions[i].Element.Depth;
+                if (regions[i].MaxOffset <= 0 || above >= depth || above <= deepest || !IsUnder(at, regions[i].Element)) continue;
+                innermost = (regions, i);
+                deepest = above;
+            }
+        return innermost;
     }
 
     /// <summary>
