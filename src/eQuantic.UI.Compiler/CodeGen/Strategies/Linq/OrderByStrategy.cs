@@ -100,8 +100,8 @@ public class OrderByStrategy : IExpressionIrStrategy
             return;
         context.Report(draw, ConversionSeverity.Error, "EQ2004",
             "A draw from 'System.Random.Shared' inside an ordering's key has no JavaScript translation: the browser's sort "
-            + "reads the key at every comparison, and the order would not be an even one. Draw the keys first: "
-            + "items.Select(item => (item, key: Random.Shared.Next())).OrderBy(drawn => drawn.key).Select(drawn => drawn.item).");
+            + "reads the key at every comparison, and the order would not be an even one. Draw the keys first, in a Select "
+            + "that pairs each element with its own, order the pairs by it, and take the elements back in a second Select.");
     }
 
     public int Priority => 10;
