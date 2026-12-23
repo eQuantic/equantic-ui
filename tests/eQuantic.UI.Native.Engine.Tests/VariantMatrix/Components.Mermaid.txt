@@ -8,7 +8,7 @@
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-1xashoc eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1xashoc eq-7gvrt4 eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -27,7 +27,6 @@
 .eq-18plna0{max-width:100%}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
-.eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
@@ -45,6 +44,7 @@
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-oy7q1x{font-weight:400}

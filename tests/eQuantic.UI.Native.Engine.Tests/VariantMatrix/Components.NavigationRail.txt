@@ -13,7 +13,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-5yduw eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -62,10 +62,10 @@
 .eq-1uhnwvg{flex-direction:row}
 .eq-1wwwkk6{border-style:solid}
 .eq-1ylvgyo{border-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-23vlpp{line-height:1.333334}
 .eq-2s6r7n{height:30px}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-.eq-5yduw{line-height:1.333333}
 .eq-96qelu{height:20px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
@@ -128,7 +128,7 @@ NavigationRail 0 0 80x800
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-5yduw eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -177,10 +177,10 @@ NavigationRail 0 0 80x800
 .eq-1uhnwvg{flex-direction:row}
 .eq-1wwwkk6{border-style:solid}
 .eq-1ylvgyo{border-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-23vlpp{line-height:1.333334}
 .eq-2s6r7n{height:30px}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-.eq-5yduw{line-height:1.333333}
 .eq-96qelu{height:20px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}

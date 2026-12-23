@@ -13,7 +13,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17x308w eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-l4ygpn">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">Choose files</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">Choose files</span>
 </div>
 </div>
 </button>
@@ -43,7 +43,6 @@
 .eq-1iu691c{gap:12px}
 .eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
-.eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
 .eq-1to62bo{padding:24px 24px 24px 24px}
@@ -64,6 +63,7 @@
 .eq-kngwsg{pointer-events:none}
 .eq-l4ygpn{color:light-dark(#3a435061, #d7dde561)}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-v9un6z{gap:6px}

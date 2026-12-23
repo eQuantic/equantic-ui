@@ -173,14 +173,14 @@ Presence 0 0 480x800
 <button class="eq-pressable eq-press" data-eq-initial-focus="">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">Stay</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">Stay</span>
 </div>
 </div>
 </button>
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1la590p eq-1xashoc eq-epaxs4 eq-mbtjfn eq-y9mhin">Sign out</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">Sign out</span>
 </div>
 </div>
 </button>
@@ -213,7 +213,6 @@ Presence 0 0 480x800
 .eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
-.eq-1la590p{line-height:1.230769}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1mlc16r.eq-1mlc16r:not(:where(.eq-pressable:not(:hover) .eq-1mlc16r)){background-color:var(--eq-color-primary-hover, light-dark(#004990, #89c4ff))}
 }
 .eq-1o1uad7{border-radius:10px}
@@ -240,6 +239,7 @@ Presence 0 0 480x800
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
