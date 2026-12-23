@@ -82,6 +82,8 @@ said() { echo "::error::$1"; grep -hoE '(error|warning) [A-Z]+[0-9]+: .*' "$work
 # build <name> <what it is> [arguments]: builds, then looks for what the SDK wrote.
 build() {
   local name=$1 what=$2; shift 2
+  # The package of the build before this one says nothing of this one. The build that changes nothing keeps it.
+  if [ -d bin ] && [ "$name" != second ]; then find bin -name '*.apk' -delete; fi
   dotnet build "$@" > "$work/$name.log" 2>&1 || said "the app did not build for Android $what" "$name"
   # The same file named twice to the compiler: the bindings take every .cs of their folder.
   if grep -q CS2002 "$work/$name.log"; then said "a generated file was compiled twice, $what" "$name"; fi
@@ -121,11 +123,11 @@ build again "with a Java class bound, again" -p:EmitCompilerGeneratedFiles=true
 binding() { find "$obj/generated" -name '*Greeter.cs' -print 2>/dev/null | head -1; }
 [ -n "$(binding)" ] || said "the binding of Greeter.java is not where .NET for Android keeps it" again
 
-# An SDK before #2762 wrote its files beside the bindings, and .NET for Android empties their folder only when a library
-# or a reference changed, which taking a newer SDK need not do.
-for file in eQuantic.UI.Resources/Resources/Strings.Designer.cs eQuantic.UI.Vectors/Vectors.g.cs; do
+# An SDK before #2762 wrote its files beside the bindings, and .NET for Android empties their folder only when something
+# the bindings are made from changed, which taking a newer SDK need not do.
+for file in eQuantic.UI.Resources/Gate.Resources.Strings.Designer.cs eQuantic.UI.Vectors/Vectors.g.cs; do
   mkdir -p "$obj/generated/$(dirname "$file")"
-  cp "$(find "$obj" -name "$(basename "$file" | sed 's/^Strings/*Strings/')" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
+  cp "$(find "$obj" -name "$(basename "$file")" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
 done
 build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerGeneratedFiles=true
 [ -z "$(find "$obj/generated" -path '*eQuantic.UI.*' -name '*.cs' -print)" ] || said "what an older SDK left among the bindings is still there" upgraded

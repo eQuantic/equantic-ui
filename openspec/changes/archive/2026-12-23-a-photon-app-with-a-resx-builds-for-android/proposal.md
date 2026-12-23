@@ -17,7 +17,8 @@ them all before the compile, so the class is in `Compile` and no longer on disk.
 - **On Android, what the SDK writes has a folder of its own**, `obj/…/equantic/generated`: the class of each `.resx`, the
   vector catalog and the font catalog. The bindings keep `obj/…/generated`, and .NET for Android cleans it as before.
 - **What the compiler writes follows**, when an app asks for it with `EmitCompilerGeneratedFiles` and names no folder, or names
-  the bindings'. Any other folder the app names is kept.
+  the bindings' or one inside it. Any other folder the app names is kept, and the class of a `.resx` goes there with what the
+  compiler writes, as on every platform.
 - **The visual editor reads the new folder** beside the one it is given.
 - **A vector or font catalog is written again when the app takes another version of the SDK**, and `dotnet clean` removes it, on
   both SDKs. On Android .NET's cleaning of the folder had done both by accident.

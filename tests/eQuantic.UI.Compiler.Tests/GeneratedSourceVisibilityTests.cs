@@ -86,8 +86,8 @@ public class GeneratedSourceVisibilityTests : IDisposable
     [Fact]
     public void WithoutAScope_TheSweepFindsWhatThePhotonSdkWritesForAndroid()
     {
-        // On Android the SDK writes in a folder of its own, since obj/…/generated is the Java bindings' (#2762). The
-        // visual editor reads an app by this sweep, and both folders are part of what the app compiles.
+        // On Android the SDK writes in a folder of its own, since obj/…/generated is the Java bindings' (#2762), and both
+        // folders are part of what the app compiles.
         var android = Path.Combine(_project, "obj", "Debug", "net10.0-android");
         var accessors = Path.Combine(android, "equantic", "generated", "eQuantic.UI.Resources");
         var bindings = Path.Combine(android, "generated", "src");

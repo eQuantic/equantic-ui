@@ -25,7 +25,7 @@ build.
 
 .NET for Android keeps what it generates by kind: an app's Java sources in `android/src`, its bindings in `generated`. The
 name it took for the bindings is also the .NET SDK's default for what source generators write, so an Android app with no part
-of this SDK in it meets the third row of the table as soon as it sets `EmitCompilerGeneratedFiles`. A folder per writer is
+of this SDK in it meets the last row of the table as soon as it sets `EmitCompilerGeneratedFiles`. A folder per writer is
 the rule it follows elsewhere, and the one followed here.
 
 ## The choice
@@ -52,16 +52,19 @@ the vector catalog with the same targets and properties, held to one another by 
 would end that.
 
 **The compiler's folder is changed after .NET's import**, where .NET has given it its default, and only when it is the bindings'
-folder, compared as paths: an app that names that one, however it spells it, would have what the compiler writes deleted there.
-An app that names another folder keeps it.
+folder or one inside it, compared as paths: the bindings are taken from every folder under theirs, so an app that names one of
+them, however it spells it, would have what the compiler writes deleted there. An app that names another folder keeps it.
 
 ## An app that takes this SDK over an earlier one
 
 What an earlier SDK wrote is still in the bindings' folder of an app's `obj`. With nothing to bind, .NET for Android's cleaning
 takes it. With a library to bind, the folder is emptied only when the bindings are written again, which happens when a library,
-a transform or a reference changed, so the old catalogs were compiled as bindings beside the new ones, and the app stopped with
+a transform, a reference, the project or one of the properties .NET for Android records changed. Taking a newer SDK need not be
+one of them, so the old catalogs were compiled as bindings beside the new ones, and the app stopped with
 CS0101 until a clean. The SDK removes the folders of its own name from there before the bindings are read. It removes nothing
-else: with every `.cs` of the folder removed, the app loses its bindings (measured, CS0103 on the bound class).
+else: with every `.cs` of the folder removed, the app loses its bindings (measured, CS0103 on the bound class). What other
+generators wrote there, in an app that binds Java and had set `EmitCompilerGeneratedFiles` under the earlier SDK, stays until
+its next clean: that app did not build twice in a row before either.
 
 Two things the cleaning did by accident are now the SDK's to do, on both SDKs, since the web's had the same gap:
 

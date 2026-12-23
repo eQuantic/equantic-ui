@@ -5,10 +5,11 @@
 An app built for Android with `eQuantic.UI.Sdk.Native` SHALL have the C# its SDK writes, the accessor classes and the vector
 and font catalogs, in a folder of the SDK's own under the build's intermediate folder, and never in the one .NET for Android
 keeps the app's Java bindings in. What the compiler writes SHALL go to the SDK's folder too when the app sets
-`EmitCompilerGeneratedFiles` and names no folder, or names the bindings', and SHALL go to the folder the app names when it names
-another. The visual editor SHALL read the SDK's folder beside the bindings'. .NET for Android's cleaning of its own folder SHALL
-run as it does without the SDK. What an earlier SDK left in that folder SHALL be removed before the bindings are read from it,
-since .NET for Android empties it only when a library or a reference changed.
+`EmitCompilerGeneratedFiles` and names no folder, or names the bindings' or one inside it. When the app names another folder,
+what the compiler writes SHALL go there, and the accessor classes with it, as on every platform. The visual editor SHALL read
+the SDK's folder beside the bindings'. .NET for Android's cleaning of its own folder SHALL run as it does without the SDK. What
+an earlier SDK wrote in that folder SHALL be removed before the bindings are read from it, since .NET for Android empties it only
+when something the bindings are made from changed.
 
 #### Scenario: The template's app for Android
 
