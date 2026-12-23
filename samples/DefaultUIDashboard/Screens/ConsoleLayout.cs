@@ -157,7 +157,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             if (entry.Href == location) return (entry.Label, entry.Href);
 
         // A panel of the gallery is a page of its own, and lights the gallery.
-        if (location.StartsWith("/gallery/")) return ("Panel", "/gallery");
+        if (location.StartsWith("/gallery/", StringComparison.Ordinal)) return ("Panel", "/gallery");
 
         return location switch
         {
