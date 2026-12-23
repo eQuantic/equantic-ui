@@ -142,7 +142,12 @@ internal sealed class StyleStage
             else if (held is null)
                 stage = stage.Set(path.Root, prefix, SeedOf(step.Reached, path), each: false);
         }
-        return stage;
+        // A state's size needs both of the box's sides stated (#2569), so it is asked of a box that states its height too;
+        // every other member is asked of one whose height hugs what it holds.
+        return path.Steps.Any(step => step.Owner == typeof(StyleDiff)
+                && step.Member is nameof(StyleDiff.Width) or nameof(StyleDiff.Height))
+            ? new StyleStage(stage._box with { Height = 150 }, stage._nodes)
+            : stage;
     }
 
     /// <summary>The stage with <paramref name="path"/>'s member at <paramref name="value"/>.</summary>

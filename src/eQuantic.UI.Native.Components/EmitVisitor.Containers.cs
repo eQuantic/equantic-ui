@@ -62,10 +62,11 @@ internal sealed partial class EmitVisitor
     }
 
     // A clipping Box confines its CHILDREN to its rrect (chrome already drew unclipped above) —
-    // the container side of loop motion (the sweeping segment stays inside the track).
-    private void EmitClippedBox(Box clipBox, EmitState s)
+    // the container side of loop motion (the sweeping segment stays inside the track). The radii are
+    // the ones its chrome drew this frame, a state's and a glide's included (#2569).
+    private void EmitClippedBox(CornerRadii radii, EmitState s)
     {
-        s.Builder.PushClip(new RRect(s.Node.Bounds, clipBox.Style.CornerRadius));
+        s.Builder.PushClip(new RRect(s.Node.Bounds, radii));
         var confined = s.Input.Under(s.Node.Bounds);
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
@@ -123,7 +124,7 @@ internal sealed partial class EmitVisitor
             // By chain like every other hover read: hovering the TRIGGER inside is
             // hovering the anchored (CSS ancestor semantics), and the position survives the
             // rebuild its own opening causes.
-            hoverOpen = s.Press.IsHovered(s.Node, anchored);
+            hoverOpen = s.Press.IsHovered(s.Node.Element, anchored);
         }
         // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
         // on from the field (#1088); a closed list says nothing, so its option is news when it opens.

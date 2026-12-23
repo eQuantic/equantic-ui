@@ -139,7 +139,13 @@ public sealed class MaterialTheme : IAppTheme
         MinWidth = 58,
         Container = new VariantStyles
         {
-            All = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f) },
+            All = new PartStyle
+            {
+                Role = TypeRole.Label,
+                Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f),
+                Transition = MaterialButtons.Morph,
+                Pressed = new PartDiff { Shape = MaterialButtons.PressedShape },
+            },
             Primary = MaterialButtons.Filled,
             Secondary = MaterialButtons.FilledTonal,
             Outline = MaterialButtons.Outlined,

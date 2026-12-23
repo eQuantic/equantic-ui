@@ -159,10 +159,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // reaches it. The host tracks a press and a focus BY POSITION, so a control that rebuilt as
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
-        var pressTracked = !disabledControl && press.IsPressed(node);
-        var focusTracked = !disabledControl
-            && (press.Focused is not null || press.FocusedId != 0)
-            && press.IsFocused(node);
+        var focusTracked = !disabledControl && press.IsFocused(node.Element, node.Source);
         // A control nested in another under a picture is not the one pictured, and draws no ring.
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
         if (focusTracked)
@@ -171,50 +168,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             && !nestedInPicture)
             press.PendingFocusRing = true;
 
-        // The control's press and focus reach EVERY box inside it, for as long as its subtree is
-        // drawn (#508): set around its own visit, which draws the subtree, and restored after. The
-        // control is an enabled Pressable (a disabled one was ruled out above), as the web's is the
-        // element carrying eq-pressable. Anything else that takes focus (a Link) still draws its
-        // ring, and lends its subtree no state. A control NESTED in a pressed or focused one sets
-        // its own state for its subtree, so a button in a pressed row is not pressed (#616), the
-        // web's state selectors stopping at the inner control the same way.
-        var enabledControl = !disabledControl && node.Source is Pressable;
-        var pressedHere = pressTracked && node.Source is Pressable;
-        var focusedHere = focusTracked && node.Source is Pressable;
-        // And a disabled control's subtree is drawn with the control's SIMULATED states masked, so a
-        // picture of a disabled control shows no press and no focus either, as the web lowers it,
-        // and so is a control nested in another under a picture: the picture is the outer one's. A
-        // hover is the box's own state and stays.
-        var outerPressed = press.InPressedControl;
-        var outerFocused = press.InFocusedControl;
-        var outerSimulated = press.Simulated;
-        var outerDisabled = press.InDisabledControl;
-        var outerInControl = press.InControl;
-        var outerHovered = press.ControlHovered;
-        if (enabledControl)
-        {
-            press.InPressedControl = pressedHere;
-            press.InFocusedControl = focusedHere;
-            // The hover is the control's too (#614): its own place in the host's hover chain.
-            press.ControlHovered = press.IsHovered(node, node.Source);
-            if (press.InControl)
-                press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
-            press.InControl = true;
-        }
-        if (disabledControl)
-        {
-            press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            press.InDisabledControl = true;
-            // A disabled control's boxes keep their own hover, as before.
-            press.ControlHovered = null;
-        }
+        // The control's press, focus and hover reach EVERY box inside it, for as long as its subtree is drawn (#508):
+        // entered around its own visit, which draws the subtree, and left after. The control is an enabled Pressable, as
+        // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
+        // and lends its subtree no state.
+        var before = press.Enter(node.Element, node.Source);
         node.Source.Accept(this, s);
-        press.InPressedControl = outerPressed;
-        press.InFocusedControl = outerFocused;
-        press.Simulated = outerSimulated;
-        press.InDisabledControl = outerDisabled;
-        press.InControl = outerInControl;
-        press.ControlHovered = outerHovered;
+        press.Leave(before);
     }
 
     /// <summary>
@@ -400,6 +360,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Box node, EmitState s)
     {
         var style = EffectiveStyle(node, s);
+        style = style with { CornerRadius = DrawnCorners(style, node, s) };
         EmitStyledChrome(style, node, s);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
@@ -407,7 +368,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
         var content = ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
-        if (node.Style.Clip) EmitClippedBox(node, inner); else Descend(inner);
+        if (node.Style.Clip) EmitClippedBox(style.CornerRadius, inner); else Descend(inner);
         return Nothing.Value;
     }
 
@@ -418,7 +379,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Pinned node, EmitState s)
     {
         var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
-        if (chrome is { } drawn) EmitStyledChrome(drawn, box: null, s);
+        if (chrome is { } drawn) EmitStyledChrome(drawn with { CornerRadius = DrawnCorners(drawn, box: null, s) }, box: null, s);
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
         // to a header nested in it, which sets its own.
         var outerScrolledHeader = s.Press.InScrolledHeader;

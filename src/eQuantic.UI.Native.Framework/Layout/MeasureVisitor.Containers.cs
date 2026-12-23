@@ -232,6 +232,12 @@ internal sealed partial class MeasureVisitor
         // A table that takes this scroller's extent ends where the scroller's visible part ends, from where
         // it starts in the content: measured again, once, when one started elsewhere than assumed (#1006).
         var taking = OpenTaking(horizontal);
+        // Whether the content stands under a scrolled view (#506), for a box its header's scrolled look sizes (#2569). Taken
+        // from where the view was scrolled to, before the content is measured and its range known.
+        var states = ctx.States;
+        var outerScrolled = states?.SurfaceScrolled ?? false;
+        if (states is not null)
+            states.SurfaceScrolled = !horizontal && (ScrollClock.OffsetOf(at) ?? scroll.Offset) > Pinned.ScrolledThreshold;
         var child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
         if (StartedElsewhere(taking, child)) child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
 
@@ -283,6 +289,7 @@ internal sealed partial class MeasureVisitor
         // CollapseExtent) at rest is drawn there from the first frame, not from the first scroll.
         if (!horizontal)
             PinSticky(child, originY: child.Bounds.Y);
+        if (states is not null) states.SurfaceScrolled = outerScrolled;
 
         return result;
     }
@@ -455,6 +462,9 @@ internal sealed partial class MeasureVisitor
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
         var (stretchW, stretchH) = (constraints.Width.Stretch, constraints.Height.Stretch);
         var result = ctx.Node(source);
+        // A state that changes the size (#2569) needs both of the box's sides stated, and is refused where it is not.
+        var stated = style;
+        var sized = StyleDiff.RequireStatedSize(stated);
 
         // Spec S6, the Size channel: a FIXED width or height that changed glides to its new value
         // under the box's own Transition — measured at the interpolated size, so everything that
@@ -467,6 +477,27 @@ internal sealed partial class MeasureVisitor
                 style = style with { Width = glide.Resolve(at, GlideChannel.Width, style.Width.Value, ctx.TimeMs, sizeSpec, ctx.ReducedMotion) };
             if (style.Height.Kind == SizeKind.Fixed)
                 style = style with { Height = glide.Resolve(at, GlideChannel.Height, style.Height.Value, ctx.TimeMs, sizeSpec, ctx.ReducedMotion) };
+        }
+
+        // A state's size (#2569): the box takes its place in the flow at its resting size, and its content and its rectangle
+        // take the state's. What the state adds glides on a track of its own, beside the resting size's.
+        Size? resting = null;
+        if (sized && ctx.States is { } states)
+        {
+            var active = states.Of(stated, source, at);
+            var grownWidth = (active.Width ?? stated.Width.Value) - stated.Width.Value;
+            var grownHeight = (active.Height ?? stated.Height.Value) - stated.Height.Value;
+            if (ctx.Transitions is { } clock
+                && TransitionClock.Only(stated.Transition, StyleChannels.Size) is { } stateSpec)
+            {
+                grownWidth = clock.Resolve(at, GlideChannel.StateWidth, grownWidth, ctx.TimeMs, stateSpec, ctx.ReducedMotion);
+                grownHeight = clock.Resolve(at, GlideChannel.StateHeight, grownHeight, ctx.TimeMs, stateSpec, ctx.ReducedMotion);
+            }
+            if (grownWidth != 0 || grownHeight != 0)
+            {
+                resting = new Size(style.Width.Value, style.Height.Value);
+                style = style with { Width = style.Width.Value + grownWidth, Height = style.Height.Value + grownHeight };
+            }
         }
 
         // Between the box's edge and its child: the padding, and the border where it is drawn (#629).
@@ -603,6 +634,12 @@ internal sealed partial class MeasureVisitor
             child.Bounds = child.Bounds with { Height = MathF.Max(0, height - insets.Vertical) };
 
         result.Bounds = new Rect(0, 0, width, height);
+        if (resting is { } rest)
+        {
+            result.Drawn = new Size(width, height);
+            result.Bounds = new Rect(0, 0, Clamp(rest.Width, style.MinWidth, maxWidthDp),
+                Clamp(rest.Height, style.MinHeight, maxHeightDp));
+        }
         return result;
     }
 

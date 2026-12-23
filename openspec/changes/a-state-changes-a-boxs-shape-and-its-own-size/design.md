@@ -166,6 +166,12 @@ no transition, or one without that channel, changes shape and size at once.
   move, an 8 by 8 child centred in it stays centred, and half way through a linear glide it is 22 by 22. With
   the box's own `transform: scale(1.5)` it is 42 by 42 about the same centre: `translate` and `transform`
   compose.
+- At rest the box takes the slot's size (`width: 100%; height: 100%`), and the caps of a `Fill` stay on the
+  slot, so what a parent does to the slot (a stretch, a flex share) reaches the box as it would with no slot
+  between them.
+- **Photon keeps one rectangle.** The node is measured at its resting size, which is what its parent places, and
+  its rectangle becomes the state's once every ancestor is placed. A header's scrolled look that sizes a box is
+  read, at measure time, from where its view was scrolled to.
 - **Why a slot and not negative margins**, which need no element. Measured: a box written `width: 28px;
   margin: -6px` in a block parent in normal flow moves the PARENT (drawn at 14 and 28 tall where it rested at
   20 and 16 tall), because a vertical margin collapses through a block; inside a flex or a flow-root parent it

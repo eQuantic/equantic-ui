@@ -104,6 +104,11 @@ internal readonly struct CollapsedLook
             result = result with { BackdropBlur = Blend(_resting.BackdropBlur > 0 ? _resting.BackdropBlur : 0f, blur) };
         if (_collapsed.Transform is { } transform && !Taken(s => s.Transform is not null))
             result = result with { Transform = Blend(_resting.Transform ?? new Transform2D(ScaleX: 1, ScaleY: 1), transform) };
+        if (_collapsed.CornerRadius is not null && !Taken(s => s.CornerRadius is not null))
+        {
+            var corners = new StateCorners(_resting);
+            result = result with { CornerRadius = Blend(corners.Resting, corners.Of(_collapsed)!.Value) };
+        }
         return result;
     }
 
@@ -111,6 +116,12 @@ internal readonly struct CollapsedLook
         _hover is { } hover && sets(hover) || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);
 
     private float Blend(float from, float to) => from == to ? to : from + (to - from) * _fraction;
+
+    private CornerRadii Blend(CornerRadii from, CornerRadii to) => new(
+        Blend(from.TopLeft, to.TopLeft),
+        Blend(from.TopRight, to.TopRight),
+        Blend(from.BottomRight, to.BottomRight),
+        Blend(from.BottomLeft, to.BottomLeft));
 
     private Transform2D Blend(in Transform2D from, in Transform2D to) => new(
         Blend(from.TranslateX, to.TranslateX),

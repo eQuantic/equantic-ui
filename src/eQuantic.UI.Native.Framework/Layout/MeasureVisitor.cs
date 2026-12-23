@@ -172,9 +172,19 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
     // of the flow (MeasureFloating).
-    public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
-        ? MeasureFloating(node, _ctx, s.At)
-        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    public LayoutNode Visit(Pinned node, MeasureState s)
+    {
+        // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
+        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = diff });
+        var states = _ctx.States;
+        var outer = states?.InScrolledHeader ?? false;
+        if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;
+        var measured = node.Float
+            ? MeasureFloating(node, _ctx, s.At)
+            : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        if (states is not null) states.InScrolledHeader = outer;
+        return measured;
+    }
 
     /// <summary>
     /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out
@@ -261,8 +271,15 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // The INLINE-BLOCK barrier (CSS twin): a button, a link and an input are not block-level — a
     // BLOCK container does not stretch them (they hug), while a FLEX stretch reaches through
     // (align-items: stretch stretches any item, buttons included).
-    public LayoutNode Visit(Pressable node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+    public LayoutNode Visit(Pressable node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        // The control's states reach the boxes under it here as they do in the paint, for one that changes size (#2569).
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // Transparent to layout: the surface adds a caret and a selection, never a box. What it OFFERS at
     // its caret (Options) stands at its origin, in the surface's coordinates, at the size it asks for,
@@ -345,8 +362,14 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // A simulated state changes only what is DRAWN, so it takes no space of its own.
-    public LayoutNode Visit(Simulated node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    public LayoutNode Visit(Simulated node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Picture(node.State);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>

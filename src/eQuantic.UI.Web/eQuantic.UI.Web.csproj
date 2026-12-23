@@ -22,4 +22,9 @@
     <InternalsVisibleTo Include="eQuantic.UI.Web.Build" />
   </ItemGroup>
 
+    <ItemGroup>
+        <!-- The radii of a box whose states change its corners: one rule for both realizers (#2569). -->
+        <Compile Include="../Shared/StateCorners.cs" Link="Shared/StateCorners.cs" />
+    </ItemGroup>
+
 </Project>

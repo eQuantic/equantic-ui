@@ -132,7 +132,7 @@ internal sealed partial class EmitVisitor
         if (box is not null && s.Press.PendingFocusRing)
         {
             s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, box.Style.CornerRadius);
+            FocusRing(s, s.Node.Bounds, style.CornerRadius);
         }
     }
 
@@ -410,35 +410,60 @@ internal sealed partial class EmitVisitor
     private static BoxStyle EffectiveStyle(Box box, in EmitState s)
     {
         var press = s.Press;
-        var style = box.Style;
+        // The states in force (ControlStates, which the measure asks too): the nearest header's scroll, the hover, the
+        // control's focus and its press.
+        var states = press.Of(box.Style, box, s.Node.Element);
+        // The radii each look is drawn with (#2569), held as the web writes them.
+        var corners = new StateCorners(box.Style);
+        var style = box.Style with { CornerRadius = corners.Resting };
         // The nearest header's scroll, under every state of the box's own and its control's (#1769).
-        if (box.Style.Scrolled is { IsEmpty: false } scrolled && press.InScrolledHeader)
-            style = Over(style, scrolled);
-        // The states in force. Inside an enabled control the hover is the control's; elsewhere it is the box's own (#614).
-        // Inside a disabled control, its boxes show neither of the control's states (#508).
-        var hover = box.Style.Hover is { IsEmpty: false } hovered
-            && ((press.ControlHovered ?? press.IsHovered(s.Node, box)) || (press.Simulated & SimulatedState.Hovered) != 0)
-            ? hovered : null;
-        var focus = box.Style.Focus is { IsEmpty: false } focused && !press.InDisabledControl
-            && (press.InFocusedControl || (press.Simulated & SimulatedState.Focused) != 0)
-            ? focused : null;
-        var pressed = box.Style.Pressed is { IsEmpty: false } held && !press.InDisabledControl
-            && (press.InPressedControl || (press.Simulated & SimulatedState.Pressed) != 0)
-            ? held : null;
+        if (states.Scrolled is { } scrolled) style = Lay(style, scrolled, corners);
         // The nearest collapsing header's collapse, over the scroll and under every state (#1558). A member it names follows
         // the scroll exactly, so it leaves the box's transition wherever the box is, in a header or not.
         if (box.Style.Collapsed is { IsEmpty: false } collapsed)
         {
             if (press.CollapseFraction is { } fraction)
-                style = new CollapsedLook(box.Style, collapsed, fraction, hover, focus, pressed, s.Ink(null), s.Theme, s.Mode, s.Contrast)
-                    .Over(style);
+                style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
+                    s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
             if (style.Transition is { } transition)
                 style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
         }
-        if (hover is not null) style = Over(style, hover);
-        if (focus is not null) style = Over(style, focus);
-        if (pressed is not null) style = Over(style, pressed);
+        if (states.Hover is { } hover) style = Lay(style, hover, corners);
+        if (states.Focus is { } focus) style = Lay(style, focus, corners);
+        if (states.Pressed is { } pressed) style = Lay(style, pressed, corners);
         return style;
+    }
+
+    /// <summary>A state of the box's own laid over it (<see cref="Over"/>), with the radii that state is drawn with, which
+    /// a state that changes only the size changes too (#2569).</summary>
+    private static BoxStyle Lay(in BoxStyle style, StyleDiff diff, in StateCorners corners) =>
+        Over(style, diff) with { CornerRadius = corners.Of(diff) ?? style.CornerRadius };
+
+    /// <summary>
+    /// The radii the chrome, the clip and the focus ring draw this frame (#2569): the effective style's, each corner gliding
+    /// on a track of its own under the geometry channel, and, for a box that holds its radii, none past half the shorter
+    /// side of the rectangle this frame draws, which a size that is gliding passes through.
+    /// </summary>
+    private static CornerRadii DrawnCorners(in BoxStyle style, Box? box, in EmitState s)
+    {
+        var radii = style.CornerRadius;
+        var at = s.Node.Element;
+        // Corners the box's collapsed look names follow the scroll without the transition, as its other members do (#1558).
+        if (box?.Style.Collapsed?.CornerRadius is null
+            && s.Motion.Transitions is { } clock
+            && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        {
+            var (time, reduced) = (s.Motion.TimeMs, s.Motion.Reduced);
+            radii = new CornerRadii(
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 0), radii.TopLeft, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 1), radii.TopRight, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 2), radii.BottomRight, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 3), radii.BottomLeft, time, spec, reduced));
+        }
+        if (box is null || !new StateCorners(box.Style).Holds) return radii;
+        var half = MathF.Min(s.Node.Bounds.Width, s.Node.Bounds.Height) / 2;
+        return new CornerRadii(MathF.Min(radii.TopLeft, half), MathF.Min(radii.TopRight, half),
+            MathF.Min(radii.BottomRight, half), MathF.Min(radii.BottomLeft, half));
     }
 
     /// <summary>
@@ -449,6 +474,7 @@ internal sealed partial class EmitVisitor
     internal static BoxStyle Over(in BoxStyle style, StyleDiff diff) => style with
     {
         Background = diff.Background ?? style.Background,
+        CornerRadius = diff.CornerRadius ?? style.CornerRadius,
         Foreground = diff.Foreground ?? style.Foreground,
         BorderColor = diff.BorderColor ?? style.BorderColor,
         BorderWidth = diff.BorderWidth ?? style.BorderWidth,

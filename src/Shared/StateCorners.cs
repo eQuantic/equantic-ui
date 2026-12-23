@@ -1,13 +1,13 @@
 using eQuantic.UI.Primitives;
 
-namespace eQuantic.UI.Web;
+namespace eQuantic.UI;
 
 /// <summary>
-/// The radii a box writes when a state of it changes its corners (#2569): each look's held to half the shorter side that
-/// look states, so the browser interpolates the corners as they are drawn. CSS has no unit for "half this box's side" that
-/// interpolates against a length, so a corner written 999 gliding to 8 is still drawn full half way. A box that states
-/// neither side, or whose states name no corner, writes its radii as they are. Photon holds each look the same way. The
-/// TypeScript twin is <c>stateCorners</c> (<c>state-corners.ts</c>).
+/// The radii a box is drawn with in each of its looks when a state of it changes its corners (#2569): each look's held to
+/// half the shorter side that look states, so the corners interpolate as they are drawn. A corner of 999 gliding to 8 is
+/// otherwise still full half way: a radius interpolated before it is clamped to the box stays clamped until near the end.
+/// A box that states neither side, or whose states name no corner, keeps its radii as they are. The web writes these and
+/// Photon glides between them, from this one file; the TypeScript twin is <c>stateCorners</c> (<c>state-corners.ts</c>).
 /// </summary>
 internal readonly struct StateCorners
 {
@@ -22,10 +22,13 @@ internal readonly struct StateCorners
                 ?? style.Pressed?.CornerRadius ?? style.Collapsed?.CornerRadius) is not null;
     }
 
-    /// <summary>The radii the box writes at rest.</summary>
+    /// <summary>Whether this box holds its radii: it states a side and a look of it names corners.</summary>
+    internal bool Holds => _holds;
+
+    /// <summary>The radii of the box at rest.</summary>
     internal CornerRadii Resting => _holds ? Held(_style.CornerRadius, null) : _style.CornerRadius;
 
-    /// <summary>The radii <paramref name="diff"/> writes, or null where it writes none.</summary>
+    /// <summary>The radii <paramref name="diff"/> gives the box, or null where it leaves what is under it.</summary>
     internal CornerRadii? Of(StyleDiff diff)
     {
         if (diff.CornerRadius is { } stated) return _holds ? Held(stated, diff) : stated;

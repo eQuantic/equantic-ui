@@ -20,7 +20,6 @@ BoxStyle.Collapsed  anatomy: a collapsing header's own look, which its component
 BoxStyle.Cursor  anatomy: the pointer the control shows
 BoxStyle.Glow  later #2528: a brush the fill is
 BoxStyle.Gradient  later #2528: a brush the fill is
-BoxStyle.Height  anatomy: the control's size, from its ladder
 BoxStyle.InsetHighlight  later #2482: a shadow is stated as its author states it
 BoxStyle.MaxHeight  anatomy: the control's size
 BoxStyle.MaxWidth  anatomy: the control's size
@@ -31,7 +30,6 @@ BoxStyle.Scrolled  anatomy: a pinned header's own look, which its component stat
 BoxStyle.Shadow  later #2482: a shadow is stated as its author states it
 BoxStyle.Shadows  later #2482: a shadow is stated as its author states it
 BoxStyle.Transform  later #2451: the transform vocabulary's reshape
-BoxStyle.Width  anatomy: the control's size, and whether it fills its parent
 ContentStyle.Align  anatomy: how a line of text sits, which the component decides
 ContentStyle.MaxLines  anatomy: a line limit, which is what the component is
 StyleDiff.BackdropBlur  later #2528: a brush the fill is, with the veil behind it

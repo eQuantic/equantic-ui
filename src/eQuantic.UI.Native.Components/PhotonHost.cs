@@ -3464,7 +3464,7 @@ public sealed partial class PhotonHost
 
     /// <summary>Whether a region is the one the press began on: the same POSITION, which holds the
     /// control for as long as it stands there, as the paint walk decides it
-    /// (<see cref="PressScope.IsPressed"/>). The node alone answers only for a press the host tracks
+    /// (<see cref="ControlStates.IsPressed"/>). The node alone answers only for a press the host tracks
     /// no position for: an app can keep one node and hand it to two pages, so a page replaced by the
     /// other shows the same node at a position nobody pressed. The id tells apart the input shapes of
     /// one drawing, which share its position (#674).</summary>

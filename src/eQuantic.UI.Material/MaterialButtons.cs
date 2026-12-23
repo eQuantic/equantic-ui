@@ -36,6 +36,12 @@ public static class MaterialButtons
     // OutlineVariant is Border, SurfaceContainerLow is Surface, and a variant's container and the ink on it are its Subtle
     // and OnSubtle.
 
+    // A pressed button's shape (#2569): PressedContainerShape, CornerSmall for the 32 and the 40 high (ButtonSmallTokens,
+    // ButtonXSmallTokens), which is the theme's Small step. The corner glides to it beside the state layer's colour.
+    internal const ShapeScale PressedShape = ShapeScale.Small;
+
+    internal static TransitionSpec Morph { get; } = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.Press);
+
     /// <summary>
     /// A container's look: the container <paramref name="container"/>, the ink <paramref name="ink"/> on it, and the
     /// state layer of the ink over it that a hover, a focus and a press draw, at the elevations the token file states for each
@@ -118,6 +124,12 @@ public static class MaterialButtons
             Padding = EdgeInsets.Symmetric(24, 0),
             BorderWidth = 0,
             BorderColor = ThemeColor.None,
+            // Its own, so it takes its pressed shape under any theme it is laid over.
+            Transition = Morph,
+            Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1) with
+            {
+                Shape = PressedShape,
+            },
             Disabled = new PartDiff
             {
                 Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
