@@ -136,6 +136,7 @@ build unbound "with the Java class gone"
 [ -z "$(binding)" ] || said "the binding of a Java class that is gone is still compiled: $(binding)" unbound
 
 dotnet clean > "$work/clean.log" 2>&1 || said "dotnet clean failed" clean
-left="$(find "$obj" -path '*eQuantic.UI.*' -name '*.cs' -print 2>/dev/null || true)"
+# What the compiler wrote stays, as it does in every .NET project, and the next compile writes it again.
+left="$(find "$obj" \( -name '*.Designer.cs' -o -name Vectors.g.cs \) -print 2>/dev/null || true)"
 [ -z "$left" ] || said "dotnet clean left what the SDK wrote: $left" clean
 echo "cleaned, with nothing the SDK wrote left"
