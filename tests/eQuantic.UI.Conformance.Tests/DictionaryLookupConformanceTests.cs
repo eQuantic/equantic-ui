@@ -40,6 +40,7 @@ public class DictionaryLookupConformanceTests
     // ---- an element as the out: its index steps once, on a hit and on a miss ----
     [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 4 }; var arr = new int[2]; int i = 0; d.TryGetValue(\"a\", out arr[i++]); return arr[0] * 10 + arr[1] + i * 100;")] // 140
     [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 4 }; var arr = new[] { 7, 7 }; int i = 0; d.TryGetValue(\"z\", out arr[i++]); return arr[0] * 10 + arr[1] + i * 100;")] // 107
+    [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 4 }; var pairs = new (int A, int B)[2]; int i = 0; d.TryGetValue(\"a\", out pairs[i++].B); return pairs[0].B * 100 + pairs[1].B * 10 + i;")] // 401: a tuple's, in an array
     // ---- named arguments land in their parameters, and run in the order written ----
     [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 3 }; return d.TryGetValue(value: out var v, key: \"a\") ? v : -1;")] // 3
     [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 3 }; var arr = new int[2]; int i = 0; string log = \"\"; string K() { log += i; return \"a\"; } d.TryGetValue(value: out arr[i++], key: K()); return log + \"/\" + arr[0];")] // "1/3"
