@@ -14,13 +14,19 @@ import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
 import { settledUnder } from '../utils/test-reduced-motion';
 import { AnimatedBuilder } from './animated-builder-node';
 import { Canvas } from './canvas-node';
+import { TableScroll } from './components/TableScroll';
+import { UniformTableSpans } from './components/UniformTableSpans';
+import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { LayoutBuilder } from './layout-builder-node';
+import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
 import type { VisualNodeValue } from './nodes';
 import { MotionSpec } from './runtime-exports';
-import { ColorToken, Point } from './value-types';
+import { TableViewport } from './table-nodes';
+import { ColorToken, FramePost, Point, Size, WebContent, type BoxConstraints } from './value-types';
 import { VisualNodeComponent } from './visual-node-component';
+import { WebFrame } from './web-frame-node';
 import {
   Anchored,
   Box,
@@ -29,6 +35,7 @@ import {
   InView,
   KeyChord,
   LabelPart,
+  LayoutId,
   MergeSemantics,
   Overlay,
   Pressable,
@@ -190,6 +197,35 @@ async function mounted(tree: () => VisualNode): Promise<{ page: Page; container:
   await settled();
   await frame(0);
   return { page, container };
+}
+
+/** The room every scroller and table finds inside its own box: nothing is laid out here. */
+function roomOf(width: number, height: number): void {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
+}
+
+/** Each child under the one before it. */
+class Stacked extends MultiChildLayoutDelegate {
+  constructor(private readonly count: number) {
+    super();
+  }
+
+  override layout(constraints: BoxConstraints): Size {
+    let top = 0;
+    for (let i = 0; i < this.count; i++) {
+      const child = this.layoutChild(i, constraints);
+      this.positionChild(i, new Point(0, top));
+      top += child.height;
+    }
+    return new Size(constraints.maxWidth, top);
+  }
+}
+
+function stacked(...lines: string[]): VisualNode {
+  const layout = new CustomMultiChildLayout(new Stacked(lines.length));
+  lines.forEach((line, i) => layout.add(new LayoutId(i, text(line) as never)));
+  return layout as unknown as VisualNode;
 }
 
 const input = (container: HTMLElement) => container.querySelector('input')!;
@@ -459,6 +495,85 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     );
     await frame(100);
     expect(watched).toEqual([container.querySelector('[data-eq-inview]')]);
+  });
+
+  it('places the children of a custom layout that first appears in a frame, and shows it', async () => {
+    const { container } = await mounted(() =>
+      column(moving((value) => (value > 0.4 ? stacked('one', 'two') : text('before')))),
+    );
+    expect(container.querySelector('[data-eq-custom-layout]')).toBeNull();
+    await frame(100);
+    const box = container.querySelector<HTMLElement>('[data-eq-custom-layout]')!;
+    expect(box.style.visibility).toBe('visible');
+    // Every box measures 100 tall here, so the second stands under the first.
+    expect(Array.from(box.children, (child) => (child as HTMLElement).style.top)).toEqual([
+      '0px',
+      '100px',
+    ]);
+  });
+
+  it('tells a scroll view that first appears in a frame its room, and starts it at its offset', async () => {
+    roomOf(400, 300);
+    const told: number[] = [];
+    const { container } = await mounted(() =>
+      column(
+        moving((value) =>
+          value > 0.4
+            ? new ScrollView(text('rows') as never, 'vertical', {
+                offset: 40,
+                onViewportChanged: (room) => told.push(room.height),
+              })
+            : text('before'),
+        ),
+      ),
+    );
+    await frame(100);
+    expect(told).toEqual([300]);
+    expect(container.querySelector('[data-eq-scroll]')!.scrollTop).toBe(40);
+  });
+
+  it('tells a table that first appears in a frame its room', async () => {
+    roomOf(400, 300);
+    const told: string[] = [];
+    await mounted(() =>
+      column(
+        moving((value) =>
+          value > 0.4
+            ? new TableViewport(
+                new UniformTableSpans(1000, 28),
+                new UniformTableSpans(100, 96),
+                new TableScroll(),
+                { onViewportChanged: (room: Size) => told.push(`${room.width}x${room.height}`) },
+              )
+            : text('before'),
+        ),
+      ),
+    );
+    await frame(100);
+    // Less the 12 its own scrollbar takes on each axis.
+    expect(told).toEqual(['388x288']);
+  });
+
+  it('posts to the document of a web frame that first appears in a frame', async () => {
+    const inside = { postMessage: vi.fn() };
+    // The test's document refuses to load an address into a frame, and says so on the console.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(inside as never);
+    await mounted(() =>
+      column(
+        moving((value) =>
+          value > 0.4
+            ? new WebFrame(WebContent.url('/edit'), 'Site', {
+                sandbox: 3,
+                post: new FramePost(1, 'refresh', ''),
+              })
+            : text('before'),
+        ),
+      ),
+    );
+    expect(inside.postMessage).not.toHaveBeenCalled();
+    await frame(100);
+    expect(inside.postMessage).toHaveBeenCalledTimes(1);
   });
 
   it('moves the focus into a dialog that appears in a frame, and back when it leaves in one', async () => {
