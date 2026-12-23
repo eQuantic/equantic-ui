@@ -214,12 +214,12 @@ public class ComponentCompiler
 
     /// <summary>
     /// The per-file version of the same demotion, detected rather than declared: an SDK app build
-    /// feeds the component LIBRARY's own sources through eqc while the library's dll sits among
-    /// the references, so every type in such a file exists TWICE — and a file whose own types are
-    /// duplicated can never fully bind (its statics resolve ambiguously; `Spacer.Fixed` inside
-    /// ListView.cs stops binding). For that file, "unbound" carries no signal, so it keeps the
-    /// heuristics. An APP's files are in no referenced dll, stay un-shadowed, and keep the full
-    /// EQ2006 protection.
+    /// feeds the component LIBRARY's own sources through eqc, bound beside the app's files and under
+    /// the app's global usings. Those put the factories in scope, and a factory hides the type of its
+    /// name, so `Spacer.Fixed` inside ListView.cs, which binds in the library's own build, does not
+    /// here. For that file, "unbound" carries no signal, so it keeps the heuristics. What tells it is
+    /// the library's dll among the references, which declares the file's types too. An APP's files are
+    /// in no referenced dll and keep the full EQ2006 protection.
     /// </summary>
     private static bool FileIsSelfShadowed(SemanticModel? model, SyntaxTree? tree)
     {

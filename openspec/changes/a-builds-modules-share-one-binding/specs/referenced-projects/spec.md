@@ -5,9 +5,10 @@
 A build SHALL write each module from the tree its compilation holds for the file, the app's compilation or the one of the
 referenced project the file belongs to, and SHALL make no compilation for a file whose text and path are the ones it
 read. The files of the libraries whose sources the SDK hands beside the app's SHALL be bound together in one more
-compilation, the app's with those files beside its own, where each name of a library's is the one its source declares and
-never the one of the assembly built from that source. A text the build does not hold, an editor's buffer among them, SHALL be bound against the project in the place of
-the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
+compilation, the app's with those files beside its own. When those files declare every public type of a library's assembly,
+each name of the library's SHALL be the one its source declares and never the assembly's, and the SDK SHALL hand the sources
+of every public type of a library it hands. A text the build does not hold, an editor's buffer among them, SHALL be bound
+against the project in the place of the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
 found, when what that answer read has changed.
 
 #### Scenario: A cold build and a save

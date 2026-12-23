@@ -215,8 +215,8 @@ public class ConversionContext
     public List<ConversionDiagnostic> Diagnostics { get; } = new();
 
     /// <summary>Track L D3: every resx accessor this conversion rewrote — (id, key, designer
-    /// path) triples the CLI drains into per-culture catalogs. Rides the context exactly as
-    /// diagnostics do, because the semantic model's compilation is ephemeral per file.</summary>
+    /// path) triples the CLI drains into per-culture catalogs. Rides the context as diagnostics do:
+    /// both are answers about one file, and the compilation is the whole build's.</summary>
     public List<Services.ResourceUse> ResourceUses { get; } = new();
 
     /// <summary>Record a diagnostic anchored at <paramref name="node"/>'s source position.</summary>

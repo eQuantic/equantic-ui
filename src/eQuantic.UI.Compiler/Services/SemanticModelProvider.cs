@@ -210,8 +210,8 @@ public class SemanticModelProvider
     /// </summary>
     public bool HasProjectCompilation => _projectCompilation != null;
 
-    /// <summary>The compilation a host handed over, the one every file's model replaces its own tree
-    /// in; null for a host that handed none.</summary>
+    /// <summary>The compilation a host handed over, the one every file it holds is bound in; null for a
+    /// host that handed none.</summary>
     internal Compilation? ProjectCompilation => _projectCompilation;
 
     /// <summary>
