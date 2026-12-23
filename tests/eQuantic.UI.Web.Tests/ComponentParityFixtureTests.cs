@@ -338,6 +338,9 @@ public class ComponentParityFixtureTests
         ("pressable-around-a-yielded-checkbox", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
             () => { }) { Label = "Open" }, NoPresses),
+        // One that may not take the keyboard is its button all the same, whose place in the Tab order stands (#2646).
+        ("pressable-that-takes-no-keyboard-around-a-button", new Pressable(
+            new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "Open", CanRequestFocus = false }, NoPresses),
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
             () => { }) { Label = "Open" }, NoPresses),

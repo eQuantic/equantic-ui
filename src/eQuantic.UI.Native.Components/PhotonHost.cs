@@ -2006,6 +2006,19 @@ public sealed partial class PhotonHost
         return region;
     }
 
+    /// <summary>Whether a press that lands on <paramref name="region"/> brings the keyboard to the control it is part of.
+    /// The control a pressable lent itself to answers for itself, whatever is around it. What a pressable shows around that
+    /// control is asked of the pressable and of every one around it, since on the web the press bubbles through them all and
+    /// any of them may keep the keyboard where it is, and it brings nothing to a control that may not take it (#2646).</summary>
+    private static bool BringsTheKeyboard(HitRegion region, IReadOnlyList<HitRegion> regions)
+    {
+        if (region.Lent is not { } lent) return region.Node.CanRequestFocus;
+        if (!lent.TakesKeyboard) return false;
+        for (HitRegion? at = region; at is { } wrapper; at = WrapperOf(wrapper, regions))
+            if (!wrapper.Node.CanRequestFocus) return false;
+        return true;
+    }
+
     /// <summary>Runs the focused control, the way Enter and Space do everywhere else. Answers false
     /// when nothing holds focus, so the shell can let the key travel on.</summary>
     public bool ActivateFocused()
@@ -2979,6 +2992,7 @@ public sealed partial class PhotonHost
         var regions = _lastFrame.HitRegions;
         _pressSwallowed = false;
         Element? swallowedBy = null;
+        HitRegion? inert = null;
         var landed = HitAt(regions, point);
         // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
         // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
@@ -3006,6 +3020,7 @@ public sealed partial class PhotonHost
                 // eaten by its topmost inert trigger. An ancestor (the inert one lies under its
                 // position) is the owner of the gesture; a stranger underneath stays protected.
                 swallowedBy ??= region.Element;
+                if (!region.Node.Disabled) inert ??= region;
                 continue;
             }
             if (swallowedBy is not null && !IsUnder(swallowedBy, region.Element))
@@ -3019,15 +3034,18 @@ public sealed partial class PhotonHost
             // Pressing a control takes focus off whatever had it — including a field being edited,
             // whose caret must not go on blinking somewhere the user is no longer looking. Unless
             // it may not take the keyboard (Pressable.CanRequestFocus): a row of the list a code
-            // editor shows at its caret is pressed while the code keeps the keyboard.
-            if (region.TakesKeyboard)
+            // editor shows at its caret is pressed while the code keeps the keyboard. The control the pointer
+            // is on answers, though its press is the wrapper's: a button with no press of its own, in a
+            // pressable that may not take the keyboard, still takes it, as on the web (#2646).
+            var stop = StopOf(region, regions);
+            var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
+            if (BringsTheKeyboard(under, regions))
             {
                 EndEditing();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
                 // and the click leaves no ring behind it. On the control a pressable around it lent
                 // itself to, that pressable's stop: it is the one Tab goes on from, the one a closed
                 // dialog gives the keyboard back to, and the node a reader was told about (#2494).
-                var stop = StopOf(region, regions);
                 Focus(stop.Node, stop.Element, visible: false, id: stop.Id);
             }
             NeedsRender = true;

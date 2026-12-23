@@ -671,8 +671,9 @@ internal sealed partial class WebLoweringVisitor
         // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
         // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
         // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
-        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
-        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops. One
+        // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled
             ? ControlAtRoot(child!)
             : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
@@ -842,12 +843,13 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
-        // order. The press's own focus move is cancelled by the runtime's mousedown, which the server
-        // never dispatches and declares all the same, so the parity net notices the client losing
+        // order, unless it lent itself to its control, whose place it is. The press's own focus move is
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
+        // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)
         {
-            element.TabIndex = -1;
+            if (lent is null) element.TabIndex = -1;
             element.OnMouseDown = static _ => { };
         }
 

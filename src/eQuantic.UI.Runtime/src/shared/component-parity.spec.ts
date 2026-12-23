@@ -745,6 +745,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         { label: 'Open' },
       ),
     ),
+    'pressable-that-takes-no-keyboard-around-a-button': still(
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, {
+        label: 'Open',
+        canRequestFocus: false,
+      }),
+    ),
     'pressable-around-a-disabled-yielded-pressable': still(
       new Pressable(
         new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),

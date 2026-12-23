@@ -37,3 +37,19 @@ export function untabbable(node: HtmlNode): void {
     untabbable(child);
   }
 }
+
+/** What the browser gives the keyboard on a press: a field, a button, a link, a stop of the Tab order. */
+const TAKES_THE_KEYBOARD =
+  'input, textarea, select, button, a[href], summary, [contenteditable="true"], [contenteditable=""], [tabindex]';
+
+/**
+ * The `mousedown` of an element that moves no keyboard: the press is cancelled before the browser moves the focus to it,
+ * or to nothing. A control inside it takes the keyboard it takes, and only what lies inside counts: a stop of the page
+ * around it is not a control of the element.
+ */
+export function keepTheKeyboard(event: MouseEvent): void {
+  const kept = event.currentTarget as Element | null;
+  for (let at = event.target as Element | null; at && at !== kept; at = at.parentElement)
+    if (at.matches?.(TAKES_THE_KEYBOARD)) return;
+  event.preventDefault();
+}
