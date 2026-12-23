@@ -142,8 +142,8 @@ public class UIOptions
     /// </summary>
     internal eQuantic.UI.Primitives.IAppTheme? Theme { get; private set; }
 
-    /// <summary>The mode the app DECLARED, or null to follow the operating system (the default).</summary>
-    internal eQuantic.UI.Primitives.ThemeMode? InitialThemeMode { get; private set; }
+    /// <summary>The mode the app DECLARES for a request, or null to follow the operating system (the default).</summary>
+    internal Func<Microsoft.AspNetCore.Http.HttpContext, eQuantic.UI.Primitives.ThemeMode?>? InitialThemeMode { get; private set; }
 
     /// <summary>The cookie the theme is remembered in, or null when the app has turned it off.</summary>
     internal ThemeCookieOptions? ThemeCookie { get; private set; } = new();
@@ -169,7 +169,7 @@ public class UIOptions
 
     /// <summary>
     /// Do not remember the theme at all — no cookie is written, and every visit starts from
-    /// <see cref="UseInitialThemeMode"/> or the operating system.
+    /// <see cref="UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode)"/> or the operating system.
     /// <para>
     /// For a site that must not set a cookie before consent. It is a build-time switch, so an app
     /// that wants to start persisting the moment a visitor accepts a banner needs its own hand on
@@ -290,12 +290,27 @@ public class UIOptions
     /// </para>
     /// <para>
     /// Leave it unset to follow the OS, which is what most apps want. Then the first paint is the
-    /// OS's choice and a toggle's label is only settled once the browser's own controller resolves
-    /// it at hydration — a server cannot know a preference it was never sent.
+    /// OS's choice, and what a component reads as the app's mode is only settled in the browser, once the
+    /// page hydrates — a server cannot know a preference it was never sent.
     /// </para>
     /// </summary>
-    public UIOptions UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode mode)
+    public UIOptions UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode mode) => UseInitialThemeMode(_ => mode);
+
+    /// <summary>
+    /// The mode each request starts in, for an app that keeps it somewhere of its own: the signed-in
+    /// person's profile, a header, a tenant's setting. Null follows the operating system.
+    /// <para>
+    /// The page's colors and its components read this one answer. The visitor's choice in the browser still
+    /// outranks it while the app remembers one; an app that remembers it itself turns the cookie off
+    /// (<see cref="WithoutThemeCookie"/>).
+    /// </para>
+    /// <para>
+    /// A function that throws is reported to the app's log, and its page is served as if it had answered null.
+    /// </para>
+    /// </summary>
+    public UIOptions UseInitialThemeMode(Func<Microsoft.AspNetCore.Http.HttpContext, eQuantic.UI.Primitives.ThemeMode?> mode)
     {
+        ArgumentNullException.ThrowIfNull(mode);
         InitialThemeMode = mode;
         return this;
     }

@@ -112,15 +112,6 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         var textService = new Shell.Apple.CoreTextService();
         var system = MacSystemSettings.Read();
         var mode = options.Mode ?? system.Mode;
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
         // The picture is of what this Mac would show (#499): the window's read of the four, with the mode
         // the frame draws in laid over it, so a Mac at Increase Contrast or Reduce Motion is drawn so.
         var host = new Components.PhotonHost(app.Root(), app.Theme,
@@ -132,6 +123,9 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             Density = Density.Compact,
         };
         app.ArmBoundary(host.Boundary);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new Components.SystemSettingsFollower(host, system, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

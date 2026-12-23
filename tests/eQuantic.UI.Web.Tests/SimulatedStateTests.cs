@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -65,6 +66,36 @@ public class SimulatedStateTests
         css.Should().Contain("{opacity:0.9}", "and so is the focus");
         css.Should().NotContain(":active", "there is nothing to press: it is already drawn");
         html.Should().MatchRegex("class=\"[^\"]*eq-focused", "the control is marked, so the ring is drawn");
+    }
+
+    /// <summary>A pressable whose content IS one control lends itself to it (#2319), and a real focus lands on that
+    /// control, so a pictured one marks it and not the span around it (#2493): the ring stood around the wrapper's box,
+    /// where the keyboard never puts it. A pressable that holds a control among other things is a stop of its own and
+    /// keeps its ring.</summary>
+    [Fact]
+    public void ASimulatedFocusOfALendingPressable_MarksTheControlItLentItselfTo()
+    {
+        static IconButton Help() => new(new Icon(Icons.Info), "Help");
+        VisualNode[] pairs =
+        [
+            new Primitives.Pressable(Help(), () => { }),
+            new Primitives.Pressable(new Primitives.Pressable(Help(), () => { }), () => { }),
+            new Menu(Help(), [new MenuItem("One")]),
+        ];
+
+        foreach (var pair in pairs)
+        {
+            var (html, _) = Render(new Simulated(SimulatedState.Focused, pair));
+            Regex.Matches(html, "<(\\w+)[^>]*\\beq-focused\\b").Select(match => match.Groups[1].Value)
+                .Should().Equal(["button"], "the ring is the button's: {0}", html);
+        }
+
+        var row = new Row();
+        row.Add(new Text("Help", TypeRole.BodyM));
+        row.Add(Help());
+        var (around, _) = Render(new Simulated(SimulatedState.Focused, new Primitives.Pressable(row, () => { })));
+        Regex.Matches(around, "<(\\w+)[^>]*\\beq-focused\\b").Select(match => match.Groups[1].Value)
+            .Should().Equal(["span"], "a row that holds a button is focused itself");
     }
 
     /// <summary>A picture of a DISABLED control shows no press and no focus: the control's simulated
