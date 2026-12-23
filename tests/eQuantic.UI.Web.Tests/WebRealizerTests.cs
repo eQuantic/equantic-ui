@@ -339,7 +339,7 @@ public class WebRealizerTests
 
         var label = box.Children[0].Children[0];
         label.Tag.Should().Be("span");
-        label.Attributes["style"].Should().Contain("font-size: calc(0.9375 * var(--eq-rem))", "Medium label from the size table, which grows with the person's text size");
+        label.Attributes["style"].Should().Contain("font-size: clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)", "Medium label from the size table, which grows with the person's text size to 1.3 of it, as the theme's Label does");
         label.Children[0].TextContent.Should().Be("Continuar");
     }
 

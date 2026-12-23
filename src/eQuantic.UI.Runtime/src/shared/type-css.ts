@@ -30,6 +30,12 @@ const six = (value: number): string => floatText(f(value), 6);
 const length = (value: number): string => `${six(value)}px`;
 /** A ratio divided in single precision. */
 const ratio = (part: number, whole: number): string => six(f(f(part) / f(whole)));
+/** A line box as its ratio to the size, never under it, since a browser drops what a 64th of a pixel leaves (C# `LineRatio`). */
+const lineRatio = (line: number, size: number): string => {
+  const millionths = (f(line) / f(size)) * 1e6;
+  const near = Math.round(millionths);
+  return six((Math.abs(millionths - near) < 1e-3 ? near : Math.ceil(millionths + 0.25)) / 1e6);
+};
 
 type Stop = { scale: number; value: number };
 
@@ -96,7 +102,7 @@ export function lineHeight(style: TypeStyleValue): string {
   if (!(style.size > 0)) return px(style.lineHeight);
   if (style.scaling?.table)
     return ramps(style.scaling.table.map((stop) => ({ scale: stop.scale, value: stop.lineHeight })));
-  return style.fluid || grows(style) ? ratio(style.lineHeight, style.size) : px(style.lineHeight);
+  return style.fluid || grows(style) ? lineRatio(style.lineHeight, style.size) : px(style.lineHeight);
 }
 
 /** A style's letter spacing (C# `TokenCss.LetterSpacing` twin). */

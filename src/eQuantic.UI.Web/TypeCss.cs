@@ -45,7 +45,7 @@ internal readonly struct TypeCss(TypeStyle style)
         if (style.Size <= 0) return TokenCss.Px(style.LineHeight);
         if (style.Scaling.Table is { } stops)
             return Ramps(stops.Select(stop => (stop.Scale, stop.LineHeight)).ToList());
-        return style.Fluid is not null || Grows ? Ratio(style.LineHeight, style.Size) : TokenCss.Px(style.LineHeight);
+        return style.Fluid is not null || Grows ? LineRatio(style.LineHeight, style.Size) : TokenCss.Px(style.LineHeight);
     }
 
     /// <summary>
@@ -144,4 +144,17 @@ internal readonly struct TypeCss(TypeStyle style)
 
     /// <summary>A ratio divided in single precision, as the runtime's twin divides.</summary>
     private static string Ratio(float part, float whole) => Number(part / whole);
+
+    /// <summary>
+    /// A line box as its ratio to the size, never under it: in millionths, rounded up unless it is a whole number of them. A
+    /// browser keeps a line box in 64ths of a pixel and drops what is left, so 16 over 11 written as 1.454545 made each line
+    /// a 64th shorter than its 16px, and everything under it left the whole pixel. The quarter is the room the browser's own
+    /// single-precision product needs.
+    /// </summary>
+    private static string LineRatio(float line, float size)
+    {
+        var millionths = (double)line / size * 1e6;
+        var near = Math.Round(millionths);
+        return Number((float)((Math.Abs(millionths - near) < 1e-3 ? near : Math.Ceiling(millionths + 0.25)) / 1e6));
+    }
 }

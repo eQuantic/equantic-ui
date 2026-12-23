@@ -70,7 +70,7 @@ public class TypeScaleInTheBrowserTests
         var html = "<!doctype html><meta charset=utf-8><style>" + ThemeStylesheet.Generate(theme) + "</style><body>"
             + string.Concat(roles.Select(role => $"<span class=\"eq-type-{role.ToString().ToLowerInvariant()}\" id=\"{role}\">x</span>"))
             + "<pre id=out></pre><script>const o={root:getComputedStyle(document.documentElement).fontSize};"
-            + "document.querySelectorAll('span').forEach(e=>{const c=getComputedStyle(e);o[e.id]=[c.fontSize,c.lineHeight]});"
+            + "document.querySelectorAll('span').forEach(e=>{const c=getComputedStyle(e);o[e.id]=[c.fontSize,c.lineHeight];e.style.display='block';o[e.id].push(e.getBoundingClientRect().height)});"
             + "document.getElementById('out').textContent='RESULT'+JSON.stringify(o)+'END';</script>";
 
         var json = Reported(chrome!, html, browserFontSize);
@@ -86,6 +86,9 @@ public class TypeScaleInTheBrowserTests
                 $"{themeName} {role}'s font-size at {browserFontSize}px");
             ParsePx(computed[1].GetString()!).Should().BeApproximately(style.ScaledLineHeight(TypeScale.Proportional(factor)), 0.01f,
                 $"{themeName} {role}'s line-height at {browserFontSize}px");
+            if (browserFontSize == 16)
+                computed[2].GetSingle().Should().Be(style.LineHeight,
+                    $"a browser drops what a 64th of a pixel leaves, and what stands under {themeName}'s {role} stays on the whole pixel");
         }
     }
 

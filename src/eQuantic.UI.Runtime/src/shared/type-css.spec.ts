@@ -15,7 +15,7 @@ const appleLines = [19, 20, 21, 22, 24, 26, 29, 34, 40, 48, 56, 62];
 const forms: [string, TypeStyle, string, string, string][] = [
   ["the platform's curve", TypeStyle.ofSize(17, 'regular', f(0.34), TypeScaling.platform),
     "calc(1.0625 * var(--eq-rem))",
-    "1.235294",
+    "1.235295",
     "0.02em"],
   ["a growth with a ceiling", new TypeStyle(34, 40, 'extraBold', f(-0.4), TypeScaling.linear(0.3, 1.15)),
     "clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px)",
@@ -27,7 +27,7 @@ const forms: [string, TypeStyle, string, string, string][] = [
     "0"],
   ["a growth of one", new TypeStyle(15, 20, 'regular', 0, TypeScaling.linear(1, 2)),
     "clamp(7.5px, calc(0.9375 * var(--eq-rem)), 30px)",
-    "1.333333",
+    "1.333334",
     "0"],
   ["no growth", new TypeStyle(12, 16, 'regular', f(0.2), TypeScaling.fixed),
     "12px",
