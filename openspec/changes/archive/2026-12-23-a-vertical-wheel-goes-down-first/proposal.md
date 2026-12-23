@@ -28,7 +28,11 @@ plain mouse has no other way to move it. That is what the rule was written for, 
 - What stands in another layer has no say: a strip in a dialog moves, whatever the page behind it does.
 - A horizontal movement no longer leaves its vertical part to a second horizontal view.
 - Shift still asks for sideways, over a table whose columns ran out as well.
+- What a `LayoutBuilder` or an `AnimatedBuilder` answers is inside what holds the builder. The host's walk from a control to
+  what is around it stopped at both, taking them for a layer over the page, since all of them are built late. So a page
+  written through a builder kept the defect, a focus-scoped `Shortcut` did not answer for a control in one, and Tab scrolled
+  nothing into view there.
 
 ## Impact
 
-`PhotonHost.ScrollBy`. No public name moves, and the web is as it was.
+`PhotonHost.ScrollBy` and `PhotonHost.IsUnder`. No public name moves, and the web is as it was.

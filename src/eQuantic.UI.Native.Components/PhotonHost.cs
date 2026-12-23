@@ -1002,15 +1002,17 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Whether <paramref name="at"/> lies below <paramref name="above"/> in the tree, inside its box:
     /// walked up the parents, and never across a LAYER, an overlay's child or an anchored panel, which
-    /// the realizer lays out on its own over the page and so inside none of the boxes above it. A
-    /// path's prefix answered the same question before #976, a layer's path starting a tree of its own.
+    /// the realizer lays out on its own over the page and so inside none of the boxes above it. What a
+    /// <see cref="LayoutBuilder"/> or an <see cref="AnimatedBuilder"/> answers is built as late as a layer
+    /// is, and stands in its place in the page. A path's prefix answered the same question before #976, a
+    /// layer's path starting a tree of its own.
     /// </summary>
     private static bool IsUnder(Element at, Element above)
     {
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
         {
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return false;
+            if (parent is NodeElement { Configuration: Overlay or Anchored } node && node.HoldsDeferred(child)) return false;
             if (ReferenceEquals(parent, above)) return true;
         }
         return false;

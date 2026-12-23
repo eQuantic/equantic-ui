@@ -35,7 +35,7 @@ public class VerticalWheelTests
     {
         public float Down, Across;
 
-        public PhotonHost Host(float below)
+        public PhotonHost Host(float below, bool built = false)
         {
             var content = new Column(gap: 0) { Width = SizeValue.Fill };
             content.Add(new ScrollView(Sized(900, 100), ScrollAxis.Horizontal)
@@ -43,7 +43,7 @@ public class VerticalWheelTests
                 Width = SizeValue.Fill, Height = 100, OnScrolled = offset => Across = offset,
             });
             content.Add(Sized(100, below));
-            return VerticalWheelTests.Host(new ScrollView(content)
+            return VerticalWheelTests.Host(new ScrollView(built ? new LayoutBuilder(_ => content) : content)
             {
                 Width = SizeValue.Fill, Height = 200, OnScrolled = offset => Down = offset,
             }, 300, 200);
@@ -78,11 +78,13 @@ public class VerticalWheelTests
             "the end of the file is where a wheel stops, not where it turns");
     }
 
-    [Fact]
-    public void AStripInAPageThatScrolls_LeavesTheWheelToThePage()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStripInAPageThatScrolls_LeavesTheWheelToThePage(bool built)
     {
         var page = new Page();
-        var host = page.Host(below: 300);
+        var host = page.Host(below: 300, built);
 
         Wheel(host, 0, 60);
         (page.Down, page.Across).Should().Be((60, 0));
@@ -109,6 +111,21 @@ public class VerticalWheelTests
         (page.Down, page.Across).Should().Be((0, 30));
         Wheel(host, 10, 40);
         (page.Down, page.Across).Should().Be((40, 40));
+    }
+
+    /// <summary>A diagonal movement is for each axis's own view: what goes down turns into no second one sideways.</summary>
+    [Fact]
+    public void ADiagonalMovement_LeavesNothingForAStripAroundTheStrip()
+    {
+        float inner = 0, outer = 0;
+        var strip = new ScrollView(Sized(900, 100), ScrollAxis.Horizontal) { Width = 200, Height = 100, OnScrolled = offset => inner = offset };
+        var host = Host(new ScrollView(Sized(900, 100, strip), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fill, Height = 100, OnScrolled = offset => outer = offset,
+        }, 300, 100);
+
+        Wheel(host, 30, 40, x: 100);
+        (inner, outer).Should().Be((30, 0));
     }
 
     [Fact]
