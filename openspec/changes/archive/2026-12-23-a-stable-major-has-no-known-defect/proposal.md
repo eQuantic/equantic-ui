@@ -12,8 +12,9 @@ could have gone out with all 88 open, and nothing would have said so.
 - Every open issue of type Bug holds the tag of a release that opens a stable major line, whatever its milestone. It
   stops holding it when it is fixed, or when the owner accepts it in writing as a known limitation.
 - Three labels say why an open bug holds nothing: `native`, `tooling` and `known limitation`.
-- `scripts/check-known-defects.sh <version>` names what holds the release and fails while there is one. `ci.yml` and
-  `publish-release.yml` run it before they log in to nuget.org.
+- `scripts/check-known-defects.sh <version>` names what holds the release and fails while there is one. Nothing is
+  published, on nuget.org or on GitHub Packages, until it passes.
+- The bug form files its issues with the type Bug, and an issue labelled `bug` with no type counts as one.
 - The architecture review files a defect an app can meet as a Bug, so this rule holds it too.
 
 ## Design
@@ -24,7 +25,7 @@ milestone, is what failed: 88 of them were not, and a bug nobody has read looks 
 **The milestone is not read.** It plans the work, and it moves. A bug taken out of it to make a forecast shorter would
 have let the tag through.
 
-**The check runs where the packages are pushed**, after the tag and before a key is asked for. A tag is a person's act on
+**The check is a job both publishing jobs of `ci.yml` wait for**, after the tag and before a key is asked for. A tag is a person's act on
 their machine, which nothing here can refuse, so what is refused is publishing. The agreement has the person run the same
 script first.
 
@@ -38,5 +39,6 @@ with an exit of its own.
 
 - Specs: `working-agreement`.
 - Files: `scripts/check-known-defects.sh`, `.github/workflows/ci.yml`, `.github/workflows/publish-release.yml`,
+  `.github/ISSUE_TEMPLATE/bug_report.yml`,
   `CLAUDE.md`, `AGENTS.md`, `.claude/skills/architecture-review/SKILL.md`.
 - An app sees nothing of it. No release before 1.0.0 is held.

@@ -166,7 +166,7 @@ is not the owner's.
    tag, whatever its milestone, until it is fixed or the owner accepts it in writing as a known
    limitation (#2811). A bug carries the label `native` when only the native track meets it, or `tooling`
    when no app does, and those two hold nothing. `scripts/check-known-defects.sh <version>` names what
-   holds it, and both publish workflows run it before they log in to nuget.org.
+   holds it, and nothing is published, on nuget.org or on GitHub Packages, until it passes.
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be

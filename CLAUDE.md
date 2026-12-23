@@ -333,7 +333,7 @@ is not the owner's.
    tag, whatever its milestone, until it is fixed or the owner accepts it in writing as a known
    limitation (#2811). A bug carries the label `native` when only the native track meets it, or `tooling`
    when no app does, and those two hold nothing. `scripts/check-known-defects.sh <version>` names what
-   holds it, and both publish workflows run it before they log in to nuget.org.
+   holds it, and nothing is published, on nuget.org or on GitHub Packages, until it passes.
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -1089,14 +1089,14 @@ for it.
 ./scripts/check-known-defects.sh 1.0.0
 ```
 
-It reads every open issue of type Bug, whatever its milestone, names each one that holds the release and
-fails while there is one. A bug nobody has read holds it too: on 2026-12-23, 88 bugs of the web and the
+It reads every open bug (an issue of type Bug, or one labelled `bug` with no type), whatever its milestone,
+names each one that holds the release and fails while there is one. A bug nobody has read holds it too: on 2026-12-23, 88 bugs of the web and the
 compiler were open outside the 1.0.0 milestone, and nothing would have said so on the day of the tag. Three
 labels are the reasons a bug does not hold it: `native`, which only the native track meets, experimental in
 1.0 (#324), `tooling`, which no app meets, and `known limitation`, which the owner accepted in words of
 their own on the issue. No session puts that last label on its own judgment, and the release's notes name
-every limitation it stands for. `ci.yml` and `publish-release.yml` run the same script before they log in to
-nuget.org, so a tag pushed too early publishes nothing. A preview, a minor and a patch pass at once.
+every limitation it stands for. Both jobs of `ci.yml` that publish wait for the same script, and
+`publish-release.yml` runs it before it logs in to nuget.org, so a tag pushed too early publishes nothing. A preview, a minor and a patch pass at once.
 
 **What a release promises, and to which assembly (#899).** Every project that ships an assembly has
 a surface class, derived in `Directory.Build.targets` from its name and written into the assembly as

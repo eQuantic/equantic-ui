@@ -1753,7 +1753,8 @@ for a bug only the native track meets, `tooling`, for one no app meets, and `kno
 in words of their own on the issue. No session SHALL put the label `known limitation` on its own judgment, and the
 release's notes SHALL name every limitation it stands for. `scripts/check-known-defects.sh <version>` SHALL name each bug
 that holds the release and fail while there is one, and SHALL fail too when the bugs cannot be read or when none is found,
-open or closed. The publish job of `ci.yml` and `publish-release.yml` SHALL run it before they log in to nuget.org. A
+open or closed. An issue labelled `bug` with no type SHALL count as a Bug. The jobs of `ci.yml` that publish, to GitHub
+Packages and to nuget.org, SHALL wait for it, and `publish-release.yml` SHALL run it before it logs in to nuget.org. A
 preview, a minor and a patch SHALL pass without a question to GitHub. The Workflow section of `CLAUDE.md` and `AGENTS.md`
 SHALL say the rule in both copies alike, and `CLAUDE.md`'s Version Management section SHALL say how it is checked before
 the tag.
@@ -1761,7 +1762,7 @@ the tag.
 #### Scenario: A bug nobody placed is open on the day of the tag
 
 - **WHEN** the version is 1.0.0 and an issue of type Bug is open with no milestone and none of the three labels
-- **THEN** the script names it and fails, and the publish job pushes no package
+- **THEN** the script names it and fails, and no package is pushed, to nuget.org or to GitHub Packages
 
 #### Scenario: The owner accepts a limitation
 

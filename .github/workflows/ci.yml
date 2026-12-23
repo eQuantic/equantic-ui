@@ -1358,13 +1358,42 @@ jobs:
           path: .main-ran-whole
           key: ${{ needs.changes.outputs.whole }}
 
+  # A release that opens a stable major line goes out with no known defect on what it promises (#2811).
+  # Every open bug holds it, unless a label says why it does not, and any other version passes at once.
+  # A job of its own, which both jobs that publish wait for: GitHub Packages takes a version before
+  # nuget.org does. It waits for nothing itself, so a tag pushed too early is told within a minute. The
+  # version is the one build-packages packs, read from the environment as text.
+  known-defects:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: No known defect holds a stable major
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EQ_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*) version=${GITHUB_REF#refs/tags/v} ;;
+            *) version=${EQ_VERSION:-$(grep -o '<Version>[^<]*</Version>' Directory.Build.props | sed 's/<[^>]*>//g')} ;;
+          esac
+          ./scripts/check-known-defects.sh "$version"
+
   # GitHub Packages is a convenience feed that holds each release beside nuget.org: a light ubuntu job so
   # the heavy macOS build job never dies on the upload (exit 137). It runs on a release's tag and by hand,
   # never on a push to main (#2679): a version is published once, so between releases every push was
   # refused all its packages, and the one push that was not, the version's bump, put a release here
   # before its gate had run.
   publish-github:
-    needs: [build-packages, gate-templates, test, test-macos, samples]
+    needs: [build-packages, gate-templates, test, test-macos, samples, known-defects]
     # The cross-OS suite is a GATE, not a report: `needs.test` below. Without it a red Linux or
     # Windows leg sat beside a green macOS build and the packages published anyway — coverage that
     # cannot stop anything is a comment with a check's authority.
@@ -1403,6 +1432,7 @@ jobs:
       && needs.test.result == 'success'
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
+      && needs.known-defects.result == 'success'
       && (needs.gate-templates.result == 'success' || needs.gate-templates.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
@@ -1621,7 +1651,7 @@ jobs:
         run: extensions/vscode/node_modules/.bin/vsce publish --packagePath equantic-ui.vsix --oidc
 
   publish-nuget:
-    needs: gate-templates
+    needs: [gate-templates, known-defects]
     # `refs/tags/v` matches by PREFIX, so any tag beginning with v enters here — the extension's
     # releases are tagged `ext-v*` for exactly that reason.
     if: startsWith(github.ref, 'refs/tags/v')
@@ -1636,19 +1666,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      issues: read   # the open bugs that hold a stable major (#2811)
     steps:
       # For scripts/publish-packages.sh, the one loop this job and the workflow run by hand share.
       - uses: actions/checkout@v4
-
-      # A release that opens a stable major line goes out with no known defect on what it promises
-      # (#2811). Every open bug holds it here, before a key is asked for, unless a label says why it does
-      # not. Any other version passes at once. The version is read from the environment, as text.
-      - name: No known defect holds a stable major
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/check-known-defects.sh "${GITHUB_REF_NAME#v}"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
