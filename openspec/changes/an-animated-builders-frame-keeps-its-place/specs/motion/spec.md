@@ -24,6 +24,11 @@ browser paints the frame.
 - **WHEN** a builder inside a control draws a box whose width moves
 - **THEN** the box keeps the lift the control gives it, and its hover answers the control's
 
+#### Scenario: A scroller whose button leaves in a frame
+
+- **WHEN** a builder in a scroll view draws a button, and from the frame at 100 ms a text
+- **THEN** the scroll view takes a Tab stop of its own in that frame
+
 #### Scenario: A canvas in the builder
 
 - **WHEN** a builder draws a canvas that fills its box, with a circle whose radius is the value
