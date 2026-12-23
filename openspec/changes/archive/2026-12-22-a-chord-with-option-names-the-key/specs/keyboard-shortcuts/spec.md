@@ -10,7 +10,7 @@ control character it makes.
 Where Option changed the character a key types, on a Mac, an iPhone or an iPad and in a browser on one, a chord
 SHALL answer to the character typed and then to the key, as the keyboard's own layout names it. A key of the digit row
 SHALL be named by its digit, whatever the layout types on it, and a key of a layout with no Latin letters by what it types
-under Command. On the web a punctuation key SHALL be named only where the press typed what Option types on that key of a US
+under Command, or on an iPhone or an iPad, which do not tell it, by the letter a US keyboard has there. On the web a punctuation key SHALL be named only where the press typed what Option types on that key of a US
 keyboard, because the browser reports no other layout's punctuation. Anywhere else a press
 SHALL have the one name it types, since AltGr on Windows arrives as Ctrl and Alt and types ordinary characters. On the web
 Option alone SHALL NOT reach a chord by the key while a field takes the text, where the press is the character it types.
@@ -40,6 +40,11 @@ Option alone SHALL NOT reach a chord by the key while a field takes the text, wh
 - **WHEN** a `Shortcut` binds ⌥⌘2 and the key is pressed with both on an AZERTY keyboard, which types `ë` there and `é`
   with no modifier
 - **THEN** it answers, on the web and on Photon
+
+#### Scenario: A letter of a Russian keyboard
+
+- **WHEN** a `Shortcut` binds ⌃⌥C and the key that types `с` is pressed with both on a Russian keyboard
+- **THEN** it answers, on the web, on a Mac and on an iPhone
 
 #### Scenario: A key the browser numbers as another
 
