@@ -270,7 +270,7 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
-  const drawn = { root: record.root, snapshot: record.snapshot };
+  const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
   setWalkAmbients(inputs.ambients);
   try {
