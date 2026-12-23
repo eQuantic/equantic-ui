@@ -236,7 +236,7 @@ internal sealed partial class EmitVisitor
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
             // in a field someone is typing into hides exactly the characters they just typed.
             // Start: a field is not a paragraph, and the caret arithmetic below reads the raster's
-            // WIDTH as the text's width — an aligned one is padded and would lie about it.
+            // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
             var raster = (motion.TextCache ?? TextRasterCache.Shared)
                 .Get(rasterizer, shown, style, motion.TypeScale,
                     editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
