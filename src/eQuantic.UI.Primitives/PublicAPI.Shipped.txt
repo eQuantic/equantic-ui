@@ -1857,7 +1857,7 @@ eQuantic.UI.Primitives.LinearGradient
 eQuantic.UI.Primitives.LinearGradient.Deconstruct(out eQuantic.UI.Primitives.ColorToken From, out eQuantic.UI.Primitives.ColorToken To, out eQuantic.UI.Primitives.GradientDirection Direction) -> void
 eQuantic.UI.Primitives.LinearGradient.Direction.get -> eQuantic.UI.Primitives.GradientDirection
 eQuantic.UI.Primitives.LinearGradient.Direction.init -> void
-eQuantic.UI.Primitives.LinearGradient.Equals(eQuantic.UI.Primitives.LinearGradient other) -> bool
+eQuantic.UI.Primitives.LinearGradient.Equals(eQuantic.UI.Primitives.LinearGradient? other) -> bool
 eQuantic.UI.Primitives.LinearGradient.From.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.LinearGradient.From.init -> void
 eQuantic.UI.Primitives.LinearGradient.LinearGradient() -> void
@@ -2745,7 +2745,7 @@ eQuantic.UI.Primitives.RadialGradient.CenterX.init -> void
 eQuantic.UI.Primitives.RadialGradient.CenterY.get -> float
 eQuantic.UI.Primitives.RadialGradient.CenterY.init -> void
 eQuantic.UI.Primitives.RadialGradient.Deconstruct(out eQuantic.UI.Primitives.ColorToken From, out eQuantic.UI.Primitives.ColorToken To, out float CenterX, out float CenterY, out float RadiusX, out float RadiusY) -> void
-eQuantic.UI.Primitives.RadialGradient.Equals(eQuantic.UI.Primitives.RadialGradient other) -> bool
+eQuantic.UI.Primitives.RadialGradient.Equals(eQuantic.UI.Primitives.RadialGradient? other) -> bool
 eQuantic.UI.Primitives.RadialGradient.From.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.RadialGradient.From.init -> void
 eQuantic.UI.Primitives.RadialGradient.RadialGradient() -> void
@@ -4724,8 +4724,8 @@ static eQuantic.UI.Primitives.KeyChord.operator ==(eQuantic.UI.Primitives.KeyCho
 static eQuantic.UI.Primitives.LayoutMetrics.operator !=(eQuantic.UI.Primitives.LayoutMetrics left, eQuantic.UI.Primitives.LayoutMetrics right) -> bool
 static eQuantic.UI.Primitives.LayoutMetrics.operator ==(eQuantic.UI.Primitives.LayoutMetrics left, eQuantic.UI.Primitives.LayoutMetrics right) -> bool
 static eQuantic.UI.Primitives.LayoutTransparency.IsLayoutTransparent(this eQuantic.UI.Primitives.SingleChildNode! wrapper) -> bool
-static eQuantic.UI.Primitives.LinearGradient.operator !=(eQuantic.UI.Primitives.LinearGradient left, eQuantic.UI.Primitives.LinearGradient right) -> bool
-static eQuantic.UI.Primitives.LinearGradient.operator ==(eQuantic.UI.Primitives.LinearGradient left, eQuantic.UI.Primitives.LinearGradient right) -> bool
+static eQuantic.UI.Primitives.LinearGradient.operator !=(eQuantic.UI.Primitives.LinearGradient? left, eQuantic.UI.Primitives.LinearGradient? right) -> bool
+static eQuantic.UI.Primitives.LinearGradient.operator ==(eQuantic.UI.Primitives.LinearGradient? left, eQuantic.UI.Primitives.LinearGradient? right) -> bool
 static eQuantic.UI.Primitives.LinearOpacityGradient.operator !=(eQuantic.UI.Primitives.LinearOpacityGradient? left, eQuantic.UI.Primitives.LinearOpacityGradient? right) -> bool
 static eQuantic.UI.Primitives.LinearOpacityGradient.operator ==(eQuantic.UI.Primitives.LinearOpacityGradient? left, eQuantic.UI.Primitives.LinearOpacityGradient? right) -> bool
 static eQuantic.UI.Primitives.ListTheme.Merge(eQuantic.UI.Primitives.ListTheme? under, eQuantic.UI.Primitives.ListTheme? over) -> eQuantic.UI.Primitives.ListTheme?
@@ -4795,8 +4795,8 @@ static eQuantic.UI.Primitives.RadialExtent.FarthestSide.get -> eQuantic.UI.Primi
 static eQuantic.UI.Primitives.RadialExtent.Fraction(float x, float y) -> eQuantic.UI.Primitives.RadialExtent
 static eQuantic.UI.Primitives.RadialExtent.operator !=(eQuantic.UI.Primitives.RadialExtent left, eQuantic.UI.Primitives.RadialExtent right) -> bool
 static eQuantic.UI.Primitives.RadialExtent.operator ==(eQuantic.UI.Primitives.RadialExtent left, eQuantic.UI.Primitives.RadialExtent right) -> bool
-static eQuantic.UI.Primitives.RadialGradient.operator !=(eQuantic.UI.Primitives.RadialGradient left, eQuantic.UI.Primitives.RadialGradient right) -> bool
-static eQuantic.UI.Primitives.RadialGradient.operator ==(eQuantic.UI.Primitives.RadialGradient left, eQuantic.UI.Primitives.RadialGradient right) -> bool
+static eQuantic.UI.Primitives.RadialGradient.operator !=(eQuantic.UI.Primitives.RadialGradient? left, eQuantic.UI.Primitives.RadialGradient? right) -> bool
+static eQuantic.UI.Primitives.RadialGradient.operator ==(eQuantic.UI.Primitives.RadialGradient? left, eQuantic.UI.Primitives.RadialGradient? right) -> bool
 static eQuantic.UI.Primitives.RadialOpacityGradient.operator !=(eQuantic.UI.Primitives.RadialOpacityGradient? left, eQuantic.UI.Primitives.RadialOpacityGradient? right) -> bool
 static eQuantic.UI.Primitives.RadialOpacityGradient.operator ==(eQuantic.UI.Primitives.RadialOpacityGradient? left, eQuantic.UI.Primitives.RadialOpacityGradient? right) -> bool
 static eQuantic.UI.Primitives.RangeValue.operator !=(eQuantic.UI.Primitives.RangeValue left, eQuantic.UI.Primitives.RangeValue right) -> bool
@@ -5084,8 +5084,8 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.KeyChord.ToString() -> string
 ~override eQuantic.UI.Primitives.LayoutMetrics.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.LayoutMetrics.ToString() -> string
-~override eQuantic.UI.Primitives.LinearGradient.Equals(object obj) -> bool
-~override eQuantic.UI.Primitives.LinearGradient.ToString() -> string
+override eQuantic.UI.Primitives.LinearGradient.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.LinearGradient.ToString() -> string!
 ~override eQuantic.UI.Primitives.Matrix2D.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.Matrix2D.ToString() -> string
 ~override eQuantic.UI.Primitives.MotionReading.Equals(object obj) -> bool
@@ -5106,8 +5106,8 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.RRect.ToString() -> string
 ~override eQuantic.UI.Primitives.RadialExtent.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.RadialExtent.ToString() -> string
-~override eQuantic.UI.Primitives.RadialGradient.Equals(object obj) -> bool
-~override eQuantic.UI.Primitives.RadialGradient.ToString() -> string
+override eQuantic.UI.Primitives.RadialGradient.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.RadialGradient.ToString() -> string!
 ~override eQuantic.UI.Primitives.RangeValue.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.RangeValue.ToString() -> string
 ~override eQuantic.UI.Primitives.Rect.Equals(object obj) -> bool
