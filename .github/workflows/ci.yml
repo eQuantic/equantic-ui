@@ -1,14 +1,16 @@
 name: CI
 on:
   workflow_dispatch:
-env:
-  EQ_TESTS: "FullyQualifiedName~ABunHeldOpenForWriting|FullyQualifiedName~AProgramHeldOpenForWriting|FullyQualifiedName~EveryProgramJustWritten"
 jobs:
-  linux:
+  busy-bun:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      EQ_TESTS: "FullyQualifiedName~ABunHeldOpenForWriting|FullyQualifiedName~AProgramHeldOpenForWriting|FullyQualifiedName~EveryProgramJustWritten"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: test/a-busy-bun-on-linux
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -17,15 +19,107 @@ jobs:
           dotnet test tests/eQuantic.UI.Conformance.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal"
           dotnet test tests/eQuantic.UI.Web.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal"
       - name: eqc starts bun as it did before
+        if: always()
         run: |
+          git checkout -q -- src
           sed -i -E 's/BusyProgram\.StartedOnceLetGo\(\(\) => Process\.Start\((startInfo|start)\)\)/Process.Start(\1)/' src/eQuantic.UI.Compiler/Services/ModuleBundler.cs src/eQuantic.UI.Compiler/Services/RuntimeSetBuild.cs src/eQuantic.UI.Testing/HydrationAssert.cs
           git diff --stat
           dotnet test tests/eQuantic.UI.Conformance.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal" || echo "BEFORE: conformance failed"
           dotnet test tests/eQuantic.UI.Web.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal" || echo "BEFORE: web failed"
-          git checkout -- src
       - name: The shared start never asks again
+        if: always()
         run: |
+          git checkout -q -- src
           sed -i 's/TimeSpan.FromSeconds(10)/TimeSpan.Zero/' src/Shared/BusyProgram.cs
           git diff --stat
           dotnet test tests/eQuantic.UI.Conformance.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal" || echo "ONCE: conformance failed"
           dotnet test tests/eQuantic.UI.Web.Tests --configuration Release --filter "$EQ_TESTS" --logger "console;verbosity=normal" || echo "ONCE: web failed"
+  link:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          ref: test/a-link-comes-to-the-front
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: The hand-over's tests as shipped, twice, then with each part taken away
+        shell: bash
+        run: |
+          run() {
+            echo "== SIDE $1"
+            dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "$2" --logger "console;verbosity=normal" > out.txt 2>&1 || true
+            grep -E "error|Passed |Failed |Skipped |Expected|Total tests|Passed:|Failed:|Skipped:" out.txt | cut -c1-320 | sort -u | head -${3:-24} || true
+          }
+          run shipped "FullyQualifiedName~Windows" 150
+          run shipped-again "FullyQualifiedName~WindowsLinkHandOver"
+          for side in no-front no-popup no-restore no-reply no-mark no-abort no-refusal-log no-owner; do
+            git checkout -q -- src
+            git apply .sides/$side.patch
+            run $side "FullyQualifiedName~WindowsLinkHandOver"
+          done
+      - name: The desktop sample builds
+        shell: bash
+        run: git checkout -q -- src && dotnet build samples/PhotonDesktop --configuration Release 2>&1 | tail -5
+  ink-directwrite:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          ref: test/the-last-letters-ink
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: The ink as shipped, then with each part taken away
+        shell: bash
+        run: |
+          file=src/eQuantic.UI.Native.Shell.Windows/Graphics/DirectWriteTextService.cs
+          swap() {
+            test "$(grep -cF "$1" $file)" = 1 || { echo "the side does not apply: $1"; exit 1; }
+            python - "$file" "$1" "$2" <<'PY'
+          import sys
+          path, old, new = sys.argv[1:]
+          text = open(path, encoding='utf-8', newline='').read()
+          open(path, 'w', encoding='utf-8', newline='').write(text.replace(old, new))
+          PY
+          }
+          for side in fix cut unsaid untracked uncapped; do
+            git checkout -q -- src
+            case "$side" in
+              cut) swap 'var padRightPx = inkRight > blockDp ?' 'var padRightPx = inkRight < -1e9f ?' ;;
+              unsaid) swap 'raster with { PadRight = padRightPx }' 'raster' ;;
+              untracked) swap 'if (format.Tracking == 0) return layout;' 'if (format.Tracking > -1e9f) return layout;' ;;
+              uncapped) swap 'MathF.Min(maxWidth, Unbounded)' 'maxWidth' ;;
+            esac
+            echo "== SIDE $side"; git diff --stat
+            dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~ATypeStylesTrackingIsDrawnTests" --logger "console;verbosity=normal" > out.txt 2>&1 || true
+            grep -E "error|Passed |Failed |Skipped |Expected|Passed:|Failed:|Skipped:" out.txt | cut -c1-320 | sort -u | head -40 || true
+          done
+  ink-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/the-last-letters-ink
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Let the emulator use the machine's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: dotnet workload install android --version 10.0.404
+      - run: dotnet build .proof/ink/Ink.csproj -c Release -v q -nologo
+      - run: bash .proof/ink/drive.sh "$API"
+        env:
+          API: ${{ matrix.api }}
