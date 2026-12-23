@@ -25,6 +25,8 @@ public class PowerConformanceTests
         [
             .. Enumerable.Range(2, 39).Select(x => ((double)x, 2, 60)),
             (10, 0, 308), (-Math.PI, 3, 60), (1.0043, 3, 1000), (0.51, 3, 1000),
+            // Down through the doubles that hold fewer digits, to the last one and to zero.
+            (0.432, 840, 892), (0.119, 330, 352), (-0.48, 950, 1000), (1E-5, 60, 66),
         ];
         var (browser, dotNet) = ConformanceRunner.AnswersOf("var powers = new List<double>();\n"
             + string.Concat(runs.Select(run => FormattableString.Invariant(
@@ -88,13 +90,28 @@ public class PowerConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
+    /// <summary>`Math.FusedMultiplyAdd` and `double.Lerp`, written over it, are rounded once (#2822): NaN past an operand of
+    /// 1.3E300, and a digit off on a middle.</summary>
+    [SkippableTheory]
+    [InlineData("return Math.FusedMultiplyAdd(1E301, 1, 0) + \"|\" + double.Lerp(1E301, 2E301, 0.5) + \"|\" + Math.FusedMultiplyAdd(1.7E308, 1, 1.7E308);")]
+    [InlineData("return Math.FusedMultiplyAdd(1.5E308, 1.5, -1E308) + \"|\" + Math.FusedMultiplyAdd(-1E308, 10, 1E308);")]
+    [InlineData("var bit = 1.0 / (1 << 30); return Math.FusedMultiplyAdd(1 + bit, 1 - bit, 9007199254740994) + \"|\" + Math.FusedMultiplyAdd(1 + bit, bit - 1, -9007199254740994);")]
+    [InlineData("return Math.FusedMultiplyAdd(1E-160, 1E-160, 1E-320) + \"|\" + 1 / Math.FusedMultiplyAdd(-1E-200, 1E-200, 0) + \"|\" + 1 / Math.FusedMultiplyAdd(-0.0, 1, 0);")]
+    [InlineData("return Math.FusedMultiplyAdd(0.1, 10, -1) + \"|\" + double.MultiplyAddEstimate(2, 3, 4) + \"|\" + double.Lerp(0, 10, 0.3);")]
+    [InlineData("return Math.FusedMultiplyAdd(double.NaN, 1, 1) + \"|\" + Math.FusedMultiplyAdd(double.PositiveInfinity, 0, 1) + \"|\" + Math.FusedMultiplyAdd(1, 1, double.NegativeInfinity);")]
+    public void AMultiplyAdd_MatchesDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements);
+    }
+
     /// <summary>The double nearest a whole power, a middle going to the even one: the base's digits multiplied out as an
-    /// integer, and cut to the 53 a double holds.</summary>
+    /// integer, and cut to the 53 a double holds, or to those it has left below the smallest normal double.</summary>
     private static double Nearest(double x, int y)
     {
         var exponent = Math.ILogB(x) - 52;
         var digits = BigInteger.Pow(new BigInteger(Math.ScaleB(x, -exponent)), y);
-        var cut = (int)BigInteger.Abs(digits).GetBitLength() - 53;
+        var cut = Math.Max((int)BigInteger.Abs(digits).GetBitLength() - 53, -1074 - exponent * y);
         if (cut <= 0) return Math.ScaleB((double)digits, exponent * y);
         var kept = BigInteger.Abs(digits) >> cut;
         var left = BigInteger.Abs(digits) - (kept << cut);

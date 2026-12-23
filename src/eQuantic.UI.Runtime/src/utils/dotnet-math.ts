@@ -476,20 +476,53 @@ export function scaleB(x: number, n: number): number {
   return scaled * 2 ** left;
 }
 
-/** a·b + c with ONE rounding (.NET FusedMultiplyAdd) — TwoProduct/TwoSum over Veltkamp splits,
- * so the product's low bits survive into the sum instead of rounding away first. */
+/** `kept` · 2^n rounded once, where `kept` is a value already rounded and `lost` what that left out. Below the smallest
+ * normal double fewer digits are held, and `kept` can stand on the middle of two answers that the value itself does not:
+ * `scaleB` goes to the even one, and the sign of `lost` says whether that was the nearer. */
+function scaleRounded(kept: number, lost: number, n: number): number {
+  const scaled = scaleB(kept, n);
+  if (Math.abs(scaled) > 2 ** -1022) return scaled;
+  const over = kept - scaleB(scaled, -n);
+  return Math.abs(over) === scaleB(1, -1075 - n) && over * lost > 0
+    ? scaled + Math.sign(over) * Number.MIN_VALUE
+    : scaled;
+}
+
+/** a·b + c with ONE rounding (.NET FusedMultiplyAdd). It is worked out over a and b between 1 and 2, where neither the
+ * product nor its split overflows, and what each step loses is kept: the last two losses are added to an odd digit where
+ * they do not fit one double (Boldo and Melquiond), which is what keeps the sum from standing on a middle that a·b + c
+ * does not stand on (#2822). */
 export function fma(a: number, b: number, c: number): number {
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return a * b + c;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === 0 || b === 0) return a * b + c;
   // a·b is a finite REAL here, so an infinite (or NaN) c absorbs it — even when the ROUNDED
   // product would have overflowed the other way (fma(1e308, 10, -∞) is -∞, not NaN).
   if (!Number.isFinite(c)) return c;
-  const product = a * b;
-  if (!Number.isFinite(product)) return product;
-  // TwoSum of the rounded product and c, then fold both error terms in one final rounding.
-  const sum = product + c;
-  const cVirtual = sum - product;
-  const sumError = product - (sum - cVirtual) + (c - cVirtual);
-  return sum + (sumError + lostBy(a, b, product));
+  if (c === 0) return a * b;
+  const [across, down] = [ilogb(a), ilogb(b)];
+  const scale = across + down;
+  // Two hundred digits apart, the smaller one only says on which side of the larger the sum stands.
+  const apart = ilogb(c) - scale;
+  if (apart > 200) return c;
+  const [x, y] = [scaleB(a, -across), scaleB(b, -down)];
+  const added = apart < -200 ? Math.sign(c) * 2 ** -200 : scaleB(c, -scale);
+  const product = x * y;
+  const productLost = lostBy(x, y, product);
+  const under = added + productLost;
+  const sum = product + under;
+  const [first, second] = [lostAdding(added, productLost, under), lostAdding(product, under, sum)];
+  let rest = first + second;
+  const restLost = lostAdding(first, second, rest);
+  floatView[0] = rest;
+  if (restLost !== 0 && (bitsView[0] & 1n) === 0n)
+    rest = restLost > 0 ? bitIncrement(rest) : bitDecrement(rest);
+  const kept = sum + rest;
+  return scaleRounded(kept, rest - (kept - sum), scale);
+}
+
+/** What rounding a + b to `sum` lost, exactly (TwoSum). */
+function lostAdding(a: number, b: number, sum: number): number {
+  const bVirtual = sum - a;
+  return a - (sum - bVirtual) + (b - bVirtual);
 }
 
 /** What rounding a·b to `product` lost, exactly (TwoProduct): the Veltkamp split by 2^27 + 1 leaves
@@ -540,7 +573,7 @@ export function pow(x: number, y: number): number {
     base = square + lost;
     baseLost = lost - (base - square);
   }
-  return scaleB(power, exponent * y);
+  return scaleRounded(power, powerLost, exponent * y);
 }
 
 /**
@@ -553,8 +586,7 @@ export function fmaSingle(a: number, b: number, c: number): number {
   const product = a * b;
   if (!Number.isFinite(product) || !Number.isFinite(c)) return Math.fround(product + c);
   const hi = product + c;
-  const virtualC = hi - product;
-  const lo = product - (hi - virtualC) + (c - virtualC);
+  const lo = lostAdding(product, c, hi);
   const rounded = Math.fround(hi);
   if (lo === 0 || rounded === hi) return rounded;
   const other = rounded > hi ? bitDecrementSingle(rounded) : bitIncrementSingle(rounded);

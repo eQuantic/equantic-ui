@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2671 and #2712, two Bugs under #2498.
+Closes #2671 and #2712, two Bugs under #2498, and #2822, one under #2736.
 
 ## Why
 
@@ -13,6 +13,10 @@ that compares such a value, or prints it with all its digits, differs from .NET 
 `Math.ScaleB` crossed as `x * Math.pow(2, n)`, and the power alone leaves what a double holds past 1023 or below -1074,
 where the answer may not: `Math.ScaleB(5E-324, 1074)` is 1 in .NET and was `Infinity`, and `Math.ScaleB(0, 2000)` is 0 and
 was `NaN`.
+
+`Math.FusedMultiplyAdd` multiplied its operands out by the same split, which overflows past 1.3E300, and added its two
+error terms, rounding them, before the sum: `Math.FusedMultiplyAdd(1E301, 1, 0)` was `NaN`, and a sum on a middle but for
+its last digits went to the wrong side.
 
 ## Prior art
 
@@ -33,6 +37,7 @@ would have brought its tables with it, to right the same digits.
 - `Math.Pow`, `double.Pow`, `MathF.Pow`, `float.Pow`, and the `Exp10` and `Exp10M1` of both types, answer the double nearest
   a whole power from the third to the thousandth. A base of 1 under `NaN`, and of -1 under an infinite exponent, answers 1,
   as .NET does, where JavaScript answers `NaN`.
+- `Math.FusedMultiplyAdd` and `double.Lerp` are worked out over operands between 1 and 2, and rounded once.
 - `Math.ScaleB` and its `double`, `float` and `MathF` spellings scale by steps that a double holds, and round once.
 
 What it does not change: a power by a fraction or by a negative number is the engine's. .NET asks the platform's C library

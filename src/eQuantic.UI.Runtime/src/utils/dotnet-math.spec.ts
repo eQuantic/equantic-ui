@@ -218,7 +218,75 @@ describe('fused multiply-add', () => {
     expect(fma(0.1, 0.2, 0.3)).not.toBe(0.1 * 0.2 + 0.3 + 1); // sanity: finite, near 0.32
     expect(fma(1e308, 10, -Infinity)).toBe(-Infinity); // overflowing product path
   });
+
+  it('is the sum rounded once wherever the operands stand (#2822)', async () => {
+    const { fma } = await import('./dotnet-math');
+    const third = 1 / 3;
+    const cases: [number, number, number][] = [
+      [1e301, 1, 0], // the split of an operand overflowed
+      [1e301, 0.5, 1e301],
+      [1.5e308, 1.5, -1e308], // the product alone does
+      [1.7e308, 1, 1.7e308], // and so does the sum
+      [-1.7976931348623157e308, 1, 1.7976931348623157e308],
+      [1 + 2 ** -30, 1 - 2 ** -30, 2 ** 53 + 2], // on a middle but for the product's last digits
+      [1 + 2 ** -30, 1 - 2 ** -30, -(2 ** 53) - 2],
+      [2 ** 53 + 2, 1, 1 - 2 ** -53],
+      [1e-160, 1e-160, 1e-320], // below the smallest normal double
+      [third * 2 ** -537, 2 ** -537, 5e-324],
+      [2 ** -538, 1.5 * 2 ** -537, 0],
+      [-(2 ** -600), 2 ** -600, 0],
+      [5e-324, 5e-324, 1 + 2 ** -52],
+      [5e-324, -5e-324, 5e-324],
+      [1 + 2 ** -26, 2 ** -537 * (1 + 2 ** -27), 2 ** -590],
+    ];
+    // A few thousand more: a sum that cancels, one far apart, and answers with a few digits left.
+    let seed = 2822;
+    const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const any = (low: number, high: number) =>
+      (next() < 0.5 ? -1 : 1) * (1 + next()) * 2 ** Math.floor(low + next() * (high - low));
+    for (let i = 0; i < 2000; i++) {
+      const [a, b] = [any(-40, 40), any(-40, 40)];
+      cases.push([a, b, -(a * b) * (1 + Math.floor(next() * 9 - 4) * 2 ** -52)]);
+      cases.push([
+        a,
+        b,
+        a * b * 2 ** Math.floor(next() * 120 - 60) * (1 + Math.floor(next() * 4) * 2 ** -52),
+      ]);
+      cases.push([any(-540, -500), any(-560, -530), 5e-324 * Math.floor(next() * 64 - 32)]);
+      cases.push([any(500, 520), any(500, 508), any(1000, 1023)]);
+    }
+    const off = cases.filter(([a, b, c]) => !Object.is(fma(a, b, c), sumOnce(a, b, c)));
+    expect(off.map((it) => [...it, fma(...it), sumOnce(...it)])).toEqual([]);
+  });
 });
+
+/** The digits of a double as a whole number, and the power of two they stand at. */
+function digitsOf(x: number): [bigint, number] {
+  const bits = new BigUint64Array(new Float64Array([Math.abs(x)]).buffer)[0];
+  const exponent = Number(bits >> 52n);
+  const digits = (bits & 0xfffffffffffffn) | (exponent > 0 ? 1n << 52n : 0n);
+  return [x < 0 ? -digits : digits, Math.max(exponent, 1) - 1075];
+}
+
+/** The double nearest `value` · 2^at, a middle going to the even one: cut to the 53 digits a double holds, or to the ones
+ * it has left below the smallest normal double. */
+function nearestTo(value: bigint, at: number): number {
+  const size = value < 0n ? -value : value;
+  const cut = BigInt(Math.max(size.toString(2).length - 53, -1074 - at, 0));
+  let kept = size >> cut;
+  const left = size - (kept << cut);
+  const half = cut > 0n ? 1n << (cut - 1n) : 0n;
+  if (cut > 0n && (left > half || (left === half && (kept & 1n) === 1n))) kept += 1n;
+  return (value < 0n ? -1 : 1) * scaleB(Number(kept), at + Number(cut));
+}
+
+/** a·b + c over whole numbers, rounded once. */
+function sumOnce(a: number, b: number, c: number): number {
+  const [[aDigits, aAt], [bDigits, bAt], [cDigits, cAt]] = [digitsOf(a), digitsOf(b), digitsOf(c)];
+  const at = Math.min(aAt + bAt, cAt);
+  const sum = ((aDigits * bDigits) << BigInt(aAt + bAt - at)) + (cDigits << BigInt(cAt - at));
+  return sum === 0n ? a * b + c : nearestTo(sum, at);
+}
 
 describe('the min/max tie and NaN rules', () => {
   it('magnitude ties go to sign', async () => {
@@ -268,6 +336,25 @@ describe('a power (#2671)', () => {
     expect(pow(-1e200, 3)).toBe(-Infinity);
     expect(pow(2, 1000)).toBe(2 ** 500 * 2 ** 500);
     expect(pow(0.5, 1000)).toBe(1 / (2 ** 500 * 2 ** 500));
+  });
+
+  it('rounds once where the answer has fewer digits left, below the smallest normal double', () => {
+    const off: string[] = [];
+    let held = 0;
+    for (let base = 1; base < 100; base++)
+      for (let y = 3; y <= 1000; y++) {
+        const x = base / 100;
+        const size = y * Math.log2(x);
+        if (size > -1021 || size < -1077) continue;
+        held++;
+        const [digits, at] = digitsOf(x);
+        if (pow(x, y) !== nearestTo(digits ** BigInt(y), at * y)) off.push(`${x}^${y}`);
+      }
+    expect(held).toBeGreaterThan(900);
+    expect(off).toEqual([]);
+    expect(pow(0.432, 845)).toBe(9.633099776741987e-309);
+    expect(pow(-0.119, 336)).toBe(2.4197975233333e-311);
+    expect(pow(-0.119, 337)).toBe(-pow(0.119, 337));
   });
 
   it('answers 1 where .NET does and JavaScript answers NaN', () => {
