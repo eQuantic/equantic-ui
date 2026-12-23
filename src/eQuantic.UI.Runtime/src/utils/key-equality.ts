@@ -28,7 +28,7 @@
  */
 import { checksItsReference, equals, SELF } from './equals';
 import { valueTwinOf } from './hash';
-import { isAnonymous, isReference } from './marks';
+import { heldIn, isAnonymous, isReference } from './marks';
 
 /** A comparison two values are found equal by. */
 export type Equality = (a: unknown, b: unknown) => boolean;
@@ -179,10 +179,11 @@ function dispatch(key: string, a: unknown, b: unknown): boolean {
  * An interface's typed `Equals` called, or made a delegate of, through the contract the call binds:
  * `IEquatable<int> c = new C(); c.Equals(1)` asks C's `Equals(int)`, whatever else C answers. The method
  * decides what a null argument means and runs on it, side effects included, as the call does in .NET
- * (Copilot's third review of #947); the receiver's null is the caller's (`$eq.equalsInstance`).
+ * (Copilot's third review of #947); the receiver's null is the caller's (`$eq.equalsInstance`). A float held as
+ * `IEquatable<float>` is boxed and the argument, typed by the contract, is not, so the box gives what it holds (#2499).
  */
 export function equatableCall(key: string): Equality {
-  return generated(`c:${key}`, () => (a, b) => dispatch(key, a, b));
+  return generated(`c:${key}`, () => (a, b) => dispatch(key, heldIn(a), b));
 }
 
 /**

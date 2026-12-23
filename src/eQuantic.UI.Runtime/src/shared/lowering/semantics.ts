@@ -13,9 +13,9 @@ import { lowerNode, pathScope } from './walk';
 import { capsAt, fills } from './containers';
 
 /**
- * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): a host, and the child lowered inside it,
- * then read by `mergeReading`, which names the one stop by the parts it hides. The host takes the
- * child's fill and cap, as the group's does.
+ * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): the child lowered and read by
+ * `mergeReading`, which names the one stop by the parts it hides, and a host around it. The host takes
+ * the child's fill and cap, as the group's does.
  *
  * With a `headingLevel` the host IS the heading, and what it is written as is decided AFTER the child is
  * lowered, from the markup this lowering wrote and never from the node the developer handed over
@@ -23,6 +23,9 @@ import { capsAt, fills } from './containers';
  * heading a crawler reads, and a `div` with `role="heading"` and `aria-level` when it is not, since a row
  * cannot sit inside a heading element. The two are one heading with one name. A payload may predate the
  * field or carry anything at all, so a level HTML does not have is no heading rather than an `h9`.
+ *
+ * A host nothing names is no stop, so it takes neither the heading's tag nor a role: an empty title, or one
+ * made only of controls, is a plain host around what it draws, as Photon announces no heading for it (#2060).
  */
 export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -31,18 +34,18 @@ export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringC
     child !== null && typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
   const attributes: Record<string, string> = {};
   let tag = 'div';
-  if (heading) {
-    if (isPhrasing(child)) tag = `h${level}`;
+  const named = child && mergeReading(child, `eq-merge-${pathScope(path)}`, heading);
+  if (named) {
+    if (!heading) attributes['role'] = 'group';
+    else if (isPhrasing(child)) tag = `h${level}`;
     else {
       attributes['role'] = 'heading';
       attributes['aria-level'] = String(level);
     }
+    attributes['aria-labelledby'] = named;
   }
   const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
-  if (child) {
-    host.children.push(child);
-    mergeReading(host, child, `eq-merge-${pathScope(path)}`, heading);
-  }
+  if (child) host.children.push(child);
   return host;
 }
 
@@ -150,16 +153,21 @@ const MERGE_CONTROL_ROLES = new Set([
   'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'combobox', 'treeitem',
 ]);
 
+/** What a merge whose stop is a control read: it has all become that control's, so a heading merge around it takes no
+ *  part from it (C# twin: RealizedElement.MergedIntoAControl). */
+const mergedIntoAControl = new WeakSet<HtmlNode>();
+
 /**
  * How a merge is written into the markup it lowered (C# twin: MergedReading, whose summary says why).
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
- * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first control, or the host as a group when there is none,
- * names itself by them in reading order. Every element walked is REACHED INTO, so a component inside is
- * never lowered again without the merge around it. A merge that is a `heading` is the one difference: the
- * host is the stop, whatever is inside, named by the parts it hides, and a control inside is left as it is
- * and is no part of the name.
+ * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first
+ * control names itself by them in reading order. With no control the host is the stop, and this answers the ids
+ * that name it, or null when the host is no stop: a control is, or nothing says anything. Every element walked is
+ * REACHED INTO, so a component inside is never lowered again without the merge around it. A merge that is a
+ * `heading` is the one difference: the host is the stop, whatever is inside, named by the parts it hides, and a
+ * control inside is left as it is and is no part of the name.
  */
-function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading = false): void {
+function mergeReading(child: HtmlNode, prefix: string, heading = false): string | null {
   const control = heading ? null : firstMergeControl(child);
   const ids: string[] = [];
   let next = 0;
@@ -180,6 +188,8 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading =
       return;
     }
     if (isMergeControl(node)) return;
+    // An inner merge made one control of all of this, so a heading around it has no part to take from it.
+    if (heading && mergedIntoAControl.has(node)) return;
     const merged = node.attributes['aria-labelledby'];
     if (merged) {
       // An inner merge's group: its parts become this merge's, and the group is no stop of its own any more.
@@ -190,23 +200,39 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading =
       delete node.attributes['role'];
       return;
     }
+    if (heading && isLinkedText(node)) {
+      // The words of a link inside a text are the text's, as Photon announces the paragraph whole and then its
+      // links: the text names the heading and is not hidden, since hiding it would hide the link with it.
+      if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
+      return;
+    }
+    if (heading && namedByAuthor(node) && (!readsAsOne(node) || mergeHolds(node, control, true))) {
+      // A group its author named says its name and is then read into, and a part named over a control says its name
+      // alone. What holds a control is not hidden, for the same reason, and a group that holds none is, or a reader
+      // would land on it and hear its name again.
+      ids.push(idOf(node, `${prefix}-${next++}`));
+      if (readsAsOne(node)) return;
+      for (const inner of node.children) collect(inner);
+      if (!mergeHolds(node, control, true)) node.attributes['aria-hidden'] = 'true';
+      return;
+    }
     if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
       return;
     }
-    if (!saysSomething(node)) return;
-    ids.push(idOf(node, `${prefix}-${next++}`));
+    if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
+    // A picture named with spaces gives no name, and a reader would still land on it.
+    else if (!node.attributes['aria-label'] && !node.attributes['alt']) return;
     node.attributes['aria-hidden'] = 'true';
   };
   collect(child);
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
-  } else if (ids.length > 0) {
-    // A heading is named by its parts and names itself; a control inside it is no part of the name.
-    if (!heading) host.attributes['role'] = 'group';
-    host.attributes['aria-labelledby'] = ids.join(' ');
+    if (firstMergeControl(child, true)) mergedIntoAControl.add(child);
+    return null;
   }
+  return ids.length > 0 ? ids.join(' ') : null;
 }
 
 /** An element a person operates: its written role is a control's, or, with none, its tag is one. */
@@ -231,14 +257,29 @@ function mergeHidden(node: HtmlNode): boolean {
   return node.attributes['aria-hidden'] === 'true' || node.attributes['hidden'] !== undefined;
 }
 
-function firstMergeControl(node: HtmlNode): HtmlNode | null {
+/** The first control in reading order, or, when only one `heard` counts, the first that is not inside a part its author
+ *  named, which Photon announces whole (C# twin: FirstControl). */
+function firstMergeControl(node: HtmlNode, heard = false): HtmlNode | null {
   if (node.tag === '#text' || mergeHidden(node)) return null;
   if (isMergeControl(node)) return node;
+  if (heard && namedByAuthor(node) && readsAsOne(node)) return null;
   for (const inner of node.children) {
-    const found = firstMergeControl(inner);
+    const found = firstMergeControl(inner, heard);
     if (found) return found;
   }
   return null;
+}
+
+/** Whether an element is a text with a run that links: runs and nothing else, one of them an `a` (C# twin:
+ *  IsLinkedText). A link of its own is a control and holds what it wraps. */
+function isLinkedText(node: HtmlNode): boolean {
+  return (
+    node.children.length > 0 &&
+    node.children.every(
+      (run) => (run.tag === 'span' || run.tag === 'a') && run.children.every((leaf) => leaf.tag === '#text'),
+    ) &&
+    node.children.some(isMergeControl)
+  );
 }
 
 /** Whether an element must be walked into rather than be a part: it holds a control, which a hidden part
@@ -254,9 +295,9 @@ function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false):
 }
 
 /** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
- *  NamedByAuthor). */
+ *  NamedByAuthor). A name of spaces names nothing. */
 function namedByAuthor(node: HtmlNode): boolean {
-  return !!node.attributes['aria-label'] || !!node.attributes['alt'];
+  return !!node.attributes['aria-label']?.trim() || !!node.attributes['alt']?.trim();
 }
 
 /** The roles that group what they hold, walked into like a layout element (C# twin: ContainerRoles). */
@@ -270,7 +311,7 @@ const MERGE_CONTAINER_ROLES = new Set([
 function readsAsOne(node: HtmlNode): boolean {
   const role = node.attributes['role'];
   if (role !== undefined) return !MERGE_CONTAINER_ROLES.has(role.split(' ').filter((token) => token)[0] ?? '');
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
+  if (namedByAuthor(node)) return true;
   return node.tag === 'img' || (node.children.length > 0 && node.children.every((inner) => inner.tag === '#text'));
 }
 
@@ -278,7 +319,7 @@ function readsAsOne(node: HtmlNode): boolean {
 function saysSomething(node: HtmlNode): boolean {
   if (node.tag === '#text') return (node.textContent ?? '').trim().length > 0;
   if (mergeHidden(node)) return false;
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
+  if (namedByAuthor(node)) return true;
   return node.children.some(saysSomething);
 }
 
