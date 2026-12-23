@@ -5,7 +5,8 @@
 - **Flutter** has one semantics tree for every target, and a component states its state in it: `RawChip` writes
   `Semantics(button: …, selected: widget.selected)` (`material/chip.dart`) and a toggled `IconButton` writes
   `Semantics(selected: widget.isSelected)` (`material/icon_button.dart`). On the web `RawChip` says `checked` in place of
-  `selected`, because its engine writes `aria-selected`, which a button's role does not take. A test reads the tree with
+  `selected`, because its engine writes `aria-current` for a selected button, and `aria-selected` for a tab and a row
+  alone. A test reads the tree with
   `tester.getSemantics` and `matchesSemantics(isSelected: …)`, whatever the target.
 - **.NET MAUI** has no such state: `SemanticProperties` holds a description, a hint and a heading level, and a toggled
   button is announced only where the platform's own control is one.
