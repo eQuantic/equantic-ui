@@ -35,7 +35,7 @@ internal sealed class FormulaCells
     /// table's column and never walks it to begin.</summary>
     public FormulaVector Vector() => _vector ??= FormulaVector.OfCells(this);
 
-    /// <summary>The numbers of the cells from the smallest up, sorted once.</summary>
+    /// <summary>The numbers of the cells, gathered once and sorted once at most.</summary>
     public FormulaRanking Ranking() => _ranking ??= FormulaRanking.Of(Held.Select(held => held.Value));
 
     /// <summary>Whether <paramref name="other"/> has as many rows and as many columns.</summary>

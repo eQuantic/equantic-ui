@@ -251,11 +251,17 @@ public sealed class FormulaArguments
     internal List<double> SortedNumbers(int index)
     {
         // A value written in the call is one number at most.
-        if (!IsList(index)) return Numbers(index);
+        return IsList(index) ? Ranking(index).Numbers : Numbers(index);
+    }
+
+    /// <summary>The numbers of a range or of an array, which it keeps for whatever ranks them next, and the first error it
+    /// holds recorded.</summary>
+    internal FormulaRanking Ranking(int index)
+    {
         var operand = At(index);
         var ranking = operand.Array is { } array ? array.Ranking() : _grid.Cells(operand.Area).Ranking();
         if (ranking.Error != SheetError.None) Record(ranking.Error);
-        return ranking.Numbers;
+        return ranking;
     }
 
     /// <summary>
