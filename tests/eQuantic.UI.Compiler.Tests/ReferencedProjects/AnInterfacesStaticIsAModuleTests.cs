@@ -135,6 +135,7 @@ public sealed class AnInterfacesStaticIsAModuleTests
     [Theory]
     [InlineData("public interface IStore { static string Of(int n) => \"n\"; static string Of(string s) => \"s\"; }", "IStore.Of(1)", "EQ1007")]
     [InlineData("public interface IStore { [ServerOnly] static string Of(int n) => \"n\"; static int Seen = 1; }", "IStore.Of(1)", "EQ2010")]
+    [InlineData("public partial interface IStore { [ServerOnly] public static partial string Of(int n); public static partial string Of(int n) => \"n\"; static int Seen = 1; }", "IStore.Of(1)", "EQ2010")]
     [InlineData("public interface IStore<T> { static string Of(int n) => \"n\"; }\npublic static class Any { public static string Go<T>(T v) => IStore<T>.Of(1); }", "Any.Go(1)", "EQ2018")]
     public void AStaticTheBrowserCannotHold_IsRefused(string model, string read, string code)
     {
