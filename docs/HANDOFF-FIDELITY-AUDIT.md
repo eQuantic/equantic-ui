@@ -157,12 +157,11 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  _pan = null;\n_panBeside = null;\n_contextHold = null;
-          if (_drag is null)
+  PhotonHost.cs  if (_drag is null && _tablePress is not { Active: true })
           {
               var scrollRegions = _lastFrame.ScrollRegions;
-              … _pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      _scrolls.Get(region.Path) ?? region.Fallback, along, _lastTimeMs, 0, false);
+              … var pan = (region.Element, region.Axis, region.MaxOffset, along,
+                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
