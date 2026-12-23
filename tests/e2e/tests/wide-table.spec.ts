@@ -18,6 +18,8 @@ interface Table {
   range: number;
   /** How much of the rows the view hides under its bottom edge. */
   hidden: number;
+  /** How much of the view is empty under the last row. */
+  spare: number;
   /** Each column's start and end from the view's start edge, the header's first. */
   rows: [number, number][][];
 }
@@ -49,6 +51,7 @@ async function scrolled(page: Page, root: string, across: number): Promise<Table
       at: Math.round(Math.abs(view.scrollLeft)),
       range: view.scrollWidth - view.clientWidth,
       hidden: Math.max(0, Math.round(mine.at(-1)!.getBoundingClientRect().bottom - room.bottom)),
+      spare: Math.max(0, Math.round(room.bottom - mine.at(-1)!.getBoundingClientRect().bottom)),
       rows: mine.map((row) => [...row.children].map((cell) => {
         const { left, right } = cell.getBoundingClientRect();
         return (reversed ? [from(right), from(left)] : [from(left), from(right)]) as [number, number];
@@ -167,9 +170,10 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
     for (const room of [{ height: 900 }, { height: 200 }, { beside: 900 }, { beside: 60 }, {}]) {
       await mount(page, { width, rows: 10, ...room });
       const where = `${width} wide, ${JSON.stringify(room)}`;
-      const { hidden, rows } = await read(page, PROBE);
+      const { hidden, spare, rows } = await read(page, PROBE);
       expect(rows, where).toHaveLength(11);
       expect(hidden, `${where}: no row is hidden`).toBe(0);
+      expect(spare, `${where}: the view ends at the last row's border`).toBeLessThanOrEqual(2);
       if ('beside' in room) continue;
       const gap = await page.locator(PROBE).evaluate((host) => {
         const row = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => getComputedStyle(box).display === 'grid').at(-1)!;
