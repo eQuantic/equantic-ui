@@ -352,6 +352,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // A Hero is its child where it stands: a flight is drawn above the page and moves no layout (#1561).
+    public LayoutNode Visit(Hero node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

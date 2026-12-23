@@ -14,7 +14,7 @@ namespace eQuantic.UI.Conformance.Tests;
 public class SpaceVocabularyConformanceTests
 {
     /// <summary>An app's theme that states no scale, as the dashboard's <c>SheetGoldenTheme</c> does: its twin asks the default.</summary>
-    private const string Prelude = """
+    internal const string Prelude = """
         using eQuantic.UI.Primitives;
 
         public sealed class Unstated(IAppTheme inner) : IAppTheme

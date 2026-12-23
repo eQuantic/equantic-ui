@@ -4,6 +4,9 @@
     "AccordionItem": "AccordionItem",
     "AnimatedBuilder": "animated-builder-node",
     "AppBar": "AppBar",
+    "ArcFlight$along": "ArcFlight",
+    "ArcFlight$at": "ArcFlight",
+    "ArcFlight$onAxis": "ArcFlight",
     "Avatar": "Avatar",
     "Badge": "Badge",
     "Banner": "Banner",
@@ -250,6 +253,7 @@
     "FieldRule": "FieldRule",
     "FileUpload": "FileUpload",
     "FlexibleSpaceBar": "FlexibleSpaceBar",
+    "FlightPath": "FlightPath",
     "Focus": "focus-nodes",
     "FocusAttachment": "FocusAttachment",
     "FocusEvent": "FocusEvent",
@@ -273,6 +277,13 @@
     "GestureRecognizerFactoryWithHandlers": "GestureRecognizerFactoryWithHandlers",
     "GestureRecognizerMember": "GestureRecognizerMember",
     "GestureRouter": "GestureRouter",
+    "Hero": "hero-node",
+    "HeroCommit": "HeroCommit",
+    "HeroFlight": "HeroFlight",
+    "HeroFlights": "HeroFlights",
+    "HeroPlaceholder": "HeroPlaceholder",
+    "HeroShuttle": "HeroShuttle",
+    "HeroSide": "HeroSide",
     "ICodeDefinitionProvider": "eQuantic.UI.Code",
     "ICodeDiagnosticProvider": "eQuantic.UI.Code",
     "ICodeFoldProvider": "eQuantic.UI.Code",
@@ -578,6 +589,7 @@
     "UI$gap": "UI",
     "UI$grid": "UI",
     "UI$group": "UI",
+    "UI$hero": "hero-node",
     "UI$hoverable": "UI",
     "UI$icon": "UI",
     "UI$iconButton": "IconButton",
@@ -722,6 +734,13 @@
       "exports": [
         "Focus",
         "FocusScope"
+      ]
+    },
+    {
+      "module": "shared/hero-node",
+      "entry": "hero-node",
+      "exports": [
+        "Hero"
       ]
     },
     {

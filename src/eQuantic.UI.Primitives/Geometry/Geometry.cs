@@ -43,6 +43,15 @@ public readonly record struct Rect(float X, float Y, float Width, float Height)
     public static Rect FromLTRB(float left, float top, float right, float bottom) =>
         new(left, top, right - left, bottom - top);
 
+    /// <summary>The rect <paramref name="t"/> of the way from <paramref name="a"/> to <paramref name="b"/>, each of its
+    /// four numbers on its own: <paramref name="a"/> at 0, <paramref name="b"/> at 1, and past either end for a
+    /// <paramref name="t"/> outside them, as a curve that overshoots hands (#1561).</summary>
+    public static Rect Lerp(Rect a, Rect b, float t) => new(
+        a.X + (b.X - a.X) * t,
+        a.Y + (b.Y - a.Y) * t,
+        a.Width + (b.Width - a.Width) * t,
+        a.Height + (b.Height - a.Height) * t);
+
     public bool Contains(Point p) => p.X >= Left && p.X < Right && p.Y >= Top && p.Y < Bottom;
 
     /// <summary>The intersection with <paramref name="other"/>, or an empty rect when disjoint.</summary>

@@ -23,7 +23,7 @@ Photon is one build, so the element jumps. `docs/FLUTTER-PARITY.md` lists `Hero`
   - `tag` is a `string`. Two Heroes are the same element when their tags are equal.
   - `motion` (`MotionSpec?`) overrides the flight's motion for one Hero; null means the theme's flight role.
   - `path` (`FlightPath?`) is the path the box flies along: `FlightPath.Straight` (the default) or `FlightPath.Arc`,
-    Flutter's `MaterialRectArcTween` rule. An abstract type, as `Simulation` is, so a third path is not a break.
+    Flutter's `MaterialRectArcTween` rule. It holds a function an app can write, so a third path is not a break.
   - `shuttle` (`Func<HeroShuttle, VisualNode>?`, Flutter's `flightShuttleBuilder`) builds what flies, on every frame,
     handed the eased progress, the in-flight size and the two Heroes' children as pictures (`From`, `To`). Null means
     `To`: the arriving child's picture, taken when the flight starts, scaled uniformly to cover the in-flight box and
