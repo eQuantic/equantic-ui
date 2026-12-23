@@ -45,6 +45,103 @@ public class FlexibleWeightTests
             "a weighted child without a basis keeps the historical shape");
     }
 
+    /// <summary>
+    /// The item is a grid of one cell, whatever its weight, its basis and its container's axis, so its child fills it on
+    /// both axes unless it states a size (#2590). Where a browser puts the child is <c>flexible-shares.spec.ts</c>'s.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(0, 540)]
+    [InlineData(2, 540)]
+    public void TheItem_IsAGridOfOneCell(int flex, float basis)
+    {
+        foreach (FlexNode container in new FlexNode[] { new Row(gap: 0), new Column(gap: 0) })
+        {
+            container.Add(new Flexible(new Text("t"), flex, basis));
+            WebRealizer.Lower(container, PhotonTheme.Instance).Render().Children[0].Attributes["style"]
+                .Should().Contain("display: grid").And.Contain("grid-template-columns: 100%")
+                .And.Contain("grid-template-rows: minmax(0, 1fr)", "the row is the item's height, not a taller child's");
+        }
+    }
+
+    /// <summary>
+    /// What takes its child's size draws an element between the slot and the child, and that element is a cell of its own
+    /// (#2590): it fills the axes its child fills and stands at the start of the ones its child keeps, so a button in a share
+    /// is as large as what it holds and no larger. TS twin: <c>flex-weight.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("a pressable", false, null, null)]
+    [InlineData("a pressable", true, "start", "start")]
+    [InlineData("a pressable around a theme", false, null, null)]
+    [InlineData("a pressable around a theme", true, "start", "start")]
+    [InlineData("a group", false, null, null)]
+    [InlineData("a group", true, "start", "start")]
+    [InlineData("an anchor", false, null, null)]
+    [InlineData("an anchor", true, "start", "start")]
+    [InlineData("a pinned", false, null, "start")]
+    public void AWrappersElement_IsACellOfItsOwn(string wrapper, bool fixedBox, string? justify, string? align)
+    {
+        var box = fixedBox ? new Box(new BoxStyle { Width = 60, Height = 24 }) : new Box();
+        VisualNode wrapped = wrapper switch
+        {
+            "a pressable" => new Pressable(box, () => { }),
+            "a pressable around a theme" => new Pressable(new Theme(PhotonTheme.Instance, box), () => { }),
+            "a group" => new Group(box) { Label = "group" },
+            "an anchor" => new Anchored(box, new Text("panel")),
+            _ => new Pinned(box),
+        };
+        var row = new Row(gap: 0);
+        row.Add(new Flexible(wrapped));
+
+        var style = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children[0].Attributes["style"];
+
+        style.Should().Contain("display: grid").And.Contain("grid-template-rows: minmax(0, 1fr)");
+        Declared(style, "justify-self").Should().Be(justify);
+        Declared(style, "align-self").Should().Be(align);
+        if (!fixedBox) Declared(style, "width").Should().BeNull("a hugging wrapper would leave the share empty beside it");
+    }
+
+    /// <summary>
+    /// The page shows one arm of an <see cref="AdaptiveNode"/>, so a button in an arm is sized by that arm alone, whatever the
+    /// arm before it holds, and what wraps the node fills the axes any arm fills (#2590). TS twin: <c>flex-weight.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AnArm_IsSizedAlone_AndWhatWrapsTheArmsByThemAll(params bool[] fixedArms)
+    {
+        VisualNode Button(bool fixedBox) =>
+            new Pressable(fixedBox ? new Box(new BoxStyle { Width = 60, Height = 24 }) : new Box(), () => { });
+        var row = new Row(gap: 0);
+        row.Add(new Flexible(
+            new Group(new AdaptiveNode(Button(fixedArms[0]), expanded: Button(fixedArms[1]))) { Label = "group" }));
+
+        var group = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children[0];
+
+        Declared(group.Attributes["style"]!, "align-self").Should().BeNull("one arm fills the share");
+        group.Children[0].Children.Select(gate => Declared(gate.Children[0].Attributes["style"]!, "justify-self"))
+            .Should().Equal(fixedArms.Select(fixedArm => fixedArm ? "start" : null));
+    }
+
+    /// <summary>Outside a share a wrapper is what it was: the cell is the slot's, never the wrapper's.</summary>
+    [Fact]
+    public void AWrapperOutsideAShare_IsNoCell()
+    {
+        var row = new Row(gap: 0);
+        row.Add(new Group(new Box()) { Label = "group" });
+        row.Add(new Flexible(new Box(default, new Group(new Box()) { Label = "inside a box" })));
+
+        var lowered = WebRealizer.Lower(row, PhotonTheme.Instance).Render();
+
+        lowered.Children[0].Attributes["style"].Should().NotContain("grid");
+        lowered.Children[1].Children[0].Children[0].Attributes["style"].Should().NotContain("grid", "a box ends the slot");
+    }
+
+    private static string? Declared(string style, string property) => style.Split(';')
+        .Select(declaration => declaration.Trim().Split(": ", 2))
+        .FirstOrDefault(declaration => declaration[0] == property)?[1];
+
     /// <summary>The door a parameter check leaves open: an object initializer writes the property
     /// itself. It already kept a zero the constructor clamped, so the same node rendered two ways
     /// depending on how it was written; both doors now render the one the app wrote.</summary>

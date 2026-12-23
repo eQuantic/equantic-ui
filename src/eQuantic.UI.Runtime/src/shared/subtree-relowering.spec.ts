@@ -11,7 +11,10 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { effectiveStyle } from './style-atomizer';
+import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { AnimatedBuilder } from './animated-builder-node';
+import { Curve, MotionSpec } from './runtime-exports';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -115,6 +118,76 @@ beforeEach(() => {
   unmounted.length = 0;
   for (const label of Object.keys(kept)) delete kept[label];
   for (const label of Object.keys(bound)) delete bound[label];
+});
+
+/** A component whose box states a width on every other press. */
+class Resizing extends StatefulComponent {
+  fixed = false;
+
+  build(): VisualNodeValue {
+    const size = this.fixed ? { width: { kind: 'fixed', value: 60 } } : {};
+    const press = new Pressable(new Text('resize', 'label'), () => this.setState(() => (this.fixed = !this.fixed)), {
+      label: 'resize',
+    });
+    return new Box(size as never, press as never) as unknown as VisualNodeValue;
+  }
+}
+
+/** A button as large as the box it holds, whose size a press leaves as it was. */
+class Sized extends StatefulComponent {
+  presses = 0;
+
+  constructor(
+    public label: string,
+    public size: object,
+  ) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    const box = new Box(this.size as never, new Text(`${this.presses}`, 'label') as never);
+    return new Pressable(box as never, () => this.setState(() => this.presses++), {
+      label: this.label,
+    }) as unknown as VisualNodeValue;
+  }
+}
+
+describe('a component in a share, inside a wrapper that takes its size (#2590)', () => {
+  it('is not lowered without the wrapper, whose element fills the axes the component leaves free', async () => {
+    const page = new Page(() => row(new Flexible(new Group(new Resizing() as never, { label: 'group' }) as never)));
+    const container = mount(page);
+    const { patched, whole } = await pressAndCompare(page, container, 'resize');
+    expect(patched).toBe(whole);
+    const group = container.querySelector('[role="group"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
+  });
+
+  it.each<[string, (resizing: Resizing) => unknown]>([
+    ['an InView', (resizing) => new InView(resizing as never, () => {})],
+    ['an AnimatedBuilder', (resizing) => new AnimatedBuilder(0, (() => resizing) as never, new MotionSpec(200, Curve.standard), null, 'none', null)],
+    ['an AdaptiveNode', (resizing) => new AdaptiveNode(resizing as never, null, new Box({ width: { kind: 'fixed', value: 60 } } as never) as never)],
+    ['a component', (resizing) => new Page(() => resizing as unknown as VisualNodeValue)],
+  ])('nor when %s stands between the two', async (_, around) => {
+    const resizing = new Resizing();
+    const page = new Page(() => row(new Flexible(new Group(around(resizing) as never, { label: 'group' }) as never)));
+    const container = mount(page);
+    const { patched, whole } = await pressAndCompare(page, container, 'resize');
+    expect(patched).toBe(whole);
+    const group = container.querySelector('[role="group"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
+  });
+
+  it('is lowered alone with nothing left of the share another component stands in', async () => {
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+    const page = new Page(() => row(new Flexible(new Sized('fills', {})), new Flexible(new Sized('keeps', fixed))));
+    const container = mount(page);
+    await press(container, 'fills');
+    const { lowered, patched, whole } = await pressAndCompare(page, container, 'keeps');
+    expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    const button = container.querySelector('[aria-label="keeps"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: button.className } } as never)).toContain('align-self: start');
+  });
 });
 
 /** A component holding a counter of its own, both with a state that shows. */

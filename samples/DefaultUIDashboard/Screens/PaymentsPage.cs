@@ -204,7 +204,10 @@ public sealed class PaymentsPage : StatefulComponent
     private VisualNode HeaderStacked(IAppTheme theme)
     {
         var controls = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
-        controls.Add(new Flexible(RangeControl(), 1));
+        // The share pushes the export to the end, and the row in it keeps the control as wide as its options (#2590).
+        var range = new Row();
+        range.Add(RangeControl());
+        controls.Add(new Flexible(range, 1));
         controls.Add(ExportMenu());
 
         var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };

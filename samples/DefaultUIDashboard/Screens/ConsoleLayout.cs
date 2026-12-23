@@ -162,6 +162,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/desk" => ("Desk", "/colors"),
             "/azulejo" => ("Azulejo", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
+            "/shares" => ("Shares", "/layout"),
             "/header" => ("Scrolled header", ""),
             "/frames/inside" => ("Framed", "/frames"),
             _ => ("Not found", ""),

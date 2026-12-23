@@ -13,7 +13,7 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Text } from './vocabulary';
+import { AdaptiveNode, Pinned, Text } from './vocabulary';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -525,6 +525,21 @@ describe('a scroll view that fills its viewport', () => {
     ) as HtmlNode;
     const child = effectiveStyle(lowered.children[0]);
     expect(child).toContain('height: 100vh');
+    expect(child).not.toContain('flex-grow');
+  });
+
+  it('leaves a pinned child as tall as its content, as Photon does (#2590)', () => {
+    const lowered = lowerVisualNode(
+      scrollNode({
+        child: new Pinned(box({ height: { kind: 'fill', value: 0 } })) as never,
+        height: { kind: 'fixed', value: 100 },
+        fillViewport: true,
+      }),
+      context(),
+    ) as HtmlNode;
+    const child = effectiveStyle(lowered.children[0]);
+    expect(child).toContain('height: fit-content');
+    expect(child).toContain('flex-shrink: 0');
     expect(child).not.toContain('flex-grow');
   });
 

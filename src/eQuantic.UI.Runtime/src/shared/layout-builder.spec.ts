@@ -9,7 +9,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { Column, Pressable, Row, Text } from './vocabulary';
+import { AnimatedBuilder } from './animated-builder-node';
 import { LayoutBuilder } from './layout-builder-node';
+import { Curve, MotionSpec } from './runtime-exports';
 import type { BoxConstraints } from './value-types';
 import type { Element as Position } from './components/Element';
 import { commitLayoutBuilders, declareLayoutBuilder } from './layout-builders';
@@ -174,6 +176,27 @@ describe('a LayoutBuilder in the browser', () => {
 
     expect(told[told.length - 1]!.maxWidth).toBe(360);
     expect(builderBox(container).textContent).toContain('stacked');
+  });
+
+  it('builds another child when the room narrows after a frame of the value around it drew it again', async () => {
+    class Moving extends StatefulComponent {
+      build(): VisualNodeValue {
+        const inside = () => new LayoutBuilder((room) => new Text(room.maxWidth >= 480 ? 'wide' : 'narrow', 'label') as never);
+        return new AnimatedBuilder(1, inside as never, new MotionSpec(20, Curve.standard), 0, 'none', null) as never;
+      }
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new Moving().mount(container);
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(builderBox(container).textContent).toContain('wide');
+
+    roomWidth = 360;
+    for (const resized of observers) resized();
+    await nextFrame();
+
+    expect(builderBox(container).textContent).toContain('narrow');
   });
 
   it('is told zero for an axis its parent decides at zero, which Photon tells it too', async () => {

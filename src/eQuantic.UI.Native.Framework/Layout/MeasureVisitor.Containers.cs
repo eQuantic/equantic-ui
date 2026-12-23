@@ -128,8 +128,8 @@ internal sealed partial class MeasureVisitor
             // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
             // runs past it.
             var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
-            var hugsW = DeclaredSizeKind(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
-            var hugsH = sized is not ScrollView && DeclaredSizeKind(sized, horizontal: false) != SizeKind.Fill;
+            var hugsW = DeclaredSize.KindOf(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
+            var hugsH = sized is not ScrollView && DeclaredSize.KindOf(sized, horizontal: false) != SizeKind.Fill;
             measuredChildren[stackIndex] = Measure(
                 stack.Children[stackIndex],
                 constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
@@ -696,6 +696,8 @@ internal sealed partial class MeasureVisitor
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (FillsOf(pinned.Child).Width, false),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FillsOf(wrapper.Child),
         _ => (false, false),
     };
@@ -778,7 +780,7 @@ internal sealed partial class MeasureVisitor
             for (var k = c; k < c + span; k++) cellW += widths[k];
             var child = Measure(node, constraints.ForChild(cellW, maxH), ctx, children.At(i));
             // A Fill-width child pins to the cell (the realizer paints the full extent).
-            if (DeclaredSizeKind(SizedBy(child).Source, horizontal: true) == SizeKind.Fill)
+            if (DeclaredSize.KindOf(SizedBy(child).Source, horizontal: true) == SizeKind.Fill)
                 child.Bounds = child.Bounds with { Width = cellW };
             laid[i] = child;
             rowHeights[r] = MathF.Max(rowHeights[r], child.Bounds.Height);

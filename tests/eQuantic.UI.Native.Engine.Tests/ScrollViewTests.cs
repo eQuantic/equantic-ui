@@ -85,6 +85,18 @@ public class ScrollViewTests
         node.Children[0].Bounds.Width.Should().Be(30, "and so does its own width");
     }
 
+    /// <summary>A <see cref="Pinned"/> is as tall as its content whatever holds it, a viewport that is filled included, as on
+    /// the web (#2590).</summary>
+    [Fact]
+    public void AViewportFilledByAPinned_LeavesItAsTallAsItsContent()
+    {
+        var content = new Primitives.Box(new BoxStyle { Height = SizeValue.Fill }, new Primitives.Box(new BoxStyle { Width = 30, Height = 24 }));
+        var node = Layout(new ScrollView(new Pinned(content)) { Height = SizeValue.Fixed(100), Width = SizeValue.Fixed(120), FillViewport = true });
+
+        node.Children[0].Bounds.Height.Should().Be(24);
+        node.Children[0].Children[0].Bounds.Height.Should().Be(24, "and so is a child that fills it");
+    }
+
     /// <summary>A scroller of its own height inside one that fills keeps that height, and scrolls by what
     /// its content runs past IT: raised to the outer viewport, it kept the range of the height it stated, and
     /// showed blank room past its content (found by Copilot reviewing #1158).</summary>

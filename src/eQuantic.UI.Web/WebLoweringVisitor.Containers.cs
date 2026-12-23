@@ -301,7 +301,7 @@ internal sealed partial class WebLoweringVisitor
         RealizedElement? hoverPanel = null;
         if (anchored is { DescribesAnchor: true, OpenOnHover: true })
         {
-            hoverPanel = BuildAnchorPanel(anchored);
+            hoverPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
             var words = WordsOf(hoverPanel);
             describedBy = words.Length > 0
                 ? $"eq-tip-{StyleAtomizer.Hash(words)}"
@@ -381,7 +381,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (anchored.OpenOnHover)
         {
-            hoverPanel ??= BuildAnchorPanel(anchored);
+            hoverPanel ??= OutsideTheSlot(() => BuildAnchorPanel(anchored));
             if (describedBy is not null)
             {
                 hoverPanel.Role = "tooltip";
@@ -401,7 +401,8 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
+            && OutsideTheSlot(() => Lower(
+                new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim)) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
@@ -422,7 +423,7 @@ internal sealed partial class WebLoweringVisitor
             host.Children.Add(scrim);
         }
 
-        var openPanel = BuildAnchorPanel(anchored);
+        var openPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
         if (panelId is not null)
         {
             openPanel.Role = anchored.PanelRole switch
@@ -716,6 +717,9 @@ internal sealed partial class WebLoweringVisitor
                 Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
+                // As tall as its content, whatever holds it: a sticky box travels inside its parent, and one stretched to
+                // its parent's height, by a Flexible's slot or a row that stretches, has nowhere to go (#2590).
+                Height = pinned.Float ? null : "fit-content",
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
                 // step above nothing, which is a number competing with other numbers: a raised card
                 // (elevation carries 1–5 now) or a deep enough stack cell would out-stack the pinned
@@ -816,7 +820,8 @@ internal sealed partial class WebLoweringVisitor
     /// An item of a scroller's line that fills its viewport (TS twin: <c>fillsViewport</c>): it never shrinks
     /// under its content, and it grows to the viewport on the scroll axis unless it states a length there, a
     /// fixed size or the window's (<c>px</c>, <c>100vh</c> or <c>calc</c>), which stands, as it does on Photon and across
-    /// under the line's stretch. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
+    /// under the line's stretch. So does a <see cref="Pinned"/>'s height, its content's (#2590); a WIDTH of the content's is
+    /// a wrapper's, whose child may fill. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
     /// box, the items are the first descendants that draw one (#1158).
     /// </summary>
     private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal)
@@ -831,7 +836,8 @@ internal sealed partial class WebLoweringVisitor
         lowered.Style ??= new HtmlStyle();
         var own = (horizontal ? lowered.Style.Width : lowered.Style.Height)?.Trim();
         if (own is null || !(own.EndsWith("px", StringComparison.Ordinal) || own.EndsWith("vh", StringComparison.Ordinal)
-                || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)))
+                || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)
+                || (!horizontal && own == "fit-content")))
             lowered.Style.FlexGrow = "1";
         lowered.Style.FlexShrink = "0";
         return lowered;
@@ -1551,7 +1557,7 @@ internal sealed partial class WebLoweringVisitor
     /// positions built.
     /// </summary>
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
-        At(LoweringPath.Item(index), () => place(arm));
+        At(LoweringPath.Item(index), () => LowerArm(() => place(arm)));
 
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(0, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
@@ -1636,6 +1642,11 @@ internal sealed partial class WebLoweringVisitor
         // A ZERO weight takes no share (#680): it keeps its basis, and without one it starts from
         // its content, `auto`. `0%` would size an item that never grows at nothing, where Photon
         // measures the child, as Flutter lets an inflexible child determine its own size.
+        //
+        // The item is a grid of ONE cell, the slot (#2590): a child without a size of its own is stretched to the cell on
+        // both axes and a fixed one keeps its size, as Photon's slot lays them. A block gave its child the width and left
+        // it as tall as its content, and a button or a text hugged on both axes. WebLoweringVisitor.Slot.cs carries the
+        // slot through the wrappers around the child.
         var basis = flexible.Basis > 0 ? TokenCss.Px(flexible.Basis)
             : flexible.Flex == 0 ? "auto"
             : "0%";
@@ -1653,7 +1664,8 @@ internal sealed partial class WebLoweringVisitor
                 MinHeight = horizontalAxis is false ? "0" : null,
             },
         };
-        if (Lower(flexible.Child, horizontalAxis, LoweringPath.Child) is { } child)
+        MakeCell(element.Style);
+        if (LowerSlotted(flexible.Child, horizontalAxis) is { } child)
             element.Children.Add(child);
         return element;
     }

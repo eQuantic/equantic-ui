@@ -35,7 +35,7 @@
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-1avhl7d eq-1brn4xe eq-1eviv88 eq-akjizx eq-bo3n4y">
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <svg data-eq-canvas="1" class="eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
@@ -47,7 +47,7 @@
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-bo3n4y eq-kngwsg eq-ra6ajf">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 </div>
@@ -65,6 +65,7 @@
 </div>
 ### css
 .eq-11yg588{align-items:stretch}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -74,6 +75,7 @@
 .eq-1avhl7d{display:grid}
 .eq-1brn4xe{height:240px}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1efxekf{width:44px}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
@@ -206,7 +208,7 @@ BarChart 0 0 480x284
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-1avhl7d eq-1brn4xe eq-1eviv88 eq-akjizx eq-bo3n4y">
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <svg data-eq-canvas="1" class="eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl" aria-hidden="true">
@@ -218,7 +220,7 @@ BarChart 0 0 480x284
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-bo3n4y eq-kngwsg eq-ra6ajf">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 </div>
@@ -237,6 +239,7 @@ BarChart 0 0 480x284
 ### css
 .eq-11kg7e8{height:26px}
 .eq-11yg588{align-items:stretch}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -246,6 +249,7 @@ BarChart 0 0 480x284
 .eq-1avhl7d{display:grid}
 .eq-1brn4xe{height:240px}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1efxekf{width:44px}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
