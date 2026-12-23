@@ -27,12 +27,12 @@ public class S6TransitionRealizerTests
     {
         TransitionOf(new BoxStyle { Transition = TransitionSpec.Colors(150) })
             .Should().Be(
-                "background-color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "background-image 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "border-color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "fill 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "stroke 150ms cubic-bezier(0.2, 0, 0, 1)");
+                "background-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "background-image calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "border-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "fill calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "stroke calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class S6TransitionRealizerTests
         {
             Transition = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 200),
         }).Should().Be(
-            "opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)");
+            "opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class S6TransitionRealizerTests
     {
         TransitionOf(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Filters, 300) })
             .Should().Be(
-                "filter 300ms cubic-bezier(0.2, 0, 0, 1), backdrop-filter 300ms cubic-bezier(0.2, 0, 0, 1)");
+                "filter calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), backdrop-filter calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class S6TransitionRealizerTests
         TransitionOf(new BoxStyle
         {
             Transition = new TransitionSpec(StyleChannels.Opacity, 100, 40) { Easing = Curve.Decelerate },
-        }).Should().Be("opacity 100ms cubic-bezier(0, 0, 0, 1) 40ms");
+        }).Should().Be("opacity calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 0, 1) calc(40ms * var(--eq-motion, 1))");
     }
 
     /// <summary>A curve a component makes, its points written in four places, as the TS lowering
@@ -70,14 +70,14 @@ public class S6TransitionRealizerTests
         TransitionOf(new BoxStyle
         {
             Transition = new TransitionSpec(StyleChannels.Opacity, 150) { Easing = new Curve(0.2f, 0.9f, 0.3f, 1.25f) },
-        }).Should().Be("opacity 150ms cubic-bezier(0.2, 0.9, 0.3, 1.25)");
+        }).Should().Be("opacity calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)");
     }
 
     [Fact]
     public void Size_IsTheMorphChannel()
     {
         TransitionOf(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Size, 320) })
-            .Should().StartWith("width 320ms").And.Contain("max-width 320ms");
+            .Should().StartWith("width calc(320ms * var(--eq-motion, 1))").And.Contain("max-width calc(320ms * var(--eq-motion, 1))");
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class S6TransitionRealizerTests
             new Primitives.Box(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Opacity, 200) }),
             Theme, TypeScale.None, sink);
 
-        sink.Css.Should().Contain("{transition:opacity 200ms cubic-bezier(0.2, 0, 0, 1)}");
+        sink.Css.Should().Contain("{transition:opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}");
     }
 
     [Fact]

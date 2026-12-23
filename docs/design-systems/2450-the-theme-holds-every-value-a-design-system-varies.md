@@ -154,9 +154,13 @@ again against the rest of the plan:
 - **The values of M1, the surfaces of M7 and the states of M8 hold as written**: each is read by a
   component that has its context, and answers tokens.
 
-A component never asks which mode it is in: `ComponentContext` gains the person's settings a
-component's BEHAVIOUR needs (less motion), and never the mode or the contrast, which would end the
-tree being free of them.
+A component never picks a color by the mode: a token holds both, and each target resolves it where it
+paints. `ComponentContext` carries the person's settings a component's BEHAVIOUR needs (less motion), and,
+since #2613, the mode the app draws in, as `AppMode`, for the one kind of component that SHOWS it, a light
+and dark switch. The tree stays free of it where it matters: the mode has readers of its own, so a change of
+it builds the switch and nothing else, and no component the SDK ships reads it, which
+`NoSdkComponentShowsTheModeTests` holds. `AppMode` answers for the app whatever a subtree states, so a
+subtree's own mode (#1383) never reaches it. The contrast stays out: nothing shows it.
 
 ### 2.4 The decisions
 

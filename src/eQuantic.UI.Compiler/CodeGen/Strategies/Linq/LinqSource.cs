@@ -90,12 +90,14 @@ internal static class LinqSource
     /// <summary>
     /// The deferred operators the runtime has no walk of its own for: run when their query is walked
     /// (<see cref="Defer"/>), the source read then, as .NET runs them, rather than when they are called
-    /// (#685). Their other arguments are evaluated when they are called, as C# evaluates them.
+    /// (#685). Their other arguments are evaluated when they are called, as C# evaluates them. <c>OfType</c> and
+    /// <c>Cast</c> are among them for what they answer, a query: their strategies hand it to the runtime's walk with the
+    /// type's test and its conversion.
     /// </summary>
     internal static bool Deferred(string name) => name is "Union" or "Intersect" or "Except" or "DistinctBy" or "Chunk"
         or "Join" or "GroupJoin" or "SkipLast" or "TakeLast" or "ExceptBy" or "IntersectBy" or "UnionBy"
         or "Order" or "OrderDescending" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
-        or "Distinct" or "GroupBy" or "Reverse" or "OfType" or "DefaultIfEmpty" or "Zip";
+        or "Distinct" or "GroupBy" or "Reverse" or "OfType" or "Cast" or "DefaultIfEmpty" or "Zip";
 
     /// <summary>
     /// <paramref name="template"/>, whose <c>{0}</c> is the source, run when its query is walked: wrapped in

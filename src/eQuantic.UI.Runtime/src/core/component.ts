@@ -15,8 +15,11 @@ import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { adoptMember } from '../utils/adopt-member';
 import { getCurrentRoute } from '../router/current-route';
 import { activeTextDirection } from '../utils/culture';
+import { appMode } from '../utils/app-mode';
 import { reducedMotion } from '../utils/reduced-motion';
-import { ElementRoots, enterPass, exitPass, lowerRoot, relowerRoot, type Relowered } from '../shared/element-roots';
+import {
+  ElementRoots, enterPass, exitPass, getActivePass, lowerRoot, relowerRoot, type Relowered,
+} from '../shared/element-roots';
 import { partialCommitIsExact } from '../dom/shortcuts';
 import {
   getPhotonDensity,
@@ -280,6 +283,15 @@ export abstract class UiComponent extends Component {
 
   abstract getVirtualNode(): HtmlNode;
 
+  /** The element trees a page builds through, which each kind of page makes with its own scheduler. */
+  protected abstract readonly _instances: ElementRoots;
+
+  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
+   *  that did. The boot tells the page the document shows. */
+  _appModeChanged(): void {
+    this._instances.appModeChanged();
+  }
+
   /**
    * The C# `UiComponent.AdoptConfig`: a position that keeps its instance hands it the configuration of
    * the fresh one its parent built. The default copies nothing, as C#'s does, and a component with
@@ -296,7 +308,7 @@ export abstract class UiComponent extends Component {
  * 17dp grid — a caret that drifts a line and a half down a screenful of code, for no reason anyone
  * can see.
  */
-function pageContext(serviceProvider: ServiceProvider): RenderContext {
+function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): RenderContext {
   return {
     getService: <T>(key: import('./types').ServiceKey<T>) => serviceProvider.getService<T>(key),
     serviceProvider,
@@ -308,6 +320,13 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     typeScale: getPhotonTypeScale(),
     // The frame's answer: motion as the server wrote the page until the page settles (#499).
     reducedMotion: reducedMotion(),
+    // Read, and noted as read: a page has no position to register, and builds again when the mode moves (#2613).
+    // Noted on the roots of the pass in flight, which are the PAGE's: a component a Core tree composes builds with
+    // this context too, and the page is what the boot tells.
+    get appMode() {
+      (getActivePass()?.roots ?? roots).notePageReadsAppMode();
+      return appMode();
+    },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
     measureText: (text, style, faces) => measurePhotonText(text, style, getPhotonTypeScale(), faces ?? getPhotonTheme()),
     monoAdvance: (style) => photonMonoAdvance(style, getPhotonTypeScale(), getPhotonTheme()),
@@ -343,6 +362,7 @@ function renderPage(
   return runComponentWalk(root, !mounted, () => {
     enterPass(roots, invalidate, !reuse);
     try {
+      if (!reuse) roots.beginPageBuild();
       const built = reuse ? (roots.last as Component | VisualNodeValue) : build();
       roots.remember(built);
       return (built as { nodeKind?: string }).nodeKind === undefined
@@ -400,7 +420,7 @@ function patchPage(root: object, roots: ElementRoots, invalidate: () => void, ma
 export abstract class StatelessComponent extends UiComponent {
   private _renderManager: RenderManager = new RenderManager();
   /** The element trees this page builds through, which keep the stateful components it composes. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -422,7 +442,7 @@ export abstract class StatelessComponent extends UiComponent {
     // components across renders, so a nested `setState` renders this page again, exactly like a
     // stateful host. (The old "no invalidator" fence made every stateful child of a stateless page
     // render-once: the site's mega menu opened its state and nothing on screen ever changed.)
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(walkRoots.get(this) ?? this, this._mounted, this._instances, this._invalidate, () =>
       this.build(context),
     );
@@ -558,7 +578,7 @@ export abstract class StatefulComponent extends UiComponent {
   private _renderScheduled = false;
   /** The element trees this component builds through as a PAGE, which keep the stateful components
    *  it composes. A component nested in another page builds in that page's trees instead. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -675,7 +695,7 @@ export abstract class StatefulComponent extends UiComponent {
   render(): HtmlNode {
     // As a page root this component keeps its own element trees; rendered inside another page's
     // render (a Core tree composing it), it JOINS that page's pass and builds into its trees.
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(this, this._mounted, this._instances, this._invalidate, () => this.build(context));
   }
 

@@ -85,9 +85,16 @@ public class ANestedControlKeepsItsOwnStateRealizerTests
         SelectorOf(css, InnerFocused).Should().StartWith(".eq-pressable:focus-visible ",
             "and its real focus");
 
+        // The ring is the row's alone where the row holds something beside the control. A row that holds nothing else
+        // lends itself to the control, and the ring goes where a real focus does (#2493, SimulatedStateTests).
+        var content = new Row();
+        content.Add(new Text("Name", TypeRole.BodyM));
+        content.Add(Row());
         var html = HtmlRenderer.RenderNode(WebRealizer.Lower(
-            new Simulated(SimulatedState.Focused, Row()), Theme).Render());
-        Regex.Count(html, "eq-focused").Should().Be(1, "the pictured ring is the row's alone");
+            new Simulated(SimulatedState.Focused, new Pressable(content, () => { })), Theme).Render());
+        Regex.Matches(html, "<(\\w+)[^>]*\\beq-focused\\b").Select(match => match.Groups[1].Value)
+            .Should().Equal(["span"], "the pictured ring is the row's alone");
+        html.Should().StartWith("<span", "and the row is the outermost element");
     }
 
     [Fact]

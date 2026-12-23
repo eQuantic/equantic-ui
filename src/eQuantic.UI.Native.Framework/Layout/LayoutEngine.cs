@@ -99,8 +99,10 @@ public sealed class LayoutContext
     /// <param name="reducedMotion">Whether the person asked for less motion. Taken HERE, beside the type
     /// scale, because the frame's <see cref="Components"/> context is made here: a value an initializer
     /// set would arrive after the context the components read it from (#499).</param>
+    /// <param name="appMode">The mode the frame draws in, which a component that shows it reads (#2613). The layout
+    /// itself is free of it.</param>
     public LayoutContext(IAppTheme theme, ITextMeasurer measurer, TypeScale? typeScale = null,
-        Density density = Density.Comfortable, bool reducedMotion = false)
+        Density density = Density.Comfortable, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         Theme = theme;
         Measurer = measurer;
@@ -112,7 +114,7 @@ public sealed class LayoutContext
         // maps a click to a column with it, and nothing else in the tree pays for it.
         Components = new ComponentContext(theme, scale, density,
             (text, style) => measurer.Measure(text, style, scale, float.PositiveInfinity, 1).Width,
-            reducedMotion: reducedMotion);
+            reducedMotion: reducedMotion, appMode: appMode);
     }
 
     /// <summary>How tight this target's controls are (see <see cref="Primitives.Density"/>).</summary>

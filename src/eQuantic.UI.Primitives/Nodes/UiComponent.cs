@@ -2,8 +2,9 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// What a component's <see cref="UiComponent.Build"/> pass may read: the active theme and the person's
-/// text size (<see cref="TypeScale"/>). Deliberately MODE-FREE — components author with <see cref="ColorToken"/>s,
-/// never resolved colors, so one built tree realizes in light or dark (realizers resolve). Services
+/// text size (<see cref="TypeScale"/>). Its colors are MODE-FREE — components author with <see cref="ColorToken"/>s,
+/// never resolved colors, so one built tree realizes in light or dark (realizers resolve); only what SHOWS
+/// the mode, as a light and dark switch does, reads <see cref="AppMode"/>. Services
 /// and route data join here as the shared model grows toward the web `RenderContext`.
 /// <para>
 /// Where a tree is built with an element per position (Photon, the component tester), each component
@@ -29,9 +30,11 @@ public sealed class ComponentContext
     /// <param name="reducedMotion">Whether the person asked their system for less motion. False is the
     /// answer of a context no host draws at a person's settings (an icon built once, a message), and a
     /// host that draws one states it (#499).</param>
+    /// <param name="appMode">The mode the app draws in. Light is the answer of a context no host draws at a
+    /// person's settings, and of a server that was told none (#2613).</param>
     public ComponentContext(IAppTheme theme, TypeScale? typeScale = null,
         Density density = Density.Comfortable, Func<string, TypeStyle, float>? measureText = null,
-        RouteValues? route = null, bool inFlow = false, bool reducedMotion = false)
+        RouteValues? route = null, bool inFlow = false, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         _theme = theme;
         _typeScale = typeScale ?? Primitives.TypeScale.None;
@@ -40,6 +43,7 @@ public sealed class ComponentContext
         _route = route ?? RouteValues.Empty;
         _inFlow = inFlow;
         _reducedMotion = reducedMotion;
+        _appMode = appMode;
     }
 
     /// <summary>The context of a position: its frame's values come from the position's owner.</summary>
@@ -59,6 +63,7 @@ public sealed class ComponentContext
     private readonly RouteValues _route;
     private readonly bool _inFlow;
     private readonly bool _reducedMotion;
+    private readonly ThemeMode _appMode;
 
     /// <summary>The frame this position builds in, with the position registered as one that read it.</summary>
     private ComponentContext ReadFrame(ComponentElement position)
@@ -183,6 +188,30 @@ public sealed class ComponentContext
     /// </para>
     /// </summary>
     public bool ReducedMotion => _position is { } at ? ReadFrame(at).ReducedMotion : _reducedMotion;
+
+    /// <summary>
+    /// The mode the APP draws in: the one it chose through <see cref="IThemeController"/>, or the system's when
+    /// it chose none. For what SHOWS the mode, as a light and dark switch does. Never for a color: a
+    /// <see cref="ColorToken"/> carries both legs and each target resolves it where it paints, with no build.
+    /// <para>
+    /// It answers for the app wherever the component stands, where <see cref="Theme"/> answers from the nearest one
+    /// above: a part of the tree that states a mode of its own does not change it (#2613).
+    /// </para>
+    /// <para>
+    /// A position is registered as one of the mode's readers, apart from the theme's, so a frame that hands the
+    /// other mode builds again what reads it and nothing else. On a page the server draws it is the visitor's
+    /// remembered choice or the mode the app declared, and light when neither exists; in the browser the page
+    /// hydrates with that answer, and its readers build once more when the system's is another.
+    /// </para>
+    /// </summary>
+    public ThemeMode AppMode => _position is { } at ? ReadAppMode(at) : _appMode;
+
+    /// <summary>The mode of the frame `position` builds in, with the position registered as its reader.</summary>
+    private static ThemeMode ReadAppMode(ComponentElement position)
+    {
+        if (position.IsActive) position.Owner.ReadAppMode(position);
+        return position.Owner.Context.AppMode;
+    }
 
     /// <summary>
     /// How WIDE this text would be in this style, in dp.

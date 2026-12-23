@@ -581,7 +581,7 @@ public static class JsExprWriter
     /// <c>this</c> and <c>super</c>, which are keywords — and <c>super</c> is not a value an arrow
     /// could even be passed — or a lambda written in place, whose making no other part can see or
     /// reorder. A local's name is NOT fixed: a call among the other parts can reassign it.</summary>
-    private static bool IsFixed(JsExpr part) =>
+    internal static bool IsFixed(JsExpr part) =>
         part is JsLiteral || part is JsIdentifier { Name: "this" or "super" } || IsFunctionLiteral(part);
 
     /// <summary>A receiver must be at least call-shaped; a bare number additionally needs

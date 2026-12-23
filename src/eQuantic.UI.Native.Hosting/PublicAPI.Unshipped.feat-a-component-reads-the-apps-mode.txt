@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Apply(eQuantic.UI.Primitives.ThemeMode mode) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Attach(eQuantic.UI.Primitives.ThemeMode initial, System.Action<eQuantic.UI.Primitives.ThemeMode>! sink) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
+[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Apply(eQuantic.UI.Primitives.ThemeMode? mode) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Attach(System.Action<eQuantic.UI.Primitives.ThemeMode?>! sink) -> void

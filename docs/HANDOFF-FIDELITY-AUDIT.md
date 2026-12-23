@@ -157,12 +157,11 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  _pan = null;\n_panBeside = null;\n_contextHold = null;
-          if (_drag is null)
+  PhotonHost.cs  if (_drag is null && _tablePress is not { Active: true })
           {
               var scrollRegions = _lastFrame.ScrollRegions;
-              … _pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      _scrolls.Get(region.Path) ?? region.Fallback, along, _lastTimeMs, 0, false);
+              … var pan = (region.Element, region.Axis, region.MaxOffset, along,
+                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
@@ -1364,7 +1363,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {Motion.FastMs}ms;
+  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};
   ```
 
 ### A12 Button · missing-feature · **unverified**
@@ -3279,8 +3278,8 @@ the pill's 40 down.
 
   ```
   Switch.cs:12 — `/// Fence: the slide/crossfade motion between the two ends joins the animation system.`
-  WebLoweringVisitor.Interaction.cs  var glide = $"translate {Motion.BaseMs}ms";
-  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${Motion.baseMs}ms`;
+  WebLoweringVisitor.Interaction.cs  var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${motionTime(Motion.baseMs)}`;
   draggable.ts  function handBack(surface: HTMLElement): void {
   ```
 
@@ -3596,7 +3595,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+  ThemeStylesheet.cs  css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
   Tokens.cs  public const int FastMs = 100;
   ```
 

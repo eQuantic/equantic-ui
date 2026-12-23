@@ -144,11 +144,24 @@ internal sealed class ServerActionsEndpoint
                 }
             );
         }
-        catch (BadHttpRequestException ex)
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
             _logger.LogWarning(ex, "Server Action request body exceeded the {MaxSize}-byte limit", maxRequestBodySize);
-            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            context.Response.StatusCode = ex.StatusCode;
             await WriteErrorResponse(context, "Request payload too large.");
+            return;
+        }
+        catch (BadHttpRequestException ex)
+        {
+            // The server throws one type for all it refuses while a body is read, and says which in the status: past
+            // its limit is 413, and one that ended early was logged as past it too (#2731). How much of it came is not
+            // said: what arrives together with the end is never handed to the read, so the count would be short.
+            if (ex.StatusCode == StatusCodes.Status400BadRequest && context.Request.ContentLength is { } length)
+                _logger.LogWarning(ex, "Server Action request body ended before the {Length} bytes it announced", length);
+            else
+                _logger.LogWarning(ex, "Server Action request body could not be read: {Reason}", ex.Message);
+            context.Response.StatusCode = ex.StatusCode;
+            await WriteErrorResponse(context, "The request body did not arrive whole.");
             return;
         }
         catch (JsonException ex)

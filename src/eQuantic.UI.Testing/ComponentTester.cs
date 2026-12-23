@@ -56,8 +56,12 @@ public sealed class ComponentTester : IDisposable
     /// <param name="reducedMotion">Whether the person asked for less motion, which a component reads from its
     /// context (<see cref="ComponentContext.ReducedMotion"/>); motion as written when not said, as the server builds
     /// a page.</param>
+    /// <param name="mode">The mode the app draws in, which a component that shows it reads from its context
+    /// (<see cref="ComponentContext.AppMode"/>); light when not said, as the server builds a page nobody chose a mode
+    /// for. It moves no color in the markup: each one is written for both modes, and the browser picks.</param>
     public ComponentTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
-        Density density = Density.Comfortable, IServiceProvider? services = null, bool reducedMotion = false)
+        Density density = Density.Comfortable, IServiceProvider? services = null, bool reducedMotion = false,
+        ThemeMode mode = ThemeMode.Light)
     {
         if (!(width > 0)) throw new ArgumentOutOfRangeException(nameof(width), width, "A viewport is wider than nothing.");
 
@@ -67,9 +71,10 @@ public sealed class ComponentTester : IDisposable
         Density = density;
         Services = services ?? NoServices.Instance;
         ReducedMotion = reducedMotion;
+        Mode = mode;
         // No font to measure with, as on the server: a component that asks is answered 0, and the
         // markup is the markup the server writes for it.
-        _host = new MarkupHost(Theme, TypeScale.None, density, reducedMotion: reducedMotion);
+        _host = new MarkupHost(Theme, TypeScale.None, density, reducedMotion: reducedMotion, appMode: mode);
     }
 
     /// <summary>The theme every component builds with.</summary>
@@ -94,6 +99,9 @@ public sealed class ComponentTester : IDisposable
 
     /// <summary>Whether the person asked for less motion.</summary>
     public bool ReducedMotion { get; }
+
+    /// <summary>The mode the app draws in.</summary>
+    public ThemeMode Mode { get; }
 
     /// <summary>The markup of the current frame, as the web realizer lowered it, followed by the paint
     /// servers its drawings use, which the server declares once for the document beside the page.</summary>
@@ -252,7 +260,7 @@ public sealed class ComponentTester : IDisposable
         _host.Build(_root!, rebuildAll);
         // Inside a render of its own, as the server lowers: the style sink is what knows which of a
         // node's classes hide it, an adaptive arm's gate among them.
-        var channels = new RenderChannels(Theme, density: Density, reducedMotion: ReducedMotion);
+        var channels = new RenderChannels(Theme, density: Density, reducedMotion: ReducedMotion, appMode: Mode);
         _frame = _host.Lower(channels).Render();
         _styles = channels.Styles;
         _host.EndFrame();
@@ -271,7 +279,7 @@ public sealed class ComponentTester : IDisposable
         using var culture = new CultureScope(Culture);
         var scope = new ComponentExpansionScope();
         _host.Build(page);
-        _host.Lower(new RenderChannels(Theme, scope, Density, reducedMotion: ReducedMotion));
+        _host.Lower(new RenderChannels(Theme, scope, Density, reducedMotion: ReducedMotion, appMode: Mode));
         return scope;
     }
 

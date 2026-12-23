@@ -13,6 +13,7 @@
  */
 
 import { exception } from '../utils/exceptions';
+import { int64Text, throwIfNegative, throwIfNegativeOrZero } from '../utils/guards';
 import { hashesByValue } from '../utils/hash';
 import { isWhiteSpace } from '../utils/white-space';
 import { endsWith } from '../utils/string-search';
@@ -226,11 +227,7 @@ export class UploadPolicy {
         "The value cannot be an empty string or composed entirely of whitespace. (Parameter 'name')",
       );
     refuseNull(filters, 'filters');
-    if (maxSize <= 0n)
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `maxSize ('${maxSize}') must be a non-negative and non-zero value. (Parameter 'maxSize')\nActual value was ${maxSize}.`,
-      );
+    throwIfNegativeOrZero(maxSize, 'maxSize', int64Text);
   }
 
   /**
@@ -291,11 +288,7 @@ export class UploadedFile {
       );
     refuseNull(name, 'name');
     refuseNull(mimeType, 'mimeType');
-    if (size < 0n)
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `size ('${size}') must be a non-negative value. (Parameter 'size')\nActual value was ${size}.`,
-      );
+    throwIfNegative(size, 'size', int64Text);
     refuseNull(policy, 'policy');
   }
 }

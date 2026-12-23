@@ -347,7 +347,19 @@ public static class TokenCss
     }
 
     private static string Timing(TransitionSpec spec) =>
-        $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
+        $"{MotionTime(spec.DurationMs)} {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {MotionTime(spec.DelayMs)}" : "");
+
+    /// <summary>The variable that says how much of its time a transition takes: 1, and 0 for a person who asked the
+    /// system for less motion (<see cref="ThemeStylesheet"/>).</summary>
+    internal const string MotionVariable = "--eq-motion";
+
+    /// <summary>
+    /// The time a transition the SDK writes takes, or waits before it starts. With Reduce Motion on it is none, so the
+    /// new value is drawn at once, as Photon's <c>TransitionClock</c> draws it (#2673). The time carries the variable,
+    /// and no rule of the sheet takes transitions away, because a page may write one of its own through
+    /// <c>HtmlElement</c>, and that one stays as it was written. The TypeScript twin is <c>motionTime</c>.
+    /// </summary>
+    internal static string MotionTime(float ms) => $"calc({Number(ms)}ms * var({MotionVariable}, 1))";
 
     private static IEnumerable<string> TransitionProperties(StyleChannels channels)
     {
