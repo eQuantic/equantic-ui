@@ -25,6 +25,9 @@ For someone who writes either kind:
   and with it the values a page hydrates, the forms, the content policy eqc reads and the checks EQ3106 to EQ3108.
 - **An app whose components share no namespace gets its factories**, under the name of its assembly. It got none, and
   nothing said so.
+- **A component with a `required` member its caller sets has no factory**, and is composed with `new` and its initializer. The
+  one written for it did not compile, in a file nobody wrote, and a Photon app that has such a component would have met that
+  now. So would one whose constructor has a parameter named by a word of C#'s own, whose factory keeps the name's sign now.
 - **The visual editor draws a native frame of a project whose build generates interceptors or unsafe code.** The native SDK
   turns .NET's configuration binding generator on for every app, and what it writes answers only for the exact text of the
   file it was generated from. Neither does an API marked `[Experimental]` stop a frame: every Photon app's `Program.cs` uses
@@ -39,6 +42,7 @@ For someone who writes either kind:
 - `eQuantic.UI.Sdk`: the generator's package is always referenced.
 - `eQuantic.UI.Design`: the native frame's compilation.
 - `eQuantic.UI.Templates`: the tabs and drawer shapes of the native template carry a component of the app's own.
-- `samples/PhotonDesktop` calls the components it shares with the dashboard by their factories.
+- `samples/PhotonDesktop` calls the components it shares with the dashboard by their factories. Two of the shared files are
+  pages of the dashboard, `FieldGuide` and `SpecimenWall`, and a page has no factory on any target, so those stay `new`.
 - No public API moves. The rules followed are the product principle, "trees are written with factories" and "one concept is
   written once" (`CLAUDE.md`).

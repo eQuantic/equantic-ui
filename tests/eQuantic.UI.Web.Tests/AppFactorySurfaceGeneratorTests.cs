@@ -158,6 +158,81 @@ public class AppFactorySurfaceGeneratorTests
         source.Should().NotContain("string eyebrow = null");
     }
 
+    /// <summary>
+    /// A component whose caller sets a <c>required</c> member has no factory (#2744): a factory takes the constructor's
+    /// parameters, so the one written for it built <c>new Tile()</c> with the title missing, and the app stopped at
+    /// CS9035 in a file nobody wrote. It is composed as C# composes any such type. A constructor that says it sets the
+    /// members leaves nothing to the caller, and its component keeps the factory.
+    /// </summary>
+    [Fact]
+    public void AComponentWithAMemberItsCallerMustSet_IsComposedWithNew_AndTheAppCompiles()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            using System.Diagnostics.CodeAnalysis;
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tile : StatelessComponent
+            {
+                public required string Title { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Title);
+            }
+
+            public abstract class Named : StatelessComponent
+            {
+                public required string Name;
+            }
+
+            public sealed class Badge(int count) : Named
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Name + count);
+            }
+
+            public sealed class Seal : StatelessComponent
+            {
+                [SetsRequiredMembers]
+                public Seal(string maker) => Maker = maker;
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode[] All() => [new Tile { Title = "a" }, new Badge(2) { Name = "b" }, Seal("c")];
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Seal(string maker, string? key = null)")
+            .And.NotContain("Tile(").And.NotContain("Badge(");
+    }
+
+    /// <summary>A parameter named by a word of C#'s own is written as the constructor writes it.</summary>
+    [Fact]
+    public void AParameterNamedByAKeyword_IsWrittenWithItsSign()
+    {
+        var (source, _, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Entry(string @event, bool @checked = false) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(@event + @checked);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode First() => Entry("opened", @checked: true);
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain("Entry(string @event, bool @checked = false, string? key = null) => new global::Demo.Entry(@event, @checked)");
+    }
+
     private const string Card = """
         using eQuantic.UI.Primitives;
 

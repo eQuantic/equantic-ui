@@ -456,8 +456,7 @@
         this SDK writes has a folder of its own, and the bindings keep theirs, cleaning included. The visual
         editor reads both (DesignSession.GeneratedSources).
 
-        What the compiler writes follows, when an app asks for it with EmitCompilerGeneratedFiles and names
-        no folder, or names that one or one inside it: the default is the bindings' folder too, and they are taken
+        What the compiler writes follows, when the app names no folder for it, or names that one or one inside it: the default is the bindings' folder too, and they are taken
         from every folder under it. The accessors go with it. Compared as paths, since it is written with either
         separator, or two of them, or from the root. Here and not above the import, since .NET gives both paths
         their value in it. The folder is still called `generated`, which is the name looked for

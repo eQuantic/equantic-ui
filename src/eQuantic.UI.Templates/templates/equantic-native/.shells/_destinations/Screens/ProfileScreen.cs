@@ -4,7 +4,7 @@ using eQuantic.UI.Primitives;
 namespace EQuanticNativeApp.Screens;
 
 /// <summary>The third destination — a settings list, the shape every app grows. Each row is a
-/// a component of the app's own around the catalog's, so the switches announce themselves to a screen
+/// component of the app's own around the catalog's, so the switches announce themselves to a screen
 /// reader with no work here.</summary>
 public sealed class ProfileScreen : StatefulComponent
 {
@@ -22,7 +22,7 @@ public sealed class ProfileScreen : StatefulComponent
         },
         Column(gap: Space.S4, children: [
             Row(gap: Space.S3, children: [
-                new Avatar("EQ", SizeVariant.Large, "Your account"),
+                Avatar("EQ", SizeVariant.Large, "Your account"),
                 Flexible(Column(gap: 1, children: [
                     Text("Your account", TypeRole.BodyM, theme.TextPrimary, maxLines: 1),
                     Text("Signed in on this device", TypeRole.Caption, theme.TextMuted, maxLines: 1),

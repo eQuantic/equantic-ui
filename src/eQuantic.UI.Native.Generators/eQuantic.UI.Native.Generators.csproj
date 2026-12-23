@@ -30,7 +30,7 @@
              nothing. -->
         <NoWarn>$(NoWarn);RS2008</NoWarn>
         <IsRoslynComponent>true</IsRoslynComponent>
-        <Description>Writes the other half of an app's Program: the entry point on platforms that have one, and the registration that lets every shell reach the app's CreateApp without reflection.</Description>
+        <Description>Writes the other half of a Photon app's Program: the entry point on platforms that have one, and the registration that lets every shell reach the app's CreateApp without reflection. Writes the factories of the app's own components and the form of each [FormModel] class too, as eQuantic.UI.Generators does for a web app.</Description>
         <!-- A source generator ships as an ANALYZER, never a lib: in lib/ the consumer's compiler
              would never load it — dev-mode ProjectReference hid this, and the first app built from
              the packaged SDK had no entry point. -->

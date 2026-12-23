@@ -51,8 +51,17 @@ references alone. It could be handed those settings too, in a file each SDK woul
 then: the project built. A frame is emitted at warning level 0, which leaves the compiler's errors and drops the one warning
 that stops a compilation, an `[Experimental]` API's.
 
+### A required member keeps its component out of the surface
+
+A factory could take the member as a parameter of its own and set it in the initializer. It would then no longer mirror the
+constructor, which is the one rule a reader of a call goes by, and which the hydration manifest reads a call by. The author has
+the choice already: a constructor parameter, or `[SetsRequiredMembers]` on a constructor that sets it.
+
 ## Risks
 
 - A native build writes a few more files under `obj/`. They are the compiler's own, and nothing packages them.
+- A Photon app with a component named like one of the SDK's, a `Card` of its own, has two factories of that name in scope. A
+  call that fits both is CS0121, and one that fits the app's better takes it. A web app has always met this, and the call names
+  which it means as `UI.Card(…)`. The Upgrading page says so.
 - A Photon app that already declares a type called `AppUI` in the namespace its components share would meet a second one, as a web
   app does.

@@ -29,6 +29,27 @@ else either SDK's generators write or check.
   and marks a model `[FormModel]`
 - **THEN** no `AppUI` is written, and the model's form is
 
+### Requirement: A member the caller sets keeps its component out of the surface
+
+A component with a `required` member, its own or a base's, that the constructor its factory would mirror does not say it sets
+SHALL get no factory, and SHALL be composed with `new` and its initializer. A parameter whose name is a word of C#'s own SHALL
+keep its sign in the factory. So an app that builds with neither SDK's surface builds with it.
+
+#### Scenario: A required member
+
+- **WHEN** an app declares `Tile` with `public required string Title { get; init; }` and composes `new Tile { Title = "a" }`
+- **THEN** the app compiles, and its surface holds no `Tile`
+
+#### Scenario: A constructor that sets it
+
+- **WHEN** `Seal(string maker)` sets its `required` member and is marked `[SetsRequiredMembers]`
+- **THEN** the surface holds `Seal(string maker)`
+
+#### Scenario: A parameter named by a keyword
+
+- **WHEN** a component's constructor takes `string @event`
+- **THEN** the app compiles, and its factory takes `string @event`
+
 ## MODIFIED Requirements
 
 ### Requirement: A referenced project's components get factories

@@ -19,7 +19,7 @@
 
 ## 4. The samples, the template and the documentation
 
-- [x] 4.1 The Studio calls the components it shares with the dashboard by their factories, and the native template composes one
-  of its own
+- [x] 4.1 The Studio calls the components it shares with the dashboard by their factories, but for the two pages among them,
+  and the native template composes one of its own
 - [x] 4.2 The wiki in its five languages, `docs/DIAGNOSTICS.md` and one entry under `docs/ledger/`
 - [x] 4.3 The company site searched for what this changes

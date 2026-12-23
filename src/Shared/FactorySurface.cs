@@ -23,7 +23,8 @@ internal static class FactorySurface
     /// Whether the surface writes a factory for <paramref name="symbol"/>: a concrete, non-generic
     /// component in a namespace that the generated file reaches and the browser receives. A PAGE is
     /// reached by its route, never composed by hand, so a factory for one would be an offer to do the
-    /// wrong thing.
+    /// wrong thing. A component with a <c>required</c> member its constructor leaves to the caller is
+    /// composed with <c>new</c> and its initializer, which a factory has no place for.
     /// </summary>
     public static bool HasFactory(INamedTypeSymbol symbol) =>
         !symbol.IsAbstract
@@ -31,7 +32,8 @@ internal static class FactorySurface
         && Crosses(symbol)
         && !symbol.ContainingNamespace.IsGlobalNamespace
         && IsComponent(symbol)
-        && !IsPage(symbol);
+        && !IsPage(symbol)
+        && !LeavesARequiredMember(symbol);
 
     /// <summary>
     /// Whether the component and every type it is declared in are public, and the build writes it a
@@ -100,6 +102,21 @@ internal static class FactorySurface
 
     public static bool IsPage(INamedTypeSymbol symbol) =>
         symbol.GetAttributes().Any(a => a.AttributeClass?.Name == PageAttribute);
+
+    /// <summary>
+    /// Whether the caller has to set a member of the component, its own or a base's, in an initializer. A factory takes
+    /// the constructor's parameters and nothing else, so one for such a component is <c>new Tile()</c> with its
+    /// <c>required</c> title missing, CS9035 in a file the developer never wrote (#2744). A constructor that says it
+    /// sets them, with <c>[SetsRequiredMembers]</c>, leaves nothing to the caller.
+    /// </summary>
+    private static bool LeavesARequiredMember(INamedTypeSymbol symbol)
+    {
+        for (var at = symbol; at is not null; at = at.BaseType)
+            if (at.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
+                return Elect(symbol, out _) is { } chosen
+                    && !chosen.GetAttributes().Any(a => a.AttributeClass?.Name == "SetsRequiredMembersAttribute");
+        return false;
+    }
 
     /// <summary>
     /// The constructor the factory mirrors: the WIDEST public one, the rule the emitter applies when it

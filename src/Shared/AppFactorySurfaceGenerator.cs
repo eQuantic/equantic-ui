@@ -295,7 +295,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         var parameters = chosen.Parameters
             .Select(p => (
                 Type: p.Type.ToDisplayString(FullyQualifiedWithNullability),
-                Name: p.Name,
+                Name: Written(p.Name),
                 Default: DefaultLiteral(p),
                 IsDependency: CapabilityRule.IsDependency(p.Type),
                 IsRequired: CapabilityRule.IsRequired(p),
@@ -316,6 +316,10 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
             symbol.Locations.All(location => !location.IsInSource),
             FactorySurface.KeyAt(chosen));
     }
+
+    /// <summary>A parameter's name as code writes it: one that is a word of C#'s, <c>@event</c>, keeps its sign.</summary>
+    private static string Written(string name) =>
+        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
     /// <summary>
     /// The parameter's <c>[AllowedValues]</c>, written again for the factory's parameter with its values

@@ -121,8 +121,8 @@ internal static class Greeting
     public static string? Say() => Tech.Equantic.Bound.Greeter.Greet();
 }
 CS
-build bound "with a Java class bound" -p:EmitCompilerGeneratedFiles=true
-build again "with a Java class bound, again" -p:EmitCompilerGeneratedFiles=true
+build bound "with a Java class bound"
+build again "with a Java class bound, again"
 binding() { find "$obj/generated" -name '*Greeter.cs' -print 2>/dev/null | head -1; }
 [ -n "$(binding)" ] || said "the binding of Greeter.java is not where .NET for Android keeps it" again
 
@@ -132,7 +132,7 @@ for file in eQuantic.UI.Resources/Gate.Resources.Strings.Designer.cs eQuantic.UI
   mkdir -p "$obj/generated/$(dirname "$file")"
   cp "$(find "$obj" -name "$(basename "$file")" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
 done
-build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerGeneratedFiles=true
+build upgraded "with what an older SDK left among the bindings"
 [ -z "$(find "$obj/generated" -path '*eQuantic.UI.*' -name '*.cs' -print)" ] || said "what an older SDK left among the bindings is still there" upgraded
 [ -n "$(binding)" ] || said "the binding of Greeter.java went with what an older SDK left" upgraded
 
