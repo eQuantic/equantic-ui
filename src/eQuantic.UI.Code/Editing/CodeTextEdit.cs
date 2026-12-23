@@ -19,11 +19,7 @@ public readonly record struct CodeTextEdit(CodeRange Range, string Text)
         // Sorted by index, which breaks a tie: JavaScript's sort is stable and .NET's is not.
         var order = new List<int>();
         for (var i = 0; i < edits.Count; i++) order.Add(i);
-        order.Sort((a, b) =>
-        {
-            var place = CodeRange.ByPlace(edits[a].Range, edits[b].Range);
-            return place != 0 ? place : a.CompareTo(b);
-        });
+        order.Sort((a, b) => ByPlace(edits, a, b));
         var ordered = new List<CodeTextEdit>();
         foreach (var index in order)
         {
@@ -33,5 +29,11 @@ public readonly record struct CodeTextEdit(CodeRange Range, string Text)
             ordered.Add(edits[index]);
         }
         return ordered;
+    }
+
+    private static int ByPlace(IReadOnlyList<CodeTextEdit> edits, int a, int b)
+    {
+        var place = CodeRange.ByPlace(edits[a].Range, edits[b].Range);
+        return place != 0 ? place : a.CompareTo(b);
     }
 }

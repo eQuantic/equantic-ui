@@ -321,7 +321,7 @@ public class CodeLinesTwinTests
         var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
         var text = File.ReadAllText(Path.Combine(RepoRoot.Find()!, "src", "eQuantic.UI.Code", "Editing", "CodeKeymap.cs"))
             .Replace("\r\n", "\n");
-        var sessions = Sessions(text, 80, 2026_10_24);
+        var sessions = Sessions(text, 120, 2026_10_24);
 
         var web = JsExecutor.Run(SessionProgram(runtime, text, sessions), timeoutMs: 300_000)
             .Split('\n').Where(line => line.StartsWith('=')).ToList();
