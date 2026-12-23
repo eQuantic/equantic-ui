@@ -1165,7 +1165,6 @@ hashesByValue(SortableTheme);
 // its slot's object into its mirror with these converters, and registers itself in `slotBuilders`.
 
 type RgbaTuple = readonly [number, number, number, number];
-/** A colour on the wire. */
 /** A colour on the wire (C# `ThemeBridge.Token`): its light and dark legs, its More pair after them where it differs from
  * Standard at More or at Medium (#1937), and its Medium pair last where that is not its More pair. */
 export type TokenTuple =
