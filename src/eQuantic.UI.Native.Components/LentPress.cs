@@ -16,7 +16,7 @@ internal sealed record LentPress(Pressable Control, Element Position, LentPress?
 
     /// <summary>Whether the innermost control the pressable comes down to may take the keyboard
     /// (<see cref="Pressable.CanRequestFocus"/>). The pair is that control, so one that may not is no stop, whatever holds
-    /// it. It is not always the end of <see cref="Inner"/>: a pressable that may not take the keyboard itself lends itself
-    /// to nothing, and the control it holds is still one the keyboard reaches.</summary>
+    /// it. It is not always the end of <see cref="Inner"/>: a pressable with a role of its own, a checkbox, lends itself to
+    /// nothing, and the control it holds is still one the keyboard reaches.</summary>
     public required bool TakesKeyboard { get; init; }
 }

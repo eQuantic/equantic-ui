@@ -727,8 +727,12 @@ hashesByValue(SortableTheme);
 // its slot's object into its mirror with these converters, and registers itself in `slotBuilders`.
 
 type RgbaTuple = readonly [number, number, number, number];
-/** A colour on the wire. */
-export type TokenTuple = readonly [RgbaTuple, RgbaTuple];
+/** A colour on the wire (C# `ThemeBridge.Token`): its light and dark legs, its More pair after them where it differs from
+ * Standard at More or at Medium (#1937), and its Medium pair last where that is not its More pair. */
+export type TokenTuple =
+  | readonly [RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
 /** Insets on the wire: `[start, top, end, bottom]`. */
 export type InsetsTuple = readonly [number, number, number, number];
 /** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
@@ -791,8 +795,13 @@ export type SlotData = Record<string, unknown>;
 
 const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
 
-export const slotToken = (t: unknown): ColorToken | null =>
-  t ? new ColorToken(color((t as TokenTuple)[0]), color((t as TokenTuple)[1])) : null;
+/** The one reader of a colour on the wire: the theme's own colours, a slot's and the sheet's come through it. */
+export function wireToken(t: TokenTuple): ColorToken {
+  const [light, dark, moreLight, moreDark, mediumLight, mediumDark] = (t as readonly RgbaTuple[]).map(color);
+  return new ColorToken(light, dark, moreLight, moreDark, mediumLight, mediumDark);
+}
+
+export const slotToken = (t: unknown): ColorToken | null => (t ? wireToken(t as TokenTuple) : null);
 
 export const slotInsets = (t: unknown): EdgeInsets | null => {
   if (!t) return null;
@@ -846,21 +855,11 @@ export function sheetTheme(data: SlotData): SheetTheme {
   const sheet = new SheetTheme();
   for (const [name, value] of Object.entries(data)) {
     if (!value) continue;
-    if (name === 'references') sheet.references = (value as readonly FullTokenTuple[]).map(fullToken);
-    else (sheet as unknown as Record<string, ColorToken | null>)[name] = fullToken(value as FullTokenTuple);
+    if (name === 'references') sheet.references = (value as readonly TokenTuple[]).map(wireToken);
+    else (sheet as unknown as Record<string, ColorToken | null>)[name] = wireToken(value as TokenTuple);
   }
   return sheet;
 }
-
-/** A colour on the wire with its More legs after its two, where it steps up at More (C# `ThemeBridge.Token`). */
-type FullTokenTuple = TokenTuple | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
-
-/** A token with its More legs where the wire carries them: a reference tone derived against a surface that steps up
- * at More steps up with it. */
-const fullToken = (t: FullTokenTuple): ColorToken =>
-  t.length === 4
-    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
-    : new ColorToken(color(t[0]), color(t[1]));
 
 export const slotDensityPair = (data: unknown): DensityPair | null =>
   data ? new DensityPair(data as Partial<DensityPair>) : null;

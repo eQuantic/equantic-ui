@@ -1,0 +1,8 @@
+namespace BenchBoard.Harness.Results;
+
+/// <summary>A request that failed or was answered with an error, with the step of the parity check it happened in.</summary>
+/// <param name="Step">The step, or the segment's opening.</param>
+/// <param name="Request">The request, with its address.</param>
+/// <param name="Status">The status it was answered with, or null when nothing answered it.</param>
+/// <param name="Error">What the browser says went wrong, or null when it was answered.</param>
+public sealed record FailedRequest(string Step, string Request, int? Status, string? Error);
