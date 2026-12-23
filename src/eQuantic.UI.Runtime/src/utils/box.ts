@@ -1,6 +1,6 @@
 /**
- * A value C# boxed into `object` whose .NET type the browser cannot read from the value itself (#552, #768,
- * #954): an enum member, held as its camelCase key (or its number, for a flags enum), and a float, held as a
+ * A value C# boxed into `object`, `ValueType`, `Enum` or an interface whose .NET type the browser cannot read from
+ * the value itself (#552, #768, #954, #2499): an enum member, held as its camelCase key (or its number, for a flags enum), and a float, held as a
  * number. Boxed as itself, a member was a string of its name, a float printed a double's digits, and a member of
  * another enum spelled the same was that member.
  *
@@ -62,6 +62,14 @@ export class Boxed {
   /** `ToString()` in the invariant culture, for a caller that is no formatter; the formatter writes it in the culture in force. */
   toString(): string {
     return this.shape === undefined ? single(this.value as number) : enumText(this.value, this.shape);
+  }
+
+  /**
+   * What an order reads (`<`, `>`, a sort by a key held as `IComparable`): the number, a member's by its value. It read
+   * the text, so a sort put 10 before 9. Joined to a text it is still its text.
+   */
+  [Symbol.toPrimitive](hint: string): string | EnumValue {
+    return hint === 'number' ? (unboxed(this) as EnumValue) : this.toString();
   }
 
   /** What JSON writes: the value itself, as it was written before it was boxed. */
@@ -160,6 +168,49 @@ export function unboxEnum(given: unknown, shape: EnumShape, name: string, nullab
 export function isDefined(given: unknown, shape: EnumShape, as: 'held' | 'number' | 'name' | 'object', type?: string): boolean {
   if (as === 'object' && given instanceof Boxed) return definedIn(sameEnum(given, type), shape, 'held');
   return definedIn(given, shape, as);
+}
+
+/** The box of a member held as `Enum`, or .NET's NullReferenceException for a call through null. */
+function member(given: unknown): Boxed {
+  if (given == null) throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
+  return given as Boxed;
+}
+
+/**
+ * `HasFlag(Enum)` where the value or the flag is held as `Enum`: whether every bit of the flag is set in the value,
+ * a flag of another enum refused in .NET's words, and a null one too.
+ */
+export function hasFlag(given: unknown, flag: unknown): boolean {
+  const held = member(given);
+  if (flag == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'flag')");
+  const asked = flag as Boxed;
+  if (asked.type !== held.type)
+    throw exception('System.ArgumentException', `The argument type, '${asked.type}', is not the same as the enum type '${held.type}'.`);
+  const value = numberOf(held.value, held.shape!);
+  const bits = numberOf(asked.value, asked.shape!);
+  // Two numbers settle at 32 bits, where a uint's high bit is negative on one side of the test alone.
+  return typeof value === 'bigint' ? (value & (bits as bigint)) === bits : (value & (bits as number)) === (Number(bits) | 0);
+}
+
+/**
+ * `CompareTo(object)` of a member held as `Enum`, or of a member or a float whose argument is held in a box: by its
+ * value, a null before it, a float's NaN before every number, and another type's value refused.
+ */
+export function compareTo(given: unknown, other: unknown): number {
+  const held = member(given);
+  if (other == null) return 1;
+  const type = other instanceof Boxed ? other.type : heldType(other);
+  if (type !== held.type)
+    throw exception(
+      'System.ArgumentException',
+      held.shape === undefined
+        ? 'Object must be of type Single.'
+        : `Object must be the same type as the enum. The type passed in was '${type}'; the enum type was '${held.type}'.`,
+    );
+  const value = unboxed(held) as EnumValue;
+  const against = unboxed(other) as EnumValue;
+  if (Number.isNaN(value) || Number.isNaN(against)) return Number(Number.isNaN(against)) - Number(Number.isNaN(value));
+  return value < against ? -1 : value > against ? 1 : 0;
 }
 
 /** What a box holds, where the enum statics take only their own enum's box, in .NET's words otherwise. */

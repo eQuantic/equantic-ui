@@ -89,4 +89,78 @@ public class ExceptionMessageConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
+
+    private static string Refused(string call) =>
+        $"try {{ {call} return \"no\"; }} catch (ArgumentOutOfRangeException e) {{ return (e.ActualValue == null ? \"null\" : $\"{{e.ActualValue}}\") + \"|\" + e.ParamName + \"|\" + e.Message; }}";
+
+    /// <summary>
+    /// A value the runtime refuses on .NET's behalf is answered by <c>ActualValue</c> wherever the message states it, and
+    /// is null where .NET states none (#2676): the throws wrote the message's last line by hand, so a page read a value in
+    /// the text and null in the member.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("new SortedSet<int> { 1 }.CopyTo(new int[1], -1);")]                          // -1|index
+    [InlineData("new SortedSet<int> { 1 }.CopyTo(new int[1], 0, -2);")]                       // -2|count
+    [InlineData("new HashSet<int> { 1, 2 }.TrimExcess(1);")]                                  // 1|capacity
+    [InlineData("var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); q.TrimExcess(1);")]    // 1|capacity
+    [InlineData("var s = new Stack<int>(); s.Push(1); s.Push(2); s.TrimExcess(1);")]          // 1|capacity
+    [InlineData("var s = new Stack<int>(); s.Push(1); s.CopyTo(new int[1], 3);")]             // 3|arrayIndex
+    [InlineData("var q = new Queue<int>(); q.Enqueue(1); q.CopyTo(new int[1], 3);")]          // null|arrayIndex: a queue states none
+    [InlineData("var l = new LinkedList<int>(); l.AddLast(1); l.CopyTo(new int[1], 3);")]     // 3|index
+    [InlineData("new List<int> { 1 }.CopyTo(new int[1], -1);")]                               // -1|destinationIndex or arrayIndex
+    [InlineData("new List<int> { 1, 2 }.CopyTo(-1, new int[2], 0, 1);")]                      // -1|sourceIndex
+    [InlineData("new List<int> { 1, 2 }.CopyTo(0, new int[2], 0, -1);")]                      // -1|length
+    [InlineData("string.Join(\",\", new[] { \"a\", \"b\" }, -1, 1);")]                       // -1|startIndex
+    [InlineData("string.Join(\",\", new[] { \"a\", \"b\" }, 2, 1);")]                        // 2|startIndex
+    [InlineData("\"a,b\".Split(',', -1);")]                                                   // -1|count
+    [InlineData("string.Compare(\"abc\", 0, \"abd\", 0, -1);")]                               // -1|length
+    [InlineData("new StringBuilder(\"abc\").Remove(-1, 1);")]                                 // -1|startIndex
+    [InlineData("new StringBuilder(-5);")]                                                    // -5|capacity
+    [InlineData("new StringBuilder(0, 0);")]                                                  // 0|maxCapacity
+    [InlineData("new StringBuilder(\"abc\").ToString(1, 9);")]                                // null|length: .NET states none
+    [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, -1, 1);")]                       // -1|offset
+    [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, 2, 1);")]                        // 2|offset
+    [InlineData("int a = -1; new HashSet<int> { 1, 2 }.TrimExcess(a / 2);")]                   // 0|capacity, computed as -0
+    [InlineData("int a = -1; new StringBuilder(0, a / 2);")]                                   // 0|maxCapacity, computed as -0
+    [InlineData("new List<int>(-1);")]                                                        // null|capacity: .NET states none
+    public void AValueTheRuntimeRefuses_IsAnsweredByActualValue(string call)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNetExceptTheHostsNewline(Refused(call),
+            ".NET ends the message's first line with Environment.NewLine");
+    }
+
+    /// <summary>
+    /// The vocabulary's twins refuse as the C# constructors do, their <c>ActualValue</c> included (#2676). A float is
+    /// held with its type: -0.1f is not exact in binary, so the bare number wrote a double's digits.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("_ = new UploadPolicy(\"models\", [], 0);")]                                    // 0|maxSize
+    [InlineData("_ = new UploadedFile(\"id\", \"a.stl\", \"model/stl\", -1, \"models\");")]     // -1|size
+    [InlineData("_ = new BoxConstraints(-0.1f);")]                                            // -0.1|minWidth
+    [InlineData("_ = new BoxConstraints(0.3f, 0.1f);")]                                       // 0.1|maxWidth
+    [InlineData("_ = new BoxConstraints(0, 1, float.NaN);")]                                  // NaN|minHeight
+    public void AValueTheVocabularyRefuses_IsAnsweredByActualValue(string call)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNetExceptTheHostsNewline(Refused(call),
+            ".NET ends the message's first line with Environment.NewLine");
+    }
+
+    /// <summary>An <c>int</c> has one zero, and JavaScript computes two: a quotient or a remainder that is zero is taken
+    /// where the runtime refuses a negative one, as .NET takes it.</summary>
+    [SkippableTheory]
+    [InlineData("int a = 3, b = 4; return new StringBuilder(\"abc\").Remove((a - b) / 2, 1).ToString();")]          // bc
+    [InlineData("int a = -4; return new StringBuilder(\"abc\").ToString(a % 2, 2);")]                              // ab
+    [InlineData("int a = -1; return string.Join(\",\", new[] { \"a\", \"b\" }, a / 2, 2);")]                       // a,b
+    [InlineData("int a = -1; return \"a,b\".Split(',', a / 2).Length;")]                                           // 0
+    [InlineData("int a = -1; return string.Compare(\"abc\", a / 2, \"abd\", a / 2, 2, StringComparison.Ordinal);")] // 0
+    [InlineData("int a = -1; return Convert.ToBase64String(new byte[] { 1, 2 }, a / 2, 1);")]                      // AQ==
+    [InlineData("int a = -1; var into = new int[1]; new SortedSet<int> { 7 }.CopyTo(into, a / 2); return into[0];")] // 7
+    [InlineData("int a = -1; var into = new int[1]; new List<int> { 7 }.CopyTo(a / 2, into, a / 2, 1); return into[0];")] // 7
+    public void AZeroTheBrowserComputesAsNegative_IsAZero(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements);
+    }
 }
