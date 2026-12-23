@@ -101,6 +101,7 @@ jobs:
                   VisualNode root = new Text("keys", TypeRole.BodyM);
                   foreach (var key in "c w r f a q 2 5 [ ] ; -".Split(' '))
                       root = new Shortcut(root, new KeyChord(key, KeyModifiers.Alt | KeyModifiers.Command), () => Say("option+command+" + key));
+                  root = new Shortcut(root, new KeyChord("c", KeyModifiers.Control | KeyModifiers.Alt), () => Say("control+option+c"));
                   return new Shortcut(root, new KeyChord("g", KeyModifiers.Control), () => Say("control+g"));
               }
 
@@ -122,7 +123,7 @@ jobs:
             dotnet bin/Debug/net10.0/KeysProbe.dll > "$RUNNER_TEMP/keys/$side.log" 2>&1 &
             pid=$!
             sleep 12
-            for run in "US 8:co 13:co 15:co 3:co 33:co 30:co 19:co 41:co 27:co 5:t" "German 23:co 22:co 8:co 33:co 27:co" "French 12:co 0:co 19:co" "Russian 8:co 19:co" "DVORAK-QWERTYCMD 8:co"; do
+            for run in "US 8:co 13:co 15:co 3:co 33:co 30:co 19:co 41:co 27:co 5:t" "German 23:co 22:co 8:co 33:co 27:co" "French 12:co 0:co 19:co" "Russian 8:co 19:co 8:to" "DVORAK-QWERTYCMD 8:co"; do
               : > "$EQ_KEYS_LOG"
               "$RUNNER_TEMP/keys/press" $pid $run
               echo "HEARD $side | $run | $(cat "$EQ_KEYS_LOG")"
@@ -146,6 +147,7 @@ jobs:
           (window as unknown as { heard: string[] }).heard = heard;
           for (const key of 'c w r f a q 2 5 [ ] ; -'.split(' '))
             declareShortcut({ chord: `command+alt+${key}`, handler: () => heard.push(`option+command+${key}`) });
+          declareShortcut({ chord: 'control+alt+c', handler: () => heard.push('control+option+c') });
           commitShortcuts();
           TS
             "$bun" build "$root/src/eQuantic.UI.Runtime/src/keys-probe.ts" --format iife --outfile "$RUNNER_TEMP/keys/$side.js"
@@ -157,7 +159,7 @@ jobs:
           const { chromium, firefox } = require('playwright');
           const { execFileSync } = require('child_process');
           const fs = require('fs');
-          const runs = [['US', '8:co', '13:co', '15:co', '3:co', '33:co', '30:co', '19:co', '41:co', '27:co'], ['German', '23:co', '22:co', '8:co', '33:co', '27:co'], ['French', '12:co', '0:co', '19:co'], ['Russian', '8:co', '19:co'], ['DVORAK-QWERTYCMD', '8:co']];
+          const runs = [['US', '8:co', '13:co', '15:co', '3:co', '33:co', '30:co', '19:co', '41:co', '27:co'], ['German', '23:co', '22:co', '8:co', '33:co', '27:co'], ['French', '12:co', '0:co', '19:co'], ['Russian', '8:co', '19:co', '8:to'], ['DVORAK-QWERTYCMD', '8:co']];
           (async () => {
             for (const [name, type, options] of [['chrome', chromium, { channel: 'chrome' }], ['firefox', firefox, {}]])
               for (const side of ['fix', 'main']) {
