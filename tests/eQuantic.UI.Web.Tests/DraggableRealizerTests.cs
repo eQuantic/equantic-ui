@@ -48,7 +48,7 @@ public class DraggableRealizerTests
         var spec = new TransitionSpec(StyleChannels.Colors);
         var style = StyleOf(Draggable(new BoxStyle { Width = 40, Height = 40, Transition = spec }, rest: -80));
 
-        style.Should().Contain($"transition: {TokenCss.Transition(spec)}, translate {Motion.BaseMs}ms",
+        style.Should().Contain($"transition: {TokenCss.Transition(spec)}, translate calc({Motion.BaseMs}ms * var(--eq-motion, 1))",
             "one transition list: the offset's glide used to replace the box's colour fade");
     }
 
@@ -62,7 +62,7 @@ public class DraggableRealizerTests
     {
         var style = StyleOf(Draggable(new BoxStyle { Width = 40, Height = 40 }, rest: 0));
 
-        style.Should().Contain($"transition: translate {Motion.BaseMs}ms");
+        style.Should().Contain($"transition: translate calc({Motion.BaseMs}ms * var(--eq-motion, 1))");
         style.Should().NotContain("translate: ", "nothing to offset at zero");
     }
 

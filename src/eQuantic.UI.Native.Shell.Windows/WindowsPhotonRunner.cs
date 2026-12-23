@@ -120,16 +120,6 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         using var system = new WindowsSettings();
         var read = system.Read();
         var settings = options.Mode is { } fixedMode ? read with { Mode = fixedMode } : read;
-        var mode = settings.Mode;
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
         // What the window also tells its host and a picture does not: a clipboard and how the wheel eases, since nobody
         // presses or turns anything here and a build's run reads nobody's clipboard; the scale of a screen, since the
         // picture is one pixel to a dp; and that its frames are recycled, which saves a live app memory and draws nothing.
@@ -147,6 +137,9 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         app.ArmBoundary(host.Boundary);
         // A culture the app applies while it starts is what the later frames draw, as in the window.
         (app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController)?.Attach(host.Invalidate);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new SystemSettingsFollower(host, read, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

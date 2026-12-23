@@ -49,6 +49,13 @@ public class ValueCopyConformanceTests
     [InlineData("var sb = new System.Text.StringBuilder(); var p = new Pt { X = 3 }; var q = p; sb.Append(p.X++); return sb + \"|\" + p.X + \"|\" + q.X;")] // "3|4|3"
     [InlineData("var p = new Pt { X = 1 }; System.Action<int> f = p.Move; f(4); f(4); return p.X;")]           // 1: the delegate moves its own copy
     [InlineData("var p = new Pt { X = 1 }; return p.Twice() + \"|\" + p.Once() + \"|\" + p.X;")]           // "1|1|1": over a copy of `this`
+    // An out or a ref into a member writes the variable it names, and no other name that holds the value (#2561).
+    [InlineData("void Read(out int x, out int y) { x = 5; y = 6; } var a = new Pt { X = 1, Y = 2 }; var b = a; Read(out a.X, out a.Y); return b.X + \"|\" + b.Y + \"|\" + a.X + \"|\" + a.Y;")] // "1|2|5|6"
+    [InlineData("void Step(ref int x) { x += 4; } var l = new Line(); var m = l; Step(ref l.A.X); return m.A.X + \"|\" + l.A.X;")]    // "0|4"
+    [InlineData("var t = (1, 2); var u = t; int.TryParse(\"7\", out t.Item1); return u.Item1 + \"|\" + t.Item1;")]                 // "1|7"
+    [InlineData("var d = new System.Collections.Generic.Dictionary<string, int> { [\"k\"] = 8 }; var a = new Pt { X = 1 }; var b = a; d.TryGetValue(\"k\", out a.X); return b.X + \"|\" + a.X;")] // "1|8"
+    [InlineData("var s = new Pt { X = 9 }; void Both(out Pt p, out int x) { p = s; x = 4; } Pt a; Both(out a, out a.X); return s.X + \"|\" + a.X;")] // "9|4": the value an earlier out handed over
+    [InlineData("var s = new Pt { X = 9 }; void Both(out Pt p, out int x) { p = s; x = 4; } Both(out Pt a, out a.X); return s.X + \"|\" + a.X;")]    // "9|4": into a variable the call declares
     public void AMutableValue_IsCopiedWhereCSharpCopiesIt(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
