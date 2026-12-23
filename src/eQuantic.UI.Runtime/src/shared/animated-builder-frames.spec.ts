@@ -1,0 +1,468 @@
+/**
+ * What a frame of an `AnimatedBuilder` owes the page (#2751). A frame lowers the builder's subtree with no render of
+ * the page, so everything a render does around a subtree has to be true of a frame too: what stands around the builder
+ * wrote into what it drew (a label's id, a control's lift, a merged reading's parts), what the subtree declares is
+ * settled once it is written (a canvas painted, a room measured, a dialog's focus), and its components mount and leave.
+ *
+ * Every case has the frame clock in the test's hand, and says what it expects from what a render would have left.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StatefulComponent } from '../core/component';
+import { getRootServiceProvider } from '../core/service-provider';
+import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
+import { settledUnder } from '../utils/test-reduced-motion';
+import { AnimatedBuilder } from './animated-builder-node';
+import { Canvas } from './canvas-node';
+import { WebFrameTicker } from './devices/frame-ticker';
+import { LayoutBuilder } from './layout-builder-node';
+import { componentLowerings } from './lowered-records';
+import type { VisualNodeValue } from './nodes';
+import { MotionSpec } from './runtime-exports';
+import { ColorToken, Point } from './value-types';
+import { VisualNodeComponent } from './visual-node-component';
+import {
+  Anchored,
+  Box,
+  BoxStyle,
+  Column,
+  InView,
+  KeyChord,
+  LabelPart,
+  MergeSemantics,
+  Overlay,
+  Pressable,
+  Shortcut,
+  Text,
+  TextEntry,
+  type VisualNode,
+} from './vocabulary';
+
+const LINEAR = { x1: 0, y1: 0, x2: 1, y2: 1 };
+const INK = new ColorToken({ r: 0, g: 0, b: 0, a: 255 } as never, { r: 0, g: 0, b: 0, a: 255 } as never);
+
+let queue: Array<{ id: number; run: (now: number) => void }> = [];
+let nextId = 1;
+let clock = 0;
+
+/** Lets what a write queued run: each settling step is a microtask of its own. */
+async function settled(): Promise<void> {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+}
+
+/**
+ * Runs the frames asked for before this call, at `now`, and the microtasks they queued: what the browser has when it
+ * paints the frame. A frame is a task of its own, which the page's render scheduler counts by.
+ */
+async function frame(now: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  clock = now;
+  const due = queue;
+  queue = [];
+  for (const entry of due) entry.run(now);
+  await settled();
+}
+
+beforeEach(() => {
+  queue = [];
+  clock = 0;
+  document.body.innerHTML = '';
+  resetShortcuts();
+  vi.stubGlobal('requestAnimationFrame', (run: (now: number) => void) => {
+    const id = nextId++;
+    queue.push({ id, run });
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    queue = queue.filter((entry) => entry.id !== id);
+  });
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+  settledUnder(false);
+  getRootServiceProvider().registerInstance('IFrameTicker', new WebFrameTicker());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** A page whose tree is what `tree` answers, which counts its builds and can be told to build again. */
+class Page extends StatefulComponent {
+  builds = 0;
+
+  constructor(private readonly tree: () => VisualNode) {
+    super();
+  }
+
+  adoptConfig(): void {}
+
+  again(): void {
+    this.setState(() => {});
+  }
+
+  build(): VisualNodeValue {
+    this.builds++;
+    return this.tree() as unknown as VisualNodeValue;
+  }
+}
+
+/** A component that says when it mounts and leaves, and can be told to build again. */
+class Told extends StatefulComponent {
+  static log: string[] = [];
+  static kept: Told | null = null;
+  parts = 1;
+
+  constructor(private readonly draws: (parts: number) => VisualNode = () => text('told')) {
+    super();
+    Told.kept ??= this;
+  }
+
+  adoptConfig(): void {}
+
+  onMount(): void {
+    Told.log.push('mounts');
+  }
+
+  onUnmount(): void {
+    Told.log.push('leaves');
+  }
+
+  show(parts: number): void {
+    this.setState(() => {
+      this.parts = parts;
+    });
+  }
+
+  build(): VisualNodeValue {
+    return this.draws(this.parts) as unknown as VisualNodeValue;
+  }
+}
+
+beforeEach(() => {
+  Told.log = [];
+  Told.kept = null;
+});
+
+const text = (value: string): VisualNode => new Text(value, 'label') as unknown as VisualNode;
+
+function column(...children: unknown[]): VisualNode {
+  const drawn = new Column(0);
+  for (const child of children) drawn.add(child as never);
+  return drawn as unknown as VisualNode;
+}
+
+/** A builder that goes from 0 to 1 over 200 ms, evenly: 0.5 at 100 ms. */
+const moving = (builder: (value: number) => unknown, onEnd: (() => void) | null = null): VisualNode =>
+  new AnimatedBuilder(
+    1,
+    builder as (value: number) => VisualNode,
+    new MotionSpec(200, LINEAR as never),
+    0,
+    'none',
+    onEnd,
+  ) as unknown as VisualNode;
+
+/** The page mounted and its first frame drawn, at the value the run starts from. */
+async function mounted(tree: () => VisualNode): Promise<{ page: Page; container: HTMLElement }> {
+  const page = new Page(tree);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  page.mount(container);
+  await settled();
+  await frame(0);
+  return { page, container };
+}
+
+const input = (container: HTMLElement) => container.querySelector('input')!;
+
+/** What an element is named by: the text of what its `aria-labelledby` lists, or null where one is not on the page. */
+const nameOf = (element: Element): string | null =>
+  (element.getAttribute('aria-labelledby') ?? '-')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? null)
+    .join(' ') || null;
+
+/** What a render of the page leaves of what a frame drew, for the frame's markup to be held to. */
+async function heldToARender(page: Page, container: HTMLElement): Promise<void> {
+  const drawn = container.innerHTML;
+  page.again();
+  await settled();
+  expect(drawn).toBe(container.innerHTML);
+}
+
+describe('what stands around an AnimatedBuilder, on a frame', () => {
+  it('leaves the hover of a box in a control to the control', async () => {
+    const { page, container } = await mounted(
+      () =>
+        new Pressable(
+          moving((value) => new Box(new BoxStyle({ width: 10 + value, hover: { background: INK } } as never), text('x') as never)) as never,
+          () => {},
+        ) as never,
+    );
+    await frame(100);
+    await heldToARender(page, container);
+  });
+
+  it('keeps the lift a control gives what it holds', async () => {
+    const { page, container } = await mounted(
+      () => new Pressable(moving((value) => new Box(new BoxStyle({ width: 10 + value } as never), text('x') as never)) as never, () => {}) as never,
+    );
+    expect(container.querySelector('.eq-lift')).not.toBeNull();
+    await frame(100);
+    expect(container.querySelector('.eq-lift')).not.toBeNull();
+    await heldToARender(page, container);
+  });
+
+  it('keeps a merged reading named by its parts', async () => {
+    const { container } = await mounted(
+      () => new MergeSemantics(column(text('Total'), moving((value) => text(`${value}`)))) as never,
+    );
+    const group = () => container.querySelector('[role="group"]')!;
+    expect(nameOf(group())).toBe('Total 0');
+    await frame(100);
+    expect(nameOf(group())).toBe('Total 0.5');
+  });
+
+  it('keeps the name a label beside it gives a field', async () => {
+    const { page, container } = await mounted(() =>
+      column(new LabelPart(text('Email')), moving((value) => new TextEntry(`${value}`, () => {}))),
+    );
+    expect(nameOf(input(container))).toBe('Email');
+    for (const ms of [100, 150]) {
+      await frame(ms);
+      expect(nameOf(input(container))).toBe('Email');
+    }
+    await heldToARender(page, container);
+  });
+
+  it('gives a field that appears in a frame the name a label beside the builder says', async () => {
+    const { container } = await mounted(() =>
+      column(new LabelPart(text('Email')), moving((value) => (value > 0.4 ? new TextEntry('', () => {}) : text('before')))),
+    );
+    await frame(100);
+    expect(nameOf(input(container))).toBe('Email');
+  });
+
+  it('names the field beside it by a label it holds', async () => {
+    const { container } = await mounted(() =>
+      column(moving((value) => new LabelPart(text(`Email ${value}`))), new TextEntry('', () => {})),
+    );
+    expect(nameOf(input(container))).toBe('Email 0');
+    await frame(100);
+    expect(nameOf(input(container))).toBe('Email 0.5');
+  });
+
+  it('is named by a label outside the component that holds the builder', async () => {
+    class Holds extends StatefulComponent {
+      adoptConfig(): void {}
+      build(): VisualNodeValue {
+        return moving((value) => (value > 0.4 ? new TextEntry('', () => {}) : text('before'))) as unknown as VisualNodeValue;
+      }
+    }
+    const { container } = await mounted(() => column(new LabelPart(text('Email')), new Holds()));
+    await frame(100);
+    expect(nameOf(input(container))).toBe('Email');
+  });
+});
+
+describe('what an AnimatedBuilder draws, once a frame is written', () => {
+  it('paints a canvas at each value', async () => {
+    const { container } = await mounted(() =>
+      column(moving((value) => new Canvas((p) => p.fillCircle(new Point(50, 50), 5 + 10 * value, INK as never)))),
+    );
+    const radius = () => container.querySelector('circle')?.getAttribute('r');
+    const seen = [radius()];
+    for (const ms of [100, 200]) {
+      await frame(ms);
+      seen.push(radius());
+    }
+    expect(seen).toEqual(['5', '10', '15']);
+  });
+
+  it('measures a layout builder that first appears in a frame', async () => {
+    const { container } = await mounted(() =>
+      column(moving((value) => (value > 0.4 ? new LayoutBuilder(() => text('inside')) : text('before')))),
+    );
+    expect(container.textContent).toBe('before');
+    await frame(100);
+    expect(container.textContent).toBe('inside');
+  });
+
+  it('watches what first appears in a frame', async () => {
+    const watched: Element[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe(target: Element): void {
+          watched.push(target);
+        }
+        disconnect(): void {}
+      },
+    );
+    const { container } = await mounted(() =>
+      column(moving((value) => (value > 0.4 ? new InView(text('seen') as never, () => {}) : text('before')))),
+    );
+    await frame(100);
+    expect(watched).toEqual([container.querySelector('[data-eq-inview]')]);
+  });
+
+  it('moves the focus into a dialog that appears in a frame, and back when it leaves in one', async () => {
+    const { container } = await mounted(() =>
+      column(
+        new Pressable(text('opener') as never, () => {}),
+        moving((value) => (value > 0.4 && value < 0.9 ? new Overlay(new Pressable(text('ok') as never, () => {}) as never) : text('page'))),
+      ),
+    );
+    const [opener] = container.querySelectorAll('button');
+    opener.focus();
+    await frame(100);
+    await frame(110);
+    expect(document.activeElement?.textContent).toBe('ok');
+    await frame(200);
+    await frame(210);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('answers a chord with the handler of the latest frame, and binds it once', async () => {
+    const pressed: number[] = [];
+    const { page } = await mounted(() =>
+      column(moving((value) => new Shortcut(text('x') as never, new KeyChord('k') as never, () => pressed.push(value)))),
+    );
+    await frame(100);
+    await frame(150);
+    expect(activeShortcuts()).toHaveLength(1);
+    activeShortcuts()[0].handler();
+    expect(pressed).toEqual([0.75]);
+    page.again();
+    await settled();
+    expect(activeShortcuts()).toHaveLength(1);
+  });
+
+  it('binds a chord that first appears in a frame', async () => {
+    await mounted(() =>
+      column(moving((value) => (value > 0.4 ? new Shortcut(text('x') as never, new KeyChord('k') as never, () => {}) : text('x')))),
+    );
+    expect(activeShortcuts()).toHaveLength(0);
+    await frame(100);
+    expect(activeShortcuts()).toHaveLength(1);
+    await frame(150);
+    expect(activeShortcuts()).toHaveLength(1);
+  });
+});
+
+describe('the components in an AnimatedBuilder, on a frame', () => {
+  it('mounts one that appears and takes one that leaves', async () => {
+    await mounted(() => column(moving((value) => (value > 0.4 && value < 0.9 ? new Told() : text('before')))));
+    expect(Told.log).toEqual([]);
+    await frame(100);
+    expect(Told.log).toEqual(['mounts']);
+    await frame(200);
+    expect(Told.log).toEqual(['mounts', 'leaves']);
+  });
+
+  it('takes the components of a panel that closes', async () => {
+    await mounted(() =>
+      column(moving((value) => new Anchored(text('anchor') as never, new Told() as never, 'bottomStart', null, 4, value < 0.4))),
+    );
+    expect(Told.log).toEqual(['mounts']);
+    await frame(100);
+    expect(Told.log).toEqual(['mounts', 'leaves']);
+  });
+
+  it('draws on over what a component in it drew of its own accord', async () => {
+    const { container } = await mounted(() =>
+      column(moving(() => new Told((parts) => column(...Array.from({ length: parts }, (_, i) => text(`${i}`)))))),
+    );
+    await frame(50);
+    Told.kept!.show(3);
+    await settled();
+    expect(container.textContent).toBe('012');
+    await frame(100);
+    expect(container.textContent).toBe('012');
+    Told.kept!.show(1);
+    await settled();
+    await frame(150);
+    expect(container.textContent).toBe('0');
+  });
+});
+
+describe('the end of a run', () => {
+  it('is told when a render lands between it and the next frame', async () => {
+    const ended = vi.fn();
+    const { page } = await mounted(() => column(moving((value) => text(`${value}`), ended)));
+    await frame(190);
+    clock = 203;
+    page.again();
+    await settled();
+    expect(ended).not.toHaveBeenCalled();
+    await frame(206);
+    expect(ended).toHaveBeenCalledTimes(1);
+    await frame(222);
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(queue).toHaveLength(0);
+  });
+
+  it('is told once with a label naming what the builder draws', async () => {
+    const ended = vi.fn();
+    const { container } = await mounted(() =>
+      column(new LabelPart(text('Email')), moving((value) => new TextEntry(`${value}`, () => {}), ended)),
+    );
+    for (const ms of [100, 200, 216, 232]) await frame(ms);
+    expect(input(container).value).toBe('1');
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(queue).toHaveLength(0);
+  });
+});
+
+describe('what a frame costs', () => {
+  it('builds no component above and lowers the builder alone, whatever stands around it', async () => {
+    const { page } = await mounted(() =>
+      column(
+        new Told(),
+        new LabelPart(text('Email')),
+        moving((value) => new TextEntry(`${value}`, () => {})),
+        new Pressable(moving((value) => new Box(new BoxStyle({ width: 10 + value } as never), text('x') as never)) as never, () => {}),
+      ),
+    );
+    const [builds, lowerings] = [page.builds, componentLowerings()];
+    for (const ms of [50, 100, 150, 200]) await frame(ms);
+    expect(page.builds).toBe(builds);
+    expect(componentLowerings()).toBe(lowerings);
+  });
+
+  it('builds no component above for the frame that asks the page, either', async () => {
+    const { page, container } = await mounted(() =>
+      column(new LabelPart(text('Email')), moving((value) => (value > 0.4 ? new TextEntry('', () => {}) : text('before')))),
+    );
+    const builds = page.builds;
+    for (const ms of [50, 100, 150]) await frame(ms);
+    expect(nameOf(input(container))).toBe('Email');
+    expect(page.builds).toBe(builds);
+  });
+
+  it('draws in a bridge nothing renders again', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const bridge = new VisualNodeComponent(
+      column(new LabelPart(text('Email')), moving((value) => (value > 0.4 ? new TextEntry(`${value}`, () => {}) : text('before')))) as never,
+    );
+    const { getReconciler } = await import('../dom/reconciler');
+    container.appendChild(getReconciler().createDomElement(bridge.render()));
+    await settled();
+    await frame(0);
+    await frame(100);
+    expect(input(container).value).toBe('0.5');
+  });
+});
+
+describe('a component lowered alone', () => {
+  it('gives a field it first shows the name a label beside it says', async () => {
+    const { container } = await mounted(() =>
+      column(new LabelPart(text('Email')), new Told((parts) => (parts > 1 ? (new TextEntry('', () => {}) as never) : text('before')))),
+    );
+    Told.kept!.show(2);
+    await settled();
+    expect(nameOf(input(container))).toBe('Email');
+  });
+});

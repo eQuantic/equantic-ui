@@ -53,6 +53,8 @@ let controls: Candidate[] = [];
  * A walk that lowers components again alone (`relowerBuilt`) needs nothing more: a part that reached a nameable
  * outside the component it was lowered in, or a control a part outside reached, wrote into that component's lowering
  * from above, which marks it reached into (`reach`), so it is never lowered alone and draws again with its ancestor.
+ * One that nothing reached and that now leaves another part or another control to the nodes above it is told by what it
+ * leaves (`leftOpen`), and draws again with its ancestor too.
  */
 export function inPartsWalk<T>(walk: () => T): T {
   const outer = { pending, controls };
@@ -69,6 +71,17 @@ export function inPartsWalk<T>(walk: () => T): T {
 /** The lists' ends, before a node's subtree is lowered. */
 export function beginParts(): PartsMark {
   return { parts: pending.length, controls: controls.length };
+}
+
+/**
+ * What the nodes above will settle of what lies past the mark: each part that reached nothing yet and each control it
+ * met, in reading order, by what the rules below read of them. Two lowerings of one subtree that leave the same are
+ * settled the same way, whatever the subtree draws.
+ */
+export function leftOpen(at: PartsMark): string {
+  const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
+  const met = controls.slice(at.controls).map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
+  return `${parts.join()}|${met.join()}`;
 }
 
 /**
