@@ -14,7 +14,7 @@
 - [x] 3.1 The engine's tests, and every wrong line planted in it caught
 - [x] 3.2 Photon driven by the wheel, a press and the arrows, and a picture in light and dark
 - [x] 3.3 The browser's DOM, and the twin against .NET by seeded sessions
-- [ ] 3.4 The dashboard's code screen, driven in a browser
+- [x] 3.4 The dashboard's code screen, driven in a browser
 - [x] 3.5 The wiki's CodeEditor page in its five languages, the plan and a ledger entry citing #1126
 - [x] 3.6 The public API's files, the runtime's delta, and what the company site says of the editor
-- [ ] 3.7 The change archived before the merge
+- [x] 3.7 The change archived before the merge
