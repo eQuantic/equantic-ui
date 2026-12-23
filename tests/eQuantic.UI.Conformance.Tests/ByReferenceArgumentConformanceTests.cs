@@ -150,6 +150,8 @@ public class ByReferenceArgumentConformanceTests
         ("an element its own code names", "return new Desk().SharedByCode();"),
         ("one the method itself takes", "return new Desk().SharedAsItRuns();"),
         ("one the receiver of a Deconstruct moves", "return new Desk().SharedByAReceiver();"),
+        ("one a call that may not run names", "var a = new Dot[2]; var b = a[1]; Desk? d = new Desk(); d?.Put(4, out a[1].X); Desk? none = null; none?.Add(3, ref a[0].X); return b.X + \"|\" + a[1].X + \"|\" + a[0].X;"),
+        ("one a Deconstruct that may not run names", "var a = new Dot[2]; var b = a[1]; Pair? p = new Pair(3, 4); p?.Deconstruct(out a[1].X, out a[1].Y); return b.X + \"|\" + b.Y + \"|\" + a[1].X + a[1].Y;"),
         ("a rectangular array's, by ref", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; Take.Up(ref g[0, 1].X); return b.X + \"|\" + g[0, 1].X + \"|\" + g[0, 0].X;"),
         ("a rectangular array's, by a parse", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; int.TryParse(\"7\", out g[0, 1].X); return b.X + \"|\" + g[0, 1].X;"),
         ("a rectangular array's, twice", "var g = new Dot[2, 2]; var b = g[1, 1]; Take.Out(out g[1, 1].X, out g[1, 1].Y); return b.X + \"|\" + b.Y + \"|\" + g[1, 1].X + g[1, 1].Y;"),
