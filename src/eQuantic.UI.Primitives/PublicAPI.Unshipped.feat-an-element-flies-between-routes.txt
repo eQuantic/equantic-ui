@@ -102,3 +102,9 @@ eQuantic.UI.Primitives.MotionRoles.Flight.init -> void
 static readonly eQuantic.UI.Primitives.MotionRoles.Default -> eQuantic.UI.Primitives.MotionRoles!
 eQuantic.UI.Primitives.PhotonTheme.MotionRoles.get -> eQuantic.UI.Primitives.MotionRoles!
 static readonly eQuantic.UI.Primitives.Motion.Flight -> eQuantic.UI.Primitives.MotionSpec
+eQuantic.UI.Primitives.HeroPicture
+eQuantic.UI.Primitives.HeroPicture.Drawing.get -> object!
+eQuantic.UI.Primitives.HeroPicture.HeroPicture(object! drawing) -> void
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.HeroPicture! node, TState state) -> TResult
+override sealed eQuantic.UI.Primitives.HeroPicture.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+override sealed eQuantic.UI.Primitives.HeroPicture.NodeKind.get -> string!

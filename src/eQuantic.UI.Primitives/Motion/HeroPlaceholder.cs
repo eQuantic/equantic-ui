@@ -1,10 +1,11 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// What a <see cref="Hero"/>'s <c>placeholder</c> builder is handed when a flight to it starts (#1561). What it answers
-/// stands at the Hero's place until the flight lands. Flutter's <c>placeholderBuilder</c>.
+/// What a <see cref="Hero"/>'s <c>placeholder</c> builder is handed when a flight to it starts (#1561). What it answers is
+/// drawn at the Hero's place until the flight lands, over the child, which stays there with its state, its semantics and
+/// its input. Flutter's <c>placeholderBuilder</c>.
 /// </summary>
-/// <param name="Size">The size of the Hero's box.</param>
-/// <param name="Child">The Hero's child, which the answer may hold.</param>
+/// <param name="Size">The size of the Hero's box, which the answer is laid out in.</param>
+/// <param name="Child">The picture of the Hero's child, covering the box it is laid out in.</param>
 [TwinIsTranspiled]
 public readonly record struct HeroPlaceholder(Size Size, VisualNode Child);

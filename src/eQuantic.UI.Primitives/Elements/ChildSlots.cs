@@ -103,6 +103,7 @@ internal static class ChildSlots
         "shortcut" => NodeSlots.One(((Shortcut)node).Child),
         "simulated" => NodeSlots.One(((Simulated)node).Child),
         "spacer" => NodeSlots.None,
+        "heroPicture" => NodeSlots.None,
         "spinner" => NodeSlots.None,
         "stack" => NodeSlots.Listed(((Stack)node).Children),
         "tableViewCell" => NodeSlots.One(((TableViewCell)node).Child),

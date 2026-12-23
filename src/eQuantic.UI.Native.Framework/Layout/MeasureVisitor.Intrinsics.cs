@@ -51,6 +51,8 @@ internal sealed partial class MeasureVisitor
         // A custom layout's floor is nothing, as a builder's: its room is a filling box's, and a floor at what
         // its delegate answered would keep it from ever being told a narrower room.
         CustomMultiChildLayout or CustomSingleChildLayout => 0,
+        // A Hero's picture is no size of its own: it covers whatever room it is given.
+        HeroPicture => 0,
         Spinner spinner => spinner.Size,
         CameraPreview camera => camera.Width,
         Spacer spacer => spacer.FixedLength,
@@ -294,6 +296,8 @@ internal sealed partial class MeasureVisitor
         LayoutBuilder => SizeKind.Fill,
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => SizeKind.Fill,
+        // A Hero's picture covers the room it is given.
+        HeroPicture => SizeKind.Fill,
         WebFrame frame => (horizontal ? frame.Width : frame.Height).Kind,
         Image or Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
         // A drawing's width is dp or a fill of what its parent offers; its height always follows

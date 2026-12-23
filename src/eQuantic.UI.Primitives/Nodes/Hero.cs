@@ -31,8 +31,8 @@ public sealed class Hero : SingleChildNode
     /// <param name="path">The path of a flight to this Hero, or null for <see cref="FlightPath.Straight"/>.</param>
     /// <param name="shuttle">What flies, for each frame of a flight to this Hero, or from it when the one it flies to has
     /// none. Null flies the arriving Hero's picture.</param>
-    /// <param name="placeholder">What stands at this Hero's place while a flight to it lasts. Null leaves the room
-    /// empty.</param>
+    /// <param name="placeholder">What is drawn at this Hero's place while a flight to it lasts, over its child, which
+    /// stays there and draws nothing. Null leaves the room empty.</param>
     public Hero(string tag, VisualNode child, MotionSpec? motion = null, FlightPath? path = null,
         Func<HeroShuttle, VisualNode>? shuttle = null, Func<HeroPlaceholder, VisualNode>? placeholder = null)
         : base(child)
@@ -60,7 +60,7 @@ public sealed class Hero : SingleChildNode
     /// <summary>What flies, or null for the arriving Hero's picture.</summary>
     public Func<HeroShuttle, VisualNode>? Shuttle { get; }
 
-    /// <summary>What stands here while a flight to this Hero lasts, or null for its empty room.</summary>
+    /// <summary>What is drawn here while a flight to this Hero lasts, or null for its empty room.</summary>
     public Func<HeroPlaceholder, VisualNode>? Placeholder { get; }
 
     public sealed override TResult Accept<TState, TResult>(

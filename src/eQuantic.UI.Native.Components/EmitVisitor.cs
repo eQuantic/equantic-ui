@@ -593,6 +593,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(Hero node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(HeroPicture node, EmitState s) { Descend(s); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a weight the flex pass already spent.</summary>
     public Nothing Visit(Flexible node, EmitState s) { Descend(s); return Nothing.Value; }

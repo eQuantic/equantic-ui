@@ -463,14 +463,18 @@ public class UiFactoryConformanceTests
     /// </para>
     ///
     /// <para>
-    /// <c>Theme</c> is the one entry, and its reason is a name: the SDK puts <c>using static UI</c> in
+    /// <c>Theme</c> is here for a name: the SDK puts <c>using static UI</c> in
     /// every file of an app, so a factory called <c>Theme</c> shadows any type an app already calls
     /// <c>Theme</c>, and <c>Theme.Serif</c> stops compiling (CS0119), as a real app's did
     /// (<c>ReferencedProjectRefusalTests</c>). Nothing in the SDK places one yet; the slice that does
     /// (#1387) names its factory, and the entry leaves with it.
     /// </para>
+    /// <para>
+    /// <c>HeroPicture</c> is the other (#1561), and no screen reaches it at all: a flight makes it and hands it to the
+    /// app's builders, and one an app made would hold a drawing no realizer knows.
+    /// </para>
     /// </summary>
-    private static readonly string[] ReachableOnlyByNew = ["Theme"];
+    private static readonly string[] ReachableOnlyByNew = ["HeroPicture", "Theme"];
 
     /// <summary>
     /// Every node in the vocabulary is reachable through the declarative surface, or is named above.
