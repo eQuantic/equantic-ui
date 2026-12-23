@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 312,
-  "bought": "a whole power rounded once and a scale by a power of two that holds past 1023, in the core\u0027s math table (#2671, #2712)"
+  "deltaBytes": 596,
+  "bought": "a whole power and a multiply-add rounded once, wherever their operands stand, and a scale by a power of two that holds past 1023, in the core\u0027s math table (#2671, #2712, #2822)"
 }
