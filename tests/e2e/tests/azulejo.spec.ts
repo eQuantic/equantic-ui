@@ -29,8 +29,18 @@ const goldens = join(__dirname, '..', '..', 'eQuantic.UI.Native.Engine.Tests', '
  */
 const heroEdge = 8;
 
-/** A slab's bound at any pixel, the arc of its rounded corner: the script's. Measured: 10/255 in Chrome 157. */
-const slabEdge = 11;
+/**
+ * A slab's bound at any pixel, the arc of its rounded corners, which is this browser's own: the script's is Chrome's.
+ * Measured in Firefox 146: 26, 26 and 28/255 on the three slabs, the same with WebRender's software setting on and off.
+ * Chrome's own rasterizers part on the same arcs, up to 58/255 where it has no GPU, so the script states one (#2412).
+ */
+const slabEdge = 29;
+
+/**
+ * How many pixels of a slab may pass 11/255, the script's bound: the four arcs' and no more, so that a line drawn in a
+ * wrong colour fails however close the colour is. Measured in Firefox 146: 103, 102 and 104.
+ */
+const slabArcs = 120;
 
 interface Picture {
   width: number;
@@ -110,7 +120,7 @@ function compare(web: Picture, golden: Picture, alpha: boolean, bound: number) {
     if (d > bound) beyond++;
   }
   const pixels = web.rgba.length / 4;
-  return { worst, at: [worstAt % web.width, Math.floor(worstAt / web.width)], share: beyond / pixels };
+  return { worst, at: [worstAt % web.width, Math.floor(worstAt / web.width)], beyond, share: beyond / pixels };
 }
 
 test.describe('The azulejo, held to the goldens Photon draws', () => {
@@ -146,6 +156,7 @@ test.describe('The azulejo, held to the goldens Photon draws', () => {
       console.log(`${slab}: worst ${held.worst}/255 at ${held.at}, ${(held.share * 100).toFixed(2)}% beyond 4`);
       expect(held.share, `${slab}: the pixels beyond 4/255`).toBeLessThanOrEqual(0.01);
       expect(held.worst, `${slab}: the worst pixel, at ${held.at}`).toBeLessThanOrEqual(slabEdge);
+      expect(compare(web, golden, false, 11).beyond, `${slab}: the pixels beyond 11/255`).toBeLessThanOrEqual(slabArcs);
     }
 
     expect(errors).toEqual([]);

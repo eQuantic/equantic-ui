@@ -132,6 +132,19 @@ public sealed class DesignSession
     private string ReadAsOpen(string path) =>
         _open.TryGetValue(Path.GetFullPath(path), out var text) ? text : File.ReadAllText(path);
 
+    /// <summary>The C# a build of the project generated: what is in the folder the request names, and what the Photon SDK
+    /// writes beside it on Android, where the first is the Java bindings' and is emptied of anything else (#2762). The
+    /// request names one folder, the compiler's own, whatever the project builds for.</summary>
+    private IEnumerable<string> GeneratedSources(string projectDir, string generatedDir)
+    {
+        var files = ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir);
+        var build = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(generatedDir)));
+        if (build is null) return files;
+        // Beside a folder that is the root itself is outside the root, and no part of the session.
+        var own = Path.Combine(build, "equantic", "generated");
+        return _access.Allows(own) ? files.Concat(ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, own)) : files;
+    }
+
     /// <summary>
     /// Builds the compilation the whole session runs on. Measured at ~200 ms for a real project
     /// (71 files, 316 references), paid once at activation rather than on the first keystroke.
@@ -173,7 +186,7 @@ public sealed class DesignSession
             : ProjectCompilationHelper.GetGeneratedGlobalUsingsFiles(projectDir));
         sources.AddRange(string.IsNullOrEmpty(generatedDir)
             ? ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir)
-            : ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir));
+            : GeneratedSources(projectDir, generatedDir));
 
         var references = ReadReferences(refsFile);
 

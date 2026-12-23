@@ -1,3 +1,4 @@
+using eQuantic.UI.Primitives;
 using eQuantic.UI.Testing;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -345,5 +346,42 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
 
         report.Passed.Should().BeTrue(report.ToString());
         report.Html.Should().Contain("Moving").And.NotContain("Resting").And.NotContain("value 1.00");
+    }
+
+    /// <summary>
+    /// A browser on a dark system (#2613): the server drew the page light, since nobody chose a mode and it cannot know
+    /// the system's, hydration adopts that markup as it is, and what shows the mode then says dark.
+    /// </summary>
+    [Fact]
+    public async Task OnADarkSystem_APageHydratesAsServed_ThenShowsTheModeItIsDrawnIn()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode", new HydrationOptions { SystemMode = ThemeMode.Dark });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+        report.Html.Should().Contain("Drawn dark").And.NotContain("Drawn light");
+    }
+
+    [Fact]
+    public async Task OnALightSystem_ThatPageStaysAsServed()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Drawn light").And.NotContain("Drawn dark");
+    }
+
+    /// <summary>The mode the visitor chose is what the server drew, so a system in the other one moves nothing.</summary>
+    [Fact]
+    public async Task ARememberedChoice_IsNotMovedByTheSystem()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode", new HydrationOptions
+        {
+            SystemMode = ThemeMode.Dark, Cookies = new Dictionary<string, string> { ["eq-theme"] = "light" },
+        });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Drawn light").And.NotContain("Drawn dark");
     }
 }

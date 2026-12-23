@@ -7,12 +7,14 @@
 # is where the Java bindings go: with nothing to bind, .NET for Android deletes every .cs under it before the compile, and
 # the app the template makes never built. The samples could not say so, because the one built for Android has no .resx.
 #
-# So the native template's app is moved to net10.0-android and given an SVG, and it builds:
+# So the native template's app is moved to net10.0-android and given an SVG and an icon drawn from it, which has the
+# catalog written before .NET for Android's cleaning, and it builds:
 #   from clean, again with nothing changed, and after a property changed;
 #   then with a Java class of its own to bind, twice, with the compiler's generated files written to disk too, since those
 #   go to the same folder by default;
 #   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
-#   then with the Java class gone, and its binding gone with it.
+#   then with the Java class gone, and its binding gone with it;
+#   then cleaned, which leaves nothing the SDK wrote.
 # The app is the template's with tabs, whose profile composes a component of its own by its factory (#2744), so the file that
 # declares the factory is one of those written.
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
@@ -58,6 +60,16 @@ mkdir -p Assets/Brand
 cat > Assets/Brand/mark.svg <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><path d="M0 0h120v40H0z" fill="#3355ff"/></svg>
 SVG
+cat > Assets/AppIcon.cs <<'CS'
+using eQuantic.UI.Primitives;
+
+namespace Gate;
+
+public sealed class AppIcon : IAppIcon
+{
+    public VisualNode Build(ComponentContext context, AppIconUse use) => Drawing(Vectors.BrandMark, SizeValue.Fill, label: "Gate");
+}
+CS
 cat > Mark.cs <<'CS'
 namespace Gate;
 
@@ -125,3 +137,9 @@ build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerG
 rm Greeter.java Greeting.cs
 build unbound "with the Java class gone"
 [ -z "$(binding)" ] || said "the binding of a Java class that is gone is still compiled: $(binding)" unbound
+
+dotnet clean > "$work/clean.log" 2>&1 || said "dotnet clean failed" clean
+# What the compiler wrote stays, as it does in every .NET project, and the next compile writes it again.
+left="$(find "$obj" \( -name '*.Designer.cs' -o -name Vectors.g.cs \) -print 2>/dev/null || true)"
+[ -z "$left" ] || said "dotnet clean left what the SDK wrote: $left" clean
+echo "cleaned, with nothing the SDK wrote left"

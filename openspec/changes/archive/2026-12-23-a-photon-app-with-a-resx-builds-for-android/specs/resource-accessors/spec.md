@@ -5,8 +5,8 @@
 An app built for Android with `eQuantic.UI.Sdk.Native` SHALL have the C# its SDK writes, the accessor classes and the vector
 and font catalogs, in a folder of the SDK's own under the build's intermediate folder, and never in the one .NET for Android
 keeps the app's Java bindings in. What the compiler writes SHALL go to the SDK's folder too when the app sets
-`EmitCompilerGeneratedFiles` and names no folder, and SHALL go to the folder the app names when it names one. The SDK's folder
-SHALL be called `generated`, which is what the visual editor looks for. .NET for Android's cleaning of its own folder SHALL
+`EmitCompilerGeneratedFiles` and names no folder, or names the bindings', and SHALL go to the folder the app names when it names
+another. The visual editor SHALL read the SDK's folder beside the bindings'. .NET for Android's cleaning of its own folder SHALL
 run as it does without the SDK. What an earlier SDK left in that folder SHALL be removed before the bindings are read from it,
 since .NET for Android empties it only when a library or a reference changed.
 
@@ -21,6 +21,11 @@ since .NET for Android empties it only when a library or a reference changed.
 - **WHEN** the same app has a Java class of its own to bind and calls it from C#, and is built twice with
   `EmitCompilerGeneratedFiles` on
 - **THEN** both builds succeed, no file is compiled twice, and the binding is where .NET for Android keeps it
+
+#### Scenario: A page of an Android app is previewed
+
+- **WHEN** the visual editor opens a page that names the class of a `.resx`, from the last build of the app for Android
+- **THEN** the page compiles in the preview, with what the SDK wrote and with the app's bindings
 
 #### Scenario: A Java class that is gone
 
