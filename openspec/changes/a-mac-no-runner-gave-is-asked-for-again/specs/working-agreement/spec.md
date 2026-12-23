@@ -125,8 +125,12 @@ steps. A run that was cancelled SHALL ask for nothing more.
 
 The job of each required name SHALL run on Linux once its asks have ended, SHALL pass only when one of them said it passed,
 and SHALL never be skipped for one that did not. When it fails it SHALL say which: a Mac took it, and at which ask it did not
-pass, or no Mac answered any of them, in the words of GitHub's own annotation. An ask that did not pass SHALL NOT fail the
+pass, or no runner took any of them, in the words of GitHub's own annotation, or a Mac was lost halfway, never in those
+words, since they have a run asked for again by itself. An ask that did not pass SHALL NOT fail the
 run by itself, and the job of the required name SHALL.
+
+A job whose chain holds an ask SHALL name the result of each job it needs, since GitHub skips a job for any skipped job of
+its chain, and an ask that was not made is one.
 
 What every end of an ask answers, and that each ask of the workflow is the same job made on the same condition, SHALL be
 exercised on every pull request, against the workflow as written and against broken copies of it.
@@ -155,6 +159,16 @@ exercised on every pull request, against the workflow as written and against bro
 
 - **WHEN** a runner takes an ask and is lost before the job could say anything of itself
 - **THEN** the next ask is made, and the check passes only if a later one says it passed
+
+#### Scenario: Every ask lost its Mac
+
+- **WHEN** a change takes its runner down with it, at every ask of `samples`
+- **THEN** the check fails saying how many Macs were lost, and nothing asks for the run again
+
+#### Scenario: A tag, where no Mac is asked for
+
+- **WHEN** a release's tag runs, and its two Mac checks pass on their commit's proof
+- **THEN** the template gate, the push to nuget.org and the release page run, and a gate that did not pass stops all of them
 
 #### Scenario: The run is cancelled
 

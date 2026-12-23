@@ -41,6 +41,12 @@ was not needed ends the ladder.
 An ask is `continue-on-error`. Without it, a run whose second ask passed ended red, main's among them, and the badge at the
 top of the README reads main's last run. What fails the run for a red test is the job that reads the asks, which is not.
 
+A lost Mac is asked for again too. Of the 20 Mac jobs that ended in failure in the last 60 merge groups that failed, 15 were
+lost runners, all `samples`, and none after its goldens step moved to Linux (#2412). The next job reads such an ask as any that
+failed, with neither output (run 51400398504), so it is told apart from a job no runner took, in the message alone. The
+message matters because GitHub's words for the second are what `rerun-starved-jobs.sh` goes by: with every ask lost to a
+change that kills its runner, main would have asked for fifteen more Macs by itself.
+
 `rerun-starved-jobs.sh` reads GitHub's annotation, since it looks at a run from outside and after it ended. The reader writes
 that annotation's words when every ask went without, so both go by one fact.
 
@@ -82,6 +88,19 @@ the three days together it takes one group in five to more than nine in ten.
   only once it is on main, its runs would have to be cancelled with their group, and the check would be written by hand.
 - **Two asks at once, the first to get a Mac wins.** The asks do not hinder each other, so it would be the fastest. Actions
   cannot cancel one job of a run, so the second would run whole, on the runner the next group waits for.
+
+## What comes after an ask
+
+GitHub's default rule for a job reads every job of its chain, not only those it needs, and an ask that was not made is a skipped
+one. So with the asks written as above and nothing else changed, a tag, where no Mac is asked for, published to GitHub
+Packages past a template gate that was skipped, pushed nothing to nuget.org, and ended green (run 51407532997, the workflow's
+own graph with every job an echo). main never left the mark that says it ran whole, so each push after it would have run
+everything again (run 51407526120). Neither shows on a pull request or in the queue, where those jobs do not run.
+
+Each of those jobs now names the results it needs, behind `!cancelled()`, and a tag publishes nowhere past a gate it skipped.
+The same graph then ran them all on a tag (run 51407492846) and left the mark on main (run 51407486993). The self-test walks
+the chain in `ci.yml` and refuses a job behind an ask that does not name what it needs.
+
 ## The packages
 
 `build-packages` was on a Mac because "their workloads only install on a Mac". Android's installs everywhere and iOS's on

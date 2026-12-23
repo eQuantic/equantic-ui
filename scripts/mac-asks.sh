@@ -4,7 +4,7 @@
 #   EQ_ASKS='<toJSON(needs)>' scripts/mac-asks.sh <work>   pass when an ask of mac-<work> passed
 #   scripts/mac-asks.sh --self-test                        prove every answer, and how ci.yml asks
 #
-# GitHub's hosted macOS arm64 pool gives a job no runner about half the times it is asked: the job ends
+# GitHub's hosted macOS arm64 pool gives a job no runner four times in ten, and more on a bad day: the job ends
 # cancelled after 15 to 25 minutes with "The job was not acquired by Runner of type hosted even after
 # multiple attempts". One such job failed its whole merge group, and the queue dropped the pull request
 # with every other job green. So ci.yml asks again inside the run: `mac-<work>-1` is the job, and
@@ -20,9 +20,10 @@
 #   neither                  no Mac answered, and the next one is asked for. No runner took it, or the one
 #                            that did was lost before it could say anything.
 #
-# They are read, and never `needs.<ask>.result`, since GitHub does not write down what that says of a job no
+# They decide, and never `needs.<ask>.result`, since GitHub does not write down what that says of a job no
 # runner took: its documentation gives four words, and what the next job read was a fifth, `abandoned`
-# (run 51393529349), where the API says `cancelled`. An ask may fail without failing the run
+# (run 51393529349), where the API says `cancelled`. That word only chooses between two messages: a job whose
+# runner was lost reads as any that failed (run 51400398504). An ask may fail without failing the run
 # (`continue-on-error`), so main is not red for a Mac that came at the second ask, and the job that reads
 # them is what fails.
 #
@@ -30,15 +31,16 @@
 # ask is `!cancelled()`, and so is the reader, which then ends cancelled and never as skipped, since a
 # skipped check counts as passed.
 #
-# When no ask got a runner it fails with GitHub's own words, "was not acquired by Runner", which is what
-# scripts/rerun-starved-jobs.sh looks for: on a push or a run by hand it then runs the asks again.
+# When no runner took any ask it fails with GitHub's own words, "was not acquired by Runner", which is what
+# scripts/rerun-starved-jobs.sh looks for: on a push or a run by hand it then runs the asks again. When a Mac
+# was lost halfway it does not say them: a change that takes its runner down with it would have fifteen more.
 set -euo pipefail
 
 asks=5
 
 # answer <work>: reads $EQ_ASKS, says what the asks of <work> ended in, and exits with it.
 answer() {
-  local work=$1 rows n result taken passed starved=0
+  local work=$1 rows n result taken passed starved=0 lost=0
   rows=$(jq -r --arg work "$work" '
     to_entries
     | map(select(.key | test("^mac-" + $work + "-[0-9]+$")) | {n: (.key | split("-") | last | tonumber), v: .value})
@@ -49,7 +51,7 @@ answer() {
   fi
   while IFS=$'\t' read -r n result taken passed; do
     if [ "$passed" = true ]; then
-      echo "A Mac ran it and it passed, at ask $n. Asks before it that no Mac answered: $starved."
+      echo "A Mac ran it and it passed, at ask $n. Asks before it that no Mac answered: $((starved + lost))."
       return 0
     fi
     if [ "$taken" = true ]; then
@@ -60,9 +62,22 @@ answer() {
       echo "::error::Ask $n was never made, and no ask before it passed, so nothing says a Mac ran it."
       return 1
     fi
-    echo "Ask $n: no Mac answered it ($result)."
-    starved=$((starved + 1))
+    # Measured: a job no runner took reads `abandoned`, and one whose runner was lost reads as any that failed,
+    # `success` here since an ask may fail. Neither said it was taken.
+    if [ "$result" = abandoned ]; then
+      echo "Ask $n: no runner took it."
+      starved=$((starved + 1))
+    else
+      echo "Ask $n: a Mac took it and was lost before it could answer ($result)."
+      lost=$((lost + 1))
+    fi
   done <<< "$rows"
+  # Never in GitHub's words for a job no runner took: those are what has a run asked for again by itself, and
+  # what a change does to its runner is for a person to read.
+  if [ "$lost" -gt 0 ]; then
+    echo "::error::No Mac answered it: $lost of its asks lost their Mac halfway, and no runner took the other $starved. The log of a lost one ends where its Mac did, in the job of this name that ends in the ask's number."
+    return 1
+  fi
   echo "::error::GitHub gave it no Mac: each of its $starved asks was not acquired by Runner of type hosted. No test failed, and none ran to its end."
   return 1
 }
@@ -215,7 +230,13 @@ self_test() {
   check "a Mac lost halfway that had said it was taken" 1 "::error::A Mac took ask 1 and it did not pass" failure+taken skipped skipped skipped skipped
   check "a Mac lost halfway that said nothing, and the second passed" 0 "at ask 2. Asks before it that no Mac answered: 1" success success+taken+passed skipped skipped skipped
   check "a Mac lost halfway that said nothing, and no other was asked for" 1 "::error::Ask 2 was never made" success skipped skipped skipped skipped
-  check "every Mac was lost halfway, whatever GitHub calls that" 1 "none ran" success success success success success
+  check "every Mac was lost halfway" 1 "::error::No Mac answered it: 5 of its asks lost their Mac halfway, and no runner took the other 0." success success success success success
+  check "one Mac was lost halfway, and no runner took the others" 1 "::error::No Mac answered it: 1 of its asks lost their Mac halfway, and no runner took the other 4." abandoned success abandoned abandoned abandoned
+  # What has a run asked for again by itself is that no runner took the job, so a lost Mac never says it.
+  cases=$((cases + 1))
+  if grep -qF "was not acquired by Runner" "$work/out"; then
+    echo "FAIL a lost Mac is told in the words that have a run asked for again" >&2; failures=$((failures + 1))
+  else echo "ok   a lost Mac is not told in the words that have a run asked for again"; fi
   check "no ask got a runner, in the words the rerun looks for" 1 "each of its 5 asks was not acquired by Runner" abandoned abandoned abandoned abandoned abandoned
   check "nothing was asked" 1 "::error::Ask 1 was never made" skipped skipped skipped skipped skipped
   check "a later ask that should have been made was not" 1 "::error::Ask 2 was never made" abandoned skipped skipped skipped skipped

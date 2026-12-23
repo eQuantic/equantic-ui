@@ -932,7 +932,7 @@ jobs:
       # The last step, so it runs only when every one above it passed.
       - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
 
-  # GitHub's macOS pool leaves about half the jobs that ask it without a runner, after 15 to 25 minutes,
+  # GitHub's macOS pool leaves four in ten of the jobs that ask it without a runner, after 15 to 25 minutes,
   # and one of them failed its whole merge group (#2678). So a job no runner took is asked for again here,
   # up to five times, which is what fits the 120 minutes the ruleset waits for a check. Each ask is the
   # same steps, and is made only when no Mac answered the one before it: `taken` is what the first step of a
@@ -1535,7 +1535,7 @@ jobs:
   publish-github:
     needs: [build-packages, gate-templates, test, test-macos, samples]
     # The cross-OS suite is a GATE, not a report: `needs.test` below. Without it a red Linux or
-    # Windows leg sat beside a green macOS build and the packages published anyway — coverage that
+    # Windows leg sat beside a green packing job and the packages published anyway — coverage that
     # cannot stop anything is a comment with a check's authority.
     #
     # These lines live HERE and not inside the `if:` below, and that is not style. `if: |` is a
@@ -1556,7 +1556,7 @@ jobs:
     # packages a failed build never produced.
     #
     # `needs.test` is in the condition because the cross-OS suite is a GATE, not a report: without
-    # it a red Linux or Windows leg sat beside a green macOS build and the packages published
+    # it a red Linux or Windows leg sat beside a green packing job and the packages published
     # anyway — coverage that cannot stop anything is a comment with a check's authority, which is
     # the defect that job was added for. The note lives ABOVE the expression because `#` inside a
     # GitHub expression is not a comment: it is a parse error that fails the whole workflow before
