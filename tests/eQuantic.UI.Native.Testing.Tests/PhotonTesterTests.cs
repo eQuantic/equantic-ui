@@ -294,7 +294,6 @@ public class PhotonTesterTests
         Assert.Empty(tester.Boundary.Contained);
     }
 
-    /// <summary>Shows one node under less motion and another without (#499).</summary>
     /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
     public sealed class Filters : StatefulComponent
     {
@@ -335,6 +334,7 @@ public class PhotonTesterTests
         Assert.Throws<InvalidOperationException>(() => tester.Semantics);
     }
 
+    /// <summary>Shows one node under less motion and another without (#499).</summary>
     public sealed class Settling : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>

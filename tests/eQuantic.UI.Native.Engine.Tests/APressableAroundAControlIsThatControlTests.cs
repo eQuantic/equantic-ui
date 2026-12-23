@@ -101,6 +101,26 @@ public class APressableAroundAControlIsThatControlTests
         host.Semantics().Should().ContainSingle().Which.Selected.Should().Be(said, "Photon says it as the web does");
     }
 
+    /// <summary>A checkbox and a switch say whether they are checked: a pressable around one that states it is selected
+    /// makes neither a button that is on (#2624).</summary>
+    [Theory]
+    [InlineData(PressableRole.Checkbox)]
+    [InlineData(PressableRole.Switch)]
+    public void WhetherItIsSelected_IsNotACheckboxesToSay_OnEitherTarget(PressableRole role)
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Text("Income"), () => { }) { Role = role }, () => { })
+            { Selected = true };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Should().ContainSingle().Which.Selected.Should().BeNull("its state is whether it is checked");
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Should().ContainSingle().Which.Selected.Should().BeNull("Photon says it as the web does");
+    }
+
     /// <summary>Two pressables around one button: the outermost one that says whether it is selected says it for the
     /// button, and one that says nothing leaves what the next one says (#2492, #2624).</summary>
     [Theory]
