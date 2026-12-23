@@ -16,7 +16,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// (<see cref="Expressions.MethodGroupStrategy"/>), which holds no receiver for this one.
 /// </para>
 /// <para>
-/// A draw inside an ordering's key is refused by the ordering (<see cref="Linq.OrderByStrategy"/>), until #2767.
+/// A draw inside the key of an ordering, of a <c>MinBy</c> or of a <c>MaxBy</c> is refused by them
+/// (<see cref="SharedRandomExtensions.RefuseADraw"/>), until #2767.
 /// </para>
 /// </summary>
 public class RandomStrategy : IExpressionIrStrategy

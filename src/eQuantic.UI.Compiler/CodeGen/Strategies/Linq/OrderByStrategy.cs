@@ -49,7 +49,7 @@ public class OrderByStrategy : IExpressionIrStrategy
             if (inv.ArgumentList.Arguments.Count > 0)
             {
                 var key = inv.ArgumentList.Arguments[0].Expression;
-                RefuseADraw(key, context);
+                key.RefuseADraw(context);
                 var selector = context.Converter.ConvertIr(key);
                 var descending = method.EndsWith("Descending");
                 keys.Insert(0, (selector, descending)); // outer call = later (lower-priority) key
@@ -89,19 +89,6 @@ public class OrderByStrategy : IExpressionIrStrategy
         // binds a selector that is not a lambda, which the comparator would otherwise run each time.
         return JsExpr.Template(LinqSource.Defer($"[...{{0}}].sort(($a, $b) => {{ {body} }})", source, context),
             [src, .. keys.Select(key => key.Selector)]);
-    }
-
-    /// <summary>EQ2004 for a key that draws from <c>Random.Shared</c>, until #2767: the browser's sort reads a key at
-    /// every comparison, where .NET reads it once an element, and a key that changes favours some orders.</summary>
-    private static void RefuseADraw(ExpressionSyntax key, ConversionContext context)
-    {
-        if (key.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>()
-                .FirstOrDefault(access => context.SemanticHelper.GetSymbol(access).IsSharedRandom()) is not { } draw)
-            return;
-        context.Report(draw, ConversionSeverity.Error, "EQ2004",
-            "A draw from 'System.Random.Shared' inside an ordering's key has no JavaScript translation: the browser's sort "
-            + "reads the key at every comparison, and the order would not be an even one. Draw the keys first, in a Select "
-            + "that pairs each element with its own, order the pairs by it, and take the elements back in a second Select.");
     }
 
     public int Priority => 10;
