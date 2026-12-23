@@ -1,0 +1,36 @@
+name: CI
+
+# A throwaway branch: which jobs "re-run failed jobs" runs again when an ask may fail, and it is never merged.
+on:
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+jobs:
+  red-ask:
+    name: red, ask 1
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps: [{ run: "echo attempt $GITHUB_RUN_ATTEMPT; exit 1" }]
+  late-ask:
+    name: late, ask 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    continue-on-error: true
+    steps: [{ run: "echo attempt $GITHUB_RUN_ATTEMPT; sleep 120" }]
+  green-ask:
+    name: green, ask 1
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps: [{ run: "echo attempt $GITHUB_RUN_ATTEMPT" }]
+  second-ask:
+    name: red, ask 2
+    needs: [red-ask]
+    if: ${{ !cancelled() && needs.red-ask.result == 'skipped' }}
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo never" }]
+  reader:
+    needs: [red-ask, late-ask, green-ask, second-ask]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo attempt $GITHUB_RUN_ATTEMPT; exit 1" }]
