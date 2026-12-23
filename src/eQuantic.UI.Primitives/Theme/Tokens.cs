@@ -276,6 +276,10 @@ public static class Motion
 
     /// <summary>The paired exit: ⅔ of the enter, accelerating out.</summary>
     public static readonly MotionSpec Exit = new(ExitFor(SlowMs), Curve.Accelerate);
+
+    /// <summary>An element flying between two places. What a theme states in its own
+    /// <see cref="IAppTheme.MotionRoles"/> comes first.</summary>
+    public static readonly MotionSpec Flight = new(SlowMs, Curve.Standard);
 }
 
 /// <summary>

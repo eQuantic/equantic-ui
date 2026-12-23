@@ -102,6 +102,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(Grid node, TState state);
 
+    /// <summary>A child that flies between two places (#1561): it lays out and draws as its child, and the realizer keeps
+    /// its box for the flight a commit may start from it or to it.</summary>
+    TResult Visit(Hero node, TState state);
+
     TResult Visit(Hoverable node, TState state);
 
     TResult Visit(Icon node, TState state);

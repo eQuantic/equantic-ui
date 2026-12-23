@@ -6,7 +6,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// THE THEME THE CENSUS DRAWS WITH (#2567): the SDK's own theme, <see cref="PhotonTheme"/>, in everything but its
 /// foundation. Every colour role and every colour of every variant is a colour of <see cref="ProbeColors"/>, which
-/// names itself; the type scale, the shape scale, the spacing scale, the elevations and the disabled opacity are Photon's;
+/// names itself; the type scale, the shape scale, the spacing scale, the motion roles, the elevations and the disabled opacity are Photon's;
 /// and every slot is Photon's, so a component takes the path it takes in an app. <see cref="MovedTheme"/> is this theme with slots
 /// answering other values: the two differ in slot values alone.
 /// <para>
@@ -44,6 +44,7 @@ internal class ProbeTheme : IAppTheme
     public ShadowSpec Elevation(int level) => Basis.Elevation(level);
     public float Shape(ShapeScale scale) => Basis.Shape(scale);
     public SpaceScale Spacing => Basis.Spacing;
+    public MotionRoles MotionRoles => Basis.MotionRoles;
     public float DisabledOpacity => Basis.DisabledOpacity;
 
     public virtual ThemeValues Values => Basis.Values.With(_values);

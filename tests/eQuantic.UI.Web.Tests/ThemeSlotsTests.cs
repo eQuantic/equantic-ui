@@ -57,6 +57,7 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
         [nameof(IAppTheme.Spacing)] = "spacing",
+        [nameof(IAppTheme.MotionRoles)] = "motionRoles",
         [nameof(IAppTheme.Values)] = "values",
     };
 
@@ -273,10 +274,10 @@ public class ThemeSlotsTests
     }
 
     /// <summary>The slots <see cref="AppThemeExtensions.With"/> takes, after the theme it extends: every parameter but the scale
-    /// of the spacing, which is one grid laid over the theme's whole and no record to merge (#2448).</summary>
+    /// of the spacing (#2448) and the motion roles (#1561), each laid over the theme's whole and no record to merge.</summary>
     private static IEnumerable<ParameterInfo> SlotParameters() =>
         typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
-            .Where(parameter => parameter.ParameterType != typeof(SpaceScale));
+            .Where(parameter => parameter.ParameterType != typeof(SpaceScale) && parameter.ParameterType != typeof(MotionRoles));
 
     private static IEnumerable<string> Names<T>() => typeof(T).GetProperties()
         .Where(property => property.Name != "EqualityContract")
@@ -681,6 +682,8 @@ public class ThemeSlotsTests
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
         // The bridge sends a scale only where it is not the default one, so this theme states another to see it cross.
         public SpaceScale Spacing => SpaceScale.OnGrid(6);
+        // The roles too.
+        public MotionRoles MotionRoles => new() { Flight = new MotionSpec(500, Curve.Standard) };
         // PhotonTheme carries no record of its own (#2464), so this theme carries one to be carried across.
         public ThemeValues Values { get; } = ThemeValues.Of(new BrandInks(new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B))));
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));

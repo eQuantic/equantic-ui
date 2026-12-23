@@ -179,6 +179,7 @@ describe('Primitives value twins carry the C# values', () => {
       state: Motion.state,
       enter: Motion.enter,
       exit: Motion.exit,
+      flight: Motion.flight,
     };
     for (const role of Object.values(roles)) expect(role).toBeInstanceOf(MotionSpec);
     expect(

@@ -427,6 +427,9 @@ internal sealed partial class SemanticsVisitor
             laidOut);
 
     /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Hero node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;
 
     /// <inheritdoc cref="Wraps"/>

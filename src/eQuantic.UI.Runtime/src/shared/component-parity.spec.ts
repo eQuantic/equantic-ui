@@ -79,6 +79,7 @@ import {
   VectorShape,
 } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
+import { Hero } from './hero-node';
 import { Focus, FocusScope } from './focus-nodes';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
@@ -693,6 +694,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new AnimatedBuilder(1, () => new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 })), null, 0),
         () => {},
       ),
+    ),
+    // A Hero is its child (#1561): no element of its own, and a control around it reads the fill and the cap of what it holds.
+    hero: still(new Hero('photo', new Text('shown', 'bodyM', photonTheme.textPrimary))),
+    'pressable-around-capped-hero': still(
+      new Pressable(new Hero('photo', new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 }))), () => {}),
     ),
     'box-hover-drops-shadow': still(
       new Box(

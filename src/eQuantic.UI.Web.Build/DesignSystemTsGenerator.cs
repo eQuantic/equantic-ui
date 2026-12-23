@@ -41,6 +41,7 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
+        ts.AppendLine("import { hashesByValue } from '../utils/hash';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
         var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name)).ToList();
@@ -56,6 +57,7 @@ public static class DesignSystemTsGenerator
         AppendConstScale(ts, typeof(Touch), "Touch");
         AppendCurves(ts);
         AppendConstScale(ts, typeof(Motion), "Motion");
+        AppendMotionRoles(ts);
 
         AppendSizing(ts);
         AppendVariantColors(ts, theme);
@@ -121,6 +123,42 @@ public static class DesignSystemTsGenerator
 
         ts.AppendLine("} as const;");
     }
+
+    /// <summary>
+    /// The class of the roles a theme states (C# <see cref="MotionRoles"/>), written here because its defaults ARE the
+    /// presets above: every role the record has, each the preset of its own name.
+    /// </summary>
+    private static void AppendMotionRoles(CodeWriter ts)
+    {
+        var roles = ThemeBridge.Roles(MotionRoles.Default).ToList();
+        ts.AppendLine();
+        ts.AppendLine("/**");
+        ts.AppendLine(" * How a theme times the movements it has a role for (C# `MotionRoles`): built from the config bag an object");
+        ts.AppendLine(" * initializer or a `with` lowers to, where a role left out is the design system's own.");
+        ts.AppendLine(" */");
+        ts.AppendLine("export class MotionRoles {");
+        foreach (var (name, _) in roles) ts.AppendLine($"  readonly {name}: MotionSpec;");
+        ts.AppendLine();
+        ts.AppendLine("  constructor(config?: Partial<MotionRoles>) {");
+        foreach (var (name, role) in roles) ts.AppendLine($"    this.{name} = config?.{name} ?? {Preset(name, role)};");
+        ts.AppendLine("  }");
+        ts.AppendLine();
+        ts.AppendLine("  static readonly default = new MotionRoles();");
+        ts.AppendLine("}");
+        ts.AppendLine("hashesByValue(MotionRoles);");
+    }
+
+    /// <summary>The preset a role's default is, by its own name: a default that is another value has no name to be written by.</summary>
+    private static string Preset(string name, MotionSpec role) =>
+        typeof(Motion).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Any(field => Camel(field.Name) == name && field.GetValue(null) is MotionSpec preset && preset == role)
+            ? $"Motion.{name}"
+            : throw new NotSupportedException($"MotionRoles' default for '{name}' is not Motion's role of that name.");
+
+    /// <summary>The roles a theme states of its own, each as its duration and its curve's data.</summary>
+    private static string OwnRoles(MotionRoles roles) => string.Join(", ", ThemeBridge.Roles(roles).Select(role =>
+        $"{role.Name}: new MotionSpec({Num(role.Role.DurationMs)}, {{ x1: {Single(role.Role.Curve.X1)}, y1: {Single(role.Role.Curve.Y1)}, "
+        + $"x2: {Single(role.Role.Curve.X2)}, y2: {Single(role.Role.Curve.Y2)} }})"));
 
     /// <summary>The bezier's DECLARED name, so a role emits `Curve.standard` and not a raw tuple.</summary>
     private static string CurveName(Curve curve) =>
@@ -292,6 +330,10 @@ public static class DesignSystemTsGenerator
         ts.AppendLine(theme.Spacing == SpaceScale.Default
             ? "  spacing: SpaceScale.default,"
             : $"  spacing: new SpaceScale({{ {string.Join(", ", Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(step => $"{Camel(step.ToString())}: {Num(theme.Spacing.Of(step))}"))} }}),");
+        // The motion roles, always, for the same reason.
+        ts.AppendLine(theme.MotionRoles == MotionRoles.Default
+            ? "  motionRoles: MotionRoles.default,"
+            : $"  motionRoles: new MotionRoles({{ {OwnRoles(theme.MotionRoles)} }}),");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.
         // The predicate is also what makes the single quotes below safe — it admits letters, digits,

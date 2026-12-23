@@ -12,6 +12,7 @@ import { single as singleText } from '../utils/real-text';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
+import type { MotionRoles } from './design-system.generated';
 import type { SheetTheme } from './sheet-theme';
 import type {
   BadgeTheme,
@@ -755,6 +756,14 @@ export class Rect {
     return new Rect(l, t, f(f(right) - l), f(f(bottom) - t));
   }
 
+  /** The rect `t` of the way from `a` to `b` (#1561). Every operation is rounded, as RyuJIT rounds each one: the sum
+   * in double rounded once at the end answers another single. */
+  static lerp(a: Rect, b: Rect, t: number): Rect {
+    const s = f(t);
+    const mix = (from: number, to: number) => f(from + f(f(to - from) * s));
+    return new Rect(mix(a.x, b.x), mix(a.y, b.y), mix(a.width, b.width), mix(a.height, b.height));
+  }
+
   get left(): number {
     return this.x;
   }
@@ -1363,6 +1372,8 @@ export interface AppTheme {
    * `IAppTheme.spacing`, so transpiled `context.Theme.Spacing` (`context.theme.spacing`) never reads undefined.
    */
   spacing: SpaceScale;
+  /** How this theme times the movements it has a role for (C# `IAppTheme.MotionRoles`), always carried as `spacing` is. */
+  motionRoles: MotionRoles;
   /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
    * own fixed-pitch face. Here because a component may read it: `IAppTheme` is vocabulary, so a
