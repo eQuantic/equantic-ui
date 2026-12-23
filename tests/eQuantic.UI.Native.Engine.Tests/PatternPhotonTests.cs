@@ -281,7 +281,7 @@ public class PatternPhotonTests
         {
             Width = 80,
             Height = 80,
-            Patterns = [new DrawingPattern(Corner, 40) { Attachment = TileAttachment.Window }],
+            Background = new DrawingPattern(Corner, 40) { Attachment = TileAttachment.Window },
         });
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new LoopMotion(desk, effect, from, to, 1000));
 
