@@ -165,6 +165,13 @@ public static class TestHelper
     /// </para>
     /// </summary>
     public static string ConvertCodeBlock(string code, bool typeAnnotations = false)
+        => ConvertCodeBlockCore(code, typeAnnotations).Js;
+
+    /// <summary>What the build reports for a code block, the statements <see cref="ConvertCodeBlock"/> converts.</summary>
+    public static IReadOnlyList<ConversionDiagnostic> DiagnosticsForBlock(string code)
+        => ConvertCodeBlockCore(code, false).Diagnostics;
+
+    private static (string Js, IReadOnlyList<ConversionDiagnostic> Diagnostics) ConvertCodeBlockCore(string code, bool typeAnnotations)
     {
         var converter = new CSharpToJsConverter { SymbolsAreAuthoritative = true };
         converter.EmitTypeAnnotations(typeAnnotations);
@@ -273,7 +280,7 @@ public static class TestHelper
 
         var methodBody = method.Body;
         if (methodBody == null || methodBody.Statements.Count == 0)
-            return string.Empty;
+            return (string.Empty, converter.Diagnostics);
 
         // Convert all statements in the block
         var results = new List<string>();
@@ -294,6 +301,6 @@ public static class TestHelper
             }
         }
 
-        return string.Join("\n", results);
+        return (string.Join("\n", results), converter.Diagnostics);
     }
 }
