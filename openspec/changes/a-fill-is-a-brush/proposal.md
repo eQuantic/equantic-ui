@@ -25,18 +25,21 @@ and impossible after it.
 - **A fill is a `Brush`**, a closed set of the vocabulary drawn through `IBrushVisitor`, so a kind a realizer cannot
   draw does not compile. `BoxStyle.Background`, `StyleDiff.Background` and `FlexNode.Background` take one, and a
   `ColorToken` converts: `Background = theme.Surface` is written as it is today, at all 311 sites.
-- **The kinds**: a solid; a linear, a radial and a conic gradient; the three patterns (`GridPattern`,
-  `DrawingPattern`, `ImagePattern`), which keep every member they have; and layers, painted in the order written.
+- **The kinds**: a solid; a linear and a radial gradient; the three patterns (`GridPattern`, `DrawingPattern`,
+  `ImagePattern`), which keep every member they have; and layers, painted in the order written.
 - **A gradient takes any number of stops**, placed as CSS places them, on a line that is an angle, a side or
-  corner, or two points of the box. It holds, repeats, mirrors or stops past its ends, and mixes premultiplied in
-  the colour space it names, sRGB unless it says otherwise.
+  corner, or two points of the box. It holds its end colours past its ends and mixes premultiplied in sRGB. A turn
+  round a point, the other ways past the ends, the other colour spaces and a stop's midpoint are #2611's change,
+  not this one.
 - **Every brush says where it is laid and where it stops against the border**: under it by default, as today,
   or at its inner edge (`ClipTo`), which is the question #712's design leaves to this slice.
 - **Photon draws any number of stops**, from a stop table the shader reads on Metal, on Vulkan and in the
   Reference backend, mixed as `openspec/specs/box-paint` already requires of two.
 - **A state's `Background` is the whole fill** while the state is active. A solid glides to a solid, and any other
-  change of fill swaps at once, alike on both targets.
-- **A brush crosses to the browser as its kind**: the wire writes a closed set by the kind it holds.
+  change of fill swaps at once. On the web a box that can show a fill of more than one colour swaps every change of
+  fill at once (the design's D12).
+- **A brush crosses to the browser as its kind**: the wire writes a closed set by the kind it holds, and a Server
+  Action's argument reads it back.
 - **An email draws a gradient** over the gradient's own mean colour, which is what a client that reads no
   gradient shows.
 - **A part look's fill names roles**: `PartStyle.Background` and `PartDiff.Background` (#2568) take a `ThemeBrush`,
@@ -76,13 +79,13 @@ None.
 ## Impact
 
 - **The vocabulary** (`eQuantic.UI.Primitives`): `Brush` and its kinds, `IBrushVisitor`, `BrushKind`,
-  `GradientStop`, `GradientLine`, `GradientSpread`, `ColorInterpolation`, `ThemeBrush`; `BoxStyle`, `StyleDiff`,
+  `GradientStop`, `GradientLine`, `ThemeBrush`; `BoxStyle`, `StyleDiff`,
   `FlexNode`, `Text`, `RadialExtent`, `GradientDirection`; and, with #2568, `PartStyle` and `PartDiff`.
 - **The web realizer** (`eQuantic.UI.Web`): `BrushLayers` in place of `PatternLayers`, `BackgroundLayers`,
   `TokenCss`, the state rules of `WebLoweringVisitor.Containers.cs`.
 - **The runtime**: the twins in `shared/vocabulary.ts` and `shared/nodes.ts`, `lowering/styles.ts`, the generated
   enums, `shared/theme-slots.ts`; the served runtime's budget is recorded again.
-- **The server** (`eQuantic.UI.Server`): `EqJson` writes a closed set by its kind.
+- **The server** (`eQuantic.UI.Server`): `EqJson` writes a closed set by its kind, and reads a brush back.
 - **Photon**: the engine (`Paint`, the stop table, `Rhi`, `Sdf.slang` and its generated outputs), the Reference,
   Metal and Vulkan backends, and the emitter (`EmitVisitor.Chrome.cs`, `EmitVisitor.Text.cs`, `PatternPainter`).
   No shell changes.

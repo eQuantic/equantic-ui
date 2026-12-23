@@ -15,8 +15,8 @@ Brush.Layered(colour, patterns…, glow, gradient)`, the order they were painted
 ### Requirement: A box's fill is a brush from a closed set that every realizer draws
 
 `BoxStyle.Background`, `StyleDiff.Background` and `FlexNode.Background` SHALL take a `Brush`, whose kinds are
-`SolidBrush`, `LinearGradient`, `RadialGradient`, `ConicGradient`, `GridPattern`, `DrawingPattern`, `ImagePattern`
-and `LayeredBrush`, and no other. A type outside the vocabulary's assembly SHALL NOT be able to derive from `Brush`,
+`SolidBrush`, `LinearGradient`, `RadialGradient`, `GridPattern`, `DrawingPattern`, `ImagePattern` and
+`LayeredBrush`, and no other. A type outside the vocabulary's assembly SHALL NOT be able to derive from `Brush`,
 `Gradient`, `Pattern` or `ArtworkPattern`. A `ColorToken` and a `ColorToken?` SHALL convert to a brush implicitly, a
 null token to no brush, and a box with no brush SHALL paint no fill.
 
@@ -43,7 +43,7 @@ and SHALL leave a raster tile as it is.
 
 #### Scenario: A kind a realizer does not draw
 
-- **WHEN** a ninth kind is added to `Brush` and `IBrushVisitor` gains its method
+- **WHEN** an eighth kind is added to `Brush` and `IBrushVisitor` gains its method
 - **THEN** the web realizer, Photon's emitter, the email realizer and the runtime's twin each fail to build until
   they draw it
 
@@ -91,13 +91,11 @@ A gradient SHALL take one or more `GradientStop`s, each a `ColorToken` with an o
 SHALL convert to a stop. `Gradient.Resolved` SHALL be the list every target draws: the first stop without an offset
 at 0 and the last at 1; an offset below an earlier one raised to the largest earlier one; and each run of stops
 without offsets spaced evenly between its neighbours. An offset MAY lie outside 0 to 1. Two stops at one offset SHALL
-be a hard step. Before the first stop the colour SHALL be the first stop's, and after the last the last's. A stop's
-`Midpoint`, 0.5 by default, SHALL be the fraction of the span from the stop before it at which the mix is half-way,
-with the weight CSS Images 4 gives a transition hint. Two gradients of one kind SHALL be equal when their members
-and their stops are, in order.
+be a hard step. Before the first stop the colour SHALL be the first stop's, and after the last the last's. Two
+gradients of one kind SHALL be equal when their members and their stops are, in order.
 
-The construction SHALL refuse, with an `ArgumentOutOfRangeException` naming its parameter: no stops; an offset that
-is not finite or lies past a million either way; a midpoint that is not above 0 and below 1.
+The construction SHALL refuse, with an `ArgumentOutOfRangeException` naming its parameter: no stops, or an offset that
+is not finite or lies past a million either way.
 
 #### Scenario: Five stops on an angle
 
@@ -122,15 +120,9 @@ is not finite or lies past a million either way; a midpoint that is not above 0 
 - **WHEN** a gradient toward the right holds red at 0 and 0.5 and blue at 0.5 and 1 on a 400 dp wide box
 - **THEN** the pixel before the middle is red and the pixel at it blue, on both targets
 
-#### Scenario: A midpoint
-
-- **WHEN** a gradient toward the right runs from red to blue with the blue stop's `Midpoint` at 0.2
-- **THEN** both targets read (126, 0, 128) a fifth of the way along and (65, 0, 189) at the middle, within 2, as
-  Chromium 159 reads `linear-gradient(to right, #f00, 20%, #00f)`
-
 #### Scenario: Refusals
 
-- **WHEN** a gradient is built with no stops, or with a stop whose `Midpoint` is 1
+- **WHEN** a gradient is built with no stops, or with a stop at an offset that is not a number
 - **THEN** the construction throws `ArgumentOutOfRangeException` naming `stops`
 
 ### Requirement: A linear gradient runs along an angle, toward a side or corner, or between two points
@@ -190,44 +182,6 @@ radius, 0 at the centre. One computation SHALL size the ellipse for a brush and 
 - **WHEN** a box sets `Brush.Radial(new Point(0.5f, 0), RadialExtent.Dp(400, 300), glow, transparent)`
 - **THEN** both targets draw what `Glow = new RadialGradient(glow, transparent, 0.5f, 0, 400, 300)` drew
 
-### Requirement: A conic gradient turns round a point
-
-A `ConicGradient` SHALL take a centre as fractions of the box, the middle by default, and an angle in degrees
-clockwise from toward the top where its turn starts, 0 by default. A stop's offset SHALL be the fraction of one
-clockwise turn from there.
-
-#### Scenario: A turn that starts toward the right
-
-- **WHEN** a 200 by 200 box sets `Brush.Conic(new Point(0.5f, 0.5f), 90, red, blue)`
-- **THEN** both targets read (191, 0, 63) below the centre, (128, 0, 127) to its left and (63, 0, 191) above it, within
-  2, as Chromium 159 reads `conic-gradient(from 90deg, #f00, #00f)`, on the Reference backend, Metal and Vulkan
-
-### Requirement: Past its stops a gradient holds, repeats, mirrors or stops
-
-`Gradient.Spread` SHALL be `Clamp` by default: the first stop's colour before it and the last's after it. `Repeat`
-SHALL repeat the stops in both directions, shifted by multiples of the distance from the first to the last.
-`Mirror` SHALL repeat them alternately forward and backward. `Decal` SHALL paint nothing before the first stop or
-after the last. The web SHALL write `Repeat` as the gradient's repeating form, `Mirror` as the repeating form of the
-stops followed by their reverse, and `Decal` as a transparent stop at each end.
-
-#### Scenario: A repeat
-
-- **WHEN** a 200 dp wide gradient toward the right runs from black at 0 to white at 0.25 with `Spread =
-  GradientSpread.Repeat`
-- **THEN** both targets read 2 at x = 0, 253 at 49, 2 at 50 and 130 at 75, within 2
-
-#### Scenario: A mirror
-
-- **WHEN** a 400 dp wide gradient toward the right runs from black at 0 to white at 0.25 with `Spread =
-  GradientSpread.Mirror`
-- **THEN** both targets read 1 at x = 0, 254 at 99, 126 at 150, 1 at 200 and 128 at 250, within 2
-
-#### Scenario: A decal
-
-- **WHEN** a 400 dp wide gradient toward the right over white runs from red at 0.25 to blue at 0.75 with `Spread =
-  GradientSpread.Decal`
-- **THEN** both targets read white at x = 50 and at 300, and (254, 0, 0) at 100, within 2
-
 ### Requirement: Every brush is laid in one area of the box and stops at another
 
 Every brush SHALL have an `Area`, where it is laid, and a `ClipTo`, where it stops, each one of the border, padding
@@ -258,15 +212,13 @@ layer's origin and clip, and a gradient layer's origin as the border box when it
 
 ### Requirement: Photon draws a gradient's stops from one table, alike on every backend
 
-`Gradient.ColorAt` SHALL be the normative colour at a position along a gradient, from its resolved stops, their
-midpoints, its interpolation and its spread. `Gradient.Sampled` SHALL be the stops a target that mixes premultiplied
-in sRGB draws: the resolved stops when the gradient mixes in sRGB with every midpoint at a half, and otherwise
-stops such that the mix between neighbours is within half a level of 255 of `ColorAt` at every position.
+`Gradient.ColorAt` SHALL be the normative colour at a position along a gradient, from its resolved stops.
+`Gradient.Sampled` SHALL be the stops a target that mixes premultiplied in sRGB draws: the resolved stops.
 
 Photon SHALL draw a gradient of any number of stops from a stop table: a data texture every backend reads texel by
 texel, never through a sampler, finding a position's stop by a binary search. A list longer than the texture any
-device holds SHALL be resampled, never refused. A gradient of two stops that mixes in sRGB with `Clamp` SHALL be
-drawn from the draw's own uniforms, as before. A text's gradient SHALL be drawn from the same table. The Reference
+device holds SHALL be resampled, never refused. A gradient of two stops SHALL be drawn from the draw's own
+uniforms, as before. A text's gradient SHALL be drawn from the same table. The Reference
 backend, Metal and Vulkan SHALL draw alike.
 
 #### Scenario: Two stops are drawn as they were
@@ -288,13 +240,9 @@ backend, Metal and Vulkan SHALL draw alike.
 
 ### Requirement: A gradient's stops mix as the web draws them
 
-A brush's gradient of any kind and a text's gradient SHALL mix their stops premultiplied on Photon, as a CSS
-gradient does: each colour weighed by its alpha, and the mix divided by the mixed alpha. The mix SHALL be made in
-the gradient's `Interpolation`: gamma-encoded sRGB by default, or `SrgbLinear`, `Oklab`, `Oklch`, `Lab`, `Lch`,
-`Hsl` or `Hwb`, the hue of `Oklch`, `Lch`, `Hsl` and `Hwb` turning along the `HueArc` the gradient names, the
-shorter by default. The web SHALL write the space as the gradient's interpolation method, and nothing when it is
-sRGB. An artwork's gradient run
-SHALL mix its stops straight, as an SVG paint server does. The CPU reference and the shader SHALL mix alike.
+A brush's gradient of either kind and a text's gradient SHALL mix their stops premultiplied in sRGB on Photon, as a
+CSS gradient does: each colour weighed by its alpha, and the mix divided by the mixed alpha. An artwork's gradient
+run SHALL mix its stops straight, as an SVG paint server does. The CPU reference and the shader SHALL mix alike.
 
 #### Scenario: A colour into transparent
 
@@ -319,23 +267,6 @@ SHALL mix its stops straight, as an SVG paint server does. The CPU reference and
 - **WHEN** a gradient toward the right runs from red through transparent to blue, drawn over white
 - **THEN** both targets read (255, 128, 128) a quarter of the way along and (127, 127, 255) at three quarters,
   within 2, as Chromium 159 reads `linear-gradient(to right, #f00, transparent, #00f)`
-
-#### Scenario: A perceptual space
-
-- **WHEN** a gradient from red to blue names `Oklab`, and another `Oklch`
-- **THEN** both targets read (140, 83, 162) at the middle of the first and (185, 0, 194) at the middle of the
-  second, within 2, as Chromium 159 reads `in oklab` and `in oklch`, and the web writes `in oklab` and `in oklch`
-
-#### Scenario: The longer arc
-
-- **WHEN** a gradient from red to blue names `Oklch` and `HueArc.Longer`
-- **THEN** both targets read (0, 146, 0) at its middle, within 2, as Chromium 159 reads `in oklch longer hue`
-
-#### Scenario: Linear light
-
-- **WHEN** a gradient from red to blue names `SrgbLinear`
-- **THEN** both targets read (187, 0, 187) at its middle and (224, 0, 137) a quarter of the way along, within 2, which
-  is also what Chromium 159 reads for `in xyz`
 
 #### Scenario: An artwork's run
 

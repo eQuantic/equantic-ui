@@ -2,7 +2,7 @@
 
 The order is the dependency: what is measured (1) before what is written, the vocabulary (2) and the wire (3)
 before the realizers (4, 5, 7), each realizer's C# with its TypeScript twin, the engine before the emitter. Group 6
-is additive and is the cut line of the design's open question 1. Group 8 needs #2568 on `main`. Each group ends with
+was the cut line of the design's open question 1 and is #2611's own change. Group 8 needs #2568 on `main`. Each group ends with
 the check that proves it against the real thing, and every fix is proved both ways (`docs/PROVING.md`): the test
 fails without it, and with the most plausible wrong one.
 
@@ -17,9 +17,7 @@ fails without it, and with the most plausible wrong one.
 - [ ] 1.3 Compile the tree with `Background` as a `Brush?` and nothing else changed, and list what does not compile:
       the sites that hand a `ColorToken?`, and the code that reads a `Background` as a token (`EmitVisitor.Chrome.cs`,
       `EmitVisitor.Media.cs`, `WebLoweringVisitor.Graphics.cs` are known). That list is groups 2, 4 and 5's work.
-- [ ] 1.4 For red to blue and for red to transparent, in each space of D9 and with a midpoint at 0.2: how many
-      stops `Sampled` needs to stay within half a level of 255. Write the counts into the design.
-- [ ] 1.5 Check: the four measurements replace the design's "Not measured" lines they answer.
+- [ ] 1.5 Check: the three measurements replace the design's "Not measured" lines they answer.
 
 ## 2. The vocabulary (`eQuantic.UI.Primitives`), each type with its twin in `shared/vocabulary.ts`
 
@@ -105,21 +103,9 @@ fails without it, and with the most plausible wrong one.
       test fails on all three with the table read as its first and last stop, and the hard step fails with the
       plausible wrong fix that reads the table through a sampler.
 
-## 6. The additive group: a turn, a spread, a space, a midpoint (the cut line)
+## 6. A turn, a spread, a space, a midpoint
 
-Not this pull request: this group is #2611. Its boxes move to that issue's own change.
-
-- [ ] 6.1 The vocabulary: `ConicGradient` and its `Visit`; `GradientSpread`; `ColorInterpolation`,
-      `InterpolationSpace`, `HueArc`; `GradientStop.Midpoint`. `ColorAt` and `Sampled` for each.
-- [ ] 6.2 The web and its twin: `conic-gradient`, the `repeating-` forms, the mirror and the decal as stop lists,
-      `in <space>` when it is not sRGB, a midpoint as a hint.
-- [ ] 6.3 Photon: the conic position and the four spreads in `Paint` and in the shader; a space and a midpoint
-      through `Sampled`, with no change to the shader.
-- [ ] 6.4 Tests with Chromium 159's readings from the spec: the conic turn, a repeat, a mirror, a decal, `Oklab`,
-      `Oklch` and its longer arc, linear light, a midpoint at 0.2. One test asserts that `in xyz` reads as linear
-      light does, which is why the enum has no value for it.
-- [ ] 6.5 Check: one golden per scenario that both targets are compared with, the web drawn by Chrome in CI as the
-      azulejo's is. `Sampled` fails its bound with the subdivision halved.
+Not this change: #2611's, with its own tasks.
 
 ## 7. Email (`eQuantic.UI.Email`)
 

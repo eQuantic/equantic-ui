@@ -7,6 +7,10 @@ kinds are all in its own assembly and which names its kind as data) SHALL be wri
 it holds, and a list of such values element by element, by one writer that finds the hierarchies in the assembly.
 The browser SHALL revive each as its kind's twin. A solid brush SHALL cross as the token it holds.
 
+A Server Action's argument SHALL read a brush back as the kind its `brushKind` names, a bare token as a solid, with
+every member it was written with, and SHALL answer what a kind refuses as it answers any malformed argument. The
+browser SHALL write a brush as the server reads it.
+
 #### Scenario: Every kind of brush
 
 - **WHEN** a page's state holds one brush of each kind, and the page is served and hydrated
@@ -29,3 +33,9 @@ The browser SHALL revive each as its kind's twin. A solid brush SHALL cross as t
 - **WHEN** a box's style with `Background = new SolidBrush(theme.Surface) { ClipTo = BoxArea.Padding }` crosses
 - **THEN** its background carries its kind, its colour and both areas, and the browser rebuilds a solid that stops
   at the padding edge
+
+#### Scenario: A brush a Server Action is handed
+
+- **WHEN** a style of each kind of brush, a clipped colour and a layered brush clipped as a whole is written and read
+  back with the options the Server Action endpoint reads arguments with
+- **THEN** writing what was read gives the bytes that were written

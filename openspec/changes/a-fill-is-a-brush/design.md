@@ -156,10 +156,10 @@ glows; Cura and falei.pt none.
 | SwiftUI's `RadialGradient(center:startRadius:endRadius:)` | `RadialExtent.Dp(end, end)`, the start radius as the first stop's offset |
 | SwiftUI's `EllipticalGradient`, WinUI's `RadiusX` and `RadiusY` | `RadialExtent.Fraction` |
 | Flutter's `RadialGradient(radius:)` centred | the circle of `ClosestSide`, offsets scaled by twice the radius |
-| SwiftUI's `AngularGradient`, Flutter's `SweepGradient`, CSS's `conic-gradient` | `Brush.Conic`: a sweep between two angles is the turn's fraction its offsets name |
-| Flutter's and Compose's `TileMode`, WinUI's `SpreadMethod`, CSS's `repeating-` forms | `GradientSpread` |
-| CSS's `in <space>`, SwiftUI's `colorSpace`, WinUI's `ColorInterpolationMode` | `ColorInterpolation` |
-| CSS's stop list: positions, a stop with two positions, a transition hint, a hard stop | `GradientStop`: two stops of one colour, `Midpoint`, two stops at one offset |
+| SwiftUI's `AngularGradient`, Flutter's `SweepGradient`, CSS's `conic-gradient` | #2611's kind |
+| Flutter's and Compose's `TileMode`, WinUI's `SpreadMethod`, CSS's `repeating-` forms | #2611's spread. This slice holds the end colours, CSS's default |
+| CSS's `in <space>`, SwiftUI's `colorSpace`, WinUI's `ColorInterpolationMode` | #2611's spaces. This slice mixes in sRGB |
+| CSS's stop list: positions, a stop with two positions, a hard stop, a transition hint | `GradientStop`: two stops of one colour, two stops at one offset. The hint is #2611's midpoint |
 | CSS's list of background layers | `Brush.Layered`, written the other way round |
 | Flutter's `DecorationImage`, SwiftUI's `ImagePaint`, WinUI's `ImageBrush` | `ImagePattern`, as today |
 | The Design Tokens gradient | any gradient kind's stops; the kind and the line are the consumer's, as the format leaves them |
@@ -181,7 +181,7 @@ The kinds of this slice:
 | Kind | What it is |
 |---|---|
 | `SolidBrush` | one `ColorToken` |
-| `LinearGradient`, `RadialGradient`, `ConicGradient` | under the abstract `Gradient`: stops, a spread and a mix (D4 to D8) |
+| `LinearGradient`, `RadialGradient` | under the abstract `Gradient`: stops and a line or a centre (D4 to D6) |
 | `GridPattern`, `DrawingPattern`, `ImagePattern` | under `Pattern` and `ArtworkPattern`, as they are today. Their `Area` and `ClipTo` move up to `Brush` (D10) |
 | `LayeredBrush` | brushes over one another (D3) |
 
@@ -190,7 +190,7 @@ brush's. `LinearGradient` and `RadialGradient` keep their names and change their
 where each was a struct of two colours).
 
 A brush is written through `Brush`'s static factories, which is the idiom the issues after this one already use
-(`Brush.Layered`, `Brush.Frosted`): `Brush.Linear`, `Brush.Radial`, `Brush.Conic`, `Brush.Layered`. A pattern keeps
+(`Brush.Layered`, `Brush.Frosted`): `Brush.Linear`, `Brush.Radial`, `Brush.Layered`. A pattern keeps
 its constructor.
 
 **Every brush answers its colours.** `Brush.Colors` is every `ColorToken` the brush paints with, in a stated
@@ -244,10 +244,7 @@ in the list it may stand is its own slice's to refuse at construction: nothing h
 ### D4. A gradient is a list of stops, resolved as CSS resolves them
 
 ```csharp
-public readonly record struct GradientStop(ColorToken Color, float? Offset = null)
-{
-    public float Midpoint { get; init; } = 0.5f;
-}
+public readonly record struct GradientStop(ColorToken Color, float? Offset = null);
 ```
 
 - A `ColorToken` converts to a stop, so `Brush.Linear(line, a, b, c)` is three colours evenly spaced, which is
@@ -257,10 +254,8 @@ public readonly record struct GradientStop(ColorToken Color, float? Offset = nul
   is spaced evenly between its neighbours. An offset may lie outside 0..1, as a CSS stop may. Two stops at one
   offset are a hard step. Before the first stop the colour is the first's, and after the last the last's.
 - One stop is a gradient (Images 4 allows it), and it draws as its colour.
-- `Midpoint` is where, between the stop before and this one, the mix is half-way: CSS's transition hint, as a
-  fraction of that span. Half is a straight mix; elsewhere the weight is `P ^ log_H(0.5)`, Images 4's formula.
 - A number is refused where the gradient is built, naming its parameter: no stops, an offset that is not finite or
-  past the bound `OpacityGradient.MaxMagnitude` already sets, a midpoint outside 0 to 1 exclusive.
+  past the bound `OpacityGradient.MaxMagnitude` already sets.
 - Two gradients are equal when their stops are, in order, as `OpacityGradient` compares.
 
 The colour is first and the offset optional, where `OpacityStop` puts a required offset first. They differ
@@ -291,38 +286,13 @@ CIRCLE of each of its four sizes (CSS's `circle closest-side`: one radius, the d
 as four appended kinds, so a mask gains them too. The radii of an extent on a box are computed once, on
 `RadialExtent`, for both sets: `RadialOpacityGradient.Radii` moves there.
 
-### D7. A conic gradient turns round a point
+### D7 to D9. A turn round a point, the ways past the ends and the colour spaces are #2611's
 
-`Brush.Conic(center, from, stops)`: offsets are fractions of one turn, starting at `from` degrees clockwise from
-"toward the top" and turning clockwise, as CSS's does. Flutter's and Compose's sweep starts at three o'clock,
-which is `from: 90`. Measured in Chrome 159: `conic-gradient(from 90deg, #f00, #00f)` reads (191, 0, 63) below
-the centre, (128, 0, 127) to its left and (63, 0, 191) above it.
-
-### D8. Past its ends a gradient holds, repeats, mirrors or stops
-
-`Gradient.Spread` is a `GradientSpread`: `Clamp` (the default: the end colours hold), `Repeat` (CSS's
-`repeating-` forms: the stops again, shifted by the distance from the first to the last), `Mirror` (back and
-forth) and `Decal` (nothing is painted outside the stops). The four are Flutter's and Compose's; WinUI and SVG
-have the first three. `Mirror` and `Decal` are no CSS keyword and are still exact there: a mirrored gradient is
-its stops followed by their reverse, repeated, and a decal is a transparent hard stop at each end. Both measured
-in Chrome 159.
-
-### D9. A gradient mixes premultiplied, in the space it names
-
-`Gradient.Interpolation` is a `ColorInterpolation`: an `InterpolationSpace` and, for a space with a hue, a
-`HueArc` (`Shorter`, the default, `Longer`, `Increasing`, `Decreasing`). The default is `Srgb`, premultiplied,
-which is what `openspec/specs/box-paint` already requires of two stops and what CSS Color 4 requires of the
-colours a `ColorToken` holds. The mix is always premultiplied, as every CSS gradient's is.
-
-The spaces: `Srgb`, `SrgbLinear`, `Oklab`, `Oklch`, `Lab`, `Lch`, `Hsl`, `Hwb`. Two things CSS names are left out,
-each for a stated reason, and the enum is append-only:
-
-- **`xyz`, `xyz-d65`, `xyz-d50` and `display-p3-linear` are `SrgbLinear`.** A straight line between two colours
-  is the same line under any linear change of basis, and each of these is one from linear sRGB. Measured in
-  Chrome 159, red to blue: `in xyz` and `in srgb-linear` both read (187, 0, 187) at the middle and (224, 0, 137)
-  at a quarter.
-- **The wide-gamut encodings** (`display-p3`, `a98-rgb`, `prophoto-rgb`, `rec2020`) arrive when a `Color` can
-  hold a colour outside sRGB. Today none can, and no handoff read asks for one.
+This slice holds a gradient's end colours past its ends and mixes its stops premultiplied in sRGB, which
+`openspec/specs/box-paint` already requires of two stops. A conic kind, a spread that repeats, mirrors or stops, a
+mix in another space and a stop's midpoint were researched with this design and are #2611's change. Each arrives
+beside what is here: a kind and a method of the visitor, members of `Gradient` and of `GradientStop`, and stops
+`Sampled` subdivides.
 
 ### D10. A brush says where it is laid and where it stops against the border
 
@@ -343,7 +313,7 @@ it move up from `Pattern` to `Brush`, and every kind has them:
   above goes. Photon does not change.
 - **One case differs between the targets, and is a gap**: a gradient whose author states `Area = BoxArea.Padding`
   (or `Content`) and leaves `ClipTo` at the border area, on a box with a border. Photon holds the end colours under
-  the border, as D8's `Clamp` reads. The web writes `padding-box` as the layer's origin, and CSS repeats a
+  the border, as a gradient holds them past its ends (D4). The web writes `padding-box` as the layer's origin, and CSS repeats a
   background image outside its positioning area, so under the border it draws the gradient again from its other
   end. CSS has no clamp for a layer: drawing it there needs the stops rewritten against the border's width, which
   neither a corner direction nor a radial extent can express. Nothing in the tree states it.
@@ -360,19 +330,16 @@ padding area ("the box inside the room its border takes").
 ### D11. One normative answer, in the vocabulary, and one stop table in the engine
 
 `Gradient.ColorAt(t, mode, contrast)` is the colour at a position along the gradient, `[ServerOnly]`, as
-`OpacityGradient.OpacityAt` is: the stops, the midpoints, the space and the arc. `Gradient.Sampled(mode,
-contrast)` is the list a target that can only mix premultiplied in sRGB draws: the resolved stops themselves when
-the space is `Srgb` and every midpoint is half, and otherwise those stops subdivided until a straight mix between
-neighbours is within half a level of 255 of `ColorAt` everywhere. Photon, an email and the web's one image form
-(D13) draw `Sampled`. The browser computes the rest itself from the CSS it is handed.
+`OpacityGradient.OpacityAt` is, over the resolved stops. `Gradient.Sampled(mode, contrast)` is the list a target
+that can only mix premultiplied in sRGB draws, which in this slice is the resolved stops themselves; a space or a
+midpoint (#2611) subdivides them until a straight mix is within half a level of `ColorAt`. Photon, an email and
+the web's one image form (D13) draw `Sampled`, so what #2611 adds costs the engine nothing: it draws one thing, a
+table of premultiplied sRGB stops.
 
-So every colour space and every midpoint costs the engine nothing: it draws one thing, a table of premultiplied
-sRGB stops.
-
-- `Paint` gains the conic kind, a spread and a stop table. The table is a data texture laid out as `MaskStops`
+- `Paint` gains a stop table. The table is a data texture laid out as `MaskStops`
   lays a mask's, read by `Load`, never through a sampler, and searched by halves, so a hard stop stays hard and
   a pixel costs `O(log N)`. Past the texture any device holds, the list is resampled, never refused.
-- **Two stops in sRGB with `Clamp` keep the path they have**, in the uniforms, so every golden of today holds
+- **Two stops keep the path they have**, in the uniforms, so every golden of today holds
   byte for byte and the common gradient costs no texture.
 - A glyph run tinted by a gradient reads the same table.
 - The Reference backend's C# is normative and `Sdf.slang` transliterates it, as that file does for a mask and a
@@ -386,8 +353,14 @@ sRGB stops.
 - A solid that becomes another solid glides, on both targets, as `background-color` and Photon's colour clock do
   today. Any other change of fill swaps at once on both: CSS types `background-image` as discrete (Backgrounds 3),
   and Photon does the same so the two agree. "Gaps this found" names the slice that makes a gradient glide.
-- `BoxStyle.Collapsed` refuses a `Background` that is not a solid, where it refused a `Gradient`: a collapse
-  blends, and only a colour blends.
+- **On the web, finding what glides has one limit.** CSS takes a transition from the style arrived at, so a box
+  that can show a fill of more than one colour, at rest or in a state, leaves `background-color` out of its
+  transition: a solid that becomes another solid there applies at once, where Photon glides it. And a re-render
+  from such a fill to a solid is read from the new style alone, so the web still fades the colour under it, where
+  Photon swaps.
+- `BoxStyle.Collapsed` refuses a `Background` that is not one plain colour (a `SolidBrush` laid and clipped at the
+  border box), where it refused a `Gradient`: a collapse blends, only a colour blends, and where a fill is laid or
+  clipped does not. The collapse keeps the resting fill's areas.
 - A `Vector`'s hover reads its diff's `Background` as the shape's fill (`EmitVisitor.Media.cs`,
   `WebLoweringVisitor.Graphics.cs`). It takes a solid and refuses another kind where the node is built.
 
@@ -399,10 +372,7 @@ sRGB stops.
 - A solid at the bottom of the fill is `background-color`. Anywhere else it is an image of one colour
   (`linear-gradient(c, c)`: two equal stops, since a gradient of one stop is drawn only since Chrome 135,
   Firefox 136 and Safari 18.4, in 2025).
-- A gradient is its CSS function with its stops as written: `repeating-` for `Repeat`, `in <space>` only when the
-  space is not `Srgb`, a midpoint as a hint. Gradient interpolation spaces are Baseline widely available since
-  2026-12-11 (Chrome 111, Firefox 127, Safari 16.2); the page already needs `light-dark()` (Chrome 123, Firefox
-  120, Safari 17.5), which is newer in two of the three.
+- A gradient is its CSS function with its stops as written.
 - **`GradientLine.Between` has no CSS function, and is drawn exactly anyway.** A line along one axis is `to
   right` or `to bottom` with its offsets rescaled. A diagonal one is an SVG image with no intrinsic size and
   `background-size: 100% 100%`, whose `linearGradient` is in `userSpaceOnUse` with its points in percent: the
@@ -421,9 +391,11 @@ sets in the assembly and names none. The browser already revives a closed hierar
 data (`$kindOf` in `utils/hydrate.ts`, `DeclaresItsKind` in `HydrationSpec.cs`). A solid whose `Area` and
 `ClipTo` are both the border area crosses as the token it holds, so the bytes of every fill written before do not
 change. A solid that states another area crosses as the other kinds do, with its kind, colour and areas: as a bare
-token it would arrive running under the border again. The crossing is one way, to the browser: the server cannot
-read a value typed `Brush` back (only a `SolidBrush` from its token), which no page's state or action asked of it
-before this slice.
+token it would arrive running under the border again. A Server Action's argument reads one back: the endpoint adds `EqJson.ArgumentReaders()`
+to the options it reads arguments with, which read a brush as the kind its `brushKind` names (a bare token as a
+solid), and build a gradient's line, an ellipse's extent, a tile's side and a layered brush through their
+factories, where `System.Text.Json` would read their defaults. What a kind refuses is answered as any malformed
+argument is. The browser writes a brush as the server reads it (`$area` and `$clipTo`, through its `toJSON`).
 
 #2558's list of patterns no longer exists, a list of brushes (a layered brush's) crosses whole, and a crossing
 test writes every kind and reads it back. `TwinForm`'s loss check then finds nothing under `Background`, and the
@@ -461,7 +433,7 @@ Background = ThemeColor.None                                           // no fil
   compiles as it is, and a theme that states a gradient of its own tokens writes the brush.
 - It is named by the convention #2482's design set for the three slices (`ThemeShadow`, `ThemeBorder`): the
   `Theme…` twin of a value that holds a `ColorToken`. Those two mirror their value member by member. A brush is a
-  closed set of kinds, eight now and twelve after #2536, so its twin is ONE type, the shape and its colours, and
+  closed set of kinds, seven now and more with each slice after this one, so its twin is ONE type, the shape and its colours, and
   no kind added later owes a twin.
 - `ThemeBrush.Of(shape, colors)` is the general door: the shape, with the colours `Brush.Colors` lists replaced
   in order by these. It is one member for every kind, the ones after this slice included (a frosted brush's
@@ -490,7 +462,6 @@ descended again; `FlexNode`'s own style members get a stage; and the scenario th
 | A kind | `BrushLayers` and its twin | `BrushPainter` | the cell's declarations | `IBrushVisitor`; `assertNever` on `brushKind` |
 | A member of a kind | lowered, cross-pinned with the twin | the Reference backend's pixels | the markup | #2527's suite, each baseline losing its #2528 lines |
 | A gradient of any stops | the CSS function | the stop table | the mean, and the function | Chrome 159's readings as assertions, on the Reference backend, Metal and Vulkan |
-| A space, a midpoint | `in <space>`, a hint | `Sampled` | `Sampled` | `ColorAt` against Chrome's readings; a cross-pin golden |
 | `Between` | a CSS line, or the SVG image | two points | the function when it has one | the corner readings above, on both targets |
 | Layers | the lists, reversed | painted in order | the bottom colour and the top gradient | one golden both targets are compared with |
 | Where a brush stops | `background-clip` and `background-origin`, by layer | the area's rounded rectangle, from `PatternPlacement` | a fence under #2556 | a translucent border over a fill at both values of `ClipTo`, a pixel under the border asserted on each target |
@@ -502,15 +473,12 @@ descended again; `FlexNode`'s own style members get a stage; and the scenario th
 - **An email client that draws no gradient** (every Outlook, Yahoo and AOL in caniemail's data): the gradient's
   mean colour.
 - **A raster tile cannot be faded** by a brush's opacity on the web, so it is on no target (#1937).
-- **A browser older than Baseline's gradient interpolation** drops a declaration that names a space. The only
-  browsers that draw `light-dark()` and not this are Firefox 120 to 126.
 
 ## The surface that moves
 
 - `eQuantic.UI.Primitives`, arriving: `Brush`, `BrushKind`, `IBrushVisitor<TState, TResult>`, `SolidBrush`,
-  `Gradient`, `ConicGradient`, `LayeredBrush`, `GradientStop`, `GradientLine`, `GradientSpread`,
-  `ColorInterpolation`, `InterpolationSpace`, `HueArc`, `ThemeBrush`; four values of `GradientDirection` and four
-  of `RadialExtentKind`, appended; `RadialExtent`'s circles and its radii on a box.
+  `Gradient`, `LayeredBrush`, `GradientStop`, `GradientLine`, `GradientLineKind`, `ThemeBrush`; four values of
+  `GradientDirection` and four of `RadialExtentKind`, appended; `RadialExtent`'s circles and its radii on a box.
 - Changing shape: `LinearGradient`, `RadialGradient`, `Pattern` (now a `Brush`, its `Area` and `ClipTo` declared
   on `Brush`), `BoxStyle.Background`,
   `StyleDiff.Background`, `FlexNode.Background`, `Text`'s `gradient`, `PartStyle.Background`,
@@ -577,6 +545,7 @@ Each is ours, none is a target's, and each ADDS a kind or a member.
 
 | The gap | Evidence | What closes it |
 |---|---|---|
+| A turn round a point; a gradient that repeats, mirrors or stops past its ends; a mix in another space; a stop's midpoint | CSS's `conic-gradient`, `repeating-` forms, `in <space>` and transition hint; Flutter's `SweepGradient` and `TileMode` | #2611, split from this slice (Open 1) |
 | A layer blends with what is under it in another mode | CSS's `background-blend-mode` (16 modes, the layers blended as an isolated group); Flutter's `backgroundBlendMode`; Compose's `Brush.composite`; SwiftUI's `blendMode` on a style; Windows' acrylic, whose shipped recipe is a luminosity blend and a colour blend | a `Blend` member of a brush, and the box's fill composited as one group on Photon. New, under #1041, before #2529, which needs two of the modes |
 | A brush glides to another of its shape | Flutter's `Gradient.lerp` | colours interpolated through `Colors` and `WithColors` on Photon, registered custom properties on the web. New, under #2451 |
 | A radial gradient's focal point | Flutter's `focal` and `focalRadius`; WinUI's `GradientOrigin` | a member of `RadialGradient`; the web draws it as the SVG image of D13 |
@@ -596,8 +565,8 @@ Measured for this design, on 2026-12-21:
 - The suites on the three backends and in an email, above.
 - In Chrome 159 (headless, a page written for each): the corner and two-point readings of D5; the wrapped
   gradient of "The start"; a solid as an image layer over a gradient ((128, 0, 0) and (255, 127, 127) at the two
-  ends of 50% red over black to white); the conic readings of D7; a repeating gradient's period; the mirror and
-  the decal of D8; the two linear spaces of D9; `in oklch` red to blue at the middle, (185, 0, 194), and with
+  ends of 50% red over black to white); and, for #2611: the conic readings, a repeating gradient's period, the mirror and
+  the decal, the two linear spaces, `in oklch` red to blue at the middle, (185, 0, 194), and with
   `longer hue`, (0, 146, 0); `in oklab`, (140, 83, 162); `in hsl`, (254, 0, 255); a hint at 20%, which reads
   (126, 0, 128) there; red, transparent, blue over white, which reads (255, 128, 128) and (127, 127, 255) at the
   quarters; five stops on 30 degrees on a 400 by 240 box, which reads (255, 2, 0) at its bottom-left corner,
@@ -608,7 +577,7 @@ Measured for this design, on 2026-12-21:
 
 Not measured, and each is a task: the SVG image form in Firefox and Safari; the bytes a built box allocates
 before and after; how many of the 311 sites hand a `ColorToken?`; the mean colour's arithmetic against a client;
-the subdivision `Sampled` needs for each space (how many stops half a level costs). No line of code was written,
+the subdivision #2611's `Sampled` needs for each space (how many stops half a level costs). No line of code was written,
 and nothing was drawn on a device.
 
 ## Open
