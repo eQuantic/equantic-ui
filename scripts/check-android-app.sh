@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# A Photon app with a .resx builds for Android from packages (#2762):
+#
+#   ./scripts/check-android-app.sh <directory of the packed nupkgs>
+#
+# What the SDK writes for an app (the class of a .resx, the catalog of its SVGs) went to obj/…/generated, which on Android
+# is where the Java bindings go: with nothing to bind, .NET for Android deletes every .cs under it before the compile, and
+# the app the template makes never built. The samples could not say so, because the one built for Android has no .resx.
+#
+# So the native template's app is moved to net10.0-android and given an SVG, and it builds:
+#   from clean, again with nothing changed, and after a property changed;
+#   then with a Java class of its own to bind, twice, with the compiler's generated files written to disk too, since those
+#   go to the same folder by default;
+#   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
+#   then with the Java class gone, and its binding gone with it.
+# After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
+# It needs the android workload and a JDK.
+set -euo pipefail
+
+packages="$(cd "${1:?usage: $0 <directory of the packed nupkgs>}" && pwd)"
+template="$(find "$packages" -name 'eQuantic.UI.Templates.[0-9]*.nupkg' | head -1)"
+[ -n "$template" ] || { echo "::error::no eQuantic.UI.Templates package in $packages"; exit 1; }
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+root="$(cd "$(dirname "$0")/.." && pwd)"
+# The SDK this repository builds with, whose workload was installed: a machine may hold a newer one with none.
+sdk="$(cd "$root" && dotnet --version)"
+# A cache of its own: a package of this version from elsewhere is never the one tested, and this one is left nowhere.
+export NUGET_PACKAGES="$work/cache" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+
+dotnet new install "$template" --debug:custom-hive "$work/hive" > /dev/null
+dotnet new equantic-native -n Gate -o "$work/Gate" --debug:custom-hive "$work/hive" > /dev/null
+cat > "$work/Gate/nuget.config" <<XML
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="packed" value="$packages" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="packed"><package pattern="eQuantic.UI.*" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+XML
+cd "$work/Gate"
+[ -f Resources/Strings.resx ] || { echo "::error::the native template carries no Resources/Strings.resx, so this proves nothing about one"; exit 1; }
+
+sed 's|<TargetFramework>net10.0</TargetFramework>|<TargetFramework>net10.0-android</TargetFramework>|' Gate.csproj > moved && mv moved Gate.csproj
+grep -q 'net10.0-android' Gate.csproj || { echo "::error::the template's TargetFramework was not the one expected"; cat Gate.csproj; exit 1; }
+sed "s|^{|{ \"sdk\": { \"version\": \"$sdk\" },|" global.json > pinned && mv pinned global.json
+
+mkdir -p Assets/Brand
+cat > Assets/Brand/mark.svg <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><path d="M0 0h120v40H0z" fill="#3355ff"/></svg>
+SVG
+cat > Mark.cs <<'CS'
+namespace Gate;
+
+/// <summary>Names the catalog's drawing, so a catalog that is not compiled is an error here.</summary>
+internal static class Mark
+{
+    public static object Drawing => Vectors.BrandMark;
+}
+CS
+
+obj=obj/Debug/net10.0-android
+said() { echo "::error::$1"; grep -hoE '(error|warning) [A-Z]+[0-9]+: .*' "$work/$2.log" | sort -u | cut -c1-300 | head -8; exit 1; }
+# build <name> <what it is> [arguments]: builds, then looks for what the SDK wrote.
+build() {
+  local name=$1 what=$2; shift 2
+  dotnet build "$@" > "$work/$name.log" 2>&1 || said "the app did not build for Android $what" "$name"
+  # The same file named twice to the compiler: the bindings take every .cs of their folder.
+  if grep -q CS2002 "$work/$name.log"; then said "a generated file was compiled twice, $what" "$name"; fi
+  local file
+  for file in '*Strings.Designer.cs' Vectors.g.cs; do
+    [ -n "$(find "$obj" -name "$file" -print | head -1)" ] || said "$file is not on disk after the build $what" "$name"
+  done
+  [ -n "$(find bin -name '*.apk' -print | head -1)" ] || said "no Android package after the build $what" "$name"
+  echo "built $what"
+}
+
+build first "from clean"
+touch "$work/after-first"
+build second "again, with nothing changed"
+for file in $(find "$obj" \( -name '*.Designer.cs' -o -name 'Vectors.g.cs' \) -newer "$work/after-first"); do
+  said "a build with nothing changed wrote $file again" second
+done
+build changed "after a property changed" -p:ApplicationVersion=7
+
+cat > Greeter.java <<'JAVA'
+package tech.equantic.bound;
+
+public class Greeter {
+    public static String greet() { return "bound"; }
+}
+JAVA
+cat > Greeting.cs <<'CS'
+namespace Gate;
+
+internal static class Greeting
+{
+    public static string? Say() => Tech.Equantic.Bound.Greeter.Greet();
+}
+CS
+build bound "with a Java class bound" -p:EmitCompilerGeneratedFiles=true
+build again "with a Java class bound, again" -p:EmitCompilerGeneratedFiles=true
+binding() { find "$obj/generated" -name '*Greeter.cs' -print 2>/dev/null | head -1; }
+[ -n "$(binding)" ] || said "the binding of Greeter.java is not where .NET for Android keeps it" again
+
+# An SDK before #2762 wrote its files beside the bindings, and .NET for Android empties their folder only when a library
+# or a reference changed, which taking a newer SDK need not do.
+for file in eQuantic.UI.Resources/Resources/Strings.Designer.cs eQuantic.UI.Vectors/Vectors.g.cs; do
+  mkdir -p "$obj/generated/$(dirname "$file")"
+  cp "$(find "$obj" -name "$(basename "$file" | sed 's/^Strings/*Strings/')" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
+done
+build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerGeneratedFiles=true
+[ -z "$(find "$obj/generated" -path '*eQuantic.UI.*' -name '*.cs' -print)" ] || said "what an older SDK left among the bindings is still there" upgraded
+[ -n "$(binding)" ] || said "the binding of Greeter.java went with what an older SDK left" upgraded
+
+rm Greeter.java Greeting.cs
+build unbound "with the Java class gone"
+[ -z "$(binding)" ] || said "the binding of a Java class that is gone is still compiled: $(binding)" unbound

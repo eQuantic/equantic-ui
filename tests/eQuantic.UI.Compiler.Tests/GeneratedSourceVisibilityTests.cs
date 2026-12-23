@@ -84,6 +84,24 @@ public class GeneratedSourceVisibilityTests : IDisposable
     }
 
     [Fact]
+    public void WithoutAScope_TheSweepFindsWhatThePhotonSdkWritesForAndroid()
+    {
+        // On Android the SDK writes in a folder of its own, since obj/…/generated is the Java bindings' (#2762). The
+        // visual editor reads an app by this sweep, and both folders are part of what the app compiles.
+        var android = Path.Combine(_project, "obj", "Debug", "net10.0-android");
+        var accessors = Path.Combine(android, "equantic", "generated", "eQuantic.UI.Resources");
+        var bindings = Path.Combine(android, "generated", "src");
+        Directory.CreateDirectory(accessors);
+        Directory.CreateDirectory(bindings);
+        File.WriteAllText(Path.Combine(accessors, "Demo.Resources.Strings.Designer.cs"), "internal class Strings { }");
+        File.WriteAllText(Path.Combine(bindings, "Greeter.cs"), "public class Greeter { }");
+
+        var found = ProjectCompilationHelper.GetCompilerGeneratedFiles(_project, generatedDirectory: null).Select(Path.GetFileName);
+
+        Assert.Equal(["Demo.Resources.Strings.Designer.cs", "Greeter.cs"], found.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void WithoutAScope_TheSweepStillFindsThem()
     {
         // Direct CLI use passes no scope; the sweep is the fallback, not the contract.
