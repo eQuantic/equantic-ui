@@ -10,6 +10,7 @@
 - [x] 2.1 `dom/anchor-inset.ts` takes a panel a box would cut out of it, stands it above its anchor or brings it up when the window ends, follows its anchor and its own size in every frame, and puts it back. Verify: `anchor-inset.spec.ts`, and `table-cells.spec.ts` with a list, a menu and a tooltip in a cell fails with the cut alone
 - [x] 2.2 `dom/cut-boxes.ts` puts a box the browser scrolled for the keyboard, or for a selection, back at its start. Verify: `cut-boxes.spec.ts`, and `table-cells.spec.ts` with three buttons in a cell with room for one
 - [x] 2.3 `Anchored` says what cuts a panel and what does not. Verify: read
+- [x] 2.4 A panel is placed by where it rests, as the styles show it, and a table view scrolls it: a motion, two tooltips at once, a tooltip's distance, a list's scroll and a panel that grows. Verify: `anchor-inset.spec.ts` and `table-cells.spec.ts` fail on the code the review read
 
 ## 3. Proof
 

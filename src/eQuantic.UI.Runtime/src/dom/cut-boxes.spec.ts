@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scheduleCutBoxReturn } from './cut-boxes';
 
 /** A box around two buttons, and a button after it. */
@@ -51,12 +51,17 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     }
   });
 
-  it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', () => {
-    const { box, buttons } = page('eq-box', 'hidden');
-    buttons[1].focus();
-    box.scrollLeft = 40;
-    buttons[2].focus();
-    expect(standsAt(box)).toEqual([0, 0]);
+  it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', async () => {
+    const [left, held] = [page('eq-box', 'hidden'), page('eq-box', 'hidden')];
+    for (const { box } of [left, held]) box.scrollLeft = 40;
+    held.buttons[1].focus();
+    vi.resetModules();
+    (await import('./cut-boxes')).scheduleCutBoxReturn();
+    await written();
+    expect(standsAt(left.box), 'the keyboard had left it').toEqual([0, 0]);
+    expect(standsAt(held.box), 'the keyboard is in it').toEqual([40, 0]);
+    held.buttons[2].focus();
+    expect(standsAt(held.box)).toEqual([0, 0]);
   });
 
   it('goes back at once when it was not the focus that scrolled it, as a selection past its edge does', () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ANCHOR_VIEWPORT_INSET,
   commitAnchoredPanels,
@@ -29,6 +29,12 @@ function panelAt(left: number, width: number): HTMLElement {
     } as DOMRect;
   };
   return panel;
+}
+
+/** What a browser says as the styles show a hover-revealed panel, whatever they show it for: its fade starts. */
+function reveal(panel: HTMLElement): void {
+  const fade = new Event('transitionrun', { bubbles: true });
+  panel.dispatchEvent(Object.assign(fade, { propertyName: 'opacity' }));
 }
 
 function viewport(width: number): void {
@@ -82,16 +88,28 @@ describe('an anchored panel keeps inside the viewport (#1933)', () => {
     expect(panel.style.translate).toBe('');
   });
 
-  it('moves the open panels once a pass is written, and leaves a hover-revealed one to the moment it is reached', () => {
+  it('moves the open panels once a pass is written, and leaves a hover-revealed one to the moment it shows', () => {
     viewport(390);
     const open = panelAt(306, 334);
     const tip = panelAt(306, 334);
     tip.parentElement!.classList.add('eq-hoverreveal');
+    tip.style.visibility = 'hidden';
     commitAnchoredPanels();
     expect(open.style.translate).toBe('-258px 0');
     expect(tip.style.translate).toBe('');
-    tip.parentElement!.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    tip.style.visibility = 'visible';
+    reveal(tip);
     expect(tip.style.translate).toBe('-258px 0');
+  });
+
+  it('moves a hover-revealed one that showed before the runtime listened, as in a page the server wrote', async () => {
+    viewport(390);
+    const [shown, hidden] = [panelAt(306, 334), panelAt(306, 334)];
+    for (const tip of [shown, hidden]) tip.parentElement!.classList.add('eq-hoverreveal');
+    hidden.style.visibility = 'hidden';
+    vi.resetModules();
+    (await import('./anchor-inset')).commitAnchoredPanels();
+    expect([shown.style.translate, hidden.style.translate]).toEqual(['-258px 0', '']);
   });
 
   it('moves an open panel inside a hover-revealed one, whose own host says it is open', () => {
@@ -274,7 +292,7 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     expect(panel.style.cssText).toBe('visibility: hidden;');
   });
 
-  it('leaves the cell when the pointer reaches it, as a tooltip does, and follows the passes from then on', () => {
+  it('leaves the cell when the styles show it, as a tooltip does, and follows the passes from then on', () => {
     viewport(1280);
     const at = { x: 40, y: 60 };
     const tip = hung(at, [160, 120]);
@@ -282,7 +300,7 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     boxAt('hidden', [30, 50, 120, 50], tip.parentElement!);
     commitAnchoredPanels();
     expect(tip.style.position).toBe('');
-    tip.parentElement!.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    reveal(tip);
     expect(where(tip)).toEqual(['fixed', 40, 94]);
     at.y = 70;
     commitAnchoredPanels();
@@ -366,6 +384,128 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     commitAnchoredPanels();
     expect(panel.getBoundingClientRect().x).toBeCloseTo(40);
     expect(panel.getBoundingClientRect().y).toBeCloseTo(94);
+  });
+
+  it("leaves the cell where a table view holds it, and goes back with its field under the view's header", async () => {
+    viewport(1280);
+    const at = { x: 40, y: 60 };
+    const panel = hung(at, [160, 120]);
+    const cell = boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    cell.getBoundingClientRect = () => new DOMRect(30, at.y - 10, 120, 50);
+    const band = boxAt('hidden', [0, 40, 400, 200], cell);
+    boxAt('hidden', [0, 0, 400, 240], band).setAttribute('data-eq-table', '1');
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, 94]);
+    // The view scrolls its cells itself, and the field goes under the header, which ends at 40.
+    at.y = 0;
+    await frames();
+    expect(where(panel)).toEqual(['', 40, 34]);
+  });
+
+  it('is cut by a table view as by a scroller, with no box that cuts between them', () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 60 }, [160, 120]);
+    const band = boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    boxAt('hidden', [0, 0, 400, 100], band).setAttribute('data-eq-table', '1');
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe('');
+  });
+
+  it.each([
+    ['a tooltip, which carries its distance inside it', 4, 30, 4],
+    ['a panel at no distance, in a page zoomed to a third of a pixel', 0, 29.7, 0],
+  ])('stands above its host at the same distance: %s', (_, padding, under, distance) => {
+    viewport(1280);
+    const y = window.innerHeight - 60;
+    const panel = hung({ x: 40, y: y + under - 34 }, [160, 120]);
+    panel.parentElement!.getBoundingClientRect = () => new DOMRect(40, y, 100, 30);
+    panel.style.paddingTop = `${padding}px`;
+    boxAt('hidden', [30, y - 10, 120, 50], panel.parentElement!);
+    commitAnchoredPanels();
+    expect(panel.style.position).toBe('fixed');
+    expect(y - panel.getBoundingClientRect().bottom).toBeCloseTo(distance, 0);
+  });
+
+  it('is placed by where its glide ends, not by where it starts', () => {
+    viewport(1280);
+    const y = window.innerHeight - 60;
+    const panel = hung({ x: 40, y }, [160, 120]);
+    boxAt('hidden', [30, y - 10, 120, 50], panel.parentElement!);
+    // The first frame of a glide draws it 8 higher than it rests.
+    const rest = panel.getBoundingClientRect;
+    panel.getBoundingClientRect = () => {
+      const { x, y, width, height } = rest();
+      return new DOMRect(x, y - 8, width, height);
+    };
+    panel.getAnimations = () => [{} as Animation];
+    panel.style.transform = 'matrix(1, 0, 0, 1, 0, -8)';
+    vi.stubGlobal(
+      'DOMMatrixReadOnly',
+      class {
+        e = 0;
+        f: number;
+        constructor(written: string) {
+          this.f = Number(written.match(/(-?\d+)\)$/)![1]);
+        }
+      },
+    );
+    commitAnchoredPanels();
+    vi.unstubAllGlobals();
+    expect(rest().y, 'where it rests').toBe(y - 4 - 120);
+  });
+
+  it('keeps what it shows of a list longer than the window when a pass places it again', () => {
+    viewport(1280);
+    const long = window.innerHeight + 200;
+    const panel = hung({ x: 40, y: 60 }, [160, long]);
+    boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    let scrolled = 0;
+    // A browser scrolls no further than the end, which is nearer in a taller box, and the stylesheet's is the window's.
+    const end = () =>
+      long - Math.min(window.innerHeight, Number.parseFloat(panel.style.maxHeight || 'Infinity'));
+    Object.defineProperty(panel, 'scrollTop', {
+      get: () => (scrolled = Math.min(scrolled, end())),
+      set: (to: number) => (scrolled = to),
+    });
+    panel.getBoundingClientRect = ((placed) => () => {
+      void panel.scrollTop;
+      return placed();
+    })(panel.getBoundingClientRect);
+    commitAnchoredPanels();
+    panel.scrollTop = end();
+    const shown = panel.scrollTop;
+    expect(shown).toBe(200 + 2 * ANCHOR_VIEWPORT_INSET);
+    commitAnchoredPanels();
+    expect(panel.scrollTop).toBe(shown);
+  });
+
+  it('leaves the box it was whole in when it grows past it, with no pass', async () => {
+    viewport(1280);
+    let height = 30;
+    const panel = hung({ x: 40, y: 60 }, [160, 30]);
+    boxAt('hidden', [0, 0, 400, 160], panel.parentElement!);
+    Object.defineProperty(panel, 'offsetHeight', { get: () => height });
+    const placed = panel.getBoundingClientRect;
+    panel.getBoundingClientRect = () => {
+      const { x, y, width } = placed();
+      return new DOMRect(x, y, width, height);
+    };
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe('');
+    // A picture 80 tall arrives in it.
+    height = 110;
+    await frames();
+    expect(where(panel)).toEqual(['fixed', 40, 94]);
+  });
+
+  it('leaves nothing of a move across on an element a pass gives to other content', () => {
+    viewport(390);
+    const panel = hung({ x: 306, y: 60 }, [160, 120]);
+    commitAnchoredPanels();
+    expect(panel.style.translate).toBe(`${390 - 8 - 160 - 306}px 0`);
+    panel.className = 'eq-box';
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe('');
   });
 
   it('is placed again when what it holds grows, with no pass: one above its host grows upward', async () => {

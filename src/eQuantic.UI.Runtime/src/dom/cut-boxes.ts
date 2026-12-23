@@ -34,9 +34,6 @@ function onScroll(event: Event): void {
 }
 
 function onFocusOut(event: FocusEvent): void {
-  // A page the server wrote may have been scrolled before this listened: the boxes around what had the focus are read too.
-  for (let box = (event.target as Element).parentElement; box; box = box.parentElement)
-    if ((box.scrollLeft !== 0 || box.scrollTop !== 0) && cuts(box)) scrolled.add(box);
   // A window that loses the keyboard keeps its focused element, and the box what it shows of it.
   putBack((event.relatedTarget as Element | null) ?? document.activeElement);
 }
@@ -54,6 +51,9 @@ export function scheduleCutBoxReturn(): void {
   afterWrite(commitCutBoxes);
   if (installed) return;
   installed = true;
+  // A page the server wrote may have been scrolled before this listened, and what the focus was in may have lost it since.
+  for (const box of document.getElementsByClassName(LAYOUT_BOX))
+    if ((box.scrollLeft !== 0 || box.scrollTop !== 0) && cuts(box)) scrolled.add(box);
   document.addEventListener('scroll', onScroll, true);
   document.addEventListener('focusout', onFocusOut, true);
 }
