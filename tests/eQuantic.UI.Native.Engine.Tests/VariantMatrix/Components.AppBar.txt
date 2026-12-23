@@ -1,6 +1,6 @@
 ## Comfortable
 ### web
-<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-pl2z4c eq-va9mrb">
+<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-15flqyv eq-pl2z4c eq-va9mrb">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
@@ -14,6 +14,7 @@
 ### css
 .eq-114sn1y{font-size:20px}
 .eq-1566de{white-space:pre}
+html :where([data-eq-scrolled]) .eq-15flqyv:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-15flqyv)){background-image:none}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17gcljg{padding:0 4px 0 4px}
@@ -53,7 +54,7 @@ AppBar 0 0 480x56
 
 ## Compact
 ### web
-<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-pl2z4c eq-va9mrb">
+<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-15flqyv eq-pl2z4c eq-va9mrb">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
@@ -67,6 +68,7 @@ AppBar 0 0 480x56
 ### css
 .eq-114sn1y{font-size:20px}
 .eq-1566de{white-space:pre}
+html :where([data-eq-scrolled]) .eq-15flqyv:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-15flqyv)){background-image:none}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17gcljg{padding:0 4px 0 4px}
