@@ -443,8 +443,9 @@ for each cell of it: a single row, column or value repeating along the other's, 
 other shapes being `#N/A`. `SUMPRODUCT` SHALL answer `#VALUE!` for arguments of different shapes and count a text, a
 boolean or an empty place as 0. An argument over a whole column SHALL cost what the sheet holds. An argument of
 more than 4 194 304 places, counted up to the last row and the last column that hold something, SHALL be `#NUM!`, and so
-SHALL be the arguments of `SUMPRODUCT` whose places together are more. An argument read for each place of another SHALL be
-read once for all of them. Nothing SHALL be written into a cell but the formula's own.
+SHALL be the arguments of `SUMPRODUCT` whose places together are more. The array a lookup
+searches and the numbers `LARGE`, `SMALL` and `RANK.EQ` rank SHALL be read once, however many places are asked of them.
+Nothing SHALL be written into a cell but the formula's own.
 
 #### Scenario: A condition times a column
 

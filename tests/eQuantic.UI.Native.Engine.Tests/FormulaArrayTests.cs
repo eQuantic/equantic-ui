@@ -159,6 +159,8 @@ public class FormulaArrayTests
     [InlineData("=SUM(LARGE(ROW(1:4000)*1,ROW(1:400)))", 1_520_200)]
     [InlineData("=SUM(SMALL(ROW(1:4000)*1,ROW(1:400)))", 80_200)]
     [InlineData("=SUM(LARGE(A1:A4000,ROW(1:400)))", 1_520_200)]
+    [InlineData("=SUM(RANK.EQ(ROW(1:400),A1:A4000))", 1_520_200)]
+    [InlineData("=SUM(RANK.EQ(ROW(1:400),A1:A4000,1))", 80_200)]
     public void AnArrayReadForEachPlace_IsReadOnce(string formula, double expected)
     {
         var document = new SheetDocument(5000, 26);

@@ -3,9 +3,9 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary>
-/// The numbers of a range or of an array from the smallest up, which <c>LARGE</c> and <c>SMALL</c> count along (#2212). The
-/// range or the array keeps it, so a <c>LARGE</c> of a thousand places, or a column of them over one range, sorts its
-/// numbers once.
+/// The numbers of a range or of an array from the smallest up, which <c>LARGE</c> and <c>SMALL</c> count along and
+/// <c>RANK.EQ</c> halves (#2212). The range or the array keeps it, so a <c>LARGE</c> of a thousand places, or a column of
+/// them over one range, sorts its numbers once.
 /// </summary>
 internal sealed class FormulaRanking
 {
