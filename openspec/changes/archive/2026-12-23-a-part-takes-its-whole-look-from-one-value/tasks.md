@@ -59,7 +59,7 @@ retypes it with the rest.
       Fix every call site the compiler names; delete what the change replaced (`PublicAPI.Shipped.txt` keeps
       its lines, the branch's `PublicAPI.Unshipped.<branch>.txt` carries the six `*REMOVED*` pairs and the
       arrivals).
-- [ ] 2.9 Proof: the new tests fail with the most plausible wrong implementation of each and pass with the
+- [x] 2.9 Proof: the new tests fail with the most plausible wrong implementation of each and pass with the
       right one, as `docs/PROVING.md` says: `Over` that ignores the under colour's alpha; a `Merge` that
       replaces a diff whole; a disabled look that keeps its hover; a mirror that passes with a member renamed.
 
@@ -78,7 +78,7 @@ retypes it with the rest.
       and the token. Their specs beside them, with the same cases as group 2.
 - [x] 3.4 `DesignSystemTsGenerator` writes `ButtonTheme.Default`'s twin from the C# value. No second copy is
       written by hand.
-- [ ] 3.5 Proof: `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` green; `theme-bridge.spec.ts` reads a
+- [x] 3.5 Proof: `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` green; `theme-bridge.spec.ts` reads a
       theme the C# bridge wrote, with a role, a role at an opacity over another and a literal, and resolves each
       to what C# resolves, through one shared fixture; the JSON of 1.4 measured again, and the served runtime's
       budget read (`tests/eQuantic.UI.Server.Tests/Budgets/served-runtime.json`).
@@ -92,7 +92,7 @@ retypes it with the rest.
 - [x] 4.2 `VariantSwitchTests`: `Button.cs` names no member of `Variant` but its constructor's default. It fails
       on the file as it is today.
 - [x] 4.3 `PhotonTheme.Button` answers `ButtonTheme.Default`.
-- [ ] 4.4 Proof, against the outputs of 1.1: `VariantMatrix/Components.Button.txt` and
+- [x] 4.4 Proof, against the outputs of 1.1: `VariantMatrix/Components.Button.txt` and
       `component-parity.fixture.json` do not move by a byte; the transpiled pin of `Button` is regenerated
       (`EQ_UPDATE_TRANSPILED=1`) and its diff read; and the dashboard sample is built
       (`dotnet build samples/DefaultUIDashboard`) and its buttons looked at in a browser, at rest, hovered,
@@ -103,7 +103,8 @@ retypes it with the rest.
 - [x] 5.1 A conformance case: a component that builds `new PartStyle { Background = token, BorderColor =
       ColorRole.BorderStrong }` and resolves it, executed on both sides, so the two conversions into a
       `ThemeColor` have their statics on the twin.
-- [ ] 5.2 Proof: the conformance suite, both sides executed.
+- [x] 5.2 Proof: the conformance suite, both sides executed: what the change reaches on a Mac, the whole suite in the
+      pull request's run on Linux and Windows.
 
 ## 6. Material's buttons
 
@@ -116,7 +117,7 @@ retypes it with the rest.
       and each value of the design's table is asserted by name against the theme's role.
 - [x] 6.4 The package's `README.md` says which token files it states and at which version, and the three places
       Compose's own code departs from them.
-- [ ] 6.5 Proof: a golden per kind (filled, tonal, outlined, text, elevated) and state (rest, hovered, focused,
+- [x] 6.5 Proof: a golden per kind (filled, tonal, outlined, text, elevated) and state (rest, hovered, focused,
       pressed, disabled, each through `Simulated`) on the web and on Photon's Reference backend, with an
       assertion beside each of the token's value: the fill's colour as composited, the elevation's shadow, the
       label's colour. `docs/PROVING.md` 8: the golden alone proves nothing of a state.
@@ -131,7 +132,7 @@ retypes it with the rest.
       names is a member `Button` does not hand to `ApplyTo`, and is fixed there.
 - [x] 7.3 `CatalogCustomizationTests` and its baseline for the buttons' family: read, and corrected where a line
       names one of the six members.
-- [ ] 7.4 Proof: the census, `CatalogCustomizationTests`, `StyleCoverageTests` and `EnumValueAbiTests` green, and
+- [x] 7.4 Proof: the census, `CatalogCustomizationTests`, `StyleCoverageTests` and `EnumValueAbiTests` green, and
       the full suites of `tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Native.Engine.Tests` and
       `tests/eQuantic.UI.Conformance.Tests`.
 
@@ -140,7 +141,7 @@ retypes it with the rest.
 - [x] 8.1 A golden per variant and state of the SDK's own button on the web and on Photon's Reference backend,
       with an assertion beside each (the fill is the palette's member the recipe names), under `PhotonTheme` and
       under a theme that answers no slot and a palette of its own.
-- [ ] 8.2 Proof: the goldens are byte for byte what the same scenes drew on the branch as cut (1.1), which is
+- [x] 8.2 Proof: the goldens are byte for byte what the same scenes drew on the branch as cut (1.1), which is
       the claim that the switch became data and nothing else.
 
 ## 9. Documentation, the ledger and the spec
@@ -158,7 +159,7 @@ retypes it with the rest.
 - [x] 9.4 One ledger entry under `docs/ledger/`, citing #2568.
 - [x] 9.5 The company site (`../equantic-web`) searched for `ButtonTheme` and for what it says of a button's
       theme; its own pull request where a sentence no longer holds.
-- [ ] 9.6 `openspec archive a-part-takes-its-whole-look-from-one-value --yes`, then
+- [x] 9.6 `openspec archive a-part-takes-its-whole-look-from-one-value --yes`, then
       `./scripts/check-openspec.sh`.
-- [ ] 9.7 Proof: `./scripts/public-api.sh update` run and its diff read, the six removals and the arrivals the
+- [x] 9.7 Proof: `./scripts/public-api.sh update` run and its diff read, the six removals and the arrivals the
       only lines; the wiki guards against the wiki branch (`EQ_WIKI_DIR`); `scripts/check-commit-messages.sh`.
