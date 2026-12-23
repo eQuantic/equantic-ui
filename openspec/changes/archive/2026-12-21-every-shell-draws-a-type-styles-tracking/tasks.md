@@ -11,12 +11,15 @@
   shell's own service measures and draws it on Android 9 and Android 16, beside the service as it was
 
 - [x] 1.5 The ink past the text's right edge, on the three shells. Verify: the last letter's ink is whole at a tracking
-  of -2, and with the ink no longer held, or no longer said, the case fails
+  of -2, in a box and in a field being edited, a cut line holds none of what it cut, and with the ink no longer held, or
+  no longer said, the case fails, on CoreText and on DirectWrite. On Android the emulators draw the service as it was
+  beside the service as it is
 
 ## 2. Proof
 
 - [x] 2.1 `ATypeStylesTrackingIsDrawnTests`. Verify: CoreText and the approximate measurer fail with their handling
   taken away, and pass with it
-- [x] 2.2 A text laid out in the width it measured is the same line at four trackings, and a field's caret does not move
-  with the ink past its text. Verify: a caret read from the raster's whole width fails it, at the end and in the middle
+- [x] 2.2 A text laid out in the width it measured is the same line at four trackings, and neither a field's caret, nor
+  the caret the platform's candidate window is told, nor a gradient's axis moves with the ink past the text. Verify: each
+  one read from the raster's whole width fails its case
 - [x] 2.3 The ledger entry under `docs/ledger/`, citing #2584

@@ -1758,7 +1758,7 @@ public sealed partial class PhotonHost
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
                     rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-                if (raster is not null) advance = raster.Texture.Width / RenderScale;
+                if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
             // The field's own width: under a transform, its box on screen is another size.

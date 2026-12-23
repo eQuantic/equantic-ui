@@ -352,10 +352,13 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     /// <summary>A laid-out block (caller releases). Unconstrained width is a very wide box: the
-    /// wrap mode needs a number, and DirectWrite refuses infinity.</summary>
+    /// wrap mode needs a number, and DirectWrite refuses infinity. A field being edited asks for the
+    /// widest float instead, and gets the same box: the ink past the text is read from the box's right
+    /// edge, and one that far away rounds the text's own width to nothing.</summary>
     private void* Layout(string content, Format format, float maxWidth, float maxHeight)
     {
-        var width = float.IsFinite(maxWidth) && maxWidth > 0 ? maxWidth : 100_000f;
+        const float Unbounded = 100_000f;
+        var width = float.IsFinite(maxWidth) && maxWidth > 0 ? MathF.Min(maxWidth, Unbounded) : Unbounded;
         void* layout;
         fixed (char* text = content)
         {

@@ -11,7 +11,7 @@
   the ones DirectWrite shapes a run with, so its list names the kerning and the contextual alternates too: with the
   ligatures alone, "AVAVAV" lost its kerning. A negative tracking shortens the last letter's room too, and a raster as
   wide as the text cut its edge, so a raster now holds the ink past the text and says how much
-  (`TextRaster.PadRight`). `ATypeStylesTrackingIsDrawnTests` measures the tracking, the ligature, the kerning, the
+  (`TextRaster.PadRight`), which no caret, candidate window or gradient reads as the text's own width. `ATypeStylesTrackingIsDrawnTests` measures the tracking, the ligature, the kerning, the
   alternates and the last letter's ink, on CoreText on a Mac and on DirectWrite on the Windows runner, where each part
   of the fix taken away fails the case that names it. Proposed and archived through OpenSpec
   (`openspec/specs/typography`).
