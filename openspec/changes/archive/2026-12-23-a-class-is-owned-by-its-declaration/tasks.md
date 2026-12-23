@@ -24,7 +24,7 @@
       owner, so the comparison replaces `TryAdd`.
 - [x] 2.3 Prove 2.2 against the most plausible wrong fix: a sink that compares only the declaration and drops the
       family, which 1.1 must refuse with a `:hover|…` key colliding with a resting one (find the pair as M3 did).
-- [ ] 2.4 Check: 1.1 passes, and every pin of the web suite (the component pins, `ComponentParityFixtureTests`, the
+- [x] 2.4 Check: 1.1 passes, and every pin of the web suite (the component pins, `ComponentParityFixtureTests`, the
       atomic fixture) is unchanged byte for byte: no page of the suite collides, so no name moves.
 
 - [x] 2.5 A key is read once however many names it walks (`HashState`, `HashName`, in both twins): keys that share a
@@ -55,7 +55,7 @@
       `atomizeScrolled`; `ruleTexts` is written by the owner only; `atomizedByTheme` caches the owned answer.
 - [x] 3.4 `focusables.ts` asks the registry for the class of each scroller declaration when it queries, instead of
       hashing at module load.
-- [ ] 3.5 Check: 1.2 and 1.3 pass, the whole runtime suite passes, and the conformance suite runs on both sides
+- [x] 3.5 Check: 1.2 and 1.3 pass, the whole runtime suite passes, and the conformance suite runs on both sides
       unchanged.
 - [x] 3.6 The served gates are known by their whole names and never adopted by content, and every served name is read
       from its rule's selector alone. The cross-pin fixture holds two sheets with gates, written by the C# sink. The
@@ -74,7 +74,7 @@
 - [x] 4.3 TypeScript: `GradientRegistry` owns its ids the same way and adopts the served definitions' owners by
       comparing each with `gradientElement(id, run)` (design.md, Open questions 2: fall back to a served `data-` key
       only if the comparison fails against `vector-gradient.txt`); `drawingShapes` and `paintCss` take the owned id.
-- [ ] 4.4 Check: 4.1 passes on both sides, the gradient fixture and the drawing pins are unchanged, and a sample page
+- [x] 4.4 Check: 4.1 passes on both sides, the gradient fixture and the drawing pins are unchanged, and a sample page
       with gradients (`/charts`) hydrates without repainting a path.
 
 ## 5. The guard that keeps the rule
@@ -110,4 +110,4 @@
 - [x] 7.2 A ledger entry under `docs/ledger/`, citing #1947.
 - [x] 7.3 Search `../equantic-web` for a sentence about class names or hashing, and open its pull request where one no
       longer holds.
-- [ ] 7.4 Archive the change with `openspec archive a-class-is-owned-by-its-declaration --yes` before the merge.
+- [x] 7.4 Archive the change with `openspec archive a-class-is-owned-by-its-declaration --yes` before the merge.
