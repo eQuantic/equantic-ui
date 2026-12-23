@@ -353,23 +353,25 @@ async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', pres
   return landed;
 }
 
-/** Whether the page fetched the focus walk's driver, the module the lowering of an `Overlay` brings. */
-function fetchedTheWalk(page: Page): Promise<boolean> {
+/** Every module the page has fetched, by its path. */
+function modulesOf(page: Page): Promise<string[]> {
   return page.evaluate(() => performance.getEntriesByType('resource')
-    .some((entry) => /\/focus-manager-[0-9a-z]+\.js$/.test(new URL(entry.name).pathname)));
+    .map((entry) => new URL(entry.name).pathname).filter((path) => path.endsWith('.js')).sort());
 }
 
 test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('a dialog keeps Tab and Shift+Tab inside, in a loop, and gives the focus back when it closes', async ({ page }) => {
     await open(page, '/');
-    // The home page builds an overlay, whose lowering brings the walk (#1899): it is in the graph the document preloads,
-    // so the dialog has not to wait for it.
-    expect(await fetchedTheWalk(page), 'a page that builds an overlay has the walk before it opens').toBe(true);
+    // The home page builds an overlay, whose lowering brings the walk's driver (#1899): it is in the graph the document
+    // preloads, so the dialog asks for no module as it opens and has not to wait for one.
+    const modules = await modulesOf(page);
+    expect(modules.length, 'the page is made of modules').toBeGreaterThan(0);
     const invoker = page.getByRole('button', { name: 'New payment' }).filter({ visible: true });
     await invoker.click();
     const dialog = page.getByRole('dialog', { name: 'New payment' });
     await expect(dialog).toBeVisible();
     await expect.poll(() => dialog.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the dialog').toBe(true);
+    expect(await modulesOf(page), 'the dialog opened with what the page had').toEqual(modules);
 
     const forward = await tabsIn(page, 'New payment', 'Tab', 6);
     expect(forward.filter((stop) => stop.startsWith('OUTSIDE')), 'Tab never leaves the dialog').toEqual([]);

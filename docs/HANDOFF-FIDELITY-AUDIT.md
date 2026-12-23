@@ -2174,7 +2174,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
+  Dialog.cs            var button = new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed);
   Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
