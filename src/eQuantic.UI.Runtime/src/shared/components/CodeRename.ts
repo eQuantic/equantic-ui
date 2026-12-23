@@ -5,6 +5,7 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRenameEdits } from "./CodeRenameEdits";
 import { CodeRenameRefusal } from "./CodeRenameRefusal";
+import { CodeRenameTarget } from "./CodeRenameTarget";
 import { CodeTextEdit } from "./CodeTextEdit";
 import { ProviderQuestion } from "./ProviderQuestion";
 
@@ -140,9 +141,11 @@ export class CodeRename {
     }
 
     prepare(number: number) {
-        return this.ask(number, 0, (provider, cancellation) => provider.prepareAsync(this._editor.document, this._at, cancellation), (target) => target.refusal, (target, by: number) => {
-            if (!(target == null)) this.open(target.range, target.name, by); else { let word: any; if (this._refused == null && (word = this._editor.document.nameAt(this._at)) != null) this.open(word, null, 0); else this.refuse(this._refused); }
-        });
+        return this.ask(number, 0, (provider, cancellation) => provider.prepareAsync(this._editor.document, this._at, cancellation), (target) => target.refusal, $eq.delegates.bound(this, this.place));
+    }
+
+    place(target: CodeRenameTarget | null, by: number) {
+        if (!(target == null)) this.open(target.range, target.name, by); else { let word: any; if (this._refused == null && (word = this._editor.document.nameAt(this._at)) != null) this.open(word, null, 0); else this.refuse(this._refused); }
     }
 
     ask<T>(number: number, first: number, ask: (arg1: any, arg2: CancellationToken) => T | null, refusal: (value: T) => string | null, answered: (arg1: T | null, arg2: number) => void) {

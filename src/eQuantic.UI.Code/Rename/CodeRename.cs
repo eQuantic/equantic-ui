@@ -197,13 +197,16 @@ public sealed class CodeRename
     /// <summary>Asks where the name is. When no provider says, the reason of those that refused is told, and with none the
     /// word at the caret is the name.</summary>
     private void Prepare(int number) => Ask<CodeRenameTarget>(number, 0,
-        (provider, cancellation) => provider.PrepareAsync(_editor.Document, _at, cancellation), target => target.Refusal,
-        (target, by) =>
-        {
-            if (target is not null) Open(target.Range, target.Name, by);
-            else if (_refused is null && _editor.Document.NameAt(_at) is { } word) Open(word, null, 0);
-            else Refuse(_refused);
-        });
+        (provider, cancellation) => provider.PrepareAsync(_editor.Document, _at, cancellation), target => target.Refusal, Place);
+
+    /// <summary>Opens the field at <paramref name="target"/>, or at the word at the caret when no provider said or refused,
+    /// and says why when one refused.</summary>
+    private void Place(CodeRenameTarget? target, int by)
+    {
+        if (target is not null) Open(target.Range, target.Name, by);
+        else if (_refused is null && _editor.Document.NameAt(_at) is { } word) Open(word, null, 0);
+        else Refuse(_refused);
+    }
 
     /// <summary>Asks the providers one at a time, from the one at <paramref name="first"/>, until one answers without
     /// refusing (<paramref name="refusal"/>). <paramref name="answered"/> hears that answer and who gave it, or null when
