@@ -459,8 +459,9 @@ type can be SHALL build.
 eqc SHALL fail the build with EQ2019 where the accessor is declared, naming the type, the member and the
 accessor, for `[ServerAction]` on any accessor, of an event, a property or an indexer, in any type it
 writes; and for `[ServerOnly]` on an accessor of a property or an indexer. The mark SHALL be read from
-the accessor's symbol, so an alias marks it too. `[ServerOnly]` on an event's `add` or `remove` SHALL keep
-the accessor on the server, as before, and SHALL NOT be refused.
+the accessor's symbol, so an alias marks it too, and on either half of a partial property.
+`[ServerOnly]` on an event's `add` or `remove` SHALL keep the accessor on the server, as before, and SHALL
+NOT be refused.
 
 #### Scenario: A Server Action on an accessor
 
@@ -476,6 +477,12 @@ the accessor on the server, as before, and SHALL NOT be refused.
   `class Ledger` declares `public int this[int i] { [ServerOnly] get => i + 42; }`, and client code reads it
 - **THEN** the build fails with EQ2019 at the declaring file, naming the member, where the getter crossed into
   the twin with its body
+
+#### Scenario: A mark on the half of an interface's static that defines it
+
+- **WHEN** `partial interface IVault` declares `static partial string Secret { [ServerOnly] get; }` and
+  `static partial string Secret { get => "kept on the server"; }`, and client code reads `IVault.Secret`
+- **THEN** the build fails with EQ2019 at the declaring file, naming `Secret`, and so does a `[ServerAction]` there
 
 #### Scenario: A server-only event accessor
 

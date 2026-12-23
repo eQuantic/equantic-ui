@@ -59,6 +59,12 @@ included.
 - **WHEN** `partial interface IParts { static partial int Count { get; } static partial int Count { get => 5; } }`
 - **THEN** the build succeeds and `IParts.Count` is 5, where it was refused with EQ1007 against itself
 
+#### Scenario: A partial static its defining half starts
+
+- **WHEN** `partial interface IGauge { static partial int Level { get; set; } = 5; static partial int Level { get => field;
+  set => field = value * 2; } }`
+- **THEN** `IGauge.Level` reads 5, and 8 once it is set to 4, as in .NET
+
 #### Scenario: A static constructor in another file
 
 - **WHEN** one file declares `partial interface ICfg { static int X; }` and another `partial interface ICfg { static

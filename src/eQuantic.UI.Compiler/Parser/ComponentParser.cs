@@ -780,7 +780,7 @@ public class ComponentParser
             {
                 Name = prop.Identifier.ValueText,
                 Type = prop.Type.ValueText(),
-                DefaultValueNode = prop.Initializer?.Value,
+                DefaultValueNode = prop.StartValue()?.Value,
                 IsPublic = isPublic,
                 IsStatic = prop.Modifiers.Any(SyntaxKind.StaticKeyword),
                 Node = prop

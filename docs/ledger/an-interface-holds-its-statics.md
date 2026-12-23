@@ -14,7 +14,9 @@
   reached it. A second review found that a `static abstract` member reached through a type parameter (`T.Zero`, `a + b`)
   built and threw, which is refused now (EQ2018, EQ1008), that an interface declared in a generic type kept one set of
   statics for every closed type of its owner, and that `IResult` beside `IResult<T>` shared a file, so a generic
-  interface's module says its arity (`IResult$1`). Proposed and archived through OpenSpec
+  interface's module says its arity (`IResult$1`). A third found that a partial static was read from the half with its
+  code alone: a `[ServerOnly]` on the half that defines it was missed, and the code reached the browser, and an
+  initializer there was lost, in a class and a record too, so the property read 0. Proposed and archived through OpenSpec
   (`openspec/specs/transpiler-interfaces`, `openspec/specs/transpiler-expressions`), under
   [#2655](https://github.com/eQuantic/equantic-ui/issues/2655) and
   [#2701](https://github.com/eQuantic/equantic-ui/issues/2701).

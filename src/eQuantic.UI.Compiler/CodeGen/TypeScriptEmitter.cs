@@ -1373,7 +1373,7 @@ public class TypeScriptEmitter
     /// and `undefined` is the honest twin).</returns>
     private string? ImplicitDefault(PropertyDefinition property)
     {
-        if (property.Node is not { Initializer: null } node || BindType(node.Type) is not { } type) return null;
+        if (property.Node is not { } node || node.StartValue() is not null || BindType(node.Type) is not { } type) return null;
 
         // An enum with no zero member: C#'s default is an unnamed value, so leave the slot alone
         // rather than inventing a name for it. DefaultValue answers "0" there, which would be a
@@ -1959,7 +1959,7 @@ public class TypeScriptEmitter
                         // A store that initializes in order is its slot, and the accessors read it.
                         if (!slots.Contains(slot))
                         {
-                            var slotDefault = p.Initializer is { } given ? StaticValue(given, p.Type) : DefaultOf(p.Type);
+                            var slotDefault = p.StartValue() is { } given ? StaticValue(given, p.Type) : DefaultOf(p.Type);
                             if (slotDefault == "null")
                             {
                                 if (CanDeclareTypeOnly)
@@ -1987,7 +1987,7 @@ public class TypeScriptEmitter
                     // An instance auto-property is state, declared and started with the class's other
                     // state, in declaration order (InstanceState, #582).
                     else if (!isStaticProperty) { }
-                    else if (p.Initializer is { } initial)
+                    else if (p.StartValue() is { } initial)
                         c.Field(pn, DeclaredType(p.Type), StaticValue(initial, p.Type), p, isStatic: true);
                     // A static AUTO-property — `{ get; set; }`, `{ get; private set; }`, `{ get; }` — is a
                     // field with a name, holding its type's default until something assigns it: `static

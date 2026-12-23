@@ -129,12 +129,12 @@ internal static class TypeInitializer
                 break;
             case PropertyDeclarationSyntax property when Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property):
                 yield return new(Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property), property.Type,
-                    property.Initializer, property);
+                    property.StartValue(), property);
                 break;
             case PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors } property
                 when !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
                     && accessors.Accessors.All(accessor => accessor.Body is null && accessor.ExpressionBody is null):
-                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.Initializer, property);
+                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.StartValue(), property);
                 break;
         }
     }

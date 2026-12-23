@@ -309,11 +309,26 @@ public class InterfaceStaticConformanceTests
                 static partial event Action? Rang;
                 static partial event Action? Rang { add { held++; } remove { held--; } }
             }
+            public partial interface IGauge
+            {
+                static partial int Level { get; set; } = 5;
+                static partial int Level { get => field; set => field = value * 2; }
+            }
+            public partial interface IOrder
+            {
+                static partial int First { get; } = Next();
+                static int Second = Next();
+                static partial int First { get => field; }
+                static int Next() => ++calls;
+                private static int calls;
+            }
         }
         namespace Shelf.Web
         {
             using Shelf.Store;
             public static class APartialMember { public static string Go() { var before = IParts.Count; Action h = () => { }; IParts.Rang += h; var during = IParts.Count; IParts.Rang -= h; return before + "|" + during + "|" + IParts.Count; } }
+            public static class AStart { public static string Go() { var before = IGauge.Level; IGauge.Level = 4; return before + "|" + IGauge.Level; } }
+            public static class AStartInOrder { public static string Go() => IOrder.First + "|" + IOrder.Second; }
         }
         """;
 
@@ -373,7 +388,7 @@ public class InterfaceStaticConformanceTests
     [SkippableTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AStaticInTwoHalves_IsOneMember(bool annotate) => Check(InHalves, ["APartialMember"], annotate);
+    public void AStaticInTwoHalves_IsOneMember(bool annotate) => Check(InHalves, ["APartialMember", "AStart", "AStartInOrder"], annotate);
 
     private static void Check(string source, string[] reads, bool annotate)
     {
