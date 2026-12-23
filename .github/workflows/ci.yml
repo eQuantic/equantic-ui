@@ -334,6 +334,11 @@ jobs:
       - name: Only a job no runner took runs again
         run: ./scripts/rerun-starved-jobs.sh --self-test
 
+      # A stable major is published only with no open bug that a label does not explain (#2811). The
+      # question is asked on the day of the tag, so its answers are proven here against a stub of gh.
+      - name: A known defect still holds a stable major
+        run: ./scripts/check-known-defects.sh --self-test
+
       # The README's phone pictures are taken on a developer's Mac and never here, so this is where the
       # script's refusals are proven: a picture that cannot be taken says why at once (#1198). Run
       # against stubs of the simulator, the checker and the build, beside the other script checks.
@@ -1631,9 +1636,19 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      issues: read   # the open bugs that hold a stable major (#2811)
     steps:
       # For scripts/publish-packages.sh, the one loop this job and the workflow run by hand share.
       - uses: actions/checkout@v4
+
+      # A release that opens a stable major line goes out with no known defect on what it promises
+      # (#2811). Every open bug holds it here, before a key is asked for, unless a label says why it does
+      # not. Any other version passes at once. The version is read from the environment, as text.
+      - name: No known defect holds a stable major
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/check-known-defects.sh "${GITHUB_REF_NAME#v}"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

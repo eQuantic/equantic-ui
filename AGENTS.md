@@ -162,7 +162,11 @@ is not the owner's.
    each major after it) is preceded by the architecture review, run from
    `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
    contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
-   open (#2355).
+   open (#2355). It goes out with no known defect on what it promises either: every open Bug holds its
+   tag, whatever its milestone, until it is fixed or the owner accepts it in writing as a known
+   limitation (#2811). A bug carries the label `native` when only the native track meets it, or `tooling`
+   when no app does, and those two hold nothing. `scripts/check-known-defects.sh <version>` names what
+   holds it, and both publish workflows run it before they log in to nuget.org.
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be

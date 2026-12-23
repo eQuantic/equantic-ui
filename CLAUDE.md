@@ -329,7 +329,11 @@ is not the owner's.
    each major after it) is preceded by the architecture review, run from
    `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
    contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
-   open (#2355).
+   open (#2355). It goes out with no known defect on what it promises either: every open Bug holds its
+   tag, whatever its milestone, until it is fixed or the owner accepts it in writing as a known
+   limitation (#2811). A bug carries the label `native` when only the native track meets it, or `tooling`
+   when no app does, and those two hold nothing. `scripts/check-known-defects.sh <version>` names what
+   holds it, and both publish workflows run it before they log in to nuget.org.
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -1078,6 +1082,21 @@ stable major line (1.0.0, then 2.0.0 and each major after it), the architecture 
 contract is on `main`. It files every contract finding as an issue under the review's feature, in the
 release's milestone, and the tag waits while one of them is open. A minor of a stable line does not wait
 for it.
+
+**And it goes out with no known defect on what it promises (#2811).** Before that same tag, run
+
+```bash
+./scripts/check-known-defects.sh 1.0.0
+```
+
+It reads every open issue of type Bug, whatever its milestone, names each one that holds the release and
+fails while there is one. A bug nobody has read holds it too: on 2026-12-23, 88 bugs of the web and the
+compiler were open outside the 1.0.0 milestone, and nothing would have said so on the day of the tag. Three
+labels are the reasons a bug does not hold it: `native`, which only the native track meets, experimental in
+1.0 (#324), `tooling`, which no app meets, and `known limitation`, which the owner accepted in words of
+their own on the issue. No session puts that last label on its own judgment, and the release's notes name
+every limitation it stands for. `ci.yml` and `publish-release.yml` run the same script before they log in to
+nuget.org, so a tag pushed too early publishes nothing. A preview, a minor and a patch pass at once.
 
 **What a release promises, and to which assembly (#899).** Every project that ships an assembly has
 a surface class, derived in `Directory.Build.targets` from its name and written into the assembly as
