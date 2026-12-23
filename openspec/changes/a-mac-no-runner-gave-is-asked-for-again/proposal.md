@@ -20,20 +20,24 @@ Read from GitHub's API, every macOS job of the 226 merge-group runs from 2026-12
 ## What Changes
 
 - **The Mac is asked for again inside the run.** `test (macos-latest)` and `samples` are each asked for up to five times,
-  the next time only when no runner took the one before it. A test that failed, a job out of time and a runner that died are
-  answers, and are never asked for twice.
+  the next time only when no Mac answered the one before it. A test that failed and a job out of time are answers, and are
+  never asked for twice.
 - **The names the ruleset requires stay as they are**, each now a Linux job that reads what the Mac answered.
 - **The packages are built on Windows**, and `build-packages` checks them on Linux and hands them on. The iOS shell's
   workload installs on Windows, which the comment that kept the job on a Mac did not know, so a merge group needs two Macs
   rather than three, and a tag one rather than two.
+- **What a package holds no longer depends on the machine that packed it**, but for line endings in files no app reads as
+  text. The two SDK packages carried `eqc` and `eqicon`, the packing Mac's own launchers, which nothing runs: they leave.
 - **A run whose asks all went without says so in GitHub's words**, so the rerun of a push or of a run by hand still finds
-  it, and does not take an ask that went without for a job that did.
+  it. A run whose Mac came at a later ask is green, the README's badge with it.
 
 Nothing an app meets changes, and neither the public surface nor the developer surface moves.
 
 ## Impact
 
 - `.github/workflows/ci.yml`, `scripts/mac-asks.sh` (new, with its self-test), `scripts/rerun-starved-jobs.sh`.
+- `src/eQuantic.Build` and `src/eQuantic.UI.Native.Build`, which build no launcher, and `src/eQuantic.UI.Templates`, whose
+  stamp keeps the line endings of the template.
 - Specs: `working-agreement` and `release-publishing`.
 - `CLAUDE.md` and `AGENTS.md`, which counted three macOS jobs, and the pull request template.
 

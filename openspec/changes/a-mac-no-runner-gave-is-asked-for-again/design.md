@@ -18,34 +18,43 @@ has ended, which is when the queue has already dropped the group. So the asks ar
 
 ## Telling a job no runner took from one that failed
 
-Both end `cancelled` when the job ran out of time, so the result alone does not tell. The first step of each ask sets an
-output, `taken`, and a job no runner took never ran it:
+Nothing GitHub says of a job from outside tells it apart. Its API calls a job no runner took `cancelled`, as it does one that
+ran out of time. The job that needs it reads `needs.<job>.result`, for which the documentation gives four words, and what it
+read was a fifth, `abandoned` (run 51393529349). A ladder that went by `cancelled`, as the first one here did, would never have
+asked again, and nothing but a starved Mac would have shown it.
 
-| what happened | `result` | `taken` | asked again |
+So an ask says it of itself, in two outputs: `taken`, from its first step, and `passed`, from its last.
+
+| what happened | `taken` | `passed` | asked again |
 |---|---|---|---|
-| it passed | `success` | true | no |
-| a test failed | `failure` | true | no |
-| it ran out of time | `cancelled` | true | no |
-| the runner died before its first step | `failure` | | no |
-| no runner took it | `cancelled` | | yes |
-| the run was cancelled | `cancelled` | either | no: `!cancelled()` |
+| it passed | true | true | no |
+| a test failed | true | | no |
+| it ran out of time | true | | no |
+| no runner took it | | | yes |
+| the runner was lost before it could report | | | yes |
+| the run was cancelled | either | | no: `!cancelled()` |
 
-The next ask reads the two in its own `if:`. That needs no job between two asks, no call to the API and no permission, so
-an ask starts the moment the one before it gives up. `rerun-starved-jobs.sh` reads GitHub's annotation instead, since it
-looks at a run from outside and after it ended, and the reader writes that annotation's words when every ask went without,
-so both go by the same fact.
+The next ask reads `taken` in its own `if:`. That needs no job between two asks, no call to the API and no permission, so an
+ask starts the moment the one before it gives up. `needs.<ask>.result` is read for `skipped` alone, which is how an ask that
+was not needed ends the ladder.
+
+An ask is `continue-on-error`. Without it, a run whose second ask passed ended red, main's among them, and the badge at the
+top of the README reads main's last run. What fails the run for a red test is the job that reads the asks, which is not.
+
+`rerun-starved-jobs.sh` reads GitHub's annotation, since it looks at a run from outside and after it ended. The reader writes
+that annotation's words when every ask went without, so both go by one fact.
 
 ## The shape in the workflow
 
-A job no runner took fails the run, whatever comes after it, and the ruleset reads check names, not the run. So the names it
-requires move to Linux jobs that read the asks (`scripts/mac-asks.sh`), and keep the ids other jobs need. A reader's `if:`
-opens with `!cancelled()`: under the default a cancelled ask would skip it, and GitHub counts a skipped check as passed,
-which would merge a group no Mac ever ran.
+The ruleset reads check names, and a job no runner took is a check that failed. So the names it requires move to Linux jobs
+that read the asks (`scripts/mac-asks.sh`), and keep the ids other jobs need. A reader's `if:` opens with `!cancelled()`:
+under the default a cancelled ask would skip it, and GitHub counts a skipped check as passed, which would merge a group no
+Mac ever ran.
 
 Actions has no loop over jobs, so each ask is written out: its name, its `needs:`, its `if:` and its runner. The steps are
 written once and shared by a YAML anchor. What an anchor cannot hold, `mac-asks.sh --self-test` does, on every pull request:
-it compares each later ask with the text it must have, checks that the reader needs all five, and proves itself against eight
-broken copies of the file.
+it compares each later ask with the text it must have, checks that the reader needs all five, and proves itself against broken
+copies of the file.
 
 Five asks is what the ruleset's 120 minutes hold. An ask that goes without takes a median of 19 minutes, 15 at its quickest
 tenth, the work takes 25, and 4 pass before the first ask, so the fifth passes only when the ones before it gave up early.
@@ -73,10 +82,27 @@ the three days together it takes one group in five to more than nine in ten.
   only once it is on main, its runs would have to be cancelled with their group, and the check would be written by hand.
 - **Two asks at once, the first to get a Mac wins.** The asks do not hinder each other, so it would be the fastest. Actions
   cannot cancel one job of a run, so the second would run whole, on the runner the next group waits for.
-- **`continue-on-error` on the asks**, so that a run that passed does not end red. It makes `needs.<ask>.result` a success
-  whatever happened, which is what the next ask reads.
-
 ## The packages
 
 `build-packages` was on a Mac because "their workloads only install on a Mac". Android's installs everywhere and iOS's on
-Windows too, and no package's build runs a tool of Apple's.
+Windows too (Linux answers NETSDK1178), and no package's build runs a tool of Apple's.
+
+One commit, d44642d07, was packed by two Macs and by Windows, 57 packages each. The two Macs made the same bytes but for one
+assembly's build id. Windows' differ from a Mac's in this, and in nothing else:
+
+| what differs | how many | what it is |
+|---|---|---|
+| line endings | 191 files | XML documentation, nuspecs and generated JSON, the same text |
+| a private type's name | 6 assemblies | .NET's own generators name it after the path they write to |
+| the order of members | 2 | `eQuantic.UI.Compiler.xml`, whose files sort by `\` or by `/` |
+| a file version | 2 | `eqicon.deps.json`, of a DLL that .NET's own runtime does not carry |
+| the launchers `eqc` and `eqicon` | 3 | the packing machine's own program |
+
+The packed sources, the templates, the shaders and the iOS, Android and macOS shells are the same bytes. Two of the
+differences were not accepted. The SDKs run `dotnet eqc.dll`, so a launcher is a Mac's program in everyone's package, or a
+Windows one: neither tool builds one now, as `eqphoton` already did not. And a new app's `global.json` would have ended in the
+packing machine's newline, which `WriteLinesToFile` writes: the stamp replaces the version's placeholder and nothing else.
+
+The whole job took 8 minutes on Windows (1 minute 44 seconds of it the workloads, 5 minutes 17 seconds the packing), and the
+Linux job that checks them less than 2 more. On a Mac the two together took 9 minutes 24 seconds in the median of the three days,
+once a Mac came. So neither is the longest path of a group: the samples take 24 minutes and the tests 22.

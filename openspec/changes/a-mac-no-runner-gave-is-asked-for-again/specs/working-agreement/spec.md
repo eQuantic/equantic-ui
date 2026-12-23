@@ -118,13 +118,15 @@ and SHALL fail naming the one that ran out.
 ### Requirement: A Mac no runner gave is asked for again
 
 The CI SHALL ask for a macOS runner for the work of `test (macos-latest)`, and for that of `samples`, up to five times in one
-run. An ask after the first SHALL be made only when no runner took the one before it, which SHALL be told by its first step
-never having run. A test that failed, a job out of time and a runner that died SHALL be answers, and nothing SHALL ask for
-them again. Every ask of a job SHALL run the same steps. A run that was cancelled SHALL ask for nothing more.
+run. Each ask SHALL say of itself that a Mac took it, in its first step, and that it passed, in its last. An ask after the
+first SHALL be made only when no Mac answered the one before it, which is when it did not say it was taken. A test that
+failed and a job out of time SHALL be answers, and nothing SHALL ask for them again. Every ask of a job SHALL run the same
+steps. A run that was cancelled SHALL ask for nothing more.
 
-The job of each required name SHALL run on Linux once its asks have ended, SHALL pass only when one of them passed, and SHALL
-never be skipped for one that did not. When it fails it SHALL say which: a Mac took it, and at which ask it failed, or no
-runner took any of them, in the words of GitHub's own annotation.
+The job of each required name SHALL run on Linux once its asks have ended, SHALL pass only when one of them said it passed,
+and SHALL never be skipped for one that did not. When it fails it SHALL say which: a Mac took it, and at which ask it did not
+pass, or no Mac answered any of them, in the words of GitHub's own annotation. An ask that did not pass SHALL NOT fail the
+run by itself, and the job of the required name SHALL.
 
 What every end of an ask answers, and that each ask of the workflow is the same job made on the same condition, SHALL be
 exercised on every pull request, against the workflow as written and against broken copies of it.
@@ -134,15 +136,25 @@ exercised on every pull request, against the workflow as written and against bro
 - **WHEN** no runner takes a merge group's first ask for `samples`, and one takes the second, which passes
 - **THEN** the check `samples` passes, and the group merges without leaving the queue
 
+#### Scenario: main's run whose second ask got the Mac
+
+- **WHEN** no runner takes the first ask of main's push run, and the second passes
+- **THEN** the run ends green, and nothing runs again
+
 #### Scenario: A red test
 
 - **WHEN** a Mac takes the first ask of `test (macos-latest)` and a test fails
-- **THEN** no other Mac is asked for, and the check fails naming the ask whose log holds the test
+- **THEN** no other Mac is asked for, the check fails naming the ask whose log holds the test, and the run is red
 
 #### Scenario: A job out of time
 
 - **WHEN** a Mac takes an ask of `samples` and it reaches its 60 minutes, so GitHub ends it as cancelled
 - **THEN** no other Mac is asked for, and the check fails
+
+#### Scenario: A Mac lost halfway
+
+- **WHEN** a runner takes an ask and is lost before the job could say anything of itself
+- **THEN** the next ask is made, and the check passes only if a later one says it passed
 
 #### Scenario: The run is cancelled
 

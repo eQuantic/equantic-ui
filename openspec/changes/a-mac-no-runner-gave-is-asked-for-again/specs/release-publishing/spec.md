@@ -5,7 +5,8 @@
 ### Requirement: A tag's run asks macOS only for what it builds
 
 On a `v*` tag the CI SHALL take a macOS runner only for the macOS leg of `gate-templates`. The packages SHALL be built on
-Windows, by the job that builds them in the merge queue. `test (macos-latest)` and
+Windows, by the job that builds them in the merge queue, and SHALL be checked on Linux before anything can publish them. No
+package SHALL carry the launcher of the machine that packed it. `test (macos-latest)` and
 `samples` SHALL run on Linux under their own names, and SHALL pass only when a CI run of the same commit, on
 a push to main, in the merge queue or by hand on any ref but the tag, and never the tag's own run, passed the
 job of the same name in its latest attempt. While such a run is not completed they SHALL wait and read again. Once every such run has
@@ -91,10 +92,10 @@ pull request against a stub of the API.
 - **WHEN** main's push run of main's head ends with the five asks of `samples` cancelled and `samples` failed for it
 - **THEN** the failed jobs run again, the asks among them
 
-#### Scenario: An ask that went without before one that passed
+#### Scenario: An ask that went without in a run red for something else
 
-- **WHEN** a push run ends red only because the first ask of `samples` got no runner, and the second passed
-- **THEN** nothing runs again, and the helper says no job of it failed
+- **WHEN** a push run's first ask of `samples` got no runner, the second passed, and a test failed in another job
+- **THEN** the helper names the test's job alone, and nothing runs again
 
 #### Scenario: A red test
 

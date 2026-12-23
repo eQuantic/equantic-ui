@@ -63,7 +63,7 @@ answer() {
     echo "Ask $n: no Mac answered it ($result)."
     starved=$((starved + 1))
   done <<< "$rows"
-  echo "::error::GitHub gave it no Mac: each of its $starved asks was not acquired by Runner of type hosted. No test failed, and none ran."
+  echo "::error::GitHub gave it no Mac: each of its $starved asks was not acquired by Runner of type hosted. No test failed, and none ran to its end."
   return 1
 }
 
@@ -107,7 +107,8 @@ wiring() {
       echo "mac-$work-1 does not say it was taken before anything else"
     [ "$(tail -1 <<< "$body")" = '      - { name: And passed it, id: passed, run: '\''echo "passed=true" >> "$GITHUB_OUTPUT"'\'' }' ] ||
       echo "mac-$work-1 does not say it passed after everything else"
-    grep -qF -- "!startsWith(github.ref, 'refs/tags/v')" <<< "$body" || echo "mac-$work-1 takes a Mac on a tag"
+    grep -qF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && " <<< "$body" ||
+      echo "mac-$work-1 takes a Mac on a pull request, on a tag or in a cancelled run"
     names="changes, test-runtime, mac-$work-1"
     for ((n = 2; n <= asks; n++)); do
       [ "$(job "$file" "mac-$work-$n")" = "$(later_ask "$work" "$check" "$n" "$minutes")" ] || echo "mac-$work-$n is not ask $n of mac-$work-1"
@@ -119,6 +120,8 @@ wiring() {
     # a skipped check counts as passed.
     grep -qF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && " <<< "$body" || echo "$reader can be skipped by an ask no runner took"
     grep -qxF -- "    runs-on: ubuntu-latest" <<< "$body" || echo "$reader does not read on Linux"
+    # An ask may fail without failing the run, so what fails it for a red test is this job.
+    ! grep -qF -- "continue-on-error" <<< "$body" || echo "$reader can fail and leave the run green"
     grep -qxF -- "          EQ_ASKS: \${{ toJSON(needs) }}" <<< "$body" || echo "$reader does not hand over its needs"
     grep -qxF -- "        run: ./scripts/mac-asks.sh $work" <<< "$body" || echo "$reader does not read the asks of mac-$work"
   done <<'WORKS'
@@ -172,6 +175,10 @@ self_test() {
   check "a red test at the first ask, which GitHub calls a success since it may fail" 1 "::error::A Mac took ask 1 and it did not pass" success+taken skipped skipped skipped skipped
   check "a red test at a later ask" 1 "::error::A Mac took ask 3 and it did not pass" abandoned abandoned success+taken skipped skipped
   check "a Mac that ran out of time" 1 "::error::A Mac took ask 1 and it did not pass" cancelled+taken skipped skipped skipped skipped
+  check "a Mac lost halfway that had said it was taken" 1 "::error::A Mac took ask 1 and it did not pass" failure+taken skipped skipped skipped skipped
+  check "a Mac lost halfway that said nothing, and the second passed" 0 "at ask 2. Asks before it that no Mac answered: 1" success success+taken+passed skipped skipped skipped
+  check "a Mac lost halfway that said nothing, and no other was asked for" 1 "::error::Ask 2 was never made" success skipped skipped skipped skipped
+  check "every Mac was lost halfway, whatever GitHub calls that" 1 "none ran" success success success success success
   check "no ask got a runner, in the words the rerun looks for" 1 "each of its 5 asks was not acquired by Runner" abandoned abandoned abandoned abandoned abandoned
   check "nothing was asked" 1 "::error::Ask 1 was never made" skipped skipped skipped skipped skipped
   check "a later ask that should have been made was not" 1 "::error::Ask 2 was never made" abandoned skipped skipped skipped skipped
@@ -204,6 +211,9 @@ self_test() {
   control "runs other steps the second time" "mac-samples-2 is not ask 2" "/^  mac-samples-2:/,/^  mac-samples-3:/s/steps: \*mac-samples/steps: *mac-tests/"
   control "reads four asks of five" "samples does not need every ask" "s/, mac-samples-5\]/]/"
   control "skips the reader when an ask was starved" "samples can be skipped" "/^  samples:/,/^    runs-on:/s/!cancelled() && //"
+  control "leaves the run green for a red test" "samples can fail and leave the run green" "/^  samples:/,/^    runs-on:/s/^    runs-on: .*/&\\
+    continue-on-error: true/"
+  control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
   control "says it was taken after the checkout" "mac-samples-1 does not say it was taken before" "s/^    steps: &mac-samples\$/    steps: \&mac-samples\\
       - uses: actions\/checkout@v4/"
   control "asks once for one more Mac" "a Mac is asked for once only by pack:" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"

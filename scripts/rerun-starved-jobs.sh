@@ -20,8 +20,8 @@
 #   - at least one job failed, and every job that failed (failure, cancelled or timed_out) was starved:
 #     its check run's annotations say it "was not acquired by Runner". A red test is never rerun. An ask
 #     for a Mac, `<job>, ask <n>`, decides nothing by itself: the job of that name read them all
-#     (scripts/mac-asks.sh) and says those words only when every one went without. A run that passed at
-#     its second ask still holds the first one cancelled, and owes nothing;
+#     (scripts/mac-asks.sh) and says those words only when every one went without. A run that is red for
+#     something else may still hold an ask that was cancelled, and it is not what failed;
 #   - nothing published: publish-nuget, publish-github and release-github are each absent or skipped. A
 #     publish that stopped halfway is finished by hand from its own run, never replayed (CLAUDE.md,
 #     Version Management);
@@ -275,12 +275,12 @@ STUB
   asks "test (macos-latest)" 30 cancelled success skipped skipped skipped
   job 40 failure samples
   job 41 success "test (macos-latest)"
-  printf '%s\n' "GitHub gave it no Mac: each of its 5 asks was not acquired by Runner of type hosted. No test failed, and none ran." \
+  printf '%s\n' "GitHub gave it no Mac: each of its 5 asks was not acquired by Runner of type hosted. No test failed, and none ran to its end." \
     "Process completed with exit code 1." > "$work/case/annotations-40"
   echo "$head" > "$work/case/main"
   check "a job none of whose asks got a Mac runs again" 0 "$run_id" "runs its 1 failed job(s) again"
 
-  # A run that passed at a later ask failed only by the asks no runner took: it owes nothing.
+  # Nothing failed but an ask no runner took, before one that passed: it owes nothing.
   fixture
   run_is completed failure 1 push main
   asks samples 20 cancelled cancelled success skipped skipped
