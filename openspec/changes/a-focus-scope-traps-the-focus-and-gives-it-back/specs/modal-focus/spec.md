@@ -95,6 +95,27 @@ the control that had the focus before: the menu's trigger, which keeps it while 
 - **WHEN** a button opens a dialog whose Next closes it and opens another in one change, and that one is closed
 - **THEN** the focus is on the button that opened the first, on the web and on Photon
 
+#### Scenario: A dialog with a field to type in
+
+- **WHEN** a button opens a `Dialog` whose content is a text field with `autofocus` and whose actions hold a safe one
+- **THEN** the field has the focus, on the web and on Photon
+
+#### Scenario: A wizard's step that starts in a field
+
+- **WHEN** the dialog a Next opens in the place of the first starts in a text field with `autofocus`, and is closed
+- **THEN** the focus is on the button that opened the first, on the web and on Photon
+
+#### Scenario: A layer kept mounted while closed
+
+- **WHEN** an `Overlay` with a motion, closed at first, holds a `Focus(autofocus: true)` that is not its first control,
+  and is opened, closed and opened again
+- **THEN** it starts on that control both times, and while closed it takes no `autofocus` of the page's
+
+#### Scenario: A layer that closes before the driver has loaded
+
+- **WHEN** a layer of an app's own markup opens in the browser and closes before the focus manager's driver arrives
+- **THEN** the focus is on what opened it, and a layer opened later gives the focus back to its own opener
+
 #### Scenario: A dialog drawn in the flow
 
 - **WHEN** a page shows a `Dialog` inside `InFlow`

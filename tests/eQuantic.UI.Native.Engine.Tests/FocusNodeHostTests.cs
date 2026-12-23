@@ -1056,8 +1056,9 @@ public class FocusNodeHostTests
     public void TheDashboardsFocusScreen_TheKeypadsArrows_MoveTheKeyboardByDirection_AndUpRetracesDown()
     {
         var host = FocusScreenHost();
-        Press(host, "Tab", KeyModifiers.Shift);
-        Held(host).Should().Be("0", "Shift+Tab enters at the last stop, the keypad's wide 0");
+        // Shift+Tab enters at the screen's last stop, and walks back past the four buttons of the files to the keypad.
+        for (var press = 0; press < 5; press++) Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("0", "the keypad's last stop is its wide 0");
 
         Press(host, "ArrowUp");
         Held(host).Should().Be("8", "with nothing to retrace, the key nearest above the 0's centre takes the keyboard");

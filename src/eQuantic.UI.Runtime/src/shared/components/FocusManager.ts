@@ -193,12 +193,19 @@ export class FocusManager {
         let giving = this._giving;
         this._entering = null;
         this._giving = null;
+        let owed = giving;
+        for (const layer of $eq.collections.listWalk(this._layers)) {
+            if (layer.placed) continue;
+            layer.placed = true;
+            if (owed == null || layer.opener != null) continue;
+            layer.takeOver(owed);
+            owed = null;
+        }
         let asked = this.takeAsk();
         let move = asked;
         if (entering != null && (entering.scope === this._modal) && !this.focusIsInside(this._modal)) {
             let start: any; 
             if ((start = asked) != null && start.to != null) entering.start = start.to;
-            if (entering.opener == null && giving != null) entering.takeOver(giving);
             move = this.enterLayer();
         } else if (asked == null && giving != null) move = this.givenBack(giving);
         $eq.collections.listClear(this._closed);
@@ -332,6 +339,7 @@ export class FocusManager {
     moveOf(request: FocusRequest) {
         if (request.kind === 'unfocus') return request.node.hasFocus ? new FocusMove(null, false, false) : null;
         if (request.kind === 'focus') {
+            if (request.ticket === 0 && this.focusIsInside(request.node.enclosingScope)) return null;
             let at = this.landing(request.node);
             if (at < 0) return null;
             let position = $eq.collections.item(this._stops, at).position;

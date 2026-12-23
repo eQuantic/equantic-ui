@@ -81,6 +81,7 @@ public class OverlayFocusRealizerTests
         layer.Attributes.Should().NotContainKey("data-eq-trap");
         layer.Attributes.Should().NotContainKey("aria-modal");
         layer.Attributes["style"].Should().Contain("visibility: hidden");
+        layer.Attributes.Should().ContainKey("inert", "its controls are no stops until it opens");
     }
 
     [Theory]

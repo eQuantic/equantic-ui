@@ -13,7 +13,8 @@ import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
-import { Column, Link, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
+import { Column, Link, Presence, Pressable, Stack, Text, TransitionSpec } from '../shared/vocabulary';
+import { StyleChannels } from '../shared/value-types';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
 
 /** A modal layer as the lowerings emit it: the marker plus the dialog semantics. */
@@ -778,6 +779,35 @@ describe('§10 what an app says about the focus of a layer', () => {
     expect(document.activeElement).toBe(labelled('Open'));
   });
 
+  it('a layer kept mounted while closed starts on its autofocus each time it opens, and asks for nothing closed', async () => {
+    const keep = new FocusNode();
+    const beside = new FocusNode();
+    const draw = (page: Page) =>
+      layers(
+        new Overlay(
+          controls(pressable('Delete', () => page.change(0)), new Focus(pressable('Keep', () => page.change(0)), keep, true)),
+          true,
+          'Delete it?',
+          false,
+          page.step === 1,
+          new TransitionSpec(StyleChannels.opacity),
+        ),
+        controls(pressable('Open', () => page.change(1)), new Focus(pressable('Beside'), beside, true)),
+      );
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Page(draw).mount(host);
+    await settled();
+    expect(beside.hasFocus, 'the closed layer, drawn first, takes no autofocus of the page').toBe(true);
+
+    for (const time of ['first', 'second']) {
+      await press('Open');
+      expect(keep.hasFocus, `the ${time} time it opens`).toBe(true);
+      await press('Keep');
+      expect(document.activeElement).toBe(labelled('Open'));
+    }
+  });
+
   it('an opener that became disabled gives the control at its place', async () => {
     await pressed('Send', (page) =>
       layers(
@@ -904,6 +934,40 @@ describe('§10 the first modal layer of a page that has not loaded the focus dri
     dialog.remove();
     light.commitFocus();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('gives the focus back when the layer closes before the driver arrives, and forgets what opened it', async () => {
+    const { light, opener, dialog, arrived } = await page();
+    opener.blur();
+    dialog.remove();
+    light.commitFocus();
+    expect(document.activeElement, 'what opened the layer gets the focus back').toBe(opener);
+
+    const other = button('Other');
+    document.body.appendChild(other);
+    other.focus();
+    const confirm = button('Yes');
+    const second = layer(confirm);
+    document.body.appendChild(second);
+    light.commitFocus();
+    await arrived;
+    await nextFrame();
+    expect(document.activeElement).toBe(confirm);
+    second.remove();
+    light.commitFocus();
+    expect(document.activeElement, 'the second layer gives it back to what opened the second').toBe(other);
+  });
+
+  it('leaves the focus where the app put it as the layer closed before the driver arrived', async () => {
+    const { light, dialog, arrived } = await page();
+    const other = button('Other');
+    document.body.appendChild(other);
+    dialog.remove();
+    other.focus();
+    light.commitFocus();
+    expect(document.activeElement).toBe(other);
+    await arrived;
+    expect(document.activeElement, 'the driver finds no layer and moves nothing').toBe(other);
   });
 
   it('asks again after a load that failed, and still gives the focus back to what opened it', async () => {

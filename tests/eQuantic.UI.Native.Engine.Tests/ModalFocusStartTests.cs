@@ -119,6 +119,42 @@ public class ModalFocusStartTests
     }
 
     [Fact]
+    public void ADialogWithAnAutofocusedField_StartsInTheField_NotOnItsSafeAction()
+    {
+        var text = "";
+        var host = FocusedOn("Rename", page => Layers(
+            Controls(Button("Rename", () => page.Change(1))),
+            page.Step == 0
+                ? null
+                : new Dialog("Rename the card", new TextEntry(text, value => text = value, autofocus: true),
+                    [new DialogAction("Cancel", () => page.Change(0), Variant.Ghost), new DialogAction("Save", () => page.Change(0))])));
+
+        Press(host, "Enter");
+        host.TextInput("a");
+
+        text.Should().Be("a", "what is typed goes in the field the app asked for");
+    }
+
+    [Fact]
+    public void AWizardsStepWithAnAutofocusedField_GivesTheFocusBackToWhatOpenedTheFirst()
+    {
+        var host = FocusedOn("Open", page => Layers(
+            Controls(Button("Before"), Button("Open", () => page.Change(1))),
+            page.Step == 1 ? new Overlay(Button("Next", () => page.Change(2))) { Key = "one" } : null,
+            page.Step == 2
+                ? new Overlay(Controls(new TextEntry("", _ => { }, autofocus: true), Button("Done", () => page.Change(0)))) { Key = "two" }
+                : null));
+
+        Press(host, "Enter");
+        Press(host, "Enter");
+        Press(host, "Tab");
+        (host.Focused?.Label).Should().Be("Done", "Tab goes on from the field");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("Open");
+    }
+
+    [Fact]
     public void AnOpenerThatBecameDisabled_GivesTheControlAtItsPlace()
     {
         var host = FocusedOn("Send", page => Layers(

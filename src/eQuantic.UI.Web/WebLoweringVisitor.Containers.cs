@@ -885,13 +885,15 @@ internal sealed partial class WebLoweringVisitor
         if (overlay.Motion is { } motion)
         {
             // Keep-mounted open/close (the Anchored.Motion twin): the layer fades both ways, and a
-            // closed one is hidden — gone from hit-testing and the focus order.
+            // closed one is hidden — gone from hit-testing and the focus order. It is inert too, which is how the focus
+            // manager's driver knows its controls are no stops: visibility is a style, and reading one costs a layout.
             element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false) };
             if (!overlay.Open)
             {
                 element.Style.Opacity = "0";
                 element.Style.Visibility = "hidden";
                 element.Style.PointerEvents = "none";
+                element.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;

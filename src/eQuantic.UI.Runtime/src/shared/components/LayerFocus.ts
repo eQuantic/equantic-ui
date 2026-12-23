@@ -4,6 +4,7 @@ export class LayerFocus {
     constructor(scope: FocusScopeNode) {
         this.scope = null!;
         this.recorded = false;
+        this.placed = false;
         this.opener = null;
         this.place = -1;
         this.beneath = null;
@@ -13,6 +14,7 @@ export class LayerFocus {
 
     scope!: FocusScopeNode;
     recorded!: boolean;
+    placed!: boolean;
     opener!: any;
     place!: number;
     beneath!: FocusScopeNode | null;

@@ -194,9 +194,10 @@ export function resetFocusManager(): void {
  */
 export function commitFocusNodes(): void {
   if (!installed || typeof document === 'undefined') return;
+  // Taken whatever comes next: kept past its layer, it would be read as the opener of a later one.
+  const early = takeEarlyOpener();
   if (!asked && !watching()) return;
   asked = false;
-  const early = takeEarlyOpener();
   const snapshot = attach(undefined, false, early?.opener);
   committed = open;
   if (early !== null) {

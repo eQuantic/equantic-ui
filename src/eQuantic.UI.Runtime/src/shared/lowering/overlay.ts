@@ -39,7 +39,9 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
   }
   if (node.motion) {
     // Keep-mounted open/close (C# twin): the layer fades both ways; closed is hidden, so it leaves
-    // hit-testing and the focus order.
+    // hit-testing and the focus order, and inert, so its controls are no stops of the focus manager's: a node in it
+    // is shown, and its autofocus asks, each time the layer opens, as on Photon, which draws no closed layer.
+    if (node.open === false) layer.attributes['inert'] = '';
     appendDeclarations(layer, {
       transition: motionTransition(node.motion, false),
       ...(node.open === false

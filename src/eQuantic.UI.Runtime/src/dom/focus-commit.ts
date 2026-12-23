@@ -22,8 +22,8 @@ let commit: (() => void) | null = null;
 let installDriver: (() => void) | null = null;
 /** The driver's module on its way, once a modal layer asked for it before anything had loaded it. */
 let loading: Promise<void> | null = null;
-/** What had the focus when the first layer opened, while the driver is on its way. */
-let early: { opener: Element | null } | null = null;
+/** What had the focus when the first layer opened, and that layer, while the driver is on its way. */
+let early: { opener: Element | null; layer: Element } | null = null;
 
 /** The driver's commit, or null to stop it (its test seam). */
 export function setFocusCommit(task: (() => void) | null): void {
@@ -35,7 +35,10 @@ export function setFocusCommit(task: (() => void) | null): void {
  * Queued with `afterWrite`, so twice in a pass runs once.
  */
 export function commitFocus(): void {
-  if (commit === null && typeof document !== 'undefined' && document.querySelector(LAYER) !== null) awaitDriver();
+  if (commit === null && typeof document !== 'undefined') {
+    if (document.querySelector(LAYER) !== null) awaitDriver();
+    else giveBackEarly();
+  }
   commit?.();
 }
 
@@ -45,10 +48,21 @@ export function setFocusDriverInstaller(install: (() => void) | null): void {
 }
 
 /** What had the focus when a layer opened before the driver had loaded, handed over once; null when none did. */
-export function takeEarlyOpener(): { opener: Element | null } | null {
+export function takeEarlyOpener(): { opener: Element | null; layer: Element } | null {
   const taken = early;
   early = null;
   return taken;
+}
+
+/**
+ * The layers closed before the driver arrived: what had the focus gets it back here, unless it left or the focus is on a
+ * control somewhere else, and the record goes with them, so a layer that opens later does not take it for its own.
+ */
+function giveBackEarly(): void {
+  const taken = takeEarlyOpener();
+  if (taken === null || !taken.opener?.isConnected) return;
+  const active = document.activeElement;
+  if (active === null || active === document.body || taken.layer.contains(active)) (taken.opener as HTMLElement).focus();
 }
 
 /**
@@ -61,11 +75,13 @@ function awaitDriver(): void {
     installDriver();
     return;
   }
-  if (loading !== null) return;
   const active = document.activeElement;
+  const layer = document.querySelector(LAYER) as Element;
   const held = active !== null && active.closest(LAYER) !== null;
-  // Asked for again after a load that failed, the focus is held on the layer: what had it before is still the opener.
-  if (!held || early === null) early = { opener: held || active === document.body ? null : active };
+  // Asked again while the module is on its way, or after a load that failed, the focus may be held on the layer: what had
+  // it before is still the opener.
+  if (!held || early === null) early = { opener: held || active === document.body ? null : active, layer };
+  if (loading !== null) return;
   window.addEventListener('focusin', holdOnTheLayer, true);
   loading = import('./focus-manager').then(
     (driver) => {

@@ -14,6 +14,10 @@ internal sealed class LayerFocus
     /// <summary>Whether the focus was reported since the layer opened, which is when the opener is recorded.</summary>
     public bool Recorded { get; set; }
 
+    /// <summary>Whether the pass that opened the layer is done with it: until then it may take over the opener of one that
+    /// closed in the same pass.</summary>
+    public bool Placed { get; set; }
+
     /// <summary>The position that had the focus when the layer opened, or null when none outside the layer had it.</summary>
     public object? Opener { get; set; }
 

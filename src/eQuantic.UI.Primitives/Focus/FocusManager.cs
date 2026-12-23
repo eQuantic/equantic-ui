@@ -313,13 +313,22 @@ public sealed class FocusManager
         var giving = _giving;
         _entering = null;
         _giving = null;
+        // One layer took the place of another (a wizard's next step): it gives the focus back where that one would, a field
+        // in it having taken the focus already or not. Of several that opened, the lowest does: the others stand over it.
+        var owed = giving;
+        foreach (var layer in _layers)
+        {
+            if (layer.Placed) continue;
+            layer.Placed = true;
+            if (owed == null || layer.Opener != null) continue;
+            layer.TakeOver(owed);
+            owed = null;
+        }
         var asked = TakeAsk();
         var move = asked;
         if (entering != null && ReferenceEquals(entering.Scope, _modal) && !FocusIsInside(_modal))
         {
             if (asked is { } start && start.To != null) entering.Start = start.To;
-            // One layer took the place of another (a wizard's next step): it gives the focus back where that one would.
-            if (entering.Opener == null && giving != null) entering.TakeOver(giving);
             move = EnterLayer();
         }
         else if (asked == null && giving != null) move = GivenBack(giving);
@@ -544,6 +553,8 @@ public sealed class FocusManager
             return request.Node.HasFocus ? new FocusMove(null, false, false) : null;
         if (request.Kind == FocusRequestKind.Focus)
         {
+            // An autofocus asks only while its scope has no focus, and a field may have taken it since the frame that asked.
+            if (request.Ticket == 0 && FocusIsInside(request.Node.EnclosingScope)) return null;
             var at = Landing(request.Node);
             if (at < 0) return null;
             var position = _stops[at].Position;

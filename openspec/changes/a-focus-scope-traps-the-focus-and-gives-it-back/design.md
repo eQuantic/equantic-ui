@@ -58,6 +58,14 @@ same key, and a layer coming out of `visibility: hidden` refuses `focus()`. The 
 leaves out a stop the browser refuses, as a Tab does. A focus that escapes behind the layer is brought back by the same
 question.
 
+A text field that asks for the keyboard as it appears takes it before the layer's own start is applied (Photon) or before
+the frame in which it would land (the browser), and keeps it on both: an `autofocus` asks only while its scope has no
+focus, which is asked again when it lands. A dialog that holds a field to type in and a safe action starts in the field.
+
+A layer kept mounted while it is closed is `inert` in the browser, so its controls are no stops and its nodes are not
+shown until it opens. Photon draws no closed layer. Its `autofocus` is therefore asked at each opening on both targets,
+and a closed layer takes no `autofocus` of the page's.
+
 ### The return, and who wins
 
 Of the layers that closed, the lowest whose opener is still a stop gives the focus back, and the lowest of all when none
@@ -67,7 +75,8 @@ place takes it. An ask of the app that lands wins over a layer's move in the sam
 leaves the layer's move standing.
 
 A layer that takes the place of another in the same pass (the next step of a wizard), and one left open over a layer
-that closed, take over the opener of the one that went: it stood beneath both. A layer opened again is a new layer, so
+that closed, take over the opener of the one that went: it stood beneath both. When several open in its place the
+lowest takes it over, and the ones above it give the focus back into it. A layer opened again is a new layer, so
 it does not start where it was left. With nothing to give back, a layer that opened with nothing focused, the focus goes
 into the layer still open beneath, and nowhere when there is none.
 
@@ -86,7 +95,7 @@ for nothing: its safe action would take the focus of the page that shows it.
 `lowerOverlay` moves out of `lowering/containers.ts`, which the core holds, into an owner of its own that imports the
 driver. The pages that build an overlay preload it, and the core keeps the light reading of the markers. Markup no
 lowering of ours wrote still asks for the driver when its first layer opens. Until it arrives, the light module keeps the
-element that had the focus and hands it over.
+element that had the focus and hands it over, or gives it the focus back itself when the layer closes first.
 
 ## Risks / Trade-offs
 
