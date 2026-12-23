@@ -79,6 +79,7 @@ export function beginParts(): PartsMark {
  * settled the same way, whatever the subtree draws.
  */
 export function leftOpen(at: PartsMark): string {
+  if (pending.length === at.parts && controls.length === at.controls) return '';
   const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
   const met = controls.slice(at.controls).map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
   return `${parts.join()}|${met.join()}`;

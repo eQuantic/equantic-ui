@@ -46,8 +46,9 @@ by the replay that a component lowered alone already uses for its root.
 
 That is exact only while what stands around would do the same again. It decides by the kind of thing it finds: which
 elements stand where, what each one says it is, whether it says anything, whether the box it hands its parent fills. So
-the two drawings are compared by exactly that, and not by their look, which is what moves. A subtree that nothing around
-acted on is not compared at all, whatever it draws.
+the two drawings are compared by exactly that, and not by their look, which is what moves. They are compared even when
+nothing around wrote on the page's: a scroll view that found a button inside took no Tab stop of its own, and writing
+nothing is what it decided. The comparison is a walk of the builder's subtree, which the frame lowered a moment before.
 
 Asking the page on every frame of such a builder was the alternative, and it is what is left when the drawings differ in
 kind. It would make a label beside a slider cost a lowering of the page on every frame.

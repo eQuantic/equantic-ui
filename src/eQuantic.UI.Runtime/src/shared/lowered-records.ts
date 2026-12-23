@@ -164,11 +164,6 @@ export function reachedInto(node: HtmlNode | null | undefined): void {
     record.reachedInto = true;
 }
 
-/** Whether an ancestor read or walked into `node`, the root of what a component lowered to. */
-export function wasReachedInto(node: HtmlNode): boolean {
-  return byRoot.get(node)?.reachedInto === true;
-}
-
 /**
  * An ancestor wrote into what `record` lowered to, below its root, where `reachedInto` cannot see it: a part's id, or
  * the ids a control is named by (naming-parts.ts, #1916). `record` and every record between it and `reacher`, the

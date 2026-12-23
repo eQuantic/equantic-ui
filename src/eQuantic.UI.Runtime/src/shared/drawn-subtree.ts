@@ -10,12 +10,13 @@
  * That holds while what stands around would do the same again, which it decides by the kind of thing it finds there and
  * never by its look: which elements stand where, what each one says it is, whether it says anything, and whether the
  * box it hands its parent fills. While those are what they were, the drawing carries over, whatever moved in it. When
- * one is not, only a lowering of what stands around can say what it does now.
+ * one is not, only a lowering of what stands around can say what it does now, and that holds for a subtree nothing wrote
+ * on as well: a scroll view that found a button inside took no Tab stop of its own, and wrote nothing.
  */
 
 import type { HtmlNode } from '../core/types';
 import { drawsNoBox } from './lowering/containers';
-import { reachedInto, replay, snapshotOf, unchanged, wasReachedInto, type RootSnapshot } from './lowered-records';
+import { replay, snapshotOf, unchanged, type RootSnapshot } from './lowered-records';
 import { atomicDeclaration } from './style-atomizer';
 
 /** A node of the subtree, and whether only elements that draw no box stand between it and what is around. */
@@ -25,7 +26,14 @@ interface Place {
 }
 
 /** The attributes whose VALUE says what an element is. Of any other, that it is there. */
-const KINDS: ReadonlySet<string> = new Set(['role', 'type', 'tabindex', 'aria-hidden', 'aria-disabled', 'contenteditable']);
+const KINDS: ReadonlySet<string> = new Set([
+  'role',
+  'type',
+  'tabindex',
+  'aria-hidden',
+  'aria-disabled',
+  'contenteditable',
+]);
 
 /** What only styles an element. */
 const LOOKS: ReadonlySet<string> = new Set(['class', 'style']);
@@ -39,29 +47,30 @@ export class DrawnSubtree {
   /** Taken of `root` as its own lowering returns, before anything above has acted on it. */
   constructor(root: HtmlNode | null) {
     this.places = placesOf(root);
-    this.own = this.places.map((place) => ({ kind: kindOf(place), snapshot: snapshotOf(place.node) }));
+    this.own = this.places.map((place) => ({
+      kind: kindOf(place),
+      snapshot: snapshotOf(place.node),
+    }));
   }
 
   /**
-   * Does to `next`, the subtree lowered alone, what stands around did to this one. `read` says that something around
-   * looked into the subtree, whether or not it wrote there. False when what it would do now cannot be said from here.
+   * Does to `next`, the subtree lowered alone, what stands around did to this one. False when what it would do now
+   * cannot be said from here.
    */
-  carryTo(next: HtmlNode | null, read: boolean): boolean {
+  carryTo(next: HtmlNode | null): boolean {
     const touched = (this.touched ??= this.whereTouched());
-    if (!read && touched.length === 0) return true;
     const places = placesOf(next);
     if (places.length !== this.own.length) return false;
     if (!places.every((place, i) => kindOf(place) === this.own[i].kind)) return false;
     return touched.every((i) => {
-      const { node } = this.places[i];
-      if (wasReachedInto(node)) reachedInto(places[i].node);
-      return replay({ root: node, snapshot: this.own[i].snapshot }, places[i].node) !== undefined;
+      const drawn = { root: this.places[i].node, snapshot: this.own[i].snapshot };
+      return replay(drawn, places[i].node) !== undefined;
     });
   }
 
   private whereTouched(): readonly number[] {
     const { places, own } = this;
-    return [...places.keys()].filter((i) => wasReachedInto(places[i].node) || !unchanged(places[i].node, own[i].snapshot));
+    return [...places.keys()].filter((i) => !unchanged(places[i].node, own[i].snapshot));
   }
 }
 
@@ -85,7 +94,9 @@ function kindOf({ node, outermost }: Place): string {
     .sort()
     .map((name) => (KINDS.has(name) ? `${name}=${node.attributes[name]}` : name));
   const inside = node.tag === 'svg' ? 0 : node.children.length;
-  return [node.tag, inside, !node.textContent?.trim(), ...says, outermost ? roomOf(node) : ''].join(' ');
+  return [node.tag, inside, !node.textContent?.trim(), ...says, outermost ? roomOf(node) : ''].join(
+    ' ',
+  );
 }
 
 /** What a box asks its parent for, where a parent can read it: all of an axis, a length of its own, or neither. */
@@ -95,5 +106,11 @@ function roomOf(node: HtmlNode): string {
     if (value === undefined || value === '100%') return value ?? '';
     return /(px|vh|vw)$|^calc\(/.test(value) ? 'length' : value;
   };
-  return [drawsNoBox(node), atomicDeclaration(node, 'display'), extent('width'), extent('height'), atomicDeclaration(node, 'max-width')].join();
+  return [
+    drawsNoBox(node),
+    atomicDeclaration(node, 'display'),
+    extent('width'),
+    extent('height'),
+    atomicDeclaration(node, 'max-width'),
+  ].join();
 }

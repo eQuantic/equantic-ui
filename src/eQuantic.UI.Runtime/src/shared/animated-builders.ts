@@ -186,7 +186,7 @@ export class AnimatedBuilderState implements NodeState {
     const next = stand.lower(built, frame);
     const declaredBy: ShortcutDeclarer = (binding) => declarerAmong([stand.record], binding.within);
     if (!this.standsAlone(next, stand.record, declaredBy)) {
-      // Read by what is above from here on, so the page starts from there. What this frame declared is declared again.
+      // What stands around has to be lowered too, so the page starts above it. What this frame declared is declared again.
       stand.record.reachedInto = true;
       if (stand.fromAbove()) {
         commitShortcuts(() => undefined);
@@ -208,13 +208,14 @@ export class AnimatedBuilderState implements NodeState {
     return (
       next.leaves === record.leaves &&
       partialCommitIsExact(declaredBy) &&
-      (this.subtree?.carryTo(next.node, record.reachedInto) ?? false)
+      (this.subtree?.carryTo(next.node) ?? false)
     );
   }
 
   private letGo(): void {
     this.subscription?.dispose();
     this.subscription = null;
+    this.subtree = null;
   }
 
   dispose(): void {
@@ -223,7 +224,6 @@ export class AnimatedBuilderState implements NodeState {
     this.node = null;
     this.animation = null;
     this.wrapper = null;
-    this.subtree = null;
     this.stand = null;
     this.built = null;
   }
