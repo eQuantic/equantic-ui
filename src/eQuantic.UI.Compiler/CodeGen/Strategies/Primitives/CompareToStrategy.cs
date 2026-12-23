@@ -15,6 +15,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// culture, through the runtime's <c>string.Compare</c>. A user type keeps its own `compareTo` —
 /// the emitter gives it one.
 /// </para>
+/// <para>
+/// A member held as <c>Enum</c> compares as its box does, and so does a member or a float handed a value held as
+/// <c>object</c>, <c>Enum</c> or an interface, which is a box (#2499). <c>IComparable.CompareTo</c> stays refused: a char and
+/// a string of one character are one text in the browser, and .NET orders <c>'a'</c> after <c>'B'</c> and <c>"a"</c>
+/// before <c>"B"</c>, so an answer would be wrong for one of them with nothing to say so.
+/// </para>
 /// </summary>
 public class CompareToStrategy : IExpressionIrStrategy
 {
@@ -24,13 +30,31 @@ public class CompareToStrategy : IExpressionIrStrategy
             Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CompareTo" },
             ArgumentList.Arguments.Count: 1,
         } invocation
-        && ReceiverKind(invocation, context) is not null;
+        && (ReceiverKind(invocation, context) is not null || IsHeldAsEnum(invocation, context));
+
+    /// <summary>Whether the receiver is a member held as <c>Enum</c>, whose box says which enum it is.</summary>
+    private static bool IsHeldAsEnum(InvocationExpressionSyntax invocation, ConversionContext context) =>
+        Boxing.IsHeldAsEnum(context.SemanticHelper.GetType(((MemberAccessExpressionSyntax)invocation.Expression).Expression));
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
         var access = (MemberAccessExpressionSyntax)invocation.Expression;
         var argument = invocation.ArgumentList.Arguments[0].Expression;
+        if (IsHeldAsEnum(invocation, context))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
+                context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(argument));
+        }
+        // A value held in a box is asked its type before it is compared, and the receiver is boxed to ask it.
+        var receiverType = context.SemanticHelper.GetType(access.Expression);
+        if (Boxing.Carries(receiverType) && Boxing.IsABox(context.SemanticHelper.GetType(argument) ?? context.SemanticHelper.GetConvertedType(argument)))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
+                Boxing.Box(receiverType!, context.Converter.ConvertIr(access.Expression), context), context.Converter.ConvertIr(argument));
+        }
         // An enum compares by its value at its width (Types.EnumOperators), anything else as itself.
         var left = Types.EnumOperators.Value(context.Converter.ConvertIr(access.Expression),
             context.SemanticHelper.GetType(access.Expression), context);

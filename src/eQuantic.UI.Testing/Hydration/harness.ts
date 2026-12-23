@@ -33,10 +33,11 @@ import { pathToFileURL } from 'node:url';
 
 type Level = 'log' | 'info' | 'warn' | 'error';
 
-const [address, timeoutText = '30000', widthText = '1280', cookiesText = '{}', motionText = 'no-preference'] =
-  process.argv.slice(2);
+const [
+  address, timeoutText = '30000', widthText = '1280', cookiesText = '{}', motionText = 'no-preference', schemeText = 'light',
+] = process.argv.slice(2);
 if (!address) {
-  process.stderr.write('usage: harness <address> [timeout ms] [width] [cookies as JSON] [reduce|no-preference]\n');
+  process.stderr.write('usage: harness <address> [timeout ms] [width] [cookies as JSON] [reduce|no-preference] [light|dark]\n');
   process.exit(2);
 }
 
@@ -257,8 +258,12 @@ const window = new GlobalWindow({
     enableIframePageLoading: true,
     suppressInsecureJavaScriptEnvironmentWarning: true,
     navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true, disableFallbackToSetURL: false },
-    // What the browser reports of the person's request for less motion, which the page's media query reads.
-    device: { prefersReducedMotion: motionText === 'reduce' ? 'reduce' : 'no-preference' },
+    // What the browser reports of the person's request for less motion and of their system's scheme, which the page's
+    // media queries read.
+    device: {
+      prefersReducedMotion: motionText === 'reduce' ? 'reduce' : 'no-preference',
+      prefersColorScheme: schemeText === 'dark' ? 'dark' : 'light',
+    },
   },
 });
 
