@@ -1,0 +1,52 @@
+diff --git a/tests/eQuantic.UI.Server.Tests/ARequestBodyThatDoesNotArriveTests.cs b/tests/eQuantic.UI.Server.Tests/ARequestBodyThatDoesNotArriveTests.cs
+index a00daf384..8717ce5d7 100644
+--- a/tests/eQuantic.UI.Server.Tests/ARequestBodyThatDoesNotArriveTests.cs
++++ b/tests/eQuantic.UI.Server.Tests/ARequestBodyThatDoesNotArriveTests.cs
+@@ -98,7 +98,7 @@ public class ARequestBodyThatDoesNotArriveTests
+ 
+     private static string Chunk(string text) => $"{text.Length:x}\r\n{text}\r\n";
+ 
+-    private sealed class Served(WebApplication app, Channel<int> answers, Endpoint log) : IAsyncDisposable
++    private sealed class Served(WebApplication app, SemaphoreSlim arrived, Channel<int> answers, Endpoint log) : IAsyncDisposable
+     {
+         public Uri Address { get; } = new(app.Urls.First());
+ 
+@@ -107,6 +107,7 @@ public class ARequestBodyThatDoesNotArriveTests
+ 
+         public static async Task<Served> StartAsync(long? limit = null, MinDataRate? patience = null)
+         {
++            var arrived = new SemaphoreSlim(0);
+             var answers = Channel.CreateUnbounded<int>();
+             var log = new Endpoint();
+             var builder = WebApplication.CreateBuilder();
+@@ -129,6 +130,7 @@ public class ARequestBodyThatDoesNotArriveTests
+             // here, where the app's own log reads it.
+             app.Use(async (http, next) =>
+             {
++                if (http.Request.Method == HttpMethods.Post) arrived.Release();
+                 try
+                 {
+                     await next();
+@@ -142,11 +144,12 @@ public class ARequestBodyThatDoesNotArriveTests
+             });
+             app.MapUI();
+             await app.StartAsync();
+-            return new Served(app, answers, log);
++            return new Served(app, arrived, answers, log);
+         }
+ 
+         /// <summary>Posts the head and the body it is given over a socket of its own, closes the sending side unless told
+-        /// not to, and says the status the app answered with.</summary>
++        /// not to, and says the status the app answered with. It closes once the app has the request: the server drops
++        /// one whose end comes with its head, as Windows delivers the two, and the app never sees it.</summary>
+         public async Task<int> SendAsync(string path, string rest, bool close = true)
+         {
+             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+@@ -154,6 +157,7 @@ public class ARequestBodyThatDoesNotArriveTests
+             await client.ConnectAsync(Address.Host, Address.Port, timeout.Token);
+             await client.GetStream().WriteAsync(Encoding.ASCII.GetBytes(
+                 $"POST {path} HTTP/1.1\r\nHost: {Address.Authority}\r\nContent-Type: application/json\r\n{rest}"), timeout.Token);
++            await arrived.WaitAsync(timeout.Token);
+             if (close) client.Client.Shutdown(SocketShutdown.Send);
+             return await answers.Reader.ReadAsync(timeout.Token);
+         }
