@@ -5,8 +5,9 @@ namespace DefaultUIDashboard.Screens;
 /// <summary>
 /// What the code screen's file declares, for ⇧⌘O to list and go to, read from the text alone: the namespace,
 /// each <c>public sealed class</c> and, inside it, its constructor, its properties, its methods and its
-/// fields, each ranged from the line that declares it. A language server answers the same question for a real
-/// app, as LSP's <c>textDocument/documentSymbol</c>.
+/// fields, each ranged over the lines it takes, a body with it, so the editor can pin the first of them over
+/// the rest. A language server answers the same question for a real app, as LSP's
+/// <c>textDocument/documentSymbol</c>.
 /// </summary>
 public sealed class LedgerSymbols : ICodeSymbolProvider
 {
@@ -41,7 +42,7 @@ public sealed class LedgerSymbols : ICodeSymbolProvider
                 continue;
             }
             if (Member(trimmed, type) is { } member)
-                members.Add(Symbol(document, member.Name, member.Kind, line, line));
+                members.Add(Symbol(document, member.Name, member.Kind, line, EndOf(document, line)));
         }
         return Task.FromResult<IReadOnlyList<CodeSymbol>>(symbols);
     }
@@ -75,6 +76,20 @@ public sealed class LedgerSymbols : ICodeSymbolProvider
         if (end <= 0) return null;
         var start = line.LastIndexOf(' ', end - 1) + 1;
         return end > start ? line.Substring(start, end - start) : null;
+    }
+
+    /// <summary>The line that closes the body of the member <paramref name="line"/> declares, its brace under the one that
+    /// opens it on the next line, or the line itself when it has no body of its own or nobody has closed it yet.</summary>
+    private static int EndOf(CodeDocument document, int line)
+    {
+        if (line + 1 >= document.LineCount || document.Line(line + 1).Trim() != "{") return line;
+        var margin = document.Line(line + 1).IndexOf('{');
+        for (var end = line + 2; end < document.LineCount; end++)
+        {
+            var text = document.Line(end);
+            if (text.Trim() == "}" && text.IndexOf('}') <= margin) return text.IndexOf('}') == margin ? end : line;
+        }
+        return line;
     }
 
     /// <summary>A symbol over lines <paramref name="from"/> to <paramref name="to"/>, named where its name is
