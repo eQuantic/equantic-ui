@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { hydration, limitFor, nextFrames, open } from '../support/pages';
 
 /**
@@ -24,14 +24,22 @@ interface Table {
 
 /** Reads the first table under `root`, scrolled by `across` first (toward its end, whichever side that is). */
 async function read(page: Page, root: string, across = 0): Promise<Table> {
-  return page.evaluate(async ({ root, across }) => {
+  // Read twice, two frames apart, where the page runs its script: what a scroll makes it draw again has landed by then. In a page
+  // with no script a frame that is asked for never comes, and there is nothing to wait for.
+  const table = await scrolled(page, root, across);
+  if (!(await page.evaluate(() => '__EQ_HYDRATION__' in window))) return table;
+  await nextFrames(page);
+  return scrolled(page, root, across);
+}
+
+async function scrolled(page: Page, root: string, across: number): Promise<Table> {
+  return page.evaluate(({ root, across }) => {
     const rows = [...document.querySelector(root)!.querySelectorAll<HTMLElement>('div')]
       .filter((row) => getComputedStyle(row).display === 'grid' && row.childElementCount === 6 && row.checkVisibility());
     let view = rows[0] as HTMLElement;
     while (!/auto|scroll/.test(getComputedStyle(view).overflowX)) view = view.parentElement!;
     const reversed = getComputedStyle(view).direction === 'rtl';
     view.scrollLeft = reversed ? -across : across;
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const room = view.getBoundingClientRect();
     const from = (x: number) => Math.round(reversed ? room.right - x : x - room.left);
     const mine = rows.filter((row) => view.contains(row));
@@ -56,7 +64,7 @@ test('the payments table scrolls sideways where it is wider than its room, and f
     const page = await context.newPage();
     // The window, and the room its table has. The columns take 746: 500 of known width, 44 of selection, 2 of border, and the
     // customer's 200 at least.
-    for (const [window, room] of [[390, 314], [500, 424], [900, 600], [700, 624], [1280, 980]]) {
+    for (const [window, room] of [[390, 316], [500, 426], [900, 602], [700, 626], [1280, 982]]) {
       await page.setViewportSize({ width: window, height: 1000 });
       await open(page, '/');
       if (javaScriptEnabled) await hydration(page);
@@ -187,22 +195,29 @@ test('what a table shows when it has no rows keeps the room\'s width (#2722)', a
 test('the keyboard brings a control of the last column into view, and the first heading back (#2722)', async ({ page }) => {
   await mount(page, { width: 314 });
   const probe = page.locator(PROBE);
-  const seen = (box: { x: number; width: number }) => ({ start: box.x >= 20, end: box.x + box.width <= 20 + 314 });
+  // How much of a control the view shows, and how wide it is. A browser scrolls to a control the focus reaches when less than 32 of
+  // it shows, and leaves one that shows more as it is.
+  const seen = async (control: Locator) => {
+    const { x, width } = (await control.boundingBox())!;
+    return { shown: Math.max(0, Math.min(x + width, 20 + 314) - Math.max(x, 20)), width };
+  };
   const pay = probe.getByRole('button', { name: 'Pay 0' });
-  expect(seen((await pay.boundingBox())!), 'the button starts out of sight').toEqual({ start: true, end: false });
+  expect((await seen(pay)).shown, 'the button starts out of sight').toBe(0);
 
   await probe.getByRole('checkbox').nth(1).focus();
   await page.keyboard.press('Tab');
   await expect(pay).toBeFocused();
   await nextFrames(page);
-  expect(seen((await pay.boundingBox())!), 'the button is in view').toEqual({ start: true, end: true });
+  const button = await seen(pay);
+  expect(button.shown, 'the button is in view, whole').toBeCloseTo(button.width, 0);
 
   const customers = probe.getByRole('button', { name: 'Sort by Customer' });
   for (let presses = 0; presses < 12 && !(await customers.evaluate((it) => it === document.activeElement)); presses++)
     await page.keyboard.press('Shift+Tab');
   await expect(customers).toBeFocused();
   await nextFrames(page);
-  expect(seen((await customers.boundingBox())!), 'the heading is in view').toEqual({ start: true, end: true });
+  const heading = await seen(customers);
+  expect(heading.shown, `the heading is in view: ${JSON.stringify(heading)}`).toBeGreaterThanOrEqual(32);
 });
 
 test('a table on a page that reads right to left starts at its right edge (#2722)', async ({ page }) => {

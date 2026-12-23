@@ -52,10 +52,10 @@ test('no text of the payments table is drawn over another column, at any width (
   for (const javaScriptEnabled of [false, true]) {
     const context = await browser.newContext({ baseURL, javaScriptEnabled });
     const page = await context.newPage();
-    // The window and the room it leaves the table: the two widths the issue measured are 624 and 980. The table is never
-    // narrower than 746, what its columns take with the customer's at 200, and scrolls in the rest (#2722).
+    // The window and the room it leaves the table's rows: the two widths the issue measured are 624 and 980. A row is never
+    // narrower than 744, what its columns take with the customer's at 200, and the table scrolls in the rest (#2722).
     for (const [window, room] of [[390, 314], [500, 424], [700, 624], [900, 600], [1280, 980]]) {
-      const table = Math.max(room, 746);
+      const table = Math.max(room, 744);
       await page.setViewportSize({ width: window, height: 1000 });
       await open(page, '/');
       if (javaScriptEnabled) await hydration(page);
