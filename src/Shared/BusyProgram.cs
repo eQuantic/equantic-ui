@@ -19,9 +19,13 @@ internal static class BusyProgram
 {
     /// <summary>
     /// What <paramref name="start"/> answers, asked again while Linux refuses it because the program is open for writing.
-    /// Any other refusal is the caller's at once, and so is that one after <see cref="Deadline"/>.
+    /// Any other refusal is the caller's at once, and so is that one after ten seconds: a forked process lets go when it
+    /// execs, which takes milliseconds, so by then it is a file something keeps writing, and the start says so.
     /// </summary>
-    public static T StartedOnceLetGo<T>(Func<T> start)
+    public static T StartedOnceLetGo<T>(Func<T> start) => StartedOnceLetGo(start, TimeSpan.FromSeconds(10));
+
+    /// <summary>The same, for as long as <paramref name="deadline"/> says.</summary>
+    internal static T StartedOnceLetGo<T>(Func<T> start, TimeSpan deadline)
     {
         var refused = Stopwatch.StartNew();
         while (true)
@@ -31,7 +35,7 @@ internal static class BusyProgram
                 return start();
             }
             catch (Win32Exception busy) when (busy.NativeErrorCode == TextFileBusy
-                && RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && refused.Elapsed < Deadline)
+                && RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && refused.Elapsed < deadline)
             {
                 Thread.Sleep(10);
             }
@@ -40,8 +44,4 @@ internal static class BusyProgram
 
     /// <summary>The <c>errno</c> Linux answers a start with while the program is open for writing somewhere.</summary>
     private const int TextFileBusy = 26;
-
-    /// <summary>How long a start waits for the program to be let go of. A forked process lets go when it execs, which
-    /// takes milliseconds, so after ten seconds it is a file something keeps writing, and the start says so.</summary>
-    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
 }
