@@ -15,7 +15,6 @@ export class Button extends StatelessComponent {
     declare style: any;
     declare disabled: boolean;
     declare expand: boolean;
-    declare initialFocus: boolean;
     declare leading: any;
     declare loading: boolean;
 
@@ -31,7 +30,6 @@ export class Button extends StatelessComponent {
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (this.expand === undefined) this.expand = false;
-        if (this.initialFocus === undefined) this.initialFocus = false;
         if (this.loading === undefined) this.loading = false;
         this.child = child;
         this.leading = leading;
@@ -74,7 +72,7 @@ export class Button extends StatelessComponent {
         let pressedFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.pressed; })();
         let hoverFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.hover; })();
         let container = new Box(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: slot?.minWidth ?? 64, padding: EdgeInsets.symmetric(padX, 0), background: fill, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: borderColor, foreground: textColor, content: look, hover: inert || hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: inert || pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
-        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
+        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
     }
 }
 

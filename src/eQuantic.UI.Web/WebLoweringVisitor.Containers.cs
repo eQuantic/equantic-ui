@@ -867,7 +867,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // §10 dialog semantics + the trap marker (TS twin: lowerOverlay). A modal, OPEN layer is a
         // dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1
-        // makes the container the initial-focus fallback, and data-eq-trap is the marker the
+        // makes the container able to hold the focus when it has no control, and data-eq-trap is the marker the
         // client's controller discovers after each pass — SSR emits no listeners, exactly as
         // Pressable's click and Shortcut's chord don't. A toast layer is none of this, and a
         // closed one is not a dialog right now.

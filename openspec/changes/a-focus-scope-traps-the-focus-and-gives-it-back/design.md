@@ -24,7 +24,8 @@ autofocus the first stop takes the focus, not the scope, and an opener that is g
 ## Goals / Non-Goals
 
 **Goals:** one decision for the focus into a layer, the record, the return and the opener that left, run by both
-targets. The start of a layer said with `Focus`. No decision left in `dom/focus-trap.ts` or on `PhotonHost`.
+targets. The start of a layer said with `Focus`. No decision left in the browser's driver or on `PhotonHost`, and
+`dom/focus-trap.ts` gone.
 
 **Non-Goals:** the autofocus and the focus requests of text fields and of the code and sheet surfaces, which are #1900.
 The routes' focus on a client navigation. An app's own trap around a subtree that is not an overlay.
@@ -65,6 +66,11 @@ layer stays. The opener that got the focus back is watched until the focus moves
 place takes it. An ask of the app that lands wins over a layer's move in the same frame, and one that lands nowhere
 leaves the layer's move standing.
 
+A layer that takes the place of another in the same pass (the next step of a wizard), and one left open over a layer
+that closed, take over the opener of the one that went: it stood beneath both. A layer opened again is a new layer, so
+it does not start where it was left. With nothing to give back, a layer that opened with nothing focused, the focus goes
+into the layer still open beneath, and nowhere when there is none.
+
 The browser's stops are what Tab reaches, and an opener may be a control Tab does not reach (a cell of a roving grid), so
 the manager says which openers it keeps and the driver adds them, as it adds the element that has the focus.
 
@@ -72,7 +78,8 @@ the manager says which openers it keeps and the driver adds them, as it adds the
 
 `Focus` stands around any child, and `Autofocus` is asked of the nearest scope, which in a layer is the layer's. A flag on
 `Pressable` is a second way to say it that only a button has. `FocusMove` carries the opener a return was made for, which
-is how Photon shows the ring as it showed when the layer opened.
+is how Photon shows the ring as it showed when the layer opened. A `Dialog` drawn in the flow has no layer, so it asks
+for nothing: its safe action would take the focus of the page that shows it.
 
 ### The overlay's lowering brings the driver
 

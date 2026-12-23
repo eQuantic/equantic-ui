@@ -7,10 +7,10 @@ namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
 /// §10 focus management, SSR half: a MODAL, open overlay layer is a dialog — role, aria-modal (what
-/// tells assistive tech the page behind is inert), tabindex=-1 (the initial-focus fallback) and the
+/// tells assistive tech the page behind is inert), tabindex=-1 (what holds the focus of a layer with no control) and the
 /// <c>data-eq-trap</c> marker the client controller discovers after each pass. The keyboard half is
 /// client-only, exactly as Pressable's click and Shortcut's chord are; cross-pinned with
-/// focus-trap.spec.ts, which asserts the trap and the restoration.
+/// modal-focus.spec.ts, which asserts the trap and the restoration.
 /// </summary>
 public class OverlayFocusRealizerTests
 {

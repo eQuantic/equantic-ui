@@ -1,0 +1,37 @@
+namespace eQuantic.UI.Primitives;
+
+/// <summary>What the <see cref="FocusManager"/> keeps of a modal layer while it is open (#1899): the stop that had the
+/// focus when it opened, which gets it back, and the stop the layer starts on.</summary>
+[TwinIsTranspiled]
+internal sealed class LayerFocus
+{
+    /// <param name="scope">The scope the layer is.</param>
+    public LayerFocus(FocusScopeNode scope) => Scope = scope;
+
+    /// <summary>The scope the layer is.</summary>
+    public FocusScopeNode Scope { get; }
+
+    /// <summary>Whether the focus was reported since the layer opened, which is when the opener is recorded.</summary>
+    public bool Recorded { get; set; }
+
+    /// <summary>The position that had the focus when the layer opened, or null when none outside the layer had it.</summary>
+    public object? Opener { get; set; }
+
+    /// <summary>How many stops Tab reached beneath the layer came before the opener, or -1 when it was no stop.</summary>
+    public int Place { get; set; } = -1;
+
+    /// <summary>The layer the opener stood in, or null for the page.</summary>
+    public FocusScopeNode? Beneath { get; set; }
+
+    /// <summary>The position an ask of the app chose for the layer to start on, until the focus is inside it.</summary>
+    public object? Start { get; set; }
+
+    /// <summary>Takes over the opener of <paramref name="closed"/>, a layer that closed and stood beneath this one or in
+    /// its place.</summary>
+    public void TakeOver(LayerFocus closed)
+    {
+        Opener = closed.Opener;
+        Place = closed.Place;
+        Beneath = closed.Beneath;
+    }
+}

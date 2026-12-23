@@ -51,7 +51,8 @@ None.
 
 - **Vocabulary** (`eQuantic.UI.Primitives`): `ModalLayer`, `FocusManager.Attach`, `FocusMove`, and
   `Pressable.InitialFocus` removed. **Components**: `Button.InitialFocus` removed, `Dialog` uses `Focus`.
-- **Runtime**: `dom/focus-trap.ts` keeps the reading of the markers and the escape guard's event, `dom/focus-manager.ts`
-  lands on the manager's answers, `shared/lowering/overlay.ts` is new. The transpiled twins follow.
+- **Runtime**: `dom/focus-trap.ts` goes, `dom/focus-manager.ts` reads the markers and lands on the manager's answers,
+  `dom/focus-commit.ts` keeps the opener until that driver has arrived, and `Overlay` moves to `shared/overlay-nodes.ts`
+  with its lowering in `shared/lowering/overlay.ts`. The transpiled twins follow.
 - **Photon**: `PhotonHost.ModalFocus.cs` goes, and `PhotonHost.Focus.cs` hands the layers over.
 - **An app** that set `InitialFocus` wraps the control in `Focus(autofocus: true)`: the wiki's Upgrading says so.

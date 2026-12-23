@@ -1,11 +1,9 @@
 /**
  * What the keyboard's Tab reaches in the document, read ONE way (#1897): the focus manager's driver builds its
- * snapshot of stops from it (`dom/focus-manager.ts`), and the modal layer's focus into a layer and its return read it
- * too (`dom/focus-trap.ts`, until slice 3 folds them). Before, the trap, the table viewport and the sortable each
- * queried the DOM with a selector of their own.
+ * snapshot of stops from it (`dom/focus-manager.ts`). Before, the modal layers, the table viewport and the sortable
+ * each queried the DOM with a selector of their own.
  *
- * A LEAF: the trap is reached from the pass's end (`shared/element-roots.ts`), which the component base imports, so
- * nothing here may reach the runtime's export barrel.
+ * A LEAF: nothing here may reach the runtime's export barrel.
  */
 
 import { adaptiveGateOpen, declarationFor, hashDeclaration, isAdaptiveGate } from '../shared/style-atomizer';
@@ -82,6 +80,15 @@ function isStop(element: Element, seen: Map<Element, boolean>): boolean {
 /** The stops under `scope`, in document order, which is the order Tab walks when no `tabindex` is positive. */
 export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(CANDIDATES)).filter((element) => isStop(element, seen));
+}
+
+/**
+ * Whether `element` may take the focus as the document stands, Tab reaching it or not: a cell of a roving grid opens a
+ * dialog and gets the focus back from it (#1899). One that left, is disabled, hidden, inert, leaving or in an arm the
+ * window hides may not.
+ */
+export function mayTakeFocus(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
+  return element.isConnected && reach(element) !== 'none' && element.closest(LEFT_OUT) === null && onScreen(element, seen);
 }
 
 /** Every element the BROWSER's own Tab could land on under `scope`, the ones the walk leaves out included. */

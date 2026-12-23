@@ -5,9 +5,9 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>
 /// The focus walk on Photon (#1897): one <see cref="FocusManager"/> decides where Tab, Shift+Tab, a request and a
 /// node's <c>NextFocus</c> go, as it does in the browser, and the host lands on what it answers. Every DECISION about
-/// where the focus goes is the manager's; a WRITE the host makes for its own reasons (a press, a field that took the
-/// keyboard when it appeared, a modal layer's focus on the way in and out, Photon's sort following a moved item) is
-/// reported to it, never a second order. The precedent is the arena beside it (<see cref="GestureRouter"/>,
+/// where the focus goes is the manager's, a modal layer's on the way in and out included (#1899); a WRITE the host makes
+/// for its own reasons (a press, a field that took the keyboard when it appeared, Photon's sort following a moved item)
+/// is reported to it, never a second order. The precedent is the arena beside it (<see cref="GestureRouter"/>,
 /// <c>PhotonHost.Gestures.cs</c>): a mechanism of the vocabulary that the host drives.
 /// <para>
 /// The manager keeps its stops by an object it can compare by identity, and a stop's identity is its id (a linked run
@@ -28,6 +28,10 @@ public sealed partial class PhotonHost
         public int Id { get; } = id;
         public int Seen { get; set; }
         public Rect Bounds { get; set; }
+
+        /// <summary>Whether the focus showed its ring when it was last here: a layer that gives the focus back shows it as it
+        /// showed when the layer opened.</summary>
+        public bool Visible { get; set; }
     }
 
     private readonly Dictionary<int, FocusPlace> _places = [];
@@ -35,6 +39,9 @@ public sealed partial class PhotonHost
 
     /// <summary>The frame's stops as the manager takes them, refilled by every <see cref="AttachFocus"/>.</summary>
     private readonly List<TraversalStop> _traversal = [];
+
+    /// <summary>The frame's modal layers as the manager takes them, refilled by every <see cref="AttachFocus"/>.</summary>
+    private readonly List<ModalLayer> _modalLayers = [];
 
     private int _attachedFrames;
 
@@ -48,8 +55,9 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// After a frame is realized: its stops, in paint order, each with the chain of focus nodes the walk kept, and the
-    /// scope of the topmost modal layer. The manager makes the tree of nodes from them, and a stop that had the focus and
-    /// left tells its nodes so.
+    /// modal layers, bottom to top. The manager makes the tree of nodes from them, and a stop that had the focus and left
+    /// tells its nodes so. The report that follows is before a field of the frame takes the keyboard for itself, so what a
+    /// layer that opened records is what had the focus before it (#1899).
     /// </summary>
     private void AttachFocus()
     {
@@ -69,13 +77,19 @@ public sealed partial class PhotonHost
             if (place.Seen != _attachedFrames) _leftPlaces.Add(id);
         foreach (var id in _leftPlaces) _places.Remove(id);
         _leftPlaces.Clear();
-        _focus.Attach(_traversal, frame.ModalFocusScope());
+        frame.ModalLayers(_modalLayers);
+        _focus.Attach(_traversal, _modalLayers);
+        ReportFocus();
     }
 
     /// <summary>Tells the manager where the focus is now, whatever put it there. Nothing changes for a report that
     /// repeats the last, so the host may say it whenever it is about to ask the manager something.</summary>
-    private void ReportFocus() =>
-        _focus.Focused(FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null);
+    private void ReportFocus()
+    {
+        var at = FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null;
+        if (at is not null) at.Visible = _focusVisible;
+        _focus.Focused(at);
+    }
 
     /// <summary>
     /// The end of a frame's adoption: the position that holds the focus, wherever the frame's writes and adopters left
@@ -95,14 +109,21 @@ public sealed partial class PhotonHost
     /// <summary>Puts the focus where the manager's answer says: on its stop, whatever kind it is, or nowhere, which is
     /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for. The stop is brought
     /// into view when the answer is a walk's (<see cref="FocusMove.Reveals"/>), and a request leaves the scroll where it
-    /// is: a tree given the keyboard back after a rename stays where the person was.</summary>
+    /// is: a tree given the keyboard back after a rename stays where the person was. A layer's own move shows the ring as
+    /// it was, on the way in, and as it was on the opener, on the way back (#1899): the person moved nothing.</summary>
     private bool LandOn(FocusMove move)
     {
         if (move.To is FocusPlace place)
         {
             var stops = _lastFrame!.FocusStops;
             for (var i = 0; i < stops.Count; i++)
-                if (stops[i].Id == place.Id) return Land(stops[i], move.Reveals);
+            {
+                if (stops[i].Id != place.Id) continue;
+                var visible = move.Opener is FocusPlace opener ? opener.Visible : _focusVisible;
+                var landed = Land(stops[i], move.Reveals);
+                if (move.Enters || move.Opener is not null) _focusVisible = visible;
+                return landed;
+            }
             return false;
         }
         EndEditing();

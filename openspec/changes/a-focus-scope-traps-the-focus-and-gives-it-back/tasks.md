@@ -14,8 +14,9 @@
 
 - [ ] 2.1 Photon: `PhotonHost.ModalFocus.cs` goes; the host hands the layers over, reports before a field takes the focus,
       and shows the ring on a return as it showed when the layer opened (`ModalFocusTrapTests`, `ModalFocusReturnTests`)
-- [ ] 2.2 Web: `dom/focus-trap.ts` keeps the reading of the markers and the escape guard's event; `dom/focus-manager.ts`
-      lands on the entry in the next frame and on the return in the pass (`focus-trap.spec.ts`, `focus-manager.spec.ts`)
+- [ ] 2.2 Web: `dom/focus-trap.ts` goes; `dom/focus-manager.ts` reads the markers, lands on the entry in the next frame
+      and on the return in the pass, and brings an escaped focus back; `dom/focus-commit.ts` keeps the opener and holds the
+      focus on the layer until the driver arrives (`modal-focus.spec.ts`, `focus-manager.spec.ts`)
 - [ ] 2.3 Web: `lowerOverlay` in `shared/lowering/overlay.ts`, an owner of its own that imports the driver
 
 ## 3. The start of a layer is said with `Focus`

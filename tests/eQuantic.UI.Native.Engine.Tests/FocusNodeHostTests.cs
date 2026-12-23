@@ -892,7 +892,7 @@ public class FocusNodeHostTests
     /// <summary>The dashboard's own <see cref="eQuantic.Console.FocusScreen"/>, compiled in from the sample (the file
     /// the browser runs transpiled), in a window tall enough to lay every control out.</summary>
     private static PhotonHost FocusScreenHost() =>
-        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, TestSettings.Light, 900, 900)
+        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, TestSettings.Light, 900, 1200)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -946,6 +946,65 @@ public class FocusNodeHostTests
         Press(host, "Escape");
         Held(host).Should().BeNull("the field edits, and no button holds the keyboard");
         KeyboardLine(host).Should().Be("The keyboard is on the search field.");
+    }
+
+    /// <summary>The screen with the keyboard on the button named <paramref name="label"/>, reached with Tab.</summary>
+    private static PhotonHost FocusScreenOn(string label)
+    {
+        var host = FocusScreenHost();
+        for (var press = 0; press < 40 && Held(host) != label; press++) Press(host, "Tab");
+        Held(host).Should().Be(label, "Tab reaches the button");
+        return host;
+    }
+
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData("Backspace")]
+    public void TheDashboardsFocusScreen_ADialogStartsOnItsSafeAction_AndGivesTheFocusBackToWhatOpenedIt(string key)
+    {
+        var host = FocusScreenOn("Delete Invoice");
+
+        Press(host, key);
+        Held(host).Should().Be("Keep", "the dialog starts on its safe action, the second of the two");
+        Press(host, "Tab");
+        Held(host).Should().Be("Delete", "Tab stays in the dialog");
+        Press(host, "Tab");
+        Press(host, "Enter");
+
+        Held(host).Should().Be("Delete Invoice");
+        KeyboardLine(host).Should().StartWith("Nothing here", "the button in the files is in no Focus of the screen's");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_AFileThatIsGone_GivesTheFocusToTheButtonInItsPlace()
+    {
+        var host = FocusScreenOn("Delete Invoice");
+
+        Press(host, "Enter");
+        Press(host, "Tab");
+        Held(host).Should().Be("Delete");
+        Press(host, "Enter");
+        Held(host).Should().Be("Delete Receipt", "the file after the deleted one stands in its place");
+
+        Press(host, "Enter");
+        Press(host, "Tab");
+        Press(host, "Enter");
+        Held(host).Should().Be("Delete them all", "the control after the list stands in the place of its last file");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_TwoDialogsClosingTogether_GiveTheFocusBackToWhatOpenedTheFirst()
+    {
+        var host = FocusScreenOn("Delete them all");
+
+        Press(host, "Enter");
+        Held(host).Should().Be("Keep them");
+        Press(host, "Tab");
+        Press(host, "Enter");
+        Held(host).Should().Be("Leave", "the second dialog starts on its own safe action");
+        Press(host, "Enter");
+
+        Held(host).Should().Be("Delete them all");
     }
 
     [Fact]

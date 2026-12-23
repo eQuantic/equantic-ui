@@ -18,6 +18,10 @@ control can take it, and from the lowest of all when none can. A `RequestFocus()
 the return when it lands on a stop, and SHALL leave the return standing when it lands on none. On the web, a control
 inside an adaptive arm the window hides SHALL count as gone.
 
+A layer that opens as another closes, in its place, and one that stays open over a layer that closes, SHALL give the
+focus back where the one that closed would have. A layer opened again SHALL start as it started the first time. A layer
+that opened with nothing focused SHALL, when it closes, leave the focus in the layer still open beneath it.
+
 A menu's item SHALL leave the keyboard where it is when it is pressed, so a layer an item opens records
 the control that had the focus before: the menu's trigger, which keeps it while the menu shows.
 
@@ -85,6 +89,16 @@ the control that had the focus before: the menu's trigger, which keeps it while 
 
 - **WHEN** a handler closes a dialog and asks for the focus on the node of another control of the page
 - **THEN** that control has the focus, on the web and on Photon
+
+#### Scenario: The next step of a wizard
+
+- **WHEN** a button opens a dialog whose Next closes it and opens another in one change, and that one is closed
+- **THEN** the focus is on the button that opened the first, on the web and on Photon
+
+#### Scenario: A dialog drawn in the flow
+
+- **WHEN** a page shows a `Dialog` inside `InFlow`
+- **THEN** nothing in it asks for the focus, and the page's own focus stays where it is
 
 #### Scenario: An opener that became disabled
 

@@ -463,7 +463,6 @@ public sealed partial class PhotonHost
         // Costs one length check in a frame with no live region, which is almost every frame.
         _announcer.Observe(_lastFrame, timeMs);
         AdoptAutofocus();
-        KeepModalFocus();
         AdoptFocusRequests();
         var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
@@ -689,7 +688,7 @@ public sealed partial class PhotonHost
         }
         // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
         // frame's, as the browser's driver leaves it to the page.
-        if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;
+        if (move.To is null && _lastFrame!.ModalLayerRoot() is null) return false;
         return LandOn(move);
     }
 

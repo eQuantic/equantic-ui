@@ -1,0 +1,168 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// Where a modal layer starts, and what an app says as one opens or closes, through the host (#1899). The rules are the
+/// manager's, held case by case in <c>focus-traversal.fixture.json</c> on both targets; these are the frames that hand
+/// it the layers. The web's twin is <c>modal-focus.spec.ts</c>.
+/// </summary>
+public class ModalFocusStartTests
+{
+    private static Pressable Button(string label, Action? pressed = null) =>
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed ?? (() => { }))
+        {
+            Label = label,
+        };
+
+    /// <summary>A control of an app's own: a component around the press.</summary>
+    private sealed class OwnControl(string label) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Button(label);
+    }
+
+    /// <summary>A page the cases build by hand, and rebuild with <see cref="Change"/>.</summary>
+    private sealed class Page(Func<Page, VisualNode> build) : StatefulComponent
+    {
+        /// <summary>Which step of the case the page shows.</summary>
+        public int Step { get; private set; }
+
+        public void Change(int step) => SetState(() => Step = step);
+
+        public override VisualNode Build(ComponentContext context) => build(this);
+    }
+
+    private static Column Controls(params VisualNode[] controls)
+    {
+        var column = new Column(gap: 4);
+        foreach (var control in controls) column.Add(control);
+        return column;
+    }
+
+    private static Stack Layers(params VisualNode?[] layers)
+    {
+        var stack = new Stack();
+        foreach (var layer in layers)
+            if (layer is not null) stack.Add(layer);
+        return stack;
+    }
+
+    private static void Settle(PhotonHost host)
+    {
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder());
+    }
+
+    /// <summary>The host over a page, with the keyboard on the control named <paramref name="label"/>.</summary>
+    private static PhotonHost FocusedOn(string label, Func<Page, VisualNode> build)
+    {
+        var host = new PhotonHost(new Page(build), PhotonTheme.Instance, TestSettings.Light, 600, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        };
+        Settle(host);
+        for (var i = 0; i < 6 && host.Focused?.Label != label; i++) Press(host, "Tab");
+        (host.Focused?.Label).Should().Be(label);
+        return host;
+    }
+
+    private static void Press(PhotonHost host, string key)
+    {
+        host.KeyDown(key).Should().BeTrue();
+        Settle(host);
+    }
+
+    [Theory]
+    [InlineData("link")]
+    [InlineData("a control of the app's own")]
+    [InlineData("text field")]
+    public void ALayerStartsOnTheControlInItsAutofocus_WhateverKindItIs(string kind)
+    {
+        var second = new FocusNode();
+        VisualNode control = kind switch
+        {
+            "link" => new Link("/terms", new Text("Terms")),
+            "text field" => new TextInput(""),
+            _ => new OwnControl("Own"),
+        };
+        var host = FocusedOn("Open", page => Layers(
+            Controls(Button("Open", () => page.Change(1))),
+            page.Step == 0 ? null : new Overlay(Controls(Button("First"), new Focus(control, second, autofocus: true), Button("Last")))));
+
+        Press(host, "Enter");
+
+        second.HasFocus.Should().BeTrue("the layer starts on the control its autofocus is around, not on its first one");
+    }
+
+    [Fact]
+    public void ALayerThatTakesTheFirstOnesPlace_GivesTheFocusBackToWhatOpenedTheFirst()
+    {
+        var host = FocusedOn("Open", page => Layers(
+            Controls(Button("Before"), Button("Open", () => page.Change(1))),
+            page.Step == 1 ? new Overlay(Button("Next", () => page.Change(2))) { Key = "one" } : null,
+            page.Step == 2 ? new Overlay(Button("Done", () => page.Change(0))) { Key = "two" } : null));
+
+        Press(host, "Enter");
+        (host.Focused?.Label).Should().Be("Next");
+        Press(host, "Enter");
+        (host.Focused?.Label).Should().Be("Done");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("Open");
+    }
+
+    [Fact]
+    public void AnOpenerThatBecameDisabled_GivesTheControlAtItsPlace()
+    {
+        var host = FocusedOn("Send", page => Layers(
+            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1)) { Label = "Send", Disabled = page.Step == 2 },
+                Button("After")),
+            page.Step == 1 ? new Overlay(Button("Yes", () => page.Change(2))) : null));
+
+        Press(host, "Enter");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("After");
+    }
+
+    [Fact]
+    public void ARequestMadeAsTheLayerCloses_WinsOverTheReturn()
+    {
+        var after = new FocusNode();
+        var host = FocusedOn("Open", page => Layers(
+            Controls(Button("Open", () => page.Change(1)), Button("Between"), new Focus(Button("After"), after)),
+            page.Step == 0 ? null : new Overlay(Button("Go on", () =>
+            {
+                page.Change(0);
+                after.RequestFocus();
+            }))));
+
+        Press(host, "Enter");
+        (host.Focused?.Label).Should().Be("Go on");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("After");
+    }
+
+    [Fact]
+    public void ADialogDrawnInTheFlow_LeavesThePagesFocusWhereItIs()
+    {
+        var host = FocusedOn("Show", page => Controls(
+            Button("Show", () => page.Change(1)),
+            page.Step == 0
+                ? new Text("Nothing yet")
+                : new InFlow(new Dialog("Delete the card?", "It goes for good.",
+                    [new DialogAction("Keep", Variant: Variant.Ghost), new DialogAction("Delete", Variant: Variant.Destructive)]))));
+
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("Show", "a dialog in the flow is no layer, and asks for nothing");
+    }
+}

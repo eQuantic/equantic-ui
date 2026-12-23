@@ -49,10 +49,6 @@ public sealed class Button : StatelessComponent
     /// <summary>Fills the parent row instead of hugging the label (checkout CTAs, spec A12).</summary>
     public bool Expand { get; init; }
 
-    /// <summary>When a focus trap opens around this button, the INITIAL focus lands here — §10's
-    /// rule for a confirm dialog: the SAFE action takes it, so Enter on reflex cancels.</summary>
-    public bool InitialFocus { get; init; }
-
     /// <summary>
     /// What leads the label (spec A12's icon and label form): <c>Icon(Icons.Plus)</c>, or a node of the developer's own
     /// (#2091). It is drawn in the row whose box states the button's icon size and the label's colour, so an
@@ -169,7 +165,6 @@ public sealed class Button : StatelessComponent
             Disabled = inert,
             // No Label: the button is named by the words of its child, as both targets name a control
             // that states none, so a child of the developer's own still names it (#1607).
-            InitialFocus = InitialFocus,
         };
     }
 }

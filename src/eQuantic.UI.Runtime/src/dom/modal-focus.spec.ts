@@ -2,14 +2,18 @@
  * §10 focus management for modal layers: Tab cycles inside, focus lands inside on open, and every
  * close path returns focus to the invoker. The C# realizer pins the SSR half of the same contract
  * (OverlayFocusRealizerTests) — the marker attribute is identical on both producers, which is what
- * lets the controller find traps without any path agreement between them.
+ * lets the focus manager's driver find the layers without any path agreement between them.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeFocusTraps, commitFocusTraps, resetFocusTraps } from './focus-trap';
-import { installFocusManager, resetFocusManager } from './focus-manager';
-import { StatefulComponent } from '../core/component';
-import { Column, Overlay, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
+import { commitFocus } from './focus-commit';
+import { installFocusManager, resetFocusManager, type FocusHostAnswer } from './focus-manager';
+import { FocusAttachment } from '../shared/components/FocusAttachment';
+import { FocusNode } from '../shared/components/FocusNode';
+import { StatefulComponent, StatelessComponent } from '../core/component';
+import { Focus } from '../shared/focus-nodes';
+import { Overlay } from '../shared/overlay-nodes';
+import { Column, Link, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
 
 /** A modal layer as the lowerings emit it: the marker plus the dialog semantics. */
@@ -30,7 +34,7 @@ function button(label: string): HTMLButtonElement {
 }
 
 const tab = (shift = false) => {
-  // cancelable: a Tab the controller does not let through must be PREVENTABLE, and an event
+  // cancelable: a Tab the driver does not let through must be PREVENTABLE, and an event
   // created without the flag reports defaultPrevented false however often it is prevented.
   const event = new KeyboardEvent('keydown', {
     key: 'Tab',
@@ -46,7 +50,6 @@ describe('modal focus trap (§10)', () => {
   // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
     installFocusManager();
   });
@@ -62,17 +65,13 @@ describe('modal focus trap (§10)', () => {
     const confirm = button('Confirm');
     const dialog = layer(button('Cancel'), confirm);
     document.body.appendChild(dialog);
-    commitFocusTraps();
-
-    expect(activeFocusTraps()).toHaveLength(1);
-    // The rAF hop the controller takes (a layer fading in is not focusable until the style lands)
+    commitFocus();
+    // The rAF hop the driver takes (a layer fading in is not focusable until the style lands)
     // is what the manual focus below stands in for in jsdom; what matters here is the RESTORE.
     confirm.focus();
 
     dialog.remove();
-    commitFocusTraps();
-
-    expect(activeFocusTraps()).toHaveLength(0);
+    commitFocus();
     expect(document.activeElement, 'closing returns focus to the invoker').toBe(invoker);
   });
 
@@ -85,13 +84,11 @@ describe('modal focus trap (§10)', () => {
 
     const sheet = layer(button('Share'));
     document.body.appendChild(sheet);
-    commitFocusTraps();
+    commitFocus();
     (sheet.querySelector('button') as HTMLElement).focus();
 
     sheet.removeAttribute('data-eq-trap');
-    commitFocusTraps();
-
-    expect(activeFocusTraps()).toHaveLength(0);
+    commitFocus();
     expect(document.activeElement).toBe(invoker);
   });
 
@@ -103,7 +100,7 @@ describe('modal focus trap (§10)', () => {
     const last = button('Confirm');
     const dialog = layer(first, last);
     document.body.appendChild(dialog);
-    commitFocusTraps();
+    commitFocus();
 
     last.focus();
     const forward = tab();
@@ -131,7 +128,7 @@ describe('modal focus trap (§10)', () => {
       if (event.key === 'Tab' && keeps) event.preventDefault();
     });
     document.body.appendChild(layer(first, editor));
-    commitFocusTraps();
+    commitFocus();
     const tabOn = (target: HTMLElement) =>
       target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
 
@@ -148,22 +145,19 @@ describe('modal focus trap (§10)', () => {
     const outerButton = button('Outer');
     const outer = layer(outerButton);
     document.body.appendChild(outer);
-    commitFocusTraps();
+    commitFocus();
 
     const innerButton = button('Inner');
     const inner = layer(innerButton);
     document.body.appendChild(inner);
-    commitFocusTraps();
-
-    expect(activeFocusTraps()).toHaveLength(2);
+    commitFocus();
     innerButton.focus();
     tab();
     expect(document.activeElement, 'a single focusable cycles to itself').toBe(innerButton);
 
     // Closing the inner one hands the keyboard back to the outer, and focus with it.
     inner.remove();
-    commitFocusTraps();
-    expect(activeFocusTraps()).toHaveLength(1);
+    commitFocus();
     tab();
     expect(outer.contains(document.activeElement)).toBe(true);
   });
@@ -175,7 +169,7 @@ describe('modal focus trap (§10)', () => {
 
     const empty = layer();
     document.body.appendChild(empty);
-    commitFocusTraps();
+    commitFocus();
 
     const event = tab();
     expect(event.defaultPrevented, 'tabindex=-1 makes the container the fallback').toBe(true);
@@ -185,8 +179,8 @@ describe('modal focus trap (§10)', () => {
 describe('§10 preferred initial focus', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
-    // The controller hops one rAF before focusing (a fading-in layer is not focusable until the
+    resetFocusManager();
+    // The driver hops one rAF before focusing (a fading-in layer is not focusable until the
     // style lands); a synchronous stub lets these tests observe the LANDING, which is their point.
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
       cb(0);
@@ -204,13 +198,18 @@ describe('§10 preferred initial focus', () => {
     destroy.textContent = 'Delete';
     const cancel = document.createElement('button');
     cancel.textContent = 'Cancel';
-    cancel.setAttribute('data-eq-initial-focus', '');
-    // DOM order puts the destructive action FIRST — the marker must still win.
+    // What a `Focus(autofocus: true)` around the button lowers to: a host that answers with its node.
+    const host = document.createElement('div');
+    host.setAttribute('data-eq-focus', 'node');
+    const attachment = new FocusAttachment(new FocusNode(), null, true);
+    host.addEventListener('eq-focus', (ev) => ((ev as CustomEvent<FocusHostAnswer>).detail.attachment = attachment));
+    host.appendChild(cancel);
+    // DOM order puts the destructive action FIRST, and the autofocus must still win.
     trap.appendChild(destroy);
-    trap.appendChild(cancel);
+    trap.appendChild(host);
     document.body.appendChild(trap);
 
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement).toBe(cancel);
   });
@@ -224,7 +223,7 @@ describe('§10 preferred initial focus', () => {
     trap.appendChild(first);
     document.body.appendChild(trap);
 
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement).toBe(first);
   });
@@ -237,7 +236,7 @@ describe('§10 preferred initial focus', () => {
 describe('§10 two layers that stop being traps together, kept mounted for their exit', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
+    resetFocusManager();
   });
 
   it('give the focus to the outermost one opener, from inside the inner one', () => {
@@ -247,18 +246,18 @@ describe('§10 two layers that stop being traps together, kept mounted for their
     const reset = button('Reset');
     const settings = layer(reset, button('Close'));
     document.body.appendChild(settings);
-    commitFocusTraps();
+    commitFocus();
     reset.focus();
     const keep = button('Keep');
     const confirm = layer(keep, button('Discard'));
     document.body.appendChild(confirm);
-    commitFocusTraps();
+    commitFocus();
     keep.focus();
 
     // Both close with motion: they stay in the document, sibling layers, and only lose their markers.
     confirm.removeAttribute('data-eq-trap');
     settings.removeAttribute('data-eq-trap');
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement, 'the focus left the closing confirm for the settings dialog opener').toBe(settingsButton);
   });
@@ -272,7 +271,7 @@ describe('§10 two layers that stop being traps together, kept mounted for their
 describe('§10 the focus goes to the control in the invoker place when the invoker is gone', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
+    resetFocusManager();
   });
 
   /** Rows with an Edit and a Delete each, in a list on the page. */
@@ -298,7 +297,7 @@ describe('§10 the focus goes to the control in the invoker place when the invok
     const confirm = button('Delete');
     const dialog = layer(confirm, button('Cancel'));
     document.body.appendChild(dialog);
-    commitFocusTraps();
+    commitFocus();
     confirm.focus();
     return dialog;
   }
@@ -309,7 +308,7 @@ describe('§10 the focus goes to the control in the invoker place when the invok
 
     list.get('two')!.remove();
     dialog.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement?.textContent).toBe('Delete three');
   });
@@ -320,7 +319,7 @@ describe('§10 the focus goes to the control in the invoker place when the invok
 
     list.get('three')!.remove();
     dialog.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement?.textContent).toBe('Delete two');
   });
@@ -328,13 +327,13 @@ describe('§10 the focus goes to the control in the invoker place when the invok
   it('a control inside a lower dialog is the place, when the dialog over it closes', () => {
     const lower = layer(button('Keep'), button('Remove'), button('Close'));
     document.body.appendChild(lower);
-    commitFocusTraps();
+    commitFocus();
     const remove = lower.querySelectorAll('button')[1] as HTMLElement;
     const upper = confirmFrom(remove);
 
     remove.remove();
     upper.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement?.textContent, 'inside the dialog still open, never the page').toBe('Close');
   });
@@ -343,12 +342,12 @@ describe('§10 the focus goes to the control in the invoker place when the invok
     const list = rows('one', 'two', 'three');
     const dialog = confirmFrom(deleteOf(list.get('two')!));
     dialog.remove();
-    commitFocusTraps();
+    commitFocus();
     expect(document.activeElement?.textContent, 'the row is still there').toBe('Delete two');
 
     // The server answered: the row goes in a later pass.
     list.get('two')!.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement?.textContent).toBe('Delete three');
   });
@@ -357,13 +356,13 @@ describe('§10 the focus goes to the control in the invoker place when the invok
     const list = rows('one', 'two', 'three');
     const dialog = confirmFrom(deleteOf(list.get('two')!));
     dialog.remove();
-    commitFocusTraps();
+    commitFocus();
     const moved = list.get('three')!.querySelector('button') as HTMLElement;
     moved.focus();
-    commitFocusTraps();
+    commitFocus();
 
     list.get('two')!.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement).toBe(moved);
   });
@@ -378,12 +377,12 @@ describe('§10 the focus goes to the control in the invoker place when the invok
     const reset = button('Reset');
     const settings = layer(reset, button('Close'));
     document.body.appendChild(settings);
-    commitFocusTraps();
+    commitFocus();
     const confirm = confirmFrom(reset);
 
     confirm.remove();
     settings.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement).toBe(settingsButton);
   });
@@ -392,7 +391,7 @@ describe('§10 the focus goes to the control in the invoker place when the invok
 /**
  * A layer in an adaptive arm the window hides lets go of the keyboard (#1185). The web mounts every arm and
  * its CSS shows one, so a drawer left open in the compact arm kept its marker when the window widened, and
- * held the keyboard in a layer nobody could see. The controller asks the arms' gates when the Tab or the
+ * held the keyboard in a layer nobody could see. The driver asks the arms' gates when the Tab or the
  * focus arrives, from the same media conditions the gates' CSS applies.
  */
 describe('§10 a layer in a hidden adaptive arm', () => {
@@ -405,7 +404,6 @@ describe('§10 a layer in a hidden adaptive arm', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
     installFocusManager();
     width = 700;
@@ -419,7 +417,6 @@ describe('§10 a layer in a hidden adaptive arm', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -441,7 +438,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     const sidebar = button('Sidebar');
     arm(gateExpandedFrom(840), sidebar);
     page.focus();
-    commitFocusTraps();
+    commitFocus();
     settings.focus();
 
     expect(tab().defaultPrevented, 'at 700 the drawer is on screen and cycles Tab').toBe(true);
@@ -462,7 +459,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     const cancel = button('Cancel');
     const dialog = layer(cancel, button('Delete'));
     document.body.appendChild(dialog);
-    commitFocusTraps();
+    commitFocus();
     cancel.focus();
 
     for (const at of [500, 700, 1024]) {
@@ -487,7 +484,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
       callback(0);
       return 0;
     });
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement, 'a hidden layer takes no initial focus').toBe(page);
     expect(tab().defaultPrevented, 'Tab walks the page').toBe(false);
@@ -499,7 +496,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     menu.focus();
     const drawer = layer(button('Home'), button('Settings'));
     const compact = arm(gateCompactUntil(840), drawer);
-    commitFocusTraps();
+    commitFocus();
     // Two controls in the wide arm, and the user picks the second: the one a place taken for the menu
     // would not pick, so a restore over the user's choice shows.
     const sidebar = button('Sidebar');
@@ -509,7 +506,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     width = 1024;
     search.focus();
     compact.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement, 'the closed drawer gave nothing back over the user’s choice').toBe(search);
   });
@@ -521,7 +518,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     menu.focus();
     const drawer = layer(button('Home'), button('Settings'));
     compact.appendChild(drawer);
-    commitFocusTraps();
+    commitFocus();
     width = 1024;
     // On screen, a dialog opens from the second control of the wide arm: the first is where the drawer's
     // place, taken for the menu, would put the focus.
@@ -532,13 +529,13 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     const copy = button('Copy link');
     const dialog = layer(copy, button('Close'));
     wide.appendChild(dialog);
-    commitFocusTraps();
+    commitFocus();
     copy.focus();
 
     // One pass closes both, the drawer first in the document.
     drawer.remove();
     dialog.remove();
-    commitFocusTraps();
+    commitFocus();
 
     expect(document.activeElement, 'the opener on screen takes the focus back, not the hidden menu’s place').toBe(share);
   });
@@ -548,10 +545,10 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     const discard = button('Discard');
     const dialog = layer(keep, discard);
     document.body.appendChild(dialog);
-    commitFocusTraps();
+    commitFocus();
     const home = button('Home');
     arm(gateCompactUntil(840), layer(home, button('Settings')));
-    commitFocusTraps();
+    commitFocus();
 
     width = 1024;
     discard.focus();
@@ -565,7 +562,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
  * the render manager writes the tree, and only then are the traps reconciled. The commit ran at the end
  * of the pass, before the write, and read the DOM the pass before had written, so a dialog a render
  * opened took no focus and recorded no opener until some later pass came; the cases above, which call
- * `commitFocusTraps` themselves, could not see the order (#1812).
+ * `commitFocus` themselves, could not see the order (#1812).
  */
 describe('§10 through a page’s own render and write', () => {
   /** A row's Delete that opens the confirm, its Cancel the safe action that takes the focus first. */
@@ -582,10 +579,13 @@ describe('§10 through a page’s own render and write', () => {
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
-          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-            label: 'Cancel',
-            initialFocus: true,
-          }) as never,
+          new Focus(
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
+              label: 'Cancel',
+            }) as never,
+            null,
+            true,
+          ) as never,
         );
         page.add(new Overlay(actions, true, 'Delete the row?') as never);
       }
@@ -608,10 +608,13 @@ describe('§10 through a page’s own render and write', () => {
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
-          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-            label: 'Cancel',
-            initialFocus: true,
-          }) as never,
+          new Focus(
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
+              label: 'Cancel',
+            }) as never,
+            null,
+            true,
+          ) as never,
         );
         page.add(new Overlay(new Presence(actions, 'slideUp') as never, true, 'Delete the row?') as never);
       }
@@ -626,10 +629,10 @@ describe('§10 through a page’s own render and write', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
+    resetFocusManager();
   });
 
-  afterEach(() => resetFocusTraps());
+  afterEach(() => resetFocusManager());
 
   it('a dialog a render opens takes the focus, and gives it back to its opener when it closes', async () => {
     const host = document.createElement('div');
@@ -641,15 +644,11 @@ describe('§10 through a page’s own render and write', () => {
     labelled('Delete one').click();
     await nextFrame();
     await nextFrame();
-
-    expect(activeFocusTraps(), 'the dialog is trapped in the pass that wrote it').toHaveLength(1);
     expect(document.activeElement).toBe(labelled('Cancel'));
 
     labelled('Cancel').click();
     await nextFrame();
     await nextFrame();
-
-    expect(activeFocusTraps()).toHaveLength(0);
     expect(document.activeElement).toBe(labelled('Delete one'));
   });
 
@@ -675,7 +674,6 @@ describe('§10 through a page’s own render and write', () => {
 
     try {
       expect(document.querySelector('[data-eq-exiting]'), 'the layer is still leaving').not.toBeNull();
-      expect(activeFocusTraps(), 'a leaving layer traps nothing').toHaveLength(0);
       expect(document.activeElement).toBe(labelled('Delete one'));
     } finally {
       document.querySelectorAll('[data-eq-exiting] [data-eq-exit]').forEach((el) => el.dispatchEvent(new Event('animationend')));
@@ -683,13 +681,142 @@ describe('§10 through a page’s own render and write', () => {
   });
 });
 
+/** Where a layer starts and what an app says as one opens or closes, through a page's own render and write. The rules are
+ * the manager's, held case by case in `focus-traversal.fixture.json`; Photon's twin is `ModalFocusStartTests`. */
+describe('§10 what an app says about the focus of a layer', () => {
+  const pressable = (label: string, pressed: () => void = () => {}, disabled = false) =>
+    new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, { label, disabled }) as never;
+  const controls = (...children: unknown[]) => {
+    const column = new Column(4);
+    for (const child of children) column.add(child as never);
+    return column as never;
+  };
+  const layers = (...children: unknown[]) => {
+    const stack = new Stack();
+    for (const child of children) if (child !== null) stack.add(child as never);
+    return stack as never;
+  };
+
+  /** A control of an app's own: a component around the press. */
+  class OwnControl extends StatelessComponent {
+    build(): never {
+      return pressable('Own');
+    }
+  }
+
+  /** A page the cases build by hand, one step at a time. */
+  class Page extends StatefulComponent {
+    step = 0;
+
+    constructor(private readonly draw: (page: Page) => never) {
+      super();
+    }
+
+    change(step: number): void {
+      this.setState(() => (this.step = step));
+    }
+
+    build(): never {
+      return this.draw(this);
+    }
+  }
+
+  const settled = async () => {
+    for (let i = 0; i < 4; i++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  };
+  const labelled = (label: string) => document.querySelector(`[aria-label="${label}"]`) as HTMLElement;
+  /** The page, with the focus on the control named `label`, pressed. */
+  const pressed = async (label: string, draw: (page: Page) => never) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Page(draw).mount(host);
+    await settled();
+    await press(label);
+  };
+  const press = async (label: string) => {
+    labelled(label).focus();
+    labelled(label).click();
+    await settled();
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    resetFocusManager();
+  });
+
+  afterEach(() => resetFocusManager());
+
+  it.each([
+    ['a link', () => new Link('/terms', new Text('Terms', 'bodyM') as never)],
+    ["a control of the app's own", () => new OwnControl()],
+  ])('starts on %s its autofocus is around, not on its first control', async (_, control) => {
+    const second = new FocusNode();
+    await pressed('Open', (page) =>
+      layers(
+        controls(pressable('Open', () => page.change(1))),
+        page.step === 0
+          ? null
+          : new Overlay(controls(pressable('First'), new Focus(control() as never, second, true), pressable('Last')), true, 'Terms'),
+      ),
+    );
+    expect(second.hasFocus).toBe(true);
+    expect(document.activeElement).not.toBe(labelled('First'));
+  });
+
+  it('a layer that takes the first one’s place gives the focus back to what opened the first', async () => {
+    await pressed('Open', (page) =>
+      layers(
+        controls(pressable('Before'), pressable('Open', () => page.change(1))),
+        page.step === 1 ? new Overlay(pressable('Next', () => page.change(2)), true, 'One', false, true, null, { key: 'one' }) : null,
+        page.step === 2 ? new Overlay(pressable('Done', () => page.change(0)), true, 'Two', false, true, null, { key: 'two' }) : null,
+      ),
+    );
+    expect(document.activeElement).toBe(labelled('Next'));
+    await press('Next');
+    expect(document.activeElement).toBe(labelled('Done'));
+    await press('Done');
+    expect(document.activeElement).toBe(labelled('Open'));
+  });
+
+  it('an opener that became disabled gives the control at its place', async () => {
+    await pressed('Send', (page) =>
+      layers(
+        controls(pressable('Before'), pressable('Send', () => page.change(1), page.step === 2), pressable('After')),
+        page.step === 1 ? new Overlay(pressable('Yes', () => page.change(2)), true, 'Send?') : null,
+      ),
+    );
+    await press('Yes');
+    expect(document.activeElement).toBe(labelled('After'));
+  });
+
+  it('a request made as the layer closes wins over the return', async () => {
+    const after = new FocusNode();
+    await pressed('Open', (page) =>
+      layers(
+        controls(pressable('Open', () => page.change(1)), pressable('Between'), new Focus(pressable('After'), after)),
+        page.step === 0
+          ? null
+          : new Overlay(
+              pressable('Go on', () => {
+                page.change(0);
+                after.requestFocus();
+              }),
+              true,
+              'Go on?',
+            ),
+      ),
+    );
+    await press('Go on');
+    expect(document.activeElement).toBe(labelled('After'));
+  });
+});
+
 describe('§10 a layer whose marker no lowering of the page wrote', () => {
   // The modal layer's Tab walk is the focus manager's closed-loop scope (#1897). The browser's lowering is not the only
   // writer of the marker: the server writes it too, and so can markup the SDK does not own. The layer installs the driver
-  // when it opens, through the installer the driver's module hands the traps when it loads.
+  // when it opens, through the installer the driver's module hands `dom/focus-commit.ts` when it loads.
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -700,7 +827,7 @@ describe('§10 a layer whose marker no lowering of the page wrote', () => {
     const first = button('Cancel');
     const last = button('Confirm');
     document.body.appendChild(layer(first, last));
-    commitFocusTraps();
+    commitFocus();
 
     last.focus();
     const forward = tab();
@@ -710,37 +837,92 @@ describe('§10 a layer whose marker no lowering of the page wrote', () => {
 });
 
 describe('§10 the first modal layer of a page that has not loaded the focus driver', () => {
-  // The driver is not the core's (#1897): a page that builds no `Focus` or `FocusScope` never downloads the walk, the
-  // twins it runs or their records, so the first modal layer that opens asks for the driver's module, and the walk takes
-  // the layer's Tab once it has arrived. A fresh module graph is read here, as a page's first load reads it: the runtime's
-  // aggregator, then the traps.
-  it('asks for the driver when it opens, and Tab cycles inside once the driver has arrived', async () => {
+  // The driver is not the core's (#1897): a page that builds no `Focus`, `FocusScope` or `Overlay` never downloads the
+  // walk, the twins it runs or their records, so the first layer of markup no lowering wrote asks for the driver's module,
+  // and the focus goes in once it has arrived. A fresh module graph is read here, as a page's first load reads it: the
+  // runtime's aggregator, then the light module the pass's end calls.
+  const page = async (offline = false) => {
     vi.resetModules();
+    if (offline)
+      vi.doMock('./focus-manager', () => {
+        throw new Error('offline');
+      });
     await import('../shared/runtime-exports');
-    const traps = await import('./focus-trap');
-    const commit = await import('./focus-commit');
+    const light = await import('./focus-commit');
     document.body.innerHTML = '';
-    traps.resetFocusTraps();
-    expect(commit.focusDriverLoading(), 'nothing asks for the driver before a layer opens').toBeNull();
-
-    document.body.appendChild(button('Behind'));
+    light.resetFocusCommit();
+    expect(light.focusDriverLoading(), 'nothing asks for the driver before a layer opens').toBeNull();
+    const opener = button('Delete one');
+    document.body.appendChild(opener);
+    opener.focus();
     const first = button('Cancel');
     const last = button('Confirm');
-    document.body.appendChild(layer(first, last));
-    traps.commitFocusTraps();
-    const loading = commit.focusDriverLoading();
+    const dialog = layer(first, last);
+    document.body.appendChild(dialog);
+    light.commitFocus();
+    const loading = light.focusDriverLoading();
     expect(loading, 'the aggregator loaded no driver, so the layer asks for its module').not.toBeNull();
-    await loading;
+    return { light, opener, first, last, dialog, arrived: loading as Promise<void> };
+  };
+  const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-    const driver = await import('./focus-manager');
-    try {
-      last.focus();
-      const forward = tab();
-      expect(forward.defaultPrevented, 'the page behind must not be reachable').toBe(true);
-      expect(document.activeElement, 'Tab wraps to the first focusable').toBe(first);
-    } finally {
-      driver.resetFocusManager();
-      traps.resetFocusTraps();
-    }
+  afterEach(async () => {
+    vi.doUnmock('./focus-manager');
+    (await import('./focus-manager')).resetFocusManager();
+    (await import('./focus-commit')).resetFocusCommit();
+  });
+
+  it('asks for the driver when it opens, takes the focus once it has arrived, and gives it back to its opener', async () => {
+    const { light, opener, first, last, dialog, arrived } = await page();
+    await arrived;
+    await nextFrame();
+    expect(document.activeElement, 'the layer starts on its first control').toBe(first);
+
+    last.focus();
+    const forward = tab();
+    expect(forward.defaultPrevented, 'the page behind must not be reachable').toBe(true);
+    expect(document.activeElement, 'Tab wraps to the first focusable').toBe(first);
+
+    dialog.remove();
+    light.commitFocus();
+    expect(document.activeElement, 'what had the focus when the layer opened gets it back').toBe(opener);
+  });
+
+  it('holds a focus that lands behind it on itself until the driver arrives, then starts on its first control', async () => {
+    const { light, opener, first, dialog, arrived } = await page();
+    const behind = button('Behind');
+    document.body.insertBefore(behind, dialog);
+    behind.focus();
+    expect(document.activeElement, 'the page behind keeps no focus').toBe(dialog);
+
+    await arrived;
+    await nextFrame();
+    expect(document.activeElement).toBe(first);
+    behind.focus();
+    expect(document.activeElement, 'the driver keeps the focus inside from here on').toBe(first);
+
+    dialog.remove();
+    light.commitFocus();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('asks again after a load that failed, and still gives the focus back to what opened it', async () => {
+    const { light, opener, first, dialog, arrived } = await page(true);
+    const behind = button('Behind');
+    document.body.insertBefore(behind, dialog);
+    behind.focus();
+    expect(document.activeElement, 'the page behind keeps no focus').toBe(dialog);
+    await arrived;
+    expect(light.focusDriverLoading(), 'the load failed, and the next pass may ask again').toBeNull();
+
+    vi.doUnmock('./focus-manager');
+    light.commitFocus();
+    await light.focusDriverLoading();
+    await nextFrame();
+    expect(document.activeElement).toBe(first);
+
+    dialog.remove();
+    light.commitFocus();
+    expect(document.activeElement, 'the focus was held on the layer when the driver was asked for again').toBe(opener);
   });
 });
