@@ -91,22 +91,35 @@ public class ATypeStylesTrackingIsDrawnTests
     /// A negative tracking takes the room after the last letter as after every other, so the letter is wider than what is
     /// left for it, and the raster holds its ink past the text's edge: a "k" in <see cref="PhotonTheme"/>'s Title, 20 at
     /// -0.2, would lose 0.4 of a dp.
-    /// The letter is drawn as it is with no tracking, and its text is as wide as it measured.
+    /// The letter is drawn as it is with no tracking, and its text is as wide as it measured, in a box and in the widest
+    /// float, which a field asks for while it is edited.
     /// </summary>
     private static void KeepsTheInkOfTheLastLetter(ITextMeasurer measurer, ITextRasterizer rasterizer, string shell)
     {
         var tight = Untracked with { Size = 17, Tracking = -2f };
-        foreach (var align in new[] { TextAlignment.Start, TextAlignment.End })
+        foreach (var (align, room) in new[] { (TextAlignment.Start, 40f), (TextAlignment.Start, float.MaxValue), (TextAlignment.End, 40f) })
         {
-            TextRaster Draw(TypeStyle style) => rasterizer.Rasterize("k", style, 1f, 40f, 1, 2f, align)!;
+            TextRaster Draw(TypeStyle style) => rasterizer.Rasterize("k", style, 1f, room, 1, 2f, align)!;
             static int Ink(TextRaster raster) => raster.Alpha.Sum(alpha => alpha);
 
             var drawn = Draw(tight);
             var whole = Ink(Draw(tight with { Tracking = 0f }));
-            Ink(drawn).Should().BeCloseTo(whole, (uint)(whole / 50), $"{shell} draws the letter whole, aligned to the {align}");
-            var width = align == TextAlignment.Start ? measurer.Measure("k", tight, 1f, 40f, 1).Width : 40f;
+            Ink(drawn).Should().BeCloseTo(whole, (uint)(whole / 50), $"{shell} draws the letter whole, aligned to the {align} of {room}");
+            var width = align == TextAlignment.Start ? measurer.Measure("k", tight, 1f, room, 1).Width : room;
             ((float)(drawn.Width - drawn.PadRight)).Should().BeApproximately(width * 2f, 1.01f,
-                $"{shell} says how much of the raster is past the text, aligned to the {align}");
+                $"{shell} says how much of the raster is past the text, aligned to the {align} of {room}");
+        }
+    }
+
+    /// <summary>The ink of a line cut with an ellipsis is the ink of what is left of it: the raster ends with the line, and
+    /// not where the text it cut would have.</summary>
+    private static void HoldsNoInkOfWhatItCut(ITextRasterizer rasterizer, string shell)
+    {
+        foreach (var tracking in new[] { 0f, 2f, -0.4f })
+        {
+            var cut = rasterizer.Rasterize($"{Run} {Run} {Run}", Untracked with { Tracking = tracking }, 1f, 100f, 1, 2f, TextAlignment.Start)!;
+            cut.PadRight.Should().BeLessThan(10, $"{shell} holds no letter past the cut at a tracking of {tracking}");
+            cut.Width.Should().BeInRange(100, 210, $"{shell} draws the line it cut, in the 200 pixels it was given");
         }
     }
 
@@ -144,6 +157,17 @@ public class ATypeStylesTrackingIsDrawnTests
     }
 
     [MacFact]
+    public void CoreText_HoldsNoInkOfWhatItCut() => HoldsNoInkOfWhatItCut(new CoreTextService(), "CoreText");
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_HoldsNoInkOfWhatItCut()
+    {
+        using var service = new DirectWriteTextService();
+        HoldsNoInkOfWhatItCut(service, "DirectWrite");
+    }
+
+    [MacFact]
     public void CoreText_FitsTheWidthItMeasured()
     {
         var service = new CoreTextService();
@@ -159,13 +183,14 @@ public class ATypeStylesTrackingIsDrawnTests
     }
 
     /// <summary>The ink a raster holds past its text is no part of the text's width: a field's caret stands after the
-    /// letters, where it stands with none, at the end of the value and in the middle of it.</summary>
+    /// letters, where it stands with none, at the end of the value and in the middle of it, and the platform's candidate
+    /// window is told the same place.</summary>
     [Theory]
     [InlineData(4)]
     [InlineData(2)]
     public void InkPastTheText_MovesNoCaret(int caret)
     {
-        IReadOnlyList<Rect> Filled(int padRight)
+        (IReadOnlyList<Rect> Filled, Rect? Told) Draw(int padRight)
         {
             var host = new PhotonHost(new TextEntry("code", _ => { }, label: "Code"), PhotonTheme.Instance, TestSettings.Light, 200, 60)
                 { TextRasterizer = new LeaningRasterizer(padRight) };
@@ -177,13 +202,36 @@ public class ATypeStylesTrackingIsDrawnTests
             host.CaretIndex.Should().Be(caret);
             var builder = new DisplayListBuilder();
             host.RenderFrame(builder);
-            return [.. builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)
-                .Select(command => command.Shape.Rect)];
+            return ([.. builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)
+                .Select(command => command.Shape.Rect)], host.CaretRect());
         }
 
-        var upright = Filled(0);
-        upright.Should().Contain(rect => rect.Width <= 2 && rect.Height > 10, "the case says nothing with no caret drawn");
-        Filled(6).Should().Equal(upright);
+        var upright = Draw(0);
+        upright.Filled.Should().Contain(rect => rect.Width <= 2 && rect.Height > 10, "the case says nothing with no caret drawn");
+        upright.Told.Should().NotBeNull("the case says nothing of a caret the host does not tell");
+        var leaning = Draw(6);
+        leaning.Filled.Should().Equal(upright.Filled);
+        leaning.Told.Should().Be(upright.Told, "a candidate window opens under the caret that is drawn");
+    }
+
+    /// <summary>A gradient runs across the text and not across the ink past it, as on the web, where the box is the
+    /// element's: the raster is drawn whole, and the colours stay where they are with none.</summary>
+    [Fact]
+    public void InkPastTheText_MovesNoGradient()
+    {
+        DrawCommand Draw(int padRight)
+        {
+            var theme = PhotonTheme.Instance;
+            var host = new PhotonHost(new Text("code", TypeRole.BodyM, gradient: new LinearGradient(theme.Scrim, theme.Border)),
+                theme, TestSettings.Light, 200, 60) { TextRasterizer = new LeaningRasterizer(padRight) };
+            var builder = new DisplayListBuilder();
+            host.RenderFrame(builder);
+            return builder.Build().Commands.ToArray().Single(command => command.Paint.Kind == PaintKind.LinearGradient);
+        }
+
+        var (upright, leaning) = (Draw(0), Draw(6));
+        leaning.Shape.Rect.Width.Should().Be(upright.Shape.Rect.Width + 6, "the ink past the text is drawn");
+        (leaning.Paint.GradientStart, leaning.Paint.GradientEnd).Should().Be((upright.Paint.GradientStart, upright.Paint.GradientEnd));
     }
 
     /// <summary>8 pixels a character, and ink past the last one.</summary>
