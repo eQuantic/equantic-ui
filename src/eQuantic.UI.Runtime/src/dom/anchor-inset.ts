@@ -18,6 +18,8 @@
  * backdrop blur is what a fixed box inside it is placed against and cut with, so a panel in one leaves no box around that.
  */
 
+import { cutEdgeOf, scaleOf } from './box-edges';
+
 /** The C# `Anchored.ViewportInset` twin: the distance a panel keeps from the viewport's start and end edges. */
 export const ANCHOR_VIEWPORT_INSET = 8;
 
@@ -49,10 +51,11 @@ const TABLE_VIEW = '[data-eq-table], [data-eq-table] > *';
  * last is a fixed one, a dialog's layer: what stands around it in the document neither cuts nor scrolls it. */
 function* cuttersOf(element: HTMLElement): Generator<{ edge: DOMRect; scrolls: boolean }> {
   for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
-    const { overflowX, overflowY, position } = getComputedStyle(box);
+    const style = getComputedStyle(box);
+    const { overflowX, overflowY, position } = style;
     const scrolls = /auto|scroll/.test(overflowX + overflowY) || box.matches(TABLE_VIEW);
     if (scrolls || /hidden|clip/.test(overflowX + overflowY))
-      yield { edge: box.getBoundingClientRect(), scrolls };
+      yield { edge: cutEdgeOf(box, style), scrolls };
     if (position === 'fixed') return;
   }
 }
@@ -72,12 +75,6 @@ function isCut(panel: HTMLElement, rect: DOMRect, shift: number): boolean | null
     cuts = false;
   }
   return cuts;
-}
-
-/** The scale the boxes around a panel draw it at. */
-function scaleOf(panel: HTMLElement, rect: DOMRect): number {
-  const width = panel.offsetWidth;
-  return width > 0 && Math.abs(rect.width - width) >= 1 ? rect.width / width : 1;
 }
 
 /** Where a panel stands once its glide is over (`Anchored.motion`), which is the place it is placed by: the pass that opens
@@ -123,7 +120,7 @@ function lift(panel: HTMLElement, rect: DOMRect, shift: number, host: DOMRect): 
     (document.documentElement.clientHeight || window.innerHeight) - ANCHOR_VIEWPORT_INSET;
   // Taller than the window's own room it scrolls inside, so that all of it can be reached.
   if (rect.height > bottom - ANCHOR_VIEWPORT_INSET) {
-    style.maxHeight = `${bottom - ANCHOR_VIEWPORT_INSET}px`;
+    style.maxHeight = `${(bottom - ANCHOR_VIEWPORT_INSET) / scaleOf(panel, rect)}px`;
     rect = atRest(panel);
   }
   const left = rect.left + shift;
