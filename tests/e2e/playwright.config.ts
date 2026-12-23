@@ -31,12 +31,12 @@ export default defineConfig({
     // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
-    // the last tile stays inside the edge is asked of Firefox too (#2066).
+    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
     // Each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
     // Where a button stands on a line of text, and how wide it is as a block, is each engine's own answer (#2763).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|native-drag|press-in-a-box)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops|native-drag|press-in-a-box)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],
