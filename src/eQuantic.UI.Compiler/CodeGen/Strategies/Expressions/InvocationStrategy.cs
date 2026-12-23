@@ -392,7 +392,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 context.UsedAppTypes.Add(declaring.TwinReference());
             // By the name the bound method holds on its twin (#563), on its closed type's statics where the
             // class keeps them per closure (#1855).
-            var home = ClosedStatics.Home(declaring, invocation, context) ?? StaticHome(declaring, context);
+            var home = ClosedStatics.Home(declaring, symbol, invocation, context) ?? StaticHome(declaring, context);
             return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 

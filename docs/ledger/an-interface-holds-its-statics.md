@@ -7,7 +7,11 @@
   copy in the class does not know. The same measurement found a delegate held in a static and called by its bare name
   from an instance method, `Twice(n)`, written `this.twice(n)`: it is called on its type, and a static event
   is read there too, which each instance kept to itself. Writing the derived
-  interface's name as the C# does was measured too, and it throws. Proposed and archived through OpenSpec
+  interface's name as the C# does was measured too, and it throws. The review of the change found four more: an operator
+  of a generic interface changed statics no closed type reads, a default that read a constant of its generic interface
+  read it off the instance and answered nothing, a field a case apart from its property was refused (EQ1007) where a
+  class's has a slot of its own, and a static of an interface kept on the server built when a derived interface's name
+  reached it. Proposed and archived through OpenSpec
   (`openspec/specs/transpiler-interfaces`, `openspec/specs/transpiler-expressions`), under
   [#2655](https://github.com/eQuantic/equantic-ui/issues/2655) and
   [#2701](https://github.com/eQuantic/equantic-ui/issues/2701).

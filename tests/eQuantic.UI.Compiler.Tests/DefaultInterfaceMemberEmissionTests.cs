@@ -91,6 +91,27 @@ public class DefaultInterfaceMemberEmissionTests
             }
             public sealed class Counted : ICounted<int> { public int N; }
             """,
+        // One that applies an operator of a generic interface, a static no name in the default says.
+        ["Vector.cs"] = """
+            namespace App;
+            public interface IVector<T>
+            {
+                static int Made;
+                static IVector<T> operator +(IVector<T> a, IVector<T> b) { Made++; return b; }
+                IVector<T> Twice() => this + this;
+            }
+            public sealed class Vector : IVector<int> { public int N; }
+            """,
+        // One that applies an operator of an interface that keeps one set of statics.
+        ["Coin.cs"] = """
+            namespace App;
+            public interface ICoin
+            {
+                static ICoin operator +(ICoin a, ICoin b) => b;
+                ICoin Twice() => this + this;
+            }
+            public sealed class Coin : ICoin { public int N; }
+            """,
         // A type named only in a default method's signature.
         ["Canvas.cs"] = """
             namespace App;
@@ -426,6 +447,16 @@ public class DefaultInterfaceMemberEmissionTests
         result.Errors.Should().ContainSingle(error => error.Code == "EQ1008")
             .Which.Message.Should().Contain("ICounted.Count, a static member of a generic interface")
             .And.Contain("Declare Next in Counted");
+    }
+
+    /// <summary>An operator is a static no name in the default says, so a default that applies a generic interface's own
+    /// is refused as one that names a static is, and one that applies a plain interface's calls it on the module.</summary>
+    [Fact]
+    public void ADefaultApplyingAnOperatorOfItsInterface_IsReadAsOneThatNamesAStatic()
+    {
+        Compile("Vector", succeeds: false).Errors.Should().ContainSingle(error => error.Code == "EQ1008")
+            .Which.Message.Should().Contain("a static member of a generic interface").And.Contain("Declare Twice in Vector");
+        Compile("Coin").TypeScript.Should().Contain("ICoin.opAdd(this, this)");
     }
 
     /// <summary>The build writes no module for an interface compiled into a referenced assembly, so its statics are

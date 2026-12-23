@@ -31,14 +31,18 @@ internal static class TypeReceiver
             if (named.Parent is MemberAccessExpressionSyntax read && read.Expression == named
                 && context.SemanticHelper.GetSymbol(read.Name) is { IsStatic: true } member
                 && member.ContainingType is { TypeKind: TypeKind.Interface } declaring)
+            {
                 type = declaring;
+                // One declared inside a type that stays on the server has no module, whatever name reaches it.
+                if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
+            }
             if (!InterfaceStatics.AreWritten(type)) return null;
         }
         else if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !type.HasTwin()) return null;
         // A static generic class's member, and a generic interface's, is its closed type's (#1855): `Cache<int>.Keep(1)` is
         // `$eq.statics(Cache, 'int').keep(1)`.
         if (named.Parent is MemberAccessExpressionSyntax access && access.Expression == named
-            && ClosedStatics.Home(type, named, context) is { } closed)
+            && ClosedStatics.Home(type, context.SemanticHelper.GetSymbol(access.Name), named, context) is { } closed)
             return closed;
         type.RegisterIntroduced(context);
         // By its twin's name, which is not always its own: `App.Util.Math.Family()` wrote `Math.family()` under an

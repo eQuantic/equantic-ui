@@ -9,7 +9,11 @@ project's. A module that only names the interface as a type SHALL NOT import it.
 interface's instance members, nothing it inherits from the interfaces it extends, and none of its `static abstract` and
 `static virtual` ones. A static SHALL be reached on the interface that declares it. A generic interface SHALL keep one
 set of statics per closed type, as a static generic class does, and a static reached through a type argument known only
-at run time SHALL be refused with EQ2018. A static of an interface the build writes no module for SHALL be refused.
+at run time SHALL be refused with EQ2018. An operator of a generic interface SHALL be called on the statics of the closed
+type it is of, and a constant SHALL be read off the interface's class, one value for every closed type. A static field
+whose name is a case apart from another member's SHALL be held in a slot of its own, as a class's is. A static of an
+interface the build writes no module for SHALL be refused, by whatever name reaches it, an interface's that extends it
+included.
 
 #### Scenario: A factory on the contract it builds
 
@@ -27,6 +31,24 @@ at run time SHALL be refused with EQ2018. A static of an interface the build wri
 - **WHEN** `interface IGen<T>` declares `static List<T> All { get; }` and `static T Keep(T v)`, and code keeps two values
   through `IGen<int>`
 - **THEN** `IGen<int>.All.Count` is 2 and `IGen<double>.All.Count` is 0
+
+#### Scenario: An operator of a generic interface
+
+- **WHEN** `interface IVec<T>` declares `static int Made` and an `operator +` that adds one to it, and code adds two
+  `IVec<int>`
+- **THEN** `IVec<int>.Made` is 1 and `IVec<string>.Made` is 0, as in .NET, where the first stayed 0
+
+#### Scenario: A field a case apart from a property
+
+- **WHEN** `interface ITally { private static int count; static int Count => count; static void Add() => count += 2; }`,
+  and code calls `ITally.Add()` twice
+- **THEN** `ITally.Count` is 4, as in .NET, where the build refused the interface with EQ1007
+
+#### Scenario: A static kept on the server, through the name of an interface that crosses
+
+- **WHEN** a `[ServerOnly]` class declares `interface IVault { static string Key() => "k"; }`, `interface IStore :
+  Disk.IVault` crosses, and a page calls `IStore.Key()`
+- **THEN** the build fails with EQ2010 once, naming `Disk.IVault`
 
 #### Scenario: The module holds the statics alone
 
@@ -68,10 +90,12 @@ at run time SHALL be refused with EQ2018. A static of an interface the build wri
 
 eqc SHALL refuse the class with EQ1008, an error naming the class, the member and the two ways out,
 for each default it takes from an interface compiled into a referenced assembly the runtime does not
-provide, for a default that uses a static member of its own generic interface, whose closed type the
-copy in the class does not have in hand, and for one that uses a static of an interface the build
-writes no module for. A default that uses any other static of an interface SHALL be written, and call
-it on that interface's module. A default indexer SHALL be written into the twin as the class's own
+provide, for a default that uses a static member of its own generic interface, an operator it applies
+included, whose closed type the copy in the class does not have in hand, and for one that uses a static
+of an interface the build writes no module for. A default that uses any other static of an interface
+SHALL be written, and call it on that interface's module, and so SHALL one that reads a constant of its
+generic interface, which is one value for every closed type. An operator JavaScript applies itself, a
+number's through `INumber<T>`, is no static a default uses. A default indexer SHALL be written into the twin as the class's own
 indexer is, and not refused.
 
 #### Scenario: A default uses a static member of its interface
@@ -85,6 +109,19 @@ indexer is, and not refused.
 - **WHEN** `interface ICounted<T> { static int Count; int Next() => ++Count; }` and
   `class Counted : ICounted<int>` relies on `Next`
 - **THEN** the build fails with EQ1008, saying which static it uses and to declare `Next` in the class
+
+#### Scenario: A default applies an operator of its generic interface
+
+- **WHEN** `interface IVector<T> { static IVector<T> operator +(IVector<T> a, IVector<T> b) => b; IVector<T> Twice() =>
+  this + this; }` and `class Vector : IVector<int>` relies on `Twice`
+- **THEN** the build fails with EQ1008, saying to declare `Twice` in the class, and the same default of an interface
+  with no type parameter calls the operator on the interface's module
+
+#### Scenario: A default reads a constant of its generic interface
+
+- **WHEN** `interface ICounted<T> { const int Max = 3; int Next() => Max; }` and `class Counted : ICounted<int>` relies
+  on `Next`
+- **THEN** the build reports nothing, and `Next()` answers 3, as in .NET, where it answered nothing
 
 #### Scenario: A default indexer
 

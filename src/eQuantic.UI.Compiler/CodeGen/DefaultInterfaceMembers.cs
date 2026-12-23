@@ -1,4 +1,5 @@
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Strategies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.Services;
@@ -136,16 +137,26 @@ internal static class DefaultInterfaceMembers
     /// The static member of an interface a default's body reaches that its copy in a class cannot reach, if any
     /// (found in review, #418): one of an interface whose statics the build writes in no module
     /// (<see cref="InterfaceStatics"/>, #2655), or a generic interface's own, which C# keeps per closed type, where
-    /// the copy has no closed type in hand. A constant is inlined where it is read, so it needs none.
+    /// the copy has no closed type in hand: a member its body names, or an operator it applies that its twin calls, and
+    /// not one JavaScript applies itself, a number's through <c>INumber&lt;T&gt;</c>. A constant is one for every closed
+    /// type, and is read off the interface's class (<see cref="ClosedStatics"/>), so it needs none.
     /// </summary>
     public static ISymbol? InterfaceStaticIn(MemberDeclarationSyntax declaration, SemanticModel model) =>
-        RunTimeNames(declaration, model)
-            .Select(name => model.GetSymbolInfo(name).Symbol)
+        RunTimeNames(declaration, model).Select(name => model.GetSymbolInfo(name).Symbol)
+            .Concat(OperatorsCalled(declaration, model))
             .FirstOrDefault(symbol => symbol is { IsStatic: true, ContainingType.TypeKind: TypeKind.Interface }
                 and not ITypeSymbol and not IFieldSymbol { IsConst: true }
                 && (!InterfaceStatics.AreWritten(symbol.ContainingType)
                     || symbol.ContainingType.KeepsPerClosure()
                     && SymbolEqualityComparer.Default.Equals(symbol.ContainingType, symbol.ContainingType.OriginalDefinition)));
+
+    /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says.</summary>
+    private static IEnumerable<ISymbol> OperatorsCalled(MemberDeclarationSyntax declaration, SemanticModel model) =>
+        declaration.DescendantNodes(node => node is not AttributeListSyntax)
+            .Where(node => node is BinaryExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
+                or AssignmentExpressionSyntax)
+            .Select(node => model.GetSymbolInfo(node).Symbol).OfType<IMethodSymbol>()
+            .Where(method => method.MethodKind == MethodKind.UserDefinedOperator && UserDefinedOperators.OperatorCrosses(method));
 
     /// <summary>The error for a default that reaches a static member of an interface.</summary>
     public static string Homeless(INamedTypeSymbol type, ISymbol implementation, ISymbol reached) =>

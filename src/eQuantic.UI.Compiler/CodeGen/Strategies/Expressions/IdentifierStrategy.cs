@@ -125,7 +125,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (isMemberName) return JsExpr.Identifier(staticName);
                     // A static generic class's statics are its closed type's (#1855): `this` in its own code, a
                     // method group bound to it, since its body reads `this` too.
-                    if (ClosedStatics.Home(symbol.ContainingType, identifier, context) is { } closed)
+                    if (ClosedStatics.Home(symbol.ContainingType, symbol, identifier, context) is { } closed)
                     {
                         if (symbol is not IMethodSymbol) return JsExpr.Member(closed, staticName);
                         context.UsedHelpers.Add(Eq.Import);

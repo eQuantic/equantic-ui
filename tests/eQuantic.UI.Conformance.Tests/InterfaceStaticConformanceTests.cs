@@ -155,6 +155,94 @@ public class InterfaceStaticConformanceTests
         }
         """;
 
+    /// <summary>A field a case apart from a member of its interface, which a JavaScript class would hold on one name.</summary>
+    private const string Cased = """
+        namespace Shelf.Store
+        {
+            public interface ITally
+            {
+                private static int count;
+                private const int step = 2;
+                static int Count => count;
+                static int Step => step;
+                static void Add() => count += step;
+                string Told() => "n" + count;
+            }
+            public class Tally : ITally { }
+            public interface ITallied<T>
+            {
+                private static int count;
+                static int Count { get => count; set => count = value * 2; }
+                static void Add() => count++;
+            }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            public static class ACaseApart { public static string Go() { ITally.Add(); ITally.Add(); return ITally.Count + "|" + ITally.Step + "|" + ((ITally)new Tally()).Told(); } }
+            public static class ACaseApartClosed { public static string Go() { ITallied<int>.Count = 3; ITallied<int>.Add(); ITallied<string>.Add(); return ITallied<int>.Count + "|" + ITallied<string>.Count; } }
+        }
+        """;
+
+    private static readonly string[] CasedReads = ["ACaseApart", "ACaseApartClosed"];
+
+    /// <summary>What a generic interface keeps, and where: what its operators change on the closed type they are of, and
+    /// a constant on the interface, whatever closes it.</summary>
+    private const string Held = """
+        using System;
+        namespace Shelf.Store
+        {
+            public interface IVec<T>
+            {
+                static int Made;
+                int N { get; }
+                static IVec<T> operator +(IVec<T> a, IVec<T> b) { Made++; return b; }
+                static IVec<T> operator -(IVec<T> a) { Made += 10; return a; }
+                static IVec<T> operator ++(IVec<T> a) { Made += 100; return a; }
+                static int Twice(IVec<T> a) { var r = a + a + a; return Made; }
+            }
+            public record Whole(int N) : IVec<int>;
+            public record Text(int N) : IVec<string>;
+            public interface ICounted<T>
+            {
+                const int Max = 3;
+                protected const string Tag = "c";
+                static int Seen = 1;
+                int Next() => Max;
+                int Named() => ICounted<T>.Max + 1;
+                string Told => Tag + Max;
+                static int Room() => Max - Seen;
+                static Func<int> Later() => () => Max * 2;
+            }
+            public class Counted : ICounted<int> { }
+            public record CountedRow(int N) : ICounted<string>;
+            public struct CountedCell : ICounted<int> { }
+            public interface ISum<T> where T : System.Numerics.INumber<T> { T Add(T a, T b) => a + b; bool Less(T a, T b) => a < b; }
+            public class Sum : ISum<int> { }
+            public static class Cache<T> { public const int Size = 4; public static int Hits; public static int Free() => Size - Hits; }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            public static class Plus { public static string Go() { IVec<int>.Made = 0; IVec<string>.Made = 0; IVec<int> a = new Whole(1), b = new Whole(2); var r = a + b; r = r + a; return r.N + "|" + IVec<int>.Made + "|" + IVec<string>.Made; } }
+            public static class PlusBoth { public static string Go() { IVec<int>.Made = 0; IVec<string>.Made = 0; IVec<int> a = new Whole(1); IVec<string> t = new Text(5); var r = a + a; var s = t + t + t; return IVec<int>.Made + "|" + IVec<string>.Made; } }
+            public static class PlusAssigned { public static string Go() { IVec<int>.Made = 0; IVec<int> a = new Whole(1); a += new Whole(7); return a.N + "|" + IVec<int>.Made; } }
+            public static class Minus { public static string Go() { IVec<int>.Made = 0; IVec<int> a = new Whole(4); a = -a; a++; return a.N + "|" + IVec<int>.Made; } }
+            public static class PlusInside { public static int Go() { IVec<int>.Made = 0; return IVec<int>.Twice(new Whole(1)); } }
+            public static class InADefault { public static int Go() => ((ICounted<int>)new Counted()).Next(); }
+            public static class InARecordsDefault { public static int Go() => ((ICounted<string>)new CountedRow(1)).Next(); }
+            public static class InAStructsDefault { public static int Go() => ((ICounted<int>)new CountedCell()).Next(); }
+            public static class NamedInADefault { public static int Go() => ((ICounted<int>)new Counted()).Named(); }
+            public static class InADefaultsGetter { public static string Go() => ((ICounted<int>)new Counted()).Told; }
+            public static class ANumbersOperator { public static string Go() => ((ISum<int>)new Sum()).Add(2, 3) + "|" + ((ISum<int>)new Sum()).Less(2, 3); }
+            public static class InItsOwnCode { public static int Go() => ICounted<int>.Room() + ICounted<int>.Later()(); }
+            public static class FromOutside { public static int Go() => ICounted<int>.Max + Cache<int>.Size; }
+            public static class Any { public static int Room<T>(T v) => ICounted<T>.Max + Cache<T>.Size; }
+            public static class WithAnOpenType { public static int Go() => Any.Room("a"); }
+            public static class InAStaticClass { public static int Go() { Cache<int>.Hits = 1; return Cache<int>.Free() * 10 + Cache<string>.Free(); } }
+        }
+        """;
+
     private static readonly string[] SpelledReads =
     [
         "AMethod", "AField", "AFieldWrite", "AProp", "APropComputed", "AConst", "AList", "ANext", "AnEvent",
@@ -171,6 +259,13 @@ public class InterfaceStaticConformanceTests
         "Partial", "Kinds", "InLambda", "Conditional", "Interpolated"
     ];
 
+    private static readonly string[] HeldReads =
+    [
+        "Plus", "PlusBoth", "PlusAssigned", "Minus", "PlusInside", "InADefault", "InARecordsDefault",
+        "InAStructsDefault", "NamedInADefault", "InADefaultsGetter", "InItsOwnCode", "FromOutside", "WithAnOpenType",
+        "InAStaticClass", "ANumbersOperator"
+    ];
+
     [SkippableTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -180,6 +275,16 @@ public class InterfaceStaticConformanceTests
     [InlineData(true)]
     [InlineData(false)]
     public void AStatic_IsTheInterfacesThatDeclaresIt(bool annotate) => Check(Reached, ReachedReads, annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStatic_IsKeptWhereDotNetKeepsIt(bool annotate) => Check(Held, HeldReads, annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AField_ACaseApartFromAMember_IsItsOwn(bool annotate) => Check(Cased, CasedReads, annotate);
 
     private static void Check(string source, string[] reads, bool annotate)
     {

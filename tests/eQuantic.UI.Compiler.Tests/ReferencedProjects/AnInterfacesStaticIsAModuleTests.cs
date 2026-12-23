@@ -139,6 +139,41 @@ public sealed class AnInterfacesStaticIsAModuleTests
         built.Errors.Should().Contain(code);
     }
 
+    /// <summary>An interface declared inside a server-only class has no module, and its static is refused by whatever name
+    /// reaches it: its own, or one of an interface that crosses and extends it, which built and wrote a name nothing
+    /// imported.</summary>
+    [Theory]
+    [InlineData("Disk.IVault.Key()")]
+    [InlineData("IStore.Key()")]
+    [InlineData("IStore.Name")]
+    [InlineData("App.Model.IStore.Key()")]
+    [InlineData("Rack.ISlot.Key()")]
+    [InlineData("IBox<int>.Key()")]
+    [InlineData("new System.Func<int, string>(IStore.Of)(1)")]
+    public void AStaticKeptOnTheServer_IsRefusedByEveryNameThatReachesIt(string read)
+    {
+        using var solution = Page("""
+            [ServerOnly]
+            public static class Disk
+            {
+                public interface IVault
+                {
+                    static string Name = "n";
+                    static string Key() => "k";
+                    static string Of(int n) => "k" + n;
+                }
+            }
+            public interface IStore : Disk.IVault { static string Own() => "own"; }
+            public sealed class Rack { public interface ISlot : Disk.IVault { } }
+            public interface IBox<T> : Disk.IVault { static int Seen = 1; }
+            """, read);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Split("EQ2010").Should().HaveCount(2, "it is told once: " + built.Errors);
+        built.Errors.Should().Contain("Disk.IVault");
+    }
+
     /// <summary>A type a module only mentions is no part of it: the statics of an interface a field, a parameter, a local
     /// or a base list names stay where they are, so one that opens a file is no refusal of the page that holds the value.</summary>
     [Theory]

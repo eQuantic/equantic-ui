@@ -45,14 +45,18 @@ internal static class ClosedStatics
     internal const string Own = "this";
 
     /// <summary>
-    /// The receiver of a static member of <paramref name="declaring"/> written at <paramref name="at"/>, or null for
-    /// a type whose statics are its class's own. Inside the class's own code, through its own type parameters, it
+    /// The receiver of <paramref name="member"/>, a static of <paramref name="declaring"/> written at <paramref name="at"/>,
+    /// or null for one that is its class's own. Inside the class's own code, through its own type parameters, it
     /// is <c>this</c>. Through a closed type it is that closure's statics. Through a type argument known only at
     /// run time (<c>Cache&lt;U&gt;</c> in generic code), which no text names, it is refused (EQ2018).
+    /// <para>
+    /// A CONSTANT is one value for every closed type, so it is its class's own wherever it is read: a default member of a
+    /// generic interface, copied into the class that takes it, read <c>this.max</c> off an instance that has none (#2655).
+    /// </para>
     /// </summary>
-    internal static JsExpr? Home(INamedTypeSymbol? declaring, SyntaxNode at, ConversionContext context)
+    internal static JsExpr? Home(INamedTypeSymbol? declaring, ISymbol? member, SyntaxNode at, ConversionContext context)
     {
-        if (!declaring.KeepsPerClosure()) return null;
+        if (member is IFieldSymbol { IsConst: true } || !declaring.KeepsPerClosure()) return null;
         var definition = declaring!.OriginalDefinition;
         if (SymbolEqualityComparer.Default.Equals(declaring, definition) && WrittenIn(definition, at, context))
             return JsExpr.Identifier(Own);
