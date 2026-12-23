@@ -51,6 +51,11 @@ public static class PatternConverter
             case RelationalPatternSyntax relational:
                 // A null never matches a relation, where JavaScript's `null < 5` is true: an input that may
                 // be null is tested for a value first, so `n is < 5` over an empty `int?` is false, as in C#.
+                // Over a box, the relation is of the value it holds, and only a box of the constant's type has it.
+                if (context.SemanticHelper.GetType(relational.Expression) is { } compared && Strategies.Boxing.Carries(compared)
+                    && context.SemanticHelper.GetOperation(relational) is IPatternOperation { InputType: var over }
+                    && Strategies.Boxing.IsABox(over))
+                    return $"({Strategies.Boxing.IsBox(compared, access, context)} && {Relation(relational, $"{access}.value", context)})";
                 return MayBeNull(relational, context)
                     ? $"({access} != null && {Relation(relational, access, context)})"
                     : Relation(relational, access, context);
@@ -78,9 +83,9 @@ public static class PatternConverter
                 };
 
             case BinaryPatternSyntax binary:
-                var l = BuildCondition(binary.Left, access, context);
-                var r = BuildCondition(binary.Right, access, context);
                 var or = binary.OperatorToken.IsKind(SyntaxKind.OrKeyword);
+                var l = BuildCondition(binary.Left, access, context);
+                var r = BuildCondition(binary.Right, or ? access : Matched(binary.Left, access, context), context);
                 // A left side that matches everything or nothing (`var _`, `not var _`) decides the
                 // combination, or hands it to the right, before the right is read: written as it was,
                 // `f() is var _ or 1` was `(true || f() === 1)`, and the input's one read sat where it
@@ -160,13 +165,12 @@ public static class PatternConverter
                 bindings.Add((v.Identifier.ValueText.ToJsIdentifier(), access));
                 break;
 
-            // A box's value is what binds, where the test met a value boxed into object (Boxing).
             case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
-                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(),
-                    Strategies.Boxing.TestsABox(declaration.Type, context) ? $"{access}.value" : access));
+                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(), Matched(declaration, access, context)));
                 break;
 
             case RecursivePatternSyntax recursive:
+                access = Matched(recursive, access, context);
                 if (recursive.Designation is SingleVariableDesignationSyntax r)
                     bindings.Add((r.Identifier.ValueText.ToJsIdentifier(), access));
                 if (recursive.PositionalPatternClause is { } positional)
@@ -192,9 +196,23 @@ public static class PatternConverter
 
             case BinaryPatternSyntax binary when binary.OperatorToken.IsKind(SyntaxKind.AndKeyword):
                 CollectBindings(binary.Left, access, context, bindings);
-                CollectBindings(binary.Right, access, context, bindings);
+                CollectBindings(binary.Right, Matched(binary.Left, access, context), context, bindings);
                 break;
         }
+    }
+
+    /// <summary>
+    /// How the value at <paramref name="access"/> is read once <paramref name="pattern"/> has matched it, which is what a
+    /// designation binds, a subpattern reads and the right side of an <c>and</c> is asked: C# types it as the type the
+    /// pattern narrowed it to, so a member or a float is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
+    /// <c>c is Tone { } t</c> bound the box, and <c>c is Tone and Tone.Cool</c> compared it with a key (#2499).
+    /// </summary>
+    private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
+    {
+        while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
+        return context.SemanticHelper.GetOperation(pattern) is IPatternOperation { InputType: var input, NarrowedType: var narrowed }
+            ? Strategies.Boxing.Read(input, narrowed, access, context)
+            : access;
     }
 
     private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
@@ -209,6 +227,7 @@ public static class PatternConverter
             checks.Add(TypeCheck(patternType, access, context));
         else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
             checks.Add($"{access} != null");
+        access = Matched(recursive, access, context);
 
         if (recursive.PositionalPatternClause is { } positional)
         {
@@ -368,10 +387,24 @@ public static class PatternConverter
         context.SemanticHelper.GetOperation(label) is ITypePatternOperation
             or IPatternCaseClauseOperation { Pattern: ITypePatternOperation };
 
+    /// <summary>Whether what a value is held as, <paramref name="input"/>, says that an array it is holds what
+    /// <paramref name="array"/> does: the sequence is of that type, or of one C# converts to it by reference.</summary>
+    private static bool HoldsElementsOf(ITypeSymbol? input, IArrayTypeSymbol array, ConversionContext context) =>
+        input.GetEnumerableElementType() is { } element
+        && context.SemanticModel?.Compilation is CSharpCompilation compilation
+        && compilation.ClassifyConversion(element, array.ElementType) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
+
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
-    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context)
+    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context) =>
+        TypeCheck(typeSyntax, Strategies.Boxing.InputOf(typeSyntax, context), access, context);
+
+    /// <summary>The same test over a value held as <paramref name="input"/>, for one whose operand is no node of the C#:
+    /// an element of <c>OfType&lt;T&gt;()</c>, which is asked what <c>x is T</c> asks (#2626).</summary>
+    public static string TypeCheck(ExpressionSyntax typeSyntax, ITypeSymbol? input, string access, ConversionContext context)
     {
+        // A nullable is boxed as its value, so `o is int?` asks what `o is int` asks.
+        var type = (context.SemanticHelper.GetSymbol(typeSyntax) as ITypeSymbol).UnwrapNullable();
         // A type the platform represents by a value of its own, read off the SYMBOL: the spelling
         // missed `Int32` and `System.Int64`, and asked a long, which is a BigInt here, whether it was
         // a number, so `o is long` was false for every long.
@@ -379,11 +412,12 @@ public static class PatternConverter
         // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
         // package, since a value of it the server hands over arrives with no box to ask.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is not ITypeSymbol { } tested || !tested.IsPackages())
-            if (Strategies.Boxing.TestsABox(typeSyntax, context)) return Strategies.Boxing.IsBox(typeSyntax, access, context);
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
+        if (type is null || !type.IsPackages())
+            if (Strategies.Boxing.TestsABox(typeSyntax, input, context))
+                return Strategies.Boxing.IsBox(context.SemanticHelper.GetType(typeSyntax)!, access, context);
+        if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
             return scalar;
-        switch (typeSyntax.ValueText())
+        switch ((typeSyntax is NullableTypeSyntax nullable ? nullable.ElementType : typeSyntax).ValueText())
         {
             case "string": return $"typeof {access} === 'string'";
             case "int" or "double" or "float" or "decimal" or "number":
@@ -405,10 +439,7 @@ public static class PatternConverter
         // caught by tsc complaining about `.size` on a VisualNode, which is luck, not a net.
         // A CLASS or a STRUCT: a record struct is a real class on the other side too (a boxed one is
         // exactly what a type pattern over `object` meets), so the same `instanceof` is its test.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol
-            {
-                TypeKind: TypeKind.Class or TypeKind.Struct
-            } named)
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named)
         {
             // `e is ArgumentException`, a switch arm over exceptions, `e as …` and a typed catch, the
             // same test: was `!= null`, so the first arm took every exception (#474).
@@ -433,10 +464,10 @@ public static class PatternConverter
 
         // A package's type has no module and no twin, so nothing in the browser can say a value is one:
         // the test below answered true for any value, and `as` handed the value back (#951).
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeSymbol package && package.IsPackages())
+        if (type is not null && type.IsPackages())
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                $"A type test of '{package.ToDisplayString()}' has no JavaScript translation: {package.PackageReason()}. "
+                $"A type test of '{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
                 + TwinlessTypeExtensions.PackageRemedy);
             return "false";
         }
@@ -444,14 +475,14 @@ public static class PatternConverter
         // An INTERFACE: what the value's class declares it implements, or a refusal where the browser cannot say
         // (#1464). It fell through to the null-check below, so any value passed. A package's interface is EQ2004's
         // above, which names its assembly.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
             return InterfaceTests.Test(contract, access, typeSyntax, context);
 
         // A TYPE PARAMETER: the browser carries no type arguments at run time. A closed construction is marked with
         // them as text ($eq.closing), and "is a T" takes a subclass, which no text answers. So nothing can say what T
         // is, and the test fell to the line below, true for any value that is not null: a factory of one recognizer
         // said it made every one (#1846). A construct the model cannot answer is a build error, never a guess.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeParameterSymbol parameter)
+        if (type is ITypeParameterSymbol parameter)
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2016",
                 $"A type test against the type parameter '{parameter.Name}' has no JavaScript translation: the browser "
@@ -460,6 +491,30 @@ public static class PatternConverter
                 + "class the value is.");
             return "false";
         }
+
+        // An ARRAY is a JavaScript array, and what its elements are only the type the value is held as says: over an
+        // `object`, `string[]` would take an `int[]`, and the first array arm of a switch every array.
+        if (type is IArrayTypeSymbol array)
+        {
+            if (!HoldsElementsOf(input, array, context))
+            {
+                context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                    $"A type test of '{array.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                    + "JavaScript translation: every array is one JavaScript array in the browser, which does not say what its elements "
+                    + $"are. Test a value whose type says it, such as an 'IEnumerable<{array.ElementType.ToDisplayString()}>', or ask the elements.");
+                return "false";
+            }
+            // The bytes a file or a passkey hands over are a Uint8Array, a `byte[]` too.
+            return array.ElementType.SpecialType == SpecialType.System_Byte
+                ? $"(Array.isArray({access}) || {access} instanceof Uint8Array)"
+                : $"Array.isArray({access})";
+        }
+
+        // A LIST is a JavaScript array too, so a value that is none is no list. Which list it is, and that it is a list,
+        // the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings, and for a value
+        // tuple, which no mark tells from a list the server sent.
+        if (type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
+            return $"Array.isArray({access})";
 
         return $"{access} != null";
     }

@@ -38,6 +38,10 @@ public sealed class BuildOwner
     // each knowing its index here, so one that leaves is taken out in one step.
     private readonly List<ComponentElement> _frameReaders = new();
     private readonly List<ComponentElement> _routeReaders = new();
+
+    /// <summary>The positions that read the app's mode, apart from the theme's readers, which are nearly every
+    /// component there is (#2613).</summary>
+    private readonly List<ComponentElement> _appModeReaders = new();
     private ComponentContext? _context;
     private int _building;
     // Whether the build phase of a frame is running, and which dirty position it is building: a value a
@@ -366,6 +370,8 @@ public sealed class BuildOwner
             // The route is read apart: a navigation within one page type builds what read the route, and
             // not every reader of the theme.
             if (previous is not null && !ReferenceEquals(previous.Route, context.Route)) MarkRouteReaders();
+            // So is the app's mode: a color resolves where it is painted, so only what shows the mode builds.
+            if (previous is not null && previous.AppMode != context.AppMode) MarkAppModeReaders();
 
             if (Root is null || !CanUpdate(Root.Configuration, root))
             {
@@ -451,6 +457,36 @@ public sealed class BuildOwner
     private void MarkRouteReaders()
     {
         foreach (var reader in _routeReaders) reader.DependencyChanged();
+    }
+
+    /// <summary>A position read the app's mode, and builds again when it changes.</summary>
+    internal void ReadAppMode(ComponentElement reader)
+    {
+        if (reader.AppModeReaderIndex >= 0) return;
+        reader.AppModeReaderIndex = _appModeReaders.Count;
+        _appModeReaders.Add(reader);
+    }
+
+    /// <summary>A position that read the app's mode left the tree: the last reader takes its place.</summary>
+    internal void ForgetAppModeReader(ComponentElement reader)
+    {
+        var index = reader.AppModeReaderIndex;
+        if (index < 0) return;
+        var last = _appModeReaders[_appModeReaders.Count - 1];
+        _appModeReaders[index] = last;
+        last.AppModeReaderIndex = index;
+        _appModeReaders.RemoveAt(_appModeReaders.Count - 1);
+        reader.AppModeReaderIndex = -1;
+    }
+
+    /// <summary>
+    /// Every position that read the app's mode builds again. A frame that hands another mode does it by
+    /// itself; the browser, which paints a mode with no frame, asks for one this way, and a tree where nothing
+    /// reads the mode asks for none (#2613).
+    /// </summary>
+    internal void MarkAppModeReaders()
+    {
+        foreach (var reader in _appModeReaders) reader.DependencyChanged();
     }
 
     /// <summary>
