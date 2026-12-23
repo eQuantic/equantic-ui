@@ -37,9 +37,8 @@ internal static class PartialMemberExtensions
     /// the defining half of a partial property, indexer or event whose implementing half it declares too, and of an
     /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>).</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type) =>
-        type is InterfaceDeclarationSyntax face && InterfaceStatics.AreWritten(face)
-            ? face.Members.Where(InterfaceStatics.Holds)
-            : type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation());
+        type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation()
+            && (type is not InterfaceDeclarationSyntax face || !InterfaceStatics.AreWritten(face) || InterfaceStatics.Holds(member)));
 
     /// <summary>Whether <paramref name="member"/> is a partial member's defining half.</summary>
     private static bool Defines(MemberDeclarationSyntax member) =>

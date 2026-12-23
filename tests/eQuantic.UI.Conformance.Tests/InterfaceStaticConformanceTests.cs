@@ -243,6 +243,80 @@ public class InterfaceStaticConformanceTests
         }
         """;
 
+    /// <summary>An interface declared in a generic type has a set of statics for each closed type of its owner, as C#'s,
+    /// which calls it generic too.</summary>
+    private const string Owned = """
+        using System;
+        namespace Shelf.Store
+        {
+            public class Outer<T>
+            {
+                public interface IIn
+                {
+                    const int Max = 6;
+                    static int Count;
+                    static T? Last;
+                    static void Add() => Count++;
+                    static T Keep(T v) { Last = v; Add(); return v; }
+                    static int Twice() { Add(); Add(); return Count; }
+                    string Told() => "m" + Max;
+                }
+                public interface IPair<U> { static int Count; static string Of(T a, U b) { Count++; return a + "," + b + Count; } }
+            }
+            public class Inside : Outer<int>.IIn { }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            using static Shelf.Store.Outer<double>.IIn;
+            public static class Counted { public static string Go() { Outer<int>.IIn.Count = 0; Outer<string>.IIn.Count = 0; Outer<int>.IIn.Add(); Outer<int>.IIn.Add(); Outer<string>.IIn.Add(); return Outer<int>.IIn.Count + "|" + Outer<string>.IIn.Count; } }
+            public static class Kept { public static string Go() { Outer<int>.IIn.Keep(4); Outer<string>.IIn.Keep("a"); return Outer<int>.IIn.Last + "|" + Outer<string>.IIn.Last; } }
+            public static class ByUsingStatic { public static string Go() { Count = 1; return Twice() + "|" + Outer<double>.IIn.Count + "|" + Outer<float>.IIn.Count; } }
+            public static class AsAGroup { public static string Go() { Func<int> f = Outer<long>.IIn.Twice; f(); return f() + "|" + Outer<short>.IIn.Count; } }
+            public static class WithItsOwnParameter { public static string Go() => Outer<int>.IPair<string>.Of(1, "a") + Outer<int>.IPair<string>.Of(2, "b") + Outer<string>.IPair<int>.Of("c", 3) + Outer<string>.IPair<string>.Of("d", "e") + Outer<int>.IPair<int>.Count; }
+            public static class ItsConstantInADefault { public static string Go() => ((Outer<int>.IIn)new Inside()).Told() + Outer<int>.IIn.Max; }
+        }
+        """;
+
+    private static readonly string[] OwnedReads =
+        ["Counted", "Kept", "ByUsingStatic", "AsAGroup", "WithItsOwnParameter", "ItsConstantInADefault"];
+
+    /// <summary>Interfaces of one name and another arity are different interfaces.</summary>
+    private const string OfOneName = """
+        namespace Shelf.Store
+        {
+            public interface IResult { static int Made; static string Of(int n) { Made++; return "none" + n; } }
+            public interface IResult<T> : IResult { static new int Made = 10; static new string Of(int n) { Made++; return "one" + n; } }
+            public interface IResult<T, U> { static int Made = 20; static string Of(T a, U b) { Made++; return "two" + a + b; } }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            public static class ByArity { public static string Go() { IResult.Made = 0; return IResult.Of(1) + IResult<int>.Of(2) + IResult<int, string>.Of(3, "x") + "|" + IResult.Made + "|" + IResult<int>.Made + "|" + IResult<string>.Made + "|" + IResult<int, string>.Made; } }
+        }
+        """;
+
+    /// <summary>The two halves of a partial static are one member.</summary>
+    private const string InHalves = """
+        using System;
+        namespace Shelf.Store
+        {
+            public partial interface IParts
+            {
+                private static int held = 5;
+                static partial int Count { get; }
+                static partial int Count { get => held; }
+                static partial event Action? Rang;
+                static partial event Action? Rang { add { held++; } remove { held--; } }
+            }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            public static class APartialMember { public static string Go() { var before = IParts.Count; Action h = () => { }; IParts.Rang += h; var during = IParts.Count; IParts.Rang -= h; return before + "|" + during + "|" + IParts.Count; } }
+        }
+        """;
+
     private static readonly string[] SpelledReads =
     [
         "AMethod", "AField", "AFieldWrite", "AProp", "APropComputed", "AConst", "AList", "ANext", "AnEvent",
@@ -285,6 +359,21 @@ public class InterfaceStaticConformanceTests
     [InlineData(true)]
     [InlineData(false)]
     public void AField_ACaseApartFromAMember_IsItsOwn(bool annotate) => Check(Cased, CasedReads, annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStatic_OfAnInterfaceInAGenericType_IsItsClosedOwners(bool annotate) => Check(Owned, OwnedReads, annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InterfacesOfOneName_AreToldApartByTheirArity(bool annotate) => Check(OfOneName, ["ByArity"], annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStaticInTwoHalves_IsOneMember(bool annotate) => Check(InHalves, ["APartialMember"], annotate);
 
     private static void Check(string source, string[] reads, bool annotate)
     {

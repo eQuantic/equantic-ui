@@ -34,6 +34,11 @@ public sealed class AnInterfacesStaticIsAModuleTests
         {
             public interface ISlot { static string Of(int n) => "slot" + n; }
         }
+
+        public sealed class Crate<T>
+        {
+            public interface ILid { static string Of(int n) => "lid" + n; }
+        }
         """;
 
     /// <summary>One module of each kind that names the interface, <c>READ</c> standing for the read.</summary>
@@ -80,7 +85,8 @@ public sealed class AnInterfacesStaticIsAModuleTests
             data.Add("using static NS.IShape;", "Of(2)", "IShape", "IShape.of(2)", inALibrary);
             data.Add("using static NS.IShape;", "Max", "IShape", "IShape.max", inALibrary);
             data.Add("", "ISquare.Of(2)", "IShape", "IShape.of(2)", inALibrary);
-            data.Add("", "IBox<int>.Of(2)", "IBox", "$eq.statics(IBox, 'int').of(2)", inALibrary);
+            data.Add("", "IBox<int>.Of(2)", "IBox$1", "$eq.statics(IBox$1, 'int').of(2)", inALibrary);
+            data.Add("", "Crate<int>.ILid.Of(2)", "Crate$1$ILid", "$eq.statics(Crate$1$ILid, 'int').of(2)", inALibrary);
             data.Add("", "Rack.ISlot.Of(2)", "Rack$ISlot", "Rack$ISlot.of(2)", inALibrary);
         }
         return data;
@@ -137,6 +143,126 @@ public sealed class AnInterfacesStaticIsAModuleTests
 
         built.Failed.Should().BeTrue();
         built.Errors.Should().Contain(code);
+    }
+
+    /// <summary>A static each type has of its own, <c>static abstract</c> or <c>static virtual</c>, is reached through a type
+    /// parameter alone, and nothing the browser carries says whose it is: refused where it is reached, a member and an
+    /// operator alike, in the interface's own statics and in any generic code. <c>T.zero</c> and <c>this.opAdd(a, a)</c>
+    /// went out as written, and threw where they ran.</summary>
+    [Theory]
+    [InlineData("INum<Money>.Make().N", "static T Make() => T.Zero;", "")]
+    [InlineData("INum<Money>.Make().N", "static T Make() => T.Of(3);", "")]
+    [InlineData("INum<Money>.Make()", "static int Make() => T.One;", "")]
+    [InlineData("INum<Money>.Twice(new Money(1)).N", "static T Twice(T a) => a + a;", "")]
+    [InlineData("INum<Money>.Twice(new Money(1)).N", "static T Twice(T a) => -a;", "")]
+    [InlineData("INum<Money>.Twice(new Money(1)).N", "static T Twice(T a) { a += a; return a; }", "")]
+    [InlineData("INum<Money>.Twice(new Money(1))", "static int Twice(T a) => (int)a;", "")]
+    [InlineData("Any.Go(new Money(1)).N", "", "public static T Go<T>(T a) where T : INum<T> => T.Zero;")]
+    [InlineData("Any.Go(new Money(1)).N", "", "public static T Go<T>(T a) where T : INum<T> => a + a;")]
+    [InlineData("Any.Go(new Money(1)).N", "", "public static T Go<T>(T a) where T : INum<T> { System.Func<int, T> of = T.Of; return of(1); }")]
+    [InlineData("Any.Go(1)", "", "public static T Go<T>(T a) where T : System.Numerics.INumber<T> => T.Zero;")]
+    public void AStaticEachTypeHasOfItsOwn_IsRefusedThroughATypeParameter(string read, string own, string any)
+    {
+        using var solution = Page($$"""
+            public interface INum<T> where T : INum<T>
+            {
+                static abstract T Zero { get; }
+                static abstract T Of(int n);
+                static virtual int One => 1;
+                static abstract T operator +(T a, T b);
+                static abstract T operator -(T a);
+                static abstract explicit operator int(T a);
+                static int Two => 2;
+                {{own}}
+            }
+            public sealed record Money(int N) : INum<Money>
+            {
+                public static Money Zero => new(0);
+                public static Money Of(int n) => new(n);
+                public static Money operator +(Money a, Money b) => new(a.N + b.N);
+                public static Money operator -(Money a) => new(-a.N);
+                public static explicit operator int(Money a) => a.N;
+            }
+            public static class Any { {{any}} }
+            """, "\"\" + " + read);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Split("error EQ").Should().HaveCount(2, "it is told once: " + built.Errors);
+        built.Errors.Should().Contain("EQ2018").And.Contain("a static member reached through a type parameter");
+    }
+
+    /// <summary>What a type declares for itself is reached on the type, and an operator JavaScript applies itself is one a
+    /// type parameter reaches.</summary>
+    [Fact]
+    public void WhatTheBrowserCanTell_IsNotRefused()
+    {
+        using var solution = Page("""
+            public interface INum<T> where T : INum<T> { static abstract T Zero { get; } static int Two => 2; }
+            public sealed record Money(int N) : INum<Money> { public static Money Zero => new(0); }
+            public static class Any { public static T Go<T>(T a) where T : System.Numerics.INumber<T> => a + a; }
+            """, "\"\" + Money.Zero.N + INum<Money>.Two + Any.Go(2)");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    /// <summary>The code of a generic type reaches the statics of an interface it declares through its own type parameter,
+    /// which no text names, as another generic interface's are (EQ2018).</summary>
+    [Fact]
+    public void AnInterfaceDeclaredInAGenericType_IsReachedThroughAClosedOne()
+    {
+        using var solution = Page("""
+            public sealed class Crate<T>
+            {
+                public interface ILid { static int Count; static int Add() => ++Count; }
+                public int Seal() => ILid.Add();
+            }
+            """, "\"\" + new Crate<int>().Seal()");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Should().Contain("EQ2018").And.Contain("'Crate<int>.ILid'");
+    }
+
+    /// <summary>Interfaces of one name and another arity are different interfaces, each with a module of its own, in one
+    /// file or in two: the one a constraint names, which declares no static, and the one that declares some. One name for
+    /// both failed the build with EQ1005, or left the second module out.</summary>
+    [Theory]
+    [InlineData(true, "bool Ok { get; }")]
+    [InlineData(false, "bool Ok { get; }")]
+    [InlineData(true, "bool Ok { get; } static string Of(int n) => \"none\" + n;")]
+    [InlineData(false, "bool Ok { get; } static string Of(int n) => \"none\" + n;")]
+    public void AnInterfaceAndItsGenericNamesake_AreTwoModules(bool inOneFile, string plain)
+    {
+        const string generic = "public interface IResult<T> : IResult { static string Of(T v) => \"one\" + v; }";
+        var bare = $"public interface IResult {{ {plain} }}";
+        const string Space = "namespace App.Model;\n\n";
+        (string, string)[] model = inOneFile
+            ? [("Model/Results.cs", $"{Space}{bare}\n{generic}\n")]
+            : [("Model/A.cs", $"{Space}{bare}\n"), ("Model/B.cs", $"{Space}{generic}\n")];
+        var home = """
+            using App.Model;
+            using eQuantic.UI.Primitives;
+
+            namespace App.Screens;
+
+            public sealed class Done : IResult { public bool Ok => true; }
+            public sealed class Told<T>(T value) where T : IResult { public string Read() => value.Ok ? "ok" : "no"; }
+            public sealed class Home : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) =>
+                    Text(READ, TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+            }
+            """.Replace("READ", "new Told<Done>(new Done()).Read() + IResult<int>.Of(1)" + (plain.Contains("static") ? " + IResult.Of(2)" : ""));
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files: [.. model, ("Screens/Home.cs", home)]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().NotContain("EQ1006");
+        built.Module("IResult$1").Should().Contain("export class IResult$1").And.Contain("static of(");
+        built.SiblingImportsOf("Home").Should().Contain("IResult$1");
+        if (plain.Contains("static")) built.Module("IResult").Should().Contain("static of(");
     }
 
     /// <summary>An interface declared inside a server-only class has no module, and its static is refused by whatever name
@@ -269,6 +395,33 @@ public sealed class AnInterfacesStaticIsAModuleTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Errors.Should().Contain("warning EQ1006").And.Contain("App.Model.IHalf");
+    }
+
+    /// <summary>A static constructor in a file of its own starts the statics of the other file's half, so leaving it out is
+    /// said too: the module holds one half, and <c>ICfg.X</c> answered 0 where .NET answers 5, the build having said nothing.</summary>
+    [Fact]
+    public void AStaticConstructorInAnotherFile_IsSaid()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/A.cs", "namespace App.Model;\n\npublic partial interface ICfg { static int X; }\n"),
+            ("Model/B.cs", "namespace App.Model;\n\npublic partial interface ICfg { static ICfg() { X = 5; } }\n"),
+            ("Screens/Home.cs", """
+                using App.Model;
+                using eQuantic.UI.Primitives;
+
+                namespace App.Screens;
+
+                public sealed class Home : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) =>
+                        Text("" + ICfg.X, TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                }
+                """),
+        ]);
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("warning EQ1006").And.Contain("App.Model.ICfg");
     }
 
     /// <summary>An interface no page reaches is server code, as a class is: nothing it does is refused.</summary>

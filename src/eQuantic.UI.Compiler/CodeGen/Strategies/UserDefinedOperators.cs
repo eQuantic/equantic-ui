@@ -164,6 +164,7 @@ public static class UserDefinedOperators
     /// others through <c>this</c>.</summary>
     private static Func<IReadOnlyList<JsExpr>, JsExpr> Caller(IMethodSymbol method, string name, ConversionContext context)
     {
+        if (context.Converting is { } applied && ClosedStatics.RefusedThrough(method, applied, context)) return _ => Nothing;
         var home = context.Converting is { } at ? ClosedStatics.Home(method.ContainingType, method, at, context) : null;
         var member = JsExpr.Member(home ?? JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
         return operands => JsExpr.Call(member, operands);

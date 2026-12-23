@@ -112,6 +112,22 @@ public class DefaultInterfaceMemberEmissionTests
             }
             public sealed class Coin : ICoin { public int N; }
             """,
+        // Two that read, through a type parameter, a static each type has of its own, beside one the interface holds.
+        ["Zeroed.cs"] = """
+            namespace App;
+            public interface IZeroed { static abstract int Zero { get; } static virtual int One => 1; static int Two => 2; }
+            public sealed class Zeroed : IZeroed { public static int Zero => 0; public int N; }
+            """,
+        ["ReadsZero.cs"] = """
+            namespace App;
+            public interface IReadsZero<T> where T : IZeroed { int Get() => T.Zero; }
+            public sealed class ReadsZero : IReadsZero<Zeroed> { public int N; }
+            """,
+        ["ReadsOne.cs"] = """
+            namespace App;
+            public interface IReadsOne<T> where T : IZeroed { int Get() => T.One; }
+            public sealed class ReadsOne : IReadsOne<Zeroed> { public int N; }
+            """,
         // A type named only in a default method's signature.
         ["Canvas.cs"] = """
             namespace App;
@@ -458,6 +474,16 @@ public class DefaultInterfaceMemberEmissionTests
             .Which.Message.Should().Contain("a static member of a generic interface").And.Contain("Declare Twice in Vector");
         Compile("Coin").TypeScript.Should().Contain("ICoin.opAdd(this, this)");
     }
+
+    /// <summary>A static each type has of its own is refused in a default, though its interface has a module for another
+    /// static of it: the copy in the class wrote <c>T.zero</c>, a name nothing defines, and the build said nothing.</summary>
+    [Theory]
+    [InlineData("ReadsZero", "IZeroed.Zero")]
+    [InlineData("ReadsOne", "IZeroed.One")]
+    public void ADefaultReachingAStaticEachTypeHas_IsRefused(string name, string reached) =>
+        Compile(name, succeeds: false).Errors.Should().ContainSingle()
+            .Which.Should().Match<CompilationError>(error => error.Code == "EQ1008" && error.Message.Contains(reached)
+                && error.Message.Contains("each type implements for itself") && error.Message.Contains($"Declare Get in {name}"));
 
     /// <summary>The build writes no module for an interface compiled into a referenced assembly, so its statics are
     /// refused where they are reached, in a default and in a class's own code (#2655).</summary>

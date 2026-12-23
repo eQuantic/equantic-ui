@@ -11,7 +11,10 @@
   of a generic interface changed statics no closed type reads, a default that read a constant of its generic interface
   read it off the instance and answered nothing, a field a case apart from its property was refused (EQ1007) where a
   class's has a slot of its own, and a static of an interface kept on the server built when a derived interface's name
-  reached it. Proposed and archived through OpenSpec
+  reached it. A second review found that a `static abstract` member reached through a type parameter (`T.Zero`, `a + b`)
+  built and threw, which is refused now (EQ2018, EQ1008), that an interface declared in a generic type kept one set of
+  statics for every closed type of its owner, and that `IResult` beside `IResult<T>` shared a file, so a generic
+  interface's module says its arity (`IResult$1`). Proposed and archived through OpenSpec
   (`openspec/specs/transpiler-interfaces`, `openspec/specs/transpiler-expressions`), under
   [#2655](https://github.com/eQuantic/equantic-ui/issues/2655) and
   [#2701](https://github.com/eQuantic/equantic-ui/issues/2701).

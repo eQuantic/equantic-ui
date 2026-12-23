@@ -136,7 +136,8 @@ internal static class DefaultInterfaceMembers
     /// <summary>
     /// The static member of an interface a default's body reaches that its copy in a class cannot reach, if any
     /// (found in review, #418): one of an interface whose statics the build writes in no module
-    /// (<see cref="InterfaceStatics"/>, #2655), or a generic interface's own, which C# keeps per closed type, where
+    /// (<see cref="InterfaceStatics"/>, #2655), a <c>static abstract</c> one, which a type parameter alone reaches
+    /// (<see cref="ClosedStatics.RefusedThrough"/>), or a generic interface's own, which C# keeps per closed type, where
     /// the copy has no closed type in hand: a member its body names, or an operator it applies that its twin calls, and
     /// not one JavaScript applies itself, a number's through <c>INumber&lt;T&gt;</c>. A constant is one for every closed
     /// type, and is read off the interface's class (<see cref="ClosedStatics"/>), so it needs none.
@@ -146,9 +147,13 @@ internal static class DefaultInterfaceMembers
             .Concat(OperatorsCalled(declaration, model))
             .FirstOrDefault(symbol => symbol is { IsStatic: true, ContainingType.TypeKind: TypeKind.Interface }
                 and not ITypeSymbol and not IFieldSymbol { IsConst: true }
-                && (!InterfaceStatics.AreWritten(symbol.ContainingType)
+                && (EachTypesOwn(symbol) || !InterfaceStatics.AreWritten(symbol.ContainingType)
                     || symbol.ContainingType.KeepsPerClosure()
                     && SymbolEqualityComparer.Default.Equals(symbol.ContainingType, symbol.ContainingType.OriginalDefinition)));
+
+    /// <summary>Whether <paramref name="member"/>, an interface's static, is one each type that implements the interface
+    /// has of its own.</summary>
+    private static bool EachTypesOwn(ISymbol member) => member.IsAbstract || member.IsVirtual;
 
     /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says.</summary>
     private static IEnumerable<ISymbol> OperatorsCalled(MemberDeclarationSyntax declaration, SemanticModel model) =>
@@ -162,7 +167,10 @@ internal static class DefaultInterfaceMembers
     public static string Homeless(INamedTypeSymbol type, ISymbol implementation, ISymbol reached) =>
         $"{type.Name} relies on the default {implementation.ContainingType.Name}.{implementation.Name}, which uses "
         + $"{reached.ContainingType.Name}.{reached.Name}, a static member of "
-        + (reached.ContainingType.KeepsPerClosure()
+        + (EachTypesOwn(reached)
+            ? "an interface that each type implements for itself, and the browser carries no type arguments at run time to "
+              + "say whose it is"
+            : reached.ContainingType.KeepsPerClosure()
             ? "a generic interface, which C# keeps for each closed type, and the browser carries no type arguments at run "
               + "time to say which one's it is"
             : "an interface the build writes no module for")

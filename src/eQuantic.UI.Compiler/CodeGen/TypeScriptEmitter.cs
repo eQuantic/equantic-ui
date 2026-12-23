@@ -2124,8 +2124,9 @@ public class TypeScriptEmitter
     private string ErasedTypeParameters(TypeDeclarationSyntax cls, string emitted)
     {
         if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls)) return "";
-        var aliases = cls.TypeParameterList!.Parameters
+        var aliases = ClosedStatics.ParametersOf(cls)
             .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier())
+            .Distinct(StringComparer.Ordinal)
             .Where(name => NamedIn(emitted, name))
             .Select(name => $"type {name} = any;")
             .ToList();

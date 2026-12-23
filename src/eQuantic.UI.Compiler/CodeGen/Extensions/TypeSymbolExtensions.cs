@@ -128,7 +128,7 @@ public static class TypeSymbolExtensions
     /// name (<see cref="RenamedTwin"/>), and the type's own name otherwise, which is what a top-level type's
     /// twin and a hand-written twin of the runtime are called (a nested vocabulary type keeps its simple
     /// name there). Registering one name and calling another imported nothing the call named. An interface has a
-    /// module for its statics alone, whose name it is (<see cref="InterfaceStatics.NameOf"/>).
+    /// module for its statics alone, whose name it is (<see cref="InterfaceStatics.NameOf(INamedTypeSymbol)"/>).
     /// </summary>
     internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? InterfaceStatics.NameOf(type) ?? type.Name;
 

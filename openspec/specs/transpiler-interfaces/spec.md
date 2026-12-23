@@ -164,8 +164,9 @@ interface of one of the assemblies it provides, not any interface that shares th
 eqc SHALL refuse the class with EQ1008, an error naming the class, the member and the two ways out,
 for each default it takes from an interface compiled into a referenced assembly the runtime does not
 provide, for a default that uses a static member of its own generic interface, an operator it applies
-included, whose closed type the copy in the class does not have in hand, and for one that uses a static
-of an interface the build writes no module for. A default that uses any other static of an interface
+included, whose closed type the copy in the class does not have in hand, for one that reaches a `static abstract` or
+`static virtual` member through a type parameter, and for one that uses a static of an interface the build writes no
+module for. A default that uses any other static of an interface
 SHALL be written, and call it on that interface's module, and so SHALL one that reads a constant of its
 generic interface, which is one value for every closed type. An operator JavaScript applies itself, a
 number's through `INumber<T>`, is no static a default uses. A default indexer SHALL be written into the twin as the class's own
@@ -182,6 +183,13 @@ indexer is, and not refused.
 - **WHEN** `interface ICounted<T> { static int Count; int Next() => ++Count; }` and
   `class Counted : ICounted<int>` relies on `Next`
 - **THEN** the build fails with EQ1008, saying which static it uses and to declare `Next` in the class
+
+#### Scenario: A default reaches a static each type has of its own
+
+- **WHEN** `interface IZeroed { static abstract int Zero { get; } static int Two => 2; }`, `interface IReadsZero<T> where
+  T : IZeroed { int Get() => T.Zero; }` and `class ReadsZero : IReadsZero<Zeroed>` relies on `Get`
+- **THEN** the build fails with EQ1008, saying that each type implements `Zero` for itself and to declare `Get` in the
+  class, where it built and `Get()` threw
 
 #### Scenario: A default applies an operator of its generic interface
 
@@ -289,8 +297,11 @@ interface's name, a name with its namespace, an alias or `using static`, for the
 project's. A module that only names the interface as a type SHALL NOT import it. The module SHALL hold none of the
 interface's instance members, nothing it inherits from the interfaces it extends, and none of its `static abstract` and
 `static virtual` ones. A static SHALL be reached on the interface that declares it. A generic interface SHALL keep one
-set of statics per closed type, as a static generic class does, and a static reached through a type argument known only
-at run time SHALL be refused with EQ2018. An operator of a generic interface SHALL be called on the statics of the closed
+set of statics per closed type, as a static generic class does, and so SHALL one declared in a generic type, whose closed
+type is its owner's; a static reached through a type argument known only at run time SHALL be refused with EQ2018. A
+generic interface's module SHALL carry its arity in its name (`IResult$1`), so that interfaces of one name and another
+arity are modules of their own. A `static abstract` or `static virtual` member, reached through a type parameter, by its
+name or by an operator the browser calls, SHALL be refused with EQ2018. An operator of a generic interface SHALL be called on the statics of the closed
 type it is of, and a constant SHALL be read off the interface's class, one value for every closed type. A static field
 whose name is a case apart from another member's SHALL be held in a slot of its own, as a class's is. A static of an
 interface the build writes no module for SHALL be refused, by whatever name reaches it, an interface's that extends it
@@ -312,6 +323,36 @@ included.
 - **WHEN** `interface IGen<T>` declares `static List<T> All { get; }` and `static T Keep(T v)`, and code keeps two values
   through `IGen<int>`
 - **THEN** `IGen<int>.All.Count` is 2 and `IGen<double>.All.Count` is 0
+
+#### Scenario: An interface declared in a generic type
+
+- **WHEN** `class Outer<T> { public interface IIn { static int Count; static void Add() => Count++; } }`, and code calls
+  `Outer<int>.IIn.Add()` twice and `Outer<string>.IIn.Add()` once
+- **THEN** `Outer<int>.IIn.Count` is 2 and `Outer<string>.IIn.Count` is 1, as in .NET, where both read 3
+
+#### Scenario: Two interfaces of one name
+
+- **WHEN** `interface IResult { bool Ok { get; } }` stands beside `interface IResult<T> : IResult { static string Of(T v)
+  => "one" + v; }`, in one file or in two, a class has `where T : IResult`, and a page calls `IResult<int>.Of(1)`
+- **THEN** the build succeeds with no EQ1005 and no EQ1006, and the call is made on the module `IResult$1`
+
+#### Scenario: A static each type has of its own
+
+- **WHEN** `interface INum<T> where T : INum<T> { static abstract T Zero { get; } static abstract T operator +(T a, T b);
+  static T Make() => T.Zero; static T Twice(T a) => a + a; }` and a page calls `INum<Money>.Make()` or
+  `INum<Money>.Twice(m)`
+- **THEN** the build fails with EQ2018, once, naming the member, where the page threw
+
+#### Scenario: A partial static in two halves
+
+- **WHEN** `partial interface IParts { static partial int Count { get; } static partial int Count { get => 5; } }`
+- **THEN** the build succeeds and `IParts.Count` is 5, where it was refused with EQ1007 against itself
+
+#### Scenario: A static constructor in another file
+
+- **WHEN** one file declares `partial interface ICfg { static int X; }` and another `partial interface ICfg { static
+  ICfg() { X = 5; } }`
+- **THEN** the build says with EQ1006 that `ICfg` is divided, as it does of a class's halves
 
 #### Scenario: An operator of a generic interface
 

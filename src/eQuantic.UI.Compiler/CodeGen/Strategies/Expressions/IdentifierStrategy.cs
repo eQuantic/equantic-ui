@@ -37,6 +37,11 @@ public class IdentifierStrategy : IExpressionIrStrategy
         if (symbol is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(identifier, context))
             return JsExpr.Identifier("undefined");
 
+        // `T.Zero`: a type parameter stands where an expression goes only to reach a static of its argument's (#2655).
+        if (symbol is ITypeParameterSymbol && identifier.Parent is MemberAccessExpressionSyntax through && through.Expression == identifier
+            && ClosedStatics.RefusedThrough(context.SemanticHelper.GetSymbol(through.Name), identifier, context))
+            return JsExpr.Identifier("undefined");
+
         // A nested type of the app's is its twin, named by its owner (#584): `Ops` inside Calc is
         // `Calc$Ops`, which a top-level `Ops` can never be.
         if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
