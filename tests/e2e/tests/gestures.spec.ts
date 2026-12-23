@@ -97,6 +97,54 @@ class Finger {
   }
 }
 
+/**
+ * The two links a card holds: the title of "Book the venue", a run of its text that links to the board, and a `Link` as
+ * the lowering writes one, put around another card's title. Both are real anchors, whose click the browser fires itself
+ * and the app's router reads first.
+ */
+const LINKS: Record<string, (page: Page) => Promise<{ x: number; y: number }>> = {
+  'A run that links': (page) => titleOf(page, 'Book the venue'),
+  'A Link': async (page) => {
+    await page.getByRole('group', { name: 'Draft the brief', exact: true }).getByText('Draft the brief', { exact: true }).evaluate((title) => {
+      const link = document.createElement('a');
+      link.className = 'eq-link';
+      link.setAttribute('href', '/board');
+      link.style.pointerEvents = 'auto';
+      title.replaceWith(link);
+      link.append(title);
+    });
+    return titleOf(page, 'Draft the brief');
+  },
+};
+
+for (const [what, put] of Object.entries(LINKS)) {
+  test.describe(`${what} inside a gesture of the app's own`, () => {
+    test('a hold the recognizer won follows no link (#2756)', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+
+      await expect(report(page, 'Moved'), 'the hold was the card\'s').toContainText('by (0, 0)');
+      // A navigation the click began would have changed the address by now: the router writes it as it starts.
+      await page.waitForTimeout(300);
+      await expect(page).toHaveURL(/\/gestures$/);
+    });
+
+    test('a click follows it (#2825)', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.click(at.x, at.y);
+
+      await expect(page).toHaveURL(/\/board$/);
+    });
+  });
+}
+
 test.describe('A gesture of the app\'s own, with a finger', () => {
   test.use({ hasTouch: true });
 

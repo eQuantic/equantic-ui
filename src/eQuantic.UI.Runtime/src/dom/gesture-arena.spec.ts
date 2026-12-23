@@ -301,6 +301,63 @@ describe('the gesture arena, in the browser', () => {
     expect(clicks).toEqual([]);
   });
 
+  // #2756: a link is a press like a button. Its click is the browser's own, so what is read is whether it was let through.
+  describe.each([
+    ['a Link', 'eq-link'],
+    ['a linked run, or an anchor of the app\'s markup', ''],
+  ])('%s', (_what, className) => {
+    let router: ((e: Event) => void) | null = null;
+    afterEach(() => {
+      if (router) document.removeEventListener('click', router, true);
+      router = null;
+    });
+
+    /** detector > link > span, the pointer on the span, and the clicks that reached the app's router, which listens on
+     * the document since the page's boot, or the link, whose own the browser follows. */
+    function linkUnderADetector(rules: ConstructorParameters<typeof Probe>[1]) {
+      const link = document.createElement('a');
+      link.setAttribute('href', '/orders');
+      if (className) link.className = className;
+      const words = document.createElement('span');
+      link.appendChild(words);
+      const followed: string[] = [];
+      router = (e) => followed.push(`the router: ${(e.target as Element).closest('a')!.getAttribute('href')}`);
+      document.addEventListener('click', router, true);
+      link.addEventListener('click', (e) => {
+        followed.push('the browser');
+        e.preventDefault();
+      });
+      const d = detector([factoryOf(() => new Probe(log, rules))], link);
+      document.body.appendChild(d);
+      placeAt(d, 0, 0);
+      under(words, link, d);
+      return { words, followed };
+    }
+
+    it('follows nothing once a recognizer won the pointer', () => {
+      const { words, followed } = linkUnderADetector({ acceptOnMove: true });
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointermove', 30, 10);
+      pointer(document, 'pointerup', 30, 10);
+      click(words);
+
+      expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+      expect(followed).toEqual([]);
+    });
+
+    it('follows at a tap, and the recognizer hears its rejection', () => {
+      const { words, followed } = linkUnderADetector({});
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+      click(words);
+
+      expect(log).toEqual(['add 10,10', 'up 10,10', 'reject']);
+      expect(followed).toEqual(['the router: /orders', 'the browser']);
+    });
+  });
+
   it('keeps the browser from panning, selecting and opening a menu only once a recognizer has won the finger', () => {
     vi.useFakeTimers();
     const card = document.createElement('div');

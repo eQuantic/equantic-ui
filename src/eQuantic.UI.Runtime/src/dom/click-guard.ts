@@ -10,6 +10,10 @@
  * a host that had lost its methods, and the runtime suite failed runs in which every file had passed. In an
  * app, the listener outlived what armed it.
  *
+ * A guard on a document listens on its WINDOW (#2756): the app's router hears a click in the document's capture phase
+ * from the page's boot, before any guard armed later on the same document, so a click on a link was followed first.
+ * The window is where a click starts its capture, whoever listens below.
+ *
  * The owners: the context controller for a hold (`context-request.ts`), each gesture controller's delegate for a
  * drag (`pointer-gesture.ts`), the gesture arena for a press that lost (`gesture-arena.ts`), each table for its pan
  * (`table-viewports.ts`).
@@ -28,9 +32,9 @@ export interface ClickGuard {
 export interface ClickGuards {
   /**
    * Stops the next click on `host` that `accepts` takes (every click when it is left out), in the capture phase,
-   * before anything under the pointer hears it, and lets go after `ms` if no such click came, or, with no `ms`,
-   * once its time is started ({@link ClickGuard.expireAfter}). The host is the one the caller holds rather than the
-   * global read when the guard goes: by then a torn-down page may have lost it.
+   * before the router and anything under the pointer hear it, and lets go after `ms` if no such click came, or, with
+   * no `ms`, once its time is started ({@link ClickGuard.expireAfter}). The host is the one the caller holds rather
+   * than the global read when the guard goes: by then a torn-down page may have lost it.
    */
   arm(host: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard;
   /** Lets go, at once, of every guard this owner armed and still holds, timer and listener. */
@@ -41,7 +45,8 @@ export interface ClickGuards {
 export function clickGuards(): ClickGuards {
   const held = new Set<() => void>();
   return {
-    arm(host: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard {
+    arm(on: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard {
+      const host = (on as Partial<Document>).defaultView ?? on;
       let timer: ReturnType<typeof setTimeout> | undefined;
       // The click it stops is the one it waited for: it goes then, with its timer.
       const stop = (event: Event): void => {

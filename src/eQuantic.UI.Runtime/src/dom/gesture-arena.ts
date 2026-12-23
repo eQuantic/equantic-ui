@@ -36,8 +36,8 @@ import { heardAt } from './pointer-listener';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
-/** What an enabled `Pressable` lowers to. */
-const PRESSABLE = '.eq-pressable';
+/** What takes a press: an enabled `Pressable`, and a link, a `Link`'s anchor or a run's (#2756). */
+const PRESSABLE = '.eq-pressable, a[href]';
 /** How long after the up the click of a press that lost is still swallowed (`followPointer`'s window). */
 const CLICK_AFTER_UP_MS = 50;
 

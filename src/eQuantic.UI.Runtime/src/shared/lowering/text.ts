@@ -317,9 +317,13 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
           // An <a> when the run links, a <span> otherwise — both inline, so the paragraph still
           // wraps between WORDS. Mirrors the C# realizer exactly: a server emitting an anchor and a
           // client emitting a span is a hydration mismatch on every linked sentence.
+          // One whose scheme an href never carries is no href, and the run stays a run (#1286).
+          const destination = run.destination ? writtenDestination(run.destination) : null;
           const runNode = element(
             run.destination ? 'a' : 'span',
             {
+              // The property is inherited, and a row or a column that paints nothing takes no pointer (#2825).
+              'pointer-events': destination !== null ? 'auto' : undefined,
               color: run.color ? tokenValue(run.color) : undefined,
               'font-family': run.mono === true ? MONO_STACK : undefined,
               'font-weight': run.weight ? String(cssFontWeight(run.weight)) : undefined,
@@ -336,15 +340,11 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
             },
             [textLeaf(run.content)],
           );
-          if (run.destination) {
+          if (destination !== null) {
             // A run that links is a link (C# twin): the language rides its href and an
             // app-internal one warms on hover, as a Link's does (#505).
-            // One whose scheme an href never carries is no href, and the run stays a run (#1286).
-            const destination = writtenDestination(run.destination);
-            if (destination !== null) {
-              runNode.attributes = { ...runNode.attributes, href: destination };
-              if (warmsOnHover(destination)) runNode.attributes['data-prefetch'] = '';
-            }
+            runNode.attributes = { ...runNode.attributes, href: destination };
+            if (warmsOnHover(destination)) runNode.attributes['data-prefetch'] = '';
           }
           return runNode;
         })

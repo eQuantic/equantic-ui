@@ -39,6 +39,19 @@ describe('an owned click guard', () => {
     expect(heard, 'and the next click is the page’s').toHaveBeenCalledTimes(1);
   });
 
+  // #2756: the app's router listens in the document's capture phase from the boot, before any guard is armed.
+  it('stops the click before a listener the document had already, as the router is', () => {
+    document.addEventListener('click', heard, true);
+    const owner = clickGuards();
+    owner.arm(document, 600);
+
+    click();
+    expect(heard).not.toHaveBeenCalled();
+
+    document.removeEventListener('click', heard, true);
+    owner.release();
+  });
+
   it('lets go after its time when no click came, so a release that sends none does not eat the next real one', () => {
     const owner = clickGuards();
     owner.arm(document, 50);

@@ -98,13 +98,14 @@ pointer. The arena SHALL be written once and run by both targets, and both SHALL
 
 ### Requirement: The SDK's gestures are members of the arena
 
-A `Pressable`'s press, a `Draggable`, a `DragDismiss`, a `Sortable`'s pick-up, a `ContextTarget`'s finger hold,
-a scroll view's pan and a table viewport's pan SHALL each join the arena of a pointer they arm for. Each SHALL
+A `Pressable`'s press, a link's, a `Draggable`, a `DragDismiss`, a `Sortable`'s pick-up, a `ContextTarget`'s finger
+hold, a scroll view's pan and a table viewport's pan SHALL each join the arena of a pointer they arm for. Each SHALL
 keep its own arming: a press SHALL never accept before the up and SHALL win only as the first member at the
 sweep; a drag, a sort and a pan SHALL accept when they arm, a context hold when its menu is asked. A built-in
-that is rejected SHALL drop what it armed, and a press that lost SHALL press nothing. Where no recognizer takes
-a pointer, every built-in SHALL resolve as it did before this requirement. A field, a code surface and a sheet
-surface SHALL NOT join the arena: they keep the press they take.
+that is rejected SHALL drop what it armed, and a press that lost SHALL press nothing and follow no link. A link's
+press is the press of a `Link`, or of a run of text that links, that no control inside it took. Where no recognizer
+takes a pointer, every built-in SHALL resolve as it does with no detector on the page. A field, a code surface and a
+sheet surface SHALL NOT join the arena: they keep the press they take.
 
 #### Scenario: A hold takes a button's press
 
@@ -112,6 +113,17 @@ surface SHALL NOT join the arena: they keep the press they take.
   700 ms without moving
 - **THEN** the recognizer hears `AcceptGesture`, and the button's `OnPressed` does not run, on the web and on
   Photon
+
+#### Scenario: A hold takes a link's press
+
+- **WHEN** a pointer holds a `Link`, or a run that links, inside a detector whose recognizer accepts at 500 ms, and
+  lifts after 600 ms without moving
+- **THEN** the recognizer hears `AcceptGesture`, and the page the link names does not open, on the web and on Photon
+
+#### Scenario: A tap on a link inside a detector
+
+- **WHEN** the same link is tapped, and the recognizer has asked for nothing
+- **THEN** the link is the first member, so it is followed and the recognizer hears `RejectGesture`
 
 #### Scenario: A drag that arms first takes the pointer from a recognizer
 
@@ -204,12 +216,17 @@ events' times is the time between them.
 
 ### Requirement: A lost press's click guard leaves with its click or the arena
 
-On the web, the `click` the browser fires after the up of a press that lost its arena SHALL reach nothing inside that press. The guard that stops it SHALL be owned by the arena's controller. The guard SHALL go, timer and listener, when it stops that click, and at once when the controller is reset, an ended arena's guard included. Otherwise it SHALL go 50 ms after the arena ends. No timer of it SHALL be left once the controller was reset.
+On the web, the `click` the browser fires after the up of a press that lost its arena SHALL reach nothing inside that press, and neither the app's router, which hears every click of the document first. The guard that stops it SHALL be owned by the arena's controller. The guard SHALL go, timer and listener, when it stops that click, and at once when the controller is reset, an ended arena's guard included. Otherwise it SHALL go 50 ms after the arena ends. No timer of it SHALL be left once the controller was reset.
 
 #### Scenario: The click of a press that lost
 
 - **WHEN** a recognizer takes a pointer from a button under it, the pointer lifts, and the browser clicks the button
 - **THEN** the button is not pressed, and the guard goes with its timer
+
+#### Scenario: The click of a link that lost
+
+- **WHEN** a recognizer takes a pointer from a link to one of the app's own routes, and the pointer lifts on it
+- **THEN** the router opens nothing, and the address stays as it was
 
 #### Scenario: The arena is reset after the press ended
 
