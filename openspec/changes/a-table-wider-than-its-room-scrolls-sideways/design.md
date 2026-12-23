@@ -54,6 +54,15 @@ A `ScrollView` that states no height is as tall as its parent on the web (#2697)
 
 So a table with room to spare would have changed in three layouts of five. In a box that hugs, the scroll view's `100%` has nothing to be a part of, and it is as tall as the rows. The box stays right whatever #2697 settles.
 
+Photon gave the view in that box another height, in two cases, both measured with ten rows:
+
+| | The view | The rows |
+|---|---|---|
+| 980 wide, in a column 900 tall | 700 | 560 |
+| 980 wide, in a column 200 tall | 200 | 560 |
+
+In the first the names wrapped at the table's least width, where its content is measured first, and the view kept that height once the content had the room's width. In the second a view that states no height was capped at its room, as one that scrolls down must be, and this one cannot scroll to the 360 it cut. So Photon takes the height again after the content filled the view, and leaves the cap out for a sideways view in a parent that takes its height from its content. That is the web's answer in the same place. A view in a parent whose height is stated keeps the cap, and #2697 decides that case.
+
 ### D4. `DataColumn.MinWidth` is the least width of a flexible column
 
 It reads so already, and #2681 left it to this change because a floor with no scroll pushes the last column out of reach. A least width per column needs a least width per track: with one sum for the table, two flexible columns of the same weight and minimums of 64 and 200 would each take 132. So `GridTrack.Flex` gains `min`, as CSS has `minmax(200px, 1fr)` and Flutter `MaxColumnWidth(FixedColumnWidth(200), FlexColumnWidth())`, and Photon's grid solves it as CSS does: a column whose share is under its minimum takes the minimum, and the rest is shared again.
@@ -76,6 +85,7 @@ A scroll view cuts what it holds at its edges, a table that fits included.
 
 - **Panels.** A menu, a list or a tooltip opened in a cell is cut by its cell first, so #2681 already takes it out of both, and on Photon a panel is a layer that nothing cuts.
 - **Focus rings.** A ring is drawn 4 outside its control. A row's ring spans the table, so its two ends fall outside the view, as in every list a scroll view holds, and its top and bottom show. A control inside a cell has the cell's inset around it.
+- **The heading's checkbox.** Its touch target is 48 tall in a heading of 40, so 4 of it stood above the table and 4 below the heading. The 4 above are cut, and 44 are left. That is what Apple asks of a target, and what WCAG 2.5.5 does. A taller heading would move every table by 8 to give them back.
 
 ### D7. An app that already scrolls the table
 

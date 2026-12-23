@@ -229,9 +229,10 @@ public class ATablesCellIsCutAtItsColumnTests
         }
     }
 
-    /// <summary>The selection column's checkboxes keep the whole target a finger is given, which is taller than a heading.</summary>
+    /// <summary>No cell cuts the target a checkbox of the selection column gives a finger, which is taller than a heading. The view
+    /// that scrolls the table does cut what would stand above it (#2722), so the heading's keeps 44 of its 48.</summary>
     [Fact]
-    public void TheHeadersCheckbox_KeepsItsWholeTouchTarget()
+    public void TheHeadersCheckbox_KeepsTheTouchTargetThatIsInsideTheTable()
     {
         var open = Open(PaymentsTable(), 980);
         var root = open.Host.RenderFrame(new DisplayListBuilder(), 0);
@@ -240,7 +241,8 @@ public class ATablesCellIsCutAtItsColumnTests
         var target = root.HitRegions.First(region => region.Bounds.Contains(heading.Center)).Bounds;
 
         heading.Height.Should().BeLessThan(Touch.MinTarget);
-        target.Height.Should().Be(Touch.MinTarget);
+        target.Bottom.Should().Be(heading.Center.Y + Touch.MinTarget / 2, "below the heading it is whole");
+        target.Height.Should().Be(44, "above it the target ends where the table does");
         target.Width.Should().BeGreaterThanOrEqualTo(heading.Width);
     }
 }

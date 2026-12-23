@@ -38,3 +38,4 @@ Principles (`docs/PRINCIPLES.md`): the developer states a column's least width i
 
 - `data-table`: a table wider than its room scrolls sideways, and a flexible column has a least width.
 - `layout`: a flexible grid column may have a least width.
+- `scrolling`: a view that scrolls sideways is as tall as its content where its parent hugs it, on Photon as on the web.

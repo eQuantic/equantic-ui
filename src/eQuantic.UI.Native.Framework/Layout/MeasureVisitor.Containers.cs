@@ -244,9 +244,13 @@ internal sealed partial class MeasureVisitor
         // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range below is
         // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
         if (constraints.WidthIsACeiling) width = MathF.Min(width, maxW);
-        var height = ResolveSelf(scroll.Height, maxH, MathF.Min(child.Bounds.Height, maxH),
-            stretched: constraints.Height.IsStretched);
-        if (scroll.FillViewport) child = FillViewport(scroll, child, forChild, width, height, ctx, at);
+        var height = HeightOver(child);
+        if (scroll.FillViewport)
+        {
+            child = FillViewport(scroll, child, forChild, width, height, ctx, at);
+            // Content that took the viewport's width wraps less than it did with none, so it can be shorter.
+            height = HeightOver(child);
+        }
         CloseTaking(taking);
         result.Adopt(child);
         result.Bounds = new Rect(0, 0, width, height);
@@ -285,6 +289,13 @@ internal sealed partial class MeasureVisitor
             PinSticky(child, originY: child.Bounds.Y);
 
         return result;
+
+        // A view that states no height is as tall as its content, and no taller than its room. One that scrolls
+        // sideways cannot show what that room cuts, so in a parent that takes its height from its content it is as
+        // tall as the content whatever the room is, which is what the web's `height: 100%` is there (#2722).
+        float HeightOver(LayoutNode content) => ResolveSelf(scroll.Height, maxH,
+            horizontal && constraints.Height.Indeterminate ? content.Bounds.Height : MathF.Min(content.Bounds.Height, maxH),
+            stretched: constraints.Height.IsStretched);
     }
 
     /// <summary>

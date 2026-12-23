@@ -50,6 +50,57 @@ public class ScrollViewTests
         beyond.Children[0].Bounds.Y.Should().Be(-(240 - 100), "the offset clamps to the max scroll extent");
     }
 
+    // ---- a sideways view's height (#2722) --------------------------------------------------------
+
+    private static LayoutNode SidewaysIn(SizeValue height)
+    {
+        var view = new ScrollView(new Primitives.Box(new BoxStyle { Width = 500, Height = 300 }), ScrollAxis.Horizontal) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(200) };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = height }, view));
+        return Layout(page, 120, 200).Children[0].Children[0];
+    }
+
+    [Fact]
+    public void ASidewaysView_InAParentThatHugs_IsAsTallAsItsContent_WhateverTheRoom()
+    {
+        SidewaysIn(SizeValue.Hug).Bounds.Height.Should().Be(300, "it cannot scroll to what a shorter height would cut");
+    }
+
+    [Fact]
+    public void ASidewaysView_InAParentOfAStatedHeight_IsThatHeight()
+    {
+        SidewaysIn(SizeValue.Fixed(150)).Bounds.Height.Should().Be(150);
+    }
+
+    [Fact]
+    public void ADownwardView_InAParentThatHugs_IsStillNoTallerThanItsRoom()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }, new ScrollView(TallContent())));
+
+        var view = Layout(page).Children[0].Children[0];
+
+        view.Bounds.Height.Should().Be(100, "it scrolls to the rest");
+        view.ScrollRange.Should().Be(140);
+    }
+
+    [Fact]
+    public void ASidewaysView_IsAsTallAsWhatFillsIt_NotAsTheContentWasBeforeItWrappedLess()
+    {
+        var grid = new Grid([GridTrack.Flex()]) { Width = SizeValue.Fill };
+        grid.Add(new Text("one two three four five six"));
+        var words = new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 60 }, grid);
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill },
+            new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }));
+
+        var view = Layout(page, 400).Children[0].Children[0];
+
+        view.Children[0].Bounds.Width.Should().Be(400);
+        view.Bounds.Height.Should().Be(view.Children[0].Bounds.Height);
+        view.Bounds.Height.Should().BeLessThan(Layout(page, 60).Children[0].Children[0].Bounds.Height, "at 60 the same words take more lines");
+    }
+
     // ---- content that fills its viewport (#1143) -------------------------------------------------
 
     [Fact]
