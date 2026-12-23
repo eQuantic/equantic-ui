@@ -65,10 +65,12 @@ async function settled(): Promise<void> {
 /**
  * Runs the frames asked for before this call, at `now`, and the microtasks they queued: what the browser has when it
  * paints the frame. A frame is a task of its own, which the page's render scheduler counts by.
+ *
+ * `behind` is how long after the frame's time its callbacks run: a browser's clock is past the time it hands them.
  */
-async function frame(now: number): Promise<void> {
+async function frame(now: number, behind = 0): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
-  clock = now;
+  clock = now + behind;
   const due = queue;
   queue = [];
   for (const entry of due) entry.run(now);
@@ -468,6 +470,23 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     expect(nameOf(input(container))).toBe('Email 0.5');
   });
 
+  it('names the field beside it by its label, wherever in it the label stands', async () => {
+    const box = () => new Box(new BoxStyle({ width: 10 } as never), text('Step 1') as never);
+    const { page, container } = await mounted(() =>
+      column(
+        moving((value) => {
+          const label = new LabelPart(text('Email'));
+          return value > 0.4 ? column(box(), label) : column(label, box());
+        }),
+        new TextEntry('', () => {}),
+      ),
+    );
+    expect(nameOf(input(container))).toBe('Email');
+    await frame(100);
+    expect(nameOf(input(container))).toBe('Email');
+    await heldToARender(page, container);
+  });
+
   it('is named by a label outside the component that holds the builder', async () => {
     class Holds extends StatefulComponent {
       adoptConfig(): void {}
@@ -480,6 +499,38 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     const { container } = await mounted(() => column(new LabelPart(text('Email')), new Holds()));
     await frame(100);
     expect(nameOf(input(container))).toBe('Email');
+  });
+});
+
+describe('a builder inside another, on a frame the other hands to the page', () => {
+  /** A builder over a second that shows `inside` from 100 ms on, so what is inside asks for its frames after it. */
+  const later = (inside: () => VisualNode) =>
+    mounted(() =>
+      column(moving((value) => (value >= 0.1 ? inside() : text('before')), null, 1000)),
+    );
+
+  it('draws what first appears in it once', async () => {
+    const { page, container } = await later(() =>
+      moving((value) => (value > 0.4 ? column(text('one'), text('two')) : column(text('one')))),
+    );
+    await frame(100, 4);
+    expect(container.textContent).toBe('one');
+    await frame(230, 4);
+    expect(container.textContent).toBe('onetwo');
+    await heldToARender(page, container);
+  });
+
+  it('tells its end once, after the page drew the value it rests at', async () => {
+    const said: string[] = [];
+    const { container } = await later(() =>
+      moving(
+        (value) => (value === 1 ? column(text('one'), text('two')) : column(text('one'))),
+        () => said.push(container.textContent ?? ''),
+      ),
+    );
+    await frame(100, 4);
+    for (const ms of [310, 326, 342]) await frame(ms, 4);
+    expect(said).toEqual(['onetwo']);
   });
 });
 

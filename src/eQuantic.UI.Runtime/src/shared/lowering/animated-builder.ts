@@ -40,6 +40,7 @@ export function lowerAnimatedBuilder(
     record,
     lower: (built, frame) => lowerAgain(stand, record, frame, built, path + '/0'),
     fromAbove: () => stand.roots?.lowerFromAbove(position) ?? false,
+    awaitsPage: () => stand.roots?.awaitsRender(position) ?? false,
   });
   return wrapper;
 }

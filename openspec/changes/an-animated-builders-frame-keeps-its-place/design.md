@@ -59,12 +59,17 @@ The page is asked for the render its owners ask for: it builds what is marked, w
 component above that nothing reached into. It runs in the microtask after the frame's callback, so the browser paints the
 value in the same frame. In a bridge no page renders again, the frame draws what it can.
 
+Until that render comes, a builder that stands in the one that asked draws nothing of its own. The frame that asked
+lowered it again on the way, so what it holds was never written, and a drawing compared with that would write the
+difference over a document that shows the one before. Its end waits too, since the value it rests at is not on screen.
+
 ### 4. The names a subtree leaves open are part of what it lowered to
 
 A label names the nearest field after it, wherever either stands, and the walk settles that as it goes up. What a
-subtree leaves unsettled, its open labels and the controls one could name, is what the nodes above decided by. It is
-kept in the record, and a lowering alone that leaves others is not enough. This is also what a component lowered alone
-after its own `SetState` was missing.
+subtree leaves unsettled, its open labels, where each stands and the controls one could name, is what the nodes above
+decided by. It is kept in the record, and a lowering alone that leaves others is not enough. Where a label stands counts
+because its element says nothing that tells it from a box: an id written again where the label was would name the field
+by whatever a frame put there. This is also what a component lowered alone after its own `SetState` was missing.
 
 ### 5. One list of what follows a write
 

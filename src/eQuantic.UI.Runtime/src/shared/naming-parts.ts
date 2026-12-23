@@ -75,13 +75,16 @@ export function beginParts(): PartsMark {
 
 /**
  * What the nodes above will settle of what lies past the mark: each part that reached nothing yet and each control it
- * met, in reading order, by what the rules below read of them. Two lowerings of one subtree that leave the same are
- * settled the same way, whatever the subtree draws.
+ * met, in reading order, by what the rules below read of them. A part says where it stands too, by the id it would take:
+ * its host says nothing of its own, and an id written where it stood would name a field by whatever is there now. Two
+ * lowerings of one subtree that leave the same are settled the same way, whatever the subtree draws.
  */
 export function leftOpen(at: PartsMark): string {
   if (pending.length === at.parts && controls.length === at.controls) return '';
-  const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
-  const met = controls.slice(at.controls).map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
+  const parts = pending.slice(at.parts).map((part) => part.id + (part.containerOnly ? '-' : ''));
+  const met = controls
+    .slice(at.controls)
+    .map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
   return `${parts.join()}|${met.join()}`;
 }
 

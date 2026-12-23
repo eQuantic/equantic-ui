@@ -19,6 +19,17 @@ browser paints the frame.
 - **WHEN** the builder beside a label starts to draw a text field in the frame at 100 ms
 - **THEN** the field is named by the label in that frame, and no component of the page was built
 
+#### Scenario: A label that changes places in a frame
+
+- **WHEN** a builder beside a text field draws a label and then a box, and from the frame at 100 ms the box and then the
+  label
+- **THEN** the field is named by the label before and after
+
+#### Scenario: A builder inside another
+
+- **WHEN** a builder shows a second one from 100 ms on, and in a later frame the second draws one more text
+- **THEN** the text is on the page once, and the second builder's `onEnd` is told after its resting value is on screen
+
 #### Scenario: A box in a control
 
 - **WHEN** a builder inside a control draws a box whose width moves

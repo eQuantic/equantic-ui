@@ -103,6 +103,16 @@ export class ElementRoots {
     return true;
   }
 
+  /**
+   * Whether `position`, or one it stands in, asked for a render that has not come. What was lowered for it since is on
+   * no page: the document still shows the drawing before, and the render asked for writes over that one.
+   */
+  awaitsRender(position: Position): boolean {
+    for (let at: Position | null = position; at; at = at.parent)
+      if (this.asked.includes(at)) return true;
+    return false;
+  }
+
   /** The positions that asked since the last render and are still in the tree. */
   get askedFromAbove(): readonly Position[] {
     return this.asked.filter((position) => position.isActive);

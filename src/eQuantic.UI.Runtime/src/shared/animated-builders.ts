@@ -50,6 +50,8 @@ export interface BuilderStand {
   readonly lower: (built: VisualNodeValue, frame: ElementFrame) => LoweredAgain;
   /** Has the page lower the builder with what stands above it, in this same frame. False when no page would. */
   readonly fromAbove: () => boolean;
+  /** Whether the page was asked so, for this builder or one it stands in, and has not drawn since. */
+  readonly awaitsPage: () => boolean;
 }
 
 /** What came of drawing a value: the builder drew it, the page is about to, or the builder is on no page. */
@@ -141,6 +143,9 @@ export class AnimatedBuilderState implements NodeState {
     const animation = this.animation;
     const node = this.node;
     if (animation === null || node === null) return;
+    // A builder this one stands in handed this frame to the page, and lowered this one on the way: what is held here was
+    // never written, so the page draws both, and an end is told once its value is on screen.
+    if (this.stand?.awaitsPage()) return;
     const now = tick.timeMs;
     try {
       // The reader may ask for less motion while the value moves, with no build to hand the run the setting: the
