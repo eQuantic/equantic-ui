@@ -389,17 +389,19 @@
         bind it deletes them all between PrepareResources and the compile, so an app with a .resx never
         built: its accessors were in Compile and no longer on disk, CS2001 (#2762). With one to bind it
         removes the folder and then compiles what it finds there, ours a second time. So on Android what
-        this SDK writes has a folder of its own, and the bindings keep theirs, cleaning included.
+        this SDK writes has a folder of its own, and the bindings keep theirs, cleaning included. The visual
+        editor reads both (DesignSession.GeneratedSources).
 
         What the compiler writes follows, when an app asks for it with EmitCompilerGeneratedFiles and names
-        no folder: the default is the bindings' folder too. Here and not above the import, since .NET gives
-        both paths their value in it. The folder is still called `generated`, which is the name the visual
-        editor looks for under obj (ProjectCompilationHelper.GetCompilerGeneratedFiles).
+        no folder, or names that one: the default is the bindings' folder too. Compared as paths, since it is
+        written with either separator, or two of them, or from the root. Here and not above the import, since .NET gives
+        both paths their value in it. The folder is still called `generated`, which is the name looked for
+        under obj where no folder is named (ProjectCompilationHelper.GetCompilerGeneratedFiles).
     -->
     <PropertyGroup>
         <_EqGeneratedDir>$(IntermediateOutputPath)generated/</_EqGeneratedDir>
         <_EqGeneratedDir Condition="'$(_EqPlatform)' == 'android'">$(IntermediateOutputPath)equantic/generated/</_EqGeneratedDir>
-        <CompilerGeneratedFilesOutputPath Condition="'$(_EqPlatform)' == 'android' AND '$(CompilerGeneratedFilesOutputPath)' == '$(IntermediateOutputPath)/generated'">$(IntermediateOutputPath)equantic/generated</CompilerGeneratedFilesOutputPath>
+        <CompilerGeneratedFilesOutputPath Condition="'$(_EqPlatform)' == 'android' AND '$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)'))' == '$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)generated'))'">$(IntermediateOutputPath)equantic/generated</CompilerGeneratedFilesOutputPath>
     </PropertyGroup>
 
     <!--
@@ -1050,7 +1052,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1070,6 +1072,7 @@
         <Touch Files="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         <ItemGroup>
             <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
+            <FileWrites Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1174,7 +1177,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace)"
+            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1200,6 +1203,7 @@
              change. An `Exists` outside a target is answered before the file is written. -->
         <ItemGroup>
             <Compile Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
+            <FileWrites Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         </ItemGroup>
     </Target>
 

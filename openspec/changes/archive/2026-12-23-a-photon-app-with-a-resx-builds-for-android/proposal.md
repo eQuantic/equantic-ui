@@ -16,15 +16,19 @@ them all before the compile, so the class is in `Compile` and no longer on disk.
 
 - **On Android, what the SDK writes has a folder of its own**, `obj/…/equantic/generated`: the class of each `.resx`, the
   vector catalog and the font catalog. The bindings keep `obj/…/generated`, and .NET for Android cleans it as before.
-- **What the compiler writes follows**, when an app asks for it with `EmitCompilerGeneratedFiles` and names no folder. A
-  folder the app names is kept.
+- **What the compiler writes follows**, when an app asks for it with `EmitCompilerGeneratedFiles` and names no folder, or names
+  the bindings'. Any other folder the app names is kept.
+- **The visual editor reads the new folder** beside the one it is given.
+- **A vector or font catalog is written again when the app takes another version of the SDK**, and `dotnet clean` removes it, on
+  both SDKs. On Android .NET's cleaning of the folder had done both by accident.
 - **CI builds an app with a `.resx` for Android**, from the packages just made, with and without a Java class to bind.
 
-Nothing changes on the web, on the desktop or on an iPhone, where the files stay where they were.
+On the web, on the desktop and on an iPhone the files stay where they were.
 
 ## Impact
 
 - `src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets`, and `src/eQuantic.UI.Sdk/Sdk/Sdk.targets`, which names the same folder by
   the same property so that a test can go on comparing the two SDKs' definitions.
 - `scripts/check-android-app.sh`, run by CI's `build-packages`.
-- `openspec/specs/resource-accessors`.
+- `src/eQuantic.UI.Design`, the host the VS Code extension carries.
+- `openspec/specs/resource-accessors` and `openspec/specs/vector-catalog`.

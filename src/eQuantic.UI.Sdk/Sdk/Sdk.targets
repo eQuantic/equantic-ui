@@ -1001,7 +1001,8 @@
         every app with an Assets folder. The record of the SET is what notices a deletion, the
         mechanism CoreCompile's own CoreCompileInputs.cache uses: removing an SVG leaves every
         remaining one older than the catalog, and only a list of the set changes. The namespace is
-        in the record because it changes the catalog too.
+        in the record because it changes the catalog too, and so is the SDK's version: eqicon.dll has the
+        time it was packed at, which is before a catalog written with the SDK the app had until today.
     -->
     <Target Name="_EqVectorInputs" Condition="Exists('$(EqAssetsDir)')">
         <ItemGroup>
@@ -1011,7 +1012,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1038,9 +1039,11 @@
              the shape of bug that reads as flaky and is not. It is added when the target is
              SKIPPED too, because MSBuild still runs a skipped target's ItemGroups (output
              inference): that is what keeps the catalog a compile input, and out of the stale-file
-             prune above, on every build whose SVGs did not change. -->
+             prune above, on every build whose SVGs did not change. What the build says it wrote is
+             what `dotnet clean` removes. -->
         <ItemGroup>
             <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
+            <FileWrites Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1147,7 +1150,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace)"
+            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1171,6 +1174,7 @@
         <!-- Added here, and when the target is skipped too, for the reasons the vectors give. -->
         <ItemGroup>
             <Compile Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
+            <FileWrites Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         </ItemGroup>
     </Target>
 

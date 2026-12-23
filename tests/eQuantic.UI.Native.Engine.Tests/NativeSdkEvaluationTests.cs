@@ -153,6 +153,23 @@ public class NativeSdkEvaluationTests
     }
 
     /// <summary>
+    /// The bindings' folder named by the app itself is still the bindings' folder, however it is written: the accessors
+    /// and what the compiler writes there would be deleted before the compile.
+    /// </summary>
+    [Theory]
+    [InlineData("obj/Debug/net10.0-android/generated")]
+    [InlineData("obj/Debug/net10.0-android/generated/")]
+    [InlineData("obj/Debug//net10.0-android/./generated")]
+    [InlineData("$(MSBuildProjectDirectory)/obj/Debug/net10.0-android/generated")]
+    public void TheBindingsFolderNamedForTheCompiler_IsLeftToTheBindings(string spelled)
+    {
+        var app = Evaluate("net10.0-android", $"<CompilerGeneratedFilesOutputPath>{spelled}</CompilerGeneratedFilesOutputPath>",
+            ["EmitCompilerGeneratedFiles=true"]);
+
+        Folder(app.Property("CompilerGeneratedFilesOutputPath") + "/").Should().Be(Folder(app.Property("_EqGeneratedDir")));
+    }
+
+    /// <summary>
     /// Everywhere else the SDK writes beside what the compiler generates, and a folder the app names for that is the
     /// app's own choice, on Android too.
     /// </summary>
