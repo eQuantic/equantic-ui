@@ -44,6 +44,7 @@ const known: Record<string, Record<string, string>> = {
   '/clock': layout,
   '/code': layout,
   '/colors': layout,
+  '/control-states': layout,
   '/declarative': layout,
   '/desk': layout,
   '/diff': layout,

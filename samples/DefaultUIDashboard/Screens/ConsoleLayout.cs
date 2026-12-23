@@ -77,7 +77,6 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Heart, "Gestures", "/gestures"),
         // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
         new(Icons.ChevronDown, "Focus", "/focus"),
-        new(Icons.Check, "Control states", "/control-states"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
         // An app bar that collapses into a pinned toolbar over a cover, and sections whose headers pin under it: slivers
