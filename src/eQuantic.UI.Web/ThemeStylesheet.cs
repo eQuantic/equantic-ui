@@ -244,8 +244,12 @@ public static class ThemeStylesheet
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
-        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
-            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A press is a BOX, never a letter: a button is inline to the browser, which laid it on a line of text in every
+        // parent that is a plain block, a box or the cell of a Positioned, so the parent was as tall as that line and the
+        // press stood on its baseline (#2763). As a block it keeps the width of what it holds, as a button does, and in a
+        // flex or a grid parent nothing changes, since each makes a block of its item.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
+            + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.

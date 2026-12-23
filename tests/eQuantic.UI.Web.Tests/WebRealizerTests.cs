@@ -303,7 +303,7 @@ public class WebRealizerTests
         node.Attributes["class"].Should().Be("eq-pressable eq-press");
         node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
         var sheet = ThemeStylesheet.Generate(Theme);
-        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ display: block; padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
         sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
