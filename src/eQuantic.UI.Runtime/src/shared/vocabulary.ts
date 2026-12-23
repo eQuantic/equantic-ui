@@ -35,6 +35,7 @@ import type { HtmlNode } from '../core/types';
 import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
+import { requireStatedSize } from './stated-size';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -163,9 +164,20 @@ export class StyleDiff {
   transform?: StyleDiffValue['transform'];
   /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
+  /** The box's corners while active (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: StyleDiffValue['cornerRadius'];
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: StyleDiffValue['width'];
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: StyleDiffValue['height'];
 
   constructor(config?: StyleDiffValue) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
+  static requireStatedSize(style: BoxStyle): boolean {
+    return requireStatedSize(style as unknown as BoxStyleValue);
   }
 }
 
@@ -332,6 +344,13 @@ export class BoxStyle {
       throw exception(
         'System.ArgumentException',
         "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      );
+    }
+    if (this.collapsed?.width != null || this.collapsed?.height != null) {
+      throw exception(
+        'System.ArgumentException',
+        `A collapsed look cannot set ${this.collapsed.width != null ? 'Width' : 'Height'}: ` +
+          "a state's size lays the box's content out again, and a collapse moves only paint. (Parameter 'Collapsed')",
       );
     }
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile

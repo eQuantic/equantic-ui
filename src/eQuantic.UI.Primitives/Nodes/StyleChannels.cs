@@ -14,7 +14,8 @@ public enum StyleChannels : byte
     Shadow = 8,
     /// <summary>Element blur and backdrop blur (the scrolled header's frosted veil).</summary>
     Filters = 16,
-    /// <summary>Width/height/max bounds — the panel-morph channel.</summary>
+    /// <summary>The box's geometry: its width, height and caps (the panel morph), its corners, and a state's size
+    /// (#2569).</summary>
     Size = 32,
     All = Colors | Opacity | Transform | Shadow | Filters | Size,
 }

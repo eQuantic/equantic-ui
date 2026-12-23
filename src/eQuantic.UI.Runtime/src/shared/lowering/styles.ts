@@ -3,6 +3,7 @@
  * state diffs and the background layers, in the C# `HtmlStyle.ToCssString` property order. It imports no family.
  */
 
+import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { floatText, hex, num, tokenValue } from '../css-values';
@@ -271,7 +272,8 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
   if (channels & StyleChannels.transform) properties.push('transform');
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
+  // The corners are geometry too (C# twin, #2569).
+  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
   // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
   // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
   return properties
@@ -472,6 +474,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue): Record<
   }
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
+  const corners = new StateCorners(style).of(diff);
+  if (corners) entries['border-radius'] = radiusValue(corners);
+  // The box's own rectangle, centred in its slot (#2569).
+  if (diff.width != null) entries['width'] = px(diff.width);
+  if (diff.height != null) entries['height'] = px(diff.height);
   return entries;
 }
 

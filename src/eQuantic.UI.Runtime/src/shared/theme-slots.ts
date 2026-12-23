@@ -16,6 +16,7 @@ import {
   FluidSize,
   FontFamily,
   FontFile,
+  SizeValue,
   SpaceScale,
   ThemeValues,
   TypeStyle,
@@ -352,6 +353,10 @@ export class PartDiff {
   borderWidth: number | null = null;
   elevation: number | null = null;
   opacity: number | null = null;
+  cornerRadius: CornerRadii | null = null;
+  shape: ShapeScaleValue | null = null;
+  width: number | null = null;
+  height: number | null = null;
 
   constructor(config?: Partial<PartDiff>) {
     if (config) Object.assign(this, config);
@@ -371,15 +376,30 @@ export class PartDiff {
       borderWidth: this.borderWidth ?? undefined,
       elevation: this.elevation ?? undefined,
       opacity: this.opacity ?? undefined,
+      cornerRadius: this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : undefined),
+      width: this.width ?? undefined,
+      height: this.height ?? undefined,
     });
   }
 }
 
 /** The members of a style diff that make it say something: C# `StyleDiff.IsEmpty` negated. */
 const sayingSomething = (diff: Record<string, unknown>): boolean =>
-  ['background', 'foreground', 'borderColor', 'borderWidth', 'elevation', 'opacity', 'gradient', 'backdropBlur', 'transform', 'shadows'].some(
-    key => diff[key] != null,
-  );
+  [
+    'background',
+    'foreground',
+    'borderColor',
+    'borderWidth',
+    'elevation',
+    'opacity',
+    'gradient',
+    'backdropBlur',
+    'transform',
+    'shadows',
+    'cornerRadius',
+    'width',
+    'height',
+  ].some(key => diff[key] != null);
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
 export class PartStyle {
@@ -390,6 +410,8 @@ export class PartStyle {
   borderWidth: number | null = null;
   cornerRadius: CornerRadii | null = null;
   shape: ShapeScaleValue | null = null;
+  width: SizeValue | null = null;
+  height: SizeValue | null = null;
   elevation: number | null = null;
   opacity: number | null = null;
   role: TypeRoleValue | null = null;
@@ -418,7 +440,7 @@ export class PartStyle {
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
-    let { background, foreground, borderColor, borderWidth, elevation, opacity } = this;
+    let { background, foreground, borderColor, borderWidth, elevation, opacity, cornerRadius, shape, width, height } = this;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -428,6 +450,10 @@ export class PartStyle {
         borderWidth = dimmed.borderWidth ?? borderWidth;
         elevation = dimmed.elevation ?? elevation;
         opacity = dimmed.opacity ?? opacity;
+        // The condition's corners, of its own or a step, replace the look's, whichever way the look states them.
+        if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
+        if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
+        if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
       } else {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
@@ -438,8 +464,7 @@ export class PartStyle {
 
     // An outline stated as none has no line to draw, whatever width the look or the box holds (C# `ApplyTo`).
     const noOutline = borderColor !== null && borderColor.resolve(theme, variant) === null;
-    const corners =
-      this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : (box.cornerRadius as CornerRadii));
+    const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
       this.role === null && this.type === null && this.iconSize === null
         ? (box.content as ContentStyleValue | null | undefined)
@@ -461,6 +486,8 @@ export class PartStyle {
       borderColor: borderColor !== null ? (borderColor.resolve(theme, variant) ?? undefined) : box.borderColor,
       borderWidth: noOutline ? 0 : (borderWidth ?? box.borderWidth),
       cornerRadius: corners,
+      width: width ?? box.width,
+      height: height ?? box.height,
       elevation: elevation ?? box.elevation,
       opacity: opacity ?? box.opacity,
       content,
@@ -1308,6 +1335,15 @@ const slotCorners = (t: unknown): CornerRadii | null => {
   return new CornerRadii(topLeft, topRight, bottomRight, bottomLeft);
 };
 
+/** A size as the bridge wrote it: a number of dp, `"hug"`, `"fill"` or `{ windowMinus }`. */
+const slotSize = (data: unknown): SizeValue | null => {
+  if (data === undefined || data === null) return null;
+  if (typeof data === 'number') return SizeValue.fixed(data);
+  if (data === 'hug') return SizeValue.hug;
+  if (data === 'fill') return SizeValue.fill;
+  return SizeValue.windowMinus((data as { windowMinus: number }).windowMinus);
+};
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -1319,6 +1355,10 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     borderWidth: slotValue<number>(d.borderWidth),
     elevation: slotValue<number>(d.elevation),
     opacity: slotValue<number>(d.opacity),
+    cornerRadius: slotCorners(d.cornerRadius),
+    shape: slotValue<ShapeScaleValue>(d.shape),
+    width: slotValue<number>(d.width),
+    height: slotValue<number>(d.height),
   });
 }
 
@@ -1334,6 +1374,8 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     borderWidth: slotValue<number>(d.borderWidth),
     cornerRadius: slotCorners(d.cornerRadius),
     shape: slotValue<ShapeScaleValue>(d.shape),
+    width: slotSize(d.width),
+    height: slotSize(d.height),
     elevation: slotValue<number>(d.elevation),
     opacity: slotValue<number>(d.opacity),
     role: slotValue<TypeRoleValue>(d.role),

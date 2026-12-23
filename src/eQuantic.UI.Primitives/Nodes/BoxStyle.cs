@@ -263,6 +263,11 @@ public readonly record struct BoxStyle
                 throw new ArgumentException(
                     "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
                     nameof(Collapsed));
+            if (value?.Width is not null || value?.Height is not null)
+                throw new ArgumentException(
+                    $"A collapsed look cannot set {(value.Width is not null ? nameof(StyleDiff.Width) : nameof(StyleDiff.Height))}: "
+                    + "a state's size lays the box's content out again, and a collapse moves only paint.",
+                    nameof(Collapsed));
             _collapsed = value;
         }
     }

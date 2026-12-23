@@ -377,6 +377,8 @@ public static class TokenCss
             yield return "height";
             yield return "max-width";
             yield return "max-height";
+            // The corners are geometry too (#2569).
+            yield return "border-radius";
         }
     }
 

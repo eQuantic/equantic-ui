@@ -55,8 +55,46 @@ public sealed record StyleDiff
     /// </summary>
     public IReadOnlyList<ShadowSpec>? Shadows { get; init; }
 
+    /// <summary>The box's corners while active, replacing <see cref="BoxStyle.CornerRadius"/> whole. <c>null</c> = keep
+    /// the base (#2569).</summary>
+    public CornerRadii? CornerRadius { get; init; }
+
+    /// <summary>
+    /// The width of the box's rectangle while active, about the centre of the rectangle layout gave it: what the box
+    /// holds is laid out in it, and nothing outside the box moves. It is to size what <see cref="Transform"/> is to
+    /// position. The box states both its <see cref="BoxStyle.Width"/> and its <see cref="BoxStyle.Height"/> as numbers
+    /// (<see cref="RequireStatedSize"/>). <c>null</c> = keep the base (#2569).
+    /// </summary>
+    public float? Width { get; init; }
+
+    /// <summary>The height of the box's rectangle while active, as <see cref="Width"/> is its width. <c>null</c> = keep
+    /// the base (#2569).</summary>
+    public float? Height { get; init; }
+
     public bool IsEmpty =>
         Background is null && Foreground is null && BorderColor is null && BorderWidth is null
         && Elevation is null && Opacity is null && Gradient is null && BackdropBlur is null
-        && Transform is null && Shadows is null;
+        && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null;
+
+    /// <summary>
+    /// Refuses a box whose state sets <see cref="Width"/> or <see cref="Height"/> while the box does not state both of its
+    /// own as numbers. A state's size replaces the box's about its centre and nothing around the box may move, which a
+    /// side that hugs or fills cannot promise: a wider box could wrap its content again and grow taller. Every realizer
+    /// asks it where it realizes a box.
+    /// </summary>
+    /// <returns>Whether a state of the box states a size.</returns>
+    /// <exception cref="InvalidOperationException">A state states a size and the box does not state both sides.</exception>
+    public static bool RequireStatedSize(in BoxStyle style)
+    {
+        var member = SizeMember(style.Hover) ?? SizeMember(style.Focus) ?? SizeMember(style.Pressed)
+            ?? SizeMember(style.Scrolled);
+        if (member is null) return false;
+        if (style.Width.Kind == SizeKind.Fixed && style.Height.Kind == SizeKind.Fixed) return true;
+        throw new InvalidOperationException(
+            $"A state sets {member} on a box that does not state both its Width and its Height as numbers: state both, "
+            + "since a state's size replaces the box's own and nothing around the box may move.");
+    }
+
+    private static string? SizeMember(StyleDiff? diff) =>
+        diff?.Width is not null ? nameof(Width) : diff?.Height is not null ? nameof(Height) : null;
 }

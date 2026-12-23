@@ -66,6 +66,7 @@ internal sealed class CollapsedLook
             if (_collapsed.Opacity is not null) properties.Add("opacity");
             if (_collapsed.BackdropBlur is not null) properties.Add("backdrop-filter");
             if (_collapsed.Transform is not null) properties.Add("transform");
+            if (_collapsed.CornerRadius is not null) properties.Add("border-radius");
             return properties;
         }
     }
@@ -101,6 +102,24 @@ internal sealed class CollapsedLook
         }
         if (_collapsed.Transform is { } transform && !Shown(s => s.Transform is not null))
             yield return ("transform", TransformBlend(_resting.Transform ?? Transform2D.Scale(1), transform));
+        if (_collapsed.CornerRadius is not null && !Shown(s => s.CornerRadius is not null))
+        {
+            var corners = new StateCorners(_resting);
+            yield return ("border-radius", CornerBlend(corners.Resting, corners.Of(_collapsed)!.Value));
+        }
+    }
+
+    /// <summary>Each corner on its way from the box's own to the collapsed one, one value where the four travel alike, in
+    /// CSS's order (#2569).</summary>
+    private static string CornerBlend(CornerRadii from, CornerRadii to)
+    {
+        var topLeft = Blend(from.TopLeft, to.TopLeft, "px", TokenCss.Px);
+        var topRight = Blend(from.TopRight, to.TopRight, "px", TokenCss.Px);
+        var bottomRight = Blend(from.BottomRight, to.BottomRight, "px", TokenCss.Px);
+        var bottomLeft = Blend(from.BottomLeft, to.BottomLeft, "px", TokenCss.Px);
+        return topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft
+            ? topLeft
+            : $"{topLeft} {topRight} {bottomRight} {bottomLeft}";
     }
 
     private bool Shown(Func<StyleDiff, bool> sets) => _shown.Any(sets);

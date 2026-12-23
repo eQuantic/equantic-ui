@@ -415,6 +415,12 @@ export interface StyleDiffValue {
   transform?: TransformValue | null;
   /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
   shadows?: ShadowSpecValue[] | null;
+  /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: CornerRadiiValue | null;
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: number | null;
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: number | null;
 }
 
 /** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */

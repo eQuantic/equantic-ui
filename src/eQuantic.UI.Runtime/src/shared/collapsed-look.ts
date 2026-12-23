@@ -24,9 +24,10 @@
 
 import { num, tokenValue } from './css-values';
 import { px, RING_SLOT, transformValue } from './lowering/styles';
-import type { BoxStyleValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
+import type { BoxStyleValue, CornerRadiiValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
 import { getPhotonTheme } from './photon-context';
-import { ColorToken } from './value-types';
+import { StateCorners } from './state-corners';
+import { ColorToken, CornerRadii } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
@@ -41,6 +42,7 @@ interface Members {
   readonly opacity?: StyleDiffValue['opacity'];
   readonly backdropBlur?: StyleDiffValue['backdropBlur'];
   readonly transform?: StyleDiffValue['transform'];
+  readonly cornerRadius?: StyleDiffValue['cornerRadius'];
 }
 
 /** One layer of a shadow list, its colour already CSS. The inset one is the highlight's: no spread. */
@@ -62,6 +64,7 @@ export function collapsedProperties(collapsed: StyleDiffValue): Set<string> {
   if (collapsed.opacity != null) properties.add('opacity');
   if (collapsed.backdropBlur != null) properties.add('backdrop-filter');
   if (collapsed.transform) properties.add('transform');
+  if (collapsed.cornerRadius != null) properties.add('border-radius');
   return properties;
 }
 
@@ -86,6 +89,7 @@ export function collapsedDeclarations(
     opacity: taken('opacity') ? undefined : collapsed.opacity,
     backdropBlur: taken('backdropBlur') ? undefined : collapsed.backdropBlur,
     transform: taken('transform') ? undefined : collapsed.transform,
+    cornerRadius: taken('cornerRadius') ? undefined : collapsed.cornerRadius,
   };
 
   const entries: Record<string, string | undefined> = {};
@@ -121,7 +125,22 @@ export function collapsedDeclarations(
     entries['-webkit-backdrop-filter'] = filter;
   }
   if (named.transform) entries['transform'] = transformBlend(style.transform, named.transform);
+  if (named.cornerRadius != null) {
+    const corners = new StateCorners(style);
+    entries['border-radius'] = cornerBlend(corners.resting ?? new CornerRadii(), corners.of(collapsed)!);
+  }
   return entries;
+}
+
+/** C# `CornerBlend`: each corner on its way from the box's own to the collapsed one, one value where the four travel
+ * alike, in CSS's order (#2569). */
+function cornerBlend(from: CornerRadiiValue, to: CornerRadiiValue): string {
+  const [topLeft, topRight, bottomRight, bottomLeft] = (['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as const).map(
+    (corner) => blend(from[corner], to[corner], 'px', px),
+  );
+  return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
+    ? topLeft
+    : `${topLeft} ${topRight} ${bottomRight} ${bottomLeft}`;
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes. */

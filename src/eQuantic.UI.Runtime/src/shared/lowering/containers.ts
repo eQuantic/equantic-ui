@@ -14,6 +14,8 @@ import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLow
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
 import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
+import { requireStatedSize } from '../stated-size';
+import { StateCorners } from '../state-corners';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
@@ -515,11 +517,15 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // `height: 100%` resolved against no height, grew with its content inside a box that clipped it,
   // and nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
   const caps = capsItsChild(box);
+  // A state's size needs both of the box's own (C# twin, #2569): the box then stands in a slot of its resting size.
+  const sized = requireStatedSize(style);
+  const corners = new StateCorners(style).resting;
   const entries: Record<string, string | undefined> = {
     display: caps ? 'flex' : undefined,
     'flex-direction': caps ? 'column' : undefined,
-    width: sizeValue(style.width),
-    height: sizeValue(style.height, true),
+    // A box in a slot takes the slot's size at rest, so whatever the parent does to the slot it does to the box.
+    width: sized ? '100%' : sizeValue(style.width),
+    height: sized ? '100%' : sizeValue(style.height, true),
     'flex-shrink': rigid(style.width, style.height),
     // FILL is a CEILING (C# twin): an item's automatic minimum size overrides width, so a Fill
     // box grew past its parent to fit its longest content. An explicit minWidth still wins.
@@ -537,8 +543,9 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
           : undefined,
     // The caps go through the same axis-aware translation as the sizes, and tolerate a bare
     // number: a hydration payload written before the cap became a SizeValue still says `620`.
-    'max-width': sizeValue(asSize(style.maxWidth)),
-    'max-height': sizeValue(asSize(style.maxHeight), true),
+    // In a slot, a Fill cap is the slot's to hold: here it would hold a state's size to the resting one (C# twin).
+    'max-width': sized && asSize(style.maxWidth)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxWidth)),
+    'max-height': sized && asSize(style.maxHeight)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxHeight), true),
     ...paddingEntries(style.padding),
     'background-color': style.background ? tokenValue(style.background) : undefined,
     // The foreground the text and icons inside inherit (C# twin, #614).
@@ -546,10 +553,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // Mirror of the C# realizer: the FIRST layer paints on top, so a gradient sits over the grid,
     // and background-size carries one entry per layer (`auto` stands in for the gradient).
     ...backgroundEntries(style),
-    'border-radius':
-      style.cornerRadius && !isZeroRadii(style.cornerRadius)
-        ? radiusValue(style.cornerRadius)
-        : undefined,
+    'border-radius': corners && !isZeroRadii(corners) ? radiusValue(corners) : undefined,
     // Depth (elevation), the custom shadows and the inset highlight compose as one list — the C#
     // twin's ShadowList, in its order.
     'box-shadow': shadowList(style.elevation ?? 0, style.shadow, style.shadows, style.insetHighlight),
@@ -671,7 +675,27 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
       result.children.push(child);
     }
   }
-  return result;
+  return sized ? sizedSlot(result, style) : result;
+}
+
+/** The class of the room a box a state resizes stands in (C# `WebLoweringVisitor.StateSlot`). */
+export const STATE_SLOT = 'eq-slot';
+
+/** C# `Slot`: a slot of the box's resting size, which takes its place in layout and what a parent sets on its child,
+ * holding the box centred on it, so a state's size moves nothing around it (#2569). */
+function sizedSlot(box: HtmlNode, style: BoxStyleValue): HtmlNode {
+  const slot = element('div', {
+    width: sizeValue(style.width),
+    height: sizeValue(style.height, true),
+    'flex-shrink': rigid(style.width, style.height),
+    'min-width': style.minWidth && style.minWidth > 0 ? px(style.minWidth) : undefined,
+    'min-height': style.minHeight && style.minHeight > 0 ? px(style.minHeight) : undefined,
+    'max-width': sizeValue(asSize(style.maxWidth)),
+    'max-height': sizeValue(asSize(style.maxHeight), true),
+  });
+  prependClass(slot, STATE_SLOT);
+  slot.children.push(box);
+  return slot;
 }
 
 /** The C# `CapsItsChild`: a height cap, no decided height, and a child to bound. */
@@ -1456,6 +1480,8 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // SCROLL-LINKED diff (C# twin, #506): every member of it, through the builder a box's states
   // use, over the header's own base. The variant applies while the runtime marks the header
   // scrolled, from the surface the header pins to (scrolled-pinned.ts).
+  // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (C# twin, #2569).
+  requireStatedSize({ ...PINNED_BASE, scrolled: node.scrolledStyle } as BoxStyleValue);
   if (node.scrolledStyle) {
     const classes = atomizeScrolled(diffEntries(node.scrolledStyle, PINNED_BASE));
     if (classes) mergeScrolledClasses(wrapper, classes);

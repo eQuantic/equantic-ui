@@ -1,0 +1,20 @@
+#nullable enable
+eQuantic.UI.Primitives.StyleDiff.CornerRadius.get -> eQuantic.UI.Primitives.CornerRadii?
+eQuantic.UI.Primitives.StyleDiff.CornerRadius.init -> void
+eQuantic.UI.Primitives.StyleDiff.Width.get -> float?
+eQuantic.UI.Primitives.StyleDiff.Width.init -> void
+eQuantic.UI.Primitives.StyleDiff.Height.get -> float?
+eQuantic.UI.Primitives.StyleDiff.Height.init -> void
+static eQuantic.UI.Primitives.StyleDiff.RequireStatedSize(in eQuantic.UI.Primitives.BoxStyle style) -> bool
+eQuantic.UI.Primitives.PartDiff.CornerRadius.get -> eQuantic.UI.Primitives.CornerRadii?
+eQuantic.UI.Primitives.PartDiff.CornerRadius.init -> void
+eQuantic.UI.Primitives.PartDiff.Shape.get -> eQuantic.UI.Primitives.ShapeScale?
+eQuantic.UI.Primitives.PartDiff.Shape.init -> void
+eQuantic.UI.Primitives.PartDiff.Width.get -> float?
+eQuantic.UI.Primitives.PartDiff.Width.init -> void
+eQuantic.UI.Primitives.PartDiff.Height.get -> float?
+eQuantic.UI.Primitives.PartDiff.Height.init -> void
+eQuantic.UI.Primitives.PartStyle.Width.get -> eQuantic.UI.Primitives.SizeValue?
+eQuantic.UI.Primitives.PartStyle.Width.init -> void
+eQuantic.UI.Primitives.PartStyle.Height.get -> eQuantic.UI.Primitives.SizeValue?
+eQuantic.UI.Primitives.PartStyle.Height.init -> void

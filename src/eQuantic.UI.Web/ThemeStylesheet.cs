@@ -278,6 +278,20 @@ public static class ThemeStylesheet
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.AppendLine(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }");
+        // A box a state resizes stands in a slot of its resting size, centred on it (#2569, WebLoweringVisitor.Slot). The
+        // slot is no surface: it takes no pointer, and the rules that reach a control's surface reach the box inside it, so
+        // the fill fades and the ring is drawn round the box's drawn rectangle and never round its resting one.
+        css.AppendLine($":where(.{WebLoweringVisitor.StateSlot}) {{ position: relative; pointer-events: none; transition: none; }}");
+        css.AppendLine($".{WebLoweringVisitor.StateSlot} > .{WebLoweringVisitor.LayoutBox} "
+            + "{ position: absolute; left: 50%; top: 50%; margin: 0; translate: -50% -50%; }");
+        var sizedSurface = $"> .{WebLoweringVisitor.StateSlot}:first-child > .{WebLoweringVisitor.LayoutBox}";
+        css.AppendLine($":where(.eq-pressable {sizedSurface}) {{ transition: background-color var(--eq-motion-fast) ease-out; }}");
+        css.AppendLine($".eq-pressable > .{WebLoweringVisitor.StateSlot}:first-child, .eq-focused > .{WebLoweringVisitor.StateSlot}:first-child "
+            + "{ --eq-ring: initial; }");
+        css.AppendLine($".eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface} "
+            + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
+        css.AppendLine($":where(.eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface}) "
+            + "{ box-shadow: var(--eq-ring); }");
         // An input shape of a drawing (#674) has no box to ring, and a ring around its box would cross
         // its neighbours: the keyboard's focus strokes its own outline, 2px of the focus colour whatever
         // the drawing is scaled to, as Photon strokes it.
