@@ -14,7 +14,8 @@ namespace eQuantic.Console;
 /// and a radial menu. Both run in Photon's layout pass and, transpiled, right after the browser's.
 /// </para>
 /// <para>
-/// Last, motion: a ring that moves to its progress (#1559), a meter whose canvas fills its room (#2751), and a live dot and a typing line that loop (#713).
+/// Last, motion: a ring that moves to its progress (#1559), a meter whose canvas fills its room (#2751), and a live dot
+/// and a typing line that loop (#713).
 /// </para>
 /// </summary>
 [Page("/layout", Title = "Layout — eQuantic Console")]
