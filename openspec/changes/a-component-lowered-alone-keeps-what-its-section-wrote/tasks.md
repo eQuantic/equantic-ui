@@ -5,13 +5,18 @@
 - [x] 1.2 A direction, a sorted and a dragged item's Tab stop, a named list's and a named zone's group, and every replaced
   style go through it
 
-## 2. Proof, documentation and the suites
+## 2. What leaves its section keeps what it says (#2821)
 
-- [x] 2.1 Every place changed both ways, alone, through a component that shares its root, and with the change in the outer
+- [x] 2.1 `keepSectionValues`, asked of a layer before it leaves its place, and of an item for its copy
+- [x] 2.2 The wrong forms fail: asked after the layer left, not asked, no direction, one direction for every section
+
+## 3. Proof, documentation and the suites
+
+- [x] 3.1 Every place changed both ways, alone, through a component that shares its root, and with the change in the outer
   of the two: the DOM is a whole lowering's, and one component is lowered
-- [x] 2.2 Each wrong form fails: the page lowered whole, the rule forgotten after one change, the difference done again
+- [x] 3.2 Each wrong form fails: the page lowered whole, the rule forgotten after one change, the difference done again
   beside the rule, the rule kept by the innermost component alone, a replaced style that is no rule
-- [ ] 2.3 In chromium and in firefox: text in a right-to-left section stays right to left, and an item that stops being a
-  button is picked up by the pointer and by the keyboard
-- [x] 2.4 A ledger entry under `docs/ledger/`
-- [ ] 2.5 The suites, by CI, and the review rounds
+- [ ] 3.3 In chromium and in firefox: text in a right-to-left section stays right to left, and an item that stops being a
+  button is picked up by the pointer and by the keyboard, and a dialog closes in its section's direction
+- [x] 3.4 Two ledger entries under `docs/ledger/`
+- [ ] 3.5 The suites, by CI, and the review rounds

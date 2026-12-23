@@ -1,3 +1,24 @@
+## ADDED Requirements
+
+### Requirement: What leaves its section in the browser keeps what the section says
+
+The browser draws two things outside the place they stand in, under the document's body: a layer that plays its exit,
+and the copy of a carried item. Each SHALL keep what the sections above its place say until it is gone: the reading
+direction, as the `dir` attribute, so a glyph turned by the direction and a shift across follow it too, the faces, the
+ink and the steps of the spacing scale. They SHALL be read before the layer leaves its place.
+
+#### Scenario: A dialog closes inside a section that reads right to left
+
+- **WHEN** a dialog inside `Directionality(RightToLeft, …)`, on a page that reads left to right, closes and plays its exit
+- **THEN** the layer that plays it says `dir="rtl"`, and it is drawn in the section's faces, ink and spacing until it is
+  removed
+
+#### Scenario: An item is carried inside a section that reads right to left
+
+- **WHEN** an item of a sortable list inside `Directionality(RightToLeft, …)` is picked up by a pointer
+- **THEN** the copy that follows the pointer says `dir="rtl"`, and a glyph in it that turns with the direction points as
+  it did in the item
+
 ## MODIFIED Requirements
 
 ### Requirement: A dirty element in the browser lowers its own subtree
