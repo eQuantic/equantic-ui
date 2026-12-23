@@ -16,6 +16,6 @@
 ## 3. Proof and documentation
 
 - [x] 3.1 Each part of the change taken out fails its own case
-- [ ] 3.2 The runtime's suite, the web and the native suites
-- [ ] 3.3 A ledger entry citing #2751, and the served runtime's delta
-- [ ] 3.4 Archive the change
+- [x] 3.2 The runtime's suite, the web and the native suites
+- [x] 3.3 A ledger entry citing #2751, and the served runtime's delta
+- [x] 3.4 Archive the change
