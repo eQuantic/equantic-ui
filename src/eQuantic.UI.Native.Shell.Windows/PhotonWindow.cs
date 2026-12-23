@@ -88,7 +88,6 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     private double _presentTotalMs;
     private readonly DisplayListBuilder _builder = new();
     private readonly Stopwatch _clock = new();
-    private PhotonThemeController? _themeController;
 
     /// <summary>What the person told Windows, read when the window opens and again whenever Windows says a setting
     /// changed, and what lays each change over the host's settings (#499).</summary>
@@ -176,7 +175,6 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             throw new InvalidOperationException("One Photon window per process on this head; the other is still open.");
         _current = this;
         _theme = theme;
-        _themeController = themeController;
         _boundary = boundary;
         try
         {
@@ -281,14 +279,14 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             IconRasterizer = iconRasterizer,
         };
 
-        _follower = new SystemSettingsFollower(_host, system, followsMode: mode is null);
+        var follower = _follower = new SystemSettingsFollower(_host, system, chosen: mode);
 
         // The app's hand on the light/dark switch, attached now that the host exists: flipping the
         // mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(settings.Mode, next =>
+        themeController?.Attach(next =>
         {
-            _host.Settings = _host.Settings with { Mode = next };
-            WindowsTheme.ApplyToTitleBar(_hwnd, next);
+            follower.Choose(next);
+            WindowsTheme.ApplyToTitleBar(_hwnd, _host.Settings.Mode);
         });
         cultureController?.Attach(_host.Invalidate);
 
@@ -1195,8 +1193,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     /// <summary>
     /// Reads the person's settings again and hands the read to the follower, which lays over the host what the system
-    /// changed and keeps what the app chose (#499). When that moved the mode, the app's switch and the title bar hear it
-    /// too, as they hear a switch the app made.
+    /// changed and keeps what the app chose (#499). When that moved the mode, the title bar follows it; a component that
+    /// shows the mode reads it from the frame. The controller is not told: what it is given is the app's choice, and
+    /// the system's mode handed to it would stop the window following the system (#2613).
     /// </summary>
     private void FollowSystem()
     {
@@ -1208,9 +1207,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         // Written only when a read changed what the host draws at: the line the settings tests and a run on the
         // Windows runner read to know the broadcast reached the follower (#499).
         Console.WriteLine($"[photon] the system's settings reached the host: {now}");
-        if (now.Mode == before.Mode) return;
-        if (_themeController is not null) _themeController.Apply(now.Mode);
-        else WindowsTheme.ApplyToTitleBar(_hwnd, now.Mode);
+        if (now.Mode != before.Mode) WindowsTheme.ApplyToTitleBar(_hwnd, now.Mode);
     }
 
     /// <summary>The settings the window's frame draws at, for a test that drives the system's (#499). Read across

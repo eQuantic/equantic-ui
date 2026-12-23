@@ -21,7 +21,7 @@
  */
 import { exception } from './exceptions';
 import { receiver } from './exceptions';
-import { requireNonNegative } from './string-statics';
+import { throwIfNegativeCount } from './guards';
 import { isWhiteSpace, trim } from './white-space';
 
 /** `int.MaxValue`, the count of the overloads that take none. */
@@ -141,7 +141,7 @@ export function split(
   options: number = 0,
 ): string[] {
   const source = receiver(text);
-  requireNonNegative('count', count);
+  throwIfNegativeCount(count, 'count');
   requireOptions(options);
   if (count <= 1 || source.length === 0 || separator == null || separator.length === 0)
     return sole(source, options, count);
@@ -159,7 +159,7 @@ export function splitAny(
   options: number = 0,
 ): string[] {
   const source = receiver(text);
-  requireNonNegative('count', count);
+  throwIfNegativeCount(count, 'count');
   requireOptions(options);
   if (count <= 1 || source.length === 0) return sole(source, options, count);
   const places =
