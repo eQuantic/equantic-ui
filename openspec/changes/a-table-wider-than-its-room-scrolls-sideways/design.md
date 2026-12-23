@@ -67,6 +67,8 @@ In the first the names wrapped at the table's least width, where its content is 
 
 It reads so already, and #2681 left it to this change because a floor with no scroll pushes the last column out of reach. A least width per column needs a least width per track: with one sum for the table, two flexible columns of the same weight and minimums of 64 and 200 would each take 132. So `GridTrack.Flex` gains `min`, as CSS has `minmax(200px, 1fr)` and Flutter `MaxColumnWidth(FixedColumnWidth(200), FlexColumnWidth())`, and Photon's grid solves it as CSS does: a column whose share is under its minimum takes the minimum, and the rest is shared again.
 
+Weights under 1 needed one thing more. CSS counts weights that add up to less than 1 as 1, and `0.5`, `0.3` and `0.2` add up to 0.8 once the last column is held at its minimum: in 300, Chrome drew 118, 70.8 and 64, with 47 empty, where Photon draws 147.5, 88.5 and 64. So the web writes them in proportion, the least as `1fr` (`2.5fr`, `1.5fr`, `1fr`), and weights of 1 and more as they are.
+
 `GridTrack.Flex()` keeps shrinking to nothing in any other grid, as #2554 settled.
 
 An `Auto` column is as wide as its content in each row, so the table counts its `MinWidth` and no more. A wider one still overflows the row, inside the view, where it is reached.

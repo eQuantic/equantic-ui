@@ -1561,8 +1561,18 @@ export function lowerAdaptive(
   return wrapper;
 }
 
+/**
+ * What a grid's weights are divided by, so that the least of them is written as `1fr` at least (C# twin: WeightUnit): CSS
+ * counts weights that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of
+ * the width went to no column, where Photon shares it all (#2722).
+ */
+function weightUnit(tracks: GridNode['columns']): number {
+  return tracks.reduce((unit, t) => (t.kind === 'fill' && t.value > 0 ? Math.min(unit, Math.fround(t.value)) : unit), 1);
+}
+
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
 export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+  const unit = weightUnit(grid.columns);
   const tracks = grid.columns
     .map((t) =>
       t.repeats
@@ -1570,7 +1580,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
         : t.kind === 'fixed'
           ? px(t.value)
           : t.kind === 'fill'
-            ? `minmax(${t.min ? px(t.min) : 0}, ${num(t.value)}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
+            ? `minmax(${t.min ? px(t.min) : 0}, ${num(Math.fround(Math.fround(t.value) / unit))}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
             : 'auto',
     )
     .join(' ');

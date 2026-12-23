@@ -64,6 +64,21 @@ public class S4GridLayoutTests
         node.Children[2].Bounds.X.Should().Be(expectedFirst + expectedSecond);
     }
 
+    /// <summary>Weights under 1 share the whole of what a held column leaves: 236 by 0.5 and 0.3. A browser is given the same
+    /// proportions in weights of 1 and more (<c>wide-table.spec.ts</c>), since it would leave a fifth of it to no column (#2722).</summary>
+    [Fact]
+    public void FlexTracks_OfWeightsUnderOne_ShareAllThatAHeldOneLeaves()
+    {
+        var grid = new Grid([GridTrack.Flex(0.5f, 64), GridTrack.Flex(0.3f, 64), GridTrack.Flex(0.2f, 64)], gap: 0) { Width = SizeValue.Fill };
+        grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell());
+
+        var widths = Layout(grid, 300).Children.Select(cell => cell.Bounds.Width).ToArray();
+
+        widths[0].Should().BeApproximately(147.5f, 0.01f);
+        widths[1].Should().BeApproximately(88.5f, 0.01f);
+        widths[2].Should().Be(64);
+    }
+
     /// <summary>In a width with no bound there is nothing to share, and a flexible column is its minimum.</summary>
     [Fact]
     public void AFlexTrack_IsItsMinimum_WhereTheWidthHasNoBound()

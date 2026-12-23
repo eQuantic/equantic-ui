@@ -40,6 +40,12 @@ describe('S4 grid lowering (C# cross-pin)', () => {
     expect(style).toContain('grid-template-columns: minmax(64.5px, 2fr) minmax(0, 1fr) 40px');
   });
 
+  it('weights under 1 are written in proportion, the least of them as 1fr (#2722)', () => {
+    const grid = new Grid([GridTrack.flex(0.5, 64), GridTrack.flex(0.3, 64), GridTrack.flex(0.2, 64), GridTrack.flex(0)], 0);
+    const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));
+    expect(style).toContain('grid-template-columns: minmax(64px, 2.5fr) minmax(64px, 1.5fr) minmax(64px, 1fr) minmax(0, 0fr)');
+  });
+
   it('refuses a flexible minimum that is no width, as C# does (#2722)', () => {
     for (const min of [-1, Infinity, NaN]) expect(() => GridTrack.flex(1, min)).toThrow(/finite minimum of at least 0dp/);
   });

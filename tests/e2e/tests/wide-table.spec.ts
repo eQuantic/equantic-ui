@@ -181,6 +181,34 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
   }
 });
 
+test('columns of weights under 1 fill the table beside one held at its least width (#2722)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const { StatefulComponent, Text, GridTrack } = (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ DataTable }, { DataColumn }, { DataRow }] =
+      await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map((name) => import(`@equantic/runtime/${name}.js`)));
+    class Probe extends StatefulComponent {
+      build() {
+        return new DataTable([0.5, 0.3, 0.2].map((weight) => new DataColumn(`${weight}`, GridTrack.flex(weight))),
+          [new DataRow('a', [new Text('one'), new Text('two'), new Text('three')])]);
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'weights-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 40px; width: 302px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+  // A border of 1 on each side leaves 300: the last column's fifth is 60, under its 64, and the others share 236 by 0.5 and 0.3.
+  const widths = await page.locator('#weights-probe').evaluate((host) =>
+    [...host.querySelectorAll<HTMLElement>('div')].filter((row) => getComputedStyle(row).display === 'grid')
+      .map((row) => [...row.children].map((cell) => cell.getBoundingClientRect().width)));
+  expect(widths, 'the heading and the row').toHaveLength(2);
+  for (const row of widths) [147.5, 88.5, 64].forEach((width, column) => expect(row[column]).toBeCloseTo(width, 0));
+});
+
 test('what a table shows when it has no rows keeps the room\'s width (#2722)', async ({ page }) => {
   await mount(page, { width: 314, empty: true });
   const { range } = await read(page, PROBE, 5000);
