@@ -52,6 +52,8 @@ export class ElementRoots {
   private reuse = false;
   /** What the page's own build returned last, which a render its owners asked for lowers again. */
   private lastBuilt: { readonly tree: unknown } | null = null;
+  /** Whether the page's own build read the app's mode, which it does with no position to be registered (#2613). */
+  private pageReadsAppMode = false;
 
   /**
    * @param onBuildRequested How the page hears that one of its owners has a marked position: the
@@ -130,6 +132,29 @@ export class ElementRoots {
     const reuse = this.reuse;
     this.reuse = false;
     return reuse;
+  }
+
+  /** The page is about to build: what its last build read is forgotten. */
+  beginPageBuild(): void {
+    this.pageReadsAppMode = false;
+  }
+
+  /** The page's own build read the app's mode. */
+  notePageReadsAppMode(): void {
+    this.pageReadsAppMode = true;
+  }
+
+  /**
+   * The app's mode changed. A page that read it itself builds. Where it did not, the owners mark the positions that
+   * did, which asks for a render of those alone, and of nothing where none did.
+   */
+  appModeChanged(): void {
+    if (this.pageReadsAppMode) {
+      this.requestPageBuild();
+      this.onBuildRequested?.();
+      return;
+    }
+    for (const owner of this.slots) owner?.markAppModeReaders();
   }
 
   /** The tree the page built last, for a render its owners asked for. */

@@ -67,6 +67,27 @@ public class ComponentTesterTests
         moving.Html.Should().Contain("reduced motion: False");
     }
 
+    /// <summary>Writes the mode its context answers for the app (#2613).</summary>
+    private sealed class Mode : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"mode: {context.AppMode}");
+    }
+
+    [Fact]
+    public void TheModeATestNames_IsTheOneAComponentReads()
+    {
+        using (var dark = new ComponentTester(mode: ThemeMode.Dark))
+        {
+            dark.Pump(new Mode());
+            dark.Mode.Should().Be(ThemeMode.Dark);
+            dark.Html.Should().Contain("mode: Dark");
+        }
+
+        using var light = new ComponentTester();
+        light.Pump(new Mode());
+        light.Html.Should().Contain("mode: Light");
+    }
+
     /// <summary>Says which theme it was built with, so the test can see the one it named reached the
     /// build rather than the default.</summary>
     private sealed class ThemeName : StatelessComponent

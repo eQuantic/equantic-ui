@@ -8,7 +8,7 @@
 
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
-import { single as singleText } from '../utils/real-text';
+import { refusedSingle } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
@@ -926,15 +926,9 @@ function clampBound(value: number, min: number, max: number): number {
 /** As the C# constructor refuses a bound, in its order and with its message. */
 function refuseBounds(min: number, max: number, minName: string, maxName: string): void {
   if (Number.isNaN(min) || !Number.isFinite(min) || min < 0)
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `A minimum is a finite number of points, zero or more. (Parameter '${minName}')\nActual value was ${singleText(min)}.`,
-    );
+    throw refusedSingle(minName, min, 'A minimum is a finite number of points, zero or more.');
   if (Number.isNaN(max) || max < min)
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `A maximum is a number of points no smaller than its minimum. (Parameter '${maxName}')\nActual value was ${singleText(max)}.`,
-    );
+    throw refusedSingle(maxName, max, 'A maximum is a number of points no smaller than its minimum.');
 }
 
 /** Mirror of the C# `Transform2D` — components applied translate → rotate → scale, center-anchored.
