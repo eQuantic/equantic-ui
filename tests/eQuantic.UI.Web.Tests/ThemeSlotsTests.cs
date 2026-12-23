@@ -433,9 +433,17 @@ public class ThemeSlotsTests
                 if (!Equals(member.GetValue(merged), named)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
                 foreach (var other in SlotMembers(record).Where(other => other != member))
                 {
-                    // The one rule that is more than member by member: a type rides the role it was written for, so a look
+                    // The first of two rules that are more than member by member: a type rides the role it was written for, so a look
                     // that names a role drops the type under it (ContentStyle.Merge, #1577).
                     if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
+                    // And in a table of kinds the nearest layer wins whole: a look stated for every variant is laid over what the
+                    // layer beneath states for one, so that variant's member is the two of them and not the one beneath (#2568).
+                    if (record == typeof(VariantStyles) && member.Name == nameof(VariantStyles.All))
+                    {
+                        if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
+                            wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");
+                        continue;
+                    }
                     if (!Equals(other.GetValue(merged), other.GetValue(under)))
                         wrong.Add($"{record.Name}.{other.Name}: dropped when {member.Name} is overridden");
                 }

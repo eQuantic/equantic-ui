@@ -40,6 +40,19 @@ public sealed record VariantStyles
         _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, "A variant this table has no member for."),
     }) ?? new PartStyle();
 
+    /// <summary>
+    /// The look of <paramref name="variant"/> read through two tables, <paramref name="over"/> the nearer: what
+    /// <c>Merge(under, over).Of(variant)</c> reads, with no other variant's member merged on the way. A component draws one
+    /// variant at each build, so this is what it reads. Never null, as <see cref="Of"/> is not.
+    /// </summary>
+    public static PartStyle LookOf(VariantStyles? under, VariantStyles? over, Variant variant)
+    {
+        var near = over?.Of(variant);
+        return under is null || ReferenceEquals(under, over)
+            ? near ?? new PartStyle()
+            : PartStyle.Merge(under.Of(variant), near)!;
+    }
+
     /// <summary>A table with <paramref name="look"/> in every variant's member: how a named kind replaces whatever variant it
     /// is drawn in, handed to one control as its style.</summary>
     public static VariantStyles Every(PartStyle look) => new()

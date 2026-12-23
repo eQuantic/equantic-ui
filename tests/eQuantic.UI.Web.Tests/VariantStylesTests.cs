@@ -148,4 +148,25 @@ public class VariantStylesTests
         merged.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.Surface, "the middle layer's All beats the beneath's Primary");
         merged.Of(Variant.Primary).Padding.Should().Be(EdgeInsets.All(5));
     }
+
+    /// <summary>A component reads the one variant it draws (#2568): the same look as the two tables merged, for every variant
+    /// and whichever of the two is missing or is the other.</summary>
+    [Fact]
+    public void LookOf_ReadsOneVariant_AsTheTwoTablesMergedReadIt()
+    {
+        var near = new VariantStyles
+        {
+            All = new PartStyle { Background = ColorRole.Surface, Hover = new PartDiff { Elevation = 2 } },
+            Primary = new PartStyle { BorderWidth = 3 },
+            Link = new PartStyle { Role = TypeRole.Caption },
+        };
+        VariantStyles?[] tables = [null, Beneath, near, new VariantStyles()];
+
+        foreach (var under in tables)
+            foreach (var over in tables)
+                foreach (var variant in Enum.GetValues<Variant>())
+                    VariantStyles.LookOf(under, over, variant).Should().Be(
+                        VariantStyles.Merge(under, over)?.Of(variant) ?? new PartStyle(),
+                        $"{variant}, table {Array.IndexOf(tables, over)} over table {Array.IndexOf(tables, under)}");
+    }
 }

@@ -495,6 +495,19 @@ export class VariantStyles {
     return PartStyle.merge(this.all, (this as unknown as Record<string, PartStyle | null>)[variant]) ?? new PartStyle();
   }
 
+  /**
+   * C# `VariantStyles.LookOf`: one variant read through two tables, `over` the nearer, as `merge(under, over).of(variant)`
+   * reads it and with no other variant's member merged on the way.
+   */
+  static lookOf(
+    under: VariantStyles | null | undefined,
+    over: VariantStyles | null | undefined,
+    variant: VariantValue,
+  ): PartStyle {
+    const near = over?.of(variant) ?? null;
+    return !under || under === over ? (near ?? new PartStyle()) : PartStyle.merge(under.of(variant), near)!;
+  }
+
   /** C# `Every(look)`: a table with the look in every variant's member. */
   static every(look: PartStyle): VariantStyles {
     return new VariantStyles({
@@ -1152,7 +1165,6 @@ hashesByValue(SortableTheme);
 // its slot's object into its mirror with these converters, and registers itself in `slotBuilders`.
 
 type RgbaTuple = readonly [number, number, number, number];
-/** A colour on the wire. */
 /** A colour on the wire (C# `ThemeBridge.Token`): its light and dark legs, its More pair after them where it differs from
  * Standard at More or at Medium (#1937), and its Medium pair last where that is not its More pair. */
 export type TokenTuple =
