@@ -19,6 +19,11 @@ public sealed class SheetEdit
     /// <summary>DeleteRows/DeleteCols: the removed band's populated cells, for restore.</summary>
     public List<SheetCellSnapshot> Removed { get; init; } = new();
 
+    /// <summary>Structure edits: how many lines the sheet had, and the sizes that went with a deleted band or past the
+    /// last line, by the line each stood at, for restore.</summary>
+    internal int Lines { get; init; }
+    internal Dictionary<int, float> RemovedSizes { get; init; } = new();
+
     /// <summary>Resize edits: the size the line had and the size it has.</summary>
     public float OldSize { get; init; }
     public float NewSize { get; init; }

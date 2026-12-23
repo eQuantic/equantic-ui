@@ -28,8 +28,8 @@ public sealed class SheetDocument
 
     public SheetDocument(int rows = 1000, int cols = 26)
     {
-        Rows = Math.Max(1, rows);
-        Cols = Math.Max(1, Math.Min(cols, CellRef.MaxCols));
+        Rows = rows;
+        Cols = cols;
         RowSpans = new SheetSpans(this, SheetAxis.Rows);
         ColumnSpans = new SheetSpans(this, SheetAxis.Cols);
     }
@@ -55,9 +55,10 @@ public sealed class SheetDocument
     internal IReadOnlyDictionary<int, float> ColWidths => _colWidths;
 
     /// <summary>The grid's LOGICAL extent — what scrolling and headers show. Cells outside it hold
-    /// nothing; growing it is free (the map is sparse).</summary>
-    public int Rows { get; internal set; }
-    public int Cols { get; internal set; }
+    /// nothing; growing it is free (the map is sparse). It is one line at least and Excel's grid at most, 1,048,576 rows
+    /// by 16,384 columns: a cell past the last column would take the key of a cell of the next row.</summary>
+    public int Rows { get; internal set => field = Math.Clamp(value, 1, CellRef.MaxRows); }
+    public int Cols { get; internal set => field = Math.Clamp(value, 1, CellRef.MaxCols); }
 
     public const float DefaultRowHeight = 28f;
     public const float DefaultColWidth = 96f;
@@ -372,11 +373,28 @@ public sealed class SheetDocument
     public bool HasValue(CellRef cell) => _cells.ContainsKey(cell.Key);
 
     /// <summary>
+    /// Whether <paramref name="count"/> lines inserted at <paramref name="at"/> leave every cell the document holds on the
+    /// sheet: Excel refuses an insert that would push a cell off its last row or column, since what falls off is lost.
+    /// </summary>
+    internal bool HasRoom(SheetAxis axis, int at, int count)
+    {
+        var rows = axis == SheetAxis.Rows;
+        var last = (rows ? CellRef.MaxRows : CellRef.MaxCols) - count;
+        if (at > last) return false;
+        foreach (var key in _cells.Keys)
+        {
+            var cell = CellRef.FromKey(key);
+            if ((rows ? cell.Row : cell.Col) >= last) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Shifts every populated cell and size of <paramref name="axis"/> to make room for (or close over) inserted or
     /// deleted lines at <paramref name="at"/>, a row or a column: positive <paramref name="delta"/> inserts, negative
     /// deletes. When <paramref name="followed"/> is given the references follow, which is the user's step: the
-    /// calculator rewrites the formulas that read what moved, the edit records the removed band's cells and what each
-    /// rewritten formula held before (<see cref="Settle"/> records what it holds after). An undo and a redo pass none:
+    /// calculator rewrites the formulas that read what moved, the edit records the removed band's cells and sizes and what
+    /// each rewritten formula held before (<see cref="Settle"/> records what it holds after). An undo and a redo pass none:
     /// they move the cells and put the recorded formulas back, never deriving a text from what the step wrote, so an
     /// undone delete gives back <c>=A5</c> and not <c>=#REF!</c>.
     /// </summary>
@@ -402,20 +420,16 @@ public sealed class SheetDocument
         }
         Move(removed, moved, rows ? delta : 0, rows ? 0 : delta);
 
-        if (rows)
-        {
-            ShiftSizes(_rowHeights, at, delta);
-            Rows = Math.Max(1, Rows + delta);
-        }
-        else
-        {
-            ShiftSizes(_colWidths, at, delta);
-            Cols = Math.Max(1, Math.Min(Cols + delta, CellRef.MaxCols));
-        }
+        var gone = rows
+            ? ShiftSizes(_rowHeights, at, delta, CellRef.MaxRows)
+            : ShiftSizes(_colWidths, at, delta, CellRef.MaxCols);
+        if (rows) Rows += delta;
+        else Cols += delta;
         SizeVersion++;
         Version++;
         if (followed is null) return;
         followed.Removed.AddRange(removed);
+        foreach (var size in gone) followed.RemovedSizes[size.Key] = size.Value;
         foreach (var formula in rewritten)
         {
             followed.Before.Add(Snapshot(formula.Cell));
@@ -449,9 +463,11 @@ public sealed class SheetDocument
         Touch(cell, false);
     }
 
-    private static void ShiftSizes(Dictionary<int, float> sizes, int at, int delta)
+    /// <summary>Moves the sizes with their lines, and answers the ones that went: the deleted band's, and those an insert
+    /// pushed past <paramref name="limit"/>, the last line a sheet can have.</summary>
+    private static Dictionary<int, float> ShiftSizes(Dictionary<int, float> sizes, int at, int delta, int limit)
     {
-        if (sizes.Count == 0) return;
+        var gone = new Dictionary<int, float>();
         var entries = new List<KeyValuePair<int, float>>(sizes);
         foreach (var entry in entries)
         {
@@ -461,8 +477,21 @@ public sealed class SheetDocument
         foreach (var entry in entries)
         {
             if (entry.Key < at) continue;
-            if (delta < 0 && entry.Key < at - delta) continue;   // the deleted band's sizes go with it
-            sizes[entry.Key + delta] = entry.Value;
+            if (entry.Key < at - delta || entry.Key + delta >= limit) gone[entry.Key] = entry.Value;
+            else sizes[entry.Key + delta] = entry.Value;
         }
+        return gone;
+    }
+
+    /// <summary>Puts back the sizes a shift took and the number of lines the sheet had: the undo of an insert or a delete,
+    /// which the lines moved back alone do not answer. An insert at Excel's last line adds none to the count, and a delete
+    /// never leaves fewer than one.</summary>
+    internal void RestoreLines(SheetAxis axis, int count, Dictionary<int, float> sizes)
+    {
+        var held = axis == SheetAxis.Rows ? _rowHeights : _colWidths;
+        foreach (var size in sizes) held[size.Key] = size.Value;
+        if (axis == SheetAxis.Rows) Rows = count;
+        else Cols = count;
+        SizeVersion++;
     }
 }

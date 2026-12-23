@@ -7,19 +7,63 @@ namespace eQuantic.UI.Sheet;
 /// </summary>
 public static class TsvCodec
 {
+    /// <summary>The longest text a copy writes, which is the longest one string holds in Chrome: a selection of more
+    /// writes nothing, on every target.</summary>
+    private const double MaxLength = 536_870_888;
+
     /// <summary>The cells of <paramref name="range"/> as the clipboard carries them: what each SHOWS, as Excel and Sheets
-    /// copy (#989), which for an input no calculator claims is the input itself.</summary>
-    public static string Serialize(SheetDocument document, SheetRange range)
+    /// copy (#989), which for an input no calculator claims is the input itself. A range that reaches the sheet's last row
+    /// is written to the last of its rows that holds something, and one that reaches the last column to the last of its
+    /// columns that does, so a whole sheet or a whole column is not thousands of empty lines. A range that holds nothing is
+    /// an empty line at least, which pastes as an empty cell. Empty when the text would be longer than a string.</summary>
+    public static string Serialize(SheetDocument document, SheetRange range) => Written(document, range, document.HeldIn(range));
+
+    /// <summary>The same, for a caller that has read what the range holds: <paramref name="held"/>, in reading order. It
+    /// costs what the range holds and one line for each of its rows, however many of its cells are empty.</summary>
+    internal static string Written(SheetDocument document, SheetRange range, List<CellRef> held)
     {
-        var rows = new List<string>();
-        for (var row = range.TopRow; row <= range.BottomRow; row++)
+        var bottom = range.TopRow;
+        var right = range.LeftCol;
+        foreach (var cell in held)
         {
-            var cells = new List<string>();
-            for (var col = range.LeftCol; col <= range.RightCol; col++)
-                cells.Add(Escape(document.Shown(new CellRef(row, col))));
-            rows.Add(string.Join("\t", cells));
+            bottom = Math.Max(bottom, cell.Row);
+            right = Math.Max(right, cell.Col);
         }
-        return string.Join("\n", rows);
+        if (range.BottomRow < document.Rows - 1) bottom = range.BottomRow;
+        if (range.RightCol < document.Cols - 1) right = range.RightCol;
+        var texts = new List<string>();
+        var length = (double)(bottom - range.TopRow + 1) * (right - range.LeftCol + 1);
+        foreach (var cell in held)
+        {
+            var text = Escape(document.Shown(cell));
+            texts.Add(text);
+            length += text.Length;
+        }
+        if (length > MaxLength) return "";
+
+        var empty = new string('\t', right - range.LeftCol);
+        var lines = new List<string>();
+        var at = 0;
+        for (var row = range.TopRow; row <= bottom; row++)
+        {
+            if (at == held.Count || held[at].Row > row)
+            {
+                lines.Add(empty);
+                continue;
+            }
+            var parts = new List<string>();
+            var col = range.LeftCol;
+            for (; at < held.Count && held[at].Row == row; at++)
+            {
+                parts.Add(new string('\t', held[at].Col - col));
+                parts.Add(texts[at]);
+                col = held[at].Col;
+            }
+            parts.Add(new string('\t', right - col));
+            lines.Add(string.Concat(parts));
+        }
+        var written = string.Join("\n", lines);
+        return written.Length == 0 ? "\n" : written;
     }
 
     private static string Escape(string value)

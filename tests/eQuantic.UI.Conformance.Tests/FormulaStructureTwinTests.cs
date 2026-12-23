@@ -23,7 +23,8 @@ public class FormulaStructureTwinTests
 
     /// <summary>
     /// The scripts, one per scenario, each an operation and its arguments. Cells are A1 addresses; <c>insert</c> and
-    /// <c>delete</c> take the axis, the 0-based line and the count; <c>fill</c> drags the handle from the selection to a
+    /// <c>delete</c> take the axis, the 0-based line and the count, and <c>resize</c> the axis, the line and the size;
+    /// <c>size</c> answers the sheet's lines, how many cells it holds and the size of a row and a column; <c>fill</c> drags the handle from the selection to a
     /// cell; <c>copy</c> and <c>cut</c> keep the clipboard's text for <c>paste</c>, and <c>pastetext</c> pastes other text.
     /// </summary>
     private const string Probe =
@@ -55,8 +56,14 @@ public class FormulaStructureTwinTests
             {
                 var verb = step[0];
                 if (verb == "set") return _sheet.SetCell(Cell(step[1]), step[2]).ToString();
-                if (verb == "insert") { _sheet.Insert(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])); return "ok"; }
-                if (verb == "delete") { _sheet.Delete(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])); return "ok"; }
+                if (verb == "insert") return _sheet.Insert(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])).ToString();
+                if (verb == "delete") return _sheet.Delete(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])).ToString();
+                if (verb == "resize") { _sheet.Resize(Axis(step[1]), int.Parse(step[2]), float.Parse(step[3], CultureInfo.InvariantCulture)); return "ok"; }
+                if (verb == "at") return _sheet.Document.Shown(Cell(step[1]));
+                if (verb == "size")
+                    return _sheet.Document.Rows + "x" + _sheet.Document.Cols + " " + _sheet.Document.Cells.Count + " "
+                        + _sheet.Document.RowHeight(int.Parse(step[1])).ToString(CultureInfo.InvariantCulture) + " "
+                        + _sheet.Document.ColWidth(int.Parse(step[2])).ToString(CultureInfo.InvariantCulture);
                 if (verb == "fill")
                 {
                     _sheet.Selection = Range(step[1]);
@@ -174,6 +181,18 @@ public class FormulaStructureTwinTests
                 // A cycle through references that are computed, one of them over a range that holds a cell of another ring.
                 [["set", "A1", "=A1"], ["set", "C1", "=C1+B1"], ["set", "B1", "=INDIRECT(\"C1\")+A1+7"], ["set", "A1", "1"], ["set", "C1", "2"], ["undo"]],
                 [["set", "A1", "=B1"], ["set", "B1", "=SUM(OFFSET(A1,0,0,3,1))"], ["set", "A2", "=A1+1"], ["set", "B1", "2"], ["undo"]],
+                // An insert that would push a cell off the sheet's last line is refused, and one with room for it and its undo keep
+                // the sheet's lines and sizes. XFE1 would have A2's key.
+                [["big"], ["set", "XFD1", "5"], ["set", "A2", "=XFD1+2"], ["set", "B1048576", "z"], ["insert", "cols", "0", "1"], ["insert", "rows", "0", "1"],
+                    ["at", "XFD1"], ["at", "B1048576"], ["set", "XFD1", ""], ["set", "B1048576", ""], ["resize", "cols", "16383", "150"],
+                    ["resize", "rows", "3", "44"], ["insert", "cols", "0", "1"], ["size", "3", "16383"], ["undo"], ["size", "3", "16383"],
+                    ["delete", "rows", "2", "2"], ["size", "3", "16383"], ["undo"], ["size", "3", "16383"], ["redo"], ["size", "3", "16383"]],
+                [["delete", "cols", "10", "9"], ["size", "0", "0"], ["delete", "cols", "10", "1"], ["undo"], ["size", "0", "0"], ["delete", "rows", "0", "99"],
+                    ["size", "0", "0"], ["undo"], ["size", "0", "0"]],
+                // A copy of a whole sheet, or a whole column, ends at the last cell that holds something, and its paste empties
+                // what its empty cells land on; an empty cell copies as an empty line.
+                [["big"], ["set", "B2", "=1+1"], ["set", "C9", "goes"], ["copy", "A1:XFD1048576"], ["copy", "B1:B1048576"], ["paste", "C1"], ["undo"],
+                    ["copy", "H7"], ["paste", "C9"], ["copy", "A1:C3"], ["set", "XFD1048576", "y"], ["copy", "A1:XFD1048576"], ["cut", "A1:XFD1048576"]],
             ];
 
             public static List<string> Run()

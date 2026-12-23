@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.SheetController.Delete(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetController.Insert(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> void
+eQuantic.UI.Sheet.SheetController.Delete(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> bool
+eQuantic.UI.Sheet.SheetController.Insert(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> bool

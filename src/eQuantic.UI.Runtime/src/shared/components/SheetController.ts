@@ -27,7 +27,6 @@ import { SheetSummary } from "./SheetSummary";
 import { SheetValue } from "./SheetValue";
 import { SheetWrite } from "./SheetWrite";
 import { TsvCodec$parse } from "./TsvCodec$parse";
-import { TsvCodec$serialize } from "./TsvCodec$serialize";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -938,20 +937,23 @@ export class SheetController {
     }
 
     insert(axis: $SheetAxisValue, at: number, count: number = 1) {
-        if (count < 1) return;
+        if (count < 1 || at < 0 || !this.document.hasRoom(axis, at, count)) return false;
         this.restructure(axis, at, count);
+        return true;
     }
 
     delete(axis: $SheetAxisValue, at: number, count: number = 1) {
-        if (count < 1) return;
-        this.restructure(axis, at, -count | 0);
+        let deleted = Math.min(count, (axis === 'rows' ? this.document.rows : this.document.cols) - at | 0);
+        if (deleted < 1 || at < 0) return false;
+        this.restructure(axis, at, -deleted | 0);
+        return true;
     }
 
     restructure(axis: $SheetAxisValue, at: number, delta: number) {
         this.endCopy();
         let inserting = delta > 0;
         let $n3: SheetEdit; 
-        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.selectionBefore = this.selected(), $n3);
+        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.lines = axis === 'rows' ? this.document.rows : this.document.cols, $n3.selectionBefore = this.selected(), $n3);
         {
             const $disposable = this.document.beginStep();
             try {
@@ -981,17 +983,13 @@ export class SheetController {
     }
 
     copyText() {
-        return this.editing ? this.entry.document.textIn(this.entry.selection) : this.copy(false);
+        return this.editing ? this.entry.document.textIn(this.entry.selection) : this.copy();
     }
 
-    copy(cut: boolean) {
-        let text = TsvCodec$serialize(this.document, this._selection);
-        this._copy = this.remembered(text, cut);
-        return text;
-    }
-
-    remembered(text: string, cut: boolean) {
-        return this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
+    copy() {
+        let copy = new SheetCopy(this.document, this._selection, false);
+        if (copy.text.length > 0) this._copy = copy;
+        return copy.text;
     }
 
     endCopy() {
@@ -1004,11 +1002,11 @@ export class SheetController {
             this.leavePoint();
             return this.entry.cut();
         }
-        let text = TsvCodec$serialize(this.document, this._selection);
-        let cut = this.remembered(text, true);
+        let cut = new SheetCopy(this.document, this._selection, true);
+        if (cut.text.length === 0) return '';
         this.clearSelection();
         this._copy = cut;
-        return text;
+        return cut.text;
     }
 
     async pasteFromAsync(clipboard: any) {
@@ -1025,24 +1023,27 @@ export class SheetController {
         }
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
         if ((copy != null && copy.consumed === true)) return false;
-        let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;
-        if (grid.length === 0) return false;
+        let grid = copy == null ? TsvCodec$parse(text) : [];
+        let rows = copy == null ? grid.length : copy.rows;
+        if (rows === 0) return false;
         copy?.consume();
         this._copy = copy;
         let origin = this._selection.topLeft;
-        let maxCols = 0;
-        for (const line of $eq.collections.listWalk(grid)) maxCols = Math.max(maxCols, line.length);
-        if ((origin.row + grid.length | 0) > this.document.rows) this.document.rows = origin.row + grid.length | 0;
-        if ((origin.col + maxCols | 0) > this.document.cols) this.document.cols = Math.min(origin.col + maxCols | 0, 16384);
+        let cols = copy == null ? 0 : copy.cols;
+        for (const line of $eq.collections.listWalk(grid)) cols = Math.max(cols, line.length);
+        if ((origin.row + rows | 0) > this.document.rows) this.document.rows = origin.row + rows | 0;
+        if ((origin.col + cols | 0) > this.document.cols) this.document.cols = origin.col + cols | 0;
+        let landed = new SheetRange(origin, this.document.clamp(new CellRef((origin.row + rows | 0) - 1 | 0, (origin.col + cols | 0) - 1 | 0)));
         let write = new SheetWrite(this.document, this.selected());
         {
             const $disposable = this.document.beginStep();
             try {
+                copy?.pasteInto(this.document, landed, write);
                 for (let r = 0; r < grid.length; r = r + 1 | 0) {
                     let line = grid[r];
                     for (let c = 0; c < line.length; c = c + 1 | 0) {
                         let cell = new CellRef(origin.row + r | 0, origin.col + c | 0);
-                        if (this.inBounds(cell)) write.put(cell, copy == null ? line[c] : copy.written(this.document, r, c, cell));
+                        if (this.inBounds(cell)) write.put(cell, line[c]);
                     }
                 }
             } finally {
@@ -1051,7 +1052,7 @@ export class SheetController {
                 }
             }
         }
-        return this.landed(write, new SheetRange(origin, this.document.clamp(new CellRef((origin.row + grid.length | 0) - 1 | 0, (origin.col + maxCols | 0) - 1 | 0))), origin);
+        return this.landed(write, landed, origin);
     }
 
     landed(write: SheetWrite, selection: SheetRange, active: CellRef) {
@@ -1745,7 +1746,8 @@ export class SheetController {
         this.document.shift(axis, edit.at, grows ? edit.count : -edit.count | 0, null);
         if (forward) {
             for (const snapshot of $eq.collections.listWalk(edit.after)) this.document.restore(snapshot);
-        } else if (deleting) {
+        } else {
+            this.document.restoreLines(axis, edit.lines, edit.removedSizes);
             for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
         }
     }

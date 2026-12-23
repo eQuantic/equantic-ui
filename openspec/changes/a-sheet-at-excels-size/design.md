@@ -1,0 +1,40 @@
+# Design
+
+## Prior art
+
+Flutter, Blazor and .NET MAUI have no spreadsheet. Flutter's `TableView` (`two_dimensional_scrollables`) scrolls a grid
+of any size and holds no cells: its delegate says how many rows and columns there are, a size past what it can address
+is the caller's to refuse, and a copy is what `SelectionArea` finds in the cells that are built, so what is off the
+screen is not copied. Blazor's `Virtualize` and MAUI's `CollectionView` are the same: the items are the app's. None of
+them has the question this change answers, so the authority is the program people compare the sheet with:
+
+- **Excel** refuses an insert that would shift a nonblank cell off the worksheet, says so in a dialog, and changes
+  nothing. Its copy of whole rows, whole columns or the whole sheet writes the text to the last cell in use, and a range
+  picked inside the sheet keeps its size. An empty cell is an empty line on the clipboard.
+
+What we do differently: the engine has no dialog, so it answers `false` and the app says it in its own words and
+language.
+
+## Decisions
+
+**The refusal reads what is held, never the lines.** `HasRoom` walks the stored cells, as every other question about a
+sparse sheet does, and only on an insert. A formula that spills past the last line would be the calculator's to answer,
+and no function here spills.
+
+**The sizes of the lines are kept by the edit.** An insert that pushes a resized, empty column past XFD loses its width,
+and a delete loses the widths of its band. Both are in the undo step (`SheetEdit.RemovedSizes`), beside the cells it
+already keeps, and so is the number of lines, since a full sheet does not grow by an insert and must not shrink by its
+undo.
+
+**The copy keeps the held cells and the size of the selection.** The text says less than the copy knows: whole columns
+end at the last cell in use, so the text of `A:A` is three lines where the paste has to empty a million cells. The
+sheet's own paste reads what it remembers (the held cells, then `HeldIn` of the destination for what has to be emptied),
+so both ends cost what is held. For that the sheet remembers a copy whether it calculates or not; a sheet without a
+calculator gets with it Excel's rule for a cut, whose second paste does nothing.
+
+**Where the text ends.** Only a selection that reaches the sheet's last row, or its last column, is cut at what it holds.
+Cutting every selection would change what a bounded range pastes into another program, which counts its rows.
+
+**The bound is one number for every target.** Chrome's longest string is 536 870 888 characters and .NET's is twice that,
+so the bound is Chrome's, computed before anything is built. A copy of everything between A1 and XFD1048576 is over it
+whatever the cells hold.

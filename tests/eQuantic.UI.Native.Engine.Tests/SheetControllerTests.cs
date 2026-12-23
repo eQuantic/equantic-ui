@@ -212,6 +212,122 @@ public class SheetControllerTests
         sheet.Document.Cols.Should().Be(26);
     }
 
+    [Theory]
+    [InlineData(SheetAxis.Cols, 0, 16383, 1, 0)]
+    [InlineData(SheetAxis.Rows, 1_048_575, 0, 0, 1)]
+    public void AnInsertThatWouldPushACellOffTheSheet_IsRefused_AndNothingChanges(SheetAxis axis, int row, int col, int otherRow, int otherCol)
+    {
+        // Excel: "Microsoft Excel can't insert new cells because it would push non-empty cells off the end of the
+        // worksheet". The column past XFD shares its key with column A of the next row, so what fell off overwrote it.
+        var sheet = new SheetController(1_048_576, 16_384);
+        var (last, other) = (new CellRef(row, col), new CellRef(otherRow, otherCol));
+        sheet.Document.SetCell(last, "5");
+        sheet.Document.SetCell(other, "7");
+
+        sheet.Insert(axis, 0).Should().BeFalse();
+        sheet.Insert(axis, 0, 3).Should().BeFalse();
+
+        sheet.Document.Cells.Should().Equal(new Dictionary<long, string> { [last.Key] = "5", [other.Key] = "7" });
+        sheet.Undo().Should().BeFalse("a refused insert is no step");
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((1_048_576, 16_384));
+    }
+
+    [Theory]
+    [InlineData(SheetAxis.Cols, 16_384)]
+    [InlineData(SheetAxis.Rows, 1_048_576)]
+    public void AnInsertTheSheetHasRoomFor_MovesACellToItsLastLine_AndNoFurther(SheetAxis axis, int lines)
+    {
+        CellRef At(int line) => axis == SheetAxis.Rows ? new CellRef(line, 0) : new CellRef(0, line);
+        var sheet = new SheetController(1_048_576, 16_384);
+        sheet.Document.SetCell(At(lines - 3), "x");
+
+        sheet.Insert(axis, 1, 3).Should().BeFalse("the cell is two lines from the end");
+        sheet.Insert(axis, 1, 2).Should().BeTrue();
+
+        sheet.Document.GetCell(At(lines - 1)).Should().Be("x");
+        sheet.Insert(axis, lines - 1).Should().BeFalse("the last line itself holds it");
+        sheet.Insert(axis, lines).Should().BeFalse("there is no line there");
+        sheet.Undo();
+        sheet.Document.GetCell(At(lines - 3)).Should().Be("x");
+    }
+
+    [Fact]
+    public void AnInsertOnAFullSheet_AndItsUndo_KeepItsLastLines()
+    {
+        var sheet = new SheetController(1_048_576, 16_384);
+        sheet.Resize(SheetAxis.Cols, 16_383, 150f);
+        sheet.Resize(SheetAxis.Cols, 4, 200f);
+
+        sheet.Insert(SheetAxis.Cols, 0).Should().BeTrue("nothing is held in the last column");
+
+        sheet.Document.Cols.Should().Be(16_384, "a sheet of Excel's size has no line to add");
+        sheet.Document.ColWidth(5).Should().Be(200f);
+        sheet.Document.ColWidth(16_383).Should().Be(SheetDocument.DefaultColWidth, "the last column's width went off with it");
+
+        sheet.Undo();
+        sheet.Document.Cols.Should().Be(16_384);
+        sheet.Document.ColWidth(4).Should().Be(200f);
+        sheet.Document.ColWidth(16_383).Should().Be(150f);
+
+        sheet.Redo();
+        sheet.Document.Cols.Should().Be(16_384);
+        sheet.Document.ColWidth(16_383).Should().Be(SheetDocument.DefaultColWidth);
+
+        sheet.Delete(SheetAxis.Cols, 0);
+        sheet.Document.ColWidth(16_382).Should().Be(SheetDocument.DefaultColWidth, "a width that went off does not come back");
+        sheet.Document.ColWidth(16_383).Should().Be(SheetDocument.DefaultColWidth);
+    }
+
+    [Fact]
+    public void ADelete_AndItsUndo_GiveBackTheSizesOfTheBand()
+    {
+        var sheet = Sheet();
+        sheet.Resize(SheetAxis.Rows, 3, 44f);
+        sheet.Resize(SheetAxis.Rows, 6, 60f);
+
+        sheet.Delete(SheetAxis.Rows, 2, 2).Should().BeTrue();
+        sheet.Document.RowHeight(3).Should().Be(SheetDocument.DefaultRowHeight);
+        sheet.Document.RowHeight(4).Should().Be(60f);
+
+        sheet.Undo();
+        sheet.Document.RowHeight(3).Should().Be(44f);
+        sheet.Document.RowHeight(6).Should().Be(60f);
+    }
+
+    [Fact]
+    public void ADelete_TakesTheLinesTheSheetHas()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 19), "stays");
+
+        sheet.Delete(SheetAxis.Cols, 26).Should().BeFalse("there is no column there");
+        sheet.Document.Cols.Should().Be(26);
+
+        sheet.Delete(SheetAxis.Cols, 20, 10).Should().BeTrue();
+        sheet.Document.Cols.Should().Be(20, "six columns stood there");
+
+        sheet.Undo();
+        sheet.Document.Cols.Should().Be(26);
+
+        sheet.Delete(SheetAxis.Cols, 0, 26).Should().BeTrue();
+        sheet.Document.Cols.Should().Be(1, "a sheet has a column at least");
+        sheet.Undo();
+        sheet.Document.Cols.Should().Be(26);
+        sheet.Document.GetCell(new CellRef(0, 19)).Should().Be("stays");
+    }
+
+    [Fact]
+    public void ASheet_IsNeverLargerThanExcels()
+    {
+        var document = new SheetDocument(2_000_000, 20_000);
+        (document.Rows, document.Cols).Should().Be((1_048_576, 16_384));
+
+        var sheet = new SheetController(1_048_576, 16_384) { Selection = new SheetRange(new CellRef(1_048_575, 0)) };
+        sheet.Paste("a\nb").Should().BeTrue();
+        sheet.Document.Rows.Should().Be(1_048_576);
+        sheet.Document.Cells.Should().HaveCount(1, "the line past the last row has nowhere to go");
+    }
+
     [Fact]
     public void Resize_IsUndoable()
     {
@@ -284,6 +400,123 @@ public class SheetControllerTests
         sheet.Document.Rows.Should().Be(4);
         sheet.Document.Cols.Should().Be(3);
         sheet.Document.GetCell(new CellRef(3, 2)).Should().Be("w");
+    }
+
+    [Fact]
+    public void ACopyOfTheWholeSheet_EndsAtTheLastCellThatHoldsSomething()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 1), "b1");
+        sheet.Document.SetCell(new CellRef(2, 0), "a3");
+
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 25));
+        sheet.CopyText().Should().Be("\tb1\n\t\na3\t");
+
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 0));
+        sheet.CopyText().Should().Be("\n\na3", "a whole column ends at its last cell");
+
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(0, 25));
+        sheet.CopyText().Should().Be("\tb1", "and so does a whole row");
+
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(3, 2));
+        sheet.CopyText().Should().Be("\tb1\t\n\t\t\na3\t\t\n\t\t", "a range picked inside the sheet keeps its size");
+    }
+
+    [Fact]
+    public void APasteOfTheSheetsOwnCopy_EmptiesWhatTheEmptyCellsLandOn()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 0), "a1");
+        sheet.Document.SetCell(new CellRef(50, 1), "goes");
+        sheet.Document.SetCell(new CellRef(60, 2), "stays");
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 0));
+        var column = sheet.CopyText();
+
+        sheet.Selection = new SheetRange(new CellRef(0, 1));
+        sheet.Paste(column).Should().BeTrue();
+
+        column.Should().Be("a1");
+        sheet.Document.GetCell(new CellRef(0, 1)).Should().Be("a1");
+        sheet.Document.GetCell(new CellRef(50, 1)).Should().Be("", "the copy was the whole column, and row 51 of it is empty");
+        sheet.Document.GetCell(new CellRef(60, 2)).Should().Be("stays");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(0, 1), new CellRef(99, 1)));
+
+        sheet.Undo();
+        sheet.Document.GetCell(new CellRef(0, 1)).Should().Be("");
+        sheet.Document.GetCell(new CellRef(50, 1)).Should().Be("goes");
+    }
+
+    [Theory]
+    [InlineData(1, 1, "\n")]
+    [InlineData(2, 2, "\t\n\t")]
+    [InlineData(100, 26, "\n")]
+    public void AnEmptySelection_CopiesAsEmptyCells_AndClearsWhereItLands(int rows, int cols, string text)
+    {
+        var sheet = Sheet();
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(rows - 1, cols - 1));
+        var copied = sheet.CopyText();
+        copied.Should().Be(text, "Excel puts an empty line on the clipboard for an empty cell");
+
+        // Into this sheet, with a last line break as a platform may add one, and into another sheet that knows only the text.
+        sheet.Document.SetCell(new CellRef(0, 0), "goes");
+        sheet.Selection = new SheetRange(new CellRef(0, 0));
+        sheet.Paste("").Should().BeFalse("a clipboard with no text does not hold the copy");
+        sheet.Document.Cells.Should().ContainSingle();
+        sheet.Paste(copied + "\r\n").Should().BeTrue();
+        sheet.Document.Cells.Should().BeEmpty();
+
+        var other = Sheet();
+        other.Document.SetCell(new CellRef(5, 5), "goes");
+        other.Selection = new SheetRange(new CellRef(5, 5));
+        other.Paste(copied).Should().BeTrue();
+        other.Document.Cells.Should().BeEmpty();
+        other.Paste("").Should().BeFalse("no text is no copy");
+    }
+
+    [Fact]
+    public void ACutIsSpentByItsFirstPaste_OnASheetWithNoCalculatorToo()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 0), "a1");
+        var cut = sheet.Cut();
+
+        sheet.Selection = new SheetRange(new CellRef(3, 3));
+        sheet.Paste(cut).Should().BeTrue();
+        sheet.Selection = new SheetRange(new CellRef(5, 5));
+        sheet.Paste(cut).Should().BeFalse("Excel empties its clipboard with the first paste of a cut");
+
+        sheet.Document.Cells.Should().Equal(new Dictionary<long, string> { [new CellRef(3, 3).Key] = "a1" });
+    }
+
+    [Fact]
+    public void ACopyAtExcelsSize_CostsWhatTheSheetHolds()
+    {
+        // The whole sheet is seventeen billion cells: a walk of them would not end.
+        var sheet = new SheetController(1_048_576, 16_384);
+        sheet.Document.SetCell(new CellRef(1, 1), "x");
+        var whole = new SheetRange(new CellRef(0, 0), new CellRef(1_048_575, 16_383));
+        sheet.Selection = whole;
+
+        var copied = sheet.CopyText();
+        copied.Should().Be("\t\n\tx");
+        sheet.Selection = new SheetRange(new CellRef(0, 0));
+        sheet.Paste(copied).Should().BeFalse("the copy landed on itself");
+        sheet.Selection.Should().Be(whole);
+
+        // With its last cell in use the text would be longer than any string, so nothing is copied, the copy before it is
+        // still the sheet's own, and a cut empties nothing.
+        sheet.Document.SetCell(new CellRef(1_048_575, 16_383), "y");
+        sheet.Selection = new SheetRange(new CellRef(0, 1), new CellRef(1_048_575, 1));
+        var before = sheet.CopyText();
+        sheet.Selection = whole;
+        sheet.CopyText().Should().Be("");
+        sheet.Cut().Should().Be("");
+        sheet.Document.Cells.Should().HaveCount(2);
+        sheet.Document.SetCell(new CellRef(900_000, 5), "goes");
+        sheet.Selection = new SheetRange(new CellRef(0, 5));
+        sheet.Paste(before).Should().BeTrue();
+        sheet.Document.GetCell(new CellRef(1, 5)).Should().Be("x");
+        sheet.Document.GetCell(new CellRef(900_000, 5)).Should().Be("", "the copy is the whole column, which its text alone does not say");
     }
 
     // ---- the fill engine (Excel's little square + ⌘D/⌘R) ------------------------------------
