@@ -726,8 +726,8 @@ jobs:
           EQ_REQUIRE_JS: "1"
           EQ_TEST_GROUP: ${{ matrix.group }}
           # The Windows runner's session is the job's own, so the person's settings tests may switch client-area
-          # animations and the high contrast feature there and put them back (#499). Measured on the runner: the
-          # broadcast arrives when the setting is written to the profile, as Settings writes it.
+          # animations, the high contrast feature and light or dark there and put them back (#499, #2613). Measured on
+          # the runner: the broadcast arrives when the setting is written to the profile, as Settings writes it.
           EQ_DRIVE_THE_SETTINGS: ${{ matrix.os == 'windows-latest' && '1' || '' }}
         run: |
           set -uo pipefail
