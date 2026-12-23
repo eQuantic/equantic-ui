@@ -93,6 +93,40 @@ job() {
     on && !/^[[:space:]]*#/ && NF { print }' "$1"
 }
 
+# behind <file> <job>...: every job whose chain holds one of these, and what is wrong with its condition, a line each.
+# One pass of awk: a process for each line of a workflow this long takes minutes on a busy machine.
+behind() {
+  local file=$1
+  shift
+  awk -v roots="$*" -v q="'" '
+    /^  [A-Za-z0-9_-]+:/ { id = $1; sub(/:$/, "", id); ids[++count] = id; on = 0; next }
+    /^    needs:/ { line = $0; sub(/^    needs: */, "", line); gsub(/[],[]/, " ", line); needs[id] = line }
+    /^    if:/ { on = 1; condition[id] = $0; next }
+    /^    [A-Za-z]/ { on = 0 }
+    on && !/^ *#/ { condition[id] = condition[id] $0 }
+    END {
+      split(roots, root, " ")
+      for (r in root) held[root[r]] = 1
+      do {
+        grew = 0
+        for (i = 1; i <= count; i++) {
+          id = ids[i]
+          if (id in held) continue
+          size = split(needs[id], need, " ")
+          for (k = 1; k <= size; k++) if (need[k] in held) { held[id] = 1; found[id] = 1; grew = 1 }
+        }
+      } while (grew)
+      for (i = 1; i <= count; i++) {
+        id = ids[i]
+        if (!(id in found)) continue
+        if (!index(condition[id], "!cancelled()") && !index(condition[id], "always()")) print id " is skipped with the asks that were not made"
+        size = split(needs[id], need, " ")
+        for (k = 1; k <= size; k++)
+          if (!index(condition[id], "needs." need[k] ".result == " q "success" q)) print id " does not say that " need[k] " passed"
+      }
+    }' "$file"
+}
+
 # wiring <ci.yml>: what is wrong with how it asks for a Mac, a line each.
 wiring() {
   local file=$1 work check reader minutes n text body names others
@@ -137,6 +171,9 @@ WORKS
   if [ "$(grep -cxF -- "          name: nupkgs" <<< "$body")" != 1 ] || grep -qxF -- "          name: nupkgs" <<< "$(job "$file" pack)"; then
     echo "packages a release would publish are uploaded before build-packages checked them"
   fi
+  # GitHub's default rule reads the whole chain of a job, so an ask that was not made, and on a tag none is,
+  # skips every job behind it that names no result: a release was gated and published by no one, in a green run.
+  behind "$file" test-macos samples
   # Any other job on a Mac would fail a merge group the first time no runner took it. The template gate is
   # the one other, on a tag, whose run is run again when a job was starved.
   others=$(awk '/^  [A-Za-z0-9_-]+:/ { id = $1 } /^    runs-on:.*macos/ && id !~ /^mac-(tests|samples)-[1-5]:$/ { print id }' "$file")
@@ -213,6 +250,15 @@ self_test() {
   control "skips the reader when an ask was starved" "samples can be skipped" "/^  samples:/,/^    runs-on:/s/!cancelled() && //"
   control "leaves the run green for a red test" "samples can fail and leave the run green" "/^  samples:/,/^    runs-on:/s/^    runs-on: .*/&\\
     continue-on-error: true/"
+  control "gates a release by the default rule" "gate-templates is skipped with the asks that were not made" "/^  gate-templates:/,/^    strategy:/{
+    /^      /d
+    s/^    if: .*/    if: startsWith(github.ref, 'refs\/tags\/v')/
+  }"
+  control "publishes by the default rule" "publish-nuget is skipped with the asks that were not made" "/^  publish-nuget:/,/^    runs-on:/s/!cancelled() && //"
+  control "publishes past a gate that failed" "publish-nuget does not say that gate-templates passed" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success'//"
+  control "calls main whole with a red test" "main-ran-whole does not say that samples passed" "/^  main-ran-whole:/,/^    runs-on:/{
+    /needs.samples.result/d
+  }"
   control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
   control "says it was taken after the checkout" "mac-samples-1 does not say it was taken before" "s/^    steps: &mac-samples\$/    steps: \&mac-samples\\
       - uses: actions\/checkout@v4/"
