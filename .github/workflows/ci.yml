@@ -1,0 +1,40 @@
+name: CI
+
+# A throwaway branch: how a run ends when its first ask got no Mac and the second passed. It asks for one Mac, once.
+on:
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+jobs:
+  mac-samples-1:
+    name: samples, ask 1
+    runs-on: macos-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  mac-samples-2:
+    name: samples, ask 2
+    needs: [mac-samples-1]
+    if: ${{ !cancelled() && needs.mac-samples-1.result != 'skipped' && needs.mac-samples-1.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}", passed: "${{ steps.passed.outputs.passed }}" }
+    steps:
+      - { name: A Mac took this ask, id: taken, run: 'echo "taken=true" >> "$GITHUB_OUTPUT"' }
+      - { name: And passed it, id: passed, run: 'echo "passed=true" >> "$GITHUB_OUTPUT"' }
+  samples:
+    needs: [mac-samples-1, mac-samples-2]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - { env: { EQ_ASKS: "${{ toJSON(needs) }}" }, run: bash proof/mac-asks.sh samples }
+  behind:
+    needs: [samples]
+    if: ${{ !cancelled() && needs.samples.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps: [{ run: echo reached }]
