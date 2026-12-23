@@ -50,15 +50,22 @@ centre.
 
 ### Requirement: A state's size replaces a size the box states
 
-Every realizer SHALL refuse a box whose state sets `Width` while the box's own `Width` is not a fixed number, and
-likewise `Height`, with the vocabulary's own message naming the member. `BoxStyle.Collapsed` SHALL refuse, where
-it is written, a diff that sets `Width` or `Height`.
+Every realizer SHALL refuse a box whose state sets `Width` or `Height` while the box does not state both its own
+`Width` and its own `Height` as fixed numbers, with the vocabulary's own message naming the member.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Width` or `Height`.
 
 #### Scenario: A state's width on a box that hugs
 
 - **WHEN** a box with no `Width` and `Hover = new StyleDiff { Width = 28 }` is realized on the web, by the
   runtime's twin or on Photon
-- **THEN** each fails with the same message, which names `Width` and says to state the box's own
+- **THEN** each fails with the same message, which names `Width` and says to state both of the box's sides
+
+#### Scenario: A state's width on a box that states its width alone
+
+- **WHEN** a box with `Width = 16`, no `Height` and `Hover = new StyleDiff { Width = 28 }` is realized on the
+  web, by the runtime's twin or on Photon
+- **THEN** each fails with that message: a wider box could wrap its content again and grow taller, which would
+  move what is around it
 
 #### Scenario: A size in a collapsed look
 
@@ -92,11 +99,12 @@ SHALL change both at once. While a size glides, nothing outside the box SHALL mo
 
 ### Requirement: Less motion draws a state's shape and size at once
 
-While the person has asked for less motion, a state's corners and size SHALL be drawn at once, on the web and
-on Photon, whatever the box's transition names, and the web SHALL keep gliding the channels it glides today.
+While the person has asked for less motion, a state's corners and size SHALL be drawn at once, whatever the box's
+transition names. Photon's clock SHALL snap them. On the web the SDK's one rule for less motion, under which every
+transition it writes takes no time (#2673), SHALL cover them, and this change SHALL write no rule of its own.
 
 #### Scenario: A pressed handle under less motion
 
 - **WHEN** the handle with a transition over `StyleChannels.All` is pressed while the setting is on
-- **THEN** Photon's next frame draws it 28 by 28, and the web's rule for the box's transition under
-  `prefers-reduced-motion: reduce` lists no `width`, `height` or `border-radius`
+- **THEN** Photon's next frame draws it 28 by 28, and the web writes the box's transition as it writes any other,
+  with no less-motion rule of this change's own

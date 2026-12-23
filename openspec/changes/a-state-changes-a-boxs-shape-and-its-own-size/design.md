@@ -94,12 +94,14 @@ THE CENTRE of the rectangle layout gave it; what the box holds is laid out in th
 outside the box moves: its parent measures and places it at its resting size, as before. It is to size what
 `Transform` already is to position: "anchored at the box CENTER… layout is untouched".
 
-- **The box states the size the state changes.** A state's `Width` is legal on a box whose own `Width` is a
-  fixed number, and likewise `Height`. Every realizer refuses any other box where it realizes it, with one
-  message the vocabulary writes (`StyleDiff.RequireStatedSize(in BoxStyle)`: "A state sets Width on a box whose
-  own Width is not a number: state the box's width, since a state's size replaces a stated one"). Why a refusal
-  and not a narrower target: the web cannot reserve the room of a size it does not know (D5), and a member one
-  target cannot draw fails, never warns.
+- **The box states BOTH of its sides.** A state's `Width` or `Height` is legal on a box whose own `Width` AND
+  `Height` are fixed numbers, whichever side the state changes. Every realizer refuses any other box where it
+  realizes it, with one message the vocabulary writes (`StyleDiff.RequireStatedSize(in BoxStyle)`: "A state sets
+  Width on a box that does not state both its Width and its Height as numbers: state both, since a state's size
+  replaces the box's own and nothing around the box may move"). Why both: a new width can wrap the content again
+  and change a hugging height, so the box's room would change and move its siblings, which this decision rules
+  out, and the web cannot reserve a height it does not know (D5). One mechanism and one refusal, the same on both
+  targets, and no share of a flex line stands for a side.
 - **A number, not a `SizeValue`.** Fill and Hug are answers of the layout around the box, which a state's size
   never asks.
 - **About the centre, and an edge by a transform.** Material's handle grows about its centre (Compose places it
@@ -138,10 +140,9 @@ no transition, or one without that channel, changes shape and size at once.
   17.91px; the same box written 20 is at 14px at half.
 - **A glide reversed mid-flight starts from what is drawn**, which `TransitionClock` and a CSS transition both do.
 - **Less motion.** A person who asked for less motion sees the state's shape and size at once, on both targets.
-  Photon's clock already snaps. The web writes, for a transition that names the geometry channel, the same
-  class's rule again under `prefers-reduced-motion: reduce` without the geometry's properties, so colours keep
-  their fade there as they do today. (That the web keeps every OTHER channel gliding under the setting while
-  Photon snaps them all is a difference this design found and does not settle: see "Gaps this found".)
+  Photon's clock already snaps every channel. The web writes no rule of this change's own: a transition the SDK
+  writes takes no time under the setting (#2673), which covers these properties as it covers every other, so this
+  change merges after it.
 - **What it glides ON is the transition's motion**, a duration and a curve today. Material's two motions here are
   springs. A spring is #341's and a role that may be one is #2465's (`docs/design-systems/2450-…`, G10), both
   before #1045, and this design adds nothing to wait for: the same two members glide on whatever the box's
@@ -151,8 +152,11 @@ no transition, or one without that channel, changes shape and size at once.
 
 - **A corner** is `border-radius` in the state's rule, with `border-radius` among the geometry channel's
   transition properties. Where a diff of the box states corners and the box states its height or its width, the
-  realizer writes every radius, at rest and in each state, held to half the shorter stated side, so the browser
-  interpolates the drawn radii.
+  realizer writes every radius held to half the shorter side of the look it belongs to, so the browser
+  interpolates the drawn radii: at rest the box's own sides, in a state's rule the sides that state states, or the
+  box's where it states none. A state that changes the size and states no corners writes the box's corners held to
+  its own sides, unless a state below it in the cascade states corners, whose rule then stands. Photon holds each
+  look the same way (D6).
 - **A size** is written as two elements, for a box that states one in a state and for no other: a SLOT of the
   box's resting size, which takes the box's place in layout (its flex share, its `Positioned` insets, its
   alignment), and the box itself, centred in the slot (`position: absolute; left: 50%; top: 50%;
@@ -167,8 +171,10 @@ no transition, or one without that channel, changes shape and size at once.
   20 and 16 tall), because a vertical margin collapses through a block; inside a flex or a flow-root parent it
   does not. A box cannot count on its parent (the start), so the mechanism is the box's own. Material Web does
   the same: a container that centres the handle.
-- The slot is boxless to every rule that addresses a control's surface: the focus ring and the default press
-  transition go to the box (`LiftThroughBoxlessWrappers`).
+- The slot is no surface. Every rule that reaches a control's surface (the focus ring's, the default press
+  transition's, `.eq-pressable > :first-child`, and the lift that brings a child above the hit slop) reaches
+  THROUGH it to the box, written for the slot's class on both producers, so the ring is drawn round the box's
+  drawn rectangle and never round its resting one.
 - No JavaScript: each is a rule under the state's family selector, as every member of a diff is. First paint and
   hydration are equal: the slot is in the markup both producers write, state or no state.
 - **Cost.** One declaration per member per state in the page's atomic sheet, deduplicated like every other; one
@@ -221,8 +227,9 @@ half way through a linear glide, 14. A handle of 16 is 28 pressed about the same
 |---|---|---|---|---|
 | A state's corners | `border-radius` in the state's rule, the drawn radii written | radii resolved per frame, held to the rectangle | none | `StyleCoverageSuite` (#2527) enumerates `StyleDiff` by reflection and fails on each of the three members until the web, the twin and Photon draw it |
 | A state's size | the slot, and `width` and `height` in the state's rule | the resting size to the parent, the state's rectangle to the box and its content | none | the same suite; a cross-pin of the handle's rectangles on both targets, at rest, pressed and half way |
-| The glide | the geometry channel's properties, and the rule again under less motion | the clock's tracks | none | a frame half way on Photon; the computed values half way in a browser; both under less motion |
-| A box that states no size | refused | refused | refused | one test per realizer, reading the vocabulary's message |
+| The glide | the geometry channel's properties; less motion is the SDK's one rule (#2673) | the clock's tracks | none | a frame half way on Photon; the computed values half way in a browser; Photon's under less motion |
+| A box that does not state both sides | refused | refused | refused | one test per realizer, reading the vocabulary's message |
+| The ring of a sized surface | round the box inside the slot | round the frame's rectangle | none | a focused control whose surface a state sizes draws the ring round the box's drawn rectangle |
 | The part's look | none of its own: `ApplyTo` answers a `BoxStyle` | the same | the same | `PartStyleMirrorTests`; `ThemeSlotsTests` (every member crosses and merges) |
 | Material's pressed button, and the handle | a golden each, with the token's number asserted beside it | the same | none | the assertions of D8 |
 
@@ -262,7 +269,7 @@ the catalog's controls state their height, and so does any box a state sizes.
 |---|---|---|
 | A box glides every channel on ONE motion | Compose glides a button's state layer in 15 ms, linear (`Ripple.kt`), its shape on a spring of 1.0 and 1600, and a switch's handle on one of 0.9 and 1400; `BoxStyle.Transition` is one `TransitionSpec` | #2728, under #2451, before #1045: a box's transition states a motion per channel |
 | The motion is a duration and a curve | the two springs above | #341 and #2465, as #2450's plan has it (G10) |
-| The web glides a box's colours, opacity and transform under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | #2673, already filed: a transition the SDK writes takes no time in a browser under the setting (Fluent does the same: `transitionDuration: '0.01ms'`) |
+| The web glides a box's transitions under less motion, and Photon snaps them | `ThemeStylesheet.cs`; `TransitionClock.Resolve` | #2673, already filed: a transition the SDK writes takes no time in a browser under the setting (Fluent does the same: `transitionDuration: '0.01ms'`). This change writes no rule of its own and merges after it |
 | A pressed member of a group takes room from its neighbours | Compose's button group | #2454, as that group's layout |
 | A corner's profile under a state | #346 gives `CornerRadii` a profile | #346 settles whether two profiles glide; a state's corners take the box's profile until then |
 

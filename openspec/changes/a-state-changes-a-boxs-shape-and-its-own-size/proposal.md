@@ -19,11 +19,12 @@ never laid out again. Flutter draws the same handle with a painter, so there too
 - **A state states the box's corners.** `StyleDiff.CornerRadius` replaces the box's corners while the state is
   active.
 - **A state states the box's own size.** `StyleDiff.Width` and `.Height` give the box's rectangle that size
-  about its centre, lay out what it holds in it, and move nothing around it. The box states the size the state
-  changes: every realizer refuses a state's width on a box whose own width is not a number.
+  about its centre, lay out what it holds in it, and move nothing around it. The box states both of its sides:
+  every realizer refuses a state's size on a box whose own width and height are not both numbers.
 - **Both glide with the box's transition**, on the geometry channel (`StyleChannels.Size`, which now covers a
   box's corners). A corner glides as it is drawn, held to half the box's shorter side first. A person who asked
-  for less motion sees the change at once.
+  for less motion sees the change at once: Photon's clock snaps, and the web's one rule for it is #2673's, which
+  this change merges after.
 - **A part's look states them.** `PartDiff.CornerRadius`, `.Shape`, `.Width` and `.Height`, and `PartStyle.Width`
   and `.Height`, so a theme states a handle's size at rest, when selected and when pressed.
 - **`MaterialTheme`'s buttons morph when pressed**, to the shape their tokens state.
@@ -63,7 +64,7 @@ None.
 - **The vocabulary** (`eQuantic.UI.Primitives`): `StyleDiff`, `PartDiff`, `PartStyle`, `StyleChannels`' doc,
   `BoxStyle.Collapsed`'s refusal. **`eQuantic.UI.Material`**: its buttons' pressed shape.
 - **The web realizer and the runtime's twin**: a state's `border-radius`, the drawn radii, the slot of a box a
-  state sizes, the geometry channel's transition properties, the rule under `prefers-reduced-motion`.
+  state sizes, the geometry channel's transition properties.
 - **Photon** (`eQuantic.UI.Native.Framework`, `.Native.Components`): the control's states reach layout through
   one type both walks ask; a state's rectangle; the corners' glide. No shader and no shell changes.
 - **The email realizer**: nothing drawn; one line of its baseline per member.

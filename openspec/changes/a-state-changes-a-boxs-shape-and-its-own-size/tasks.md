@@ -27,11 +27,13 @@ landed first, the diff's other members have the types those gave them, and nothi
 ## 2. The vocabulary
 
 - [ ] 2.1 `StyleDiff.CornerRadius`, `.Width`, `.Height`, in `IsEmpty`, and `StyleDiff.RequireStatedSize(in
-      BoxStyle)` with the one message. `BoxStyle.Collapsed` refuses `Width` and `Height` where it is written.
+      BoxStyle)`, which refuses a state's size on a box that does not state both its sides as numbers, with the
+      one message. `BoxStyle.Collapsed` refuses `Width` and `Height` where it is written.
       `StyleChannels.Size`'s summary says geometry: the width, the height, the caps and the corners.
 - [ ] 2.2 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff.
-- [ ] 2.3 The style coverage suite's sample for the two sizes sets the box's own size (`tests/Shared/StyleSample.cs`,
-      `StylePath.cs`), so the member is enumerated in a box that may state it.
+- [ ] 2.3 The style coverage suite's stage box states both its sides (`tests/Shared/StyleStage.cs`, and
+      `StyleSample.cs` and `StylePath.cs` where a sample needs it), so each size is enumerated in a box that may
+      state it.
 - [ ] 2.4 Proof: the suite fails on exactly three members for the web, the twin and Photon, and on nothing
       else; `EnumValueAbiTests` passes with no line changed.
 
@@ -43,14 +45,15 @@ landed first, the diff's other members have the types those gave them, and nothi
       box writes, at rest and in each state, is held to half the shorter stated side.
 - [ ] 3.3 The slot: a box that states a size in a state lowers to a slot of its resting size holding the box,
       centred. The slot takes what the box's parent sets on its child; the box keeps its classes, its states and
-      its children. `LiftThroughBoxlessWrappers` passes through it. The same in `shared/lowering`.
-- [ ] 3.4 `TokenCss.TransitionProperties`: `border-radius` on the geometry channel. The sink writes a
-      transition's class again under `prefers-reduced-motion: reduce` without the geometry's properties, the
-      gate around the rule and never in the hash.
+      its children. The focus ring, the default press transition and the lift reach the box through it. The same in
+      `shared/lowering`.
+- [ ] 3.4 `TokenCss.TransitionProperties`: `border-radius` on the geometry channel. No rule for less motion here:
+      #2673's covers it, and this change merges after it.
 - [ ] 3.5 The refusal of 2.1, called where a box is lowered, on both producers.
 - [ ] 3.6 Proof: the suite passes for the web and the twin; the hydration contract's suite passes on a page with
       a sized state; a browser test reads the handle's rectangles at rest, pressed and half way, and its
-      siblings', and the computed `border-radius` half way.
+      siblings', and the computed `border-radius` half way; a focused control whose surface a state sizes draws
+      its ring round the box's drawn rectangle.
 
 ## 4. Photon
 
