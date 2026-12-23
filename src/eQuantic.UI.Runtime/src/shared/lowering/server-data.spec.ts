@@ -427,8 +427,9 @@ describe('what the server loaded stays with its component', () => {
   /** A row as a step names it: `key:symbol`, or the symbol alone, which is its key then, and a star where it is chosen. */
   const named = (symbols: string[]) =>
     symbols.map((row) => {
-      const [key, symbol = key] = row.replace('*', '').split(':');
-      return keyed(new Quote(symbol, row.endsWith('*')), key);
+      const chosen = row.endsWith('*');
+      const [key, symbol = key] = (chosen ? row.slice(0, -1) : row).split(':');
+      return keyed(new Quote(symbol, chosen), key);
     });
 
   it.each([
