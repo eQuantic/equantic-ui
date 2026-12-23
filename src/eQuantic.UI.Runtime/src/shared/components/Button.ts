@@ -61,10 +61,14 @@ export class Button extends StatelessComponent {
         if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
         let typed: any; 
         if ((typed = labelType) != null) look = new PartStyle({ ...look, type: $eq.withPatch(typed, { size: labelSize, lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2), fluid: null }) });
-        let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
-        if (this.loading) content.add(new Spinner(iconSize)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
-        content.add(this.child);
+        let lead = VariantStyles.lookOf(own.icon, (slot?.icon ?? null), this.variant);
+        let myIcon: any; 
+        if ((myIcon = (this.style?.icon ?? null)) != null) lead = PartStyle.merge(lead, myIcon.of(this.variant))!;
         let inert = this.disabled || this.loading;
+        let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
+        let leading = this.loading ? new Spinner(lead.iconSize ?? iconSize) : this.leading;
+        if (!(leading == null)) content.add(lead.statesNothing() ? leading : new Box(lead.applyTo(new BoxStyle(), theme, this.variant, inert), leading));
+        content.add(this.child);
         let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
         return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
     }

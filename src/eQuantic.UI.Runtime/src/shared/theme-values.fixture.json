@@ -214,6 +214,8 @@
           "borderWidth": null,
           "cornerRadius": null,
           "shape": null,
+          "width": null,
+          "height": null,
           "elevation": null,
           "opacity": null,
           "role": null,
@@ -242,7 +244,11 @@
             "borderColor": null,
             "borderWidth": null,
             "elevation": null,
-            "opacity": null
+            "opacity": null,
+            "cornerRadius": null,
+            "shape": null,
+            "width": null,
+            "height": null
           },
           "focus": null,
           "pressed": {
@@ -259,7 +265,11 @@
             "borderColor": null,
             "borderWidth": null,
             "elevation": null,
-            "opacity": null
+            "opacity": null,
+            "cornerRadius": null,
+            "shape": null,
+            "width": null,
+            "height": null
           },
           "disabled": null
         }
@@ -267,7 +277,7 @@
     },
     "twin": {
       "name": "CuraLooks",
-      "hydration": "{ ink: { of: PartStyle, members: { padding: { of: EdgeInsets, members: { start: \u0027single\u0027, top: \u0027single\u0027, end: \u0027single\u0027, bottom: \u0027single\u0027 } }, background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, opacity: \u0027single\u0027, role: \u0027enum\u0027, type: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, maxScale: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, iconSize: \u0027single\u0027, transition: { of: TransitionSpec, members: { durationMs: \u0027single\u0027, delayMs: \u0027single\u0027, easing: { members: { x1: \u0027single\u0027, y1: \u0027single\u0027, x2: \u0027single\u0027, y2: \u0027single\u0027 } } } }, hover: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, focus: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, pressed: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, disabled: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } } } } }",
+      "hydration": "{ ink: { of: PartStyle, members: { padding: { of: EdgeInsets, members: { start: \u0027single\u0027, top: \u0027single\u0027, end: \u0027single\u0027, bottom: \u0027single\u0027 } }, background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, width: { of: SizeValue, members: { kind: \u0027enum\u0027, value: \u0027single\u0027 } }, height: { of: SizeValue, members: { kind: \u0027enum\u0027, value: \u0027single\u0027 } }, opacity: \u0027single\u0027, role: \u0027enum\u0027, type: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, maxScale: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, iconSize: \u0027single\u0027, transition: { of: TransitionSpec, members: { durationMs: \u0027single\u0027, delayMs: \u0027single\u0027, easing: { members: { x1: \u0027single\u0027, y1: \u0027single\u0027, x2: \u0027single\u0027, y2: \u0027single\u0027 } } } }, hover: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, width: \u0027single\u0027, height: \u0027single\u0027 } }, focus: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, width: \u0027single\u0027, height: \u0027single\u0027 } }, pressed: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, width: \u0027single\u0027, height: \u0027single\u0027 } }, disabled: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, width: \u0027single\u0027, height: \u0027single\u0027 } } } } }",
       "runtime": [
         "CornerRadii",
         "EdgeInsets",
@@ -276,6 +286,7 @@
         "FontFile",
         "PartDiff",
         "PartStyle",
+        "SizeValue",
         "ThemeColor",
         "TransitionSpec",
         "TypeStyle"

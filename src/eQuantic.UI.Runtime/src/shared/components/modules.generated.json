@@ -550,6 +550,7 @@
     "UI$constrainedBox": "ConstrainedBox",
     "UI$contextMenu": "ContextMenu",
     "UI$contextTarget": "UI",
+    "UI$control": "UI",
     "UI$cookieConsent": "CookieConsent",
     "UI$cultureSwitcher": "CultureSwitcher",
     "UI$customMultiChildLayout": "custom-layout-nodes",
