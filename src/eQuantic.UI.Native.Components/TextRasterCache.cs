@@ -27,7 +27,12 @@ public sealed class TextRasterCache
     /// <param name="Texture">The A8 coverage the draw command samples.</param>
     /// <param name="PadTop">Device pixels of ink ABOVE the line box (see <see cref="TextRaster"/>)
     /// — the draw rect rises by this much so the line box lands where layout put it.</param>
-    public sealed record Entry(TextureData Texture, int PadTop = 0);
+    /// <param name="PadRight">Device pixels of ink past the block's right edge (see <see cref="TextRaster"/>).</param>
+    public sealed record Entry(TextureData Texture, int PadTop = 0, int PadRight = 0)
+    {
+        /// <summary>The text's own width in device pixels, without the ink past it: what a caret after it is placed by.</summary>
+        internal int TextWidth => Texture.Width - PadRight;
+    }
 
     /// <param name="rasterizer">The platform text service that produces the raster on a miss.</param>
     /// <param name="content">The text to raster, which is part of the key.</param>
@@ -68,7 +73,7 @@ public sealed class TextRasterCache
         var raster = rasterizer.Rasterize(content, style, typeScale, maxWidth, maxLines, scale, align);
         var entry = raster is null || raster.Width <= 0 || raster.Height <= 0
             ? null
-            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop);
+            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop, raster.PadRight);
         _entries[key] = _recency.AddFirst((key, entry));
         return entry;
     }

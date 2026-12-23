@@ -340,6 +340,9 @@ internal static unsafe partial class DWrite
     public static int SetTypography(void* layout, void* typography, TextRange range) =>
         ((delegate* unmanaged<void*, void*, TextRange, int>)Com.Method(layout, 40))(layout, typography, range);
 
+    public static float GetMaxWidth(void* layout) =>
+        ((delegate* unmanaged<void*, float>)Com.Method(layout, 42))(layout);
+
     public static int GetLineMetrics(void* layout, LineMetrics* lines, uint maxLineCount, uint* actualLineCount) =>
         ((delegate* unmanaged<void*, LineMetrics*, uint, uint*, int>)Com.Method(layout, 59))(layout, lines, maxLineCount, actualLineCount);
 

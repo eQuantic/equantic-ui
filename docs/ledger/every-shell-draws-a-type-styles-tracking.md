@@ -9,7 +9,9 @@
   DirectWrite never splits them, and Android only past 0.03em, so both are told to. Android 9 also rounds the tracking
   to a whole pixel, so Body Medium's 0.25 measured as none, and a tracked paint is linear. A list of features replaces
   the ones DirectWrite shapes a run with, so its list names the kerning and the contextual alternates too: with the
-  ligatures alone, "AVAVAV" lost its kerning. `ATypeStylesTrackingIsDrawnTests` measures the tracking, the ligature,
-  the kerning and the alternates, on CoreText on a Mac and on DirectWrite on the Windows runner, where each part of
-  the fix taken away fails the case that names it. Proposed and archived through OpenSpec
+  ligatures alone, "AVAVAV" lost its kerning. A negative tracking shortens the last letter's room too, and a raster as
+  wide as the text cut its edge, so a raster now holds the ink past the text and says how much
+  (`TextRaster.PadRight`). `ATypeStylesTrackingIsDrawnTests` measures the tracking, the ligature, the kerning, the
+  alternates and the last letter's ink, on CoreText on a Mac and on DirectWrite on the Windows runner, where each part
+  of the fix taken away fails the case that names it. Proposed and archived through OpenSpec
   (`openspec/specs/typography`).

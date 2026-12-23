@@ -1,3 +1,5 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Native.Shell.Windows.Graphics;
@@ -83,6 +85,118 @@ public class ATypeStylesTrackingIsDrawnTests
         (Width("AVAVAV", plain with { Tracking = 2.5f }) - kerned).Should().BeApproximately(6 * 2.5f, 0.5f,
             $"the pairs stay kerned in {family}");
         FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
+    }
+
+    /// <summary>
+    /// A negative tracking takes the room after the last letter as after every other, so the letter is wider than what is
+    /// left for it, and the raster holds its ink past the text's edge: a "k" in <see cref="PhotonTheme"/>'s Title, 20 at
+    /// -0.2, would lose 0.4 of a dp.
+    /// The letter is drawn as it is with no tracking, and its text is as wide as it measured.
+    /// </summary>
+    private static void KeepsTheInkOfTheLastLetter(ITextMeasurer measurer, ITextRasterizer rasterizer, string shell)
+    {
+        var tight = Untracked with { Size = 17, Tracking = -2f };
+        foreach (var align in new[] { TextAlignment.Start, TextAlignment.End })
+        {
+            TextRaster Draw(TypeStyle style) => rasterizer.Rasterize("k", style, 1f, 40f, 1, 2f, align)!;
+            static int Ink(TextRaster raster) => raster.Alpha.Sum(alpha => alpha);
+
+            var drawn = Draw(tight);
+            var whole = Ink(Draw(tight with { Tracking = 0f }));
+            Ink(drawn).Should().BeCloseTo(whole, (uint)(whole / 50), $"{shell} draws the letter whole, aligned to the {align}");
+            var width = align == TextAlignment.Start ? measurer.Measure("k", tight, 1f, 40f, 1).Width : 40f;
+            ((float)(drawn.Width - drawn.PadRight)).Should().BeApproximately(width * 2f, 1.01f,
+                $"{shell} says how much of the raster is past the text, aligned to the {align}");
+        }
+    }
+
+    /// <summary>A run laid out again in exactly the width it measured is the same line, whole: a layout asks that of every
+    /// text it measured, and a tracking counted in one of the two and not in the other would cut its end.</summary>
+    private static void FitsTheWidthItMeasured(ITextMeasurer measurer, ITextRasterizer rasterizer, string shell)
+    {
+        foreach (var tracking in new[] { 2f, 0.1f, -0.4f, -2f })
+        {
+            var style = Untracked with { Tracking = tracking };
+            var free = measurer.Measure(Run, style, 1f, float.PositiveInfinity, 1);
+            var held = measurer.Measure(Run, style, 1f, free.Width, 1);
+
+            held.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeFalse($"{shell} cuts nothing at a tracking of {tracking}");
+            held.Width.Should().BeApproximately(free.Width, 0.01f, $"{shell} measures the same line at a tracking of {tracking}");
+            rasterizer.Rasterize(Run, style, 1f, free.Width, 1, 2f, TextAlignment.Start)!.Width.Should().Be(
+                rasterizer.Rasterize(Run, style, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width,
+                $"{shell} draws the same line at a tracking of {tracking}");
+        }
+    }
+
+    [MacFact]
+    public void CoreText_KeepsTheInkOfTheLastLetter()
+    {
+        var service = new CoreTextService();
+        KeepsTheInkOfTheLastLetter(service, service, "CoreText");
+    }
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_KeepsTheInkOfTheLastLetter()
+    {
+        using var service = new DirectWriteTextService();
+        KeepsTheInkOfTheLastLetter(service, service, "DirectWrite");
+    }
+
+    [MacFact]
+    public void CoreText_FitsTheWidthItMeasured()
+    {
+        var service = new CoreTextService();
+        FitsTheWidthItMeasured(service, service, "CoreText");
+    }
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_FitsTheWidthItMeasured()
+    {
+        using var service = new DirectWriteTextService();
+        FitsTheWidthItMeasured(service, service, "DirectWrite");
+    }
+
+    /// <summary>The ink a raster holds past its text is no part of the text's width: a field's caret stands after the
+    /// letters, where it stands with none, at the end of the value and in the middle of it.</summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(2)]
+    public void InkPastTheText_MovesNoCaret(int caret)
+    {
+        IReadOnlyList<Rect> Filled(int padRight)
+        {
+            var host = new PhotonHost(new TextEntry("code", _ => { }, label: "Code"), PhotonTheme.Instance, TestSettings.Light, 200, 60)
+                { TextRasterizer = new LeaningRasterizer(padRight) };
+            host.RenderFrame(new DisplayListBuilder());
+            var field = host.LastFrame!.TextRegions.Single().Bounds;
+            host.PressDown(field.Right - 1, field.Center.Y);
+            host.PressUp(field.Right - 1, field.Center.Y);
+            for (var i = 4; i > caret; i--) host.KeyDown("ArrowLeft", KeyModifiers.None);
+            host.CaretIndex.Should().Be(caret);
+            var builder = new DisplayListBuilder();
+            host.RenderFrame(builder);
+            return [.. builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)
+                .Select(command => command.Shape.Rect)];
+        }
+
+        var upright = Filled(0);
+        upright.Should().Contain(rect => rect.Width <= 2 && rect.Height > 10, "the case says nothing with no caret drawn");
+        Filled(6).Should().Equal(upright);
+    }
+
+    /// <summary>8 pixels a character, and ink past the last one.</summary>
+    private sealed class LeaningRasterizer(int padRight) : ITextRasterizer
+    {
+        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+            float scale, TextAlignment align)
+        {
+            if (content.Length == 0) return null;
+            var width = (int)(content.Length * 8 * scale) + padRight;
+            var height = (int)(style.LineHeight * scale);
+            return new TextRaster(width, height, new byte[width * height], PadRight: padRight);
+        }
     }
 
     [MacFact]

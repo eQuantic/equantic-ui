@@ -21,6 +21,10 @@ engine drew every role at the font's own spacing, so a role whose author states 
   ligatures off, which Android does by itself only past 0.03em, and is linear, without which Android 9 rounds the
   tracking to a whole pixel.
 - **The approximate measurer** measures the scaled tracking the shells draw.
+- **`TextRaster.PadRight`**: a raster was exactly as wide as the text's advance, and a negative tracking shortens the last
+  one too, so the last letter lost its edge: a "k" in the default theme's Title, 20 at -0.2, lost 0.4 of a dp. Each shell
+  now reads how far the ink of a text passes its right edge, holds it, and says how much of the raster it is, so a
+  field's caret and a gradient's axis still go by the text's own width.
 
 ## Capabilities
 

@@ -633,6 +633,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             // about the LINE, and glyph outlines are free to break it.
             var inkTop = 0f;
             var inkBottom = shown * lineHeight;
+            var inkRight = blockDp;
             for (var i = 0; i < shown; i++)
             {
                 var image = CTLineGetImageBounds(metrics[i].Line, IntPtr.Zero);
@@ -644,6 +645,10 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                     + (lineHeight - (metrics[i].Ascent + metrics[i].Descent)) / 2 + metrics[i].Ascent;
                 inkTop = MathF.Min(inkTop, baseline - above);
                 inkBottom = MathF.Max(inkBottom, baseline + below);
+                // Past the advance too: a "k" leans over the letter after it, and a negative tracking takes the room after
+                // the last letter as after every other. A line of spaces has no ink, and no place for it either.
+                if (image.Width > 0)
+                    inkRight = MathF.Max(inkRight, align.Offset(blockDp, metrics[i].Width) + (float)(image.X + image.Width));
             }
             // Rounded UP in DEVICE pixels — a fraction of a dp is still a row of glyph on screen,
             // and one extra row absorbs the antialiasing at the edge.
@@ -657,7 +662,9 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             // The bitmap ends where the INK ends, measured from the padded top — deriving the
             // bottom from a second rounded pad left the last row of the descender outside by a
             // fraction of a pixel, which is exactly enough to cut a 'g'.
-            var pxWidth = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var textPx = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var padRightPx = inkRight > blockDp ? Math.Max(0, (int)MathF.Ceiling(inkRight * scale) - textPx) + guardPx : 0;
+            var pxWidth = textPx + padRightPx;
             var pxHeight = Math.Max(1,
                 (int)MathF.Ceiling(MathF.Max(padDp + inkBottom, shown * lineHeight) * scale)) + guardPx;
 
@@ -682,7 +689,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                 if (data == IntPtr.Zero) return null;
                 var alpha = new byte[pxWidth * pxHeight];
                 Marshal.Copy(data, alpha, 0, alpha.Length);
-                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx);
+                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx);
             }
             finally
             {

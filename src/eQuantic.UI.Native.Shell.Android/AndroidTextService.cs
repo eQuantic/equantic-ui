@@ -6,6 +6,7 @@ using eQuantic.UI.Primitives;
 // platform Paint; the engine's never reaches this file, because a coverage raster carries no colour.
 using Canvas = Android.Graphics.Canvas;
 using Color = Android.Graphics.Color;
+using InkBounds = Android.Graphics.Rect;
 
 namespace eQuantic.UI.Native.Shell.Android;
 
@@ -87,7 +88,18 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         // scaled to meet them before anything is centred against it.
         var blockPx = align.BlockWidth(lineWidths.Max(),
             float.IsFinite(maxWidth) ? maxWidth * scale : maxWidth);
-        var width = (int)MathF.Ceiling(blockPx);
+        // The ink past the last letter's advance: a letter that leans over the next one, or a negative tracking, which takes
+        // the room after the last letter as after every other. One dp of guard, for the antialiasing.
+        using var ink = new InkBounds();
+        var inkRight = blockPx;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            paint.GetTextBounds(lines[i].Text, 0, lines[i].Text.Length, ink);
+            inkRight = MathF.Max(inkRight, align.Offset(blockPx, lineWidths[i]) + ink.Right);
+        }
+        var textPx = (int)MathF.Ceiling(blockPx);
+        var padRight = inkRight > blockPx ? Math.Max(0, (int)MathF.Ceiling(inkRight) - textPx) + (int)MathF.Ceiling(scale) : 0;
+        var width = textPx + padRight;
         var height = (int)MathF.Ceiling(lines.Count * lineHeight * scale);
         if (width <= 0 || height <= 0) return null;
         var metrics = paint.GetFontMetrics()!;
@@ -111,7 +123,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var alpha = new byte[argb.Length];
         for (var i = 0; i < argb.Length; i++) alpha[i] = (byte)((argb[i] >> 24) & 0xFF);
 
-        return new TextRaster(width, height, alpha);
+        return new TextRaster(width, height, alpha, PadRight: padRight);
     }
 
     /// <summary>

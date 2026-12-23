@@ -632,16 +632,21 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             // line's, and the bottom the last line's, the cut one's where there is one.
             var overhangTop = 0f;
             var overhangBottom = 0f;
+            // And past the right: a letter that leans over the next one, or a negative tracking, which takes the room after
+            // the last letter as after every other. Read from the layout's box, which Start leaves wider than the block.
+            var inkRight = blockDp;
             if (layout is not null)
             {
                 var overhang = Overhang(layout, above * lineHeight);
                 (overhangTop, overhangBottom) = (overhang.Top, overhang.Bottom);
+                inkRight = MathF.Max(inkRight, DWrite.GetMaxWidth(layout) + overhang.Right);
             }
             if (cut is not null)
             {
                 var overhang = Overhang(cut, lineHeight);
                 if (layout is null) overhangTop = overhang.Top;
                 overhangBottom = overhang.Bottom;
+                inkRight = MathF.Max(inkRight, DWrite.GetMaxWidth(cut) + overhang.Right);
             }
 
             // ONE DP of guard on each side, not one pixel: antialiasing spreads in device pixels and
@@ -651,14 +656,16 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var padDp = padTopPx / scale;
             var inkBottom = shown * lineHeight + MathF.Max(0, overhangBottom);
 
-            var pxWidth = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var textPx = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var padRightPx = inkRight > blockDp ? Math.Max(0, (int)MathF.Ceiling(inkRight * scale) - textPx) + guardPx : 0;
+            var pxWidth = textPx + padRightPx;
             var pxHeight = Math.Max(1,
                 (int)MathF.Ceiling(MathF.Max(padDp + inkBottom, shown * lineHeight) * scale)) + guardPx;
 
             var drawn = layout;
             var drawnCut = cut;
             var cutTop = padDp + above * lineHeight;
-            return CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
+            var raster = CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
             {
                 var t = (void*)target;
                 D2D.SetTextAntialiasMode(t, D2D.TextAntialiasModeGrayscale);
@@ -670,6 +677,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 if (drawnCut is not null)
                     D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsNone);
             });
+            return raster is null ? null : raster with { PadRight = padRightPx };
         }
         finally
         {

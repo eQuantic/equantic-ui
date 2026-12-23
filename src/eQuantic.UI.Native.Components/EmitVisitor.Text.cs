@@ -147,7 +147,7 @@ internal sealed partial class EmitVisitor
                     // text's own box on the declared direction, matching what `background-clip:text`
                     // does on web (the gradient box is the element): a CSS gradient's line, whose
                     // corners run through the other two (#1955), with its stops premultiplied (#1956).
-                    var (start, end) = GradientLine.Across(rect, g.Direction);
+                    var (start, end) = GradientLine.Across(rect with { Width = raster.TextWidth / drawn }, g.Direction);
                     builder.Glyphs(rect,
                         Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
                             GradientInterpolation.Premultiplied),
@@ -242,7 +242,7 @@ internal sealed partial class EmitVisitor
                     editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
             if (raster is not null)
             {
-                var width = raster.Texture.Width / motion.RenderScale;
+                var width = raster.TextWidth / motion.RenderScale;
                 // Where the caret goes is a measurement of the text BEFORE it, not a fraction of the
                 // whole: proportional glyphs make "iii" and "WWW" different widths at equal length.
                 advance = effectiveCaret >= value.Length
@@ -256,7 +256,7 @@ internal sealed partial class EmitVisitor
                     shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
                 var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
-                    width, raster.Texture.Height / motion.RenderScale);
+                    raster.Texture.Width / motion.RenderScale, raster.Texture.Height / motion.RenderScale);
                 if (shift > 0 || width > node.Bounds.Width)
                 {
                     builder.PushClip(new RRect(node.Bounds, default));
@@ -398,6 +398,6 @@ internal sealed partial class EmitVisitor
         var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
             rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
             motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-        return raster is null ? 0 : raster.Texture.Width / motion.RenderScale;
+        return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
 }
