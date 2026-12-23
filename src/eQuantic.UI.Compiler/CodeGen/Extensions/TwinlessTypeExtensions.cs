@@ -13,9 +13,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 internal static class TwinlessTypeExtensions
 {
     /// <summary>Whether the browser has neither a module nor a twin of <paramref name="type"/>. A type the
-    /// model could not bind is no type at all, and is EQ2006's where the model is to be trusted.</summary>
+    /// model could not bind is no type at all, and is EQ2006's where the model is to be trusted. An array is a
+    /// JavaScript array: it is declared nowhere and belongs to no assembly, which read as a package's type and
+    /// refused <c>o is int[]</c>.</summary>
     internal static bool IsTwinless(this ITypeSymbol type) =>
-        type.TypeKind is not (TypeKind.Error or TypeKind.TypeParameter or TypeKind.Dynamic)
+        type.TypeKind is not (TypeKind.Error or TypeKind.TypeParameter or TypeKind.Dynamic or TypeKind.Array)
         && !type.Locations.Any(location => location.IsInSource) && !type.IsFramework();
 
     /// <summary>Whether <paramref name="type"/> is a package's: twinless, and no type of the platform's,

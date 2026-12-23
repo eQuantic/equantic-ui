@@ -288,6 +288,8 @@ import {
 import { implementsInterface, named as namedType, of as typeOfValue, same as sameType } from './utils/runtime-types';
 import {
   box,
+  compareTo as enumCompareTo,
+  hasFlag as enumHasFlag,
   isBoxOf,
   isDefined as enumIsDefined,
   name as enumName,
@@ -368,7 +370,7 @@ export const or = (left: boolean, right: boolean): boolean => left || right;
 export const and = (left: boolean, right: boolean): boolean => left && right;
 
 export const $eq = {
-  /** A boxing conversion of an enum member or a float into `object`, which carries its type (#552, #768, #954). */
+  /** A boxing conversion of an enum member or a float into `object`, `Enum` or an interface, which carries its type (#552, #768, #954, #2499). */
   box,
   /** An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be one. */
   unbox,
@@ -596,7 +598,7 @@ export const $eq = {
   time: { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset },
   /** An enum as .NET reads it, from the shape the compiler writes: its text, Parse and TryParse,
    * its default, GetNames, GetValues and IsDefined. */
-  enums: { text: enumText, parse: enumParse, tryParse: enumTryParse, zero: enumZero, name: enumName, names: enumNames, values: enumValues, unbox: enumUnbox, isDefined: enumIsDefined },
+  enums: { text: enumText, parse: enumParse, tryParse: enumTryParse, zero: enumZero, name: enumName, names: enumNames, values: enumValues, unbox: enumUnbox, isDefined: enumIsDefined, hasFlag: enumHasFlag, compareTo: enumCompareTo },
   /**
    * Collections — Queue (FIFO), Stack (LIFO), Dictionary (by slot, as .NET's), LinkedList, and the
    * sorted family (SortedSet / SortedDictionary / SortedList).

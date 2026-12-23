@@ -62,19 +62,42 @@ internal static class OutArgument
     /// the object — each handed to <paramref name="hole"/>, which gives it a part of the template
     /// and answers the hole that names it, in the order it is handed over. So the template's
     /// writer evaluates each part ONCE, however many branches assign the place, and a named
-    /// argument that puts the out first still has its effects run first.
+    /// argument that puts the out first still has its effects run first. The mutable values the
+    /// place is a member of go into <paramref name="holders"/>, outermost first, by the same parts.
     /// </summary>
-    public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole)
+    public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole,
+        List<ValueCopies.Holder>? holders = null)
     {
         var target = Target(argument, context);
-        if (IsBareName(target)) return target;
+        return IsBareName(target) ? target : Place(argument.Expression, context, hole, holders);
+    }
+
+    private static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
+        List<ValueCopies.Holder>? holders)
+    {
+        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
 
         // An element counted from the end is computed from its receiver, so what it reads is a template
         // no value can be assigned to: the receiver and the position are one part, held once.
-        if (Strategies.Place.HeldFor(argument.Expression, context) is { } held)
+        if (Strategies.Place.HeldFor(target, context) is { } held)
             return Strategies.Place.ThroughHeld(hole(held));
 
-        var place = context.Converter.ConvertIr(argument.Expression);
+        var place = context.Converter.ConvertIr(target);
+        // A field of a struct or of a tuple is a piece of the VARIABLE that holds the value, so what it reads is that
+        // variable's own place. Held as a value, the variable an earlier out had assigned kept the old one's write.
+        if (target is MemberAccessExpressionSyntax { Expression: var variable } field
+            && context.SemanticHelper.GetSymbol(field) is IFieldSymbol { IsStatic: false }
+            && context.SemanticHelper.GetType(variable) is { IsValueType: true } type)
+        {
+            var element = type.TupleElementIndex(field.Name.Identifier.ValueText);
+            if (element >= 0 || place is JsMember)
+            {
+                var holder = Place(variable, context, hole, holders);
+                if (variable is not ThisExpressionSyntax && ValueCopies.IsMutableValue(type))
+                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
+                return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
+            }
+        }
         return place switch
         {
             JsIndex index => $"{hole(index.Target)}[{hole(index.IndexExpression)}]",
