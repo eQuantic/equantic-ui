@@ -1,0 +1,206 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A <see cref="DataTable"/> wider than its room scrolls sideways on Photon, its headings and its rows together (#2722), as
+/// <c>tests/e2e/tests/wide-table.spec.ts</c> proves it in a browser.
+/// </summary>
+public class ATableWiderThanItsRoomScrollsTests
+{
+    /// <summary>The dashboard's payments columns: 500 of known width, a selection column of 44, a border of 1 on each side, and a
+    /// flexible column of 64 at least, which is 610.</summary>
+    private static readonly DataColumn[] Payments =
+    [
+        new("Customer", GridTrack.Flex(), Sortable: true),
+        new("Method", GridTrack.Fixed(120)),
+        new("Date", GridTrack.Fixed(120), Sortable: true),
+        new("Status", GridTrack.Fixed(120), Sortable: true),
+        new("Amount", GridTrack.Fixed(140), TextAlignment.End, Sortable: true),
+    ];
+
+    private static DataRow Payment(int row, VisualNode? last = null) => new($"{row}",
+        [new Text($"Customer {row}"), new Text("Card"), new Text("12 Jul 2026"), new Text("Paid"), last ?? new Text("$80.00")]);
+
+    private static DataTable PaymentsTable(int rows = 3, Func<int, VisualNode>? last = null, Action<int, float>? onResized = null) =>
+        new(Payments, Enumerable.Range(0, rows).Select(row => Payment(row, last?.Invoke(row))).ToArray())
+        {
+            OnSort = _ => { },
+            Selection = new HashSet<string>(),
+            OnToggleRow = _ => { },
+            OnToggleAll = () => { },
+            OnColumnResized = onResized,
+        };
+
+    private static PhotonHost Open(VisualNode root, float width, float height = 600)
+    {
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        return host;
+    }
+
+    private static LayoutNode Draw(PhotonHost host, float at = 16) => host.RenderFrame(new DisplayListBuilder(), at).Root;
+
+    private static IEnumerable<LayoutNode> Walk(LayoutNode node) => node.Children.SelectMany(Walk).Prepend(node);
+
+    private static LayoutNode View(LayoutNode root) =>
+        Walk(root).First(node => node.Source is ScrollView { Axis: ScrollAxis.Horizontal });
+
+    /// <summary>How far the table is scrolled from its start.</summary>
+    private static float Across(LayoutNode root) => View(root).Bounds.X - View(root).Children[0].Bounds.X;
+
+    /// <summary>The cells of the header and of each row.</summary>
+    private static List<LayoutNode[]> Rows(LayoutNode root) =>
+        Walk(root).Where(node => node.Source is Grid).Select(row => row.Children.ToArray()).ToList();
+
+    [Theory]
+    [InlineData(314, 610, 64)]
+    [InlineData(424, 610, 64)]
+    [InlineData(600, 610, 64)]
+    [InlineData(624, 624, 78)]
+    [InlineData(980, 980, 434)]
+    public void TheTable_IsItsRoomOrItsLeastWidth_AndScrollsTheRest(float room, float table, float customer)
+    {
+        var host = Open(PaymentsTable(), room);
+        var root = Draw(host);
+
+        View(root).Bounds.Width.Should().Be(room, "the view is the room");
+        View(root).Children[0].Bounds.Width.Should().Be(table);
+        View(root).ScrollRange.Should().Be(table - room);
+        Across(root).Should().Be(0, "it starts at its start");
+        Rows(root).Should().HaveCount(4).And.OnlyContain(cells => cells[1].Bounds.Width == customer);
+
+        host.ScrollBy(100, 100, 5000, 0);
+        root = Draw(host, 32);
+
+        Across(root).Should().Be(table - room);
+        Rows(root).Should().OnlyContain(cells => cells[5].Bounds.Right == room - 1, "the last column ends at the border inside the edge");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    [InlineData(5000)]
+    public void EachHeading_StandsOverItsColumn_HoweverFarTheTableIsScrolled(float across)
+    {
+        var host = Open(PaymentsTable(), 314);
+        if (across > 0) host.ScrollBy(100, 100, across, 0).Should().BeTrue();
+
+        var rows = Rows(Draw(host));
+
+        Across(Draw(host)).Should().Be(MathF.Min(across, 296));
+        foreach (var cells in rows.Skip(1))
+        {
+            cells.Select(cell => (cell.Bounds.Left, cell.Bounds.Right)).Should()
+                .Equal(rows[0].Select(heading => (heading.Bounds.Left, heading.Bounds.Right)));
+        }
+    }
+
+    /// <summary>The table is as tall as its rows, whatever the column around it has: none is hidden, and nothing after the table is
+    /// pushed further.</summary>
+    [Theory]
+    [InlineData(314, 900)]
+    [InlineData(314, 200)]
+    [InlineData(980, 900)]
+    [InlineData(980, 200)]
+    public void TheTable_IsAsTallAsItsRows_InATallerAndInAShorterRoom(float room, float height)
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        page.Add(PaymentsTable(rows: 10));
+        page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }));
+
+        var root = Draw(Open(page, room, 1000));
+
+        var rows = Rows(root);
+        var tall = rows[^1][1].Bounds.Bottom - rows[0][1].Bounds.Top;
+        View(root).Bounds.Height.Should().BeApproximately(View(root).Children[0].Bounds.Height, 0.01f, "the view holds every row");
+        View(root).Bounds.Height.Should().BeGreaterThanOrEqualTo(tall).And.BeLessThan(tall + 10);
+    }
+
+    /// <summary>What a table shows when it has no rows stands in the room, and only the headings scroll.</summary>
+    [Fact]
+    public void TheMessageOfATableWithNoRows_KeepsTheRoomsWidth()
+    {
+        var message = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 80 }, new Text("No payments yet"));
+        var table = new DataTable(Payments, []) { Empty = message };
+
+        var host = Open(table, 314);
+        host.ScrollBy(100, 10, 5000, 0);
+        var root = Draw(host);
+
+        var shown = Walk(root).Single(node => node.Source == message);
+        (shown.Bounds.X, shown.Bounds.Width).Should().Be((0, 314));
+        shown.Bounds.Top.Should().Be(View(root).Bounds.Bottom);
+        Across(root).Should().Be(566 - 314, "the headings are 500, the flexible column's 64 and the border");
+    }
+
+    [Fact]
+    public void AFlexibleColumn_IsItsMinWidthAtLeast_AndTheOtherSharesTheRest()
+    {
+        var table = new DataTable([new("Name", GridTrack.Flex(), MinWidth: 200), new("Note", GridTrack.Flex())],
+            [new DataRow("a", [new Text("Ana"), new Text("Paid")])]) { Style = new TableTheme { BorderWidth = 0 } };
+
+        var root = Draw(Open(table, 300));
+
+        Rows(root).Should().OnlyContain(cells => cells[0].Bounds.Width == 200 && cells[1].Bounds.Width == 100);
+        View(root).ScrollRange.Should().Be(0);
+    }
+
+    [Fact]
+    public void AFlexibleColumn_OfNoMinimum_ShrinksToNothing_AndTheTableDoesNotScrollForIt()
+    {
+        var table = new DataTable([new("Name", GridTrack.Flex(), MinWidth: 0), new("Note", GridTrack.Fixed(300))],
+            [new DataRow("a", [new Text("Ana"), new Text("Paid")])]) { Style = new TableTheme { BorderWidth = 0 } };
+
+        var root = Draw(Open(table, 300));
+
+        Rows(root).Should().OnlyContain(cells => cells[0].Bounds.Width == 0 && cells[1].Bounds.Width == 300);
+        View(root).ScrollRange.Should().Be(0);
+    }
+
+    /// <summary>What the keyboard reaches past the edge comes into view, and the first heading again on the way back.</summary>
+    [Fact]
+    public void TheFocus_BringsAControlOfTheLastColumnIntoView_AndTheFirstHeadingBack()
+    {
+        var pay = new Button("Pay", Variant.Primary, SizeVariant.Small, () => { });
+        var host = Open(PaymentsTable(rows: 1, last: _ => pay), 314);
+        LayoutNode Button(LayoutNode root) => Walk(root).First(node => node.Source is Text { Content: "Pay" });
+        Button(Draw(host)).Bounds.Left.Should().BeGreaterThan(314, "the button starts out of sight");
+
+        // The checkbox of every row, the four headings that sort, the row's checkbox, and the button.
+        for (var stop = 0; stop < 7; stop++) host.FocusNext().Should().BeTrue();
+        var root = Draw(host, 32);
+
+        Button(root).Bounds.Right.Should().BeLessThan(314);
+        Button(root).Bounds.Left.Should().BeGreaterThan(0);
+
+        for (var stop = 0; stop < 5; stop++) host.FocusPrevious().Should().BeTrue();
+        root = Draw(host, 48);
+
+        Rows(root)[0][1].Bounds.Left.Should().BeGreaterThanOrEqualTo(0, "the customers' heading holds the focus");
+        Rows(root)[0][1].Bounds.Right.Should().BeLessThanOrEqualTo(314);
+    }
+
+    /// <summary>A finger on a column's handle resizes the column: the handle is the nearer gesture, and the table keeps its place.</summary>
+    [Fact]
+    public void ADragOnAColumnsHandle_ResizesIt_AndDoesNotScrollTheTable()
+    {
+        var widths = new List<(int Column, float Width)>();
+        var host = Open(PaymentsTable(onResized: (column, width) => widths.Add((column, width))), 314);
+        var method = Rows(Draw(host))[0][2].Bounds;
+
+        host.PressDown(method.Right - 3, method.Center.Y, kind: PointerKind.Touch);
+        host.PointerMove(method.Right + 17, method.Center.Y, PointerKind.Touch);
+        host.PointerMove(method.Right + 27, method.Center.Y, PointerKind.Touch);
+        host.PressUp(method.Right + 27, method.Center.Y, PointerKind.Touch);
+
+        widths.Should().NotBeEmpty().And.OnlyContain(change => change.Column == 1);
+        widths[^1].Width.Should().BeGreaterThan(120);
+        Across(Draw(host)).Should().Be(0);
+    }
+}

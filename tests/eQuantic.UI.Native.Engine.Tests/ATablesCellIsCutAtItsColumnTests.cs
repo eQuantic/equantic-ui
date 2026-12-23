@@ -14,9 +14,11 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class ATablesCellIsCutAtItsColumnTests
 {
+    /// <summary>The customers' column states no least width, so it shrinks to nothing, and a room under the 546 of the others and
+    /// the border scrolls (#2722).</summary>
     private static readonly DataColumn[] Payments =
     [
-        new("Customer", GridTrack.Flex(), Sortable: true),
+        new("Customer", GridTrack.Flex(), Sortable: true, MinWidth: 0),
         new("Method", GridTrack.Fixed(120)),
         new("Date", GridTrack.Fixed(120), Sortable: true),
         new("Status", GridTrack.Fixed(120), Sortable: true),
@@ -136,7 +138,9 @@ public class ATablesCellIsCutAtItsColumnTests
                     text.Shown.Left.Should().BeGreaterThanOrEqualTo(cell.Bounds.Left - 0.01f, $"\"{text.Text}\" starts in its column");
                     text.Shown.Right.Should().BeLessThanOrEqualTo(cell.Bounds.Right + 0.01f, $"\"{text.Text}\" ends in its column");
                 }
-                // A column that holds its content cuts nothing, and one of no width shows nothing.
+                // A column that holds its content cuts nothing, and one of no width shows nothing. One past the room is out of
+                // the view that scrolls to it.
+                if (cell.Bounds.Right > table) continue;
                 if (column != 1 || customer > 400) frame.In(cell).Where(text => text.IsCut).Should().BeEmpty();
                 else if (customer == 0) frame.In(cell).Where(text => text.Shown.Width > 0).Should().BeEmpty();
             }

@@ -52,14 +52,16 @@ test('no text of the payments table is drawn over another column, at any width (
   for (const javaScriptEnabled of [false, true]) {
     const context = await browser.newContext({ baseURL, javaScriptEnabled });
     const page = await context.newPage();
-    // The window and the table it leaves room for: the two widths the issue measured are 624 and 980.
-    for (const [window, table] of [[390, 314], [500, 424], [700, 624], [900, 600], [1280, 980]]) {
+    // The window and the room it leaves the table: the two widths the issue measured are 624 and 980. The table is never
+    // narrower than 746, what its columns take with the customer's at 200, and scrolls in the rest (#2722).
+    for (const [window, room] of [[390, 314], [500, 424], [700, 624], [900, 600], [1280, 980]]) {
+      const table = Math.max(room, 746);
       await page.setViewportSize({ width: window, height: 1000 });
       await open(page, '/');
       if (javaScriptEnabled) await hydration(page);
 
       const { width, rows, texts } = await textsOfThePaymentsTable(page);
-      const where = `${javaScriptEnabled ? 'hydrated' : 'as the server wrote it'}, a table ${table} wide`;
+      const where = `${javaScriptEnabled ? 'hydrated' : 'as the server wrote it'}, a table ${table} wide in a room of ${room}`;
       expect(width, where).toBe(table);
       expect(rows, `${where}: the header and the page's rows`).toBeGreaterThan(5);
       expect(texts.filter((text) => text.past > 0), `${where}: what is drawn past its column`).toEqual([]);
