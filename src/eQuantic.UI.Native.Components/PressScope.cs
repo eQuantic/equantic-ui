@@ -80,7 +80,7 @@ internal sealed class PressScope : ControlStates
     /// around it: the boxes in it blend into their <see cref="BoxStyle.Collapsed"/> look by it (#1558). Set by a header's visit
     /// from the fraction layout published for it (<see cref="LayoutNode.CollapseFraction"/>) and restored after. A header
     /// that collapses nothing publishes none and leaves the one around it in force, so the NEAREST COLLAPSING header decides,
-    /// where <see cref="InScrolledHeader"/> is the nearest header's. The web twin is the <c>--eq-collapse</c> a collapsing
+    /// where <see cref="ControlStates.InScrolledHeader"/> is the nearest header's. The web twin is the <c>--eq-collapse</c> a collapsing
     /// header writes, which a box inherits.
     /// </summary>
     public float? CollapseFraction { get; set; }

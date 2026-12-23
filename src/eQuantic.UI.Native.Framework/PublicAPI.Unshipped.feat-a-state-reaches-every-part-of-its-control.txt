@@ -1,0 +1,77 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Width.get -> float?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Height.get -> float?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Pressed.get -> eQuantic.UI.Primitives.StyleDiff?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Pressed.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.ActiveStates() -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.ActiveStates(eQuantic.UI.Primitives.StyleDiff? Scrolled, eQuantic.UI.Primitives.StyleDiff? Hover, eQuantic.UI.Primitives.StyleDiff? Focus, eQuantic.UI.Primitives.StyleDiff? Pressed) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Deconstruct(out eQuantic.UI.Primitives.StyleDiff? Scrolled, out eQuantic.UI.Primitives.StyleDiff? Hover, out eQuantic.UI.Primitives.StyleDiff? Focus, out eQuantic.UI.Primitives.StyleDiff? Pressed) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Equals(eQuantic.UI.Native.Framework.ActiveStates other) -> bool
+[EQX0001]override eQuantic.UI.Native.Framework.ActiveStates.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Framework.ActiveStates.operator !=(eQuantic.UI.Native.Framework.ActiveStates left, eQuantic.UI.Native.Framework.ActiveStates right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.ActiveStates.operator ==(eQuantic.UI.Native.Framework.ActiveStates left, eQuantic.UI.Native.Framework.ActiveStates right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Framework.ActiveStates.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Framework.ActiveStates.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Scrolled.get -> eQuantic.UI.Primitives.StyleDiff?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Scrolled.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Hover.get -> eQuantic.UI.Primitives.StyleDiff?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Hover.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Focus.get -> eQuantic.UI.Primitives.StyleDiff?
+[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Focus.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.ControlScope() -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.ControlScope(eQuantic.UI.Primitives.SimulatedState Simulated, bool InPressedControl, bool InFocusedControl, bool? ControlHovered, bool InControl, bool InDisabledControl) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.Deconstruct(out eQuantic.UI.Primitives.SimulatedState Simulated, out bool InPressedControl, out bool InFocusedControl, out bool? ControlHovered, out bool InControl, out bool InDisabledControl) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.Equals(eQuantic.UI.Native.Framework.ControlScope other) -> bool
+[EQX0001]override eQuantic.UI.Native.Framework.ControlScope.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Framework.ControlScope.operator !=(eQuantic.UI.Native.Framework.ControlScope left, eQuantic.UI.Native.Framework.ControlScope right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.ControlScope.operator ==(eQuantic.UI.Native.Framework.ControlScope left, eQuantic.UI.Native.Framework.ControlScope right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Framework.ControlScope.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Framework.ControlScope.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.Simulated.get -> eQuantic.UI.Primitives.SimulatedState
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.Simulated.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InPressedControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InPressedControl.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InFocusedControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InFocusedControl.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.ControlHovered.get -> bool?
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.ControlHovered.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InControl.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InDisabledControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlScope.InDisabledControl.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InScrolledHeader.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InScrolledHeader.set -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsPressed(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode! node) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsFocused(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode! node) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsHovered(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode? candidate) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Enter(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode! node) -> eQuantic.UI.Native.Framework.ControlScope
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Picture(eQuantic.UI.Primitives.SimulatedState state) -> eQuantic.UI.Native.Framework.ControlScope
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Leave(in eQuantic.UI.Native.Framework.ControlScope before) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Of(in eQuantic.UI.Primitives.BoxStyle style, eQuantic.UI.Primitives.VisualNode! box, eQuantic.UI.Primitives.Element? at) -> eQuantic.UI.Native.Framework.ActiveStates
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.ControlStates(eQuantic.UI.Primitives.Pressable? pressed = null, eQuantic.UI.Primitives.Pressable? focused = null, eQuantic.UI.Primitives.VisualNode? hovered = null, eQuantic.UI.Primitives.Element? pressedAt = null, int focusedId = 0, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Element!>? hoveredAt = null) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Pressed.get -> eQuantic.UI.Primitives.Pressable?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Focused.get -> eQuantic.UI.Primitives.Pressable?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.PressedAt.get -> eQuantic.UI.Primitives.Element?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.FocusedId.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Hovered.get -> eQuantic.UI.Primitives.VisualNode?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HoveredAt.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Element!>?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingAt.get -> eQuantic.UI.Primitives.Element?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingAt.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HeldControlAt.get -> eQuantic.UI.Primitives.Element?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HeldControlAt.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Simulated.get -> eQuantic.UI.Primitives.SimulatedState
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InPressedControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InFocusedControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.ControlHovered.get -> bool?
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.InDisabledControl.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.SurfaceScrolled.get -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.SurfaceScrolled.set -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.States.get -> eQuantic.UI.Native.Framework.ControlStates?
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.States.set -> void
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateWidth = 21 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateHeight = 22 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Corner = 23 -> eQuantic.UI.Native.Framework.GlideChannel

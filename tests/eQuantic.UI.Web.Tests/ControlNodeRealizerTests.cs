@@ -95,11 +95,10 @@ public class ControlNodeRealizerTests
     public void ADisabledControl_WritesNoState_PicturedOrReal_UpToAnEnabledOneInIt()
     {
         var (root, css) = Lowered(new Simulated(SimulatedState.Hovered | SimulatedState.Focused | SimulatedState.Pressed,
-            new Control(new Column(children:
-            [
+            new Control(new Column {
                 new Box(Part()),
                 new Pressable(new Box(Part() with { Height = 30 }), () => { }),
-            ]), disabled: true)));
+            }, disabled: true)));
         var column = Child(root);
         var direct = Child(column);
         var nested = Child(Child(column, 1));
@@ -123,11 +122,10 @@ public class ControlNodeRealizerTests
     [Fact]
     public void APicturedControl_HasItsStateInItsBoxes_AndNotInThePartThatIsAControl()
     {
-        var (root, css) = Lowered(new Simulated(SimulatedState.Pressed, new Control(new Column(children:
-        [
+        var (root, css) = Lowered(new Simulated(SimulatedState.Pressed, new Control(new Column {
             new Box(Part()),
             new Pressable(new Box(Part() with { Height = 30 }), () => { }),
-        ]))));
+        })));
         var column = Child(root);
         var direct = Child(column);
         var nested = Child(Child(column, 1));

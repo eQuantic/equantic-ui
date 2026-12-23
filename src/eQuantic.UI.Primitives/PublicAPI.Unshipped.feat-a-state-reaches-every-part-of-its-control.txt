@@ -18,3 +18,13 @@ eQuantic.UI.Primitives.PartStyle.Width.get -> eQuantic.UI.Primitives.SizeValue?
 eQuantic.UI.Primitives.PartStyle.Width.init -> void
 eQuantic.UI.Primitives.PartStyle.Height.get -> eQuantic.UI.Primitives.SizeValue?
 eQuantic.UI.Primitives.PartStyle.Height.init -> void
+eQuantic.UI.Primitives.Control
+override eQuantic.UI.Primitives.Control.NodeKind.get -> string!
+eQuantic.UI.Primitives.Control.Control(eQuantic.UI.Primitives.VisualNode! child, bool disabled = false) -> void
+eQuantic.UI.Primitives.Control.Disabled.get -> bool
+eQuantic.UI.Primitives.Control.Disabled.init -> void
+override sealed eQuantic.UI.Primitives.Control.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Control! node, TState state) -> TResult
+eQuantic.UI.Primitives.ButtonTheme.Icon.get -> eQuantic.UI.Primitives.VariantStyles?
+eQuantic.UI.Primitives.ButtonTheme.Icon.init -> void
+eQuantic.UI.Primitives.PartStyle.StatesNothing() -> bool

@@ -1,0 +1,2 @@
+#nullable enable
+static eQuantic.UI.Components.UI.Control(eQuantic.UI.Primitives.VisualNode! child, bool disabled = false, string? key = null) -> eQuantic.UI.Primitives.Control!

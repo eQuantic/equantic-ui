@@ -6,8 +6,8 @@ namespace eQuantic.Samples;
 /// <summary>
 /// What a control's state reaches (#2569, #2602): Material 3's switch composed of the vocabulary, a handle that is 16,
 /// 24 selected and 28 while pressed; a button whose corners morph from full to 8 under a press; and a field of several
-/// nodes inside a <see cref="Control"/>, whose label, box and line follow the entry's focus, beside a button that is a
-/// part of it and one that is a control of its own. The same controls are pictured with <see cref="Simulated"/>.
+/// nodes inside a <c>Control</c>, whose label, box and line follow the entry's focus, beside a button that is a
+/// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>.
 /// <para>
 /// One file, compiled into both samples: the dashboard's <c>/control-states</c> page and the Studio's gallery.
 /// </para>
