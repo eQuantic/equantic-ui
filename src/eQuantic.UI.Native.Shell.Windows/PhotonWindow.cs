@@ -1146,7 +1146,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 var data = (COPYDATASTRUCT*)lParam;
                 // Any program may send this message. Only the shell's own hand-over is a link, and another one is refused
                 // before the window comes forward or the app hears anything.
-                if (data->Data != WindowsDeepLinks.LinkData) return 0;
+                if (data is null || data->Data != WindowsDeepLinks.LinkData) return 0;
                 if (data->Bytes != IntPtr.Zero && data->Size >= sizeof(char))
                 {
                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
