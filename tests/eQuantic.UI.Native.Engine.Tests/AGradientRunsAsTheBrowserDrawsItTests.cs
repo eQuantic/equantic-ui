@@ -84,8 +84,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     }
 
     // `linear-gradient(to right, red, transparent)` over nothing, measured in Chromium 156. Over nothing, so
-    // the readback is the gradient's own straight colour and alpha: over white, Photon blends in linear light
-    // and the browser in sRGB, which sets every translucent fill apart, a gradient or not.
+    // the readback is the gradient's own straight colour and alpha.
     [SkippableTheory]
     [InlineData(Target.Reference)]
     [InlineData(Target.Metal)]
@@ -187,6 +186,71 @@ public class AGradientRunsAsTheBrowserDrawsItTests
             .Where(x => Math.Abs(Gray(pixels, 2000, x, 2) - (x / 2 % 2 == 0 ? 0 : 255)) > Tolerance)
             .ToList();
         wrong.Should().BeEmpty("each band is two pixels of its own colour");
+    }
+
+    // `linear-gradient(to right, #f00, transparent, #00f)` over white, measured in Chromium 159.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void ThreeStopsThroughTransparent_KeepEachColour(Target target)
+    {
+        var pixels = Draw(target, 400, 4, Brush.Linear(GradientDirection.ToRight,
+            Rgb(255, 0, 0), new ColorToken(Color.Transparent), Rgb(0, 0, 255)));
+
+        Reads(pixels, 400, 100, 2, (255, 128, 128), "a quarter of the way: red at half its alpha");
+        Reads(pixels, 400, 300, 2, (127, 127, 255), "three quarters: blue at half its alpha");
+    }
+
+    // 50% red over black to white, two CSS background layers, measured in Chromium 159.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void AColourOverAGradient_IsPaintedOverIt(Target target)
+    {
+        var pixels = Draw(target, 400, 4, Brush.Layered(Brush.Linear(GradientDirection.ToRight, Black, White),
+            new ColorToken(new Color(255, 0, 0, 128))));
+
+        Reads(pixels, 400, 0, 2, (128, 0, 0), "half red over the first stop");
+        Reads(pixels, 400, 399, 2, (255, 127, 127), "and over the last");
+    }
+
+    // A transparent 20 dp border over `linear-gradient(to right, #000, #fff)` with `background-origin: border-box`,
+    // measured in Chrome 159: with CSS's default origin the gradient started again under the border.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void AGradientUnderABorder_RunsFromEdgeToEdge(Target target)
+    {
+        var pixels = Render(target, 200, 60, Frame(200, 60, new BoxStyle
+        {
+            Background = Brush.Linear(GradientDirection.ToRight, Black, White),
+            BorderWidth = 20,
+            BorderColor = new ColorToken(Color.Transparent),
+        }));
+
+        Gray(pixels, 200, 5, 30).Should().BeInRange(7 - Tolerance, 7 + Tolerance, "under the left border");
+        Gray(pixels, 200, 195, 30).Should().BeInRange(250 - Tolerance, 250 + Tolerance, "under the right one");
+    }
+
+    // A half-black 4 dp border over a red fill: under the border lies the page or the fill, as the fill's clip says.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void AFillStopsWhereItsClipSays_UnderATranslucentBorder(Target target)
+    {
+        byte[] Bordered(BoxArea clip) => Render(target, 40, 40, Frame(40, 40, new BoxStyle
+        {
+            Background = new SolidBrush(Rgb(255, 0, 0)) { ClipTo = clip },
+            BorderWidth = 4,
+            BorderColor = new ColorToken(new Color(0, 0, 0, 128)),
+        }));
+
+        Reads(Bordered(BoxArea.Padding), 40, 1, 20, (127, 127, 127), "the border over the page");
+        Reads(Bordered(BoxArea.Border), 40, 1, 20, (127, 0, 0), "the border over the fill");
     }
 
     // `radial-gradient(circle closest-side at 25% 50%, #000, #fff)` on 400 by 240, measured in Chromium 159.
