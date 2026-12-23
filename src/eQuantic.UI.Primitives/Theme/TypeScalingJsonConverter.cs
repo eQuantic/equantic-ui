@@ -16,8 +16,8 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
     public override TypeScaling Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("A type scaling is an object.");
-        var kind = TypeScalingKind.Platform;
-        var growth = 0f;
+        TypeScalingKind? kind = null;
+        float? growth = null;
         float? ceiling = null;
         var table = new List<TypeStop>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
@@ -48,7 +48,9 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
 
         return kind switch
         {
-            TypeScalingKind.Linear => TypeScaling.Linear(growth, ceiling ?? float.PositiveInfinity),
+            null => throw new JsonException("A type scaling states its kind."),
+            TypeScalingKind.Linear => TypeScaling.Linear(
+                growth ?? throw new JsonException("A linear type scaling states its growth."), ceiling ?? float.PositiveInfinity),
             TypeScalingKind.Stops => TypeScaling.Stops(table),
             _ => TypeScaling.Platform,
         };
