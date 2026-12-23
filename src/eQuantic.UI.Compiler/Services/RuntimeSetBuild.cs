@@ -252,7 +252,7 @@ public sealed class RuntimeSetBuild
                      $"--metafile={metafile}",
                  })
             start.ArgumentList.Add(argument);
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("bun did not start.");
+        using var process = BusyProgram.StartedOnceLetGo(() => Process.Start(start)) ?? throw new InvalidOperationException("bun did not start.");
         var said = process.StandardOutput.ReadToEndAsync();
         var complained = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
