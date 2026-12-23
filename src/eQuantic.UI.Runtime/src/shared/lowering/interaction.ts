@@ -481,8 +481,11 @@ export function lowerPressable(
   if (!disabled) {
     // eq-focused carries the ring :focus-visible draws (see the generated stylesheet), so a simulated
     // focus cannot drift from a real one. A simulated PRESS needs no marker: its boxes lay their
-    // Pressed diff inline.
-    prependClass(node, 'eq-pressable' + (pictured & SIMULATED_FOCUSED ? ' eq-focused' : ''));
+    // Pressed diff inline. A pressable that lent itself to its control is no stop of the keyboard's, so the
+    // picture rings the control, where a real focus lands (#2493, the C# twin).
+    const focused = (pictured & SIMULATED_FOCUSED) !== 0;
+    prependClass(node, 'eq-pressable' + (focused && !lent ? ' eq-focused' : ''));
+    if (focused && lent) prependClass(lent, 'eq-focused');
     if (child) liftThroughBoxlessWrappers(child);
   }
 

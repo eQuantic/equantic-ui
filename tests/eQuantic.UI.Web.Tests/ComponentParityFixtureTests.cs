@@ -97,9 +97,13 @@ public class ComponentParityFixtureTests
         ("control-states-disabled-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, DisabledControlStates()), NoPresses),
         // A picture of a control holding another (#616): both producers picture the OUTER one, and the
-        // inner control's boxes keep their real focus and press rules, as a real press stops there.
+        // inner control's boxes keep their real focus and press rules, as a real press stops there. The outer
+        // one holds nothing else and lent itself to the inner, so the ring is the inner's (#2493).
         ("nested-control-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, NestedControlStates()), NoPresses),
+        // A pressable that lent itself to the one button it holds, pictured focused (#2493): the button is marked.
+        ("lent-pressable-focused-simulated", new Simulated(SimulatedState.Focused,
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { })), NoPresses),
         // A draggable resting OPEN over a box with its own transform, a colour fade and a hover that
         // lifts it (#511): the offset rides `translate` on both producers, beside the box's
         // `transform`, and its glide joins the box's transition list instead of replacing it.

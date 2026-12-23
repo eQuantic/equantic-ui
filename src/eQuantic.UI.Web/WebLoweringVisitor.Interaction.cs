@@ -711,9 +711,12 @@ internal sealed partial class WebLoweringVisitor
         {
             // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
             // substituted, so a simulated control still behaves like the control it is picturing. A
-            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
-            element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline. A pressable that lent
+            // itself to its control is no stop of the keyboard's, so the picture rings the control, where a real
+            // focus lands (#2493).
+            var focused = pictured.HasFlag(SimulatedState.Focused);
+            element.ClassName = "eq-pressable" + (focused && lent is null ? " eq-focused" : "") + " " + PressableReset;
+            if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 
