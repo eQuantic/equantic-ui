@@ -251,7 +251,7 @@ ways to grow:
 
 `TypeStyle.ScaledSize`, `ScaledLineHeight` and `ScaledTracking` SHALL be the one resolution every
 target sets type by, each taking the frame's `TypeScale`, and none SHALL round its answer to a step.
-`TypeStyle.MaxScale` SHALL NOT exist. A growth that is negative or not finite, and a ceiling under 1,
+`TypeStyle.MaxScale` SHALL NOT exist. A growth that is negative, not finite or 2 or more, and a ceiling under 1,
 SHALL be refused, naming the argument.
 
 #### Scenario: The handoff's Display and Body at 130%
@@ -286,7 +286,7 @@ SHALL be refused, naming the argument.
 
 #### Scenario: A growth that cannot be
 
-- **WHEN** code calls `TypeScaling.Linear(-1, 2)`, or `TypeScaling.Linear(1, 0.5f)`
+- **WHEN** code calls `TypeScaling.Linear(-1, 2)`, `TypeScaling.Linear(2)` or `TypeScaling.Linear(1, 0.5f)`
 - **THEN** each throws an `ArgumentOutOfRangeException` naming the argument, in .NET and in the browser
 
 ### Requirement: A role stated by stops is set at its author's size at each text size

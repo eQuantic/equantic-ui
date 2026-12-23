@@ -1085,9 +1085,9 @@ export class TypeScaling {
 
   /** `min(ceiling, 1 + growth × (s − 1))` of the factor `s`, which is never read under 0.5 (C# `TypeScaling.Linear`). */
   static linear(growth: number, ceiling: number | null = null): TypeScaling {
-    if (!(growth >= 0 && growth <= 2))
+    if (!(growth >= 0 && growth < 2))
       throw new RangeError(
-        'A growth must be a finite number from 0 to 2: a negative one shrinks the type as the text grows, and past 2 the size is negative at the smallest factor, 0.5.',
+        'A growth must be a finite number from 0 to under 2: a negative one shrinks the type as the text grows, and from 2 on no size is left at the smallest factor, 0.5.',
       );
     if (ceiling !== null && !(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
     // No ceiling is null, as in C#: infinity is no JSON, and a theme's record that crossed holds null for it.

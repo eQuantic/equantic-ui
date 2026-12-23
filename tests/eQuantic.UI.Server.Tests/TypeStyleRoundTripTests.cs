@@ -36,6 +36,20 @@ public class TypeStyleRoundTripTests
         back.Should().Be(style, form);
     }
 
+    [Theory]
+    [InlineData("{\"kind\":99}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":\"99\"}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":\"curve\"}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":null}", "A type scaling's kind is platform, linear or stops.")]
+    [InlineData("{\"kind\":\"stops\",\"table\":[null]}", "A stop is an object.")]
+    [InlineData("{\"kind\":\"stops\",\"table\":[17]}", "A stop is an object.")]
+    public void AScalingThisVocabularyDoesNotHave_IsRefused_NeverReadAsThePlatforms(string json, string says)
+    {
+        var read = () => JsonSerializer.Deserialize<TypeScaling>(json, EqJson.Options);
+
+        read.Should().Throw<JsonException>().WithMessage(says + "*");
+    }
+
     [Fact]
     public void AScalingIsWrittenAsItsFourMembers_AndAnInfiniteCeilingIsNull()
     {

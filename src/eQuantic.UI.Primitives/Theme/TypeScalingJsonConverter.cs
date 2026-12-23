@@ -26,9 +26,7 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
             switch (name.ToLowerInvariant())
             {
                 case "kind":
-                    kind = reader.TokenType == JsonTokenType.Number
-                        ? (TypeScalingKind)reader.GetInt32()
-                        : Enum.Parse<TypeScalingKind>(reader.GetString() ?? "", ignoreCase: true);
+                    kind = Kind(ref reader);
                     break;
                 case "growth":
                     growth = Number(ref reader);
@@ -55,8 +53,18 @@ internal sealed class TypeScalingJsonConverter : JsonConverter<TypeScaling>
         };
     }
 
+    /// <summary>A kind by its name or its number. One this vocabulary does not have is refused: read as the platform's
+    /// curve, a style a browser sent back would change how it grows with nothing said.</summary>
+    private static TypeScalingKind Kind(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.Number when reader.TryGetInt32(out var number) && Enum.IsDefined((TypeScalingKind)number) => (TypeScalingKind)number,
+        JsonTokenType.String when Enum.TryParse<TypeScalingKind>(reader.GetString(), ignoreCase: true, out var named) && Enum.IsDefined(named) => named,
+        _ => throw new JsonException("A type scaling's kind is platform, linear or stops."),
+    };
+
     private static TypeStop Stop(ref Utf8JsonReader reader)
     {
+        if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("A stop is an object.");
         float scale = 0, size = 0, lineHeight = 0;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {

@@ -344,7 +344,9 @@ public class TypeScalingTests
 
         tooFast.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth")
             .WithMessage("*past 2 the size is negative at the smallest factor, 0.5*");
-        TypeScaling.Linear(2).Growth.Should().Be(2f, "WinUI's own growths are under it");
+        var gone = () => TypeScaling.Linear(2f);
+        gone.Should().Throw<ArgumentOutOfRangeException>("at a factor of 0.5 a growth of 2 leaves a size of 0").WithParameterName("growth");
+        TypeScaling.Linear(1.9f).Growth.Should().Be(1.9f, "WinUI's own growths are under 2");
         negative.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth");
         infinite.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth");
         low.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("ceiling");

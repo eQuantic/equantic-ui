@@ -119,6 +119,7 @@ public class TypeScaleInTheBrowserTests
         foreach (var found in report.RootElement.EnumerateArray())
         {
             ParsePx(found.GetProperty("font").GetString()!).Should().BeApproximately(metrics.Style.ScaledSize(scale), 0.01f);
+            ParsePx(found.GetProperty("line").GetString()!).Should().BeApproximately(metrics.Style.ScaledLineHeight(scale), 0.01f, "the browser's own line box is the one the row is measured for");
             found.GetProperty("row").GetSingle().Should().Be(metrics.LineHeight, "the row is the code's own line box at 1.5, times 1.15");
             metrics.LineHeight.Should().BeGreaterThanOrEqualTo(metrics.Style.ScaledLineHeight(scale), "the text's line box fits the row it is drawn in");
         }
@@ -146,7 +147,7 @@ public class TypeScaleInTheBrowserTests
                 "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={profile}",
                 "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
             ], TimeSpan.FromSeconds(60));
-            var answer = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
+            var answer = Regex.Match(dom, "<pre id=\"out\"[^>]*>RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
             answer.Should().NotBeEmpty("the page reports what it computed, and Chrome ended with {0} saying: {1}", exit, said);
             return answer;
         }

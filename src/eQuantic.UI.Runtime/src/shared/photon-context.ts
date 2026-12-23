@@ -353,8 +353,8 @@ export function measurePhotonText(text: string, style: TypeStyleValue, typeScale
   // already there while the italic one was still on its way.
   context.font = `${style.italic ? 'italic ' : ''}${cssFontWeight(style.weight)} ${typeStyleAt(style, typeScale).size}px ${family}`;
   rebuildWhenFaceLoads(context.font);
-  // The TRACKING, which the lowering writes as `letter-spacing` (an em ratio for a fluid size, pixels
-  // otherwise) and the browser adds after every character it draws, as Photon's measurer adds it: a
+  // The TRACKING, which the lowering writes as `letter-spacing` (pixels for a style that
+  // grows linearly, an em ratio for any other) and the browser adds after every character it draws, as Photon's measurer adds it: a
   // canvas knows nothing of it, so a tracked face measured short, and a cell's editor cut its own
   // text with an ellipsis and stood its caret before the character it was after.
   const tracking = typeStyleAt(style, typeScale).tracking;

@@ -276,12 +276,14 @@ describe('WithSize over a table with flat rows (#343, the preship review)', () =
 
 describe('what the scaling types refuse', () => {
   it('refuses a growth that cannot be, in the words .NET uses', () => {
-    const growth = /A growth must be a finite number from 0 to 2: .* past 2 the size is negative at the smallest factor, 0.5\./;
+    const growth = /A growth must be a finite number from 0 to under 2: .* from 2 on no size is left at the smallest factor, 0.5\./;
     expect(() => TypeScaling.linear(-1, 2)).toThrow(growth);
     expect(() => TypeScaling.linear(Number.POSITIVE_INFINITY)).toThrow(growth);
     // WinUI's formula can state a growth past 2 for a small size, and 0.5 would then set it at a negative size.
     expect(() => TypeScaling.linear(2.5)).toThrow(growth);
-    expect(TypeScaling.linear(2).growth).toBe(2);
+    // At 2 itself the size is 0 there: a text nobody can see.
+    expect(() => TypeScaling.linear(2)).toThrow(growth);
+    expect(TypeScaling.linear(1.9).growth).toBe(Math.fround(1.9));
     expect(() => TypeScaling.linear(1, 0.5)).toThrow('A ceiling must be at least 1.');
     expect(() => TypeScaling.linear(1, Number.NaN)).toThrow('A ceiling must be at least 1.');
   });

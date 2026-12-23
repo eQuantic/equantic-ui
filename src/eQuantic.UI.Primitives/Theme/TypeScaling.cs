@@ -46,14 +46,14 @@ public readonly record struct TypeScaling
     /// ceiling, as WinUI's growth has none.
     /// </summary>
     /// <param name="growth">How much of a unit of the factor the style takes: 1 grows with the factor,
-    /// 0.3 a third as fast, 0 not at all. From 0 to 2, and finite: a negative one shrinks the type as the text grows, and
-    /// past 2 the size is negative at the smallest factor, 0.5 (WinUI's own growth is under 2 at every size it sets).</param>
+    /// 0.3 a third as fast, 0 not at all. From 0 to under 2, and finite: a negative one shrinks the type as the text grows,
+    /// and from 2 on no size is left at the smallest factor, 0.5 (WinUI's own growth is under 2 at every size it sets).</param>
     /// <param name="ceiling">The most the style grows to, as a multiple of its size, at least 1.</param>
     public static TypeScaling Linear(float growth, float ceiling = float.PositiveInfinity)
     {
-        if (!(growth >= 0f && growth <= 2f))
+        if (!(growth >= 0f && growth < 2f))
             throw new ArgumentOutOfRangeException(nameof(growth), growth,
-                "A growth must be a finite number from 0 to 2: a negative one shrinks the type as the text grows, and past 2 the size is negative at the smallest factor, 0.5.");
+                "A growth must be a finite number from 0 to under 2: a negative one shrinks the type as the text grows, and from 2 on no size is left at the smallest factor, 0.5.");
         if (!(ceiling >= 1f))
             throw new ArgumentOutOfRangeException(nameof(ceiling), ceiling, "A ceiling must be at least 1.");
         return new TypeScaling(TypeScalingKind.Linear, growth, float.IsPositiveInfinity(ceiling) ? null : ceiling, null);
