@@ -32,9 +32,10 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066).
+    // Each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|sliver-grid|native-drag)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

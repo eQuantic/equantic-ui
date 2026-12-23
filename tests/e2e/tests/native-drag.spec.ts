@@ -46,6 +46,7 @@ for (const what of ['itself', 'a picture', 'a link'] as const) {
   test(`a card grabbed by ${what} is carried (#2757)`, async ({ page }) => {
     const drag = await carried(page, await grabbedBy(page, what));
     await expect.poll(drag.moved, 'the card is let go under the third one').toBe(true);
+    await expect(page, 'the link is not followed').toHaveURL(/\/board$/);
     expect(await drag.heard(), 'the pointer is the page\'s to the end').not.toContain('pointercancel');
   });
 }

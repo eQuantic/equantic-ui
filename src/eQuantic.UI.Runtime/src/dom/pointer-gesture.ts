@@ -17,6 +17,7 @@
 import { clickGuards, type ClickGuards } from './click-guard';
 
 import { joinGestureArena } from './arena-membership';
+import { FIELD } from './field';
 
 /** Touch.PressCancelSlop: the travel, in screen pixels, past which a press is a drag (cross-pinned with
  * the C# host). */
@@ -199,10 +200,12 @@ export function followPointer(
  * and selected text are draggable by default: Chrome starts that drag about 4 px from the press, before any slop of the
  * SDK's, and sends the page a `pointercancel`, so a card grabbed by its picture was never carried. The gesture arena
  * holds it too while an app's recognizer may take the pointer. An element whose markup says `draggable="true"` asked for
- * that drag, and keeps it.
+ * that drag, and keeps it. So does a field: its selected text is moved by dragging it, whatever the field stands in.
  */
 export function holdNativeDrag(e: Event): void {
-  if (e.target instanceof Element && e.target.closest('[draggable="true"]')) return;
+  // Dragged text is told of at the text itself, which is no element.
+  const from = e.target instanceof Element ? e.target : (e.target as Node | null)?.parentElement;
+  if (from?.closest(`[draggable="true"], ${FIELD}`)) return;
   e.preventDefault();
 }
 

@@ -23,6 +23,11 @@ What the last does fits: the drag is held for one press, and the picture is left
   starts before any slop.
 - While an app's recognizer competes for a pointer, the gesture arena prevents it in the same way.
 - An element whose markup says `draggable="true"` asked for that drag, and keeps it. Only hand-written markup says so.
+- A field keeps it as well: a browser moves a field's selected text by that drag, and a sheet that a drag dismisses follows a
+  press on the fields inside it.
+
+A gesture of one axis holds the browser's drag for the whole press, since the browser starts it before the direction is known.
+So a link inside a sheet or a swiped row is not dragged out to the bookmarks. A click opens it as before.
 
 ## What was not chosen
 

@@ -118,7 +118,7 @@ describe("a pointer gesture and the browser's own drag", () => {
   });
 
   /** What the browser fires where a mouse that holds a picture or a link travels: whether the page kept it from starting. */
-  const dragStarted = (on: Element): boolean => {
+  const dragStarted = (on: Node): boolean => {
     const event = new Event('dragstart', { bubbles: true, cancelable: true });
     on.dispatchEvent(event);
     return !event.defaultPrevented;
@@ -150,5 +150,21 @@ describe("a pointer gesture and the browser's own drag", () => {
 
     followed.cancel();
     expect(dragStarted(link)).toBe(true);
+  });
+
+  // A sheet's surface follows a press on a field inside it too, and a browser moves a field's selected text by that drag.
+  it("leaves a field the drag of its own selected text, and holds the text's around it", () => {
+    const surface = document.body.appendChild(document.createElement('div'));
+    const words = surface.appendChild(document.createTextNode('words'));
+    const input = surface.appendChild(document.createElement('input'));
+    const editable = surface.appendChild(document.createElement('div'));
+    editable.setAttribute('contenteditable', 'true');
+    const written = editable.appendChild(document.createTextNode('written'));
+
+    const followed = followPointer(pointer(input, 'pointerdown', 10, 10), { ...travelling(), element: surface }, guards);
+    expect(dragStarted(input)).toBe(true);
+    expect(dragStarted(written)).toBe(true);
+    expect(dragStarted(words)).toBe(false);
+    followed.cancel();
   });
 });

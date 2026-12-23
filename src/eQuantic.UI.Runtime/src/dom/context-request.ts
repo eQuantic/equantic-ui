@@ -20,13 +20,12 @@ import { ContextRequest, Point } from '../shared/value-types';
 import { activeItemOf } from './active-item';
 import { joinGestureArena } from './arena-membership';
 import { clickGuards } from './click-guard';
+import { FIELD } from './field';
 
 /** `ContextTarget.HoldMs`: how long a finger holds a target still to ask for its menu (cross-pinned with C#). */
 export const HOLD_MS = 500;
 /** `Touch.PressCancelSlop`: the travel past which a finger is scrolling, not holding (cross-pinned with C#). */
 const SLOP = 12;
-/** What keeps its own menu inside a target: a field's copy and paste are the field's. */
-const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 let installed = false;
 /** When the keyboard last asked, so the browser's `contextmenu` that follows its keydown is not a second ask. */

@@ -34,12 +34,12 @@ import {
   announce,
   carryByPointer,
   CarryController,
-  FIELD,
   followItem,
   Instructions,
   keepDimmed,
   KeyboardCarry,
 } from './carry';
+import { FIELD } from './field';
 import { readsRightToLeft } from './reading-direction';
 import { lookOf } from './sortable';
 
