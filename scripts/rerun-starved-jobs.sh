@@ -9,14 +9,19 @@
 # check run says "The job was not acquired by Runner of type hosted even after multiple attempts", and
 # the run fails for a reason outside the tree: 0.2.0-preview.80's tag run (48576014993) and main's push
 # run of the same commit (48575871151) lost their macOS jobs that way, and .79's runs were rerun by
-# hand. .github/workflows/rerun-starved-jobs.yml runs this when a run of the CI on a push or by hand
+# hand. The jobs that run on a Mac are asked for again inside the run (#2678), so what reaches this is a
+# run whose asks all went without, or one whose other starved job has a single ask, as a tag's template
+# gate does. .github/workflows/rerun-starved-jobs.yml runs this when a run of the CI on a push or by hand
 # fails, and it asks for the failed jobs again (`gh run rerun --failed`) only when all of these hold:
 #
 #   - the run has completed, and ran on a push or by hand: a pull request's run is replaced by its next
 #     push, and a merge group's run is one the queue has already dropped;
 #   - its attempt is below 4, so a run is rerun three times at most;
 #   - at least one job failed, and every job that failed (failure, cancelled or timed_out) was starved:
-#     its check run's annotations say it "was not acquired by Runner". A red test is never rerun;
+#     its check run's annotations say it "was not acquired by Runner". A red test is never rerun. An ask
+#     for a Mac, `<job>, ask <n>`, decides nothing by itself: the job of that name read them all
+#     (scripts/mac-asks.sh) and says those words only when every one went without. A run that passed at
+#     its second ask still holds the first one cancelled, and owes nothing;
 #   - nothing published: publish-nuget, publish-github and release-github are each absent or skipped. A
 #     publish that stopped halfway is finished by hand from its own run, never replayed (CLAUDE.md,
 #     Version Management);
@@ -84,6 +89,10 @@ rerun() {
       failure|cancelled|timed_out) ;;
       *) continue ;;
     esac
+    if [[ $name =~ ,\ ask\ [0-9]+$ ]]; then
+      echo "  $name ($conclusion): one ask for a Mac, answered by the job that reads them."
+      continue
+    fi
     failed=$((failed + 1))
     read_api "repos/$repo/check-runs/$job/annotations" '.[].message' --paginate
     case "$answer" in
@@ -252,6 +261,39 @@ STUB
   starved_tag
   job 9 timed_out samples-extra
   check "a job that ran out of time is not run again" 0 "" "samples-extra (timed_out)"
+
+  # Every ask for a Mac went without, and the job that reads them failed saying so (#2678): it runs again.
+  # The asks' own annotations are not read, so the stub holds none for them.
+  asks() { # <the job> <its ids start at> <conclusion of each ask>...
+    local reader=$1 at=$2 n=0 ended
+    shift 2
+    for ended in "$@"; do n=$((n + 1)); job $((at + n)) "$ended" "$reader, ask $n"; done
+  }
+  fixture
+  run_is completed failure 1 push main
+  asks samples 20 cancelled cancelled cancelled cancelled cancelled
+  asks "test (macos-latest)" 30 cancelled success skipped skipped skipped
+  job 40 failure samples
+  job 41 success "test (macos-latest)"
+  printf '%s\n' "GitHub gave it no Mac: each of its 5 asks was not acquired by Runner of type hosted. No test failed, and none ran." \
+    "Process completed with exit code 1." > "$work/case/annotations-40"
+  echo "$head" > "$work/case/main"
+  check "a job none of whose asks got a Mac runs again" 0 "$run_id" "runs its 1 failed job(s) again"
+
+  # A run that passed at a later ask failed only by the asks no runner took: it owes nothing.
+  fixture
+  run_is completed failure 1 push main
+  asks samples 20 cancelled cancelled success skipped skipped
+  job 40 success samples
+  check "a run that passed at a later ask is left" 0 "" "no job of it failed"
+
+  # A Mac took an ask and the test was red: never rerun, whatever the asks before it.
+  fixture
+  run_is completed failure 1 push main
+  asks "test (macos-latest)" 30 cancelled failure skipped skipped skipped
+  job 41 failure "test (macos-latest)"
+  printf 'A Mac took ask 2 and it ended in failure. Its log is in the job of this name that ends in "ask 2".\n' > "$work/case/annotations-41"
+  check "a test that was red on a Mac is not run again" 0 "" "a runner took these and they failed, which a rerun does not cure: test (macos-latest) (failure)"
 
   # Nothing failed: nothing to run again.
   fixture
