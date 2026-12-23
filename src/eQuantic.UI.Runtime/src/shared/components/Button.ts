@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, CornerRadii, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Spinner, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlsTheme, CornerRadii, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Spinner, StatelessComponent, VariantStyles, VisualNode } from "../runtime-exports";
 import { ControlMetrics$gap } from "./ControlMetrics$gap";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$icon } from "./ControlMetrics$icon";
@@ -44,15 +44,18 @@ export class Button extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = ButtonTheme.merge(ButtonTheme.default, ButtonTheme.merge(theme.button, this.style))!;
-        let ladder = slot.controls;
+        let slot = theme.button;
+        let own = ButtonTheme.default;
+        let ladder = ControlsTheme.merge(own.controls, ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null)));
         let height = ControlMetrics$height(context, this.size, ladder);
         let padX = ControlMetrics$paddingX(context, this.size, ladder);
         let gap = ControlMetrics$gap(context, this.size, ladder);
         let labelSize = ControlMetrics$labelSize(context, this.size, ladder);
         let iconSize = ControlMetrics$icon(context, this.size, ladder);
         let radius = ControlMetrics$radius(context, this.size, ladder, theme.shape(this.size === 'xLarge' ? 'large' : 'medium'));
-        let look = slot.container?.of(this.variant) ?? new PartStyle();
+        let look = VariantStyles.lookOf(own.container, (slot?.container ?? null), this.variant);
+        let mine: any; 
+        if ((mine = (this.style?.container ?? null)) != null) look = PartStyle.merge(look, mine.of(this.variant))!;
         let labelType = look.type;
         let role: any; 
         if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
@@ -62,7 +65,7 @@ export class Button extends StatelessComponent {
         if (this.loading) content.add(new Spinner(iconSize)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);
         let inert = this.disabled || this.loading;
-        let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: slot.minWidth ?? 64, padding: EdgeInsets.symmetric(padX, 0), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
+        let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
         return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
     }
 }

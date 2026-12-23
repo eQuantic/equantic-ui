@@ -502,7 +502,7 @@ public class GradientShimmerRealizerTests
         var css = ThemeStylesheet.Generate(Theme);
 
         css.Should().Contain(
-            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
+            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none !important; } .eq-loop-rest-hidden { visibility: hidden; } }");
         css.Should().Contain($"--eq-color-surface-highlight: {TokenCss.Value(Theme.SurfaceHighlight)};");
     }
 }

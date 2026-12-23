@@ -73,11 +73,13 @@ public sealed class Button : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The button's own style over the theme's Button slot over the SDK's own button, which states the ten kinds as
-        // recipes in roles of the theme in effect (#2568), then the control ladder, which ControlMetrics reads from the
-        // button's own rungs ahead of the theme's (§3.10).
-        var slot = ButtonTheme.Merge(ButtonTheme.Default, ButtonTheme.Merge(theme.Button, Style))!;
-        var ladder = slot.Controls;
+        // Three layers, the nearest first: the button's own style, the theme's Button slot, and the SDK's own button, which
+        // states the ten kinds as recipes in roles of the theme in effect (#2568). Each member is read through them, and the
+        // tables of kinds for the one kind drawn: a build that merged the whole slots merged ten looks it never drew. Then
+        // the control ladder, which ControlMetrics reads from the button's own rungs ahead of the theme's (§3.10).
+        var slot = theme.Button;
+        var own = ButtonTheme.Default;
+        var ladder = ControlsTheme.Merge(own.Controls, ControlsTheme.Merge(slot?.Controls, Style?.Controls));
         var height = ControlMetrics.Height(context, Size, ladder);
         var padX = ControlMetrics.PaddingX(context, Size, ladder);
         var gap = ControlMetrics.Gap(context, Size, ladder);
@@ -92,7 +94,8 @@ public sealed class Button : StatelessComponent
         // type) is the recipe the slot states for the variant: this decides nothing by the variant. The label is set in the
         // look's type at the size the ladder gives, on the typographic line box (1.25), as the spec's size table has it
         // (13/15/16/17, spec A8). Until a rung of the ladder is a whole type (#2570) the type states everything but the size.
-        var look = slot.Container?.Of(Variant) ?? new PartStyle();
+        var look = VariantStyles.LookOf(own.Container, slot?.Container, Variant);
+        if (Style?.Container is { } mine) look = PartStyle.Merge(look, mine.Of(Variant))!;
         // A recipe that names a role and no type is the role's type under this theme, at that size too.
         var labelType = look.Type;
         if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
@@ -122,7 +125,7 @@ public sealed class Button : StatelessComponent
         {
             Height = height,
             Width = Expand ? SizeValue.Fill : SizeValue.Hug,
-            MinWidth = slot.MinWidth ?? Sizing.ButtonMinWidth,
+            MinWidth = Style?.MinWidth ?? slot?.MinWidth ?? own.MinWidth ?? Sizing.ButtonMinWidth,
             Padding = EdgeInsets.Symmetric(padX, 0),
             CornerRadius = new CornerRadii(radius),
             Content = new ContentStyle { MaxLines = 1, IconSize = iconSize },

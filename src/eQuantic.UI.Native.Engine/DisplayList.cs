@@ -325,9 +325,13 @@ public sealed class DisplayList
 public sealed class DisplayListBuilder
 {
     private readonly List<DrawCommand> _commands = new();
-    private readonly Stack<Matrix2D> _stack = new();
+    private readonly Stack<(Matrix2D Current, Matrix2D? Placed)> _stack = new();
     private readonly Stack<RRect?> _clipStack = new();
     private Matrix2D _current = Matrix2D.Identity;
+
+    /// <summary>Under a <see cref="PushPaintTransform"/>, the current transform without it: where a shape is placed,
+    /// and so the pixels its edges land on. Null where nothing but its place moves it.</summary>
+    private Matrix2D? _placed;
     private RRect? _clip;
 
     public void Clear(Color color) =>
@@ -400,7 +404,7 @@ public sealed class DisplayListBuilder
         {
             Kind = DrawCommandKind.TiledTexture,
             // NOT Normalized(): the radii slots carry the extent and the repeat flags (see the kind's doc).
-            Shape = new RRect(OnDevicePixels(area, _current), new CornerRadii(
+            Shape = new RRect(OnDevicePixels(area), new CornerRadii(
                 tiling.Extent.Width, tiling.Extent.Height, tiling.RepeatX ? 1 : 0, tiling.RepeatY ? 1 : 0)),
             Paint = new Paint
             {
@@ -423,7 +427,7 @@ public sealed class DisplayListBuilder
     /// red action under its closed surface, on an Android emulator at 2.625 device pixels a dp. On whole pixels each
     /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do.
     /// </summary>
-    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
+    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect), shape.Radii), paint);
 
     private void Fill(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
     {
@@ -435,12 +439,14 @@ public sealed class DisplayListBuilder
     });
 
     /// <summary>
-    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under <paramref name="transform"/>,
-    /// back in local space; unchanged where the transform turns or skews it, which no pixel grid lines up with. A fill
-    /// thinner than a pixel keeps one, so a hairline never vanishes.
+    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under the transform that places
+    /// it, back in local space; unchanged where that transform turns or skews it, which no pixel grid lines up with. A
+    /// fill thinner than a pixel keeps one, so a hairline never vanishes. A <see cref="PushPaintTransform"/> is no part
+    /// of the place: it moves what already landed on its pixels.
     /// </summary>
-    private static Rect OnDevicePixels(Rect rect, in Matrix2D transform)
+    public Rect OnDevicePixels(Rect rect)
     {
+        var transform = _placed ?? _current;
         if (!AxisAligned(transform)) return rect;
         var (left, right) = Snap(rect.Left * transform.M11 + transform.M31, rect.Right * transform.M11 + transform.M31);
         var (top, bottom) = Snap(rect.Top * transform.M22 + transform.M32, rect.Bottom * transform.M22 + transform.M32);
@@ -457,6 +463,7 @@ public sealed class DisplayListBuilder
     /// </summary>
     private Rect DeviceRect(Rect rect)
     {
+        if (_placed is not null) return _current.TransformBounds(OnDevicePixels(rect));
         var device = _current.TransformBounds(rect);
         if (!AxisAligned(_current)) return device;
         var (left, right) = Snap(device.Left, device.Right);
@@ -588,11 +595,28 @@ public sealed class DisplayListBuilder
     /// <summary>Composes <paramref name="transform"/> ON TOP of the current one (applied first, like nesting).</summary>
     public void PushTransform(in Matrix2D transform)
     {
-        _stack.Push(_current);
+        _stack.Push((_current, _placed));
+        // Inside a paint transform, a place is still a place: the pixels move with it, and not with the paint.
+        if (_placed is { } placed) _placed = transform * placed;
         _current = transform * _current;
     }
 
-    public void Pop() => _current = _stack.Pop();
+    /// <summary>
+    /// Composes <paramref name="transform"/> as <see cref="PushTransform"/> does, as a transform of the PAINT: what is
+    /// drawn under it lands on the device pixels it would land on without it, and is moved from there, as a browser
+    /// applies a CSS transform to a box it has already snapped. A dot that pulses (#713) then grows smoothly about one
+    /// centre. Snapped again at every size, it grew in jumps of a pixel, was oval by one and left its centre by half.
+    /// A transform about a point of a box takes the point from where the box lands (<see cref="OnDevicePixels"/>).
+    /// </summary>
+    public void PushPaintTransform(in Matrix2D transform)
+    {
+        _stack.Push((_current, _placed));
+        _placed ??= _current;
+        _current = transform * _current;
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    public void Pop() => (_current, _placed) = _stack.Pop();
 
     private int _openLayers;
 
@@ -730,7 +754,7 @@ public sealed class DisplayListBuilder
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
-            Shape = new RRect(OnDevicePixels(local, _current)),
+            Shape = new RRect(OnDevicePixels(local)),
             Paint = geometry,
             StrokeWidth = 1f,
             TextureId = RegisterTexture(stops),
@@ -788,6 +812,7 @@ public sealed class DisplayListBuilder
         _stack.Clear();
         _clipStack.Clear();
         _current = Matrix2D.Identity;
+        _placed = null;
         _clip = null;
         _openLayers = 0;
     }

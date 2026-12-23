@@ -57,8 +57,9 @@ public class PatternPhotonTests
         }
     }
 
-    private static PhotonHost Host(VisualNode root, int width, int height, float scale = 1, bool images = false) =>
-        new(root, Theme, TestSettings.Light, width, height)
+    private static PhotonHost Host(VisualNode root, int width, int height, float scale = 1, bool images = false,
+        bool still = false) =>
+        new(root, Theme, TestSettings.Light with { ReducedMotion = still }, width, height)
         {
             IconRasterizer = new PortableIconRasterizer(),
             ImageLoader = images ? new Images() : null,
@@ -66,10 +67,10 @@ public class PatternPhotonTests
             SmoothScroll = false,
         };
 
-    private static DisplayList Frame(PhotonHost host)
+    private static DisplayList Frame(PhotonHost host, float timeMs = 0)
     {
         var builder = new DisplayListBuilder();
-        host.RenderFrame(builder);
+        host.RenderFrame(builder, timeMs);
         return builder.Build();
     }
 
@@ -260,6 +261,33 @@ public class PatternPhotonTests
         host.ScrollBy(150, 100, 0, 300);
         var command = Tiled(Frame(host)).Single();
         command.Tiling.Origin.Should().Be(new Point(0, -300), "placed in its own box, as CSS Transforms 1 §6 paints it");
+    }
+
+    /// <summary>
+    /// A box a loop slides or scales is under a transform for as long as the loop runs (#713), the frame that leaves it
+    /// in place included, as a browser reads an animated <c>scale(1)</c>. Read off the frame's matrix, the tiles went back
+    /// to the window's origin for that one frame. A fade moves nothing, and a still loop is no transform.
+    /// </summary>
+    [Theory]
+    [InlineData(LoopEffect.Scale, 1f, 2f, 0f, false, 10f)]
+    [InlineData(LoopEffect.Scale, 1f, 2f, 250f, false, 10f)]
+    [InlineData(LoopEffect.SlideX, 0f, 1f, 0f, false, 10f)]
+    [InlineData(LoopEffect.Fade, 1f, 0f, 250f, false, 0f)]
+    [InlineData(LoopEffect.Scale, 1f, 2f, 250f, true, 0f)]
+    public void InALoop_AWindowAttachedTile_MovesWithTheBox_InEveryFrame(
+        LoopEffect effect, float from, float to, float timeMs, bool still, float origin)
+    {
+        var desk = new Box(new BoxStyle
+        {
+            Width = 80,
+            Height = 80,
+            Patterns = [new DrawingPattern(Corner, 40) { Attachment = TileAttachment.Window }],
+        });
+        var page = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new LoopMotion(desk, effect, from, to, 1000));
+
+        var command = Tiled(Frame(Host(page, 300, 200, still: still), timeMs)).Single();
+
+        command.Tiling.Origin.Should().Be(new Point(origin, origin));
     }
 
     /// <summary>The spec's "A raster tile on both targets": 120 dp over a 60 × 40 image at 2 device pixels a dp.</summary>

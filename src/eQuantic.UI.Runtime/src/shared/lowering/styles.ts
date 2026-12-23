@@ -225,7 +225,7 @@ export function prependClass(node: HtmlNode, semanticClass: string): void {
 }
 
 /** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
-function bezier(easing: CurveValue | undefined): string {
+export function bezier(easing: CurveValue | undefined): string {
   const c = easing ?? Curve.standard;
   return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
 }
