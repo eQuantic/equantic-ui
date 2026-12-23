@@ -487,6 +487,24 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     await heldToARender(page, container);
   });
 
+  it('names the field by its label when what stood before the label draws nothing any more', async () => {
+    const box = () => new Box(new BoxStyle({ width: 10 } as never), text('Step 1') as never);
+    const { page, container } = await mounted(() =>
+      column(
+        moving((value) => {
+          const label = new LabelPart(text('Email'));
+          const none = new Nothing(null);
+          return value > 0.4 ? column(box(), label, none) : column(none, label, box());
+        }),
+        new TextEntry('', () => {}),
+      ),
+    );
+    expect(nameOf(input(container))).toBe('Email');
+    await frame(100);
+    expect(nameOf(input(container))).toBe('Email');
+    await heldToARender(page, container);
+  });
+
   it('is named by a label outside the component that holds the builder', async () => {
     class Holds extends StatefulComponent {
       adoptConfig(): void {}

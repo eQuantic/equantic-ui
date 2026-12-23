@@ -43,6 +43,12 @@ export interface PartsMark {
   readonly controls: number;
 }
 
+/** What each part's host was lowered as: nothing on the element says it. */
+const hosts = new WeakMap<HtmlNode, 'label' | 'description'>();
+
+/** Whether `node` is the host of a label part or of a description part, which its element does not say. */
+export const partOf = (node: HtmlNode): 'label' | 'description' | undefined => hosts.get(node);
+
 let pending: Pending[] = [];
 let controls: Candidate[] = [];
 
@@ -75,13 +81,12 @@ export function beginParts(): PartsMark {
 
 /**
  * What the nodes above will settle of what lies past the mark: each part that reached nothing yet and each control it
- * met, in reading order, by what the rules below read of them. A part says where it stands too, by the id it would take:
- * its host says nothing of its own, and an id written where it stood would name a field by whatever is there now. Two
- * lowerings of one subtree that leave the same are settled the same way, whatever the subtree draws.
+ * met, in reading order, by what the rules below read of them. Two lowerings of one subtree that leave the same are
+ * settled the same way, whatever the subtree draws. Which element each part is drawn by is `partOf`'s to say.
  */
 export function leftOpen(at: PartsMark): string {
   if (pending.length === at.parts && controls.length === at.controls) return '';
-  const parts = pending.slice(at.parts).map((part) => part.id + (part.containerOnly ? '-' : ''));
+  const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
   const met = controls
     .slice(at.controls)
     .map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
@@ -96,6 +101,7 @@ export function leftOpen(at: PartsMark): string {
 export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string, containerOnly: boolean): void {
   pending.length = at.parts;
   controls.length = at.controls;
+  hosts.set(host, describes ? 'description' : 'label');
   pending.push({ describes, host, id, within: openRecord(), containerOnly });
 }
 

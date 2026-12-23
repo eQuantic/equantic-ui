@@ -66,10 +66,13 @@ difference over a document that shows the one before. Its end waits too, since t
 ### 4. The names a subtree leaves open are part of what it lowered to
 
 A label names the nearest field after it, wherever either stands, and the walk settles that as it goes up. What a
-subtree leaves unsettled, its open labels, where each stands and the controls one could name, is what the nodes above
-decided by. It is kept in the record, and a lowering alone that leaves others is not enough. Where a label stands counts
-because its element says nothing that tells it from a box: an id written again where the label was would name the field
-by whatever a frame put there. This is also what a component lowered alone after its own `SetState` was missing.
+subtree leaves unsettled, its open labels and the controls one could name, is what the nodes above decided by. It is
+kept in the record, and a lowering alone that leaves others is not enough. This is also what a component lowered alone
+after its own `SetState` was missing.
+
+Which element a label is drawn by counts as well, and the element says nothing that tells it from a box: an id written
+again where the label was would name the field by whatever a frame put there. So the walk remembers each label's element,
+and a frame that draws a label at another place of the page hands itself to the page.
 
 ### 5. One list of what follows a write
 

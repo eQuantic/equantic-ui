@@ -17,6 +17,7 @@
 import type { HtmlNode } from '../core/types';
 import { drawsNoBox } from './lowering/containers';
 import { replay, snapshotOf, unchanged, type RootSnapshot } from './lowered-records';
+import { partOf } from './naming-parts';
 import { atomicDeclaration } from './style-atomizer';
 
 /** A node of the subtree, and whether only elements that draw no box stand between it and what is around. */
@@ -98,9 +99,9 @@ function kindOf({ node, outermost }: Place): string {
       return value.trim() ? name : `${name}=`;
     });
   const inside = node.tag === 'svg' ? 0 : node.children.length;
-  return [node.tag, inside, !node.textContent?.trim(), ...says, outermost ? roomOf(node) : ''].join(
-    ' ',
-  );
+  const text = !node.textContent?.trim();
+  const room = outermost ? roomOf(node) : '';
+  return [node.tag, partOf(node), inside, text, ...says, room].join(' ');
 }
 
 /** What a box asks its parent for, where a parent can read it: all of an axis, a length of its own, or neither. */
