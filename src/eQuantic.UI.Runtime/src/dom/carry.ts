@@ -27,6 +27,7 @@ import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /** What can hold a field the item's own pointer belongs to. */
@@ -81,6 +82,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     if (value) copy.style.setProperty(variable, value);
   }
   item.ownerDocument.body.appendChild(copy);
+  // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
+  keepOnTop(copy);
   return copy;
 }
 

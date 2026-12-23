@@ -320,9 +320,13 @@ public static class ThemeStylesheet
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
         // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
         // classes put the panel at the side it names; the runtime then measures it, puts it where the window has room and
-        // takes it out of a box that cuts it (`dom/anchor-panels.ts`, #2696, #2681).
+        // draws it in the browser's top layer, which no box of the page cuts (`dom/anchor-panels.ts`, #2696, #2806).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
+        // What a browser's own sheet gives an element of its top layer: a popover is centred, framed and filled there, and an
+        // element of ours is raised as it is. At no weight at all, so every class it has still says what it said.
+        css.AppendLine(":where([data-eq-raised]) { inset: auto; width: auto; height: auto; margin: 0; border: 0; padding: 0; "
+            + "overflow: visible; color: inherit; background: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("
