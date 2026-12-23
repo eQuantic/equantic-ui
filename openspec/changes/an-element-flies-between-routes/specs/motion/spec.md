@@ -228,12 +228,19 @@ and in the browser on the frame ticker, and SHALL build no component of the page
 - **WHEN** only the departed Hero has a shuttle builder
 - **THEN** that builder draws the flight
 
+#### Scenario: A builder that throws
+
+- **WHEN** a shuttle builder throws on one of the flight's frames
+- **THEN** the failure is reported, the flight goes on with the arriving Hero's picture and lands, and nothing else on the
+  page is lost
+
 ### Requirement: A placeholder stands at the arriving Hero's place
 
 A Hero's `placeholder` builder SHALL be called once when a flight to it starts, with a `HeroPlaceholder` holding the
-Hero's size and its child, and its answer SHALL stand at the Hero's place in the child's stead until the flight lands,
-when the child SHALL stand there again. With no builder, the child SHALL stay in place, drawn transparent, keeping its
-semantics and its input.
+Hero's size and a node that draws its child's picture, and its answer SHALL be drawn at the Hero's place, in the page's
+own paint order, laid out at the Hero's box, until the flight lands. The answer SHALL take no pointer and be hidden from
+assistive technology. With a builder or without one, the child SHALL stay mounted at its place for the whole flight,
+drawn transparent, keeping its state, its semantics and its input.
 
 #### Scenario: A placeholder during the flight
 
@@ -241,6 +248,25 @@ semantics and its input.
   Background = theme.SurfaceSubtle })`, and a flight to it is drawn at 100 and 200 ms of 200
 - **THEN** at 100 ms its place shows the subtle box of 400 × 240 and not the child, and at 200 ms the child, on Photon
   and in the browser, and the placeholder builder was called once
+
+#### Scenario: The child keeps its state under a placeholder
+
+- **WHEN** the arriving Hero's child is a component with state of its own, its Hero has a `placeholder` that does not
+  use the child, and the flight starts and lands
+- **THEN** the component was mounted once and never told it left, a press at its place during the flight reaches it, and
+  a screen reader finds it there
+
+#### Scenario: What the page draws over the Hero stays over the placeholder
+
+- **WHEN** a `Stack` holds the arriving Hero and a button above it, and a flight to the Hero with a `placeholder` is at
+  100 ms
+- **THEN** the button is drawn over the placeholder
+
+#### Scenario: The page renders during a flight
+
+- **WHEN** the component that holds the arriving Hero and what stands after it sets its state while a placeholder is drawn
+- **THEN** the page's own children are the ones the build names, in their order, and the placeholder is still drawn at
+  the Hero's place
 
 #### Scenario: No placeholder
 

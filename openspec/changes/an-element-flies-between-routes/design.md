@@ -386,10 +386,22 @@ of the flight and its answer is laid out at the in-flight box's size, at the in-
   in. Pictures and not the children themselves, because a child node belongs to its own tree (decision 6), and
   because the departed child's tree is gone by the time the flight starts. `From` is the departed Hero's last drawing:
   Photon keeps each live Hero's last paint as `PresenceClock` keeps a presence's (a reference per frame), and the web
-  clones the departed element after the commit removed it, while the Hero's state still holds it.
+  clones the departed element right BEFORE the write that takes it away, and only when a builder of either Hero may ask
+  for it: an element out of the document computes no style, so a clone taken after the write has lost the look its
+  place gave it.
+
+Each is a `HeroPicture`, a node of the vocabulary that only a flight makes: a leaf that fills the box it is laid out in
+and draws the picture over it, scaled uniformly to cover it and clipped to it (decision 6). It holds what the realizer
+knows the drawing by as an `object`, as `HeroSide.Position` holds a position, so the vocabulary names no target's
+drawing. An app never makes one, so it has no factory, and the list of nodes reached only by `new` names it with that
+reason. A `Hero` inside a builder's answer is its child and no more: it stands on no screen, so no flight starts from it
+or to it.
 
 The default is `shuttle => shuttle.To`, decision 6's behaviour. A crossfade is a `Stack` of two `Box`es filling it,
 `From` under a `BoxStyle.Opacity` of `1 - Progress` and `To` under `Progress`, written by the app.
+
+A builder that throws costs its own drawing and no more, as a component that throws costs its own subtree: the failure
+is reported and the flight goes on with the default shuttle.
 
 **No direction.** Flutter hands `HeroFlightDirection.push` or `.pop`. Neither target here can tell them apart in one
 way: Photon has no history, a screen switch has no direction, and on the web only the router knows a traversal from a
@@ -404,15 +416,29 @@ of the `WebFrameTicker`, by the path `animated-builders.ts` takes for its child;
 runtime fills with the clone, covering it. The flight's root is its own tree on both targets: nothing the builder
 answers is a node of the page.
 
-**The placeholder builder** (`Func<HeroPlaceholder, VisualNode>`, Flutter's `placeholderBuilder`) is called when the
-flight starts, and its answer stands at the ARRIVING Hero's place, in the child's stead, until the flight lands; it is
-handed the Hero's size and its child, which it may wrap (the child then stands in one tree, the page's). The default,
-when it is null, is today's: the child kept in place and drawn transparent, which reads as an empty box of the Hero's
-size, Flutter's default `SizedBox`, and keeps the child's semantics and input (opacity 0 on the web, which keeps the
-accessibility tree and the hit test where `visibility: hidden` would drop both; on Photon, its paint goes to the
-picture's builder and not the frame's). A placeholder builder costs the Hero two builds of its own subtree, at the
-start and at the landing, never one per frame. The departed Hero's place is already gone, so its placeholder is never
-drawn.
+**The placeholder builder** (`Func<HeroPlaceholder, VisualNode>`, Flutter's `placeholderBuilder`) is called once, when
+the flight starts, with the Hero's size and the PICTURE of its child, and its answer is DRAWN at the arriving Hero's
+place until the flight lands. The child stays mounted under it, transparent, with a builder as without one: it keeps its
+state, its semantics and its input (opacity 0 on the web, which keeps the accessibility tree and the hit test where
+`visibility: hidden` would drop both; on Photon, its paint goes to the picture's builder and not the frame's). With no
+builder nothing is drawn there, which reads as an empty box of the Hero's size, Flutter's default `SizedBox`. The
+departed Hero's place is already gone, so its placeholder is never drawn.
+
+This design first put the answer in the child's stead, as Flutter does, and handed the builder the child itself. That
+unmounts the child for the 300 ms of a flight and mounts another in its place: its components lose their state, its
+image loads again, and a control in it loses the focus the navigation has just given it. Flutter avoids that only for
+a builder that wraps the child, through a `GlobalKey` that moves its state, and loses it for any other. Here the answer
+is a drawing over the place, so no builder can cost the page anything, and a builder that wants the child in it has its
+picture.
+
+The answer is a tree of its own, laid out at the Hero's box, taking no pointer and hidden from assistive technology. It
+is drawn where the Hero is in the page's own paint order, and not in the flight's layer: a back button the page draws
+over a header's picture stays over the placeholder too.
+- **On the web** it is an element right after the Hero's own. The reconciler finds the children of an element by their
+  index among its nodes, so an element it did not write may not stand among them while it writes: the placeholder steps
+  out of the document right before each write (`before-write.ts`) and is back in the microtask after it
+  (`after-write.ts`), before the browser paints.
+- **On Photon** it is painted where the Hero is emitted, in place of the Hero's own paint.
 
 ### 8. Each target's half
 
