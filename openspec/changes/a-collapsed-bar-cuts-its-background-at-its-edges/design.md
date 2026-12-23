@@ -15,9 +15,17 @@ Two other places were considered and are wrong:
 The cut stays where the bar is and the background moves inside it, so the collapsed look stays on the inner box, and the
 numbers of `fixtures/field-guide-collapse.json` do not change.
 
-## What `overflow: hidden` still leaves
+## What a clip still takes from a background that holds controls
 
-A box with `overflow: hidden` is still one the browser scrolls to show what takes the focus. Measured in chromium and in
-firefox with a button at the bottom of a background moved down by 54 points: Tab to the button scrolls the cut by 54, so
-the background is drawn that much higher until the bar expands. With `overflow: clip` neither browser scrolls it. That is
-#1037, which writes `overflow: clip` for every box that clips, this one included, and nothing of it is done here.
+Three things any box that clips does, which a background now meets. Each was measured in chromium and in firefox, and
+none is done here, because each is the clip's and not the bar's:
+
+- **The browser scrolls it to show what takes the focus.** With a button at the bottom of a background moved down by 54
+  points, Tab to the button scrolls the cut by 54, so the background is drawn that much higher until the bar expands.
+  With `overflow: clip` neither browser scrolls it, which is what #1037 writes for every box that clips.
+- **It cuts a menu, a list or a tooltip opened inside it**, on the web alone. One opened from the bottom of the background
+  is under the bar's end and is not seen. That is #2806.
+- **It cuts the focus ring of a control that fills it.** That is #2807.
+
+A cut that starts only once the bar has scrolled was considered for the last two. It gives them back at rest and takes
+them away at the first point of scroll, so it hides the defects and settles neither.
