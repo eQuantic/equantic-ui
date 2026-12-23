@@ -1,0 +1,51 @@
+<Project>
+    <!--
+        THE APP'S ID, STATED ONCE (#2798).
+
+        A store knows an app by one id: the Mac's and the iPhone's bundle identifier, and Android's package. The project
+        states it as EqBundleId. .NET for iOS and .NET for Android read theirs from ApplicationId, so it is given the same
+        value here, and an app that already states ApplicationId keeps it and has it on the Mac too. The Mac's bundle used
+        to read EqBundleId alone and the phones ApplicationId alone: an app that stated one of them had two ids, and one
+        that stated neither built for the Mac and stopped on the iPhone, with an error that sent its developer to an
+        Info.plist.
+
+        Above .NET's own targets, and below the project's body, which is where the two names are stated.
+    -->
+    <PropertyGroup>
+        <_EqApplicationIdStated>$(ApplicationId)</_EqApplicationIdStated>
+        <_EqBundleId>$(EqBundleId)</_EqBundleId>
+        <_EqBundleId Condition="'$(_EqBundleId)' == ''">$(ApplicationId)</_EqBundleId>
+        <_EqDefaultBundleId Condition="'$(_EqBundleId)' == '' AND ('$(OutputType)' == 'Exe' OR '$(OutputType)' == 'WinExe')">true</_EqDefaultBundleId>
+    </PropertyGroup>
+
+    <!--
+        The id of an app that states none: com.equantic. and its assembly's name, in the letters both systems take. Apple
+        refuses an underscore and Android a hyphen, and a part of Android's is a name in Java: it starts with a letter and
+        is none of the language's words, so such a part has app in front of it. A name with no letter or digit of those
+        (one written in another script) is app.
+    -->
+    <PropertyGroup Condition="'$(_EqDefaultBundleId)' == 'true'">
+        <_EqIdName>$(AssemblyName.ToLowerInvariant())</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '[^a-z0-9.]', ''))</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '[.]{2,}', '.').Trim('.'))</_EqIdName>
+        <_EqIdName Condition="'$(_EqIdName)' == ''">app</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '(^|[.])(?=[0-9]|(abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|false|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|null|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|true|try|void|volatile|while)([.]|$))', '$1app'))</_EqIdName>
+        <_EqBundleId>com.equantic.$(_EqIdName)</_EqBundleId>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_EqBundleId)' != ''">
+        <ApplicationId>$(_EqBundleId)</ApplicationId>
+    </PropertyGroup>
+
+    <Target Name="_EqRefuseTwoIds" BeforeTargets="CollectPackageReferences;PrepareForBuild"
+            Condition="'$(EqBundleId)' != '' AND '$(_EqApplicationIdStated)' != '' AND '$(EqBundleId)' != '$(_EqApplicationIdStated)'">
+        <Error Code="EQ4014"
+               Text="This app states two ids: EqBundleId is '$(EqBundleId)' and ApplicationId is '$(_EqApplicationIdStated)'. A store knows an app by one, which the Mac, the iPhone and Android all take from EqBundleId. Keep EqBundleId and remove ApplicationId from the project, Directory.Build.props, the environment or -p:. An app that ships under another id on one platform gives EqBundleId a Condition on the TargetFramework." />
+    </Target>
+
+    <!-- An id cannot change once the app is in a store, so one the SDK chose is said. -->
+    <Target Name="_EqSayDefaultBundleId" BeforeTargets="PrepareForBuild" Condition="'$(_EqDefaultBundleId)' == 'true'">
+        <Message Importance="high"
+                 Text="eQuantic.UI: $(MSBuildProjectName) states no id, so it is '$(_EqBundleId)'. Set EqBundleId in the project before the app reaches a store, where an id cannot change." />
+    </Target>
+</Project>

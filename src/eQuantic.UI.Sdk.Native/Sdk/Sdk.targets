@@ -378,6 +378,8 @@
         <ValidateXcodeVersion>false</ValidateXcodeVersion>
     </PropertyGroup>
 
+    <Import Project="EqAppId.targets" />
+
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 
     <!--
@@ -587,8 +589,6 @@
                  the same property MAUI uses, so nobody learns a second one. -->
             <_EqAppName>$(AssemblyName)</_EqAppName>
             <_EqAppName Condition="'$(ApplicationTitle)' != ''">$(ApplicationTitle)</_EqAppName>
-            <_EqBundleId Condition="'$(EqBundleId)' == ''">com.equantic.$(AssemblyName.ToLowerInvariant())</_EqBundleId>
-            <_EqBundleId Condition="'$(EqBundleId)' != ''">$(EqBundleId)</_EqBundleId>
             <_EqIcns>$(_EqIconDir)/$(_EqAppName).icns</_EqIcns>
 
             <!-- A real identity turns the hardened runtime on WITH it — decided here, before

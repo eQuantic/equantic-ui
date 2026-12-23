@@ -35,6 +35,10 @@ public class EveryProgramTheSdksStartTests
     private static XElement Properties(params (string Name, string Value)[] properties) =>
         new("PropertyGroup", properties.Select(property => new XElement(property.Name, property.Value)));
 
+    /// <summary>The native SDK's own file that settles the app's id, as its <c>Sdk.targets</c> imports it.</summary>
+    private static XElement AppId() => new("Import", new XAttribute("Project",
+        Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk.Native", "Sdk", "EqAppId.targets")));
+
     private static XElement StandIn(string target) => new("Target", new XAttribute("Name", target));
 
     /// <summary>A probe folder under <see cref="Odd"/>, the recorders, and the PATH that finds them first.</summary>
@@ -340,6 +344,7 @@ public class EveryProgramTheSdksStartTests
                     ("EqNotaryTeamId", "T"),
                     ("EqNotaryPassword", password),
                     ("EqPackageFormat", "Dmg")),
+                AppId(),
                 UsingTasks(shipped),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
@@ -460,7 +465,7 @@ public class EveryProgramTheSdksStartTests
                     ("_EqSourceTree", "false"),
                     ("_EqTasksAssembly", typeof(RunProgram).Assembly.Location),
                     ("TargetFramework", "net10.0-ios"),
-                    ("ApplicationId", "com.acme.cash-flow"),
+                    ("EqBundleId", "com.acme.cash-flow"),
                     ("EqAppIconSource", "$(MSBuildProjectDirectory)/icon `i`.png"),
                     ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
                     ("_EqIconSetDir", "$(MSBuildProjectDirectory)/obj/eQuantic/Assets.xcassets"),
@@ -471,6 +476,7 @@ public class EveryProgramTheSdksStartTests
                 new XElement("ItemGroup", buckets.Select(bucket => new XElement("AndroidResource",
                     new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
                     new XElement("_EqAppIcon", "true")))),
+                AppId(),
                 UsingTasks(shipped),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
