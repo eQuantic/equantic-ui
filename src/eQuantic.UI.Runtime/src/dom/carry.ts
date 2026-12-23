@@ -23,7 +23,7 @@ import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
-import { inheritedBy, pictureOf, wear } from './picture';
+import { inheritedBy, pictureOf, settle, wear } from './picture';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { reducedMotion } from '../utils/reduced-motion';
@@ -64,6 +64,7 @@ export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
     transition: 'rotate 0.1s ease-out',
   });
   item.ownerDocument.body.appendChild(copy);
+  settle(copy);
   return copy;
 }
 

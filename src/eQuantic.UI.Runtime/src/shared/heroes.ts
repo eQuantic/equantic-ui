@@ -15,7 +15,6 @@
  */
 
 import type { HeroNode } from './nodes';
-import { inheritedBy, pictureOf, wear } from '../dom/picture';
 import { reducedMotion } from '../utils/reduced-motion';
 import { afterWrite } from './after-write';
 import { beforeEachWrite } from './before-write';
@@ -24,11 +23,14 @@ import type { HeroFlight } from './components/HeroFlight';
 import { HeroFlights } from './components/HeroFlights';
 import { HeroSide } from './components/HeroSide';
 import type { FrameTick } from './devices/frame-ticker';
+import { Picture, Placeholder, type Shuttle, shuttleOf, takeLayerDown } from './hero-drawing';
 import type { Hero } from './hero-node';
+import type { LoweringContext } from './lowering/registry';
 import { DISPOSABLE, type NodeState } from './node-states';
 import { frameTicker } from './page-ticker';
+import { getPhotonTheme } from './photon-context';
 import type { MotionSpec } from './primitive-values';
-import { type AppTheme, Rect } from './value-types';
+import { Rect } from './value-types';
 
 /** The attribute the runtime finds a Hero's element by: the id of its position, or of each when one Hero holds another. */
 export const HERO_MARK = 'data-eq-hero';
@@ -50,6 +52,8 @@ export class HeroState implements NodeState {
   static readonly $interfaces = DISPOSABLE;
 
   node!: HeroNode;
+  /** What the Hero was lowered with, which what its builders answer is drawn under. */
+  context!: LoweringContext;
   within: HeroState[] = [];
   private motion!: MotionSpec;
   private id = '';
@@ -57,11 +61,12 @@ export class HeroState implements NodeState {
   private drawn: HTMLElement | null = null;
 
   /** Takes a lowering of the node, and answers the mark its element is found by. */
-  take(node: HeroNode, position: Position, theme: AppTheme): string {
+  take(node: HeroNode, position: Position, context: LoweringContext): string {
     this.node = node;
+    this.context = { ...context, frame: undefined };
     this.id = String(position.id);
     this.within = heroesAround(position);
-    this.motion = (node.motion as MotionSpec | null) ?? theme.motionRoles.flight;
+    this.motion = (node.motion as MotionSpec | null) ?? (context.faces ?? getPhotonTheme()).motionRoles.flight;
     left.delete(this);
     if (!shown.has(this)) arriving.add(this);
     return this.id;
@@ -81,6 +86,11 @@ export class HeroState implements NodeState {
   /** Keeps the box the Hero is drawn at, which the write about to come takes away. */
   measure(page: ReadonlyMap<string, HTMLElement>): void {
     this.box = boxOf(this.element(page));
+  }
+
+  /** What the Hero looks like now, or null when the page shows none. */
+  picture(box: Rect = this.box): Picture | null {
+    return this.drawn === null || box.isEmpty ? null : new Picture(this.drawn, box);
   }
 
   side(box: Rect = this.box): HeroSide {
@@ -139,10 +149,15 @@ function boxOf(element: Element | null): Rect {
 
 const flights = new HeroFlights();
 const views = new Map<HeroFlight, FlightView>();
+/** What the Heroes a builder may draw looked like before the write that takes them away. */
+const pictures = new Map<HeroState, Picture | null>();
 let subscription: { dispose(): void } | null = null;
 
 /** Before a write: the boxes of the Heroes on the page whose tag the pass brought again. */
 function readBefore(): void {
+  for (const view of views.values()) {
+    if (view.stepOut()) afterWrite(stepBack);
+  }
   if (arriving.size === 0) return;
   afterWrite(commit);
   const brought = new Set(Array.from(arriving, (state) => state.node.tag));
@@ -150,12 +165,22 @@ function readBefore(): void {
   if (again.length === 0) return;
   const page = heroesOnThePage();
   for (const state of again) state.measure(page);
+  // Only a builder is handed the picture of the one that leaves.
+  const drawnBy = new Set(Array.from(arriving).filter((state) => state.node.shuttle).map((state) => state.node.tag));
+  for (const state of again)
+    if (state.node.shuttle || drawnBy.has(state.node.tag)) pictures.set(state, state.picture());
+}
+
+/** After a write: what stands at the place of a Hero in flight is back where the page has it now. */
+function stepBack(): void {
+  const now = frameTicker().now();
+  for (const view of views.values()) view.draw(now);
 }
 
 /** After a write: what left and what arrived, and the flights between them. */
 function commit(): void {
   if (arriving.size === 0 && left.size === 0) return;
-  // A Hero of a page that was put away without being taken down left with its element.
+  // A Hero that is still in the tree and draws nothing any more left with its element.
   const page = heroesOnThePage();
   const departed = [...left, ...Array.from(shown).filter((state) => state.element(page) === null)];
   const gone = new Set(departed.map((state) => state.node.tag));
@@ -180,6 +205,7 @@ function commit(): void {
     views.set(flight, view);
     view.draw(now);
   }
+  pictures.clear();
   if (views.size > 0) subscription ??= ticker.onFrame(frame);
   else rest();
 }
@@ -200,18 +226,18 @@ function close(flight: HeroFlight): void {
 function rest(): void {
   subscription?.dispose();
   subscription = null;
-  layer?.remove();
-  layer = null;
+  takeLayerDown();
 }
 
 beforeEachWrite(readBefore);
 
 // ---- what a flight draws --------------------------------------------------------------------------
 
-/** One flight on the page: the arriving element held transparent, and its picture in flight over everything. */
+/** One flight on the page: the arriving element held transparent, what flies over everything, and what stands at its place. */
 class FlightView {
   private readonly to: HeroState;
-  private shuttle: Shuttle | null;
+  private shuttle: Shuttle | null = null;
+  private placeholder: Placeholder | null = null;
   private held: { element: Element; animation: Animation } | null = null;
   /** The arriving Hero's box as it was last seen: one the page hides on the way is flown to where it was. */
   private destination: Rect;
@@ -219,8 +245,12 @@ class FlightView {
   constructor(private readonly flight: HeroFlight) {
     this.to = flight.to.position as HeroState;
     this.destination = flight.to.box;
-    const element = this.to.element();
-    this.shuttle = flight.fades || element === null ? null : new Shuttle(element, flight.to.box);
+    const picture = flight.fades ? null : this.to.picture(flight.to.box);
+    if (picture === null) return;
+    const left = pictures.get(flight.from.position as HeroState) ?? picture;
+    const builder = flight.shuttle as unknown as HeroNode['shuttle'];
+    this.shuttle = shuttleOf(builder, left, picture, this.to.context);
+    this.placeholder = Placeholder.of(this.to.node, picture, this.to.context);
   }
 
   draw(now: number): void {
@@ -229,7 +259,15 @@ class FlightView {
     if (!box.isEmpty) this.destination = box;
     this.hold(element, this.flight.opacityAt(now));
     if (this.flight.fades) this.land();
-    this.shuttle?.place(this.flight.boxAt(this.destination, now));
+    this.shuttle?.draw(this.flight.boxAt(this.destination, now), this.flight.progressAt(now));
+    if (element === null || box.isEmpty) this.stepOut();
+    else this.placeholder?.draw(element, box);
+  }
+
+  /** Takes what stands at the Hero's place out of the page, where a write is about to come. False when nothing does. */
+  stepOut(): boolean {
+    this.placeholder?.stepOut();
+    return this.placeholder !== null;
   }
 
   /** The flight is over, or its Hero left: the element is drawn as the page draws it, and nothing else is. */
@@ -240,8 +278,10 @@ class FlightView {
   }
 
   private land(): void {
-    this.shuttle?.remove();
+    this.shuttle?.dispose();
     this.shuttle = null;
+    this.placeholder?.dispose();
+    this.placeholder = null;
   }
 
   /**
@@ -271,96 +311,4 @@ function heldAnimation(element: Element): Animation {
   });
   animation.pause();
   return animation;
-}
-
-/** The default shuttle: the arriving element's picture, scaled the same both ways to cover the box in flight, and
- * clipped to it. */
-class Shuttle {
-  private readonly root = document.createElement('div');
-  private readonly picture = document.createElement('div');
-
-  constructor(
-    element: HTMLElement,
-    private readonly natural: Rect,
-  ) {
-    Object.assign(this.root.style, {
-      position: 'absolute',
-      left: '0',
-      top: '0',
-      overflow: 'hidden',
-      contain: 'strict',
-    });
-    Object.assign(this.picture.style, {
-      position: 'absolute',
-      left: '0',
-      top: '0',
-      width: `${natural.width}px`,
-      height: `${natural.height}px`,
-      transformOrigin: '0 0',
-    });
-    wear(this.picture, inheritedBy(element));
-    const copy = pictureOf(element);
-    // Its place gave the element its size, and the copy stands in another.
-    Object.assign(copy.style, {
-      boxSizing: 'border-box',
-      width: '100%',
-      height: '100%',
-      margin: '0',
-      position: 'static',
-    });
-    this.picture.appendChild(copy);
-    this.root.appendChild(this.picture);
-    layerOf(element.ownerDocument).appendChild(this.root);
-  }
-
-  place(box: Rect): void {
-    const scale = Math.max(box.width / this.natural.width, box.height / this.natural.height);
-    const x = (box.width - this.natural.width * scale) / 2;
-    const y = (box.height - this.natural.height * scale) / 2;
-    Object.assign(this.root.style, {
-      width: `${box.width}px`,
-      height: `${box.height}px`,
-      transform: `translate(${box.x}px, ${box.y}px)`,
-    });
-    this.picture.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-  }
-
-  remove(): void {
-    this.root.remove();
-  }
-}
-
-// ---- the layer ------------------------------------------------------------------------------------
-
-let layer: HTMLElement | null = null;
-
-/**
- * The layer flights are drawn in, over everything the page has: the last thing shown in the browser's top layer, where
- * there is one, so a dialog the browser itself raised is under it too. It takes no pointer and no focus, and a screen
- * reader hears none of it.
- */
-function layerOf(host: Document): HTMLElement {
-  if (layer?.isConnected) return layer;
-  const made = host.createElement('div');
-  made.setAttribute('aria-hidden', 'true');
-  made.setAttribute('inert', '');
-  made.setAttribute('popover', 'manual');
-  Object.assign(made.style, {
-    position: 'fixed',
-    inset: '0',
-    width: 'auto',
-    height: 'auto',
-    margin: '0',
-    padding: '0',
-    border: '0',
-    background: 'none',
-    overflow: 'hidden',
-    pointerEvents: 'none',
-    zIndex: '2147483000',
-  });
-  host.body.appendChild(made);
-  if (typeof made.showPopover === 'function') made.showPopover();
-  else made.removeAttribute('popover');
-  layer = made;
-  return made;
 }

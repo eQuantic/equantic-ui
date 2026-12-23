@@ -33,13 +33,16 @@ export function wear(copy: HTMLElement, inherited: readonly (readonly [string, s
   for (const [name, value] of inherited) copy.style.setProperty(name, value);
 }
 
+/** How far the original of each copied scroller was. */
+const scrolled = new WeakMap<Element, readonly [left: number, top: number]>();
+
 /** The elements a copy of which would start something of its own: a page loaded again, a sound played twice. */
 const RUNS_ON_ITS_OWN = 'iframe, video, audio, object, embed';
 
 /**
  * A copy of `element` as it is drawn now: no id answers twice, no mark of the runtime's finds it, no choice of a group is
- * taken from the page's own, and what would run on its own is the empty room it takes. What a canvas shows and how far
- * a scroller is are copied too, since a clone keeps neither.
+ * taken from the page's own, and what would run on its own is the empty room it takes. What a canvas shows is copied
+ * too, and how far a scroller is once the copy is shown ({@link settle}), since a clone keeps neither.
  */
 export function pictureOf(element: HTMLElement): HTMLElement {
   const copy = element.cloneNode(true) as HTMLElement;
@@ -47,6 +50,8 @@ export function pictureOf(element: HTMLElement): HTMLElement {
   const copies = [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))];
   copies.forEach((drawn, index) => {
     const original = originals[index];
+    const [left, top] = scrolled.get(original) ?? [original.scrollLeft, original.scrollTop];
+    if (left !== 0 || top !== 0) scrolled.set(drawn, [left, top]);
     for (const name of drawn.getAttributeNames()) {
       if (name === 'id' || name === 'name' || name.startsWith('data-eq-'))
         drawn.removeAttribute(name);
@@ -63,4 +68,12 @@ export function pictureOf(element: HTMLElement): HTMLElement {
   });
   copy.setAttribute('aria-hidden', 'true');
   return copy;
+}
+
+/** Puts each scroller of a copy where its original was, once the copy is on the page: one with no box is nowhere. */
+export function settle(copy: HTMLElement): void {
+  for (const drawn of [copy, ...Array.from(copy.querySelectorAll('*'))]) {
+    const at = scrolled.get(drawn);
+    if (at) [drawn.scrollLeft, drawn.scrollTop] = at;
+  }
 }

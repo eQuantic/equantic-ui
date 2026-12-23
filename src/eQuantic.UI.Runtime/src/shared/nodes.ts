@@ -277,6 +277,12 @@ export interface HeroNode extends VisualNodeValue {
   placeholder: ((placeholder: HeroPlaceholder) => VisualNodeValue) | null;
 }
 
+/** Wire shape of the C# `HeroPicture` (#1561): what a Hero looked like, as a flight hands it to an app's builder. */
+export interface HeroPictureNode extends VisualNodeValue {
+  nodeKind: 'heroPicture';
+  drawing: object;
+}
+
 /** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the
  * browser measures after the pass and builds the child for. */
 export interface LayoutBuilderValue {

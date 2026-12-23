@@ -1,5 +1,5 @@
 /**
- * The node class of hero, and the owner of its lowering: importing this module loads the lowering that registers under
+ * The node classes of hero and heroPicture, and the owner of their lowering: importing this module loads the lowering that registers under
  * the kind, so a page whose code never builds a Hero never loads it, and one that does has it registered before the
  * node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  */
@@ -32,5 +32,17 @@ export class Hero extends VisualNode {
       throw new TypeError('A Hero needs a tag: it is what it shares with the one it flies to.');
     if (!child) throw new TypeError('A Hero needs a child.');
     if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `HeroPicture` (#1561): what one of the two Heroes of a flight looked like, covering the room it is laid
+ * out in. A flight makes it for the app's builders, and an app has none to make.
+ */
+export class HeroPicture extends VisualNode {
+  readonly nodeKind = 'heroPicture';
+
+  constructor(readonly drawing: object) {
+    super();
   }
 }

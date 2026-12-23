@@ -887,6 +887,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
     case 'layoutBuilder':
     case 'customMultiChildLayout':
     case 'customSingleChildLayout':
+    // A Hero's picture covers the room it is given.
+    case 'heroPicture':
       return { width: true, height: true };
     // A value that moves draws no box of its own and takes what it built, which the browser reads as the server
     // does, for the value the node appears at (C# twin).

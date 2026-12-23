@@ -9,14 +9,30 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StatefulComponent } from '../core/component';
+import { StatefulComponent, StatelessComponent } from '../core/component';
+import { LayoutHost } from '../core/layout-host';
 import { getRootServiceProvider } from '../core/service-provider';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
+import { AnimatedBuilder } from './animated-builder-node';
 import { FlightPath } from './components/FlightPath';
+import { Theme } from './vocabulary';
+import { photonTheme } from './design-system.generated';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { Hero } from './hero-node';
+import type { HeroPlaceholder } from './components/HeroPlaceholder';
+import type { HeroShuttle } from './components/HeroShuttle';
 import type { VisualNodeValue } from './nodes';
-import { Column, MotionSpec, Rect, Row, Text, type VisualNode } from './runtime-exports';
+import type { AppTheme } from './value-types';
+import {
+  Box,
+  Column,
+  MotionSpec,
+  Rect,
+  Row,
+  Stack,
+  Text,
+  type VisualNode,
+} from './runtime-exports';
 
 const LINEAR = { x1: 0, y1: 0, x2: 1, y2: 1 };
 const FLIGHT = new MotionSpec(200, LINEAR as never);
@@ -60,8 +76,19 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const shows = this.textContent ?? '';
     read.push(shows);
-    const box = this.isConnected ? boxes[shows] : undefined;
-    return new DOMRect(box?.x ?? 0, box?.y ?? 0, box?.width ?? 0, box?.height ?? 0);
+    const drawsNone = getComputedStyle(this).display === 'contents';
+    const box = this.isConnected && !drawsNone ? boxes[shows] : undefined;
+    if (!box) return new DOMRect(0, 0, 0, 0);
+    // What a transform of its own moves, the browser answers where it is.
+    const moved = /translate\(([-0-9.e]+)px, ([-0-9.e]+)px\)/.exec(
+      (this as HTMLElement).style.transform,
+    );
+    return new DOMRect(
+      box.x + Number(moved?.[1] ?? 0),
+      box.y + Number(moved?.[2] ?? 0),
+      box.width,
+      box.height,
+    );
   });
   motion = settledUnder(false);
   getRootServiceProvider().registerInstance('IFrameTicker', new WebFrameTicker());
@@ -96,16 +123,20 @@ class Page extends StatefulComponent {
   }
 }
 
-const listOf = (...heroes: VisualNode[]): Screen => () => {
-  const column = new Column(0);
-  for (const hero of heroes) column.add(hero as never);
-  return column;
-};
-const detailOf = (...heroes: VisualNode[]): Screen => () => {
-  const row = new Row(0);
-  for (const hero of heroes) row.add(hero as never);
-  return row;
-};
+const listOf =
+  (...heroes: VisualNode[]): Screen =>
+  () => {
+    const column = new Column(0);
+    for (const hero of heroes) column.add(hero as never);
+    return column;
+  };
+const detailOf =
+  (...heroes: VisualNode[]): Screen =>
+  () => {
+    const row = new Row(0);
+    for (const hero of heroes) row.add(hero as never);
+    return row;
+  };
 const hero = (shows: string, tag = 'photo-7', path: FlightPath | null = null) =>
   new Hero(tag, new Text(shows, 'label'), FLIGHT, path);
 
@@ -124,11 +155,18 @@ function flown(index = 0): Rect | null {
   const root = layer()?.children[index] as HTMLElement | undefined;
   if (!root) return null;
   const at = /translate\(([-0-9.e]+)px, ([-0-9.e]+)px\)/.exec(root.style.transform)!;
-  return new Rect(Number(at[1]), Number(at[2]), Number.parseFloat(root.style.width), Number.parseFloat(root.style.height));
+  return new Rect(
+    Number(at[1]),
+    Number(at[2]),
+    Number.parseFloat(root.style.width),
+    Number.parseFloat(root.style.height),
+  );
 }
 /** How much of its own opacity the page's element shows, by the animation that holds it. */
 function opacityOf(container: HTMLElement, shows: string): number {
-  const element = Array.from(container.querySelectorAll('[data-eq-hero]')).find((at) => at.textContent === shows)!;
+  const element = Array.from(container.querySelectorAll('[data-eq-hero]')).find(
+    (at) => at.textContent === shows,
+  )!;
   const held = element.getAnimations();
   return held.length === 0 ? 1 : Number(held[0].currentTime) / 1000;
 }
@@ -157,7 +195,7 @@ describe('a Hero in the browser', () => {
     await page.show(detailOf(hero('header')));
 
     // 400 by 200 over 40 by 40: a fifth of its height, and as much of its width out on each side.
-    const picture = layer()!.children[0].children[0] as HTMLElement;
+    const picture = layer()!.children[0].children[0].children[0] as HTMLElement;
     expect(picture.style.width).toBe('400px');
     expect(picture.style.transform).toBe('translate(-20px, 0px) scale(0.2)');
   });
@@ -174,6 +212,54 @@ describe('a Hero in the browser', () => {
     delete boxes.header;
     frame(150);
     expect(flown()).toEqual(Rect.lerp(ITEM, last, 0.75));
+  });
+
+  it('takes the motion of the theme where it stands, and its own before that', async () => {
+    const flying = (motion: MotionSpec | null, theme: AppTheme) => (): VisualNode =>
+      new Theme(
+        theme as never,
+        new Hero('photo-7', new Text('header', 'label'), motion) as never,
+      ) as never;
+    const slow = {
+      ...photonTheme,
+      motionRoles: { flight: new MotionSpec(500, LINEAR as never) },
+    } as AppTheme;
+    const { page } = await mounted(listOf(hero('item')));
+
+    await page.show(flying(null, slow));
+    frame(250);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    frame(500);
+    expect(layer()).toBeNull();
+
+    await page.show(listOf(hero('item')));
+    frame(700);
+    await page.show(flying(FLIGHT, slow));
+    frame(800);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+  });
+
+  it('counts no Hero the page shows none of, as in an arm the width hides', async () => {
+    const said = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    boxes.hidden = new Rect(0, 0, 0, 0);
+    const { page } = await mounted(listOf(hero('hidden'), hero('item')));
+    await page.show(detailOf(hero('hidden'), hero('header')));
+
+    expect(layer()!.children).toHaveLength(1);
+    expect(flown()).toEqual(ITEM);
+    frame(100);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  it('flies from what a wrapper that draws no box holds', async () => {
+    const built = new AnimatedBuilder(1, () => new Text('item', 'label') as never);
+    const { page, container } = await mounted(listOf(new Hero('photo-7', built as never, FLIGHT)));
+    const wrapper = container.querySelector('[data-eq-hero]')!;
+    expect(wrapper.getBoundingClientRect().width).toBe(0);
+
+    await page.show(detailOf(hero('header')));
+    expect(flown()).toEqual(ITEM);
   });
 
   it('takes the arriving Hero’s path', async () => {
@@ -245,6 +331,26 @@ describe('a Hero in the browser', () => {
     expect(read).toEqual([]);
   });
 
+  it('reads the boxes of the tags that change place alone', async () => {
+    boxes.other = new Rect(16, 460, 40, 40);
+    const { page } = await mounted(listOf(hero('item'), hero('other', 'photo-8')));
+    read = [];
+
+    await page.show(detailOf(hero('header')));
+    expect(read).toContain('item');
+    expect(read).not.toContain('other');
+  });
+
+  it('flies from a Hero that stays in the tree and draws nothing any more', async () => {
+    const maybe = (shows: string | null) =>
+      new Hero('photo-7', new Maybe(shows) as never, FLIGHT) as unknown as VisualNode;
+    const { page } = await mounted(listOf(maybe('item'), new Text('one', 'label')));
+    await page.show(listOf(maybe(null), hero('header')));
+
+    expect(layer()!.children).toHaveLength(1);
+    expect(flown()).toEqual(ITEM);
+  });
+
   it('flies the outer of two, the inner one in its picture', async () => {
     boxes.inside = new Rect(20, 404, 32, 32);
     const card = (shows: string) => new Hero('card', hero(shows, 'photo') as VisualNode, FLIGHT);
@@ -285,11 +391,373 @@ describe('a Hero in the browser', () => {
   });
 
   it('is found by a mark of the runtime’s, on its child’s element, and adds none of its own', async () => {
-    const { container } = await mounted(listOf(new Hero('card', hero('item', 'photo') as VisualNode)));
+    const { container } = await mounted(
+      listOf(new Hero('card', hero('item', 'photo') as VisualNode)),
+    );
     const marked = container.querySelectorAll('[data-eq-hero]');
 
     expect(marked).toHaveLength(1);
     expect(marked[0].getAttribute('data-eq-hero')!.split(' ')).toHaveLength(2);
     expect(marked[0].textContent).toBe('item');
+  });
+});
+
+/** A component that draws a line, or nothing. */
+class Maybe extends StatelessComponent {
+  constructor(private readonly shows: string | null) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return (this.shows === null
+      ? null
+      : new Text(this.shows, 'label')) as unknown as VisualNodeValue;
+  }
+}
+
+/** The pages of an app, each a component of its own, as the router makes them. */
+class ListPage extends StatelessComponent {
+  build(): VisualNodeValue {
+    return listOf(hero('item'))() as unknown as VisualNodeValue;
+  }
+}
+
+class DetailPage extends StatelessComponent {
+  build(): VisualNodeValue {
+    return detailOf(hero('header'))() as unknown as VisualNodeValue;
+  }
+}
+
+/** A layout with a line of its own over the page. */
+class Shell extends StatelessComponent {
+  constructor(private readonly body: VisualNodeValue) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return listOf(new Text('shell', 'label'), this.body as never)() as unknown as VisualNodeValue;
+  }
+}
+
+describe('a Hero across a navigation', () => {
+  const root = () => document.body.appendChild(document.createElement('div'));
+
+  /** The flight at the start, half way, and once it is over. */
+  async function fliesFromListToDetail(container: HTMLElement): Promise<void> {
+    await endOfTask();
+    expect(flown()).toEqual(ITEM);
+    expect(opacityOf(container, 'header')).toBe(0);
+    frame(100);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    frame(200);
+    expect(layer()).toBeNull();
+    expect(opacityOf(container, 'header')).toBe(1);
+  }
+
+  it('flies when the layout shows the next page in its slot', async () => {
+    const container = root();
+    const host = new LayoutHost(Shell as never, new ListPage());
+    host.mount(container);
+    await endOfTask();
+
+    host.show(new DetailPage());
+    await fliesFromListToDetail(container);
+  });
+
+  it('flies when the next page takes over the root of the one that leaves', async () => {
+    const container = root();
+    const list = new ListPage();
+    list.mount(container);
+    await endOfTask();
+
+    // The boot's order: the outgoing page is let go of once its elements have been written over.
+    new DetailPage().mountReconcile(container, list.getCurrentTree());
+    list.disposeQuietly();
+    await fliesFromListToDetail(container);
+  });
+});
+
+/** What an app hands a Hero to draw its flights by. */
+interface Builders {
+  shuttle?: (shuttle: HeroShuttle) => VisualNode;
+  placeholder?: (placeholder: HeroPlaceholder) => VisualNode;
+}
+
+const drawnBy = (shows: string, { shuttle, placeholder }: Builders) =>
+  new Hero('photo-7', new Text(shows, 'label'), FLIGHT, null, shuttle ?? null, placeholder ?? null);
+
+/** A component of an answer: it counts what it was told, and draws the count it keeps. */
+class Kept extends StatefulComponent {
+  static log: string[] = [];
+  static last: Kept | null = null;
+  count = 1;
+
+  adoptConfig(): void {}
+
+  onMount(): void {
+    Kept.log.push('mounts');
+    Kept.last = this;
+  }
+
+  onUnmount(): void {
+    Kept.log.push('leaves');
+  }
+
+  more(): void {
+    this.setState(() => {
+      this.count++;
+    });
+  }
+
+  build(): VisualNodeValue {
+    return new Text(`kept ${this.count}`, 'label') as unknown as VisualNodeValue;
+  }
+}
+
+describe('what an app draws of a Hero’s flight', () => {
+  beforeEach(() => {
+    Kept.log = [];
+    Kept.last = null;
+  });
+
+  it('hands the shuttle’s builder how far the flight is and the size of the box in flight', async () => {
+    const handed: [number, number, number][] = [];
+    const shuttle = (at: HeroShuttle) => {
+      handed.push([at.progress, at.size.width, at.size.height]);
+      return new Text('flying', 'label');
+    };
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+    expect(layer()!.textContent).toBe('flying');
+    expect(flown()).toEqual(ITEM);
+
+    frame(100);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    frame(200);
+    expect(layer()).toBeNull();
+    expect(handed).toEqual([
+      [0, 40, 40],
+      [0.5, 220, 120],
+    ]);
+  });
+
+  it('asks the shuttle’s builder again on the way between two boxes of one size', async () => {
+    boxes.header = new Rect(200, 0, 40, 40);
+    const shuttle = (at: HeroShuttle) => new Text(`at ${at.progress}`, 'label');
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+
+    frame(100);
+    expect(layer()!.textContent).toBe('at 0.5');
+  });
+
+  it('draws each Hero’s picture where the builder puts it', async () => {
+    const shuttle = (at: HeroShuttle) => {
+      const both = new Stack();
+      both.add(at.from as never);
+      both.add(at.to as never);
+      return both;
+    };
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+
+    const pictures = () =>
+      Array.from(layer()!.querySelectorAll('picture'), (room) => room.textContent);
+    expect(pictures()).toEqual(['item', 'header']);
+    const drawn = layer()!.querySelector('picture')!.firstElementChild;
+    frame(100);
+    expect(pictures()).toEqual(['item', 'header']);
+    expect(layer()!.querySelector('picture')!.firstElementChild).toBe(drawn);
+  });
+
+  it('covers the room the builder gives a picture, scaled the same both ways', async () => {
+    const styleOf = globalThis.getComputedStyle;
+    vi.spyOn(globalThis, 'getComputedStyle').mockImplementation((element) =>
+      element.tagName === 'PICTURE'
+        ? ({ width: '100px', height: '50px' } as CSSStyleDeclaration)
+        : styleOf(element),
+    );
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle: (at) => at.from as never })));
+
+    // 40 by 40 over 100 by 50: two and a half times its size, and as much of its height out above and below.
+    const picture = layer()!.querySelector('picture')!.firstElementChild!.firstElementChild;
+    expect((picture as HTMLElement).style.transform).toBe('translate(0px, -25px) scale(2.5)');
+  });
+
+  it('asks the builder of the Hero that left when the one that arrives has none', async () => {
+    const shuttle = (at: HeroShuttle) => {
+      const both = new Stack();
+      both.add(new Text('from the list: ', 'label') as never);
+      both.add(at.from as never);
+      return both;
+    };
+    const { page } = await mounted(listOf(drawnBy('item', { shuttle })));
+    await page.show(detailOf(hero('header')));
+
+    expect(layer()!.textContent).toBe('from the list: item');
+  });
+
+  it('flies the picture when the builder throws, and says so once', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const shuttle = (at: HeroShuttle) => {
+      if (at.progress > 0) throw new Error('no such colour');
+      return new Text('flying', 'label');
+    };
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+    frame(100);
+    frame(150);
+
+    expect(layer()!.children).toHaveLength(1);
+    expect(layer()!.textContent).toBe('header');
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.75));
+    expect(said).toHaveBeenCalledTimes(1);
+    frame(200);
+    expect(opacityOf(container, 'header')).toBe(1);
+  });
+
+  it('keeps a component of the answer from one frame to the next, and takes it down with the flight', async () => {
+    const shuttle = () => new Kept() as unknown as VisualNode;
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+    expect(Kept.log).toEqual(['mounts']);
+
+    // A frame at the time of the last one draws nothing again but what a component of the answer changed.
+    Kept.last!.more();
+    frame(0);
+    expect(layer()!.textContent).toBe('kept 2');
+    Kept.last!.more();
+    frame(100);
+    expect(layer()!.textContent).toBe('kept 3');
+    frame(200);
+    expect(Kept.log).toEqual(['mounts', 'leaves']);
+  });
+
+  it('draws the placeholder over the arriving Hero, answered once, until the flight lands', async () => {
+    const handed: [number, number][] = [];
+    const placeholder = (at: HeroPlaceholder) => {
+      handed.push([at.size.width, at.size.height]);
+      return new Text('waiting', 'label');
+    };
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { placeholder })));
+
+    const element = container.querySelector('[data-eq-hero]')!;
+    const stands = () => element.nextElementSibling;
+    expect(stands()!.textContent).toBe('waiting');
+    expect(stands()!.getAttribute('aria-hidden')).toBe('true');
+    expect(stands()!.hasAttribute('inert')).toBe(true);
+    frame(100);
+    frame(150);
+    expect(stands()!.textContent).toBe('waiting');
+    frame(200);
+    expect(stands()).toBeNull();
+    expect(handed).toEqual([[400, 200]]);
+  });
+
+  it('keeps the arriving Hero’s own component under its placeholder', async () => {
+    const placeholder = () => new Text('waiting', 'label');
+    const { page, container } = await mounted(listOf(hero('item')));
+    const arriving = new Hero('photo-7', new Kept() as never, FLIGHT, null, null, placeholder);
+    boxes['kept 1'] = HEADER;
+    boxes['kept 2'] = HEADER;
+    await page.show(detailOf(arriving));
+
+    Kept.last!.more();
+    await endOfTask();
+    frame(100);
+    frame(200);
+    expect(container.textContent).toBe('kept 2');
+    expect(Kept.log).toEqual(['mounts']);
+  });
+
+  it('stands the placeholder over the Hero wherever the page moves it', async () => {
+    // Where the page would lay the placeholder before anything moved it, empty at first.
+    boxes[''] = boxes.waiting = new Rect(5, 7, 400, 200);
+    const placeholder = () => new Text('waiting', 'label');
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { placeholder })));
+    const element = container.querySelector<HTMLElement>('[data-eq-hero]')!;
+    const stands = element.nextElementSibling as HTMLElement;
+    const at = () => stands.getBoundingClientRect();
+    expect([at().x, at().y]).toEqual([0, 0]);
+
+    boxes.header = new Rect(30, 60, 400, 200);
+    frame(50);
+    expect([at().x, at().y]).toEqual([30, 60]);
+    frame(100);
+    expect([at().x, at().y]).toEqual([30, 60]);
+  });
+
+  it('stands the placeholder at the layer of the Hero it covers', async () => {
+    const placeholder = () => new Text('waiting', 'label');
+    const raised = new Box({ elevation: 3 } as never, new Text('header', 'label') as never);
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(
+      detailOf(new Hero('photo-7', raised as never, FLIGHT, null, null, placeholder)),
+    );
+
+    const element = container.querySelector<HTMLElement>('[data-eq-hero]')!;
+    expect(getComputedStyle(element).zIndex).toBe('3');
+    expect((element.nextElementSibling as HTMLElement).style.zIndex).toBe('3');
+  });
+
+  it('draws a placeholder again when a component in it changes its state', async () => {
+    const placeholder = () => new Kept() as unknown as VisualNode;
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { placeholder })));
+
+    Kept.last!.more();
+    frame(50);
+    expect(container.querySelector('[inert]')!.textContent).toBe('kept 2');
+    frame(200);
+    expect(Kept.log).toEqual(['mounts', 'leaves']);
+  });
+
+  it('writes the page’s own elements where they are while a placeholder stands among them', async () => {
+    const placeholder = () => new Text('waiting', 'label');
+    const screen = (...after: string[]) =>
+      detailOf(
+        drawnBy('header', { placeholder }),
+        ...after.map((shows) => new Text(shows, 'label')),
+      );
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(screen('one'));
+    const shows = () =>
+      Array.from(container.firstElementChild!.children, (child) => child.textContent);
+    expect(shows()).toEqual(['header', 'waiting', 'one']);
+    const one = container.firstElementChild!.lastElementChild;
+
+    frame(50);
+    await page.show(screen('one', 'two'));
+    expect(shows()).toEqual(['header', 'waiting', 'one', 'two']);
+    expect(container.firstElementChild!.children[2]).toBe(one);
+    frame(200);
+    expect(shows()).toEqual(['header', 'one', 'two']);
+  });
+
+  it('flies no Hero an answer holds', async () => {
+    const shuttle = () => hero('inside', 'photo-7') as unknown as VisualNode;
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+    frame(100);
+
+    expect(layer()!.children).toHaveLength(1);
+    expect(layer()!.querySelector('[data-eq-hero]')).toBeNull();
+    frame(200);
+    expect(layer()).toBeNull();
+    expect(opacityOf(container, 'header')).toBe(1);
+  });
+
+  it('asks no builder when the reader asks for less motion', async () => {
+    motion = settledUnder(true);
+    const asked = vi.fn(() => new Text('drawn', 'label'));
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle: asked, placeholder: asked })));
+    frame(60);
+
+    expect(asked).not.toHaveBeenCalled();
+    expect(document.body.textContent).toBe('header');
   });
 });
