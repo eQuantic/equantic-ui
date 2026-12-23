@@ -8,10 +8,10 @@ namespace eQuantic.UI.Native.Components;
 /// and the host's own gestures the press armed (<see cref="BuiltInGesture"/>), in hit order, the innermost first;
 /// the arena is the vocabulary's <see cref="GestureRouter"/>, the same code the browser runs transpiled.
 /// <para>
-/// Every built-in keeps the arming it had and asks for the pointer when it arms (<see cref="AskFor"/>); among
-/// themselves they resolve exactly as before, because the first to arm still clears the others as it always did and
-/// a built-in that loses to another built-in drops nothing more. Only a recognizer's win takes the pointer from them:
-/// each drops what it armed, the scroll view's pan included, and the release presses nothing.
+/// Every built-in keeps the arming it had and takes the press when it arms (<see cref="TakePress"/>): the others end
+/// there, and it asks for the pointer (<see cref="AskFor"/>), so one that then loses to it in the arena has nothing left to
+/// drop. A recognizer's win takes the pointer from them too: each drops what it armed, the scroll view's pan included, and
+/// the release presses nothing.
 /// </para>
 /// </summary>
 public sealed partial class PhotonHost
@@ -28,8 +28,8 @@ public sealed partial class PhotonHost
     /// and what it hears changes nothing.</summary>
     private readonly List<BuiltInGesture> _gestures = [];
 
-    /// <summary>Whether one of the host's own gestures took the current pointer, or is taking it: the others then
-    /// lose it as they always did, with nothing more dropped.</summary>
+    /// <summary>Whether one of the host's own gestures took the current pointer, or is taking it: what the others armed
+    /// ended there (<see cref="TakePress"/>), and they lose it with nothing more dropped.</summary>
     private bool _builtInWins;
 
     /// <summary>Whether a recognizer took the current pointer from the host's gestures: what they armed is gone, and
@@ -237,8 +237,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// A host's gesture lost the pointer. To another of the host's gestures it drops nothing more: the one that armed
-    /// cleared what it always cleared. To a recognizer it drops what it armed, and the release presses nothing.
+    /// A host's gesture lost the pointer. To another of the host's gestures it drops nothing more: the one that took the
+    /// press ended it (<see cref="TakePress"/>). To a recognizer it drops what it armed, and the release presses nothing.
     /// </summary>
     private void Lost(BuiltInGesture gesture)
     {

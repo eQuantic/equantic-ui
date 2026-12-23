@@ -14,7 +14,7 @@ public sealed partial class PhotonHost
     /// <summary>A finger pressing a target that may become a long press: where, the frame time its press was first
     /// seen at (a press carries no time of its own), and the target's position, by which it takes its place in the
     /// pointer's arena (#1563).</summary>
-    private (Point At, double? PressedAtMs, Element Target)? _contextHold;
+    private (Point At, double? PressedAtMs, Element Target, PointerKind Kind)? _contextHold;
 
     /// <summary>
     /// A shell's secondary click at (<paramref name="x"/>, <paramref name="y"/>): the right button, a Control-click on
@@ -150,7 +150,7 @@ public sealed partial class PhotonHost
         {
             if (!Covers(regions, i, regions[i].Visible, point)) continue;
             if (!regions[i].Node.Enabled) return;
-            _contextHold = (point, null, regions[i].Element);
+            _contextHold = (point, null, regions[i].Element, kind);
             NeedsRender = true;
             return;
         }
@@ -187,13 +187,10 @@ public sealed partial class PhotonHost
         if (timeMs - pressedAt < ContextTarget.HoldMs) return;
         _contextHold = null;
         if (!RequestAt(hold.At)) return;
-        _pressed = null;
-        _pressedAt = null;
-        _pan = null;
-        _drag = null;
         _pressSwallowed = true;
-        // The menu was asked for: the hold takes the pointer, from a recognizer waiting under it too (#1563).
-        AskFor(BuiltInGestureKind.ContextHold);
+        // The menu was asked for: the hold takes the pointer, from a recognizer waiting under it too (#1563), and from all
+        // the press armed beside it but a sheet's tap, which selects the cell the menu was asked of (EndArmedPress).
+        TakePress(BuiltInGestureKind.ContextHold, hold.Kind);
     }
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>

@@ -10,8 +10,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// content view its effective appearance changed, and the workspace posting that its accessibility display options
 /// changed, on the workspace's own notification center. What each case asserts is what the change ASKED for, since
 /// Photon draws every frame and a frame's pixels would come whether or not the window followed: the settings the host
-/// holds, a frame presented after the change, and whether the component that reads <c>context.ReducedMotion</c>
-/// built again, with which answer.
+/// holds, a frame presented after the change, and whether the component that reads <c>context.ReducedMotion</c> and the
+/// one that reads <c>context.AppMode</c> built again, with which answer.
 /// <para>
 /// The window runs in a process of its own, <see cref="MacSettingsWindowHost"/>, because AppKit takes a window on a
 /// process's main thread. No process can switch the system's appearance, Increase Contrast or Reduce Motion, so the
@@ -23,7 +23,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class MacSettingsWindowTests
 {
     /// <summary>What the window held just before the change and two seconds after it.</summary>
-    private sealed record Moment(string Settings, string Switch, int Frames, bool[] Builds, int Reads);
+    private sealed record Moment(string Settings, string[] Modes, int Frames, bool[] Builds, int Reads);
 
     /// <summary>The mode the host's settings read at <paramref name="moment"/>.</summary>
     private static string Mode(Moment moment) =>
@@ -44,6 +44,12 @@ public class MacSettingsWindowTests
 
     private static (Moment Before, Moment After, string Output, string Said) Drive(string scenario)
     {
+        var (read, output, said) = Run(scenario);
+        return (read("before"), read("after"), output, said);
+    }
+
+    private static (Func<string, Moment> Read, string Output, string Said) Run(string scenario)
+    {
         var (output, said) = Start(scenario);
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -52,22 +58,23 @@ public class MacSettingsWindowTests
             var line = lines.FirstOrDefault(candidate => candidate.StartsWith(when + ": "));
             line.Should().NotBeNull($"the window drew and was changed; {said}");
             var parts = line![(when.Length + 2)..].Split(" | ").Select(part => part.Split('=', 2)).ToDictionary(kv => kv[0], kv => kv[1]);
-            return new Moment(parts["settings"], parts["switch"], int.Parse(parts["frames"]),
+            return new Moment(parts["settings"], parts["modes"].Split(','), int.Parse(parts["frames"]),
                 parts["builds"].Length == 0 ? [] : [.. parts["builds"].Split(',').Select(bool.Parse)], int.Parse(parts["reads"]));
         }
 
-        return (Read("before"), Read("after"), output, said);
+        return (Read, output, said);
     }
 
     [MacFact]
-    public void TheAppsAppearanceTurns_AWindowThatFollowsTheMode_DrawsTheOther_WithNoBuild()
+    public void TheAppsAppearanceTurns_AWindowThatFollowsTheMode_DrawsTheOther_AndBuildsWhatShowsTheMode()
     {
         var (before, after, output, said) = Drive(MacSettingsWindowHost.Follows);
 
         Mode(after).Should().NotBe(Mode(before), "the view was told its appearance changed, and the read reached the host; " + said);
-        after.Switch.Should().Be(Mode(after), "the app's switch says what the frame draws; " + said);
+        before.Modes.Should().Equal([Mode(before)], "the switch's first build reads the mode the window opened in; " + said);
+        after.Modes.Should().Equal([Mode(before), Mode(after)], "the switch builds once more, and says what the frame draws; " + said);
         after.Frames.Should().BeGreaterThan(before.Frames, "the new mode asked for a frame; " + said);
-        after.Builds.Should().Equal(before.Builds, "a mode is a token the frame resolves, and no build reads it; " + said);
+        after.Builds.Should().Equal(before.Builds, "a color is a token the frame resolves, and only what shows the mode builds; " + said);
         output.Should().Contain("[photon] the system's settings reached the host (appearance):", said);
     }
 
@@ -78,8 +85,39 @@ public class MacSettingsWindowTests
 
         after.Reads.Should().BeGreaterThan(before.Reads, "the window heard the change and read the system again; " + said);
         Mode(after).Should().Be(Mode(before), "the app fixed the mode, and the system's does not replace it; " + said);
-        after.Switch.Should().Be(before.Switch, said);
+        after.Modes.Should().Equal(before.Modes, said);
         output.Should().NotContain("the system's settings reached the host", said);
+    }
+
+    [MacFact]
+    public void TheAppsAppearanceTurns_AWindowWhoseAppChoseItsMode_KeepsIt()
+    {
+        var (before, after, output, said) = Drive(MacSettingsWindowHost.Chosen);
+
+        after.Reads.Should().BeGreaterThan(before.Reads, "the window heard the change and read the system again; " + said);
+        Mode(after).Should().Be(Mode(before), "what the app applied is its choice until it applies another; " + said);
+        after.Modes.Should().Equal(before.Modes, said);
+        output.Should().NotContain("the system's settings reached the host", said);
+    }
+
+    [MacFact]
+    public void TheAppsAppearanceTurns_AWindowWhoseAppHandedItsModeBack_FollowsIt()
+    {
+        var (before, after, _, said) = Drive(MacSettingsWindowHost.HandedBack);
+
+        Mode(after).Should().NotBe(Mode(before), "null ends the choice the app started with; " + said);
+        after.Modes.Should().Equal([Mode(before), Mode(after)], said);
+    }
+
+    [MacFact]
+    public void TheAppsAppearanceTurnsTwice_AWindowThatFollowsTheMode_FollowsItBothTimes()
+    {
+        var (read, _, said) = Run(MacSettingsWindowHost.Twice);
+        var (before, between, after) = (read("before"), read("between"), read("after"));
+
+        Mode(between).Should().NotBe(Mode(before), said);
+        Mode(after).Should().Be(Mode(before), "following the first change is no choice of the app's; " + said);
+        after.Modes.Should().Equal([Mode(before), Mode(between), Mode(before)], said);
     }
 
     [MacFact]
