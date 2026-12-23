@@ -1,3 +1,4 @@
+using System.Text;
 using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
@@ -24,19 +25,19 @@ internal static class TextJoinFunction
             for (var i = 2; i < args.Count; i++) places += args.Size(i);
             if (places > FormulaCoercion.TextLimit + 1) return SheetValue.FromError(SheetError.Value);
         }
-        var joined = "";
+        var joined = new StringBuilder();
         var written = 0;
         for (var i = 2; i < args.Count; i++)
         {
             foreach (var text in keep ? args.PlaceTexts(i) : args.Texts(i))
             {
                 if (ignore && text.Length == 0) continue;
-                if (written > 0 && delimiters.Count > 0) joined += delimiters[(written - 1) % delimiters.Count];
-                joined += text;
+                if (written > 0 && delimiters.Count > 0) joined.Append(delimiters[(written - 1) % delimiters.Count]);
+                joined.Append(text);
                 written++;
                 if (joined.Length > FormulaCoercion.TextLimit) return SheetValue.FromError(SheetError.Value);
             }
         }
-        return SheetValue.FromText(joined);
+        return SheetValue.FromText(joined.ToString());
     }
 }

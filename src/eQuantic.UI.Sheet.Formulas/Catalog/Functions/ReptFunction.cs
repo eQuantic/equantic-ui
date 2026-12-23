@@ -19,8 +19,13 @@ internal static class ReptFunction
         if (times < 0) return SheetValue.FromError(SheetError.Value);
         if (text.Length == 0) return SheetValue.FromText("");
         if (times > FormulaCoercion.TextLimit / text.Length) return SheetValue.FromError(SheetError.Value);
+        // The text doubles while the count halves, so what is copied is what is answered and not its square.
         var result = "";
-        for (var i = 0; i < times; i++) result += text;
+        for (var left = times; left > 0; left /= 2)
+        {
+            if (left % 2 == 1) result += text;
+            if (left > 1) text += text;
+        }
         return SheetValue.FromText(result);
     }
 }

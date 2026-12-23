@@ -1,3 +1,4 @@
+using System.Text;
 using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
@@ -22,16 +23,16 @@ internal static class SubstituteFunction
         if (args.Count > 3 && instance < 1) return SheetValue.FromError(SheetError.Value);
         if (old.Length == 0) return FormulaCoercion.Held(text);
         if (instance > 0) return FormulaCoercion.Held(One(text, old, replacement, instance));
-        var result = "";
+        var result = new StringBuilder();
         var from = 0;
         var at = text.IndexOf(old, StringComparison.Ordinal);
         while (at >= 0 && result.Length <= FormulaCoercion.TextLimit)
         {
-            result += text.Substring(from, at - from) + replacement;
+            result.Append(text.Substring(from, at - from)).Append(replacement);
             from = at + old.Length;
             at = text.IndexOf(old, from, StringComparison.Ordinal);
         }
-        return FormulaCoercion.Held(result + text.Substring(from));
+        return FormulaCoercion.Held(result.Append(text.Substring(from)).ToString());
     }
 
     /// <summary>The text with <paramref name="old"/> replaced only where it stands for the time

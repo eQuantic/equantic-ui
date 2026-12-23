@@ -1,3 +1,4 @@
+using System.Text;
 using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
@@ -14,15 +15,15 @@ internal static class ConcatFunction
 
     private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var joined = "";
+        var joined = new StringBuilder();
         for (var i = 0; i < args.Count; i++)
         {
             foreach (var text in args.Texts(i))
             {
-                joined += text;
+                joined.Append(text);
                 if (joined.Length > FormulaCoercion.TextLimit) return SheetValue.FromError(SheetError.Value);
             }
         }
-        return SheetValue.FromText(joined);
+        return SheetValue.FromText(joined.ToString());
     }
 }

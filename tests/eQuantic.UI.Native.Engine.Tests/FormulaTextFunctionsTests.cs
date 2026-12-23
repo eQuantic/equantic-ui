@@ -1,4 +1,5 @@
 using eQuantic.UI.Sheet;
+using eQuantic.UI.Sheet.Formulas;
 using FluentAssertions;
 using Xunit;
 using static eQuantic.UI.Native.Engine.Tests.FormulaTestExpectation;
@@ -33,6 +34,45 @@ public class FormulaTextFunctionsTests
     [InlineData("=LEN(REPT(\"x\",32767)&\"y\"&\"z\")", 32767)]
     public void AJoinedText_PastWhatACellHolds_IsValueOrIsCut(string formula, object expected) =>
         new FormulaTestSupport().Evaluate(formula).Should().Be(Is(expected));
+
+    /// <summary>
+    /// A function that writes a text as long as a cell holds writes it once (#2212). What is counted is what the evaluation
+    /// allocates: the text is 64 KB, and one written again at each character took a gigabyte, for each cell of a range.
+    /// </summary>
+    [Theory]
+    [InlineData("=LEN(REPT(\"x\",32767))", 32767)]
+    [InlineData("=LEN(REPT(\"abc\",10922))", 32766)]
+    [InlineData("=LEN(PROPER(A1))", 32767)]
+    [InlineData("=LEN(SUBSTITUTE(A1,\"a\",\"b\"))", 32767)]
+    [InlineData("=LEN(CONCAT(B1:B4000))", 4000)]
+    [InlineData("=LEN(TEXTJOIN(\"-\",TRUE,B1:B4000))", 7999)]
+    public void ALongText_IsWrittenOnce(string formula, double expected)
+    {
+        var document = new SheetDocument(5000, 26);
+        document.SetValue(new CellRef(0, 0), "a", SheetValue.FromText(new string('a', 32767)));
+        for (var row = 0; row < 4000; row++) document.SetValue(new CellRef(row, 1), "b", SheetValue.FromText("b"));
+        var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
+        var node = FormulaTestSupport.Parse(formula);
+        var step = FormulaTestSupport.Step();
+        evaluator.Evaluate(node, new CellRef(0, 5), step);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var value = evaluator.Evaluate(node, new CellRef(0, 5), step);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        value.Should().Be(SheetValue.FromNumber(expected));
+        allocated.Should().BeLessThan(3_000_000);
+    }
+
+    [Theory]
+    [InlineData("=REPT(\"ab\",0)", "")]
+    [InlineData("=REPT(\"ab\",1)", "ab")]
+    [InlineData("=REPT(\"ab\",2)", "abab")]
+    [InlineData("=REPT(\"ab\",5)", "ababababab")]
+    [InlineData("=REPT(\"ab\",6)", "abababababab")]
+    [InlineData("=REPT(\"ab\",7)", "ababababababab")]
+    public void Rept_WritesTheTextItsCountOfTimes(string formula, string expected) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(SheetValue.FromText(expected));
 
     /// <summary>A million places joined one after another would copy what is joined so far a million times.</summary>
     [Fact]

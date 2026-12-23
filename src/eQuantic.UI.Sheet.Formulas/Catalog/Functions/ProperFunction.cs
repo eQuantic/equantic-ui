@@ -1,3 +1,4 @@
+using System.Text;
 using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
@@ -19,13 +20,13 @@ internal static class ProperFunction
         var small = args.Text(0).ToLower();
         // One character is one capital, so a place in one text is the same place in the other.
         var capital = small.ToUpper();
-        var proper = "";
+        var proper = new StringBuilder();
         var afterLetter = false;
         for (var i = 0; i < small.Length; i++)
         {
-            proper += afterLetter ? small[i] : capital[i];
+            proper.Append(afterLetter ? small[i] : capital[i]);
             afterLetter = char.IsLetter(small[i]);
         }
-        return SheetValue.FromText(proper);
+        return SheetValue.FromText(proper.ToString());
     }
 }
