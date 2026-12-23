@@ -1,0 +1,160 @@
+name: CI
+
+# A throwaway branch: it proves what GitHub answers about a job no runner took, and is never merged.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "which part runs", required: false, default: "linux" }
+
+permissions: {}
+
+jobs:
+  # What `needs` says of a job that ran out of time, of a red one, and of a red one the run forgives.
+  slow:
+    if: inputs.version == 'linux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    outputs: { taken: "${{ steps.taken.outputs.taken }}" }
+    steps:
+      - { id: taken, run: 'echo taken=true >> "$GITHUB_OUTPUT"' }
+      - run: sleep 200
+  red:
+    if: inputs.version == 'linux'
+    runs-on: ubuntu-latest
+    outputs: { taken: "${{ steps.taken.outputs.taken }}" }
+    steps:
+      - { id: taken, run: 'echo taken=true >> "$GITHUB_OUTPUT"' }
+      - run: exit 1
+  forgiven:
+    if: inputs.version == 'linux'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs: { taken: "${{ steps.taken.outputs.taken }}" }
+    steps:
+      - { id: taken, run: 'echo taken=true >> "$GITHUB_OUTPUT"' }
+      - run: exit 1
+  after-slow:
+    needs: [slow]
+    if: ${{ !cancelled() && needs.slow.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps: [ { run: "echo a job that ran out of time leaves cancelled false" } ]
+  linux-says:
+    needs: [slow, red, forgiven, after-slow]
+    if: ${{ always() && inputs.version == 'linux' }}
+    runs-on: ubuntu-latest
+    steps: [ { env: { N: "${{ toJSON(needs) }}" }, run: 'echo "$N"' } ]
+
+  # A run cancelled while its first ask still waits: nothing may ask again.
+  waits:
+    if: inputs.version == 'cancel'
+    runs-on: [no-runner-has-this-label]
+    outputs: { taken: "${{ steps.taken.outputs.taken }}" }
+    steps: [ { id: taken, run: 'echo taken=true >> "$GITHUB_OUTPUT"' } ]
+  waits-2:
+    needs: [waits]
+    if: ${{ !cancelled() && needs.waits.result == 'cancelled' && needs.waits.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    steps: [ { run: "echo A CANCELLED RUN ASKED AGAIN" } ]
+  waits-always:
+    needs: [waits]
+    if: ${{ always() && needs.waits.result == 'cancelled' && needs.waits.outputs.taken != 'true' }}
+    runs-on: ubuntu-latest
+    steps: [ { run: "echo with always it is asked again" } ]
+
+  plain-1:
+    name: plain (macos-latest), ask 1
+    if: inputs.version == 'mac'
+    runs-on: macos-latest
+    outputs: &taken
+      taken: ${{ steps.taken.outputs.taken }}
+    steps: &work
+      - { id: taken, run: 'echo taken=true >> "$GITHUB_OUTPUT"' }
+      - run: sw_vers
+
+  plain-2:
+    name: plain (macos-latest), ask 2
+    needs: [plain-1]
+    if: ${{ !cancelled() && needs.plain-1.result == 'cancelled' && needs.plain-1.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    outputs: *taken
+    steps: *work
+
+  plain-3:
+    name: plain (macos-latest), ask 3
+    needs: [plain-2]
+    if: ${{ !cancelled() && needs.plain-2.result == 'cancelled' && needs.plain-2.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    outputs: *taken
+    steps: *work
+
+  plain-4:
+    name: plain (macos-latest), ask 4
+    needs: [plain-3]
+    if: ${{ !cancelled() && needs.plain-3.result == 'cancelled' && needs.plain-3.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    outputs: *taken
+    steps: *work
+
+  plain-5:
+    name: plain (macos-latest), ask 5
+    needs: [plain-4]
+    if: ${{ !cancelled() && needs.plain-4.result == 'cancelled' && needs.plain-4.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    outputs: *taken
+    steps: *work
+
+  plain:
+    needs: [plain-1, plain-2, plain-3, plain-4, plain-5]
+    if: ${{ !cancelled() && inputs.version == 'mac' }}
+    runs-on: ubuntu-latest
+    steps: [ { env: { N: "${{ toJSON(needs) }}" }, run: 'echo "$N"' } ]
+
+  lenient-1:
+    name: lenient (macos-latest), ask 1
+    if: inputs.version == 'mac'
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs: *taken
+    steps: *work
+
+  lenient-2:
+    name: lenient (macos-latest), ask 2
+    needs: [lenient-1]
+    if: ${{ !cancelled() && needs.lenient-1.result == 'cancelled' && needs.lenient-1.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs: *taken
+    steps: *work
+
+  lenient-3:
+    name: lenient (macos-latest), ask 3
+    needs: [lenient-2]
+    if: ${{ !cancelled() && needs.lenient-2.result == 'cancelled' && needs.lenient-2.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs: *taken
+    steps: *work
+
+  lenient-4:
+    name: lenient (macos-latest), ask 4
+    needs: [lenient-3]
+    if: ${{ !cancelled() && needs.lenient-3.result == 'cancelled' && needs.lenient-3.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs: *taken
+    steps: *work
+
+  lenient-5:
+    name: lenient (macos-latest), ask 5
+    needs: [lenient-4]
+    if: ${{ !cancelled() && needs.lenient-4.result == 'cancelled' && needs.lenient-4.outputs.taken != 'true' }}
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs: *taken
+    steps: *work
+
+  lenient:
+    needs: [lenient-1, lenient-2, lenient-3, lenient-4, lenient-5]
+    if: ${{ !cancelled() && inputs.version == 'mac' }}
+    runs-on: ubuntu-latest
+    steps: [ { env: { N: "${{ toJSON(needs) }}" }, run: 'echo "$N"' } ]
