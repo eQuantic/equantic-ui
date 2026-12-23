@@ -42,7 +42,7 @@ No implementation uses a third-party component library. All three use the system
 
 ## Fairness rules
 
-1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run.
+1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run. Each gesture is read once the page waits for no answer of its server, over HTTP or over a circuit, and has stopped changing. A call that is never answered fails the run by name, not as a difference, and the run's `parity.json` keeps what each browser said meanwhile.
 2. Official templates and production defaults. Blazor is the Blazor Web App template of the pinned .NET SDK, with prerendering on, as it ships; eQuantic.UI is `dotnet new equantic-app`. Any optimization is written down and applied to all three by the same criterion.
 3. Non-default variants are separate, labelled runs, never mixed into the main one: standalone Blazor WebAssembly, WebAssembly with AOT, the Auto render mode, manual bundle tuning.
 4. Always the total page: everything the browser downloads until the page is interactive.
@@ -71,7 +71,8 @@ No implementation uses a third-party component library. All three use the system
 It needs the .NET SDK `global.json` pins, `cloc` (for the lines of code) and the browser the harness installs itself. It
 commits nothing: the run's raw JSON, its `ENVIRONMENT.md`, `REPORT.md`, `REPORT.json` and the README's benchmark section are files in
 the working tree for a person to read before committing them. The harness's tests (`dotnet test
-benchmarks/harness/BenchBoard.Harness.Tests`) include the report writer's: a sample result must fill every placeholder
+benchmarks/harness/BenchBoard.Harness.Tests`) drive the parity check over pages of their own, in the browser the harness
+installs, and include the report writer's: a sample result must fill every placeholder
 and leave none behind, and the committed `REPORT.md` and `REPORT.json` must be the writer's own output.
 
 ## `REPORT.json`

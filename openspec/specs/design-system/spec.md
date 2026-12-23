@@ -277,7 +277,8 @@ own records, the theme's JSON, and the runtime's generated design system), its M
 written when the token differs from its Standard pair at Medium or at More, and its Medium pair when
 that pair is not its More pair. A reader SHALL state each pair it finds, so a token that crosses
 SHALL equal the one that was written, and SHALL answer every public member in the browser as it
-answers on .NET. A token that states no pair above Standard, and a theme none of whose tokens has a
+answers on .NET, wherever the theme states it: as a colour of its own, as a member of any slot or in
+a list of one. A token that states no pair above Standard, and a theme none of whose tokens has a
 Medium pair of its own, SHALL be written as before this requirement.
 
 #### Scenario: PhotonTheme's JSON
@@ -294,6 +295,16 @@ Medium pair of its own, SHALL be written as before this requirement.
 
 - **WHEN** code that crosses to the browser reads every public member of a token that states a Medium pair and a More pair, built in the browser and arrived with the theme
 - **THEN** the browser answers each as .NET does, `Resolve` at `ContrastLevel.Medium` included
+
+#### Scenario: A colour of each shape in every slot
+
+- **WHEN** a token of each of those shapes stands in each member of each slot that holds a colour, or a list of them, and the browser reads the theme's JSON
+- **THEN** it reads each member's six legs as .NET answers them
+
+#### Scenario: A field whose border the theme states
+
+- **WHEN** the theme's input slot states a border with a More pair, and the person asks for more contrast once the page has hydrated
+- **THEN** every field the browser drew paints its border in the More leg
 
 ### Requirement: Every level reaches paint
 
