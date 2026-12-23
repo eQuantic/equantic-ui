@@ -43,12 +43,12 @@ describe('S6 transitions (C# cross-pin)', () => {
     );
 
     const expected =
-      'background-color 150ms cubic-bezier(0.2, 0, 0, 1), ' +
-      'background-image 150ms cubic-bezier(0.2, 0, 0, 1), ' +
-      'border-color 150ms cubic-bezier(0.2, 0, 0, 1), ' +
-      'color 150ms cubic-bezier(0.2, 0, 0, 1), ' +
-      'fill 150ms cubic-bezier(0.2, 0, 0, 1), ' +
-      'stroke 150ms cubic-bezier(0.2, 0, 0, 1)';
+      'background-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+      'background-image calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+      'border-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+      'color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+      'fill calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+      'stroke calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)';
     expect(classesOf(node)).toContain(transitionClass(expected));
   });
 
@@ -68,7 +68,7 @@ describe('S6 transitions (C# cross-pin)', () => {
 
     expect(classesOf(node)).toContain(
       transitionClass(
-        'opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)',
+        'opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
       ),
     );
   });
@@ -90,7 +90,9 @@ describe('S6 transitions (C# cross-pin)', () => {
     );
 
     expect(classesOf(node)).toContain(
-      transitionClass('opacity 100ms cubic-bezier(0, 0, 0, 1) 40ms'),
+      transitionClass(
+        'opacity calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 0, 1) calc(40ms * var(--eq-motion, 1))',
+      ),
     );
   });
 
@@ -113,7 +115,9 @@ describe('S6 transitions (C# cross-pin)', () => {
     );
 
     expect(classesOf(node)).toContain(
-      transitionClass('opacity 150ms cubic-bezier(0.2, 0.9, 0.3, 1.25)'),
+      transitionClass(
+        'opacity calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)',
+      ),
     );
   });
 
@@ -165,8 +169,8 @@ describe('anchored motion (C# cross-pin)', () => {
     expect(classes).toContain(atomicClass(hashState('transform:translateY(-8px)'), 0));
     expect(classes).toContain(
       transitionClass(
-        'opacity 300ms cubic-bezier(0.2, 0, 0, 1), transform 300ms cubic-bezier(0.2, 0, 0, 1), ' +
-          'visibility 300ms cubic-bezier(0.2, 0, 0, 1)',
+        'opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+          'visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
       ),
     );
   });
@@ -185,8 +189,8 @@ describe('anchored motion (C# cross-pin)', () => {
     expect(classes).not.toContain(atomicClass(hashState('visibility:hidden'), 0));
     expect(classes).toContain(
       transitionClass(
-        'opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1), ' +
-          'visibility 200ms cubic-bezier(0.2, 0, 0, 1)',
+        'opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
+          'visibility calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
       ),
     );
   });
@@ -210,7 +214,7 @@ describe('anchored motion (C# cross-pin)', () => {
     expect(classes).toContain(atomicClass(hashState('visibility:hidden'), 0));
     expect(classes).toContain(
       transitionClass(
-        'opacity 300ms cubic-bezier(0.2, 0, 0, 1), visibility 300ms cubic-bezier(0.2, 0, 0, 1)',
+        'opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
       ),
     );
   });

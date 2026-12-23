@@ -12,7 +12,7 @@
  * strings of one unit, and `ToBase64CharArray` writes them into the one it is handed.
  */
 import { exception } from './exceptions';
-import { outOfRange, requireNonNegative } from './string-statics';
+import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
 
 /** What a `byte[]` is in the browser. */
 type Bytes = ArrayLike<number>;
@@ -37,10 +37,10 @@ function requireArray(parameter: string, value: unknown): void {
 /** `ArgumentOutOfRangeException.ThrowIfGreaterThan`, in .NET's words. */
 function requireAtMost(parameter: string, value: number, other: number): void {
   if (value > other)
-    throw outOfRange(
+    throw refusedInt32(
       parameter,
-      `${parameter} ('${value}') must be less than or equal to '${other}'.`,
       value,
+      `${parameter} ('${int32Text(value)}') must be less than or equal to '${int32Text(other)}'.`,
     );
 }
 
@@ -56,8 +56,8 @@ function requireOptions(options: number): void {
 /** The offset and the length of a range of the array, checked as the overloads that take them do:
  * the length, then the offset, then the room the offset leaves. */
 function requireRange(array: Bytes, offset: number, length: number): void {
-  requireNonNegative('length', length);
-  requireNonNegative('offset', offset);
+  throwIfNegativeCount(length, 'length');
+  throwIfNegativeCount(offset, 'offset');
   requireAtMost('offset', offset, array.length - length);
 }
 
@@ -145,9 +145,9 @@ export function toBase64CharArray(
 ): number {
   requireArray('inArray', inArray);
   requireArray('outArray', outArray);
-  requireNonNegative('length', length);
-  requireNonNegative('offsetIn', offsetIn);
-  requireNonNegative('offsetOut', offsetOut);
+  throwIfNegativeCount(length, 'length');
+  throwIfNegativeCount(offsetIn, 'offsetIn');
+  throwIfNegativeCount(offsetOut, 'offsetOut');
   requireOptions(options);
   const bytes = inArray as Bytes;
   const chars = outArray as string[];

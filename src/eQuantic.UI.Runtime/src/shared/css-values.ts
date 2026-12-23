@@ -40,6 +40,11 @@ export function num(value: number): string {
   return floatText(Math.fround(value), 4);
 }
 
+/** The time a transition takes, or waits before it starts, and none under Reduce Motion (#2673): the C# `TokenCss.MotionTime` twin. */
+export function motionTime(ms: number): string {
+  return `calc(${num(ms)}ms * var(--eq-motion, 1))`;
+}
+
 /** `#rrggbb`, or `#rrggbbaa` when the colour is translucent — the C# `TokenCss.Hex` twin. */
 export function hex(color: ColorValue): string {
   const channel = (v: number): string => v.toString(16).padStart(2, '0');
