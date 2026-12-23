@@ -17,6 +17,7 @@ public sealed class IosPhotonRunner : IPhotonRunner
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
         PhotonApp.Run(app.Args, app.Root, app.Theme, app.Options.Mode, app.Options.MaxFrames,
-            app.Options.SmoothScroll, boundary);
+            app.Options.SmoothScroll, boundary,
+            app.Services.GetService(typeof(eQuantic.UI.Primitives.IThemeController)) as PhotonThemeController);
     }
 }

@@ -139,6 +139,9 @@ public class ServerRenderingService : IServerRenderingService
             // bridge is built at it, the drawing's and the navigation's discovery walk alike, or a page
             // that composes by its density answers a navigation from a tree the browser never builds.
             var density = DensityCookie.Resolve(context);
+            // And the app's mode, the one the page's colors are painted in (RequestThemeMode): light where the page
+            // follows the visitor's system, which the browser settles once it hydrates (#2613).
+            var appMode = RequestThemeMode.Of(context, _options) ?? ThemeMode.Light;
             // Every in-app href picks up THIS request's language prefix. The culture is the one
             // UseRequestLocalization negotiated — from the path segment first — so a page served
             // at /pt-BR/pricing links to /pt-BR/about without any page saying so. Both travel with
@@ -223,7 +226,7 @@ public class ServerRenderingService : IServerRenderingService
                         Report = (failed, error) => _logger.LogError(error,
                             "Component {Component} failed to render and was contained", failed.GetType().Name),
                     };
-                    var host = page is null ? null : PageHost(density, route, boundary);
+                    var host = page is null ? null : PageHost(density, appMode, route, boundary);
                     // What the host builds: the page, or the app's layout around it.
                     var tree = page is null ? null : PageTree(page);
 
@@ -246,7 +249,8 @@ public class ServerRenderingService : IServerRenderingService
                         // page or composed inside a Core component, collects its atomic rules, the
                         // gradients the page paints with and the families its text names into this one
                         // set, and names each component it expands into the scope.
-                        var channels = new Web.RenderChannels(Theme, renderScope, density, linkPolicy, route, boundary);
+                        var channels = new Web.RenderChannels(Theme, renderScope, density, linkPolicy, route, boundary,
+                            appMode: appMode);
                         var styles = channels.Styles;
                         var gradients = channels.Gradients;
                         var faces = channels.Faces;
@@ -381,8 +385,8 @@ public class ServerRenderingService : IServerRenderingService
                     // visit showed the default. The root's own kind decides how the ROOT is asked —
                     // directly, above — and says nothing about what it composes.
                     navigationPayload = component is Web.VisualNodeComponent navigated
-                        ? await PrefetchPageAsync(navigated, context, density, route)
-                        : await PrefetchTreeAsync(component, prefetched, asked, context, density, route);
+                        ? await PrefetchPageAsync(navigated, context, density, appMode, route)
+                        : await PrefetchTreeAsync(component, prefetched, asked, context, density, appMode, route);
                 }
 
                 // THEN metadata, and the order is the whole point. ConfigureMetadata used to run first,
@@ -517,6 +521,7 @@ public class ServerRenderingService : IServerRenderingService
         HashSet<string> asked,
         HttpContext context,
         Density density,
+        ThemeMode appMode,
         Primitives.RouteValues route)
     {
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
@@ -528,7 +533,7 @@ public class ServerRenderingService : IServerRenderingService
         {
             var scope = new Web.ComponentExpansionScope { Restore = loaded };
             settled = scope;
-            Expand(component, Theme, scope, density, route);
+            Expand(component, Theme, scope, density, appMode, route);
 
             var pending = scope.Expanded
                 .Where(pair => pair.Value is Primitives.IServerPrefetch
@@ -597,10 +602,10 @@ public class ServerRenderingService : IServerRenderingService
     /// container joins.
     /// </summary>
     private async Task<Dictionary<string, IReadOnlyDictionary<string, object?>>> PrefetchPageAsync(
-        Web.VisualNodeComponent page, HttpContext context, Density density, Primitives.RouteValues route)
+        Web.VisualNodeComponent page, HttpContext context, Density density, ThemeMode appMode, Primitives.RouteValues route)
     {
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
-        var host = PageHost(density, route);
+        var host = PageHost(density, appMode, route);
         // The tree the browser builds for the navigation: under a layout, the page in the layout's slot,
         // so every key names the position the browser's walk reaches it at.
         var tree = PageTree(page);
@@ -610,7 +615,7 @@ public class ServerRenderingService : IServerRenderingService
         Web.ComponentExpansionScope Round()
         {
             settled = new Web.ComponentExpansionScope();
-            Discover(host, Theme, tree, settled, density, route);
+            Discover(host, Theme, tree, settled, density, appMode, route);
             return settled;
         }
 
@@ -660,11 +665,11 @@ public class ServerRenderingService : IServerRenderingService
     /// component would draw its defaults in the browser, in silence.
     /// </para>
     /// </summary>
-    private Web.MarkupHost PageHost(Density density, Primitives.RouteValues route,
+    private Web.MarkupHost PageHost(Density density, ThemeMode appMode, Primitives.RouteValues route,
         Primitives.ComponentBoundary? boundary = null) =>
         _options.Layout is null
-            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary)
-            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary);
+            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary, appMode)
+            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary, appMode);
 
     /// <summary>
     /// What a write-once page is drawn as: the page, or the app's layout around it,
@@ -679,12 +684,12 @@ public class ServerRenderingService : IServerRenderingService
     /// <summary>A frame of <paramref name="host"/>'s tree built and lowered with <paramref name="scope"/>
     /// naming its components, the markup thrown away: <see cref="Expand"/>, for a tree the request owns.</summary>
     private static void Discover(Web.MarkupHost host, IAppTheme theme, VisualNode tree, Web.ComponentExpansionScope scope,
-        Density density, Primitives.RouteValues route)
+        Density density, ThemeMode appMode, Primitives.RouteValues route)
     {
         // Channels of its own, so nothing the discovery collects reaches the page the request serves:
         // only the scope it names components into is read.
         host.Build(tree);
-        host.Lower(new Web.RenderChannels(theme, scope, density, route: route));
+        host.Lower(new Web.RenderChannels(theme, scope, density, route: route, appMode: appMode));
         host.EndFrame();
     }
 
@@ -693,9 +698,9 @@ public class ServerRenderingService : IServerRenderingService
     /// channels of its own so nothing it collects reaches the page the request actually serves.
     /// </summary>
     private static void Expand(IComponent component, IAppTheme theme, Web.ComponentExpansionScope scope, Density density,
-        Primitives.RouteValues route)
+        ThemeMode appMode, Primitives.RouteValues route)
     {
-        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(theme, scope, density, route: route)))
+        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(theme, scope, density, route: route, appMode: appMode)))
             component.Render();
     }
 
