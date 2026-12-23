@@ -134,7 +134,7 @@ public class ATableWiderThanItsRoomScrollsTests
         var root = Draw(host);
 
         var shown = Walk(root).Single(node => node.Source == message);
-        (shown.Bounds.X, shown.Bounds.Width).Should().Be((0, 314));
+        (shown.Bounds.X, shown.Bounds.Width).Should().Be((0f, 314f));
         shown.Bounds.Top.Should().Be(View(root).Bounds.Bottom);
         Across(root).Should().Be(566 - 314, "the headings are 500, the flexible column's 64 and the border");
     }
@@ -169,15 +169,15 @@ public class ATableWiderThanItsRoomScrollsTests
     {
         var pay = new Button("Pay", Variant.Primary, SizeVariant.Small, () => { });
         var host = Open(PaymentsTable(rows: 1, last: _ => pay), 314);
-        LayoutNode Button(LayoutNode root) => Walk(root).First(node => node.Source is Text { Content: "Pay" });
-        Button(Draw(host)).Bounds.Left.Should().BeGreaterThan(314, "the button starts out of sight");
+        static LayoutNode ItsText(LayoutNode root) => Walk(root).First(node => node.Source is Text { Content: "Pay" });
+        ItsText(Draw(host)).Bounds.Left.Should().BeGreaterThan(314, "the button starts out of sight");
 
         // The checkbox of every row, the four headings that sort, the row's checkbox, and the button.
         for (var stop = 0; stop < 7; stop++) host.FocusNext().Should().BeTrue();
         var root = Draw(host, 32);
 
-        Button(root).Bounds.Right.Should().BeLessThan(314);
-        Button(root).Bounds.Left.Should().BeGreaterThan(0);
+        ItsText(root).Bounds.Right.Should().BeLessThan(314);
+        ItsText(root).Bounds.Left.Should().BeGreaterThan(0);
 
         for (var stop = 0; stop < 5; stop++) host.FocusPrevious().Should().BeTrue();
         root = Draw(host, 48);
