@@ -183,8 +183,10 @@ describe('the core lowering reaches no deferred lowering', () => {
   });
 
   it('gives each one exactly its owner for importer, and the owner registers what the table says', () => {
+    // Each file is read once, not once for each registrar.
+    const imports = new Map(ALL.map((path) => [path, importsOf(path)]));
     for (const path of registrars) {
-      const importers = ALL.filter((candidate) => importsOf(candidate).includes(path));
+      const importers = ALL.filter((candidate) => imports.get(candidate)!.includes(path));
       const kinds = registeredBy(path);
       const owners = new Set(kinds.map((kind) => `${deferred.find((entry) => entry.kind === kind)?.owner}.ts`));
       expect(owners.size, `${path} registers kinds of different owners: ${kinds.join(', ')}`).toBe(1);

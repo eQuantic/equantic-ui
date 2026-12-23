@@ -13,8 +13,12 @@ import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
-import { Column, Link, Presence, Pressable, Stack, Text, TransitionSpec } from '../shared/vocabulary';
+import { Column, Link, Presence, Pressable, Stack, Text, TextEntry, TransitionSpec } from '../shared/vocabulary';
 import { StyleChannels } from '../shared/value-types';
+import { Dialog } from '../shared/components/Dialog';
+import { DialogAction } from '../shared/components/DialogAction';
+import { photonTheme } from '../shared/design-system.generated';
+import { setPhotonTheme } from '../shared/photon-context';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
 
 /** A modal layer as the lowerings emit it: the marker plus the dialog semantics. */
@@ -775,6 +779,50 @@ describe('§10 what an app says about the focus of a layer', () => {
     expect(document.activeElement).toBe(labelled('Next'));
     await press('Next');
     expect(document.activeElement).toBe(labelled('Done'));
+    await press('Done');
+    expect(document.activeElement).toBe(labelled('Open'));
+  });
+
+  /** A text field that takes the keyboard as it appears. */
+  const field = (label: string) =>
+    new TextEntry('', null, label, null, false, false, null, false, null, null, 'text', null, 'bodyL', true);
+
+  it('a dialog with an autofocused field starts in the field, not on its safe action', async () => {
+    setPhotonTheme(photonTheme);
+    const draw = (page: Page) =>
+      layers(
+        controls(pressable('Open', () => page.change(1))),
+        page.step === 0
+          ? null
+          : new Dialog(new Text('Rename the card', 'title'), field('Name'), [
+              new DialogAction(new Text('Cancel', 'label'), () => page.change(0), 'ghost'),
+              new DialogAction(new Text('Save', 'label'), () => page.change(0)),
+            ]),
+      );
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Page(draw).mount(host);
+    await settled();
+
+    await press('Open');
+    expect(document.activeElement).toBe(labelled('Name'));
+  });
+
+  it('a wizard’s step with an autofocused field gives the focus back to what opened the first', async () => {
+    const draw = (page: Page) =>
+      layers(
+        controls(pressable('Before'), pressable('Open', () => page.change(1))),
+        page.step === 1 ? Object.assign(new Overlay(pressable('Next', () => page.change(2))), { key: 'one' }) : null,
+        page.step === 2 ? Object.assign(new Overlay(controls(field('Name'), pressable('Done', () => page.change(0)))), { key: 'two' }) : null,
+      );
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Page(draw).mount(host);
+    await settled();
+
+    await press('Open');
+    await press('Next');
+    expect(document.activeElement).toBe(labelled('Name'));
     await press('Done');
     expect(document.activeElement).toBe(labelled('Open'));
   });

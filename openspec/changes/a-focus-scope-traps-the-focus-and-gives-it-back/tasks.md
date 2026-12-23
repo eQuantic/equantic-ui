@@ -28,7 +28,8 @@
 ## 4. Proof and documentation
 
 - [ ] 4.1 End to end in Chromium and Firefox and through the Photon host: a dialog opened by a pointer, by Enter and by a
-      shortcut, its return, a deleted row's place, a menu's item, two dialogs closing together
+      shortcut, its return, a deleted row's place, two dialogs closing together; a menu's item in
+      `menu-dialog-focus.spec.ts` and `ModalFocusReturnTests`
 - [ ] 4.2 The served runtime's delta, and the core's size before and after
 - [ ] 4.3 `docs/FLUTTER-PARITY.md`'s row, `docs/LEDGER.md` through `docs/ledger/`, the public API files
 - [ ] 4.4 The wiki, in five languages: Interaction, DeclarativeSurface and Upgrading say `Focus(autofocus: true)`
