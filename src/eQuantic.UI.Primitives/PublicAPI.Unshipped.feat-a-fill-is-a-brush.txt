@@ -250,4 +250,3 @@ static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitive
 static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.ColorRole role) -> eQuantic.UI.Primitives.ThemeBrush
 static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.ColorToken token) -> eQuantic.UI.Primitives.ThemeBrush
 static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.Brush! brush) -> eQuantic.UI.Primitives.ThemeBrush
-eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null) -> void
