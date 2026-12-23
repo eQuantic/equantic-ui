@@ -16,6 +16,7 @@
  */
 import { gestureSpace } from './gesture-space';
 import { followPointer, pointerDownDelegate, SLOP } from './pointer-gesture';
+import { motionTime } from '../shared/css-values';
 
 /** Motion.Base glide-back + clearance for the transition to land before styles reset. */
 const GLIDE_MS = 200;
@@ -48,7 +49,7 @@ function onPointerDown(down: PointerEvent): void {
 
   // Short of the threshold, or taken away: glide back over Motion.Base, then clear the inline styles.
   const glideBack = (): void => {
-    sheet.style.transition = `transform ${GLIDE_MS}ms ease-out`;
+    sheet.style.transition = `transform ${motionTime(GLIDE_MS)} ease-out`;
     sheet.style.transform = '';
     setTimeout(() => {
       sheet.style.transition = '';

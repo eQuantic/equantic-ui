@@ -29,6 +29,7 @@ import {
   setCultureInvalidator,
   type CultureFormat,
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
+import { settleAppMode } from '../../eQuantic.UI.Runtime/src/utils/app-mode';
 import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
@@ -359,11 +360,15 @@ export async function boot(): Promise<void> {
     if (atHydration) setPhotonDensity(atHydration);
     const renderPage = () =>
       (currentComponent as unknown as { _scheduleRender?: () => void } | null)?._scheduleRender?.();
+    // The app's mode moved, by its switch or by the system's: what shows the mode builds, and nothing else (#2613).
+    const showMode = () =>
+      (currentComponent as unknown as { _appModeChanged?: () => void } | null)?._appModeChanged?.();
     // A page drawn here rather than adopted holds one arm of each adaptive node from its first render,
-    // and builds at the browser's answer for less motion from it (#499).
+    // and builds at the browser's answer for less motion (#499) and in its system's mode from it.
     if (!hydrating) {
       holdOneArm();
       settleReducedMotion(renderPage);
+      settleAppMode(showMode);
     }
     await loadAndMountPage(root, pageName, config);
     settleDensity(ownDensity, renderPage);
@@ -371,6 +376,9 @@ export async function boot(): Promise<void> {
     // whole page now renders once at the browser's answer when it asks for less motion, and again on every
     // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
     settleReducedMotion(renderPage);
+    // The same for the mode, on a page that follows the system: the server built it light, and what shows the mode
+    // builds once at the browser's answer.
+    settleAppMode(showMode);
     // A served page hydrates with every arm of its adaptive nodes, as the server wrote them behind their
     // gates; then the document holds the one arm each window resolves, as Photon does, so the arms it
     // hides stop running, and renders again when the window crosses a threshold (#1783).
@@ -580,6 +588,9 @@ async function loadAndMountPage(
   // new code paints, with the fields the replay handed the page above (replayPageState). When the
   // server took the edit, which dotnet watch makes the ordinary case, the markup agrees and is
   // hydrated (#1275). The method is asked again only so the compiler sees it is there.
+  // The page the document shows from HERE, before it mounts: what its components ask for as they mount (a mode, a
+  // culture) is told to this page, and it was told to none (#2613).
+  currentComponent = component;
   if (hydrates && component.getVirtualNode) {
     if (isDev()) {
       console.log(`Hydrating: ${pageName}`);
@@ -600,14 +611,12 @@ async function loadAndMountPage(
       warnings: result?.warnings ?? [],
       differences: result?.differences ?? [],
     });
-    currentComponent = component;
     replay?.();
     return;
   }
 
   mountComponent(root, component, pageName);
   recordHydration({ page: pageName, hydrated: false, drewOver: why, warnings: [], differences: [] });
-  currentComponent = component;
   replay?.();
 }
 
@@ -675,17 +684,24 @@ async function navigateToPage(
       previous.show(instance);
     } else {
       const next = documentFor(instance, Layout);
+      // The page the document shows from here, as on a first load: a mode or a culture its components ask for as they
+      // mount is this page's to draw, and it was told to the one that leaves (#2613).
+      currentComponent = next;
       if (typeof next.mountReconcile === 'function') {
         // Diff the new page against the outgoing tree (captured now, so it reflects any state the outgoing
         // page rendered while the bundle loaded). A shared shell is preserved; only changed content patches.
         const previousTree = previous?.getCurrentTree?.() ?? null;
-        next.mountReconcile(root, previousTree);
-        previous?.disposeQuietly?.();
+        try {
+          next.mountReconcile(root, previousTree);
+        } finally {
+          // The page that leaves is let go whatever its successor does: nothing else holds it from here, so one that
+          // throws as it mounts would leave this one's timers and subscriptions running until the tab closes.
+          previous?.disposeQuietly?.();
+        }
       } else {
         // Fallback for component shapes without reconcile support: clean remount.
         mountComponent(root, next, pageName);
       }
-      currentComponent = next;
     }
 
     if (isDev()) {
