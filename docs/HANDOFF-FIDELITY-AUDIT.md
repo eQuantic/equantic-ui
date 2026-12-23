@@ -633,7 +633,7 @@ the pill's 40 down.
 
   ```
   Drawer.cs  var overlay = new Overlay(layer);
-  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  if (node.label) layer.attributes['aria-label'] = node.label;
+  src/eQuantic.UI.Runtime/src/shared/lowering/overlay.ts  if (node.label) layer.attributes['aria-label'] = node.label;
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
