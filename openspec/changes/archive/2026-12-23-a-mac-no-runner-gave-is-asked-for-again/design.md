@@ -108,9 +108,12 @@ workflow's own graph with every job an echo). main never left the mark that says
 have run everything again (run 51407526120). Neither shows on a pull request or in the queue, where those jobs do not run.
 
 Each of those jobs now names the results it needs, behind `!cancelled()`, and a tag publishes nowhere past a gate it
-skipped. What the default rule read for them and a list does not is a job further up, so the gate names `changes` too.
-@@GRAPH@@ The self-test finds every job behind an ask, however its needs are written, and holds what it waits for to the
-text the script has for it. It read the conditions first and asked that each result be named, and the last review got past
+skipped. What the default rule read for them and a list does not is a job further up, so the gate names `changes` too. On the
+same graph, main leaves its mark (run 51458786832), a tag goes through the gate to the three jobs that publish
+(51458791164), and one whose packages did not build stops there, with nothing published (51458796093).
+
+The self-test finds every job behind an ask, however its needs are written, and holds what it waits for to the text the
+script has for it. It read the conditions first and asked that each result be named, and the last review got past
 that with a `||` between parentheses, a need taken out of both lines and a reason more to be skipped: a condition can be
 loosened in more ways than a check can tell apart, so a change to one is now made in two places, on purpose. It refuses
 `continue-on-error` the same way, on any job or step but the three that have a reason for it.

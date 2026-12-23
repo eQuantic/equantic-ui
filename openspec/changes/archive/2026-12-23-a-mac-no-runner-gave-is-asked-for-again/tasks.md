@@ -10,4 +10,4 @@
   self-test
 - [x] 6. Compare what Windows and a Mac pack from one commit, and build the packages on Windows, checked on Linux
 - [x] 7. Correct the specs, `CLAUDE.md`, `AGENTS.md` and the pull request template
-- [ ] 8. Record the measure before and after in #2678
+- [x] 8. Record the measure before and after in #2678
