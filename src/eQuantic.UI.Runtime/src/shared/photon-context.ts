@@ -11,7 +11,7 @@ import { RouteValues } from './route-values';
 import { getCurrentRoute } from '../router/current-route';
 import { cssFontWeight, isWellFormedFace, type SpaceScale, type AppTheme } from './value-types';
 import type { TypeStyleValue } from './nodes';
-import type { DensityValue, TextDirectionValue } from './enums.generated';
+import type { DensityValue, TextDirectionValue, ThemeModeValue } from './enums.generated';
 import { photonTheme } from './design-system.generated';
 import { DENSITY_COOKIE } from './markers';
 import { passInvalidator } from './pass-invalidator';
@@ -19,6 +19,7 @@ import { declareFamily, dependOnFamily } from './face-declarations';
 import { faceVariable, MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
+import { appMode } from '../utils/app-mode';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /**
@@ -35,6 +36,7 @@ interface ContextPosition {
     readonly context: RenderContext;
     readFrame(reader: ContextPosition): void;
     readRoute(reader: ContextPosition): void;
+    readAppMode(reader: ContextPosition): void;
   };
   visitChildren(visitor: unknown): void;
 }
@@ -131,6 +133,7 @@ export class ComponentContext {
   private readonly _route: RouteValues;
   private readonly _inFlow: boolean;
   private readonly _reducedMotion: boolean;
+  private readonly _appMode: ThemeModeValue;
 
   constructor(
     theme: AppTheme | ContextPosition,
@@ -147,10 +150,13 @@ export class ComponentContext {
     /** Whether the person asked for less motion (C# `reducedMotion`); false for a context no host
         draws at a person's settings. */
     reducedMotion = false,
+    /** The mode the app draws in (C# `appMode`); light for a context no host draws at a person's settings. */
+    appMode: ThemeModeValue = 'light',
   ) {
     this._route = route ?? RouteValues.empty;
     this._inFlow = inFlow;
     this._reducedMotion = reducedMotion;
+    this._appMode = appMode;
     if (isPosition(theme)) {
       this._position = theme;
       this._theme = null!;
@@ -211,6 +217,18 @@ export class ComponentContext {
    */
   get reducedMotion(): boolean {
     return this._position ? this.readFrame(this._position).reducedMotion : this._reducedMotion;
+  }
+
+  /**
+   * The mode the APP draws in (the C# `ComponentContext.AppMode`), for what shows it. A position is registered as its
+   * reader apart from the theme's, so a change builds what shows the mode and nothing else (#2613). It answers for
+   * the app wherever the component stands. A frame's context answers what it was handed.
+   */
+  get appMode(): ThemeModeValue {
+    const position = this._position;
+    if (!position) return this._appMode;
+    if (position.isActive) position.owner.readAppMode(position);
+    return position.owner.context.appMode;
   }
 
   /**
@@ -580,7 +598,7 @@ export function getPhotonTypeScale(): number {
  */
 export function photonComponentContext(): ComponentContext {
   return new ComponentContext(
-    activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion());
+    activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion(), appMode());
 }
 
 /** The lowering context for the active theme — default Text color + component expansion context. */
@@ -601,6 +619,6 @@ export function themedLoweringContext(theme: AppTheme, typeScale = 1): LoweringC
   return {
     textPrimary: theme.textPrimary,
     componentContext: new ComponentContext(
-      theme, typeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion()),
+      theme, typeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion(), appMode()),
   };
 }

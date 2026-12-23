@@ -70,6 +70,9 @@ export interface RenderContext {
   /** Whether the person asked for less motion (C# `context.ReducedMotion`). REQUIRED for the reason
    * `density` is: a twin reads it into a `bool`, and every context the runtime builds states it. */
   readonly reducedMotion: boolean;
+  /** The mode the app draws in (C# `context.AppMode`), for what shows it, never for a colour. REQUIRED for the reason
+   * `density` is. */
+  readonly appMode: import('../shared/enums.generated').ThemeModeValue;
   /** How wide a string WOULD be, in dp, at a given type style (C# `context.MeasureText`). A
    * component that has to size a column to its content — a code gutter, a numeric field — cannot
    * guess it, and guessing is how a gutter ends up too narrow for a four-digit line number. A position's
