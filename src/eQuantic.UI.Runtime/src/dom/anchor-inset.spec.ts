@@ -4,6 +4,7 @@ import {
   commitAnchoredPanels,
   insetShift,
   keepInside,
+  placePanelsIn,
 } from './anchor-inset';
 
 /** A panel measured where its placement put it: happy-dom lays nothing out, so the box is the one a browser measured. */
@@ -31,10 +32,10 @@ function panelAt(left: number, width: number): HTMLElement {
   return panel;
 }
 
-/** What a browser says as the styles show a hover-revealed panel, whatever they show it for: its fade starts. */
+/** What a browser says as the styles show a hover-revealed panel, whatever they show it for: their animation starts. */
 function reveal(panel: HTMLElement): void {
-  const fade = new Event('transitionrun', { bubbles: true });
-  panel.dispatchEvent(Object.assign(fade, { propertyName: 'opacity' }));
+  const shown = new Event('animationstart', { bubbles: true });
+  panel.dispatchEvent(Object.assign(shown, { animationName: 'eq-revealed' }));
 }
 
 function viewport(width: number): void {
@@ -110,6 +111,26 @@ describe('an anchored panel keeps inside the viewport (#1933)', () => {
     vi.resetModules();
     (await import('./anchor-inset')).commitAnchoredPanels();
     expect([shown.style.translate, hidden.style.translate]).toEqual(['-258px 0', '']);
+  });
+
+  it('moves a hover-revealed one a pass makes wider while it shows, and leaves it alone once it hides', () => {
+    viewport(390);
+    const box = { left: 100, width: 60 };
+    const tip = panelAt(0, 0);
+    tip.parentElement!.classList.add('eq-hoverreveal');
+    tip.getBoundingClientRect = () =>
+      new DOMRect(box.left + Number.parseFloat(tip.style.translate || '0'), 0, box.width, 30);
+    reveal(tip);
+    expect(tip.style.cssText).toBe('');
+    box.width = 334;
+    commitAnchoredPanels();
+    expect(tip.style.translate).toBe('-52px 0');
+    Object.assign(box, { width: 60 });
+    tip.style.visibility = 'hidden';
+    commitAnchoredPanels();
+    box.width = 334;
+    commitAnchoredPanels();
+    expect(tip.style.translate).toBe('');
   });
 
   it('moves an open panel inside a hover-revealed one, whose own host says it is open', () => {
@@ -240,6 +261,39 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     expect(await scrollTo(-200)).toEqual(['', 40, -166]);
     expect(await scrollTo(60)).toEqual(['fixed', 40, 94]);
     expect(view.isConnected).toBe(true);
+  });
+
+  it('goes back with its host when the scroller gets too short to show it, and leaves it again when it is tall enough', async () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 260 }, [160, 120]);
+    const cell = boxAt('hidden', [30, 250, 120, 50], panel.parentElement!);
+    const shape = { height: 300 };
+    boxAt('auto', [], cell).getBoundingClientRect = () => new DOMRect(0, 0, 400, shape.height);
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, 294]);
+    shape.height = 200;
+    await frames();
+    expect(where(panel)).toEqual(['', 40, 294]);
+    shape.height = 300;
+    await frames();
+    expect(where(panel)).toEqual(['fixed', 40, 294]);
+  });
+
+  it('is placed again at once in a box that says it moved its content, and nowhere else', () => {
+    viewport(1280);
+    const [at, other] = [
+      { x: 40, y: 60 },
+      { x: 40, y: 60 },
+    ];
+    const [moved, still] = [hung(at, [160, 120]), hung(other, [160, 120])];
+    const [view] = [moved, still].map((panel) =>
+      boxAt('hidden', [30, 50, 120, 50], panel.parentElement!),
+    );
+    commitAnchoredPanels();
+    at.y = other.y = 80;
+    placePanelsIn(view);
+    expect(where(moved)).toEqual(['fixed', 40, 114]);
+    expect(where(still)).toEqual(['fixed', 40, 94]);
   });
 
   it('follows its host when something else moves it, with no pass and no scroll, and is written nothing while it stands', async () => {

@@ -11,6 +11,7 @@
 - [x] 2.2 `dom/cut-boxes.ts` puts a box the browser scrolled for the keyboard, or for a selection, back at its start. Verify: `cut-boxes.spec.ts`, and `table-cells.spec.ts` with three buttons in a cell with room for one
 - [x] 2.3 `Anchored` says what cuts a panel and what does not. Verify: read
 - [x] 2.4 A panel is placed by where it rests, as the styles show it, and a table view scrolls it: a motion, two tooltips at once, a tooltip's distance, a list's scroll and a panel that grows. Verify: `anchor-inset.spec.ts` and `table-cells.spec.ts` fail on the code the review read
+- [x] 2.5 A tooltip is placed under Reduce Motion and when a render changes it, a list goes with a field its scroller gets too short to show, and a panel in a table view is placed after the view moved its cells, in every frame of a glide. Verify: `anchor-inset.spec.ts` and `table-cells.spec.ts` fail on the code the second review read
 
 ## 3. Proof
 

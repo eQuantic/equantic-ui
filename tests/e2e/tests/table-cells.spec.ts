@@ -286,7 +286,7 @@ test('a list opened in a table of a dialog, or of a scaled box, is drawn whole a
  * Mounts one table of one row whose last cell, 120 wide, holds what `cell` makes, in a page the runtime runs. `under` asks for what
  * stands under the table, and a press on "Again" renders it all again.
  */
-async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' | 'whole'): Promise<void> {
+async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' | 'whole' | 'said'): Promise<void> {
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async (kind) => {
@@ -298,6 +298,7 @@ async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' |
 
     class Probe extends StatefulComponent {
       open = false;
+      copied = false;
       cell() {
         const button = (text: string, act = () => {}) => new Button(new Text(text), 'secondary', 'small', act);
         const panel = new Box(new BoxStyle({ width: SizeValue.fixed(200), height: SizeValue.fixed(kind === 'whole' ? 20 : 100) }), new Text('The panel'));
@@ -313,6 +314,8 @@ async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' |
         column.add(new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(kind === 'whole' ? 300 : 120), 'end')],
           [new DataRow('a', [new Text('Ana'), this.cell()])]));
         column.add(new Button(new Text('Again'), 'secondary', 'small', () => this.setState(() => {})));
+        if (kind === 'said') column.add(new Tooltip(new Button(new Text('Copy the address'), 'secondary', 'small', () => this.setState(() => (this.copied = true))),
+          new Text(this.copied ? 'Copied to the clipboard, with every line of it' : 'Copy'), null, 'bottomStart'));
         return column;
       }
     }
@@ -351,6 +354,27 @@ test('a tooltip with no room under its control stands above it at its distance (
   await expect.poll(() => panelOf(page, 'A sentence')).toMatchObject({ covered: 0, end: 0 });
   const shown = (await page.locator('#table-probe .eq-anchor-panel > *').boundingBox())!;
   expect(Math.round(top - shown.y - shown.height)).toBe(4);
+});
+
+test('a tooltip in a cell is drawn whole for a person who asked for less motion (#2681)', async ({ page }) => {
+  // Its fade takes no time then, and the browser says nothing of a transition that takes none.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountCell(page, 'tip');
+  await page.locator('#table-probe').getByRole('button', { name: '?' }).hover();
+  await expect.poll(() => panelOf(page, 'A sentence')).toMatchObject({ covered: 0, end: 0 });
+});
+
+test('a tooltip that says more while it shows stays inside the window (#2681)', async ({ page }) => {
+  await mountCell(page, 'said');
+  const button = page.locator('#table-probe').getByRole('button', { name: 'Copy the address' });
+  const { x, width } = (await button.boundingBox())!;
+  await page.setViewportSize({ width: Math.ceil(x + width) + 12, height: 720 });
+  await button.hover();
+  await expect.poll(() => panelOf(page, 'Copy')).toMatchObject({ covered: 0, start: 0 });
+  await button.click();
+  await expect.poll(() => panelOf(page, 'Copied to')).toMatchObject({ covered: 0 });
+  const said = (await page.locator('#table-probe .eq-anchor-panel', { hasText: 'Copied to' }).boundingBox())!;
+  expect(Math.round(said.x + said.width), 'it ends 8 inside the window').toBe(Math.ceil(x + width) + 12 - 8);
 });
 
 test('every tooltip the styles show in a cell is drawn whole, whatever shows it (#2681)', async ({ page }) => {
@@ -425,9 +449,26 @@ test('a list opened in a cell of a table view goes under the header with its fie
   await page.locator('#table-probe').getByRole('combobox').click();
   expect(await panelOf(page, 'Enterprise')).toMatchObject({ covered: 0, start: 0 });
 
-  // The field stands at 180 under the view's top, and the header is 60: scrolled by 200, it is under the header.
+  // A wheel's notch glides, a frame at a time, and the list stands at its field in every one of them, as the page paints it.
   await page.mouse.move(600, 420);
-  await page.mouse.wheel(0, 200);
+  const painted = page.evaluate(async () => {
+    const panel = [...document.querySelectorAll<HTMLElement>('#table-probe .eq-anchor-panel')].find((box) => box.textContent!.includes('Enterprise'))!;
+    const places = new Set<string>();
+    const tops = new Set<number>();
+    const turn = new MessageChannel();
+    for (let i = 0; i < 60; i++) {
+      await new Promise<void>((done) => requestAnimationFrame(() => { turn.port1.onmessage = () => done(); turn.port2.postMessage(0); }));
+      const [box, host] = [panel.getBoundingClientRect(), panel.parentElement!.getBoundingClientRect()];
+      places.add(`${Math.round(box.left - host.left)} across, ${Math.round(box.top - host.bottom)} under`);
+      tops.add(Math.round(host.top));
+    }
+    return { places: [...places], moved: tops.size > 2 };
+  });
+  await page.mouse.wheel(0, 100);
+  expect(await painted).toEqual({ places: ['0 across, 4 under'], moved: true });
+
+  // The field stood at 180 under the view's top, and the header is 60: scrolled by 200, it is under the header.
+  await page.mouse.wheel(0, 100);
   await nextFrames(page);
   await expect.poll(() => page.evaluate(() => {
     const header = [...document.querySelectorAll('#table-probe *')].find((box) => !box.childElementCount && box.textContent === 'Header 0')!;
@@ -543,4 +584,40 @@ test('a name of one line ends in an ellipsis where its cell\'s inset starts (#26
   });
   expect(wanted, 'the name is wider than its cell').toBeGreaterThan(room);
   expect({ look, past }).toEqual({ look: ['ellipsis', 'pre'], past: -12 });
+});
+
+test('a panel opened in a table view that was scrolled across stays inside the window (#2681)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const load = (name: string) => import(`@equantic/runtime/${name}.js`);
+    const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Anchored } = (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ TableView }, { UniformTableSpans }, { Button }] = await Promise.all(['TableView', 'UniformTableSpans', 'Button'].map(load));
+    class Probe extends StatefulComponent {
+      open = false;
+      build() {
+        const panel = new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(60) }), new Text('The panel'));
+        const toggle = new Button(new Text('Open'), 'secondary', 'small', () => this.setState(() => (this.open = !this.open)));
+        const cell = (row: number, column: number) => row === 1 && column === 4
+          ? new Anchored(toggle, panel, 'bottomStart', null, 4, this.open) : new Text(`${row}:${column}`);
+        return new TableView(new UniformTableSpans(20, 60), new UniformTableSpans(40, 200), cell,
+          { width: SizeValue.fixed(900), height: SizeValue.fixed(400) });
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'table-probe';
+    host.style.cssText = 'position: fixed; left: 300px; top: 100px; width: 900px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+  // Scrolled by 100 the cells' layer is moved and nothing is built again: the pass that opens the panel writes the cells at
+  // their new offset and only then takes the layer back.
+  await page.mouse.move(600, 420);
+  await page.mouse.wheel(100, 0);
+  await nextFrames(page);
+  await page.locator('#table-probe').getByRole('button', { name: 'Open' }).click();
+  await nextFrames(page);
+  const { x, width } = (await page.locator('#table-probe .eq-anchor-panel').boundingBox())!;
+  expect([Math.round(x), Math.round(width)], 'it ends 8 inside a window 1280 wide').toEqual([872, 400]);
 });

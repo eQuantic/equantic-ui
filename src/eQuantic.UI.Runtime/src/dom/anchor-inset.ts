@@ -182,18 +182,20 @@ function settle(panel: HTMLElement): void {
   for (const property of WRITTEN) panel.style.removeProperty(property);
 }
 
-/** What a panel was placed by, its host's box and its own size, whether a box would cut it, null where none could, and what
- * was written on it for that. */
+/** What a panel was placed by, its host's box and its own size, whether a box would cut it, null where none could, whether
+ * the scrollers showed its host then, and what was written on it for that. */
 interface Placed {
   host: DOMRect;
   width: number;
   height: number;
   cut: boolean | null;
+  shown: boolean;
   written: string;
 }
 
-/** The panels something was written on, and the open ones a box could cut: one that would be is lifted out of it for as long
- * as its host shows, and one that is whole is looked at too, since it can grow past the box. */
+/** The panels something was written on, the open ones a box could cut, and the hover-revealed ones that show, which a pass
+ * can change under the pointer. One a box would cut is lifted out of it for as long as its host shows, and one that is whole
+ * is looked at too, since it can grow past the box. */
 const placed = new Map<HTMLElement, Placed>();
 
 /** Moves one panel back inside the viewport and, an open one, out of a box that cuts it, measured from where its placement
@@ -211,12 +213,13 @@ export function keepInside(panel: HTMLElement, open = true): void {
   const cut = open ? isCut(panel, rect, shift) : null;
   const host = panel.parentElement!.getBoundingClientRect();
   // Lifted while a scroller hides its host, it would stand over whatever is around that scroller.
-  if (cut && hostShows(panel)) lift(panel, rect, shift, host);
+  const shown = cut === true && hostShows(panel);
+  if (shown) lift(panel, rect, shift, host);
   else if (Math.abs(shift) > UNSEEN) panel.style.translate = `${shift}px 0`;
   if (panel.scrollTop !== scrollTop) panel.scrollTop = scrollTop;
   const { offsetWidth: width, offsetHeight: height, style } = panel;
-  if (cut === null && !style.translate) return;
-  placed.set(panel, { host, width, height, cut, written: style.cssText });
+  if (cut === null && !style.translate && !(open && panel.matches(REVEALED))) return;
+  placed.set(panel, { host, width, height, cut, shown, written: style.cssText });
   if (cut !== null) watchHosts();
 }
 
@@ -250,11 +253,15 @@ function keepOpenPanelsInside(): void {
   place(new Set([...open, ...placed.keys()]));
 }
 
+/** The animation the stylesheet runs on a hover-revealed panel as it shows it (`ThemeStylesheet`), and it moves nothing. */
+const REVEALS = 'eq-revealed';
+
 /** Places a hover-revealed panel as it shows. The styles alone reveal one, and for more than one event says: the pointer on
- * its host, the focus in it, a host inside it that has either, an Escape taken back. All of them start the panel's fade. */
-function keepRevealedInside(event: TransitionEvent): void {
+ * its host, the focus in it, a host inside it that has either, an Escape taken back. All of them start this animation, where
+ * the fade starts nothing for a person who asked for less motion: a transition that takes no time says nothing. */
+function keepRevealedInside(event: AnimationEvent): void {
   const panel = event.target as HTMLElement;
-  if (event.propertyName === 'opacity' && panel.matches?.(REVEALED)) keepInside(panel);
+  if (event.animationName === REVEALS && panel.matches?.(REVEALED)) keepInside(panel);
 }
 
 let frame = 0;
@@ -274,7 +281,9 @@ function followHosts(): void {
     held
       .filter(([panel, stood]) => {
         if (!panel.isConnected || isClosed(panel)) return true;
-        if (!stood.cut && isCut(panel, atRest(panel), 0)) return true;
+        // A scroller hides or shows the host with no move of its own too, where the page takes room from it or gives it some.
+        if (stood.cut ? hostShows(panel) !== stood.shown : isCut(panel, atRest(panel), 0))
+          return true;
         const { left, top, width, height } = panel.parentElement!.getBoundingClientRect();
         return (
           left !== stood.host.left ||
@@ -290,6 +299,11 @@ function followHosts(): void {
   if (held.some(([panel]) => placed.has(panel))) watchHosts();
 }
 
+/** Places the panels held in `box` again, whose content moved in this very frame, after `followHosts` had looked at it. */
+export function placePanelsIn(box: Element): void {
+  place([...placed.keys()].filter((panel) => box.contains(panel)));
+}
+
 let installed = false;
 
 /** Called from the commit path once a pass is written: the open panels move inside, and the page-wide listeners
@@ -300,7 +314,7 @@ export function commitAnchoredPanels(): void {
   if (installed) return;
   installed = true;
   window.addEventListener('resize', () => place(document.querySelectorAll<HTMLElement>(PANEL)));
-  document.addEventListener('transitionrun', keepRevealedInside, true);
+  document.addEventListener('animationstart', keepRevealedInside, true);
   // A page the server wrote may show one before this listened.
   for (const panel of document.querySelectorAll<HTMLElement>(REVEALED))
     if (!isClosed(panel)) keepInside(panel);
