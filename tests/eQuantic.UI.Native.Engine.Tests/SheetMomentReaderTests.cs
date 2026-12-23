@@ -275,6 +275,7 @@ public class SheetMomentReaderTests
     [InlineData("ar-AE")]
     [InlineData("ar-EG")]
     [InlineData("cs-CZ")]
+    [InlineData("cy-GB")]
     [InlineData("da-DK")]
     [InlineData("de-DE")]
     [InlineData("el-GR")]
@@ -289,7 +290,9 @@ public class SheetMomentReaderTests
     [InlineData("id-ID")]
     [InlineData("it-IT")]
     [InlineData("ja-JP")]
+    [InlineData("ka-GE")]
     [InlineData("ko-KR")]
+    [InlineData("ml-IN")]
     [InlineData("nl-NL")]
     [InlineData("pl-PL")]
     [InlineData("pt-BR")]
@@ -318,6 +321,32 @@ public class SheetMomentReaderTests
             Read(text, culture).Should().Be(SheetValue.FromDate(meant), $"`{text}` is what {culture} writes with \"{written}\"");
         }
         Read(moment.ToString("t", format), culture).Number.Should().BeApproximately(14.5 / 24, 1e-12);
+    }
+
+    /// <summary>The number after a month's name is a year only where the culture writes a day before its month and a month
+    /// before its year, as .NET takes it. The order of the short date's numbers does not say it: Welsh writes 31/10 and
+    /// Hydref 31, and Latvian the day first and the year first.</summary>
+    [Theory]
+    [InlineData("am-ET")]
+    [InlineData("cy-GB")]
+    [InlineData("de-DE")]
+    [InlineData("en-GB")]
+    [InlineData("en-MX")]
+    [InlineData("en-US")]
+    [InlineData("fr-FR")]
+    [InlineData("kk-KZ")]
+    [InlineData("ky-KG")]
+    [InlineData("lv-LV")]
+    [InlineData("ml-IN")]
+    [InlineData("pt-BR")]
+    public void ANumberAfterAMonthsName_IsADayOrAYear_AsDotNetTakesIt(string culture)
+    {
+        var format = CultureInfo.GetCultureInfo(culture);
+        var input = format.DateTimeFormat.MonthNames[0] + " 24";
+        var meant = DateTime.Parse(input, format);
+
+        meant.Should().BeOneOf(new DateTime(DateTime.Today.Year, 1, 24), new DateTime(2024, 1, 1));
+        Read(input, culture).Should().Be(SheetValue.FromDate(meant), $"`{input}` is that date in {culture}");
     }
 
     /// <summary>Two cultures can write one date alike and name the morning each in its own way.</summary>

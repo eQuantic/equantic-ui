@@ -103,7 +103,7 @@ internal sealed class SheetMomentReader
         }
         var month = parts.Words.Count == 1 ? names.Month(parts.Words[0]) : 0;
         if (month > 0 && names.Order.Length > 0 && !names.IsYearFirst)
-            return TryNamed(parts, month, names, format.DateSeparator, out serial);
+            return TryNamed(text, parts, month, names, format.DateSeparator, out serial);
         // .NET passes over a comma at the end, and reads one number and its character (1月) as a date.
         if (parts.Tail.EndsWith(',')) return false;
         foreach (var word in parts.Words)
@@ -136,9 +136,11 @@ internal sealed class SheetMomentReader
     }
 
     /// <summary>A month's name with a day, a year or both.</summary>
-    private static bool TryNamed(SheetDateParts parts, int month, SheetCalendarNames names, string separator, out double serial)
+    private static bool TryNamed(string text, SheetDateParts parts, int month, SheetCalendarNames names, string separator, out double serial)
     {
         serial = 0;
+        if (parts.Numbers.Count == 1 && SheetCalendarNames.IsAMonthAndItsYear(text, Year(parts.Numbers[0]), month))
+            return TryDate(Year(parts.Numbers[0]), month, 1, out serial);
         var at = parts.WordAt;
         var after = parts.MarkAfter(at);
         // The point of a short name the culture itself writes with one.
@@ -159,9 +161,8 @@ internal sealed class SheetMomentReader
             return comma.Trim() == "," && char.IsWhiteSpace(comma[comma.Length - 1])
                 && TryDate(Year(parts.Numbers[1]), month, Day(parts.Numbers[0]), out serial);
         }
-        // The number after a month's name is its year where the culture writes the day before the month (jan/24 in
-        // Portuguese), as .NET reads it there, and its day where the month comes first.
-        if (names.IsMonthFirst && TryDate(DateTime.Today.Year, month, Day(parts.Numbers[0]), out serial)) return true;
+        // The number after a month's name is its day or its year (jan/24 in Portuguese) by the culture's own patterns.
+        if (SheetCalendarNames.TakesADayAfterAName() && TryDate(DateTime.Today.Year, month, Day(parts.Numbers[0]), out serial)) return true;
         return TryDate(Year(parts.Numbers[0]), month, 1, out serial);
     }
 

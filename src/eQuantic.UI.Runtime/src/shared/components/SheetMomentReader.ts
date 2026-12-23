@@ -88,7 +88,7 @@ export class SheetMomentReader {
                 return parts.tail.length === 0 || parts.tail === names.tail ? ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryNumbers(parts.numbers, names, text)) : false;
             }
             let month = parts.words.length === 1 ? names.month(parts.words[0]) : 0;
-            if (month > 0 && names.order.length > 0 && !names.isYearFirst) return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryNamed(parts, month, names, format.dateSeparator));
+            if (month > 0 && names.order.length > 0 && !names.isYearFirst) return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryNamed(text, parts, month, names, format.dateSeparator));
             if (parts.tail.endsWith(',')) return false;
             for (const word of $eq.collections.listWalk(parts.words)) if (names.isNoDates(word) || parts.numbers.length < 2 && SheetCalendarNames.isEastAsian(word)) return false;
             return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDotNet(text));
@@ -118,10 +118,11 @@ export class SheetMomentReader {
         return { $: $r, serial };
     }
 
-    static tryNamed(parts: SheetDateParts, month: number, names: SheetCalendarNames, separator: string) {
+    static tryNamed(text: string, parts: SheetDateParts, month: number, names: SheetCalendarNames, separator: string) {
         let serial: any;
         const $r = (() => {
             serial = 0;
+            if (parts.numbers.length === 1 && SheetCalendarNames.isAMonthAndItsYear(text, SheetMomentReader.year(parts.numbers[0]), month)) return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate(SheetMomentReader.year(parts.numbers[0]), month, 1));
             let at = parts.wordAt;
             let after = parts.markAfter(at);
             if (names.endsWithAPoint(month) && after.startsWith('.')) after = $eq.text.substring(after, 1);
@@ -135,7 +136,7 @@ export class SheetMomentReader {
                 let comma = parts.markAfter(1);
                 return $eq.text.trim(comma) === ',' && $eq.text.isWhiteSpace(comma[comma.length - 1 | 0]) && ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate(SheetMomentReader.year(parts.numbers[1]), month, SheetMomentReader.day(parts.numbers[0])));
             }
-            if (names.isMonthFirst && ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate($eq.time.dateTime.today().year, month, SheetMomentReader.day(parts.numbers[0])))) return true;
+            if (SheetCalendarNames.takesADayAfterAName() && ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate($eq.time.dateTime.today().year, month, SheetMomentReader.day(parts.numbers[0])))) return true;
             return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate(SheetMomentReader.year(parts.numbers[0]), month, 1));
         })();
         return { $: $r, serial };

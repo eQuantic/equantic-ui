@@ -65,9 +65,11 @@ export class SheetCalendarNames {
             try {
                 $slots.sample = $eq.time.dateTime.minValue();
                 $slots.early = $eq.time.dateTime.minValue();
+                $slots.otherMonth = $eq.time.dateTime.minValue();
                 $slots.besideADate = null;
                 $slots.sample = $eq.time.dateTime.of(2023, 10, 31, 13, 0, 0);
                 $slots.early = $eq.time.dateTime.of(2023, 10, 31, 1, 0, 0);
+                $slots.otherMonth = $eq.time.dateTime.of(2023, 8, 31, 13, 0, 0);
                 $slots.besideADate = ['Z', 'GMT', 'UTC', 'A', 'AD'];
             } catch ($error) {
                 SheetCalendarNames.$slots = null;
@@ -91,6 +93,14 @@ export class SheetCalendarNames {
 
     static set early(value: DateTime) {
         SheetCalendarNames.$init().early = value;
+    }
+
+    static get otherMonth(): DateTime {
+        return SheetCalendarNames.$init().otherMonth;
+    }
+
+    static set otherMonth(value: DateTime) {
+        SheetCalendarNames.$init().otherMonth = value;
     }
 
     static get besideADate(): string[] {
@@ -121,6 +131,22 @@ export class SheetCalendarNames {
 
     endsWithAPoint(month: number) {
         return this._shortMonths[month - 1 | 0].endsWith('.');
+    }
+
+    static takesADayAfterAName() {
+        return SheetCalendarNames.writesTheMonthBefore('m', '31') || !SheetCalendarNames.writesTheMonthBefore('y', '23');
+    }
+
+    static isAMonthAndItsYear(text: string, year: number, month: number) {
+        return year >= 1900 && SheetCalendarNames.same(text, SheetCalendarNames.written($eq.time.dateTime.of(year, month, 1), 'y'));
+    }
+
+    static writesTheMonthBefore(format: string, number: string) {
+        let written = SheetCalendarNames.written(SheetCalendarNames.sample, format);
+        let other = SheetCalendarNames.written(SheetCalendarNames.otherMonth, format);
+        let at = 0;
+        while (at < written.length && at < other.length && written[at] === other[at]) at = at + 1 | 0;
+        return at < $eq.text.indexOf(written, number, 'ordinal');
     }
 
     isNoDates(word: string) {

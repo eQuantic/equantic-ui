@@ -1198,7 +1198,7 @@ no day of the current year SHALL be the first of a month, and 29 February 1900 S
 day where it is hours and minutes with a colon, seconds and their fraction after them, or an hour with the word for the
 morning or the afternoon after a space; one part of it may be past what it counts to. Both SHALL be read together with a
 space between them. A date with a month's name in English's order SHALL need its comma. A month's name and one number after
-it SHALL be a day where the culture writes the month before the day, and a year where it writes the day first. What the
+it SHALL be a year where the culture writes a day before its month and a month before its year, and a day in any other. What the
 culture itself writes as a short date, a day and its month, a month and its year or a time SHALL be read back, with its own
 characters, marks and clock, and a code that is no date (`A10-12`) SHALL be text. The same reading SHALL serve a criterion, `DATEVALUE`,
 `TIMEVALUE` and a text in arithmetic, on both targets.
@@ -1215,8 +1215,9 @@ characters, marks and clock, and a code that is no date (`A10-12`) SHALL be text
 
 #### Scenario: A month and one number
 
-- **WHEN** `Jan 24` is written in `en-US` and `jan/24` in `pt-BR`
-- **THEN** the first holds 24 January of the current year and the second 1 January 2024
+- **WHEN** `Jan 24` is written in `en-US`, `jan/24` in `pt-BR` and `Ionawr 24` in `cy-GB`, whose short date is `31/01/2024`
+  and whose day and month are `Ionawr 31`
+- **THEN** the first and the last hold 24 January of the current year and the second 1 January 2024
 
 #### Scenario: A date as its culture writes it
 

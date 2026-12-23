@@ -15,6 +15,9 @@ internal sealed class SheetCalendarNames
     /// <summary>The same day, at one in the morning.</summary>
     private static readonly DateTime Early = new(2023, 10, 31, 1, 0, 0);
 
+    /// <summary>A day of another month, which the culture writes as it writes <see cref="Sample"/> but for the month.</summary>
+    private static readonly DateTime OtherMonth = new(2023, 8, 31, 13, 0, 0);
+
     /// <summary>The words .NET reads beside a date and a cell does not: a zone, and English's own for the years since
     /// Christ, <c>A10-12</c> being a code and no day.</summary>
     private static readonly string[] BesideADate = ["Z", "GMT", "UTC", "A", "AD"];
@@ -102,6 +105,28 @@ internal sealed class SheetCalendarNames
 
     /// <summary>Whether the culture writes the short name of <paramref name="month"/> with a point after it.</summary>
     public bool EndsWithAPoint(int month) => _shortMonths[month - 1].EndsWith('.');
+
+    /// <summary>Whether one number after a month's name is its day, in the culture the app runs in now, by the rule .NET
+    /// takes it by: it is a year only where the culture writes a day before its month (<c>31 de outubro</c>) and a month
+    /// before its year (<c>outubro de 2023</c>). The order of a short date's numbers says neither: Welsh writes
+    /// <c>31/10/2023</c> and <c>Hydref 31</c>.</summary>
+    public static bool TakesADayAfterAName() => WritesTheMonthBefore("m", "31") || !WritesTheMonthBefore("y", "23");
+
+    /// <summary>Whether <paramref name="text"/> is what the culture itself writes of a month and its year, whatever its order
+    /// and its marks: the year comes first in Malayalam, and Georgian puts a comma between them.</summary>
+    public static bool IsAMonthAndItsYear(string text, int year, int month) =>
+        year >= 1900 && Same(text, Written(new DateTime(year, month, 1), "y"));
+
+    /// <summary>Whether the culture writes the month before <paramref name="number"/> in <paramref name="format"/>. The
+    /// month stands where two dates that differ in nothing else begin to differ.</summary>
+    private static bool WritesTheMonthBefore(string format, string number)
+    {
+        var written = Written(Sample, format);
+        var other = Written(OtherMonth, format);
+        var at = 0;
+        while (at < written.Length && at < other.Length && written[at] == other[at]) at++;
+        return at < written.IndexOf(number, StringComparison.Ordinal);
+    }
 
     /// <summary>Whether <paramref name="word"/> is one that is never in a date a cell reads: the name of a day of the week, a
     /// word .NET alone reads there, or the morning's or the afternoon's, which only stands beside an hour.</summary>

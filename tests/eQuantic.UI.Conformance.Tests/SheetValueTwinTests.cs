@@ -45,7 +45,8 @@ public class SheetValueTwinTests
         "1 NİSAN 2024", "31. januar", "31. tammikuuta", "13.30", "14.30", "31.1.2024 13.30", "13.30 31.1.2024",
         "31/01/2024 14.30", "5 jui 2024", "A10-12", "1-2A", "1/31/2024 AD", "1/31/2024 Z",
         "jan/24", "jan-24", "Jan 24", "jan/5", "fev/30", "dez/31", "ene/24", "janv. 24", "1月", "5日", "2024年", "1월", "5일",
-        "2024年1月31日,", "05. Jan,", "13.30.",
+        "2024年1月31日,", "05. Jan,", "13.30.", "Ionawr 24", "Ionawr 31", "janvāris 24", "31. janvāris", "ജനുവരി 24",
+        "2024 ജനുവരി", "2024 January", "იანვარი, 2024", "January, 2024",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>
@@ -89,6 +90,11 @@ public class SheetValueTwinTests
     [InlineData("fi-FI")]
     [InlineData("da-DK")]
     [InlineData("id-ID")]
+    // A month written before its day beside a short date that begins with the day, and a year written before its month.
+    [InlineData("cy-GB")]
+    [InlineData("lv-LV")]
+    [InlineData("ml-IN")]
+    [InlineData("ka-GE")]
     public void EveryInput_MeansTheSameOnBothSides(string culture)
     {
         OnBun();
