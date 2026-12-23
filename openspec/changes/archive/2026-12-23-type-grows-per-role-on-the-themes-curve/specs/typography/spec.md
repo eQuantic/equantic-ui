@@ -123,7 +123,8 @@ over 16px, to a hundredth of a pixel, with no script run:
   for each stretch of the table, stretches on one line written as one and flat ones left out.
 
 The line box SHALL be the style's ratio, unitless, for a style that grows by the platform or
-linearly by a growth above 0, and the same sum over the stops' line boxes for one that grows by stops. The tracking SHALL
+linearly by a growth above 0, and the same sum over the stops' line boxes for one that grows by stops. The ratio SHALL
+never be written under the style's own: a browser keeps a line box in 64ths of a pixel and drops the rest. The tracking SHALL
 be in `em` at the style's ratio, except for a style that grows linearly, whose tracking SHALL stay in
 `px`. The server's lowering and the runtime's SHALL write the same text, byte for byte, and no size
 SHALL be multiplied by a text scale in script. An email SHALL write each style at its own size in
@@ -134,6 +135,7 @@ SHALL be multiplied by a text scale in script. An email SHALL write each style a
 - **WHEN** a page under Photon's theme is opened in a browser whose default font size is 16px, 20.8px and 32px
 - **THEN** the computed `font-size` of a Display text is 34px, 37.06px and 39.1px, of a Heading 28px, 32.2px and 39.2px, and of a Body 17px, 22.1px and 34px
 - **AND** a Display's class reads `font-size: clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px)` and `line-height: 1.176471`
+- **AND** at 16px each role's line stands in a box of its style's own height, 34 in 40px and 11 in 16px, so what follows it stays on the whole pixel
 
 #### Scenario: Safari on iOS at a larger text size
 
