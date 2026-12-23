@@ -14,17 +14,24 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// a static member goes through its class, a local function is the <c>const</c> beside the caller.
 /// Without a symbol the shape decides — a leading underscore or a capital reads as a member — which
 /// is legal exactly where guessing is (see <c>ConversionContext.CanGuess</c>).
+/// <para>
+/// A generic method's group written with its type arguments, <c>Func&lt;int, int&gt; f = Pick&lt;int&gt;</c>, is the
+/// same group its plain name is, with the arguments erased: it goes where <c>f = Pick</c> goes. Read as a type's name
+/// (<see cref="GenericNameStrategy"/>), it was written <c>Pick</c>, a name no module declares (#2563).
+/// </para>
 /// </summary>
 public class IdentifierStrategy : IExpressionIrStrategy
 {
     public bool CanConvert(SyntaxNode node, ConversionContext context)
     {
-        return node is IdentifierNameSyntax;
+        return node is IdentifierNameSyntax
+            || node is GenericNameSyntax generic
+                && context.SemanticHelper.GetSymbol(generic) is IMethodSymbol { MethodKind: not MethodKind.LocalFunction };
     }
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        var identifier = (IdentifierNameSyntax)node;
+        var identifier = (SimpleNameSyntax)node;
         // ValueText strips the verbatim-identifier @ (C# `@checked` → JS `checked` — not reserved there).
         var name = identifier.Identifier.ValueText;
 

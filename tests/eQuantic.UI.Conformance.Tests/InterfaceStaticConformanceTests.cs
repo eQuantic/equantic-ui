@@ -332,6 +332,53 @@ public class InterfaceStaticConformanceTests
         }
         """;
 
+    /// <summary>What C# does with any static, done with an interface's: a generic method's group written with its type
+    /// arguments, a value held as <c>object</c> or as <c>Enum</c>, and the out of a record's own <c>Deconstruct</c>.</summary>
+    private const string AsAnyStatic = """
+        using System;
+        namespace Shelf.Store
+        {
+            public record Pair(int A, int B);
+            public interface IPicks
+            {
+                static int Held = 1;
+                static object Day = DayOfWeek.Friday;
+                static Enum Kind { get; } = DayOfWeek.Monday;
+                static T Pick<T>(T value) { Held++; return value; }
+                static int Inside() { Func<int, int> pick = Pick<int>; return pick(3); }
+            }
+            public interface ICounted<T>
+            {
+                static int Count;
+                static object Last = DayOfWeek.Sunday;
+                static U Pass<U>(U value) { Count++; return value; }
+                static string Inside() { Func<string, string> pass = Pass<string>; return pass("in") + Count; }
+            }
+            public partial interface IHalves
+            {
+                static partial object Day { get; set; } = DayOfWeek.Tuesday;
+                static partial object Day { get => field; set => field = value; }
+            }
+        }
+        namespace Shelf.Web
+        {
+            using Shelf.Store;
+            using static Shelf.Store.IPicks;
+            public static class AGroupInside { public static int Go() => IPicks.Inside(); }
+            public static class AGroupByName { public static string Go() { Func<int, int> pick = IPicks.Pick<int>; IPicks.Held = 1; return pick(4) + "|" + IPicks.Held; } }
+            public static class AGroupByUsing { public static string Go() { Func<string, string> pick = Pick<string>; return pick("u"); } }
+            public static class AGroupOfAClosedType { public static string Go() { ICounted<int>.Count = 0; ICounted<string>.Count = 5; Func<int, int> pass = ICounted<int>.Pass<int>; pass(1); return ICounted<int>.Inside() + "|" + ICounted<int>.Count + "|" + ICounted<string>.Count; } }
+            public static class ABoxedValue { public static string Go() => IPicks.Day + "|" + (IPicks.Day is DayOfWeek) + "|" + (IPicks.Day is int) + "|" + IPicks.Kind + "|" + ICounted<int>.Last; }
+            public static class ABoxedStart { public static string Go() { var before = IHalves.Day; IHalves.Day = 4; return before + "|" + (before is DayOfWeek) + "|" + (IHalves.Day is DayOfWeek); } }
+            public static class AnOut { public static string Go() { new Pair(7, 8).Deconstruct(out IPicks.Held, out ICounted<bool>.Count); return IPicks.Held + "|" + ICounted<bool>.Count; } }
+        }
+        """;
+
+    private static readonly string[] AsAnyStaticReads =
+    [
+        "AGroupInside", "AGroupByName", "AGroupByUsing", "AGroupOfAClosedType", "ABoxedValue", "ABoxedStart", "AnOut"
+    ];
+
     private static readonly string[] SpelledReads =
     [
         "AMethod", "AField", "AFieldWrite", "AProp", "APropComputed", "AConst", "AList", "ANext", "AnEvent",
@@ -389,6 +436,11 @@ public class InterfaceStaticConformanceTests
     [InlineData(true)]
     [InlineData(false)]
     public void AStaticInTwoHalves_IsOneMember(bool annotate) => Check(InHalves, ["APartialMember", "AStart", "AStartInOrder"], annotate);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStatic_IsUsedAsAnyStaticIs(bool annotate) => Check(AsAnyStatic, AsAnyStaticReads, annotate);
 
     private static void Check(string source, string[] reads, bool annotate)
     {

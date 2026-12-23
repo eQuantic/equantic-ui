@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
@@ -73,7 +74,8 @@ public class ConditionalAccessStrategy : IConversionStrategy
         var readsAgain = ReadsAgain(conditionalAccess.Expression, context);
         // A temporary of its own, so a `?.` in the tail of this one binds another.
         var placeholder = readsAgain ? receiver : context.Temporaries.Fresh();
-        var rebuilt = Rebuild(whenNotNull, rootBinding, conditionalAccess.Expression, readsAgain, placeholder, context);
+        var rebuilt = Rebuild(whenNotNull, rootBinding, conditionalAccess.Expression, readsAgain, placeholder,
+            ConvertedReceiver(conditionalAccess, context), context);
 
         var converted = context.Converter.ConvertExpression(rebuilt);
 
@@ -183,10 +185,11 @@ public class ConditionalAccessStrategy : IConversionStrategy
     /// original (Roslyn's TrackNodes survives the ReplaceNode, so the mapping is exact), and the
     /// placeholder carrying the receiver's TYPE so shape-dependent translations (`.Count` on a Set,
     /// `Contains` on an open collection) still see what they need. A receiver that is read again
-    /// takes the placeholder's place itself, mapped to the receiver it copies.
+    /// takes the placeholder's place itself, mapped to the receiver it copies. A receiver C# converts inside the
+    /// tail (<see cref="ConvertedReceiver"/>) is converted there, as the unguarded call's is.
     /// </summary>
     private static ExpressionSyntax Rebuild(ExpressionSyntax tail, ExpressionSyntax rootBinding,
-        ExpressionSyntax receiverSyntax, bool readsAgain, string placeholderName, ConversionContext context)
+        ExpressionSyntax receiverSyntax, bool readsAgain, string placeholderName, IOperation? converted, ConversionContext context)
     {
         var originals = tail.DescendantNodesAndSelf().ToArray();
         var tracked = tail.TrackNodes(originals);
@@ -219,9 +222,24 @@ public class ConditionalAccessStrategy : IConversionStrategy
         if (placed.Parent is { } access) context.SemanticHelper.MapSynthetic(access, rootBinding);
         if (readsAgain) context.SemanticHelper.MapSynthetic(placed, receiverSyntax);
         else context.SemanticHelper.MapType(placed, context.SemanticHelper.GetType(receiverSyntax));
+        if (converted is not null) context.SemanticHelper.MapOperation(placed, converted);
 
         return rebuilt;
     }
+
+    /// <summary>
+    /// The receiver as the bound tree hands it to the tail, where C# converts it there, or null where it does not.
+    /// An extension's receiver is its first argument, converted as any argument is: <c>tone?.IsTone()</c> over
+    /// <c>IsTone(this Enum value)</c> boxes the member. The conversion stands around no syntax, since the tail names
+    /// its receiver nowhere, so the extension was handed the member's key and found it no <c>Tone</c> (#2499).
+    /// </summary>
+    private static IOperation? ConvertedReceiver(ConditionalAccessExpressionSyntax access, ConversionContext context) =>
+        context.SemanticHelper.Original(access) is ConditionalAccessExpressionSyntax original
+        && context.SemanticHelper.GetOperation(original) is IConditionalAccessOperation bound
+        && bound.WhenNotNull.DescendantsAndSelf().OfType<IConditionalAccessInstanceOperation>()
+            .FirstOrDefault(received => original.Expression.Span.Contains(received.Syntax.Span)) is { Parent: IConversionOperation { IsImplicit: true } } receiver
+            ? receiver
+            : null;
 
     /// <summary>Whether a nested <c>?.</c> chain ultimately carries an assignment (`a?.b?.c = v`).</summary>
     private static bool CarriesAssignment(ConditionalAccessExpressionSyntax tail) =>
