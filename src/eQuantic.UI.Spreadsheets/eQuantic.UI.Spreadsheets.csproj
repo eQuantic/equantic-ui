@@ -20,12 +20,4 @@
     <ProjectReference Include="..\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Exactly like eQuantic.UI.Components and eQuantic.UI.Charts: the family's JS lives INSIDE the
-         runtime (transpiled modules embedded in runtime.js, byte-pinned to eqc output by
-         SharedComponentTranspilationTests), and the sources ship at tools/source so a consumer's eqc
-         binds the types a page names. -->
-    <Content Include="**\*.cs" Exclude="obj\**;bin\**" PackagePath="tools\source\" />
-  </ItemGroup>
-
 </Project>

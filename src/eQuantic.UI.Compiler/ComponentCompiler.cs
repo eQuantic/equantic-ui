@@ -161,12 +161,6 @@ public class ComponentCompiler
     /// drains this into wwwroot/_equantic/strings/{culture}.json after the last file.</summary>
     public IReadOnlyCollection<AggregatedResource> ResourceUses => _resourceUses.Values;
 
-    /// <summary>Every resource class the parse SAW, used or not (id → Designer path). The CLI
-    /// needs both halves: reachable USES decide what an app's own resx contributes (D3 — unused
-    /// keys never ship), while a LIBRARY's resource class has no reachable use here at all (its
-    /// readers are already transpiled into runtime.js) and contributes whole (D14).</summary>
-    public IReadOnlyDictionary<string, string> DiscoveredResources => _parser.DiscoveredResources;
-
     public ComponentCompiler()
     {
         // The provider must exist BEFORE the parser receives it — the old order handed the parser a
@@ -193,10 +187,6 @@ public class ComponentCompiler
         _semanticModelProvider.SetProjectCompilation(projectCompilation);
     }
 
-    /// <summary>Hands over every file the build is about to compile, so those the project's compilation does not
-    /// hold are bound together: see <see cref="Services.SemanticModelProvider.SetWalkedFiles"/>.</summary>
-    internal void SetWalkedFiles(IReadOnlyList<string> files) => _semanticModelProvider.SetWalkedFiles(files);
-
     /// <summary>How many compilations this compiler had to make for one file that no compilation of the build holds as it
     /// is: see <see cref="Services.SemanticModelProvider.CompilationsMade"/>.</summary>
     internal int CompilationsMade => _semanticModelProvider.CompilationsMade;
@@ -211,49 +201,6 @@ public class ComponentCompiler
     /// is structurally incomplete, and "unbound" carries no signal.
     /// </summary>
     public bool? SymbolsAreAuthoritative { get; set; }
-
-    /// <summary>
-    /// The per-file version of the same demotion, detected rather than declared: an SDK app build
-    /// feeds the component LIBRARY's own sources through eqc, bound beside the app's files and under
-    /// the app's global usings. Those put the factories in scope, and a factory hides the type of its
-    /// name, so `Spacer.Fixed` inside ListView.cs, which binds in the library's own build, does not
-    /// here. For that file, "unbound" carries no signal, so it keeps the heuristics. What tells it is
-    /// the library's dll among the references, which declares the file's types too. An APP's files are
-    /// in no referenced dll and keep the full EQ2006 protection.
-    /// </summary>
-    private static bool FileIsSelfShadowed(SemanticModel? model, SyntaxTree? tree)
-    {
-        if (model is null || tree is null) return false;
-
-        foreach (var declaration in tree.GetRoot().DescendantNodes()
-                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>())
-        {
-            // Top-level types only: a nested type's metadata name needs its parent chain, and the
-            // parent being shadowed already answers the question.
-            if (declaration.Parent is Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax)
-                continue;
-            if (model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol declared)
-                continue;
-
-            var ns = declared.ContainingNamespace;
-            var fullName = ns is { IsGlobalNamespace: false }
-                ? ns.ToDisplayString() + "." + declared.MetadataName
-                : declared.MetadataName;
-            // Compilation.GetTypeByMetadataName cannot answer this — it PREFERS source, so the
-            // duplicate hides behind it. Ask each referenced assembly directly: the file's own
-            // type existing in a reference is the duplicate world, whatever name lookup prefers.
-            foreach (var reference in model.Compilation.References)
-            {
-                if (model.Compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol assembly
-                    && assembly.GetTypeByMetadataName(fullName) is not null)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>
     /// Clears the project compilation, reverting to minimal compilation mode.
@@ -286,7 +233,6 @@ public class ComponentCompiler
     internal void SetResourceIds(ResourceCatalogIds ids)
     {
         _resourceIds = ids;
-        _parser.ResourceIds = ids;
         _tsEmitter.ResourceIds = ids;
     }
 
@@ -331,29 +277,22 @@ public class ComponentCompiler
     {
         using var reads = Services.SourceReads.Begin();
         var uses = new List<Services.ResourceUse>();
-        var discovered = new List<KeyValuePair<string, string>>();
         _usesSeen = uses;
-        _parser.DiscoveriesSeen = discovered;
         try
         {
             var results = compile().ToList();
             return new Services.FileCompile(Path.GetFullPath(filePath), results,
-                reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses, discovered);
+                reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses);
         }
         finally
         {
             _usesSeen = null;
-            _parser.DiscoveriesSeen = null;
         }
     }
 
     /// <summary>What a file compiled by an earlier build handed the catalogs, handed over again, in the
     /// place a compile of it would have.</summary>
-    internal void Replay(Services.FileCompile compiled)
-    {
-        CollectResourceUses(compiled.Uses);
-        foreach (var (id, designer) in compiled.Discovered) _parser.Discover(id, designer);
-    }
+    internal void Replay(Services.FileCompile compiled) => CollectResourceUses(compiled.Uses);
 
     /// <summary>
     /// The module of ONE type of a referenced project, from a file that declares it, and of no other
@@ -713,14 +652,8 @@ public class ComponentCompiler
             // Regime for every emit below: a host that handed over the project's compilation
             // promised completeness, so unbindable calls are errors; the minimal fallback resolves
             // almost nothing by construction, so heuristics stay legal there. A host may override
-            // (see the property) — the library-self-transpile pipeline must — and a file whose own
-            // types are duplicated by a reference demotes itself (see FileIsSelfShadowed).
+            // (see the property), as the library-self-transpile pipeline must.
             var authoritative = SymbolsAreAuthoritative ?? _semanticModelProvider.HasProjectCompilation;
-            if (authoritative && component.SyntaxTree != null
-                && FileIsSelfShadowed(_semanticModelProvider.GetSemanticModel(component.SyntaxTree), component.SyntaxTree))
-            {
-                authoritative = false;
-            }
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
             _tsEmitter.RuntimeModules = RuntimeModules;
             // Whether the module rule read each class's chain off its symbol, which is what makes an

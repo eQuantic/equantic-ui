@@ -26,15 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The library's JS lives INSIDE the runtime (transpiled modules embedded in runtime.js and
-         byte-pinned to eqc output — see SharedComponentTranspilationTests); sources still ship at
-         tools/source as reference material for consumers/tooling. -->
-    <Content Include="**\*.cs" Exclude="obj\**;bin\**" PackagePath="tools\source\" />
-    <!-- The SDK's own resx ships BESIDE its Designer in tools/source, and that layout is load
-         bearing: an app's build resolves a resource class's culture variants by walking from the
-         Designer path it compiled, so this is what puts "Marcado" in a pt-BR app's catalog
-         without the app authoring a single resx (D14). -->
-    <Content Include="SdkResources*.resx" PackagePath="tools\source\" />
+    <!-- The library's JavaScript is the runtime's (transpiled modules, byte-pinned to eqc's output by
+         SharedComponentTranspilationTests), and an app's build reads its types from the assembly, so no
+         source of it ships. The text its components speak does: an app's build writes its catalogues
+         with these, which is what puts "Marcado" in a pt-BR app that authored no resx (D14, #2758). -->
+    <Content Include="SdkResources*.resx" PackagePath="tools\strings\" />
   </ItemGroup>
 
 </Project>
