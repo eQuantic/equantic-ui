@@ -18,7 +18,7 @@
 - [x] 3.2 Each wrong form fails: the page lowered whole, the rule forgotten after one change, the difference done again
   beside the rule, the rule kept by the innermost component alone, a replaced style that is no rule, the rules asked
   after every difference, and a bookmark's class that is no rule
-- [ ] 3.3 In chromium and in firefox: text in a right-to-left section stays right to left, and an item that stops being a
+- [x] 3.3 In chromium and in firefox: text in a right-to-left section stays right to left, and an item that stops being a
   button is picked up by the pointer and by the keyboard, and a dialog closes in its section's direction
 - [x] 3.4 Two ledger entries under `docs/ledger/`
 - [ ] 3.5 The suites, by CI, and the review rounds
