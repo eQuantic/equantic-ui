@@ -133,7 +133,7 @@ public sealed class DesignSession
         _open.TryGetValue(Path.GetFullPath(path), out var text) ? text : File.ReadAllText(path);
 
     /// <summary>The C# a build of the project generated: what is in the folder the request names, and what the Photon SDK
-    /// writes beside it on Android, where the first is the Java bindings' and is emptied of anything else (#2762). The
+    /// writes beside it on Android, where the first is the Java bindings' and nothing else is safe in it (#2762). The
     /// request names one folder, the compiler's own, whatever the project builds for.</summary>
     private IEnumerable<string> GeneratedSources(string projectDir, string generatedDir)
     {
