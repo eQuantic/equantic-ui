@@ -327,7 +327,6 @@ describe('the gesture arena, in the browser', () => {
     expect(document.documentElement.style.userSelect).toBe('');
   });
 
-  // The arena closes in the window's bubble phase, after every listener of the document. "Not a microtask" cannot be pinned here: jsdom runs no microtask between the listeners of a dispatched event.
   it('keeps the browser from dragging a picture while a recognizer competes for the pointer, and only then', () => {
     const picture = document.createElement('img');
     const d = detector([factoryOf(() => new Probe(log, { primaryOnly: true }))], picture);
@@ -353,6 +352,7 @@ describe('the gesture arena, in the browser', () => {
     pointer(document, 'pointerup', 20, 20);
   });
 
+  // The arena closes in the window's bubble phase, after every listener of the document. "Not a microtask" cannot be pinned here: jsdom runs no microtask between the listeners of a dispatched event.
   it("gives a mouse's press to a recognizer alone under it at once, so the drag that follows selects no text", () => {
     const card = document.createElement('div');
     card.textContent = 'A card';
