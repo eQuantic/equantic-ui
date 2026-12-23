@@ -5,8 +5,9 @@
 On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
 axis. Once the finger has gone past the slop it SHALL take the one it has gone further along, and keep it until it lifts,
 whichever way it goes from there. A surface that is dragged SHALL keep its own axis, and leave the other to a scroll view around
-it or inside it, by the same rule, for a finger and a pen. A mouse that pressed such a surface SHALL drag it alone. The page
-behind a dialog SHALL take no part in a press on a strip or on a dragged surface of the dialog.
+it or inside it, by the same rule, for a finger and a pen. A surface dragged in a table's cell is the exception: the table
+lets go of that press, and nothing around the table SHALL take it. A mouse that pressed a surface that is dragged SHALL drag it
+alone. The page behind a dialog SHALL take no part in a press on a strip of the dialog that scrolls, or on a dragged surface of it.
 
 #### Scenario: A strip in a page
 
