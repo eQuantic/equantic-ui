@@ -1,4 +1,4 @@
-using System.Globalization;
+using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using UIKit;
 
@@ -48,14 +48,10 @@ internal static class IosKeys
             ? characters.ToLowerInvariant()
             : "";
 
-    /// <summary>The key a chord with ⌥ stands on: a key of the digit row is its digit, whatever the layout types on it and
-    /// though UIKit's character keeps ⇧, as on the Mac, and any other is its <see cref="Character"/>. Null with no ⌥,
-    /// where the character already names it.</summary>
+    /// <summary>The key a chord with ⌥ stands on (<see cref="AppleKeys.KeyOf"/>), or null with no ⌥, where the character
+    /// already names it.</summary>
     public static string? Unmodified(UIKey key, KeyModifiers modifiers) =>
-        (modifiers & KeyModifiers.Alt) == 0 ? null
-        : key.KeyCode is >= UIKeyboardHidUsage.Keyboard1 and <= UIKeyboardHidUsage.Keyboard0
-            ? ((key.KeyCode - UIKeyboardHidUsage.Keyboard1 + 1) % 10).ToString(CultureInfo.InvariantCulture)
-        : Character(key);
+        (modifiers & KeyModifiers.Alt) == 0 ? null : AppleKeys.KeyOf((long)key.KeyCode, Character(key));
 
     /// <summary>The modifiers held, as on the Mac: ⌘ is Command, ⌃ is Control, ⌥ is Alt.</summary>
     public static KeyModifiers Modifiers(UIKeyModifierFlags flags)

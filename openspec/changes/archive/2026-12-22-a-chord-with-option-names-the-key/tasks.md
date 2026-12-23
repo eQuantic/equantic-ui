@@ -14,7 +14,7 @@
 - [x] 2.2 The macOS shell names the key from the layout, and a press with ⌃ by its letter.
 - [x] 2.3 The iOS shell does the same for a hardware keyboard.
 - [x] 2.4 Both name the digit row by its digits, and the macOS shell names a key of a layout with no Latin letters by what
-      it types under ⌘.
+      it types under ⌘, where the iOS shell, which is not told that, names it by its place.
 - [x] 2.5 Tests with real events of this machine's layout delivered to the shell's own view.
 
 ## 3. The code editor
