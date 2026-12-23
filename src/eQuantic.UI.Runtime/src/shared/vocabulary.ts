@@ -326,12 +326,12 @@ export class BoxStyle {
     this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
     // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
-    // The C# `Collapsed` init accessor's refusals: only one colour interpolates, and a border width moves layout.
+    // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
     const collapsed = Brush.from(this.collapsed?.background);
-    if (collapsed != null && collapsed.brushKind !== 'solid') {
+    if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
       throw exception(
         'System.ArgumentException',
-        "A collapsed look's Background is one colour: a gradient or artwork does not interpolate between two looks. (Parameter 'Background')",
+        "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped. (Parameter 'Background')",
       );
     }
     if (this.collapsed?.borderWidth != null) {

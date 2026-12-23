@@ -221,20 +221,22 @@ public readonly record struct BoxStyle
     /// </para>
     /// <para>
     /// Only one colour interpolates into another, and a <see cref="StyleDiff.BorderWidth"/> moves layout, so a diff
-    /// whose <see cref="StyleDiff.Background"/> is not one colour, or that sets a border width, is refused where it is
-    /// written.
+    /// whose <see cref="StyleDiff.Background"/> is not one plain colour, or that sets a border width, is refused where
+    /// it is written. A plain colour is a <see cref="SolidBrush"/> laid and clipped at the border box: where a fill is
+    /// laid or clipped does not blend either, and the collapse keeps the resting fill's.
     /// </para>
     /// </summary>
     /// <exception cref="ArgumentException">A diff whose <see cref="StyleDiff.Background"/> is not a
-    /// <see cref="SolidBrush"/>, or that sets <see cref="StyleDiff.BorderWidth"/>, naming the member.</exception>
+    /// <see cref="SolidBrush"/> at the border box, or that sets <see cref="StyleDiff.BorderWidth"/>, naming the
+    /// member.</exception>
     public StyleDiff? Collapsed
     {
         get => _collapsed;
         init
         {
-            if (value?.Background is not (null or SolidBrush))
+            if (value?.Background is not (null or SolidBrush { Area: BoxArea.Border, ClipTo: BoxArea.Border }))
                 throw new ArgumentException(
-                    "A collapsed look's Background is one colour: a gradient or artwork does not interpolate between two looks.",
+                    "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped.",
                     nameof(StyleDiff.Background));
             if (value?.BorderWidth is not null)
                 throw new ArgumentException(

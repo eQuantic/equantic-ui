@@ -14,7 +14,7 @@ import { SliverMainAxisGroup } from './components/SliverMainAxisGroup';
 import { SliverPersistentHeader } from './components/SliverPersistentHeader';
 import { Sliver } from './components/Sliver';
 import { photonTheme } from './design-system.generated';
-import { Box, BoxStyle, Column, GridPattern, Pinned, Spacer, StyleDiff, Text } from './vocabulary';
+import { Box, BoxStyle, Column, GridPattern, Pinned, SolidBrush, Spacer, StyleDiff, Text } from './vocabulary';
 import { SizeValue } from './value-types';
 
 const VIEWPORT = 600;
@@ -264,7 +264,7 @@ describe('the vocabulary of a collapse, refused where it is written', () => {
     ).toThrow(/CollapseExtent/);
   });
 
-  it('a collapsed look cannot set a fill that is not one colour, or a border width', () => {
+  it('a collapsed look cannot set a fill that is not one plain colour, or a border width', () => {
     expect(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }) }).collapsed?.opacity).toBe(0);
     expect(() => new BoxStyle({ collapsed: new StyleDiff({ borderWidth: 2 }) })).toThrow(
       /BorderWidth/,
@@ -273,5 +273,11 @@ describe('the vocabulary of a collapse, refused where it is written', () => {
       () =>
         new BoxStyle({ collapsed: new StyleDiff({ background: new GridPattern(8, photonTheme.border) }) }),
     ).toThrow(/Background/);
+    // Where a fill is laid or clipped does not blend, so a colour saying either is refused too (#2528).
+    for (const placed of [{ area: 'padding' }, { clipTo: 'content' }] as const) {
+      expect(
+        () => new BoxStyle({ collapsed: new StyleDiff({ background: new SolidBrush(photonTheme.border, placed) }) }),
+      ).toThrow(/Background/);
+    }
   });
 });

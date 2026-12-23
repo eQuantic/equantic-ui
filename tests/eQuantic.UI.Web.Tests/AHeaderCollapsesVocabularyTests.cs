@@ -72,6 +72,21 @@ public class AHeaderCollapsesVocabularyTests
         thrown.ParamName.Should().Be("Background");
     }
 
+    /// <summary>Where a fill is laid or clipped does not blend, so a colour saying either is refused rather than read for
+    /// its colour alone (#2528).</summary>
+    [Theory]
+    [InlineData(BoxArea.Padding, BoxArea.Border)]
+    [InlineData(BoxArea.Border, BoxArea.Content)]
+    public void ACollapsedLookThatSaysWhereItsColourIsLaidOrClipped_IsRefused_NamingBackground(BoxArea area, BoxArea clip)
+    {
+        var refuse = () => new BoxStyle
+        {
+            Collapsed = new StyleDiff { Background = new SolidBrush(Theme.Surface) { Area = area, ClipTo = clip } },
+        };
+
+        refuse.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("Background");
+    }
+
     [Fact]
     public void ACollapsedLookThatSetsABorderWidth_IsRefused_NamingBorderWidth()
     {

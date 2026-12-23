@@ -226,9 +226,23 @@ public abstract class StyleCoverageSuite
         var reference = StyleStage.Default.Reference(path);
         var held = reference.Get(path);
         if (path.Value is null || (held is not null && !Equals(path.Value, held))) return (reference, StyleSample.For(path, held));
+        OwnerRefusedException? owner = null;
         foreach (var other in StyleSample.Cases(path.Leaf)!.Where(value => !Equals(value, path.Value)))
-            if (TryWith(reference, path, other) is { } elsewhere)
-                return (elsewhere, [path.Value]);
+            try
+            {
+                return (reference.With(path, other), [path.Value]);
+            }
+            catch (OwnerRefusedException refused)
+            {
+                owner = refused;
+            }
+            catch (ArgumentException)
+            {
+                // Its own refusal of this value: another may be taken.
+            }
+        // Every other value refused by a value above: the member is written there at this value alone (a collapsed
+        // look's fill is laid and clipped at the border box, #2528), so nothing an app writes there changes a drawing.
+        if (owner is not null) throw owner;
         throw new InvalidOperationException($"{path.Name}: the stage accepts no other value to compare it with.");
     }
 
