@@ -682,7 +682,9 @@ comparison) tells `Box<int>` from `Box<string>`. Its equality, its text and its 
 The two halves of a partial property, indexer or event SHALL be one member of the twin, written from
 the half that implements it by every emitter, a class's, a static class's, a record's, a struct's and a
 component's: the defining half SHALL hold no slot of its own, start no value in a constructor, and be
-neither compared, hashed, printed nor copied as a record's or a struct's state.
+neither compared, hashed, printed nor copied as a record's or a struct's state. The property SHALL start
+as its initializer says, whichever half carries it, in the order the initializer stands among the type's
+others.
 
 #### Scenario: A partial property's setter
 
@@ -690,6 +692,12 @@ neither compared, hashed, printed nor copied as a record's or a struct's state.
   `public partial int Level { get => field; set => field = value * 2; }`, and `Level` is set to 3
 - **THEN** `Level` reads 6, as in .NET, and so does a static partial property and a record's, whose
   equality and text read the property once
+
+#### Scenario: A partial property its defining half starts
+
+- **WHEN** a static class declares `public static partial int Started { get; set; } = 5;` and
+  `public static partial int Started { get => field; set => field = value; }`
+- **THEN** `Started` reads 5, as in .NET, and so do a class's instance property and a record's, where each read 0
 
 #### Scenario: A partial indexer
 
@@ -1224,3 +1232,19 @@ implement.
 
 - **WHEN** the spreadsheet's grid and bars derive from `SheetView`
 - **THEN** the runtime's strict `tsc` accepts their twins
+
+### Requirement: A generic method declares its type parameters in TypeScript alone
+
+A generic method SHALL declare its type parameters in TypeScript and none in plain JavaScript, where they are a syntax
+error that keeps the module from loading, whatever type declares it: a component, a class, a record, a struct or a
+static class.
+
+#### Scenario: A component's generic method in plain JavaScript
+
+- **WHEN** a component declares `static T Same<T>(T value)` and its file is compiled in plain JavaScript
+- **THEN** the method is written `static same(value)`, the module loads, and a call answers what .NET answers
+
+#### Scenario: The same method in TypeScript
+
+- **WHEN** the same file is compiled in TypeScript
+- **THEN** the method is written `static same<T>(value: T)`

@@ -71,7 +71,7 @@ internal static class ComponentInitializers
                     break;
                 case PropertyDeclarationSyntax property
                     when properties.Contains(property) && PropertyStore.SlotOf(property) is { } slot:
-                    yield return (new(slot, property.Type, property, RunsCode(property.Initializer, model)),
+                    yield return (new(slot, property.Type, property, RunsCode(property.StartValue(), model)),
                         PropertyStore.KeepsAStore(property) ? Kind.GuardedStore : Kind.Property);
                     break;
             }
@@ -89,7 +89,7 @@ internal static class ComponentInitializers
         var initializer = declaration switch
         {
             VariableDeclaratorSyntax variable => variable.Initializer,
-            PropertyDeclarationSyntax property => property.Initializer,
+            PropertyDeclarationSyntax property => property.StartValue(),
             _ => null,
         };
         var names = parameters.Select(parameter => parameter.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);

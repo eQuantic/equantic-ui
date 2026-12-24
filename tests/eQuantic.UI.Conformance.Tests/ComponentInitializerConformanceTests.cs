@@ -96,6 +96,15 @@ public class ComponentInitializerConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text(Caption());
         }
 
+        public sealed partial class Halved(string name) : StatefulComponent
+        {
+            public partial int Length { get; set; } = name.Length;
+            private readonly string _name = name + "!";
+            public partial int Length { get => field; set => field = value; }
+            public string Shown => _name + Length;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
         public interface ITagged { string Tag { get; } }
 
         public sealed class Tagged(string tag) : StatelessComponent, ITagged
@@ -118,6 +127,7 @@ public class ComponentInitializerConformanceTests
         ("a delegate an initializer calls", "var log = \"\"; var s = new Save(said => log += said, n => n * 2); var r = s.Run(); return r + log;"),
         ("a parameter a method and an indexer have the name of", "var n = new Named(\"a\", \"b\"); return n.Caption() + n[4];"),
         ("a guarded store", "var d = new Doubled(3); var before = d.Value; d.Value = 5; return before + \"|\" + d.Value;"),
+        ("a partial property started on its defining half", "var h = new Halved(\"Ana\"); var before = h.Shown; h.Length = 9; return before + h.Shown;"),
         ("an interface's property, implemented explicitly", "return ((ITagged)new Tagged(\"a\")).Tag + ((ITagged)new PlainTagged(\"b\")).Tag;"),
     ];
 

@@ -111,9 +111,12 @@ it references reads its twin's `count`.
 
 ### Requirement: A type reached through its namespace is imported by what it binds
 
-A type the C# reaches through its namespace, part of it, the whole of it or `global::`, or through a
-using alias, SHALL be written by its own name and imported by the symbol the model binds, as a type
-reached through a using is, whatever member the expression reads from it. An enum or an interface
+A type the C# reaches through its namespace, part of it, the whole of it or `global::`, through a
+using alias, or by its name with its type arguments, SHALL be written by its twin's name and imported by the
+symbol the model binds, as a type reached through a using is, whatever member the expression reads from it and
+whatever the module holds: a component, a class, a record, a struct or a static class's function. Where no model
+binds the name, a file compiled alone, a name with its type arguments SHALL be imported by the name it writes, as a
+plain name is. An enum or an interface
 reached that way SHALL import no module.
 
 #### Scenario: A type reached through part of its namespace
@@ -140,6 +143,26 @@ reached that way SHALL import no module.
 
 - **WHEN** `CurveEvaluator`, which is `[ServerOnly]`, is named bare, through its namespace or through a using alias
 - **THEN** the build fails with EQ2010 where it is written, and no module imports its name
+
+#### Scenario: A static member of a generic type
+
+- **WHEN** a class reads `Cache<string>.Hold(5)`, `Cache<string>.Hits` or `Cache<string>.Name` of `App.Store.Cache<T>`, the app's or a referenced project's, and names the type nowhere else
+- **THEN** its module imports `Cache`, and each answers what .NET answers, where the module imported nothing and the read threw
+
+#### Scenario: A generic type reached by each other spelling
+
+- **WHEN** `App.Store.Cache<string>.Hold(6)`, `Store.Cache<string>.Hold(7)`, `global::App.Store.Cache<string>.Hold(8)`, and `Kept.Hold(9)` under `using Kept = App.Store.Cache<string>;`
+- **THEN** each module imports `Cache`, and each answers what .NET answers
+
+#### Scenario: A generic type whose twin has another name
+
+- **WHEN** `Math<int>.Twice(4)` of the app's `Math<T>`, and `Kept<int>.Tag(3)` of a `Kept<T>` declared inside `Owner`, written in `Owner`'s own code or under `using static` of it
+- **THEN** each is written and imported by its twin's name, `Math$` and `Owner$Kept`
+
+#### Scenario: A static generic class
+
+- **WHEN** `Table<int>.Add(2)` of a static `Table<T>`, by its name, its namespace or an alias
+- **THEN** the module imports `Table` and calls the closed type's statics, as #1855 keeps them
 
 ### Requirement: A binding the emitted code declares starts with a dollar
 
@@ -488,3 +511,25 @@ indexer counts as the members its twin carries for it.
 
 - **WHEN** that page is drawn on the server and hydrated
 - **THEN** the browser reads the property and the parameter as the server wrote each
+
+### Requirement: A type parameter is no type to import
+
+A module SHALL import nothing for a type parameter, a method's, a local function's or its class's own, wherever a
+declaration states it: a local, a parameter, a property, a lambda, a pattern, an array, a nullable, a tuple or a type
+argument. What a name is SHALL be asked of the model, in a file compiled alone too, and not read from the name: beside a
+type parameter that has the name of a type of the app, a member that means that type SHALL import it.
+
+#### Scenario: A component's generic method
+
+- **WHEN** a component's `Copy<T>(List<T> items)` holds `List<T> next = [.. items];`
+- **THEN** its module imports nothing named `T`, in TypeScript and in plain JavaScript, compiled in a build or alone
+
+#### Scenario: A parameter named as a type of the app
+
+- **WHEN** a component's `Many<Item>(Item one)` holds `List<Item> all = [one, one];`, and the app has a class `Item` the component names nowhere else
+- **THEN** its module does not import `Item`
+
+#### Scenario: The type itself, beside a parameter of its name
+
+- **WHEN** the same component's `Made()` holds `Item one = new();`
+- **THEN** its module imports `Item`, and `Made()` answers what .NET answers
