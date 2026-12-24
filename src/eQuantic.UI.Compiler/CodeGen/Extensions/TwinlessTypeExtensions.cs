@@ -4,11 +4,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
 /// <summary>
 /// The types the browser has no name for: declared in no source the build compiles (a referenced
-/// project's types are, and become modules, #624) and outside the framework, whose twins the runtime
-/// ships. The platform's types are among them, and what of them the browser answers is what a strategy
-/// translates. A PACKAGE's types are the rest: no strategy translates any of their members, and a class
-/// of one named in a module is a ReferenceError at the page's first render (#822). The call fence, the
-/// read fence, a construction and a method group all ask these, so their refusals agree.
+/// project's types are, and become modules, #624) and with no twin in the runtime. The platform's types
+/// are among them, and what of them the browser answers is what a strategy translates. A PACKAGE's types
+/// are the rest, the SDK's own packages the runtime has nothing of among them (#2552): no strategy
+/// translates any of their members, and a class of one named in a module is a ReferenceError at the page's
+/// first render (#822). The call fence, the read fence, a construction and a method group all ask these, so
+/// their refusals agree.
 /// </summary>
 internal static class TwinlessTypeExtensions
 {
@@ -18,7 +19,7 @@ internal static class TwinlessTypeExtensions
     /// refused <c>o is int[]</c>.</summary>
     internal static bool IsTwinless(this ITypeSymbol type) =>
         type.TypeKind is not (TypeKind.Error or TypeKind.TypeParameter or TypeKind.Dynamic or TypeKind.Array)
-        && !type.Locations.Any(location => location.IsInSource) && !type.IsFramework();
+        && !type.Locations.Any(location => location.IsInSource) && !type.HasARuntimeTwin();
 
     /// <summary>Whether <paramref name="type"/> is a package's: twinless, and no type of the platform's,
     /// whose members the strategies translate.</summary>
@@ -35,18 +36,26 @@ internal static class TwinlessTypeExtensions
         + "in, or a package of it that carries its sources, whose types the build compiles.";
 
     /// <summary>
-    /// Whether the SDK ships <paramref name="type"/>'s twin: a type of one of its own assemblies, the
-    /// eQuantic.UI family (the vocabulary, the component and chart libraries, the engines, the icon
-    /// packs), or one the runtime says it provides (<c>[RuntimeProvided]</c>, or a namespace the runtime
-    /// carries). Asked of the ASSEMBLY, never of a namespace that starts like the SDK's: eQuantic's other
-    /// packages, the eQuantic.Core family an app may reference, ship no twin, and a namespace prefix took
-    /// them for the framework, so their statics, calls and constructions were written as names. The call
-    /// fence, the read fence, a construction and a method group all ask this one predicate.
+    /// Whether the runtime has a twin of <paramref name="type"/>: a type of an assembly the runtime carries, or one
+    /// that says the runtime provides it (<c>[RuntimeProvided]</c>), which is what a module imports from it
+    /// (<see cref="TypeSymbolExtensions.IsRuntimeProvided"/>). Never the name of its assembly: every assembly named
+    /// <c>eQuantic.UI.*</c> was taken for one the runtime ships, and it has nothing of the chart adapters, of Lottie or
+    /// of a design language, so a page that named a type of theirs wrote a name nothing defines (#2552), as one that
+    /// named the eQuantic.Core family's had (#822). An attribute's class is C#'s own, read by the compiler and never
+    /// a value in the browser. <c>EveryTypeOfTheFamilyHasATwinOrIsRefusedTests</c> holds the answer to what the runtime
+    /// exports. The call fence, the read fence, a construction and a method group all ask this one predicate.
     /// </summary>
-    internal static bool IsFramework(this ITypeSymbol type) =>
-        type.ContainingAssembly?.Name is { } assembly
-            && (assembly == SdkAssembly || assembly.StartsWith(SdkAssembly + ".", StringComparison.Ordinal))
-        || type is INamedTypeSymbol named && named.IsRuntimeProvided();
+    internal static bool HasARuntimeTwin(this ITypeSymbol type) =>
+        type is INamedTypeSymbol named && named.IsRuntimeProvided() && !named.IsAnAttribute();
+
+    /// <summary>Whether <paramref name="type"/> derives from <see cref="Attribute"/>.</summary>
+    private static bool IsAnAttribute(this INamedTypeSymbol type)
+    {
+        for (var at = type.BaseType; at is not null; at = at.BaseType)
+            if (at is { Name: nameof(Attribute), ContainingNamespace: { Name: nameof(System), ContainingNamespace.IsGlobalNamespace: true } })
+                return true;
+        return false;
+    }
 
     /// <summary>Whether an assembly is one of the SDK's own.</summary>
     internal static bool IsSdk(this IAssemblySymbol assembly) =>

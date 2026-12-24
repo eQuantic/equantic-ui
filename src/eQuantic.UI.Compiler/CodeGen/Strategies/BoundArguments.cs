@@ -169,11 +169,12 @@ internal sealed class BoundArguments
     /// project's, which reaches it as metadata: a call that lists its elements packs them, and an array handed whole is
     /// passed as it is, so it meets no argument cap and the callee holds the caller's array (#1159). A constructor's
     /// too, whose overloads count it as the one argument it is (#1192). A parameter of the SDK's own stays a rest
-    /// parameter, which a hand-written twin may spell.
+    /// parameter, which a hand-written twin may spell, and which the SDK's builds write (<see cref="IsRest"/>), a
+    /// package that carries its sources among them.
     /// </summary>
     internal static bool TakesAnArray(IParameterSymbol parameter) =>
         parameter is { IsParams: true, ContainingSymbol: IMethodSymbol { ContainingType: { } type } }
-        && !type.IsFramework() && !BoundaryShape.IsPlatform(type);
+        && type.ContainingAssembly?.IsSdk() != true && !type.HasARuntimeTwin() && !BoundaryShape.IsPlatform(type);
 
     /// <summary>Whether a method's parameter a build of <paramref name="compilation"/> writes is a rest parameter: a
     /// params one that does not <see cref="TakesAnArray"/>. The method is that build's own, and a component's arrives

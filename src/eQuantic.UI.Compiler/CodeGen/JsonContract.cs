@@ -26,7 +26,7 @@ internal static class JsonContract
         var chain = new List<INamedTypeSymbol>();
         for (var at = type; at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
         {
-            if (!at.Locations.Any(location => location.IsInSource) || at.IsFramework()) return null;
+            if (!at.Locations.Any(location => location.IsInSource) || at.ContainingAssembly?.IsSdk() == true) return null;
             chain.Insert(0, at);
         }
         if (!chain.Any(HoldsWhatItDoesNotWrite)) return null;
