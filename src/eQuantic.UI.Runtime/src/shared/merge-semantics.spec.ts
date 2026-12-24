@@ -219,11 +219,11 @@ describe('a merge and a part that names', () => {
     expect(heard(withRole(tree, 'dialog'), tree)).toBe('Rename file');
   });
 
-  it('names a dialog by a title that is a merge around a group, by its label and by its words', () => {
+  it('names a dialog by a title that is a merge around a named group, by that name alone, as with no merge', () => {
     const group = Object.assign(new Group(line(text('beta'))), { label: 'Acme' });
     const tree = lower(new Overlay(column(new LabelPart(new MergeSemantics(line(group, new Group(text('cloud')))))) ));
 
-    expect(heard(withRole(tree, 'dialog'), tree)).toBe('Acme beta cloud');
+    expect(heard(withRole(tree, 'dialog'), tree)).toBe('Acme cloud');
   });
 
   it('names a group by a part inside a merge that holds the part alone', () => {

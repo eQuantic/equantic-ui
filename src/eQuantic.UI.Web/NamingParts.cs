@@ -172,17 +172,27 @@ internal sealed class NamingParts
     }
 
     /// <summary>
-    /// The ids a part is listed by (TS twin: <c>wordsOf</c>): its own, <paramref name="id"/>, unless a merge read what is
-    /// inside it. Then each word's, in reading order: what the merge hid, which is read however hidden when an id points at
-    /// it, and what stands beside it, an element whole. What an author left out of the reading stays out.
+    /// The ids a part, or a control, is listed by (TS twin: <c>wordsOf</c>): its own, <paramref name="id"/>, unless a
+    /// merge read what is inside it. Then each word's, in reading order: what the merge hid, which is read however hidden
+    /// when an id points at it, and what stands beside it, an element whole. What its author named says that name alone,
+    /// as it does outside a merge, and what an author left out of the reading stays out.
     /// </summary>
-    private static string WordsOf(RealizedElement host, string id)
+    internal static string WordsOf(RealizedElement host, string id)
     {
         if (!HoldsMerged(host)) return id;
         var ids = new List<string>();
         var next = 0;
         Collect(host);
         return ids.Count > 0 ? string.Join(" ", ids) : id;
+
+        // An earlier merge inside the part may have had its words numbered already.
+        string Fresh()
+        {
+            string free;
+            do free = $"{id}-{next++}";
+            while (MergedReading.ElementOf(host, free) is not null);
+            return free;
+        }
 
         void Collect(RealizedElement node)
         {
@@ -191,11 +201,14 @@ internal sealed class NamingParts
                 if (inner.ReadByMerge is { } read)
                 {
                     if (read is not MergeRead.Into && MergedReading.Attribute(inner, "id") is { Length: > 0 } word) ids.Add(word);
-                    if (read is not MergeRead.Whole) Collect(inner);
+                    if (read is MergeRead.Into) Collect(inner);
                 }
                 else if (MergedReading.Hidden(inner)) continue;
-                else if (HoldsMerged(inner)) Collect(inner);
-                else ids.Add(MergedReading.IdOf(inner, $"{id}-{next++}"));
+                else if (HoldsMerged(inner) && !MergedReading.NamedByAuthor(inner)) Collect(inner);
+                else
+                    ids.Add(MergedReading.Attribute(inner, "id") is { Length: > 0 } its
+                        ? its
+                        : MergedReading.IdOf(inner, Fresh()));
             }
         }
     }
@@ -208,17 +221,20 @@ internal sealed class NamingParts
     /// <summary>
     /// What <paramref name="attribute"/> of <paramref name="target"/> lists, written over: in its raw attributes when a
     /// lowering wrote the attribute there (a field's description twin), and in its typed member otherwise, so the element
-    /// never carries the attribute twice.
+    /// never carries the attribute twice, nor one that lists nothing.
     /// </summary>
-    private static void List(HtmlElement target, string attribute, Func<string?, string> written)
+    internal static void List(HtmlElement target, string attribute, Func<string?, string> written)
     {
         if (target is RealizedElement { RawAttributes: { } raw } && raw.TryGetValue(attribute, out var listed))
         {
-            raw[attribute] = written(listed);
+            if (written(listed) is { Length: > 0 } ids) raw[attribute] = ids;
+            else raw.Remove(attribute);
             return;
         }
-        if (attribute == "aria-describedby") target.AriaDescribedBy = written(target.AriaDescribedBy);
-        else target.AriaLabelledBy = written(target.AriaLabelledBy);
+        if (attribute == "aria-describedby") target.AriaDescribedBy = Said(target.AriaDescribedBy);
+        else target.AriaLabelledBy = Said(target.AriaLabelledBy);
+
+        string? Said(string? before) => written(before) is { Length: > 0 } after ? after : null;
     }
 
     /// <summary>What a part gave the nameable it reached: the ids it is listed by, in which attribute of which

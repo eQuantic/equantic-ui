@@ -107,12 +107,13 @@ internal sealed partial class SemanticsVisitor
         // label and its content (#1916).
         var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
         return Announce(Stop(new(role, lent?.Id ?? IdOf(laidOut), laidOut.Bounds,
-            (nameable ? NameOf(laidOut, label) : label) ?? TextWithin(laidOut), null, node.Disabled, check,
+            (nameable ? NameOf(laidOut, label ?? TextWithin(laidOut), lent?.Id) : label ?? TextWithin(laidOut)) ?? "", null,
+            node.Disabled, check,
             lent?.Expanded ?? node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
             TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
-            Description: nameable ? DescriptionOf(laidOut) : null)));
+            Description: nameable ? DescriptionOf(laidOut, id: lent?.Id) : null)));
     }
 
     /// <summary>
@@ -285,8 +286,11 @@ internal sealed partial class SemanticsVisitor
         // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
         var walker = Within(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
+        // A grid's cell is a control, which a merge around the grid does not read.
+        if (!grid || cell.Role != TableCellRole.Cell) _parts.Take(walker._parts);
         var name = string.Join(" ", inside
-            .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)
+            // A heading in a table inside the cell is said by its own cell.
+            .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0 && !_parts.Runs.Contains(each.Id))
             .Select(each => each.Label));
         var role = cell.Role switch
         {
@@ -303,7 +307,11 @@ internal sealed partial class SemanticsVisitor
         // The plain text is the cell's name; a heading inside it stays a heading too, as the web's does, so
         // a reader still jumps to it.
         foreach (var each in inside)
-            if (each.Role != SemanticRole.StaticText || each.HeadingLevel > 0) _nodes.Add(each);
+        {
+            if (each.Role == SemanticRole.StaticText && each.HeadingLevel == 0) continue;
+            _nodes.Add(each);
+            if (each.Role == SemanticRole.StaticText) _parts.Runs.Add(each.Id);
+        }
     }
 
     /// <summary>
@@ -335,9 +343,17 @@ internal sealed partial class SemanticsVisitor
 
     /// <summary>A labelled group: one stop named by its label, then what it holds, as the web's
     /// <c>role="group"</c> is read.</summary>
-    public bool Visit(Group node, LayoutNode laidOut) =>
+    public bool Visit(Group node, LayoutNode laidOut)
+    {
         AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false,
             Description: DescriptionOf(laidOut)));
+        if (string.IsNullOrWhiteSpace(node.Label)) return Wraps;
+        // A part around a group its author named says that name alone, and none of the controls in it.
+        var first = _nodes.Count;
+        foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        foreach (var stop in _nodes.Skip(first)) _parts.Apart.Add(stop.Id);
+        return Consumed;
+    }
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(DragDismiss node, LayoutNode laidOut) => Wraps;

@@ -6,5 +6,7 @@
   the label its author gave it was in no name. Photon, which had the container right, read a merge without the frame's
   parts, so a second checkbox named by the words beside it was a checkbox with no name. Now a nameable lists the words a
   merge hid, a container that holds no control is hidden with them, one that holds a control keeps its role, and one test
-  reads the twenty-four combinations on both targets, [#2856](https://github.com/eQuantic/equantic-ui/issues/2856) and
+  reads the twenty-four combinations on both targets. The review then read twenty-six thousand random screens on both, and
+  found words said twice, a description and a text's link among them, and a dialog whose words went into the name of the
+  merge it was written in. Each word is said once now, where it stands, [#2856](https://github.com/eQuantic/equantic-ui/issues/2856) and
   [#2905](https://github.com/eQuantic/equantic-ui/issues/2905).

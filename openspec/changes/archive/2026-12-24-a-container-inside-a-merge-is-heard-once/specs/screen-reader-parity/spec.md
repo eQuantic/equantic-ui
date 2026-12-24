@@ -90,3 +90,70 @@ inside the merge, and last when it is outside.
 - **WHEN** a merge holds a checkbox, `LabelPart(Text("I accept"))` beside it and `Text("the terms")`
 - **THEN** both readings are one stop, `Checkbox "I accept the terms"`, and `Checkbox "the terms I accept"` when the part
   stands outside the merge
+
+### Requirement: A merge says each word once
+
+What a `MergeSemantics` reads SHALL be heard once, in the merged stop's name, where it stands, on every target:
+
+- a `DescriptionPart` inside the merge that describes the merged control is read in its place, and the control has no
+  description made of it. One outside the merge still describes the control, and one inside the control's own content does
+  both, as it does with no merge.
+- a run that links inside a `Text` is read among that text's words, and stays a stop of its own unless it is the merged
+  control.
+- a part that names nothing for the merge to read, blank or a control alone, takes nothing from what it names: the
+  container or the control it reaches says the name it has without it.
+- a merge around another merge reads what the inner one read, in the same order, and a merged control says its own words
+  in their place among them, whatever makes them: a control whose content is a merge says the words of that merge.
+- what its author named inside a part or a merge, a labelled `Group` in a `LabelPart` or a `Semantics` around a link, says
+  that name alone there, as it does with no merge, and none of the controls in it is taken for the merged one.
+- a control with nothing beside it in the merge is heard as it is with no merge.
+
+What stands over the page, an `Overlay`'s dialog or an open `Anchored` panel, SHALL be no part of the name of a merge it is
+written in, and its stops SHALL stay its own. On the web a table that holds the merged control SHALL keep its roles, its
+cells' included.
+
+On the web, when a component inside a part draws again, what the part names or describes SHALL list the words as they are
+after it.
+
+#### Scenario: A setting with its name, what it does and its switch
+
+- **WHEN** a merge holds `LabelPart(Text("Wi-Fi"))`, `DescriptionPart(Text("Connects by itself"))` and a checkbox
+- **THEN** both readings are one stop, `Checkbox "Wi-Fi Connects by itself"`, with no description
+
+#### Scenario: A consent whose text links
+
+- **WHEN** a merge holds a checkbox, a `LabelPart` around a `Text` whose runs are "I accept the " and the link "terms", and
+  `Text("today")`
+- **THEN** both readings are `Checkbox "I accept the terms today"` and then `Link "terms"`
+
+#### Scenario: A group named by a button alone
+
+- **WHEN** a merge holds a `Group` whose `Label` is `Plan` around `LabelPart(Pressable(Text("Monthly")))`
+- **THEN** the merged stop is `Button "Plan Monthly"` on both targets
+
+#### Scenario: A button whose words are a merge
+
+- **WHEN** a merge holds a `Pressable` around `MergeSemantics` of `Text("Terms")` and `Text("of use")`, and then
+  `Text("today")`
+- **THEN** both readings are `Button "Terms of use today"`
+
+#### Scenario: A named group in the part that names a control
+
+- **WHEN** a merge holds a checkbox and a `LabelPart` around `Text("Backup")` and a `Group` whose `Label` is `Plan`, which
+  holds `Text("Monthly")` and a button `Change`
+- **THEN** the merged stop is `Checkbox "Backup Plan Monthly"` on both targets, and `Change` is a stop after it
+
+#### Scenario: A picture named over a link
+
+- **WHEN** a merge holds a `Semantics` whose `Label` is `Acme` around a `Link`, and `Text("Open")`
+- **THEN** both readings are `Group "Acme Open"`
+
+#### Scenario: A dialog written inside a merge
+
+- **WHEN** a merge holds `Text("Backup")` and an open `Overlay` labelled `Copy` around `Text("Copying")`
+- **THEN** both readings are `Group "Backup"`, and then the dialog `Copy` and its text
+
+#### Scenario: A component in a part draws again
+
+- **WHEN** a component inside a dialog's `LabelPart(MergeSemantics(…))` draws other words in the browser
+- **THEN** the dialog is named by the new words

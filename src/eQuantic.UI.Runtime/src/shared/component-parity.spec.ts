@@ -275,6 +275,18 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const still = (node: unknown) => ({ node, presses: [] });
+  const body = (words: string) => new Text(words, 'bodyM', photonTheme.textPrimary);
+  const ticked = () => new Pressable(line(false), () => {}, { role: 'checkbox', selected: true });
+  // The C# Setting: a part that names a switch, one that describes it, and the switch.
+  const setting = () =>
+    line(false, new LabelPart(body('Wi-Fi')), new DescriptionPart(body('Connects by itself')), ticked());
+  // The C# Cells: a table of one column, a cell a row.
+  const cells = (...held: unknown[]) =>
+    new TableView(new UniformTableSpans(held.length, 40), new UniformTableSpans(1, 300), (row: number) => held[row] as never, {
+      role: 'table',
+      width: SizeValue.fixed(400),
+      height: SizeValue.fixed(200),
+    });
   // The C# NamedByItsPart: a container a part inside it names, beside words of its own.
   const namedByItsPart = (container: (content: never) => unknown) =>
     line(
@@ -1203,6 +1215,105 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Group(line(false, content, new Pressable(new Text('Change', 'bodyM', photonTheme.textPrimary), () => {}))),
         ),
       ),
+    ),
+    'merge-a-setting': still(new MergeSemantics(setting())),
+    'merge-a-merged-setting': still(new MergeSemantics(line(false, new MergeSemantics(setting()), body('home')))),
+    'merge-a-consent-that-links': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+              new TextRun('I accept the '),
+              new TextRun('terms', null, false, { destination: '/terms' }),
+            ]),
+          ),
+          body('today'),
+        ),
+      ),
+    ),
+    'merge-a-table': still(
+      new MergeSemantics(
+        cells(
+          new Group(line(false, new LabelPart(body('Plan')), body('Monthly'))),
+          line(false, new LabelPart(body('Mail')), new TextEntry('', () => {})),
+        ),
+      ),
+    ),
+    'merge-a-dialog-inside': still(
+      new MergeSemantics(line(false, body('Backup'), new Group(new Overlay(body('Copying'), true, 'Copy')))),
+    ),
+    'merge-a-heading-that-holds-a-control': still(
+      new MergeSemantics(
+        line(false, new MergeSemantics(line(false, body('Backup'), new Pressable(body('Now'), () => {})), 2), body('today')),
+      ),
+    ),
+    'merge-a-button-whose-words-are-a-merge': still(
+      new MergeSemantics(line(false, new Pressable(new MergeSemantics(body('Terms')), () => {}), body('today'))),
+    ),
+    'merge-a-merged-group-after-a-control': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Pressable(body('Go'), () => {}),
+          new MergeSemantics(Object.assign(new Group(line(false, body('Monthly'), ticked())), { label: 'Plan' })),
+        ),
+      ),
+    ),
+    'merge-a-checkbox-named-around-a-named-group': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            line(
+              false,
+              new MergeSemantics(body('Backup')),
+              Object.assign(new Group(line(false, body('Monthly'), new Pressable(body('Change'), () => {}))), { label: 'Plan' }),
+            ),
+          ),
+        ),
+      ),
+    ),
+    'merge-a-group-named-by-a-part-that-holds-a-merge': still(
+      new MergeSemantics(
+        line(
+          false,
+          body('Account'),
+          new Group(
+            line(
+              false,
+              new LabelPart(
+                line(
+                  false,
+                  body('Plan'),
+                  new MergeSemantics(body('beta')),
+                  line(false, body('cloud'), new Box(new BoxStyle({ width: 8, height: 8 }))),
+                ),
+              ),
+              new Pressable(body('Change'), () => {}),
+            ),
+          ),
+        ),
+      ),
+    ),
+    'merge-a-consent-that-is-a-link': still(
+      new MergeSemantics(
+        line(
+          false,
+          ticked(),
+          new LabelPart(
+            new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+              new TextRun('terms', null, false, { destination: '/terms' }),
+            ]),
+          ),
+          body('today'),
+        ),
+      ),
+    ),
+    'merge-a-title': still(
+      new MergeSemantics(line(false, new MergeSemantics(body('Backup'), 1), body('today'))),
     ),
     'layer-titled-by-a-merge': still(
       new Overlay(

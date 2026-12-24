@@ -15,12 +15,24 @@ internal sealed partial class SemanticsVisitor
 
     /// <summary>
     /// A part that names a nameable is no stop of its own: what it holds is read where it stands, as the web's host with
-    /// no role is. The nameable it reaches reads its words from <see cref="NamedByParts"/>.
+    /// no role is. The nameable it reaches reads its words from <see cref="NamedByParts"/>, and a merge around both reads
+    /// them once, here (<see cref="MergedParts"/>).
     /// </summary>
-    public bool Visit(LabelPart node, LayoutNode laidOut) => Wraps;
+    public bool Visit(LabelPart node, LayoutNode laidOut) => ReadPart(laidOut);
 
     /// <inheritdoc cref="Visit(LabelPart, LayoutNode)"/>
-    public bool Visit(DescriptionPart node, LayoutNode laidOut) => Wraps;
+    public bool Visit(DescriptionPart node, LayoutNode laidOut) => ReadPart(laidOut);
+
+    private bool ReadPart(LayoutNode part)
+    {
+        var first = _nodes.Count;
+        foreach (var child in part) SemanticsTree.Walk(child, this);
+        var stops = _nodes.Skip(first).Where(stop => !_parts.Runs.Contains(stop.Id)).ToLookup(stop => IsControl(stop.Role));
+        _parts.Read(part,
+            MergedParts.Joined(stops[true].Where(stop => !_parts.Apart.Contains(stop.Id)).Select(stop => stop.Label)),
+            stops[false].Any(stop => !string.IsNullOrWhiteSpace(stop.Label)));
+        return Consumed;
+    }
 
     /// <summary>
     /// A part named by its author (#1935): one stop, a picture named by its label at the part's bounds, and nothing it
@@ -42,7 +54,8 @@ internal sealed partial class SemanticsVisitor
     /// the merge's bounds: the box a reader outlines is the whole row it hears.
     /// <para>A stop a <see cref="LabelPart"/> names is heard under that name. When the part is inside the merge its words
     /// are read where they stand, once, and a part outside it that names the merged control is read last, as the web lists
-    /// it (#2856).</para>
+    /// it (#2856). A part inside the merge that describes the control is read where it stands too, and describes it no
+    /// more.</para>
     /// <para>The web writes the same reading (<c>LowerMergeSemantics</c>): the parts are hidden and named
     /// into the control's <c>aria-labelledby</c>, or into the group's.</para>
     /// <para>With a <see cref="MergeSemantics.HeadingLevel"/> the stop is ONE HEADING instead: a
@@ -57,21 +70,24 @@ internal sealed partial class SemanticsVisitor
         var collector = Within(heard, named: _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, collector);
         if (heard.Count == 0) return Consumed;
+        var parts = collector._parts;
 
         var heading = node.HeadingLevel;
         var control = heading is null ? heard.FindIndex(stop => IsControl(stop.Role)) : -1;
         var names = new List<string>();
+        var joined = false;
         for (var i = 0; i < heard.Count; i++)
         {
             if (i != control && IsControl(heard[i].Role)) continue;
             // A name of spaces says nothing, as the web leaves it out (MergedReading.SaysSomething).
-            if (collector.SaysInItsPlace(heard[i]) is { } name && !string.IsNullOrWhiteSpace(name)) names.Add(name);
+            if (parts.Say(heard[i], laidOut) is not { } name || string.IsNullOrWhiteSpace(name)) continue;
+            names.Add(name);
+            joined |= i != control;
         }
-        if (control >= 0 && collector.NamedFromOutside(laidOut, heard[control]) is { } beside) names.Add(beside);
         var label = string.Join(" ", names);
 
         if (control >= 0)
-            _nodes.Add(heard[control] with { Label = label, Bounds = laidOut.Bounds });
+            _nodes.Add(parts.Merge(heard[control], laidOut, joined ? label : null) with { Bounds = laidOut.Bounds });
         else if (heading is { } level)
         {
             // A heading with nothing to say is no stop, as an empty text is none.
@@ -83,6 +99,8 @@ internal sealed partial class SemanticsVisitor
             _nodes.Add(new SemanticNode(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, label, null, false));
         for (var i = 0; i < heard.Count; i++)
             if (i != control && IsControl(heard[i].Role)) _nodes.Add(heard[i]);
+        // A merge around this one reads these parts here too, unless they became the name of a control it may not read.
+        if (control < 0) _parts.Take(parts);
         return Consumed;
     }
 

@@ -57,10 +57,13 @@ internal sealed class NamedByParts
     internal string? LabelOf(LayoutNode nameable) =>
         _named.TryGetValue(nameable, out var names) ? Joined(names.Labels) : null;
 
-    /// <summary>What the parts that reach <paramref name="nameable"/> and stand inside <paramref name="around"/>, or
-    /// outside it, say, or null.</summary>
-    internal string? LabelOf(LayoutNode nameable, LayoutNode around, bool inside) =>
-        _named.TryGetValue(nameable, out var names) ? Joined(names.Labels.Where(said => Holds(around, said.Part) == inside)) : null;
+    /// <summary>The parts that name <paramref name="nameable"/>, in reading order, each with what it says.</summary>
+    internal IReadOnlyList<Said> LabelsOf(LayoutNode nameable) =>
+        _named.TryGetValue(nameable, out var names) ? names.Labels : [];
+
+    /// <summary>The parts that describe <paramref name="nameable"/>, in reading order, each with what it says.</summary>
+    internal IReadOnlyList<Said> DescriptionsOf(LayoutNode nameable) =>
+        _named.TryGetValue(nameable, out var names) ? names.Descriptions : [];
 
     /// <summary>What the parts that describe <paramref name="nameable"/> say, joined in reading order, or null.</summary>
     internal string? DescriptionOf(LayoutNode nameable) =>
@@ -69,7 +72,8 @@ internal sealed class NamedByParts
     private static string? Joined(IEnumerable<Said> parts) =>
         string.Join(" ", parts.Select(said => said.Words)) is { Length: > 0 } joined ? joined : null;
 
-    private static bool Holds(LayoutNode around, LayoutNode part)
+    /// <summary>Whether <paramref name="part"/> stands inside <paramref name="around"/>.</summary>
+    internal static bool Holds(LayoutNode around, LayoutNode part)
     {
         foreach (var child in around)
             if (ReferenceEquals(child, part) || Holds(child, part)) return true;
@@ -237,15 +241,17 @@ internal sealed class NamedByParts
                 kept.Add(part);
                 continue;
             }
-            if (part.Said.Words.Length == 0) continue;
+            // A part of spaces says nothing, as the browser gathers no text from it.
+            if (string.IsNullOrWhiteSpace(part.Said.Words)) continue;
             (part.Describes ? names.Descriptions : names.Labels).Add(part.Said);
         }
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _pending.AddRange(kept);
     }
 
-    /// <summary>A part and the words it says.</summary>
-    private readonly record struct Said(LayoutNode Part, string Words);
+    /// <summary>A part and the words it says, or words an inner merge joined, which no part says alone
+    /// (<see cref="MergedParts"/>).</summary>
+    internal readonly record struct Said(LayoutNode? Part, string Words);
 
     private sealed record Pending(bool Describes, Said Said)
     {

@@ -48,38 +48,28 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
 
     /// <summary>The name of <paramref name="nameable"/>: what its label parts say, over <paramref name="own"/>, and
     /// <paramref name="own"/> when they say nothing, the browser's order for <c>aria-labelledby</c> and
-    /// <c>aria-label</c>.</summary>
-    private string? NameOf(LayoutNode nameable, string? own)
+    /// <c>aria-label</c>. <paramref name="id"/> is the one it is announced with, when that is not its own.</summary>
+    private string? NameOf(LayoutNode nameable, string? own, int? id = null)
     {
         if (_named?.LabelOf(nameable) is not { } said) return own;
-        _namedByAPart[IdOf(nameable)] = nameable;
+        _parts.Named[id ?? IdOf(nameable)] = new(nameable, own, _named.LabelsOf(nameable));
         return said;
     }
-
-    /// <summary>The stops this walk announced under the name a part gave them, by the id each is announced with: a merge
-    /// around them reads the part's words where they stand (<see cref="Visit(MergeSemantics, LayoutNode)"/>).</summary>
-    private readonly Dictionary<int, LayoutNode> _namedByAPart = [];
-
-    /// <summary>What <paramref name="stop"/>, which this walk announced inside a merge, adds to the merged name in its
-    /// place: its name, unless a part gave it. Then the words are read where the part stands, so a control says only
-    /// those of a part it holds, which are read nowhere else.</summary>
-    private string? SaysInItsPlace(SemanticNode stop) =>
-        !_namedByAPart.TryGetValue(stop.Id, out var nameable) ? stop.Label
-        : IsControl(stop.Role) ? _named!.LabelOf(nameable, nameable, inside: true)
-        : null;
-
-    /// <summary>What the parts that stand outside <paramref name="merge"/> name <paramref name="stop"/> by, which nothing
-    /// inside the merge says.</summary>
-    private string? NamedFromOutside(LayoutNode merge, SemanticNode stop) =>
-        _namedByAPart.TryGetValue(stop.Id, out var nameable) ? _named!.LabelOf(nameable, merge, inside: false) : null;
-
 
     /// <summary>What the description parts that reach <paramref name="nameable"/> say, after <paramref name="own"/>,
     /// the nameable's own description, as the web lists the parts after the ids the element already lists. Null when
     /// neither says anything, as <see cref="SemanticNode.Description"/> promises.</summary>
-    private string? DescriptionOf(LayoutNode nameable, string? own = null) =>
-        _named?.DescriptionOf(nameable) is { } parts ? own is { Length: > 0 } ? $"{own} {parts}" : parts
-        : own is { Length: > 0 } ? own : null;
+    private string? DescriptionOf(LayoutNode nameable, string? own = null, int? id = null)
+    {
+        var described = MergedParts.Joined([own, _named?.DescriptionOf(nameable)]);
+        if (_named?.DescriptionsOf(nameable) is { Count: > 0 } parts)
+            _parts.Described[id ?? IdOf(nameable)] = new(nameable, own, parts, described);
+        return described;
+    }
+
+    /// <summary>What this frame's walks announced under the words of a part, for the merge around it.</summary>
+    private MergedParts _parts = new();
+
     /// <summary>The frame's semantic nodes, in reading order — fixed for the pass, so it lives here
     /// rather than travelling down with each visit.</summary>
     private readonly List<SemanticNode> _nodes = nodes;
@@ -147,6 +137,7 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
             _zone = _zone,
             _sortInstructions = _sortInstructions,
             _zoneInstructions = _zoneInstructions,
+            _parts = _parts.Inside(),
         };
 
     /// <summary>Walks a root laid out on its own, an overlay layer's, under <paramref name="around"/>,
