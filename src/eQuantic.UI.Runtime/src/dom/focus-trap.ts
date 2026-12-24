@@ -139,7 +139,9 @@ function install(): void {
 export function commitFocusTraps(): void {
   if (typeof document === 'undefined') return;
   // One in a part of the page that is only drawn takes nobody in.
-  const marked = Array.from(document.querySelectorAll('[data-eq-trap]')).filter((layer) => !layer.closest('[inert]'));
+  const marked = Array.from(document.querySelectorAll('[data-eq-trap]')).filter(
+    (layer) => !layer.closest('[inert]'),
+  );
   const opened = marked.filter((layer) => !active.includes(layer));
   const closed = active.filter((layer) => !marked.includes(layer));
 
