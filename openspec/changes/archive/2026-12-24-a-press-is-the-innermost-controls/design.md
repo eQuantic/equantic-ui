@@ -48,10 +48,14 @@ sentence, and is followed alone even where it is all the sentence says.
 
 ### In a browser, the first control the click reaches takes it
 
-A click bubbles from where it lands. Each element's listener asks `takesThePress`, which knows the control the same click
-pressed last: none yet, and the element takes it unless a field, a link or a panel stands between the click and it. One
-already, and the element runs only when it lent itself to that one. Nothing is stopped: what an app writes with the escape
-hatch hears every click, as the DOM sends it.
+A click bubbles from where it lands. Each element's listener asks `takesThePress`, and at the first control it reaches the
+whole answer is worked out: that control and the ones that lent themselves to it, or nobody, when a field, a link or a panel
+stands between the click and it. It is worked out once, since a press may draw the page again before the click reaches the
+next element. Nothing is stopped: what an app writes with the escape hatch hears every click, as the DOM sends it.
+
+A key and a reader ask an element, not a point. A pressable whose content is one link is a stop of its own, the first one Tab
+reaches, so Enter on it clicks the link, and so does a reader's click, which counts none (`detail` is 0): the pressable runs as
+that click reaches it, and the link is followed.
 
 *Considered:* `stopPropagation` in the control that took the press. A person's analytics, the click that closes a menu and an
 app's own element around the card would have stopped hearing clicks that nothing else says happened.
@@ -62,13 +66,26 @@ own element, which hydration puts there, and a listener on the document would ha
 ### A link is followed by the browser, so a control in one says no
 
 A browser follows the link a click lands in by default, whoever ran before it. A control that takes the press prevents that
-default, and so does a field. The app's router listened on the document in the capture phase, before anything in the page
+default. A field, a surface or a panel in a link runs nothing, so one listener on the window prevents it for them, asked at
+the click: what a link holds may be drawn again without the link. It is one listener, and not one of each link, since the
+server writes a link with none and both sides write the same tree. The app's router listened on the document in the capture phase, before anything in the page
 could say so, and it listens as the click comes up now, where it reads the default as any handler does. The guard of a press
 that lost still hears the click before both, on the window (#2756).
 
 A click reaches no `disabled` element, and Chromium and Firefox send it to none of the ones around it either: a disabled
-button in a link was a hole in the link. A control inside another one takes no pointer while it is disabled, so the pointer
-lands on what is around it, which is what the rule says. The pointer's shape is then that one's too, as on Photon.
+button in a link was a hole in the link. A control inside another one takes no pointer while it is disabled, and neither do
+the boxes a `disabled` one draws, which are targets by themselves, so the pointer lands on what is around it, which is what
+the rule says. The pointer's shape is then that one's too, on both targets.
+
+An open panel takes the pointer over its whole box, as Photon's does (#2321). `pointer-events` inherits, and the row a panel
+hangs in paints nothing and disclaims it, so a panel that held words and no box let the press through to the page under it.
+
+### On Photon, what is behind a control is nobody
+
+The regions of the page are kept by kind, in the order they are drawn, and a press asks the pressables first. A link or a field
+takes the press from a pressable when it stands IN it, and one that is drawn behind it, a page's field under a sheet's row, has
+no part in it. So each pressable under the point is asked what it holds there, and the caret, the pointer's shape and a tap go
+by the same answer.
 
 ### The keyboard stays where a pressable says it stays
 
@@ -85,8 +102,9 @@ it that takes a press is: a link, a field, a drawing's shape. Photon had it from
 
 - A code surface and a sheet surface take their press, and the pressable around one still shows its pressed look in a
   browser. Neither is a control with a press to picture, and an editor stands in no card we know of.
-- In a browser a link inside a disabled pressable inside another control takes no pointer, since the disabled one takes none
-  and what it holds takes what it takes: the press is the control's around the two. On Photon the link is followed.
+- An anchored panel and an overlay stand inside the element that opened them, so a press in one that is open inside a pressable
+  shows that pressable's pressed look in a browser, and does not run it. Leaving it out would write the panel into the
+  selector of every pressed look.
 - An enabled pressable with nothing to run shows its own pressed look while the one around it runs. It did before.
 - A disabled control inside a gesture detector inside a link is one control fewer for the arena: the link is the press there
   too, so a tap on it follows the link.

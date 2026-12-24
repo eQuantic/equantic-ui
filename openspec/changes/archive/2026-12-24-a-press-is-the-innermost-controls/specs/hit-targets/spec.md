@@ -7,10 +7,11 @@ run or be followed. A control is what takes a press of its own: an enabled `Pres
 of text that links, a field, a code surface, a sheet surface and an input shape of a drawing that is a control. It SHALL
 hold for a pointer, a tap, a key on the focused control and a reader's activation. A control that takes no press, disabled or
 with nothing to run, SHALL leave it to the innermost control it stands in. A pressable whose content is one control is that
-control, and both run (`screen-reader-parity`); one whose content is one `Link`, through the boxes, the components and the
-pressables that only hold it, SHALL run when that link is followed, before the navigation, unless it is disabled. A run of
-text that links SHALL be followed alone. In a browser an element an app writes by hand SHALL hear every click, as the DOM
-sends it.
+control, and both run (`screen-reader-parity`); one whose content is one `Link`, through whatever holds nothing else, SHALL
+run when that link is followed, before the navigation, unless it is disabled. A run of text that links SHALL be followed
+alone. What is drawn behind a control SHALL have no part in its press. The pointer's shape over a control that takes no
+press SHALL be that of the control that takes it there. In a browser an element an app writes by hand SHALL hear every
+click, as the DOM sends it.
 
 #### Scenario: A button at the end of a row
 
@@ -24,8 +25,8 @@ sends it.
 
 #### Scenario: A pressable around one link
 
-- **WHEN** a pressable that closes a menu holds one link and nothing else, and the link is pressed, tapped, or activated by
-  Enter or by a reader
+- **WHEN** a pressable that closes a menu holds one link and nothing else, and the link is pressed or tapped, or either of
+  the two is activated by Enter or by a reader
 - **THEN** the pressable runs and the link is followed, on both targets, and nothing around the two runs
 
 #### Scenario: A sentence that is all a link
@@ -52,3 +53,14 @@ sends it.
 
 - **WHEN** a disabled button is drawn over a link by a stack that holds both, and is pressed on Photon
 - **THEN** nothing is followed
+
+#### Scenario: A row over a page's field
+
+- **WHEN** a pressable row that holds a text and a link is drawn over a field of the page, and the link is pressed, and then
+  the text
+- **THEN** the link is followed, and then the row runs, on both targets, and the field never has the caret
+
+#### Scenario: A panel open in a link
+
+- **WHEN** a link holds a text and an anchored panel that is open, and the panel is pressed, and then the text
+- **THEN** nothing is followed, and then the link is, on both targets
