@@ -62,8 +62,11 @@ internal static class MergedReading
     {
         var control = heading ? null : FirstControl(child);
         var ids = new List<string>();
+        var walked = new List<RealizedElement>();
         var next = 0;
-        Collect(child, control, ids, idPrefix, heading, ref next);
+        Collect(child, control, ids, walked, idPrefix, heading, ref next);
+        // What a part inside named is named by the words this hid from it.
+        foreach (var element in walked) NamingParts.Merged(element, control);
         if (control is not null)
         {
             // Only its own name: nothing to join, so the control is read as it was.
@@ -74,10 +77,11 @@ internal static class MergedReading
         return ids.Count > 0 ? string.Join(" ", ids) : null;
     }
 
-    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, bool heading,
-        ref int next)
+    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, List<RealizedElement> walked,
+        string prefix, bool heading, ref int next)
     {
         if (node is not RealizedElement element || Hidden(element)) return;
+        walked.Add(element);
         if (ReferenceEquals(element, control))
         {
             // A control an inner merge already named keeps the parts it was named by, its own id among them, and so
@@ -94,7 +98,8 @@ internal static class MergedReading
         if (Attribute(element, "aria-labelledby") is { Length: > 0 } merged)
         {
             // An inner merge's group: its parts are hidden already and become this merge's, and the group
-            // is no stop of its own any more, as Photon's outer merge consumes the inner one's stop.
+            // is no stop of its own any more, as Photon's outer merge consumes the inner one's stop. A container a part
+            // names is none: its ids are on the element's own member, and it is read into as any other (#2856).
             ids.AddRange(Ids(merged));
             element.RawAttributes?.Remove("aria-labelledby");
             // An inner merge that was a heading is no heading any more: the outer one is the stop.
@@ -116,19 +121,26 @@ internal static class MergedReading
             // reason, and a group that holds none is, or a reader would land on it and hear its name again.
             ids.Add(IdOf(element, $"{prefix}-{next++}"));
             if (ReadsAsOne(element)) return;
-            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
-            if (!Holds(element, control, namedByAuthor: true)) Set(element, "aria-hidden", "true");
+            foreach (var child in element.Children) Collect(child, control, ids, walked, prefix, heading, ref next);
+            if (!Holds(element, control, namedByAuthor: true)) Hide(element);
             return;
         }
         if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
         {
-            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
+            foreach (var child in element.Children) Collect(child, control, ids, walked, prefix, heading, ref next);
             return;
         }
         if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
         // A picture named with spaces gives no name, and a reader would still land on it: Photon's merge consumes it.
         else if (Attribute(element, "aria-label") is not { Length: > 0 } && Attribute(element, "alt") is not { Length: > 0 }) return;
+        Hide(element);
+    }
+
+    /// <summary>A merge read this element and hides it, since its words are the merged stop's now.</summary>
+    private static void Hide(RealizedElement element)
+    {
         Set(element, "aria-hidden", "true");
+        element.HiddenByMerge = true;
     }
 
     /// <summary>Whether an element is a <see cref="Primitives.Text"/> with a run that links: runs and nothing else, one of them an
@@ -210,10 +222,12 @@ internal static class MergedReading
         };
     }
 
-    private static bool Hidden(RealizedElement element) =>
+    /// <summary>Whether a reader already passes over an element.</summary>
+    internal static bool Hidden(RealizedElement element) =>
         Attribute(element, "aria-hidden") == "true" || Attribute(element, "hidden") is not null;
 
-    private static string IdOf(RealizedElement element, string fresh)
+    /// <summary>The id an element has, or the one it is given.</summary>
+    internal static string IdOf(RealizedElement element, string fresh)
     {
         if (Attribute(element, "id") is { Length: > 0 } id) return id;
         Set(element, "id", fresh);
@@ -222,7 +236,7 @@ internal static class MergedReading
 
     /// <summary>What the element will render for <paramref name="name"/>: the verbatim attribute, which
     /// rendering lays over the typed one, or the typed one.</summary>
-    private static string? Attribute(RealizedElement element, string name)
+    internal static string? Attribute(RealizedElement element, string name)
     {
         if (element.RawAttributes?.TryGetValue(name, out var raw) == true) return raw;
         return name switch

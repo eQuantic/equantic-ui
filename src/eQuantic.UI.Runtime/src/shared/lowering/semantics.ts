@@ -4,7 +4,7 @@
  */
 
 import type { HtmlNode } from '../../core/types';
-import { containerLowered, partLowered, type PartsMark } from '../naming-parts';
+import { containerLowered, hideMerged, partLowered, partMerged, passedOver, type PartsMark } from '../naming-parts';
 import type { DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -45,6 +45,7 @@ export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringC
     attributes['aria-labelledby'] = named;
   }
   const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
+  if (named) mergedHosts.add(host);
   if (child) host.children.push(child);
   return host;
 }
@@ -157,6 +158,10 @@ const MERGE_CONTROL_ROLES = new Set([
  *  part from it (C# twin: RealizedElement.MergedIntoAControl). */
 const mergedIntoAControl = new WeakSet<HtmlNode>();
 
+/** The hosts a merge named, which are its stops. Their `aria-labelledby` does not tell them apart: a container a
+ *  `LabelPart` names carries one too, and it is no stop of a merge's (#2856). The server writes the two apart. */
+const mergedHosts = new WeakSet<HtmlNode>();
+
 /**
  * How a merge is written into the markup it lowered (C# twin: MergedReading, whose summary says why).
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
@@ -170,6 +175,7 @@ const mergedIntoAControl = new WeakSet<HtmlNode>();
 function mergeReading(child: HtmlNode, prefix: string, heading = false): string | null {
   const control = heading ? null : firstMergeControl(child);
   const ids: string[] = [];
+  const walked: HtmlNode[] = [];
   let next = 0;
   const idOf = (node: HtmlNode, fresh: string): string => {
     const id = node.attributes['id'];
@@ -179,7 +185,8 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
   };
   const collect = (node: HtmlNode): void => {
     reachedInto(node);
-    if (node.tag === '#text' || mergeHidden(node)) return;
+    if (node.tag === '#text' || passedOver(node)) return;
+    walked.push(node);
     if (node === control) {
       // A control an inner merge already named keeps the parts it was named by, its own id among them.
       const inner = node.attributes['aria-labelledby'];
@@ -190,7 +197,7 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
     if (isMergeControl(node)) return;
     // An inner merge made one control of all of this, so a heading around it has no part to take from it.
     if (heading && mergedIntoAControl.has(node)) return;
-    const merged = node.attributes['aria-labelledby'];
+    const merged = mergedHosts.has(node) && node.attributes['aria-labelledby'];
     if (merged) {
       // An inner merge's group: its parts become this merge's, and the group is no stop of its own any more.
       ids.push(...merged.split(' ').filter((id) => id));
@@ -213,7 +220,7 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       ids.push(idOf(node, `${prefix}-${next++}`));
       if (readsAsOne(node)) return;
       for (const inner of node.children) collect(inner);
-      if (!mergeHolds(node, control, true)) node.attributes['aria-hidden'] = 'true';
+      if (!mergeHolds(node, control, true)) hideMerged(node);
       return;
     }
     if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
@@ -223,9 +230,11 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
     if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
     // A picture named with spaces gives no name, and a reader would still land on it.
     else if (!node.attributes['aria-label'] && !node.attributes['alt']) return;
-    node.attributes['aria-hidden'] = 'true';
+    hideMerged(node);
   };
   collect(child);
+  // What a part inside named is named by the words this hid from it.
+  for (const node of walked) partMerged(node, control);
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
@@ -253,14 +262,10 @@ function isMergeControl(node: HtmlNode): boolean {
   }
 }
 
-function mergeHidden(node: HtmlNode): boolean {
-  return node.attributes['aria-hidden'] === 'true' || node.attributes['hidden'] !== undefined;
-}
-
 /** The first control in reading order, or, when only one `heard` counts, the first that is not inside a part its author
  *  named, which Photon announces whole (C# twin: FirstControl). */
 function firstMergeControl(node: HtmlNode, heard = false): HtmlNode | null {
-  if (node.tag === '#text' || mergeHidden(node)) return null;
+  if (node.tag === '#text' || passedOver(node)) return null;
   if (isMergeControl(node)) return node;
   if (heard && namedByAuthor(node) && readsAsOne(node)) return null;
   for (const inner of node.children) {
@@ -289,7 +294,7 @@ function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false):
   return node.children.some(
     (inner) =>
       inner.tag !== '#text' &&
-      (inner === control || isMergeControl(inner) || (!byAuthor && mergeHidden(inner)) ||
+      (inner === control || isMergeControl(inner) || (!byAuthor && passedOver(inner)) ||
         mergeHolds(inner, control, byAuthor)),
   );
 }
@@ -318,7 +323,7 @@ function readsAsOne(node: HtmlNode): boolean {
 /** Whether a part has a word for a reader: text, or an element named by a label. */
 function saysSomething(node: HtmlNode): boolean {
   if (node.tag === '#text') return (node.textContent ?? '').trim().length > 0;
-  if (mergeHidden(node)) return false;
+  if (passedOver(node)) return false;
   if (namedByAuthor(node)) return true;
   return node.children.some(saysSomething);
 }

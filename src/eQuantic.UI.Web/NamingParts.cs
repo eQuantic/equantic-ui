@@ -25,7 +25,9 @@ namespace eQuantic.UI.Web;
 /// A part takes its id only when it reaches a nameable, scoped by its path as <see cref="MergedReading"/>'s parts are, so
 /// a part that names nothing writes nothing. The nameable lists the ids in <c>aria-labelledby</c> or
 /// <c>aria-describedby</c>, after any it already lists, and the browser computes the name from what the parts say, so it
-/// follows their text.
+/// follows their text. A name read through an id leaves out what is hidden inside it, and a merge hides the words it
+/// reads, so a part a merge read is listed by the ids of those words (<see cref="WordsOf"/>), whichever of the two came
+/// first (#2856).
 /// </para>
 /// </summary>
 internal sealed class NamingParts
@@ -147,29 +149,82 @@ internal sealed class NamingParts
                 continue;
             }
             part.Host.Id = part.Id;
-            List(target, part.Describes ? "aria-describedby" : "aria-labelledby", part.Id);
+            var attribute = part.Describes ? "aria-describedby" : "aria-labelledby";
+            var ids = part.Host is RealizedElement host ? WordsOf(host, part.Id) : part.Id;
+            List(target, attribute, listed => listed is { Length: > 0 } ? $"{listed} {ids}" : ids);
+            if (part.Host is RealizedElement reached) reached.Reached = new Reached(target, attribute, part.Id, ids);
         }
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _pending.AddRange(kept);
     }
 
     /// <summary>
-    /// <paramref name="id"/> listed in <paramref name="attribute"/> of <paramref name="target"/>, after the ids it already
-    /// lists: in its raw attributes when a lowering wrote the attribute there (a field's description twin), and in its
-    /// typed member otherwise, so the element never carries the attribute twice.
+    /// A merge read <paramref name="host"/> and hid the words in it. When it is a part that reached a nameable, the
+    /// nameable is listed by those words from now on. The merge's own <paramref name="stop"/> keeps its list: the merge
+    /// names it by the same words, in their place (TS twin: <c>partMerged</c>).
     /// </summary>
-    private static void List(HtmlElement target, string attribute, string id)
+    internal static void Merged(RealizedElement host, RealizedElement? stop)
     {
-        if (target is RealizedElement { RawAttributes: { } raw } && raw.TryGetValue(attribute, out var written))
-        {
-            raw[attribute] = Joined(written, id);
-            return;
-        }
-        if (attribute == "aria-describedby") target.AriaDescribedBy = Joined(target.AriaDescribedBy, id);
-        else target.AriaLabelledBy = Joined(target.AriaLabelledBy, id);
+        if (host.Reached is not { } reached
+            || (ReferenceEquals(reached.Target, stop) && reached.Attribute == "aria-labelledby")) return;
+        var ids = WordsOf(host, reached.Id);
+        if (ids == reached.Ids) return;
+        List(reached.Target, reached.Attribute, listed => $" {listed} ".Replace($" {reached.Ids} ", $" {ids} ").Trim());
+        host.Reached = reached with { Ids = ids };
     }
 
-    private static string Joined(string? listed, string id) => listed is { Length: > 0 } ? $"{listed} {id}" : id;
+    /// <summary>
+    /// The ids a part is listed by (TS twin: <c>wordsOf</c>): its own, <paramref name="id"/>, unless a merge read what is
+    /// inside it. Then each word's, in reading order: what the merge hid, which is read however hidden when an id points at
+    /// it, and what stands beside it, an element whole. What an author left out of the reading stays out.
+    /// </summary>
+    private static string WordsOf(RealizedElement host, string id)
+    {
+        if (!HoldsMerged(host)) return id;
+        var ids = new List<string>();
+        var next = 0;
+        Collect(host);
+        return ids.Count > 0 ? string.Join(" ", ids) : id;
+
+        void Collect(RealizedElement node)
+        {
+            foreach (var inner in node.Children.OfType<RealizedElement>())
+            {
+                if (inner.HiddenByMerge)
+                {
+                    if (MergedReading.Attribute(inner, "id") is { Length: > 0 } word) ids.Add(word);
+                }
+                else if (MergedReading.Hidden(inner)) continue;
+                else if (HoldsMerged(inner)) Collect(inner);
+                else ids.Add(MergedReading.IdOf(inner, $"{id}-{next++}"));
+            }
+        }
+    }
+
+    /// <summary>Whether a merge read something inside an element.</summary>
+    private static bool HoldsMerged(RealizedElement element) =>
+        element.Children.OfType<RealizedElement>()
+            .Any(inner => inner.HiddenByMerge || (!MergedReading.Hidden(inner) && HoldsMerged(inner)));
+
+    /// <summary>
+    /// What <paramref name="attribute"/> of <paramref name="target"/> lists, written over: in its raw attributes when a
+    /// lowering wrote the attribute there (a field's description twin), and in its typed member otherwise, so the element
+    /// never carries the attribute twice.
+    /// </summary>
+    private static void List(HtmlElement target, string attribute, Func<string?, string> written)
+    {
+        if (target is RealizedElement { RawAttributes: { } raw } && raw.TryGetValue(attribute, out var listed))
+        {
+            raw[attribute] = written(listed);
+            return;
+        }
+        if (attribute == "aria-describedby") target.AriaDescribedBy = written(target.AriaDescribedBy);
+        else target.AriaLabelledBy = written(target.AriaLabelledBy);
+    }
+
+    /// <summary>What a part gave the nameable it reached: the ids it is listed by, in which attribute of which
+    /// element.</summary>
+    internal sealed record Reached(HtmlElement Target, string Attribute, string Id, string Ids);
 
     /// <summary>A part that reached nothing yet, and whether it names only a container from now on: it passed a node
     /// holding a control, and the controls nearest to it named themselves.</summary>

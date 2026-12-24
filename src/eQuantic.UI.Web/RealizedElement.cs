@@ -25,6 +25,14 @@ internal sealed class RealizedElement : HtmlElement, IPseudoStyled, IAdaptiveGat
     /// control's, so a heading merge around it takes no part from it. Never written into the markup.</summary>
     public bool MergedIntoAControl { get; set; }
 
+    /// <summary>What a merge read and hid (<see cref="MergedReading"/>): still words of the part around it, unlike what an
+    /// author left out of the reading (TS twin: <c>readByMerge</c>, #2856). Never written into the markup.</summary>
+    public bool HiddenByMerge { get; set; }
+
+    /// <summary>What this part gave the nameable it reached, null on any other element (<see cref="NamingParts"/>). Never
+    /// written into the markup.</summary>
+    public NamingParts.Reached? Reached { get; set; }
+
     /// <summary>Attributes emitted VERBATIM (no data- prefix) — SVG needs viewBox/fill/d as-is.</summary>
     public Dictionary<string, string>? RawAttributes { get; set; }
 
