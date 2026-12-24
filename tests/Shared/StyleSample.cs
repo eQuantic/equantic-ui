@@ -23,6 +23,10 @@ internal static class StyleSample
         new(Color.FromRgb(0x10, 0xA0, 0xF0), Color.FromRgb(0xF0, 0xA0, 0x10)),
     ];
 
+    /// <summary>The colours a sample takes, for a census that states a colour of its own through another type (a
+    /// <see cref="ThemeColor"/> that is a literal), so that one value of the suite names every colour it moves to.</summary>
+    public static IReadOnlyList<ColorToken> Tokens => Colors;
+
     private static readonly VectorDrawing Mark = new(0, 0, 24, 24,
         [new VectorShape("M2 12 L12 2 L22 12 L12 22 Z", new VectorPaint(VectorPaintKind.Solid, Color.FromRgb(0x30, 0x90, 0x30)))]);
 

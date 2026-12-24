@@ -69,6 +69,10 @@ internal static partial class ObjC
     internal static partial void SendVoid(IntPtr receiver, IntPtr selector,
         MTLRegion region, ulong mipmapLevel, IntPtr bytes, ulong bytesPerRow);
 
+    // setScissorRect: (MTLScissorRect, four NSUIntegers: 32 bytes, so passed by the platform's rule for a struct that size)
+    [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
+    internal static partial void SendVoid(IntPtr receiver, IntPtr selector, MTLScissorRect rect);
+
     // setFragmentBytes:length:atIndex:
     [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
     internal static partial void SendVoid(IntPtr receiver, IntPtr selector, IntPtr bytes, ulong length, ulong index);
