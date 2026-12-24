@@ -1,0 +1,4 @@
+- **2026-12-24 · The benchmark's apps ask for nothing they lack**: every page of its Blazor WebAssembly app linked the
+  bundle of scoped styles of .NET's template, which this app has no styles for, and was answered 404
+  ([#2759](https://github.com/eQuantic/equantic-ui/issues/2759)). The link is gone, and the parity check now fails a run
+  in which an app's server answers its own page with an error, where it only wrote it down.

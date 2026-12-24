@@ -18,6 +18,8 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
 
         Assert.Empty(result.Failures);
         Assert.Empty(result.Differences);
+        Assert.Empty(result.Refusals);
+        Assert.True(result.Passed);
         var steps = result.Frameworks[late].ToDictionary(step => step.Step, step => step.Head);
         Assert.Contains("confirmation=" + HeldAnswer.Text, steps["form: submit"]);
         Assert.Equal(["confirmation=" + HeldAnswer.Text], steps["form: next page"]);
@@ -76,5 +78,24 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         Assert.Contains(result.Browser["refused.http"].Console,
             line => line is { Step: "form: submit", Type: "error", Text: "the server refused the form" });
         Assert.Empty(result.Browser["prompt.http"].FailedRequests);
+        // Both calls are one request, refused alike, so the run is told of it once.
+        Assert.Matches(@"^refused\.http at 'form: submit': POST https://refused\.http\.localhost:\d+/answer was answered with 413$",
+            Assert.Single(result.Refusals));
+    }
+
+    /// <summary>
+    /// Every step of the two is the same, and one of them asks for what its server does not have (#2759): the benchmark's
+    /// WebAssembly app did, on every page, and the run went on to measure it.
+    /// </summary>
+    [Fact]
+    public async Task ARequestAnsweredWithAnError_FailsTheRun_ThoughTheFrameworksBehaveAlike()
+    {
+        var result = await pages.CheckAsync(limits: null, "prompt.http", "lacking.http");
+
+        Assert.Empty(result.Differences);
+        Assert.Empty(result.Failures);
+        Assert.Matches(@"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$",
+            Assert.Single(result.Refusals));
+        Assert.False(result.Passed);
     }
 }

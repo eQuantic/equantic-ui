@@ -57,6 +57,16 @@ public sealed class TestPages : IAsyncLifetime
         </body></html>
         """;
 
+    /// <summary>The same page with a link to a stylesheet its server does not have.</summary>
+    private static string Lacking { get; } = Document.Replace("<html>", "<html><head><link rel=\"stylesheet\" href=\"/lacking.css\"></head>");
+
+    private static string Page(string host) => host.Split('.')[0] switch
+    {
+        "unloaded" => Unloaded,
+        "lacking" => Lacking,
+        _ => Document,
+    };
+
     public async Task InitializeAsync()
     {
         // Downloads the browser the harness drives when the machine does not have it, as run.sh does.
@@ -78,8 +88,7 @@ public sealed class TestPages : IAsyncLifetime
         _app.UseWebSockets();
         _app.MapStaticAssets();
         _app.MapRazorComponents<CircuitDocument>().AddInteractiveServerRenderMode().RequireHost("*.circuit.localhost");
-        _app.MapGet("/form", (HttpContext http) => TypedResults.Content(
-            http.Request.Host.Host.StartsWith("unloaded", StringComparison.Ordinal) ? Unloaded : Document, "text/html")).RequireHost("*.http.localhost");
+        _app.MapGet("/form", (HttpContext http) => TypedResults.Content(Page(http.Request.Host.Host), "text/html")).RequireHost("*.http.localhost");
         _app.MapGet("/silent.js", (HttpContext http) => Task.Delay(Timeout.Infinite, http.RequestAborted));
         _app.Map("/socket", async (HttpContext http) =>
         {

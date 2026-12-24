@@ -13,7 +13,7 @@ namespace BenchBoard.Harness.Parity;
 /// The check that runs before anything is measured: the same gestures, driven by the same ids, must leave the
 /// three apps with the same DOM at every step. A difference is a benchmark bug, and it fails the run, because
 /// a timing of two apps that do different things compares nothing. A step that could not be read fails the run too, as
-/// what it is.
+/// what it is, and so does a request an app's own server answers with an error.
 /// </summary>
 /// <param name="limits">How long the check waits for a page, a run's own limits when they are not said.</param>
 public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script, ParityLimits? limits = null)
@@ -25,6 +25,7 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
     {
         var pageErrors = new List<string>();
         var failures = new List<string>();
+        var refusals = new List<string>();
         var stopped = new HashSet<string>();
         var logs = new Dictionary<string, BrowserLog>();
         var results = new Dictionary<string, IReadOnlyList<ParityStepResult>>();
@@ -44,12 +45,13 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
             results[framework.Id] = steps;
             lines[framework.Id] = full;
             logs[framework.Id] = log.ToResult();
+            refusals.AddRange(Refusals(framework, logs[framework.Id]));
         }
 
         var differences = new ParityComparison(results, lines, stopped).Differences();
         differences.AddRange(Oracle(frameworks.Where(framework => !stopped.Contains(framework.Id)), lines));
         differences.AddRange(pageErrors);
-        return (new ParityResult(results, differences) { Failures = failures, Browser = logs }, lines);
+        return (new ParityResult(results, differences) { Failures = failures, Refusals = refusals, Browser = logs }, lines);
     }
 
     /// <summary>
@@ -93,6 +95,15 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
         foreach (var error in measured.PageErrors) pageErrors.Add($"{framework.Id} {segment.Route.Path}: the page threw '{error.Split('\n')[0]}'");
         return null;
     }
+
+    /// <summary>
+    /// The requests answered with an error, each under the first step it was made in. One that nothing answered is not here:
+    /// the browser gives up those of a page it leaves.
+    /// </summary>
+    private static IEnumerable<string> Refusals(Framework framework, BrowserLog log) => log.FailedRequests
+        .Where(request => request.Status is not null)
+        .DistinctBy(request => (request.Request, request.Status))
+        .Select(request => $"{framework.Id} at '{request.Step}': {request.Request} was answered with {request.Status}");
 
     private static string OneLine(string message) =>
         string.Join(' ', message.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
