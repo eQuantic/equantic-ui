@@ -597,7 +597,8 @@ that may not take the keyboard itself, the outermost one or one in between, SHAL
 SHALL NOT take the pair out of the Tab order when the control may take it (#2646). A pointer that presses the control SHALL
 then leave the focus on the pair, and one that presses what such a wrapper shows around it, another wrapper inside it
 included, SHALL leave the focus where it was. A pressable that may not take the keyboard and is not the one control it holds,
-a menu's item, SHALL go on keeping every press inside it from moving the focus on the web (#1812).
+a menu's item, SHALL keep every press inside it from moving the focus, on both targets, but for a press in a field,
+which takes it (#1812, #2747).
 Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
 and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
@@ -649,8 +650,8 @@ and id SHALL stand, an inner one filling only what those around it left unsaid (
 
 #### Scenario: A button drawn in a menu's item
 
-- **WHEN** a menu's item whose content holds a button is pressed on that button on the web
-- **THEN** the button's press runs, then the item's, and the keyboard stays on the menu's trigger
+- **WHEN** a menu's item whose content holds a text and a button is pressed on that button
+- **THEN** the button's press runs and the item's does not, and the keyboard stays on the menu's trigger, on both targets
 
 #### Scenario: Two pressables around one button
 

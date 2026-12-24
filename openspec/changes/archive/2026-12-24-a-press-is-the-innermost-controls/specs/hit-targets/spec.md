@@ -7,9 +7,10 @@ run or be followed. A control is what takes a press of its own: an enabled `Pres
 of text that links, a field, a code surface, a sheet surface and an input shape of a drawing that is a control. It SHALL
 hold for a pointer, a tap, a key on the focused control and a reader's activation. A control that takes no press, disabled or
 with nothing to run, SHALL leave it to the innermost control it stands in. A pressable whose content is one control is that
-control, and both run (`screen-reader-parity`); one whose content is one link SHALL run when that link is followed, before the
-navigation. In a browser an element an app writes by hand SHALL hear every click, as the
-DOM sends it.
+control, and both run (`screen-reader-parity`); one whose content is one `Link`, through the boxes, the components and the
+pressables that only hold it, SHALL run when that link is followed, before the navigation, unless it is disabled. A run of
+text that links SHALL be followed alone. In a browser an element an app writes by hand SHALL hear every click, as the DOM
+sends it.
 
 #### Scenario: A button at the end of a row
 
@@ -26,6 +27,11 @@ DOM sends it.
 - **WHEN** a pressable that closes a menu holds one link and nothing else, and the link is pressed, tapped, or activated by
   Enter or by a reader
 - **THEN** the pressable runs and the link is followed, on both targets, and nothing around the two runs
+
+#### Scenario: A sentence that is all a link
+
+- **WHEN** a pressable holds a text whose one run links, and the run is pressed
+- **THEN** the link is followed and the pressable does not run, on both targets
 
 #### Scenario: A button in a link
 

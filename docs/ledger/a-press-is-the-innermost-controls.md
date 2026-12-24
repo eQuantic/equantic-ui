@@ -1,0 +1,11 @@
+- **2026-12-24 · A press is the innermost control's under it, on the web and on Photon**: in a browser a click ran every control
+  around the one a person pressed, so a button in a row pressed the row, a link in a card opened its page and the card, and a field
+  in a link took the caret and left the page. On Photon a link or a field in a pressable gave its press to the pressable. The
+  innermost control takes it now and nothing around it runs or looks pressed, as Flutter's arena has it, and a control that takes
+  none, disabled or with nothing to run, leaves it to the row or the link around it
+  ([#2747](https://github.com/eQuantic/equantic-ui/issues/2747)). A pressable whose whole content is one control goes on being
+  that control, and one whose whole content is a `Link` runs and then the link is followed, which is how a menu closes with the
+  link a person follows in it. Nothing stops the browser's event: an element an app writes by hand still hears every click. The app's
+  router reads a click as it comes up now, where a control inside the link has said it took it. Proposed and archived through
+  OpenSpec (`openspec/specs/hit-targets`, `openspec/specs/interaction-states`, `openspec/specs/gesture-recognizers`,
+  `openspec/specs/screen-reader-parity`).

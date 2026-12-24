@@ -34,7 +34,7 @@ instead.
 
 ## Impact
 
-- `PhotonHost`, `dom/press-owner.ts`, the reconciler's click listeners, the app's router, `gesture-arena.ts`, `press-keys.ts`,
+- `PhotonHost`, `LentControl`, `dom/press-owner.ts`, the reconciler's click listeners, the app's router, `gesture-arena.ts`, `press-keys.ts`,
   the lowering of a `Link` that holds a field, and the pressed look's selector on both sides.
 - `openspec/specs/hit-targets`, `openspec/specs/screen-reader-parity`, `openspec/specs/gesture-recognizers`,
   `openspec/specs/interaction-states`

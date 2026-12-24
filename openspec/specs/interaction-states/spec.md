@@ -79,8 +79,9 @@ the one class the two spellings of a vendor-prefixed property share.
 While a `Pressable` is pressed, every box inside it that declares a `Pressed` diff SHALL apply it, on
 the web and on Photon, with every member applying as a hover's do and the lists it shares with the
 base composed as a hover's are, up to a control nested in it: the boxes of a nested control SHALL
-apply their `Pressed` diff only while that control is the one pressed, and a pressed nested control
-SHALL leave the control around it unpressed. A disabled control SHALL show no press.
+apply their `Pressed` diff only while that control is the one pressed, and a pressed nested control, a
+pressable, a link, a field or an input shape of a drawing, SHALL leave the control around it unpressed.
+A disabled control SHALL show no press.
 
 #### Scenario: A button that presses in
 
@@ -119,6 +120,11 @@ SHALL leave the control around it unpressed. A disabled control SHALL show no pr
   `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
 - **THEN** both targets picture the row pressed and focused, ring included, and the control in it
   neither pressed nor focused, keeping its real press and focus rules on the web
+
+#### Scenario: A link or a field pressed inside a row
+
+- **WHEN** a pressable row whose box declares a `Pressed` fill holds a link or a field, and that one is pressed
+- **THEN** neither target draws the row's box pressed
 
 ### Requirement: A control's focus shows on every box inside it
 

@@ -43,7 +43,8 @@ It holds for one link too: a pressable whose only content is a link runs, and th
 is asked (a press, a tap, Enter, a reader). A `Link` has no callback, so this is how an app closes a menu with the link a
 person follows in it, and the documentation site does. The press runs first, since the page the link opens may take the
 pressable away. The link lends the pressable no name and no state, as before, and a link beside anything else is followed
-alone.
+alone. A disabled pressable between the two does not run, and the one around it does. A run of text that links is part of a
+sentence, and is followed alone even where it is all the sentence says.
 
 ### In a browser, the first control the click reaches takes it
 
@@ -84,6 +85,8 @@ it that takes a press is: a link, a field, a drawing's shape. Photon had it from
 
 - A code surface and a sheet surface take their press, and the pressable around one still shows its pressed look in a
   browser. Neither is a control with a press to picture, and an editor stands in no card we know of.
+- In a browser a link inside a disabled pressable inside another control takes no pointer, since the disabled one takes none
+  and what it holds takes what it takes: the press is the control's around the two. On Photon the link is followed.
 - An enabled pressable with nothing to run shows its own pressed look while the one around it runs. It did before.
 - A disabled control inside a gesture detector inside a link is one control fewer for the arena: the link is the press there
   too, so a tap on it follows the link.
