@@ -91,6 +91,7 @@ public class HostHandTests
     [InlineData("List<FocusNode> _held = [];")]
     [InlineData("FocusNode[] _held = [];")]
     [InlineData("Dictionary<string, FocusNode> _held = new();")]
+    [InlineData("Dictionary<string, FocusNode>.ValueCollection? _held;")]
     [InlineData("(int, FocusNode) _held;")]
     [InlineData("Tree<FocusNode>? _held;")]
     [InlineData("Tree<Tree<FocusNode>>? _held;")]
@@ -224,6 +225,8 @@ public class HostHandTests
 
         public sealed record Section(string Title, FocusNode Focus);
 
+        public sealed record Desk(string Title, CodeEditorController Main) { public IReadOnlyList<CodeEditorController> All() => [Main]; }
+
         public sealed class Loader(CodeEditorController editor) { public void Load() => editor.Insert("loaded"); }
 
         public static class Entries
@@ -260,6 +263,8 @@ public class HostHandTests
     [InlineData("List<CodeEditorController> _held = [];", "foreach (var editor in _held) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
     [InlineData("List<CodeEditorController> _held = [];", "_held.First().Insert(\"loaded\");", "_held.First().Insert(\"loaded\")")]
     [InlineData("CodeEditorController? _held;", "switch (_held) { case { } editor: editor.Insert(\"loaded\"); break; }", "editor.Insert(\"loaded\")")]
+    // A list a method of the app's answers holds what the record it is asked of does.
+    [InlineData("Desk _held = new(\"\", new());", "_held.All()[0].Insert(\"loaded\");", "_held.All()[0].Insert(\"loaded\")")]
     [InlineData("CodeEditorController? _held;", "_pressed = _held switch { { } editor => Filled(editor), _ => 0 };", "editor")]
     [InlineData("CodeEditorController _held = new();", "(_held, _pressed) = (new CodeEditorController(), 1);", "(_held, _pressed) = (new CodeEditorController(), 1)")]
     [InlineData("CodeEditorController? _held;", "(_held ?? new CodeEditorController()).Insert(\"loaded\");", "(_held ?? new CodeEditorController()).Insert(\"loaded\")")]
@@ -474,6 +479,7 @@ public class HostHandTests
     [InlineData("FocusNode _held = new();", "var own = new Dictionary<string, FocusNode>(); if (own.TryAdd(\"focus\", _held)) _pressed = 1;")]
     [InlineData("FocusNode _held = new();", "var own = new Dictionary<string, FocusNode>(); own.Add(\"focus\", _held); System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(own, \"a\", out _) = _held;")]
     [InlineData("FocusNode _held = new();", "var own = new FocusNode[2]; Array.Fill(own, _held);")]
+    [InlineData("FocusNode[] _held = [];", "var own = new List<FocusNode>(); own.AddRange(source: _held); _pressed = own.Count;")]
     [InlineData("VisualNode? _held;", "var own = new Card(_held!); _pressed = own.GetHashCode();")]
     [InlineData("List<CodeEditorController> _held = [];", "_held.ForEach(editor => new List<CodeEditorController> { new() }.ForEach(own => own.Insert(\"x\")));")]
     // What a hand keeps is read too, and a list a query answers of it is the code's own.
@@ -541,8 +547,8 @@ public class HostHandTests
             "eQuantic.UI.Gtm.GtmOptions", "eQuantic.UI.Images.ImageOptimizationOptions", "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult",
             "eQuantic.UI.Server.FrameHostOptions", "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Server.Metadata.LinkTag",
             "eQuantic.UI.Server.Metadata.MetaTag", "eQuantic.UI.Server.Metadata.NameMetaTag", "eQuantic.UI.Server.Metadata.PropertyMetaTag",
-            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrUiDispatcher",
-            "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
+            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrThemeController",
+            "eQuantic.UI.Server.SsrUiDispatcher", "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
         ]),
     ];
 

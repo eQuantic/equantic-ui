@@ -62,7 +62,7 @@ internal static class HandCall
     {
         _ when argument.Parameter?.RefKind is RefKind.Ref or RefKind.Out => true,
         IInvocationOperation call when BoundaryShape.IsPlatform(call.TargetMethod.ContainingType) => IsDestination(argument.Parameter)
-            || (call.TargetMethod is { IsStatic: true, IsExtensionMethod: false } method && !IsAQuery(method)
+            || (call.TargetMethod is { IsStatic: true, IsExtensionMethod: false } method
                 && argument.Parameter?.OriginalDefinition.Type is not ITypeParameterSymbol && ChangesByName(method, ChangingThePlatforms)),
         IInvocationOperation call => !IsData(of) || AnswerIsLeft(call) || ChangesByName(call.TargetMethod, ChangingTheApps),
         IObjectCreationOperation made => !IsData(of) && made.Type is INamedTypeSymbol { IsRecord: false } type

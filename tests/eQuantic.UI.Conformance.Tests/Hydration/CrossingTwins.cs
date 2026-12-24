@@ -34,7 +34,10 @@ public sealed class CrossingTwins : IDisposable
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(ProjectCompilationHelper.CreateCompilationFromSources(
             sources.Concat(generated).Concat(material.Sources).Concat(material.Usings),
-            [typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, .. material.Assembly],
+            [
+                typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, typeof(eQuantic.UI.Code.CodeEditorController).Assembly.Location,
+                .. material.Assembly,
+            ],
             "Crossing"));
 
         Directory.CreateDirectory(_folder);
