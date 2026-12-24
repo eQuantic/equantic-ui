@@ -188,17 +188,38 @@ internal static class VariableReference
     /// <paramref name="reference"/>, and in TypeScript what the call leaves the variable as. TypeScript narrows a variable to
     /// what it was last assigned and does not see a write made through an accessor, so <c>Token? found = null;
     /// Read(ref found);</c> left it a <c>null</c> to the checker and every read of it was refused. Assigned here as what the
-    /// parameter's type says of it, it is that after the call. A variable the call itself declares was never assigned, and one
-    /// whose type is no union has nothing to narrow.
+    /// parameter's type says of it, it is that after the call. A variable the call itself declares was never assigned, one
+    /// whose type is no union has nothing to narrow, and one its member only hands on is read nowhere the checker would
+    /// refuse.
     /// </summary>
     private static JsExpr Widened(ExpressionSyntax target, IParameterSymbol parameter, JsExpr reference, ConversionContext context)
     {
         if (!context.TypeAnnotations || target is DeclarationExpressionSyntax || !Narrows(parameter.Type)
             || context.SemanticHelper.GetSymbol(target) is not (ILocalSymbol or IParameterSymbol or IFieldSymbol { IsStatic: false })
-            || target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax }))
+            || target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax })
+            || !IsRead(target, context))
             return reference;
         var name = context.Converter.ConvertExpression(target);
         return JsExpr.Group(JsExpr.Binary(JsExpr.Opaque($"{name} = {name}! as {TypeOf(parameter.Type, context)}"), ",", reference));
+    }
+
+    /// <summary>Whether the member <paramref name="variable"/> stands in reads it: names it anywhere but as what an assignment
+    /// writes or a call is handed by reference.</summary>
+    private static bool IsRead(ExpressionSyntax variable, ConversionContext context)
+    {
+        var symbol = context.SemanticHelper.GetSymbol(variable);
+        var name = symbol!.Name;
+        return variable.FirstAncestorOrSelf<MemberDeclarationSyntax>() is not { } member
+            || member.DescendantNodes().OfType<IdentifierNameSyntax>().Any(other => other.Identifier.ValueText == name
+                && Reads(other.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access ? access : other)
+                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(other), symbol));
+
+        static bool Reads(ExpressionSyntax named) => named.Parent switch
+        {
+            ArgumentSyntax { RefKindKeyword.RawKind: not 0 } handed => handed.RefKindKeyword.IsKind(SyntaxKind.InKeyword),
+            AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } assigned => assigned.Left != named,
+            _ => true,
+        };
     }
 
     /// <summary>Whether a variable of <paramref name="type"/> is a union to TypeScript, which an assignment narrows.</summary>

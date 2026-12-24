@@ -68,7 +68,7 @@ export class SheetSeries {
         let found: number[] = [];
         for (let i = 0; i < count; i = i + 1 | 0) {
             let head: any; let tail: any; 
-            if ($eq.collections.item(values, i).kind !== 'text' || !($o => (head = $o.head, tail = $o.tail, $o.$))(SheetSeries.splitNumber($eq.collections.item(inputs, i)))) return;
+            if ($eq.collections.item(values, i).kind !== 'text' || !SheetSeries.splitNumber($eq.collections.item(inputs, i), { get v() { return head; }, set v($v) { head = $v; } }, { get v() { return tail; }, set v($v) { tail = $v; } })) return;
             if (i === 0) prefix = head; else if (head !== prefix) return;
             if (i === 0 && tail.length > 1 && tail[0] === '0') this._digits = tail.length;
             $eq.collections.listAdd(found, $eq.num.realParse(tail, 'double', undefined, true));
@@ -176,17 +176,13 @@ export class SheetSeries {
         return upper ? 'upper' : lower ? 'lower' : '';
     }
 
-    static splitNumber(input: string) {
-        let head: any, tail: any;
-        const $r = (() => {
-            let end = input.length;
-            let start = end;
-            while (start > 0 && input[start - 1 | 0] >= '0' && input[start - 1 | 0] <= '9') start = start - 1 | 0;
-            head = $eq.text.substring(input, 0, start);
-            tail = $eq.text.substring(input, start);
-            return tail.length > 0 && tail.length <= 15 && head.length > 0;
-        })();
-        return { $: $r, head, tail };
+    static splitNumber(input: string, head: { v: string }, tail: { v: string }) {
+        let end = input.length;
+        let start = end;
+        while (start > 0 && input[start - 1 | 0] >= '0' && input[start - 1 | 0] <= '9') start = start - 1 | 0;
+        head.v = $eq.text.substring(input, 0, start);
+        tail.v = $eq.text.substring(input, start);
+        return tail.v.length > 0 && tail.v.length <= 15 && head.v.length > 0;
     }
 
     static mod(value: number, size: number) {
