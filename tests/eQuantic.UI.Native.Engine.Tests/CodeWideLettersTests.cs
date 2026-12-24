@@ -105,6 +105,26 @@ public class CodeWideLettersTests
         StandOnTheirCells(texts);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABuildMeasuresTheLettersOfALine_OnlyToSpaceThem(bool spaces)
+    {
+        // A target that spaces none draws a box for each letter whatever they measure, so it asks nothing of a line's.
+        var measurer = new Fallbacks(spaces);
+        var letters = 0;
+        var context = new ComponentContext(PhotonTheme.Instance, measureText: (text, style) =>
+        {
+            if (text.Contains('\u6F22')) letters++;
+            return measurer.Measure(text, style, 1, float.PositiveInfinity, 1).Width;
+        });
+
+        new CodeBlock(new string('\u6F22', 300)) { ShowLineNumbers = false }.Build(context);
+
+        // Two for each of the ten texts, where they are spaced: the first letter and the text.
+        letters.Should().Be(spaces ? 20 : 0);
+    }
+
     [Fact]
     public void AnotherInk_EndsAText()
     {

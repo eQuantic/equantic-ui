@@ -27,8 +27,12 @@ it, so the last of 32 is a third of a dp off at most, and the next text starts o
 **The text is measured as it will be drawn, and the answer decides.** A text that takes its cells is drawn. One that does not
 is cut where the advance of its letters changes, and each stretch is measured the same way. On a Mac a browser takes kanji from
 one font, 13.26 wide at 13 px, and kana from another, 13 wide, so a line of Japanese is a text for each stretch, and one space
-for all of it would walk the letters off their cells. What still does not fit is drawn as the boxes it was, which covers a
-target that spaces no letters. There is no list of fonts, scripts or targets to keep.
+for all of it would walk the letters off their cells. What still does not fit is drawn as the boxes it was. There is no list of
+fonts, scripts or targets to keep.
+
+**Whether the target spaces letters is asked first, once a build.** Two characters measured with a space and without it answer
+it. Where nothing is spaced no text can fit, and asking that of every run would measure each letter of a view at every build,
+for the boxes that are drawn anyway. No shell of Photon spaces letters yet, so today that is every native window.
 
 **Letters only.** A browser sets wide punctuation closer to what is beside it (`text-spacing-trim`), a canvas may not, and an
 emoji comes from another font. Each keeps its box. So does a letter written in more than one character.
@@ -47,5 +51,5 @@ in the browser, which measures, puts it on its cells.
 ## Risks
 
 - The space goes after the last letter too, inside the box, where nothing shows it.
-- Two measures a text at each build, and one more a letter where a text mixes advances. They are the measures the layout of a
+- Two measures a build, two a text, and one more a letter where a text mixes advances. They are the measures the layout of a
   frame makes for the same text on Photon, and a canvas answers one in microseconds.

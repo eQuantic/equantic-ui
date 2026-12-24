@@ -256,6 +256,7 @@ public sealed class CodeBlock : StatelessComponent
         var metrics = OwnMetrics(context);
         var lineHeight = metrics.LineHeight;
         _measure = context.MeasureText;
+        _spacesLetters = null;
 
         var ink = Inverse ? CodeInk : theme.TextPrimary;
         var surface = Inverse ? CodeSlab : theme.SurfaceSubtle;
@@ -1108,13 +1109,14 @@ public sealed class CodeBlock : StatelessComponent
     /// laid out and painted at every frame, and a page of Chinese scrolled at a fifth of the speed of one in Latin letters
     /// (#2932). One space suits letters of one advance, and a line of Japanese may take its kanji from one font and its kana
     /// from another, so letters that do not fit as one text go as one for each stretch of an advance. What still does not
-    /// stand on its cells, as on a target that spaces no letters, keeps a box an element.
+    /// stand on its cells keeps a box an element, and so does every letter on a target that spaces none, where nothing is
+    /// measured to find that out again.
     /// </para>
     /// </summary>
     private int AddWide(Row code, CodeLineCells cells, int index, int to, ColorToken color, TypeStyle style, float columnWidth)
     {
         var last = index;
-        if (IsWideLetter(cells, index))
+        if (IsWideLetter(cells, index) && SpacesLetters(style))
         {
             while (last + 1 < cells.Count && last - index + 1 < MostWideLetters && cells.ElementAt(last + 1).Start < to
                 && IsWideLetter(cells, last + 1)) last++;
@@ -1198,6 +1200,19 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary>The measurer of the context this block builds in.</summary>
     private Func<string, TypeStyle, float>? _measure;
+
+    /// <summary>
+    /// Whether this target puts a text's <see cref="TypeStyle.Tracking"/> between its letters, asked of its measurer once a
+    /// build. Where it does not, no text can be spaced onto its cells, and asking that of every run measured each letter of a
+    /// view at every build, for the boxes it draws anyway (review of #2932).
+    /// </summary>
+    private bool SpacesLetters(TypeStyle style)
+    {
+        _spacesLetters ??= _measure!("00", style with { Tracking = style.Tracking + 1 }) > _measure!("00", style);
+        return _spacesLetters.Value;
+    }
+
+    private bool? _spacesLetters;
 
     /// <summary>
     /// The stretches of <paramref name="line"/> the selections cover, each from the column it starts at to

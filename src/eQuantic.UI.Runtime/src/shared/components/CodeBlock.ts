@@ -30,6 +30,7 @@ export class CodeBlock extends StatelessComponent {
     static spaceStep: number = 0.009999999776482582;
     static mostWideLetters: number = 32;
     _measure: ((arg1: string, arg2: TypeStyle) => number) | null = null;
+    _spacesLetters: any = null;
     declare document: CodeDocument;
     declare language: any;
     declare showLineNumbers: boolean;
@@ -170,6 +171,7 @@ export class CodeBlock extends StatelessComponent {
         let metrics = this.ownMetrics(context);
         let lineHeight = metrics.lineHeight;
         this._measure = $eq.delegates.bound(context, context.measureText);
+        this._spacesLetters = null;
         let ink = this.inverse ? CodeBlock.codeInk : theme.textPrimary;
         let surface = this.inverse ? CodeBlock.codeSlab : theme.surfaceSubtle;
         let [first, last] = this.window(lineHeight);
@@ -560,7 +562,7 @@ export class CodeBlock extends StatelessComponent {
 
     addWide(code: Row, cells: CodeLineCells, index: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
         let last = index;
-        if (CodeBlock.isWideLetter(cells, index)) {
+        if (CodeBlock.isWideLetter(cells, index) && this.spacesLetters(style)) {
             while ((last + 1 | 0) < cells.count && ((last - index | 0) + 1 | 0) < CodeBlock.mostWideLetters && cells.elementAt(last + 1 | 0).start < to && CodeBlock.isWideLetter(cells, last + 1 | 0)) last = last + 1 | 0;
         }
         if (last === index) {
@@ -608,6 +610,11 @@ export class CodeBlock extends StatelessComponent {
     static isWideLetter(cells: CodeLineCells, index: number) {
         let element = cells.elementAt(index);
         return element.width === 2 && (element.end - element.start | 0) === 1 && (/^\p{L}$/u.test(cells.text[element.start]));
+    }
+
+    spacesLetters(style: TypeStyle) {
+        this._spacesLetters ?? (this._spacesLetters = (this._measure!)('00', $eq.withPatch(style, { tracking: Math.fround(style.tracking + 1) })) > (this._measure!)('00', style));
+        return $eq.nullable.value(this._spacesLetters);
     }
 
     selectedOn(selectable: boolean, line: number, length: number, ink: ColorToken, theme: any): [[number, number][], ColorToken] {
