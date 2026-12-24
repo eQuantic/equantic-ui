@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine.Reference;
 using eQuantic.UI.Native.Engine.Tests.Golden;
@@ -140,6 +141,8 @@ public class ScrollViewTests
         { "a box that clips", new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, Wide()) },
         { "a view that scrolls by itself", new ScrollView(Wide(), ScrollAxis.Horizontal) { Width = SizeValue.Fill } },
         { "a bar that floats over the window", new Pinned(Wide()) { Float = true } },
+        { "a cell far across a table's viewport", new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(9, 100), new TableScroll())
+            { Height = 20, Cells = { new TableViewCell(0, 8, new Primitives.Box(new BoxStyle { Width = 100, Height = 20 })) } } },
     };
 
     [Theory]
