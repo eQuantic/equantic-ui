@@ -355,7 +355,10 @@ public class SliverAppBarTests
 
     // ---- the background and its collapse mode --------------------------------------------------
 
-    private static Box TheBackground(SliverAppBar bar) => (Box)TheStack(BuiltPinned(bar)).Children[0];
+    /// <summary>The box that cuts the background at the bar's edges.</summary>
+    private static Box TheCut(SliverAppBar bar) => (Box)TheStack(BuiltPinned(bar)).Children[0];
+
+    private static Box TheBackground(SliverAppBar bar) => (Box)TheCut(bar).Child!;
 
     [Fact]
     public void TheBackground_FillsTheBar_BehindTheToolbar_AndFadesAsTheBarCollapses()
@@ -370,6 +373,21 @@ public class SliverAppBarTests
         background.Style.Collapsed!.Opacity.Should().Be(0f, "the surface shows through once the bar has collapsed");
         TheStack(BuiltPinned(Bar(flexibleSpace: new FlexibleSpaceBar(cover)))).Children[^1].Should().BeOfType<Column>(
             "the toolbar and the title are above the background");
+    }
+
+    /// <summary>Flutter's <c>FlexibleSpaceBar</c> cuts its background with a <c>ClipRect</c>. Here the cut is a box around
+    /// the background, the bar's size, and not the bar's own: the bar draws its shadow outside its edges.</summary>
+    [Fact]
+    public void TheBackground_IsCutAtTheBarsEdges_AndTheBarItselfIsNot()
+    {
+        var bar = Bar(flexibleSpace: new FlexibleSpaceBar(Cover()));
+
+        var cut = TheCut(bar);
+
+        cut.Style.Clip.Should().BeTrue("the background moves down past the bar's end as the bar collapses");
+        (cut.Style.Width, cut.Style.Height).Should().Be((SizeValue.Fill, SizeValue.Fill));
+        cut.Style.Collapsed.Should().BeNull("the cut stays where the bar is, and the background moves inside it");
+        TheBar(BuiltPinned(bar)).Style.Clip.Should().BeFalse("the bar's shadow is drawn outside its edges");
     }
 
     [Fact]
@@ -469,6 +487,53 @@ public class SliverAppBarTests
         var heading = Headings(host).Should().ContainSingle().Subject;
         (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 2));
     }
+
+    /// <summary>The background goes down inside the bar as it collapses, by three quarters of the collapse or by all of it, so
+    /// its end would go past the bar's (#2774). The background here takes presses: what is under the bar's end is the
+    /// row's, and what is over it the background's.</summary>
+    [Theory]
+    [InlineData(CollapseMode.Pin, 72f)]
+    [InlineData(CollapseMode.Parallax, 72f)]
+    [InlineData(CollapseMode.None, 72f)]
+    [InlineData(CollapseMode.Pin, 2000f)]
+    [InlineData(CollapseMode.Parallax, 2000f)]
+    [InlineData(CollapseMode.None, 2000f)]
+    public void ARowUnderTheBar_TakesItsPress_WhateverTheBackgroundDoes(CollapseMode mode, float offset)
+    {
+        var pressed = new List<string>();
+        var cover = new Pressable(new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill, Height = SizeValue.Fill, Background = new ColorToken(CoverInk),
+        }), () => pressed.Add("background"));
+        var host = Open(
+            new SliverAppBar("Field guide", null, null, new FlexibleSpaceBar(cover, mode), 200, true),
+            new SliverList(100, i => new Pressable(
+                new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }), () => pressed.Add("row")),
+                itemExtent: 50));
+        host.ScrollBy(300, 300, 0, offset);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        var frame = new DisplayListBuilder();
+        var bar = Nodes(host.RenderFrame(frame, 48).Root).Single(node => node.Source is Pinned { CollapseExtent: > 0 });
+        var end = bar.Bounds.Y + bar.Bounds.Height;
+        end.Should().Be(200 - Math.Min(offset, 144), "the bar ends where its collapse has brought it");
+
+        // Down the 108 points a parallax background would reach once the bar has collapsed, and the 144 of one that stays.
+        for (var y = end + 2; y < end + 144; y += 10)
+        {
+            pressed.Clear();
+            host.Tap(300, y).Should().BeTrue();
+            pressed.Should().Equal(["row"], $"{y} is under the bar, which ends at {end}");
+        }
+
+        // Halfway through the collapse the background still shows, so what it paints ends with the bar too.
+        var fill = frame.Build().Commands.ToArray()
+            .Single(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == CoverInk);
+        fill.Clip.Should().NotBeNull();
+        (fill.Clip!.Value.Rect.Y + fill.Clip.Value.Rect.Height).Should().BeApproximately(end, 0.01f,
+            "the background is cut at the bar's end");
+    }
+
+    private static readonly Color CoverInk = Color.FromRgb(0x12, 0x34, 0x56);
 
     // ---- a bar that is the whole content --------------------------------------------------------
 

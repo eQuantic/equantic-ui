@@ -92,7 +92,9 @@ public class CatalogLookTests(ITestOutputHelper output)
     /// census's own reflection, twice: by walking every public property of the record types (a property that is neither a record
     /// nor settable would be skipped by the census and is a failure here by name), and through the theme's JSON
     /// (<c>ThemeBridge.SerializeJson</c>), where every leaf the moved theme writes must be written another way than the probe
-    /// theme writes it, and every leaf the probe theme writes must be among them. A list of colours is compared by its elements.
+    /// theme writes it, and every leaf the probe theme writes must be among them. A slot that is its record's own default is
+    /// written as a marker and not leaf by leaf (#2568), so there the moved theme must write the slot out, and its leaves are
+    /// held by value alone. A list of colours is compared by its elements.
     /// </summary>
     [Fact]
     public void EveryLeafOfEverySlot_IsMovedToAValueThatDiffersFromTheProbeThemes()
@@ -136,7 +138,12 @@ public class CatalogLookTests(ITestOutputHelper output)
         {
             var moved = Leaves(census.Moved(rank));
             foreach (var (path, value) in probe)
-                if (!moved.TryGetValue(path, out var now)) wrong.Add($"{path} at rank {rank}: written by the probe theme and not by the moved one");
+                if (slots.Any(slot => slot.Name == path))
+                {
+                    if (!moved.Keys.Any(leaf => leaf.StartsWith(path + ".", StringComparison.Ordinal)))
+                        wrong.Add($"{path} at rank {rank}: a marker in the probe theme, and not written out by the moved one");
+                }
+                else if (!moved.TryGetValue(path, out var now)) wrong.Add($"{path} at rank {rank}: written by the probe theme and not by the moved one");
                 else if (now == value) wrong.Add($"{path} at rank {rank}: {value}");
         }
         foreach (var line in wrong) output.WriteLine(line);
