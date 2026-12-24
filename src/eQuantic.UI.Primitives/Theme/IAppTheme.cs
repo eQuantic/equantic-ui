@@ -35,8 +35,8 @@ public interface IAppTheme
     // the value the SDK drew with before it was the theme's, so a theme that sets none draws as it did.
 
     /// <summary>
-    /// The wash behind selected text: the document's selection on the web, and the code editor's on
-    /// every target. Defaults to <see cref="FocusRing"/> at 28%, translucent so the text keeps its
+    /// The wash behind selected text: the document's selection on the web, and a field's and the code
+    /// editor's on every target. Defaults to <see cref="FocusRing"/> at 28%, translucent so the text keeps its
     /// colour through it.
     /// </summary>
     ColorToken Selection => FocusRing.WithOpacity(0.28f);

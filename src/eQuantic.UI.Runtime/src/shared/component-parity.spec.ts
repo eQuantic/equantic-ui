@@ -1415,27 +1415,27 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     // A section of other colours (C# twin, #2310, #2311).
     'theme-colours-differ': still(new Theme(brandColours(), colouredLines())),
     'theme-colours-equal': still(new Theme({ ...photonTheme, list: new ListTheme({ itemHeight: 61 }) } as AppTheme, colouredLines())),
-    'theme-colours-nested': still(new Theme(brandColours(), new Theme(statedColours(), new Text('Pricing', 'bodyM')))),
+    'theme-colours-nested': still(new Theme(brandColours(), new Theme(statedColours(), new Text('Pricing')))),
     'theme-colours-nested-apart': still(
       new Theme(
         statedColours(),
-        column(8, new Theme(photonTheme, colouredLines()), new Text('after', 'bodyM'), new Theme(statedColours(), new Text('again', 'bodyM'))),
+        column(8, new Theme(photonTheme, colouredLines()), new Text('after'), new Theme(statedColours(), new Text('again'))),
       ),
     ),
     'theme-colours-under-a-foreground': still(
-      new Box(new BoxStyle({ foreground: photonTheme.linkColor }), new Theme(brandColours(), new Text('Pricing', 'bodyM'))),
+      new Box(new BoxStyle({ foreground: photonTheme.linkColor }), new Theme(brandColours(), new Text('Pricing'))),
     ),
     'theme-colours-under-a-hover': still(
       new Box(
         new BoxStyle({ hover: new StyleDiff({ foreground: photonTheme.linkColor }) }),
-        new Theme(brandColours(), new Pressable(new Text('Pricing', 'bodyM'), () => {})),
+        new Theme(brandColours(), new Pressable(new Text('Pricing'), () => {})),
       ),
     ),
     'theme-colours-on-a-collapsing-header': still(
       new Pinned(
         new Theme(
           brandColours(),
-          new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing', 'bodyM')),
+          new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing')),
         ),
         0,
         { collapseExtent: 144 },
@@ -1519,8 +1519,8 @@ function statedColours(): AppTheme {
 /** What a section's colours reach (C# twin: `ColouredLines`). */
 function colouredLines(): Column {
   const lines = new Column(8);
-  lines.add(new Text('Pricing', 'bodyM') as never);
-  lines.add(new Box(new BoxStyle({ background: photonTheme.background }), new Text('literal', 'bodyM')) as never);
+  lines.add(new Text('Pricing') as never);
+  lines.add(new Box(new BoxStyle({ background: photonTheme.background }), new Text('literal')) as never);
   lines.add(new TextEntry('typed', null, 'Field') as never);
   return lines;
 }

@@ -11,9 +11,9 @@
 
 ## 2. The scope on the web
 
-- [ ] 2.1 The server: the section's theme is the visitor's (`_theme`), the scope on the child's element, the ink where no
+- [ ] 2.1 The server: the section's theme is the visitor's (`_section`), the scope on the child's element, the ink where no
   foreground is in effect, the scrollbars, and the atomizer's map by section.
-- [ ] 2.2 The browser: `context.theme`, the colours in effect as a walk ambient, the scope written by rule so a component
+- [ ] 2.2 The browser: the theme and the colours in effect as one ambient of the walk (`Section`), the scope written by rule so a component
   drawn again alone keeps it, and the bridge.
 - [ ] 2.3 A state's foreground above a section (`--eq-ink`), on both sides.
 - [ ] 2.4 `keepSectionValues` takes the section's block along.

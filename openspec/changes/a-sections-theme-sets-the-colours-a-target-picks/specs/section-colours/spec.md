@@ -26,6 +26,11 @@ states one, at rest or in the state it is in, inside the section or outside it.
 - **WHEN** a box states no foreground at rest and one under `Hover`, and holds a section over a text that names no colour
 - **THEN** the text is drawn in the section's `TextPrimary` at rest, and in the state's foreground while the box is hovered
 
+#### Scenario: A collapsing header that is a section's own root
+
+- **WHEN** a `Theme`'s child is a box that states a foreground only under `Collapsed`, in a header that collapses
+- **THEN** its text is drawn in the section's `TextPrimary` while the header is expanded, and blends from it as it collapses
+
 #### Scenario: A section whose child is a control
 
 - **WHEN** a `Theme`'s child is a `Pressable` over a text that names no colour
@@ -47,6 +52,11 @@ them, and the platform's when it states none under a theme that does.
 
 - **WHEN** the page's theme answers `OnSelection` and a section's theme answers none
 - **THEN** a text selected in the section keeps its own colour, over the section's `Selection`
+
+#### Scenario: A field whose theme's selection is opaque
+
+- **WHEN** a section's theme answers an opaque `Selection` and an `OnSelection`, and characters of a field in it are selected
+- **THEN** the band stands under the text, and the selected characters are drawn in `OnSelection`, on the web and on Photon
 
 #### Scenario: A section that states its scrollbars
 

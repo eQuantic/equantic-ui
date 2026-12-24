@@ -84,6 +84,11 @@ know it, so the state's own rule writes `--eq-ink: currentcolor` beside its `col
 `color: currentcolor` is `color: inherit`. The section takes the box's colour while the state lasts, mid transition too, and
 its own otherwise, which is what Photon draws.
 
+`Collapsed` is the state that is always in effect: its rule applies at every fraction and blends from `currentcolor`, the
+colour the box inherits. On a section's own root that is the colour from outside, and the rule outranks the resting ink, so
+there the blend is written from the section's `TextPrimary`. It cannot read `--eq-ink`, which the same rule sets for what
+the box holds, so a hover above such a root does not reach the blend's start.
+
 ### D6. What CSS does not carry by itself
 
 - `::selection` reads the variables of the element it is on. Only its `color` needs a rule, since the sheet writes none
@@ -99,7 +104,9 @@ the nearest scope's class, one name, which follows the contrast by itself, and n
 ### D8. Photon reads the section's theme where it picks
 
 `EmitState.Faces` holds the section's theme already. It becomes `Section`, and every painter that picks a colour reads it.
-The layout's own copy stays as it is. Elevation stays on the host's theme until #2482, on both targets, so the two agree.
+The layout's own copy stays as it is. A field's selection was painted over its
+glyphs, which a translucent ring colour allowed. The theme's `Selection` may be opaque, so the band goes under them and the
+selected characters are drawn once, in `OnSelection` where it is answered. Elevation stays on the host's theme until #2482, on both targets, so the two agree.
 
 ## Risks
 
