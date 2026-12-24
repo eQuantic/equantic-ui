@@ -10,10 +10,10 @@ namespace eQuantic.UI.Native.Shell.Windows.Accessibility;
 /// operating system and the COM layer only writes them.
 /// <para>
 /// The pattern rules follow Chromium's Windows provider (<c>ax_platform_node_win.cc</c>) and the
-/// Accessibility Insights rules it cites: a check is Toggle and never Invoke beside it, a radio's check
-/// and a pick are SelectionItem, a tab carries no Invoke (a TabItem never does), and Invoke is offered
-/// only where no other pattern already carries the press, so a reader is never handed two ways to do one
-/// thing.
+/// Accessibility Insights rules it cites: a check is Toggle and never Invoke beside it, and so is a button
+/// that toggles, a radio's check and a pick are SelectionItem, a tab carries no Invoke (a TabItem never
+/// does), and Invoke is offered only where no other pattern already carries the press, so a reader is never
+/// handed two ways to do one thing.
 /// </para>
 /// </summary>
 internal readonly record struct UiaNode(SemanticNode Node)
@@ -40,7 +40,9 @@ internal readonly record struct UiaNode(SemanticNode Node)
     public bool Supports(UiaPattern pattern) => pattern switch
     {
         UiaPattern.Toggle =>
-            Node.Role is SemanticRole.Checkbox or SemanticRole.Switch && Node.Checked is not null,
+            Node.Role is SemanticRole.Checkbox or SemanticRole.Switch && Node.Checked is not null
+            // A button that toggles, as Core-AAM maps aria-pressed (#2624).
+            || Node.Role == SemanticRole.Button && Node.Selected is not null,
         UiaPattern.SelectionItem => Node.Role == SemanticRole.Radio
             ? Node.Checked is not null
             : Node.Role is SemanticRole.Tab or SemanticRole.Option or SemanticRole.TreeItem or SemanticRole.GridCell
@@ -61,8 +63,9 @@ internal readonly record struct UiaNode(SemanticNode Node)
     };
 
     /// <summary>The toggle state, whose three values are <see cref="SemanticCheck"/>'s: its Off, On and Mixed are
-    /// UI Automation's Off, On and Indeterminate, 0, 1 and 2 in both.</summary>
-    public int ToggleState => (int)(Node.Checked ?? SemanticCheck.Off);
+    /// UI Automation's Off, On and Indeterminate, 0, 1 and 2 in both. A button that toggles is On while it is
+    /// selected.</summary>
+    public int ToggleState => (int)(Node.Checked ?? (Node.Selected == true ? SemanticCheck.On : SemanticCheck.Off));
 
     /// <summary><c>ExpandCollapseState_Expanded</c> or <c>_Collapsed</c>; a node with nothing to open is a
     /// leaf.</summary>

@@ -56,16 +56,14 @@ public sealed class AppShell : StatefulComponent
         Column(gap: Space.S1, children: [
             Box(new BoxStyle { Padding = EdgeInsets.All(Space.S3) },
                 Text("EQuanticNativeApp", TypeRole.Title, theme.TextPrimary, maxLines: 1)),
-            .. Destinations.Select((item, index) => (VisualNode)new ListItem(item.Label)
-            {
-                Leading = Icon(item.Icon, IconSize.Md, index == _destination
+            .. Destinations.Select((item, index) => (VisualNode)ListItem(item.Label,
+                leading: Icon(item.Icon, IconSize.Md, index == _destination
                     ? theme.Colors(Variant.Primary).OnSubtle
                     : theme.TextSecondary),
-                // Not just a tint: Selected is what makes the row announce itself as the page you
+                // Not just a tint: selected is what makes the row announce itself as the page you
                 // are ON, to a screen reader that cannot see the tint.
-                Selected = index == _destination,
-                OnPressed = () => Go(index),
-            }),
+                selected: index == _destination,
+                onPressed: () => Go(index))),
         ]));
 
         VisualNode Content(bool withMenuButton) =>
