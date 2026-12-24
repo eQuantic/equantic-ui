@@ -34,10 +34,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         // member of the owner's.
         if (context.SemanticHelper.GetSymbol(node) is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(node, context))
             return JsExpr.Identifier("undefined");
-        // One named for a static of its base's is the base's twin (#2885).
-        if (context.SemanticHelper.GetSymbol(node) is INamedTypeSymbol derived && TypeReceiver.DeclaringOf(derived, memberAccess, context) is not null
-            && TypeReceiver.Of(derived, memberAccess, context) is { } inherited)
-            return inherited;
         if (context.SemanticHelper.GetSymbol(node) is INamedTypeSymbol nested && nested.RenamedTwin() is { } twin)
         {
             nested.RegisterIntroduced(context);

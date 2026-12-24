@@ -1,6 +1,5 @@
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
-using eQuantic.UI.Compiler.CodeGen.Strategies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -25,18 +24,18 @@ internal static class TypeReceiver
         // reached the app's own [ServerOnly] class through its namespace, which wrote `Vault` (#823), and
         // `Vault<int>.Key()` through its type arguments.
         if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
-        if (DeclaringOf(type, named, context) is { } declaring)
-        {
-            // The module the C# names is evaluated first, though the text names the base's alone: a base whose own module
-            // reaches the derived one, entered by the base, evaluates `class Kid extends Bag` before there is a Bag.
-            if (type.TypeKind == TypeKind.Class && type.HasTwin() && !type.IsRuntimeProvided())
-                context.NamedThrough.Add((type.TwinReference(), declaring.TwinReference()));
-            type = declaring;
-            // One declared inside a type that stays on the server has no module, whatever name reaches it.
-            if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
-        }
         if (type.TypeKind == TypeKind.Interface)
         {
+            // A static is reached on the interface that DECLARES it: C# finds a base interface's through a derived
+            // one's name (`ISquare.Of(2)` for `IShape.Of`), and their modules do not extend each other (#2655).
+            if (named.Parent is MemberAccessExpressionSyntax read && read.Expression == named
+                && context.SemanticHelper.GetSymbol(read.Name) is { IsStatic: true } member
+                && member.ContainingType is { TypeKind: TypeKind.Interface } declaring)
+            {
+                type = declaring;
+                // One declared inside a type that stays on the server has no module, whatever name reaches it.
+                if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
+            }
             if (!InterfaceStatics.AreWritten(type)) return null;
         }
         else if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !type.HasTwin()) return null;
@@ -49,36 +48,5 @@ internal static class TypeReceiver
         // By its twin's name, which is not always its own: `App.Util.Math.Family()` wrote `Math.family()` under an
         // import of `Math$` (#890).
         return JsExpr.Identifier(type.TwinReference());
-    }
-
-    /// <summary>
-    /// The type that declares the static read through <paramref name="named"/>, where it is another than
-    /// <paramref name="type"/>, the one the C# names: C# finds a base class's static through a derived one's name, and
-    /// a base interface's (#2655). There is one, the base's. Two interfaces' modules do not extend each other, and two
-    /// classes do, so a read through the derived one found the base's until the first write, which made a static of its
-    /// own on the derived class (#2885).
-    /// <para>
-    /// Two bases are left to the derived one's name. A generic class has one twin for all its closed types, whose statics .NET
-    /// keeps apart (#2813): <c>Users : Store&lt;Users&gt;</c> and <c>Orders : Store&lt;Orders&gt;</c> count apart by the static each
-    /// write makes of its own, and would share the one. And one whose name a local, a parameter or a loop's variable
-    /// has there, <c>int Bag = 5; Kid.Count + Bag</c>, is not reached by it.
-    /// </para>
-    /// </summary>
-    internal static INamedTypeSymbol? DeclaringOf(INamedTypeSymbol type, ExpressionSyntax named, ConversionContext context) =>
-        named.Parent is MemberAccessExpressionSyntax access && access.Expression == named
-        && context.SemanticHelper.GetSymbol(access.Name) is { IsStatic: true } and not INamedTypeSymbol and var member
-        && member.ContainingType is { } declaring && !SymbolEqualityComparer.Default.Equals(declaring, type)
-        && (type.TypeKind == TypeKind.Interface
-            ? declaring.TypeKind == TypeKind.Interface
-            : InheritsFrom(type, declaring) && !declaring.IsGenericType
-                && !LocalFunctionName.IsBoundAt(named, declaring.TwinReference()))
-            ? declaring
-            : null;
-
-    private static bool InheritsFrom(INamedTypeSymbol type, INamedTypeSymbol ancestor)
-    {
-        for (var above = type.BaseType; above is not null; above = above.BaseType)
-            if (SymbolEqualityComparer.Default.Equals(above, ancestor)) return true;
-        return false;
     }
 }

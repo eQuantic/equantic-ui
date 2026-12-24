@@ -1312,9 +1312,6 @@ public class TypeScriptEmitter
         imports.AddRange(RuntimeImportsOf(coreImports.Where(referenced.Contains).ToList(),
             component.ClassSyntax ?? (SyntaxNode?)component.SyntaxTree?.GetRoot()));
 
-        imports.AddRange(EvaluatedFirst(component.Name,
-            derived => !declaredHere.Contains(derived) && (_dependencyResolver is null || IsAppModule(derived))));
-
         // Import user types that we actually emit as their own module: UI components AND data records
         // (each gets a generated .ts file). The set is discovered by scanning the project — no fixed
         // skip-list — so any referenced type that we emit is imported, and anything else is left alone.
@@ -2953,16 +2950,6 @@ public class TypeScriptEmitter
     /// list is not a base class, and calling super() for one would call Object's.</summary>
     private bool HasEmittedBase(TypeDeclarationSyntax cls) => BaseClassOf(cls) is not null;
 
-    /// <summary>The imports that only evaluate a module, which stand before the ones the text names: each derived class
-    /// a base's static was named through (<see cref="ConversionContext.NamedThrough"/>).</summary>
-    private IEnumerable<JsImport> EvaluatedFirst(string self, Func<string, bool> isModule) =>
-        _converter.EvaluatedFirst(self).Where(isModule).Select(derived => JsImport.Evaluate($"./{derived}"));
-
-    /// <summary>Whether a <c>./Name</c> import may point at <paramref name="name"/>: a module of the app's or of a referenced
-    /// project's, by the scan of the compilation where the build made none of the app.</summary>
-    private bool IsSibling(string name, SemanticModel? semanticModel) => IsAppModule(name)
-        || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(name) == true;
-
     /// <summary>Whether the per-app scan knows this name became one of the app's OWN modules — the
     /// only kind a <c>./Name</c> import may point at.</summary>
     private bool IsAppModule(string name) => _dependencyResolver?.IsModule(name) == true || Referenced.IsModule(name);
@@ -3168,7 +3155,6 @@ public class TypeScriptEmitter
         core.UnionWith(runtimeProvided);
         var imports = new List<JsImport>();
         if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), member));
-        imports.AddRange(EvaluatedFirst(name, derived => IsSibling(derived, semanticModel)));
         foreach (var t in CollectComponentTypesFromNode(member, asComponent: false, new HashSet<string> { name })
                      .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
@@ -3178,7 +3164,10 @@ public class TypeScriptEmitter
             if (string.IsNullOrEmpty(ct) || ct == name || ct == "HtmlNode"
                 || NonImportableTypes.Contains(ct) && !NamesAppType(ct, member)) continue;
             if (runtimeProvided.Contains(ct) || referencedEnums.Contains(ct)) continue;
-            if (NamedIn(emitted, ct) && IsSibling(ct, semanticModel))
+            if (NamedIn(emitted, ct)
+                && (_dependencyResolver?.IsModule(ct) == true
+                    || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
+                    || Referenced.IsModule(ct)))
                 imports.Add(new JsImport([ct], $"./{ct}"));
             else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
         }
@@ -3379,7 +3368,6 @@ public class TypeScriptEmitter
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
         if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), cls));
-        imports.AddRange(EvaluatedFirst(name, derived => IsSibling(derived, semanticModel)));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));

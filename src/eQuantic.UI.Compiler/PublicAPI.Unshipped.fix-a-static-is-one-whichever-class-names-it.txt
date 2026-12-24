@@ -1,4 +1,0 @@
-#nullable enable
-eQuantic.UI.Compiler.CodeGen.Ir.JsImport.Evaluates.get -> bool
-eQuantic.UI.Compiler.CodeGen.Ir.JsImport.IsWritten.get -> bool
-static eQuantic.UI.Compiler.CodeGen.Ir.JsImport.Evaluate(string! from) -> eQuantic.UI.Compiler.CodeGen.Ir.JsImport!

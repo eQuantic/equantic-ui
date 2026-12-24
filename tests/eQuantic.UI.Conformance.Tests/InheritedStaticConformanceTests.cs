@@ -5,7 +5,8 @@ namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// A static is one, whichever class it is named through. Written through a derived class's name it was a property of
-/// its own there, and the two answered apart from the first write on (#2885).
+/// its own there, and the two answered apart from the first write on (#2885): a class that can be derived from writes
+/// the statics C# can write as accessors, which a derived class inherits to write as well as to read.
 /// </summary>
 public class InheritedStaticConformanceTests
 {
@@ -26,12 +27,18 @@ public class InheritedStaticConformanceTests
             public static void Ring(int n) => Rang?.Invoke(n);
             public static string Fill(string text) { Shared = text; return "filled " + Shared; }
             public static void Set(out string text) => text = "set";
+            // One whose setter guards its store, one whose getter fills it, and one only the class itself reaches.
+            public static int Twice { get; set => field = value * 2; }
+            public static List<int> Lazy => field ??= new() { 1 };
+            private static int _hidden;
+            public static string Bump() { Kid._hidden += 2; ++_hidden; return _hidden + "," + Kid._hidden; }
         }
-        // One with an initializer, whose statics the twin writes as accessors, which a derived class inherits.
+        // One with an initializer, whose statics initialize in order.
         public class Rack { public static readonly List<int> All = new() { 1 }; public static int Held = 2; }
         public class Shelf : Rack { }
         public class Kid : Bag { public string Own() { Kid.Count += 2; return Count + "," + Bag.Count; } }
         public class Grandkid : Kid { public new static int Count = 40; }
+        public class Crate<T> : Bag { }
         public class Outer { public class Inner : Bag { } }
         // A generic base, whose closed types .NET keeps apart.
         public abstract class Store<T> where T : Store<T> { public static int Hits; public static T? Instance; }
@@ -43,6 +50,7 @@ public class InheritedStaticConformanceTests
         // Bases whose own module reaches the derived one.
         public abstract record Shape(int N) { public static int Made = 2; public static Shape Default => new Circle(4); public static Shape Of(int n) => new Circle(n); }
         public record Circle(int N) : Shape(N);
+        public record Square(int N) : Shape(N);
         public abstract class Stamp : StatelessComponent { public static int Pressed = 6; public static Stamp Empty() => new Ink(); }
         public class Ink : Stamp { public override VisualNode Build(ComponentContext context) => new Text("i", TypeRole.BodyM); }
         public class Tree { public static List<int> Seen = new() { 1 }; public static int Leaves; public virtual string Name() => "tree"; public static Tree Default() => new Leaf(); }
@@ -73,6 +81,10 @@ public class InheritedStaticConformanceTests
     [InlineData("var said = Kid.Fill(\"x\"); Func<string, string> f = Grandkid.Fill; return said + \"|\" + f(\"y\") + \"|\" + Bag.Shared + \"|\" + Kid.Shared;")]
     // An event.
     [InlineData("Kid.Rang += n => Bag.Heard += n; Kid.Ring(2); Bag.Ring(3); return Kid.Heard + \"|\" + Bag.Heard;")]
+    // An accessor of the app's over a store of its own, and a private one, named inside its class.
+    [InlineData("Kid.Twice = 3; var a = Bag.Twice; Bag.Twice++; return a + \"|\" + Kid.Twice + \"|\" + Bag.Twice;")]
+    [InlineData("Kid.Lazy.Add(2); Bag.Lazy.Add(3); return Kid.Lazy.Count + \"|\" + Bag.Lazy.Count + \"|\" + ReferenceEquals(Kid.Lazy, Bag.Lazy);")]
+    [InlineData("return Bag.Bump() + \"|\" + Kid.Bump();")]
     // One a derived class hides is its own.
     [InlineData("Grandkid.Count++; Kid.Count++; return Grandkid.Count + \"|\" + Bag.Count;")]
     // Named in the derived class's own code, through a nested class, a namespace and an alias.
@@ -82,8 +94,12 @@ public class InheritedStaticConformanceTests
     [InlineData("Users.Hits++; Users.Hits++; Orders.Hits++; return Users.Hits + \"|\" + Orders.Hits;")]
     [InlineData("Users.Instance ??= new Users(); Orders.Instance ??= new Orders(); return (Users.Instance is Users) + \"|\" + (Orders.Instance is Orders);")]
     [InlineData("Ints.Last = 1; Strs.Last = \"a\"; return Ints.Last + \"|\" + Strs.Last;")]
-    // A base whose module reaches the derived class, which is evaluated first: a read, a write, a call and a property.
+    // A generic class over a base that is not.
+    [InlineData("Crate<int>.Count++; Crate<string>.Count += 2; return Bag.Count + \"|\" + Crate<int>.Count;")]
+    // A base whose module reaches the derived class: a read, a write, a call and a property.
     [InlineData("return Circle.Made + \"|\" + Circle.Of(3).N + \"|\" + Circle.Default.N;")]
+    [InlineData("var first = new Circle(1); return first.N + \"|\" + Square.Made;")]
+    [InlineData("Square.Made++; return Circle.Made + \"|\" + new Square(3).N;")]
     [InlineData("Ink.Pressed += 1; return Ink.Pressed + \"|\" + Stamp.Pressed;")]
     [InlineData("Leaf.Leaves++; return Leaf.Default().Name() + Leaf.Seen.Count + Leaf.Leaves;")]
     [InlineData("return new Reader().Read() + \"|\" + Reader.Named();")]
@@ -92,6 +108,8 @@ public class InheritedStaticConformanceTests
     [InlineData("int Bag = 5; Kid.Count = 2; return Kid.Count + Bag;")]
     [InlineData("Kid.Count = 1; Func<int, int> f = Bag => Kid.Count + Bag; return f(3);")]
     [InlineData("var t = 0; foreach (var Rack in new[] { 1, 2 }) t += Shelf.Held + Rack; return t;")]
+    [InlineData("Kid.Shared = \"a\"; string? text = \"b\"; int Bag = 5; return text?.Insert(0, Kid.Shared) + Bag;")]
+    [InlineData("void Write() { int Bag = 5; Kid.Count = 2 + Bag - 5; } Write(); return Kid.Count + \"|\" + Bag.Count;")]
     // A component's, a record's, and a constant.
     [InlineData("Wide.Drawn += 2; Card.Drawn++; return Wide.Drawn + \"|\" + Card.Drawn;")]
     [InlineData("Star.Made++; Mark.Made++; return Star.Made + \"|\" + Mark.Made + \"|\" + Kid.Most;")]

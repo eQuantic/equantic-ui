@@ -210,12 +210,6 @@ public class CSharpToJsConverter
     /// <summary>See <see cref="ConversionContext.UsedAppTypes"/> — output-introduced app-type names.</summary>
     public HashSet<string> UsedAppTypes => _context.UsedAppTypes;
 
-    /// <summary>The modules <paramref name="self"/> evaluates before the ones it names, in order: see
-    /// <see cref="ConversionContext.NamedThrough"/>. None for the base's own module, which imports no base to be too early.</summary>
-    internal IEnumerable<string> EvaluatedFirst(string self) => _context.NamedThrough
-        .Where(through => through.Base != self && through.Derived != self)
-        .Select(through => through.Derived).Distinct().OrderBy(derived => derived, StringComparer.Ordinal);
-
     /// <summary>See <see cref="ConversionContext.WrittenTwins"/>: each twin a writer wrote, by its symbol.</summary>
     internal WrittenTwins WrittenTwins => _context.WrittenTwins;
 

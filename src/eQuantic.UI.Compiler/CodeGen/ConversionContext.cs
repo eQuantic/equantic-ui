@@ -189,11 +189,6 @@ public class ConversionContext
     /// per-module import set.</summary>
     public HashSet<string> UsedAppTypes { get; } = new();
 
-    /// <summary>The derived classes a base's static was named through, each with the base the text names in its place
-    /// (<see cref="TypeReceiver"/>): the module evaluates the derived one's first, as one that names it does
-    /// (<see cref="JsImport.Evaluate"/>).</summary>
-    internal HashSet<(string Derived, string Base)> NamedThrough { get; } = new();
-
     /// <summary>Each type of the source whose twin a writer wrote into the module, once per write (#830):
     /// what the module's <c>./Order</c> means, said by whoever wrote it.</summary>
     internal WrittenTwins WrittenTwins { get; } = new();
@@ -328,7 +323,6 @@ public class ConversionContext
         SemanticHelper.ClearSynthetics();
         UsedHelpers.Clear();
         UsedAppTypes.Clear();
-        NamedThrough.Clear();
         WrittenTwins.Clear();
         UsedRuntimeTypes.Clear();
         _cache.Clear();

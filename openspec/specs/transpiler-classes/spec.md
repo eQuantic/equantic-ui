@@ -1138,12 +1138,14 @@ static class.
 
 ### Requirement: A static is one, whichever class names it
 
-A static of a class or a record SHALL be read, written, called and subscribed to on the type that declares it, whichever
-derived type the C# names it through and however that name is spelled: bare, through a namespace, an alias or an owner. A
-static that a derived type declares again with `new` SHALL be that type's own. A module that names a base's static through a
-derived type SHALL evaluate the derived type's module before the base's, so a base whose own module reaches the derived one
-loads. A static of a generic class that is not static SHALL stay where the derived type's name finds it, since .NET keeps
-one for each closed type and the class has one twin (#2813).
+A static of a class or a record SHALL be one, whichever derived type the C# names it through and however that name is
+spelled: a write, a call, a subscription and an accessor of the app's own that keeps a store reach the one the type that
+declares it holds. A class or a record that can be derived from SHALL therefore write each static C# can write (a field that
+is not `readonly`, a property that has a setter or keeps a store, a field-like event) as an accessor pair over the type's
+own slot, which a derived type inherits to write as well as to read. A static of a type nothing can derive from, and one
+only the initialization writes, SHALL stay a field where nothing else orders the type's statics. A static that a derived
+type declares again with `new` SHALL be that type's own. A static of a generic class that is not static SHALL stay where the
+derived type's name finds it, since .NET keeps one for each closed type and the class has one twin (#2813).
 
 #### Scenario: A write through a derived class's name
 
@@ -1166,7 +1168,7 @@ one for each closed type and the class has one twin (#2813).
 
 - **WHEN** `abstract record Shape(int N) { public static int Made = 2; public static Shape Default => new Circle(4); }`,
   `record Circle(int N) : Shape(N)`, and a page reads `Circle.Made`
-- **THEN** the page loads and reads 2, its module evaluating `./Circle` before it names `./Shape`
+- **THEN** the page loads and reads 2, its module naming `Circle` as the C# does
 
 #### Scenario: Two classes over two closings of a generic base
 
@@ -1178,3 +1180,8 @@ one for each closed type and the class has one twin (#2813).
 
 - **WHEN** `int Bag = 5; Kid.Count = 2; return Kid.Count + Bag;` runs
 - **THEN** it answers 7, as .NET does
+
+#### Scenario: A property that keeps a store
+
+- **WHEN** `Bag` declares `static int Twice { get; set => field = value * 2; }`, and `Kid.Twice = 3;` runs
+- **THEN** `Bag.Twice` and `Kid.Twice` are both 6
