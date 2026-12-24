@@ -134,6 +134,25 @@ public class AnchoredRealizerTests
     }
 
     /// <summary>
+    /// A panel's id is its place in the page, the tree it stands in included: the bridges of an escape-hatch page hold
+    /// the same places, and a reference to the second one's panel would reach the first's (#2913). The two literals are
+    /// what the browser writes (anchored.spec.ts, "a panel's id").
+    /// </summary>
+    [Fact]
+    public void APanelsId_IsToldFromTheSamePlaceOfAnotherBridgeOfThePage()
+    {
+        static string? PanelId()
+        {
+            var node = new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+                panelRole: AnchorPanelRole.Dialog, motion: new TransitionSpec(StyleChannels.Opacity, 200));
+            return new VisualNodeComponent(node).Render().Children[^1].Attributes["id"];
+        }
+
+        using (RenderChannels.BridgeWith(new RenderChannels(Theme)))
+            new[] { PanelId(), PanelId() }.Should().Equal("eq-panel-ztntfp", "eq-panel-3f53u4");
+    }
+
+    /// <summary>
     /// An overlay with a motion fades both ways and is hidden only once it has faded out: opening, it is visible in the
     /// frame it opens in, so the focus goes into it (#2913).
     /// </summary>
