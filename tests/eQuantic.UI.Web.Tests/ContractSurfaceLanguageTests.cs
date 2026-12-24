@@ -29,7 +29,7 @@ public class ContractSurfaceLanguageTests
     [Fact]
     public void NoTypeAnAppSeesInTheContract_IsAUnionOrAClosedType()
     {
-        var (built, missing) = BuiltApiAssemblies();
+        var (built, missing) = ContractAssemblies.Built();
         string.Join(", ", missing).Should().BeEmpty(
             "every project of src/ that declares a public API is built before this suite, and an assembly the guard "
             + "cannot read is a contract it would pass over without a word: build the solution, or the project named");
@@ -39,10 +39,10 @@ public class ContractSurfaceLanguageTests
         var contract = references
             .Select(compilation.GetAssemblyOrModuleSymbol)
             .OfType<IAssemblySymbol>()
-            .Where(assembly => SurfaceOf(assembly) == SurfaceClass.Contract)
+            .Where(assembly => ContractAssemblies.SurfaceOf(assembly) == SurfaceClass.Contract)
             .ToList();
         contract.Select(assembly => assembly.Name).Should().Contain(
-            SurfaceClass.ContractProjects().Select(AssemblyNameOf),
+            SurfaceClass.ContractProjects().Select(ContractAssemblies.NameOf),
             "every project the build makes the contract says so in its assembly, and is read");
 
         var shapes = CSharp15Shapes(contract);
@@ -52,46 +52,6 @@ public class ContractSurfaceLanguageTests
             + "SDK, internal, and the public shape stays one C# 14 reads (a class with a private protected "
             + "constructor and a visitor, as Pattern is)");
     }
-
-    /// <summary>
-    /// The assembly of every project of <c>src/</c> that declares a public API, as this configuration built it into
-    /// the project's <c>bin/</c>, and the ones that are not there. The experimental native track is left out.
-    /// </summary>
-    private static (List<string> Built, List<string> Missing) BuiltApiAssemblies()
-    {
-        var configuration = typeof(ContractSurfaceLanguageTests).Assembly
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute), false)
-            .OfType<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
-        var built = new List<string>();
-        var missing = new List<string>();
-        foreach (var directory in Directory.GetDirectories(Path.Combine(SdkProbe.RepoRoot(), "src"))
-                     .Where(directory => File.Exists(Path.Combine(directory, "PublicAPI.Shipped.txt")))
-                     .Where(directory => SurfaceClass.ForProject(directory) != SurfaceClass.Experimental)
-                     .OrderBy(directory => directory, StringComparer.Ordinal))
-        {
-            var name = AssemblyNameOf(directory);
-            var output = Path.Combine(directory, "bin", configuration);
-            var found = Directory.Exists(output)
-                ? Directory.GetDirectories(output).Select(framework => Path.Combine(framework, name + ".dll")).Where(File.Exists).ToList()
-                : [];
-            if (found.Count == 0) missing.Add($"{name} (no {name}.dll under {Path.GetRelativePath(SdkProbe.RepoRoot(), output)})");
-            built.AddRange(found);
-        }
-        return (built, missing);
-    }
-
-    /// <summary>The assembly a project of <c>src/</c> builds: its project file's name, which none of them overrides.</summary>
-    private static string AssemblyNameOf(string directory) =>
-        Path.GetFileNameWithoutExtension(Directory.GetFiles(directory, "*.csproj").Single());
-
-    /// <summary>The surface class <paramref name="assembly"/> says it has, from its <c>AssemblyMetadata</c>.</summary>
-    private static string? SurfaceOf(IAssemblySymbol assembly) =>
-        assembly.GetAttributes()
-            .Where(attribute => attribute.AttributeClass?.ToDisplayString() == typeof(System.Reflection.AssemblyMetadataAttribute).FullName)
-            .Select(attribute => attribute.ConstructorArguments)
-            .Where(arguments => arguments.Length == 2 && arguments[0].Value as string == SurfaceClass.Key)
-            .Select(arguments => arguments[1].Value as string)
-            .FirstOrDefault();
 
     /// <summary>
     /// The instrument, in the condition it exists for: an assembly compiled as the SDK compiles one, with the
@@ -128,7 +88,7 @@ public class ContractSurfaceLanguageTests
             .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), Preview, path));
         var scratch = CSharpCompilation.Create("eQuantic.UI.Scratch",
             [CSharpSyntaxTree.ParseText(source, Preview), .. runtimeTypes],
-            Framework([]),
+            ContractAssemblies.Framework([]),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         using var image = new MemoryStream();
         var emitted = scratch.Emit(image);
@@ -162,7 +122,7 @@ public class ContractSurfaceLanguageTests
     /// <summary>A compilation that reads <paramref name="assemblies"/> over what this run executes on, without the
     /// run's own copies of the assemblies at <paramref name="paths"/>: each is read once, from where it was built.</summary>
     private static CSharpCompilation Compilation(IEnumerable<MetadataReference> assemblies, IReadOnlyCollection<string> paths) =>
-        CSharpCompilation.Create("eq-contract-surface", references: Framework(paths).Concat(assemblies),
+        CSharpCompilation.Create("eq-contract-surface", references: ContractAssemblies.Framework(paths).Concat(assemblies),
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceSymbol space) =>
@@ -176,16 +136,4 @@ public class ContractSurfaceLanguageTests
     private static bool SeenByAnApp(INamedTypeSymbol type) =>
         type.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal
         && (type.ContainingType is null || SeenByAnApp(type.ContainingType));
-
-    /// <summary>What this run executes on, the framework and the packages, which a contract assembly's own types
-    /// are built over, but for the run's copy of an assembly <paramref name="paths"/> holds, by its identity's
-    /// name: the same assembly twice is two candidates for one name.</summary>
-    private static IEnumerable<MetadataReference> Framework(IReadOnlyCollection<string> paths)
-    {
-        var read = paths.Select(path => System.Reflection.AssemblyName.GetAssemblyName(path).Name).ToHashSet(StringComparer.Ordinal);
-        return ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Where(path => !read.Contains(System.Reflection.AssemblyName.GetAssemblyName(path).Name!))
-            .Select(path => TestReferences.Of(path));
-    }
 }

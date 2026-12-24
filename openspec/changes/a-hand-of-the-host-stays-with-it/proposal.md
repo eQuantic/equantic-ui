@@ -21,7 +21,8 @@ own field had just made. An editor lost its document and a form its fields, and 
 - **What a component holds that is no data stays with the side that made it.** A class of the SDK's that anyone can fill
   in or build from what it answers, a parsed `MarkdownBlock`, is data and crosses, and so are a record and a struct.
   Every other class of the SDK's stays, and so do an app's class that derives from one, a list, a set, a dictionary, an
-  array or a tuple of them, and a class or a record that always holds one (`record Entry(string Title, VisualNode Icon)`).
+  array or a tuple of them, and a class or a record always given one (`record Entry(string Title, VisualNode Icon)`). A
+  member computed from the others says nothing against its type: the browser computes it again.
 - **What the server's code writes into one fails the build**, with EQ2117: a page that filled an editor's controller in
   `PrefetchAsync` would be drawn with its text and then start without it. The message names the page, the member and the
   place, and says what to do: keep what was loaded in a field of its own, and use it in `Build`.

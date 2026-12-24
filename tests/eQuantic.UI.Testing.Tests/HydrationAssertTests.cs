@@ -288,6 +288,21 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Errors.Should().BeEmpty("the navigator the page kept stands at the page");
     }
 
+    /// <summary>The example the wiki gives: what the prefetch loaded is in the form's field in the HTML and once the page
+    /// started, though the form itself is each side's own.</summary>
+    [Fact]
+    public async Task AFormFilledFromWhatThePageLoaded_HoldsItOnBothSides()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/profile");
+
+        var report = await HydrationAssert.PageAsync(site, "/profile");
+
+        served.Should().Contain("value=\"Ada\"");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("value=\"Ada\"");
+    }
+
     /// <summary>The same page without its cookie fails, so a row of a page drawn for a cookie cannot pass vacuously.</summary>
     [Fact]
     public async Task APageDrawnForACookie_FailsWithout()

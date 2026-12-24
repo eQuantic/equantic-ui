@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using eQuantic.UI.Generators;
 using FluentAssertions;
@@ -15,11 +14,13 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class HostHandTests
 {
-    private static (string Manifest, IReadOnlyList<Diagnostic> Reported) Run(string members)
+    private static (string Manifest, IReadOnlyList<Diagnostic> Reported) Run(string members, IReadOnlyList<MetadataReference>? against = null,
+        bool compiles = true)
     {
         var tree = CSharpSyntaxTree.ParseText($$"""
             using System;
             using System.Collections.Generic;
+            using System.Linq;
             using System.Threading;
             using System.Threading.Tasks;
             using eQuantic.UI.Code;
@@ -30,18 +31,16 @@ public class HostHandTests
 
             {{members}}
             """, path: "App.cs");
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            .Select(path => (MetadataReference)TestReferences.Of(path));
-        var compilation = CSharpCompilation.Create("App", [tree], references,
+        var compilation = CSharpCompilation.Create("App", [tree],
+            against ?? [.. ContractAssemblies.Framework([])],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
         var driver = CSharpGeneratorDriver.Create(new HydrationManifestGenerator())
             .RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var reported);
-        updated.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Should().BeEmpty("the app the test describes has to compile");
+        if (compiles)
+            updated.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Should().BeEmpty("the app the test describes has to compile");
         return (string.Concat(driver.GetRunResult().Results.Single().GeneratedSources.Select(source => source.SourceText)), reported);
     }
 
@@ -70,6 +69,7 @@ public class HostHandTests
         public sealed record Entry(string Title, VisualNode Icon);
         public sealed class Chapter { public string Name { get; set; } = ""; public List<Entry> Entries { get; set; } = []; public Chapter? Next { get; set; } }
         public sealed class Marks : List<FocusNode>;
+        public sealed class Seen { private readonly VisualNode _mark; public Seen(VisualNode mark) => _mark = mark; public VisualNode Mark => _mark; }
 
         """;
 
@@ -90,6 +90,7 @@ public class HostHandTests
     [InlineData("Chapter? _held;")]
     [InlineData("Marks _held = new();")]
     [InlineData("AccordionItem? _held;")]
+    [InlineData("Seen? _held;")]
     public void AHand_IsNotInThePagesData(string field)
     {
         var (manifest, reported) = Run(Bringing + Page("private " + field));
@@ -134,6 +135,24 @@ public class HostHandTests
         manifest.Should().Contain("\"title\"").And.NotContain("\"navigator\"").And.NotContain("\"Focus\"");
     }
 
+    /// <summary>A type parameter held to one is one, whatever the app makes it.</summary>
+    [Fact]
+    public void ATypeParameterHeldToAHand_IsNotInThePagesData() =>
+        Run(Page("private T? _held; private U? _data;").Replace("class Editor", "class Editor<T, U>")
+                .Replace("IServerPrefetch\n", "IServerPrefetch where T : FocusNode where U : IComparable<U>\n"))
+            .Manifest.Should().Contain("\"_data\"").And.NotContain("\"_held\"");
+
+    /// <summary>A type whose base the compiler does not know, as it is while its name is typed, and as one another
+    /// generator writes always is here: the page keeps its data, and the generator does not fall.</summary>
+    [Fact]
+    public void ATypeOfAnUnknownBase_IsReadAsItIs()
+    {
+        var (manifest, reported) = Run("public class Item : Missing { public int Count { get; set; } }\n" + Page("private Item? _held;"), compiles: false);
+
+        manifest.Should().Contain("\"_held\"").And.Contain("\"_pressed\"");
+        reported.Should().BeEmpty();
+    }
+
     /// <summary>What the app parsed or built from data is data, a class of the SDK's included.</summary>
     [Theory]
     [InlineData("List<MarkdownBlock> _held = [];")]
@@ -143,6 +162,9 @@ public class HostHandTests
     [InlineData("Row? _held;")]
     [InlineData("Thread? _held;")]
     [InlineData("List<CodeCompletionItem> _held = [];")]
+    [InlineData("List<UploadedFile> _held = [];")]
+    [InlineData("Attachment? _held;")]
+    [InlineData("Product? _held;")]
     public void Data_IsInThePagesData(string field) =>
         Run("""
             public sealed class Kept
@@ -154,6 +176,10 @@ public class HostHandTests
             }
 
             public sealed record Row(string Name, VisualNode? Mark = null);
+
+            public sealed record Attachment(string Title, UploadedFile File);
+
+            public sealed record Product(string Name) { public VisualNode Badge => new Text(Name); }
 
             public sealed record Thread(string Text, List<Thread> Replies, IThemeController? Themes);
 
@@ -169,9 +195,27 @@ public class HostHandTests
     [InlineData("CodeEditorController _held = new();", "Fill(_held);", "_held")]
     [InlineData("List<FocusNode> _held = [];", "_held.Add(new FocusNode());", "_held.Add(new FocusNode())")]
     [InlineData("VisualNode? _held;", "_held = new Text(\"loaded\");", "_held = new Text(\"loaded\")")]
+    [InlineData("CodeEditorController _held = new();", "_held.Undo();", "_held.Undo()")]
+    // Through the members, the elements and the names that reach it.
+    [InlineData("FocusNode[] _held = new FocusNode[1];", "_held[0] = new FocusNode();", "_held[0] = new FocusNode()")]
+    [InlineData("List<FocusNode> _held = [];", "_held[0] = new FocusNode();", "_held[0] = new FocusNode()")]
+    [InlineData("CodeEditorController[] _held = [];", "_held[0].Insert(\"loaded\");", "_held[0].Insert(\"loaded\")")]
+    [InlineData("CodeEditorController? _held;", "if (_held is { } editor) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("CodeEditorController _held = new();", "var editor = _held; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("CodeEditorController _held = new();", "var first = _held; var editor = first; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("CodeEditorController _held = new();", "CodeEditorController editor; editor = _held; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "foreach (var editor in _held) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.First().Insert(\"loaded\");", "_held.First().Insert(\"loaded\")")]
+    [InlineData("CodeEditorController? _held;", "switch (_held) { case { } editor: editor.Insert(\"loaded\"); break; }", "editor.Insert(\"loaded\")")]
+    [InlineData("CodeEditorController? _held;", "_pressed = _held switch { { } editor => Filled(editor), _ => 0 };", "editor")]
+    [InlineData("CodeEditorController _held = new();", "(_held, _pressed) = (new CodeEditorController(), 1);", "(_held, _pressed) = (new CodeEditorController(), 1)")]
+    [InlineData("CodeEditorController? _held;", "(_held ?? new CodeEditorController()).Insert(\"loaded\");", "(_held ?? new CodeEditorController()).Insert(\"loaded\")")]
+    [InlineData("CodeEditorController _held = new();", "(_pressed > 0 ? _held : new CodeEditorController()).Insert(\"loaded\");", "(_pressed > 0 ? _held : new CodeEditorController()).Insert(\"loaded\")")]
+    [InlineData("FocusNode[] _held = [];", "Array.Reverse(_held);", "_held")]
+    [InlineData("HashSet<FocusNode> _held = [];", "if (_held.Remove(new FocusNode())) _pressed = 1;", "_held.Remove(new FocusNode())")]
     public void AHandTheServerFillsIn_FailsTheBuild(string field, string prefetch, string at)
     {
-        var (_, reported) = Run(Page("private " + field, prefetch, "private static void Fill(CodeEditorController editor) { }"));
+        var (_, reported) = Run(Page("private " + field, prefetch, "private static void Fill(CodeEditorController editor) { } private static int Filled(CodeEditorController editor) => 1;"));
 
         var said = reported.Should().ContainSingle().Which;
         said.Id.Should().Be("EQ2117");
@@ -214,17 +258,56 @@ public class HostHandTests
         manifest.Should().Contain("\"_loaded\"").And.NotContain("store");
     }
 
-    /// <summary>A prefetch is the server's with no attribute to say so, as eqc leaves it out of the twin.</summary>
+    /// <summary>A prefetch is what the server calls, with no attribute to say so.</summary>
     [Fact]
     public void APrefetchWithNoAttribute_IsTheServersToo() =>
         Run(Page("private VisualNode? _held;", "_held = null;").Replace("[ServerOnly]", ""))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
+    /// <summary>And so is one that overrides a base's, which is what the base's contract is answered by.</summary>
+    [Theory]
+    [InlineData("public abstract Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken);")]
+    [InlineData("public virtual Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;")]
+    public void APrefetchThatOverridesTheBases_IsTheServersToo(string declared) =>
+        Run($$"""
+            public abstract class Loading : StatefulComponent, IServerPrefetch { {{declared}} }
+
+            """ + Page("private CodeEditorController _held = new();", "_held.Insert(\"loaded\");").Replace("[ServerOnly]", "")
+                .Replace("StatefulComponent, IServerPrefetch", "Loading").Replace("public Task Prefetch", "public override Task Prefetch"))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
+    /// <summary>A private member only the server's code calls is the server's: a method, a setter, one that calls
+    /// another.</summary>
+    [Theory]
+    [InlineData("Fill();", "private void Fill() => _held.Insert(\"loaded\");")]
+    [InlineData("Load();", "private void Load() => Fill(); private void Fill() => _held.Insert(\"loaded\");")]
+    [InlineData("Loaded = \"loaded\";", "private string Loaded { set => _held.Insert(value); }")]
+    [InlineData("Action fill = Fill; fill();", "private void Fill() => _held.Insert(\"loaded\");")]
+    public void WhatOnlyTheServersCodeCalls_IsTheServersToo(string prefetch, string rest) =>
+        Run(Page("private CodeEditorController _held = new();", prefetch, rest))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
+    /// <summary>One the browser calls too fills its own in there.</summary>
+    [Theory]
+    [InlineData("private void Fill() => _held.Insert(\"kept\"); private void Again() => Fill(); public void Pressed() => Again();")]
+    [InlineData("public void Fill() => _held.Insert(\"kept\");")]
+    public void WhatTheBrowserCallsToo_IsNoMistake(string rest) =>
+        Run(Page("private CodeEditorController _held = new();", "Fill();", rest)).Reported.Should().BeEmpty();
 
     [Theory]
     [InlineData("Navigator? _held;", "if (_held is null) _pressed = 1;")]
     [InlineData("Navigator _held = null!;", "_pressed = _held.Location.Length;")]
     [InlineData("Navigator? _held;", "_pressed = _held?.Location.Length ?? 0;")]
     [InlineData("CodeEditorController _held = new();", "_pressed = _held.Document.Text.Length;")]
+    [InlineData("CodeEditorController _held = new();", "_pressed = _held.CopyText().Length;")]
+    [InlineData("CodeEditorController _held = new();", "var editor = _held; editor = new CodeEditorController(); _pressed = 1;")]
+    [InlineData("List<AccordionItem> _held = [];", "_pressed = _held.Count(item => item.Title is not null);")]
+    [InlineData("List<AccordionItem> _held = [];", "if (_held.Any()) _pressed = 1;")]
+    [InlineData("List<FocusNode> _held = [];", "if (_held.Contains(new FocusNode())) _pressed = _held.Count;")]
+    [InlineData("List<FocusNode> _held = [];", "var all = _held.ToList(); all.Add(new FocusNode());")]
+    [InlineData("Dictionary<string, FocusNode> _held = [];", "if (_held.TryGetValue(\"a\", out var node)) _pressed = 1;")]
+    [InlineData("Navigator _held = null!;", "ArgumentNullException.ThrowIfNull(_held);")]
+    [InlineData("FocusNode _held = new();", "var all = new List<FocusNode> { _held }; all.Add(_held); _pressed = all.Count;")]
     public void AReadOfOne_IsNoMistake(string field, string prefetch) =>
         Run(Page("private " + field, prefetch)).Reported.Should().BeEmpty();
 
@@ -237,46 +320,123 @@ public class HostHandTests
     /// <summary>
     /// The rule reads what a type declares in public, since a compilation reads no more of a referenced assembly. What
     /// makes a class a hand is what it keeps in private, which the wire cannot say and the browser's copy would lack,
-    /// so every class the SDK ships is read by reflection here: one that keeps something in private never crosses.
+    /// so every class of the contract is read whole here, from what each project built: one that keeps something in
+    /// private never crosses.
     /// </summary>
     [Fact]
-    public void AClassOfTheSdksThatKeepsSomethingInPrivate_NeverCrosses()
+    public void AClassOfTheContractThatKeepsSomethingInPrivate_NeverCrosses()
     {
-        var kept = Assemblies().SelectMany(assembly => assembly.GetExportedTypes())
-            .Where(type => type is { IsClass: true, IsGenericTypeDefinition: false } && !(type.IsAbstract && type.IsSealed)
-                && !typeof(Delegate).IsAssignableFrom(type) && type.GetMethod("<Clone>$") is null && KeepsInPrivate(type))
-            .ToList();
-        kept.Should().Contain(typeof(eQuantic.UI.Primitives.Navigator)).And.HaveCountGreaterThan(80);
+        var kept = ClassesOfTheContract().Where(KeepsInPrivate).ToList();
+        kept.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "Navigator");
 
-        var fields = new StringBuilder();
-        for (var i = 0; i < kept.Count; i++) fields.AppendLine($"private global::{kept[i].FullName!.Replace('+', '.')}? _of{i};");
-        var (manifest, _) = Run(Page(fields.ToString()));
-
-        manifest.Should().Contain("\"_pressed\"");
-        kept.Where((_, i) => manifest.Contains($"\"_of{i}\"", StringComparison.Ordinal)).Select(type => type.FullName)
-            .Should().BeEmpty();
+        Crossing(kept).Should().BeEmpty();
     }
 
-    private static IEnumerable<Assembly> Assemblies() =>
-        Directory.GetFiles(AppContext.BaseDirectory, "eQuantic.UI*.dll")
-            .Select(path => Path.GetFileNameWithoutExtension(path))
-            .Where(name => !name.EndsWith(".Tests", StringComparison.Ordinal))
-            .Select(name => Assembly.Load(name))
-            .Where(assembly => assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .Any(metadata => metadata is { Key: "eQuantic.Surface", Value: "contract" }));
+    /// <summary>And the other way: one that keeps nothing in private is data, which a page may load. The rest is what a
+    /// page is drawn from, a node and a component, and the few below, each with why it is no data.</summary>
+    [Fact]
+    public void AClassOfTheContractThatKeepsNothingInPrivate_Crosses()
+    {
+        var data = ClassesOfTheContract().Where(type => !KeepsInPrivate(type) && !IsDrawn(type)).ToList();
+
+        string.Join(Environment.NewLine, data.Select(NameOf).Except(Crossing(data)).Order(StringComparer.Ordinal)).Should()
+            .Be(string.Join(Environment.NewLine, NoData.SelectMany(one => one.Names).Order(StringComparer.Ordinal)));
+    }
+
+    private static readonly (string Why, string[] Names)[] NoData =
+    [
+        ("a piece of a tree, which the page draws",
+        [
+            "eQuantic.UI.Components.FlexibleSpaceBar", "eQuantic.UI.Components.Sliver", "eQuantic.UI.Components.SliverAppBar",
+            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Primitives.GlobalKey",
+        ]),
+        ("answers what it is asked, so what it is made for is its methods and not what it holds",
+        [
+            "eQuantic.UI.Code.CodeKeywordCompletionProvider", "eQuantic.UI.Code.CodeWordCompletionProvider", "eQuantic.UI.Code.JsonLanguage",
+            "eQuantic.UI.Code.PlainTextLanguage", "eQuantic.UI.Code.PythonLanguage", "eQuantic.UI.Code.XmlLanguage",
+            "eQuantic.UI.Components.SliverGridDelegate", "eQuantic.UI.Components.UniformTableSpans", "eQuantic.UI.Primitives.AbsentMotionSensor",
+            "eQuantic.UI.Primitives.CurveSimulation", "eQuantic.UI.Primitives.GestureRecognizerFactory", "eQuantic.UI.Primitives.PhotonTheme",
+            "eQuantic.UI.Primitives.Simulation", "eQuantic.UI.Primitives.SingleChildLayoutDelegate", "eQuantic.UI.Primitives.TableSpans",
+            "eQuantic.UI.Sheet.SheetEntryLanguage", "eQuantic.UI.Sheet.SheetValueReader",
+        ]),
+        ("a file the reader picked and its way to the server, both the browser's own",
+        [
+            "eQuantic.UI.Primitives.PickedFile", "eQuantic.UI.Primitives.Upload", "eQuantic.UI.Primitives.UploadPolicy",
+        ]),
+        ("the server's own: its options, and what it answers a request with",
+        [
+            "eQuantic.UI.Gtm.GtmOptions", "eQuantic.UI.Images.ImageOptimizationOptions", "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult",
+            "eQuantic.UI.Server.FrameHostOptions", "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Server.Metadata.LinkTag",
+            "eQuantic.UI.Server.Metadata.MetaTag", "eQuantic.UI.Server.Metadata.NameMetaTag", "eQuantic.UI.Server.Metadata.PropertyMetaTag",
+            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrUiDispatcher",
+            "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
+        ]),
+    ];
+
+    private static bool IsDrawn(INamedTypeSymbol type) =>
+        Bases(type).Any(at => at.Name is "VisualNode" or "HtmlNode" or "Component" or "Attribute" or "Exception")
+        || type.AllInterfaces.Any(contract => contract.Name == "IComponent");
+
+    /// <summary>The names of those the manifest says a page carries, held in a field each.</summary>
+    private static List<string> Crossing(IReadOnlyList<INamedTypeSymbol> types)
+    {
+        var fields = new StringBuilder();
+        for (var i = 0; i < types.Count; i++) fields.AppendLine($"private {Written(types[i])}? _of{i};");
+        var (manifest, _) = Run(Page(fields.ToString()), ContractReferences.Value);
+
+        manifest.Should().Contain("\"_pressed\"");
+        return types.Where((_, i) => manifest.Contains($"\"_of{i}\"", StringComparison.Ordinal)).Select(NameOf).ToList();
+    }
+
+    private static string NameOf(INamedTypeSymbol type) => type.ToDisplayString();
+
+    /// <summary>A type as a field of the page names it, a generic one with what each of its parameters is held to.</summary>
+    private static string Written(INamedTypeSymbol type) =>
+        type.Arity == 0
+            ? type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : type.Construct(type.TypeParameters.Select(parameter => parameter.ConstraintTypes.FirstOrDefault()
+                    ?? Contract.Value.GetSpecialType(parameter.HasValueTypeConstraint ? SpecialType.System_Int32 : SpecialType.System_String))
+                .ToArray()).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+    /// <summary>Every assembly an app compiles against, as its project built it, with the framework's.</summary>
+    private static readonly Lazy<IReadOnlyList<MetadataReference>> ContractReferences = new(() =>
+    {
+        var (built, missing) = ContractAssemblies.Built();
+        missing.Should().BeEmpty("a class of an assembly this cannot read would pass over the rule without a word");
+        var own = built.GroupBy(Path.GetFileName).Select(one => one.OrderBy(path => path, StringComparer.Ordinal).First()).ToList();
+        return ContractAssemblies.Framework(own).Concat(own.Select(path => TestReferences.Of(path))).ToList();
+    });
+
+    /// <summary>The same assemblies with their private members, which a compiler leaves out unless it is asked.</summary>
+    private static readonly Lazy<CSharpCompilation> Contract = new(() => CSharpCompilation.Create("Contract", [], ContractReferences.Value,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, metadataImportOptions: MetadataImportOptions.All)));
+
+    private static IEnumerable<INamedTypeSymbol> ClassesOfTheContract() =>
+        ContractReferences.Value.Select(Contract.Value.GetAssemblyOrModuleSymbol).OfType<IAssemblySymbol>()
+            .Where(assembly => ContractAssemblies.SurfaceOf(assembly) == SurfaceClass.Contract)
+            .SelectMany(assembly => TypesIn(assembly.GlobalNamespace))
+            .Where(type => type is { TypeKind: TypeKind.Class, IsStatic: false, IsRecord: false });
+
+    private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceOrTypeSymbol space) =>
+        space.GetMembers().OfType<INamespaceOrTypeSymbol>().SelectMany(member => member switch
+        {
+            INamedTypeSymbol type => type.DeclaredAccessibility == Accessibility.Public ? TypesIn(type).Prepend(type) : [],
+            _ => TypesIn(member),
+        });
 
     /// <summary>Whether a class, or one it derives from, keeps state no public property answers.</summary>
-    private static bool KeepsInPrivate(Type type)
+    private static bool KeepsInPrivate(INamedTypeSymbol type) =>
+        Bases(type).Where(at => at.ContainingAssembly.Name.StartsWith("eQuantic", StringComparison.Ordinal))
+            .Any(at => at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsConst: false, DeclaredAccessibility: not Accessibility.Public }
+                && !(StoreOf(field) is { } name && at.GetMembers(name).OfType<IPropertySymbol>().Any(property => property.GetMethod?.DeclaredAccessibility == Accessibility.Public))));
+
+    private static IEnumerable<INamedTypeSymbol> Bases(INamedTypeSymbol type)
     {
-        const BindingFlags Own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        for (var at = type; at is not null && at.Assembly.GetName().Name!.StartsWith("eQuantic", StringComparison.Ordinal); at = at.BaseType)
-            if (at.GetFields(Own).Any(field => !field.IsPublic && !(StoreOf(field) is { } name && at.GetProperty(name, Own)?.GetMethod?.IsPublic == true)))
-                return true;
-        return false;
+        for (var at = type; at is not null; at = at.BaseType) yield return at;
     }
 
     /// <summary>The property an auto-property's own field belongs to, by the name the C# compiler gives the field.</summary>
-    private static string? StoreOf(FieldInfo field) =>
+    private static string? StoreOf(IFieldSymbol field) =>
         field.Name.StartsWith('<') && field.Name.EndsWith(">k__BackingField", StringComparison.Ordinal)
             ? field.Name[1..field.Name.IndexOf('>')]
             : null;

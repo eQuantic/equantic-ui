@@ -16,15 +16,18 @@ namespace eQuantic.UI.Generators;
 /// </para>
 /// <para>
 /// It is told by what the type declares, so a class the SDK gains is told with no list to keep: a record or a struct is
-/// data, and so is a class of the SDK's anyone can fill in or build from what it answers, whose methods, if it has any,
-/// only read it (a parsed <c>MarkdownBlock</c>, an <c>HtmlStyle</c>). Every other class of the SDK's is a hand, and so
-/// is an app's class that derives from one: a component, a focus node. The private state that makes one a hand is not
-/// seen by the compilation this is asked of, which reads a referenced assembly's public members alone:
-/// <c>HostHandTests</c> reads it by reflection and holds the answer to it, for every class the SDK ships.
+/// data, and so is a class of the SDK's anyone can fill in or build from what it answers, whose methods, if it has any
+/// the browser may call, only read it (a parsed <c>MarkdownBlock</c>, an <c>HtmlStyle</c>, an <c>UploadedFile</c>, whose
+/// content only the server opens). Every other class of the SDK's is a hand, and so is an app's class that derives from
+/// one: a component, a focus node. The private state that makes one a hand is not seen by the compilation this is asked
+/// of, which reads a referenced assembly's public members alone: <c>HostHandTests</c> reads every class of the contract
+/// whole, and holds the answer to it both ways.
 /// </para>
 /// <para>
-/// A class or a record of the app's own, and a library's, is data, as it always was, unless a member the wire writes
-/// always holds a hand: a copy of <c>record Entry(string Title, VisualNode Icon)</c> would carry a title and no icon.
+/// A class or a record of the app's own, and a library's, is data, as it always was, unless a member that holds what the
+/// value was given (<see cref="StoredPropertyExtensions.IsStored"/>) always holds a hand: a copy of <c>record Entry(string
+/// Title, VisualNode Icon)</c> would carry a title and no icon. A <c>Badge</c> computed from the title is computed again
+/// in the browser, and says nothing against the record.
 /// </para>
 /// </summary>
 internal static class HostHandRule
@@ -37,13 +40,14 @@ internal static class HostHandRule
 
     /// <summary>
     /// The hand a value of <paramref name="type"/> is or always brings with it: a list, a set, a dictionary, an array or
-    /// a tuple of them, and a class or a record that answers one in a member the wire writes. Null for data.
+    /// a tuple of them, a type parameter held to one, and a class or a record given one. Null for data.
     /// </summary>
     public static ITypeSymbol? HandIn(ITypeSymbol? type) => HandIn(type, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
     private static ITypeSymbol? HandIn(ITypeSymbol? asked, HashSet<ITypeSymbol> seen)
     {
         if (asked is IArrayTypeSymbol array) return HandIn(array.ElementType, seen);
+        if (asked is ITypeParameterSymbol parameter) return seen.Add(parameter) ? First(parameter.ConstraintTypes) : null;
         if (asked is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } named) return null;
         if (named.IsTupleType) return First(named.TupleElements.Select(element => element.Type));
         if (BoundaryShape.IsPlatform(named)) return First(named.TypeArguments);
@@ -53,20 +57,21 @@ internal static class HostHandRule
 
         // An interface says nothing of what stands behind it, and a type that holds itself was asked already.
         if (named.TypeKind == TypeKind.Interface || !seen.Add(named)) return null;
+        // One whose base is not known yet, as another generator's is not, has no base here.
         var type = named;
-        for (; !BoundaryShape.IsPlatform(type); type = type.BaseType!)
-            if (First(type.GetMembers().Where(WireMember.IsWritten).Select(AlwaysHeld)) is { } held) return held;
+        for (; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
+            if (First(type.GetMembers().Where(WireMember.IsWritten).Select(member => AlwaysHeld(member, named))) is { } held) return held;
         // A list of the app's own is written as the list it derives from.
         return HandIn(type, seen);
 
         ITypeSymbol? First(IEnumerable<ITypeSymbol?> types) => types.Select(held => HandIn(held, seen)).FirstOrDefault(held => held is not null);
     }
 
-    /// <summary>What a member holds whenever its type is made. One that may hold nothing says nothing of the value, which
-    /// is whole without it.</summary>
-    private static ITypeSymbol? AlwaysHeld(ISymbol member) => member switch
+    /// <summary>What a member of a value of <paramref name="builtAs"/> holds whenever the value is made. One that may hold
+    /// nothing says nothing of the value, which is whole without it, and neither does one computed from the others.</summary>
+    private static ITypeSymbol? AlwaysHeld(ISymbol member, INamedTypeSymbol builtAs) => member switch
     {
-        IPropertySymbol { NullableAnnotation: NullableAnnotation.NotAnnotated } property => property.Type,
+        IPropertySymbol { NullableAnnotation: NullableAnnotation.NotAnnotated } property when property.IsStored(builtAs) => property.Type,
         IFieldSymbol { NullableAnnotation: NullableAnnotation.NotAnnotated } field => field.Type,
         _ => null,
     };
@@ -78,10 +83,14 @@ internal static class HostHandRule
             && attribute.ConstructorArguments[0].Value as string == Surface) == true;
 
     private static bool IsData(INamedTypeSymbol type) =>
-        type.TypeKind != TypeKind.Class || type.IsRecord || (!type.IsAbstract && OnlyRead(type) && CanBeMade(type));
+        type.TypeKind != TypeKind.Class || type.IsRecord || (!LeavesWorkOpen(type) && OnlyRead(type) && CanBeMade(type));
 
-    /// <summary>Whether nothing its public members do changes it: each method takes nothing and answers something, and
-    /// it raises no event.</summary>
+    /// <summary>Whether a member of its own is another class's to write: a node says what it is to whoever draws it, where
+    /// a chart's <c>Dataset</c> is abstract with nothing left open, a name and its numbers.</summary>
+    private static bool LeavesWorkOpen(INamedTypeSymbol type) => type.IsAbstract && type.GetMembers().Any(member => member.IsAbstract);
+
+    /// <summary>Whether nothing its public members do in the browser changes it: each method takes nothing and answers
+    /// something, or stays on the server, and it raises no event.</summary>
     private static bool OnlyRead(INamedTypeSymbol type)
     {
         for (var at = type; at is not null && !BoundaryShape.IsPlatform(at); at = at.BaseType)
@@ -90,11 +99,15 @@ internal static class HostHandRule
                 if (member.IsStatic || member.DeclaredAccessibility != Accessibility.Public) continue;
                 if (member is IEventSymbol) return false;
                 if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary, IsOverride: false } method
-                    && (method.ReturnsVoid || method.Parameters.Length > 0))
+                    && !IsServerOnly(method) && (method.ReturnsVoid || method.Parameters.Length > 0))
                     return false;
             }
         return true;
     }
+
+    /// <summary>Whether a member says it stays on the server, with <c>[ServerOnly]</c>.</summary>
+    public static bool IsServerOnly(ISymbol member) =>
+        member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnlyAttribute" or "ServerOnly");
 
     /// <summary>
     /// Whether what it answers is enough to make another: it is made with nothing and filled in through a public
@@ -106,7 +119,9 @@ internal static class HostHandRule
         var properties = type.GetMembers().OfType<IPropertySymbol>()
             .Where(property => property is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null })
             .ToList();
-        return type.InstanceConstructors.Any(constructor => constructor.DeclaredAccessibility == Accessibility.Public
+        // An abstract one is made by the class that derives from it, through a constructor it opens to every class.
+        return type.InstanceConstructors.Any(constructor => (constructor.DeclaredAccessibility == Accessibility.Public
+                || (type.IsAbstract && constructor.DeclaredAccessibility == Accessibility.Protected))
             && (constructor.Parameters.All(parameter => parameter.IsOptional)
                 ? properties.Any(property => property.SetMethod?.DeclaredAccessibility == Accessibility.Public)
                 : constructor.Parameters.All(parameter => properties.Any(property =>

@@ -415,9 +415,7 @@ public static class HydrationSpec
         named.GetMembers().Where(m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false })
             .Select(m => m switch
             {
-                IPropertySymbol { IsIndexer: false, SetMethod: not null } property => (property.Name, property.Type),
-                IPropertySymbol { IsIndexer: false } property when property.HoldsWhatItWasBuiltWith(builtAs) =>
-                    (property.Name, property.Type),
+                IPropertySymbol { IsIndexer: false } property when property.IsStored(builtAs) => (property.Name, property.Type),
                 IFieldSymbol { IsImplicitlyDeclared: false } field => (field.Name, field.Type),
                 _ => default((string, ITypeSymbol)?),
             })
