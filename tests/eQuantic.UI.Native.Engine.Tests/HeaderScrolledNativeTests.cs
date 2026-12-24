@@ -31,7 +31,7 @@ public class HeaderScrolledNativeTests
         });
 
     /// <summary>A 200dp window onto <paramref name="top"/> and a long page, scrolled to <paramref name="offset"/>.</summary>
-    private static ScrollView Page(VisualNode top, float offset) =>
+    private static ScrollView Page(VisualNode top, float offset, ScrollRequest? request = null) =>
         new(new Column(gap: 0)
         {
             top,
@@ -40,6 +40,7 @@ public class HeaderScrolledNativeTests
         {
             Height = 200,
             Offset = offset,
+            Request = request,
         };
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
@@ -160,11 +161,13 @@ public class HeaderScrolledNativeTests
         Fills(Frame(Page(Menu(), 0)), Dark).Should().BeFalse("and at rest it rests");
     }
 
-    /// <summary>A page whose scroll a test moves between frames, the shape a reader's scroll has.</summary>
+    /// <summary>A page whose scroll a test moves between frames, asked for as an app asks.</summary>
     private sealed class Scrolling : StatefulComponent
     {
-        public float Offset;
-        public void ScrollTo(float offset) => SetState(() => Offset = offset);
+        private ScrollRequest? _asked;
+
+        public void ScrollTo(float offset) =>
+            SetState(() => _asked = new ScrollRequest((_asked?.Version ?? 0) + 1) { Offset = offset });
 
         public override VisualNode Build(ComponentContext context) =>
             Page(new Pinned(new Box(new BoxStyle
@@ -173,7 +176,7 @@ public class HeaderScrolledNativeTests
                 Background = Resting,
                 Transition = new TransitionSpec(StyleChannels.Opacity, 100),
                 Scrolled = new StyleDiff { Opacity = 0 },
-            })), Offset);
+            })), 0, _asked);
     }
 
     /// <summary>The box's own Transition glides the swap both ways, as it glides a hover.</summary>
