@@ -203,6 +203,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (place is not null)
             return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
 
+        if (op == "=" && VariableReference.LeavesANull(assignment, context))
+            rightIr = JsExpr.Opaque($"{JsExprWriter.WriteIn(rightIr, JsPrecedence.Call)}!");
+
         // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and
         // an assignment used as an operand is fenced by whoever places it.
         return JsExpr.Binary(leftIr!, op, rightIr);

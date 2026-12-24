@@ -144,13 +144,15 @@ internal static class VariableReference
     {
         var target = variable;
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
-        if (target is ThisExpressionSyntax) return Self(target, context);
         // `ref (first ? ref a : ref b)` hands the variable it chooses.
         if (target is ConditionalExpressionSyntax { WhenTrue: RefExpressionSyntax whenTrue, WhenFalse: RefExpressionSyntax whenFalse } choice)
             return JsExpr.Conditional(context.Converter.ConvertIr(choice.Condition), Of(whenTrue.Expression, parameter, zero, context),
                 Of(whenFalse.Expression, parameter, zero, context));
+        var held = Held(target, parameter, context);
+        // The member that hands it may run on the very variable, which its `this` then goes on naming.
+        var self = target is not ThisExpressionSyntax && context.SemanticHelper.GetOperation(target) is { } handed ? HeldValues.Around(handed) : null;
         // A parameter that is a reference is handed on as it is.
-        if (Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+        if (held.Count == 0 && self is null && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
             return Widened(target, parameter, reference, context);
 
         var names = new List<string>();
@@ -165,16 +167,35 @@ internal static class VariableReference
         var holders = new List<ValueCopies.Holder>();
         // The accessors have a `this` of their own.
         var place = OutArgument.Place(target, context, Taken, holders, self: () => Taken(JsExpr.This));
-        var copies = ValueCopies.WritesACopy(target, context)
-            ? string.Concat(holders.Select(holder => $"{JsExprWriter.Write(holder.Copied)}; "))
-            : "";
         // The receiver and the position of an element counted from the end are one value, a pair TypeScript would type by both.
         if (context.TypeAnnotations && names.Count > 0 && place.StartsWith(Place.ThroughHeld(names[0]), StringComparison.Ordinal))
             names[0] += ": any";
-        var (read, write) = (place, $"{copies}{place} = $v;");
-        if (zero is not null)
+        // The object the body holds, taken before it runs, where the variable is asked whether it holds it still.
+        var objects = new Dictionary<IOperation, string>();
+        string Object(IOperation value) => objects.TryGetValue(value, out var name) ? name
+            : objects[value] = Taken(context.Converter.ConvertIr((ExpressionSyntax)value.Syntax));
+        string? own = null;
+        string Holds(string variable, ITypeSymbol type) => string.Join(" || ",
+            held.Where(value => ValueCopies.Replaces(type, value.Type!)).Select(Object)
+                .Concat(self is not null && ValueCopies.Replaces(type, self) ? [own ??= Taken(JsExpr.This)] : [])
+                .Distinct().Select(name => $"{variable} === {name}"));
+        var copies = ValueCopies.WritesACopy(target, context)
+            ? string.Concat(holders.Select(holder => JsExprWriter.Write(holder.Place) is var name && Holds(name, holder.Type) is { Length: > 0 } holds
+                ? $"if (!({holds})) {JsExprWriter.Write(holder.Copied)}; "
+                : $"{JsExprWriter.Write(holder.Copied)}; "))
+            : "";
+        var whole = context.SemanticHelper.GetType(target);
+        // `this` has no other value in JavaScript: what is written there is its state.
+        var write = target is ThisExpressionSyntax ? $"Object.assign({place}, $v);"
+            : whole is not null && Holds(place, whole) is { Length: > 0 } one ? $"if ({one}) Object.assign({place}, $v); else {{ {copies}{place} = $v; }}"
+            : $"{copies}{place} = $v;";
+        // A body generic over the variable's type cannot copy what it keeps of it, so what it reads is a copy already.
+        var read = held.Count > 0 && parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(whole)
+            ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place)))
+            : place;
+        if (zero is not null && target is not ThisExpressionSyntax)
         {
-            (read, write) = ($"$z ?? {place}", $"$z = null; {write}");
+            (read, write) = ($"$z ?? {read}", $"$z = null; {write}");
             names.Add(context.TypeAnnotations ? "$z: any" : "$z");
             taken.Add(zero);
         }
@@ -182,6 +203,26 @@ internal static class VariableReference
         return Widened(target, parameter, taken.Count == 0
             ? JsExpr.Opaque(text)
             : JsExpr.Call(JsExpr.Arrow(string.Join(", ", names), JsExpr.Opaque($"({text})")), taken), context);
+    }
+
+    /// <summary>
+    /// The values the call's body holds by their object that this reference may write (<see cref="HeldValues"/>), <c>this</c>
+    /// first of all where it is what is handed. Two of them have no lowering and stop the build: a value inside the variable
+    /// handed, which a write through the reference would replace, and one a body generic over its type may change through an
+    /// interface, which would change the copy it reads.
+    /// </summary>
+    private static IReadOnlyList<IOperation> Held(ExpressionSyntax target, IParameterSymbol parameter, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(target) is not { } variable) return [];
+        var reached = HeldValues.ReachedBy(variable, context);
+        var held = target is ThisExpressionSyntax ? [variable, .. reached] : reached;
+        if (HeldValues.HoldsAPartOf(variable, context)
+            || held.Count > 0 && ValueCopies.IsMutableValue(variable.Type)
+                && parameter.OriginalDefinition.Type is ITypeParameterSymbol { ConstraintTypes.Length: > 0 })
+            context.Report(target, ConversionSeverity.Error, "EQ2008",
+                $"'{target}' handed by reference here is not lowered: the member called also holds the value by another name, and "
+                + "JavaScript cannot keep the two one variable. Hand a local, and assign the local back after the call.");
+        return held;
     }
 
     /// <summary>
@@ -222,6 +263,32 @@ internal static class VariableReference
         };
     }
 
+    /// <summary>
+    /// Whether <paramref name="assignment"/> gives a parameter by reference a null its type does not admit, as C# lets a
+    /// body do: an <c>out</c> under <c>[MaybeNullWhen(false)]</c> is given its default where there is nothing to find, and
+    /// with nullable annotations off any value may be one. The reference is of the type C# names, so TypeScript is told.
+    /// </summary>
+    public static bool LeavesANull(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        return context.TypeAnnotations
+            && context.SemanticHelper.GetSymbol(assignment.Left) is IParameterSymbol { Type: { IsValueType: false, NullableAnnotation: not NullableAnnotation.Annotated } } parameter
+            && Is(parameter) && MayBeNull(assignment.Right);
+
+        bool MayBeNull(ExpressionSyntax value) => value switch
+        {
+            ParenthesizedExpressionSyntax parenthesized => MayBeNull(parenthesized.Expression),
+            ConditionalExpressionSyntax choice => MayBeNull(choice.WhenTrue) || MayBeNull(choice.WhenFalse),
+            SwitchExpressionSyntax choice => choice.Arms.Any(arm => MayBeNull(arm.Expression)),
+            BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } choice => MayBeNull(choice.Right),
+            LiteralExpressionSyntax literal => literal.RawKind is (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression,
+            DefaultExpressionSyntax => true,
+            PostfixUnaryExpressionSyntax or BaseObjectCreationExpressionSyntax or ThisExpressionSyntax or InterpolatedStringExpressionSyntax => false,
+            _ => context.SemanticHelper.GetType(value) is { IsValueType: false } type
+                && (type.NullableAnnotation == NullableAnnotation.Annotated
+                    || type.NullableAnnotation == NullableAnnotation.None && type is not ITypeParameterSymbol),
+        };
+    }
+
     /// <summary>Whether a variable of <paramref name="type"/> is a union to TypeScript, which an assignment narrows.</summary>
     private static bool Narrows(ITypeSymbol type) =>
         type.IsReferenceType || type.IsNullableValue() || type.SpecialType == SpecialType.System_Boolean || type.TypeKind == TypeKind.Enum;
@@ -235,50 +302,5 @@ internal static class VariableReference
         return named is null or "any" ? "any"
             : type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(named)
             : named;
-    }
-
-    /// <summary>
-    /// <c>this</c> of a struct by reference. JavaScript gives <c>this</c> no other value, so the reference is to a copy of
-    /// it, whose value <c>this</c> takes when the call returns (<see cref="Returned"/>): what the body keeps of it is then a
-    /// value of its own, which the struct's later writes, made in place, do not reach.
-    /// </summary>
-    private static JsExpr Self(ExpressionSyntax self, ConversionContext context)
-    {
-        if (!context.Temporaries.CanBind || context.SelfReferences is not { } references)
-        {
-            context.Report(self, ConversionSeverity.Error, "EQ2008",
-                "'this' handed by reference is not lowered here: JavaScript has no variable for it. Hand a local, and assign "
-                + "the local to 'this' after.");
-            return JsExpr.Identifier("undefined");
-        }
-        var name = context.Temporaries.Fresh();
-        context.Temporaries.Bind(name);
-        references.Add(name);
-        return JsExpr.Group(JsExpr.Binary(JsExpr.Identifier(name), "=", JsExpr.Opaque($"{{ {Value}: this.$clone() }}")));
-    }
-
-    /// <summary>
-    /// A call, or a <c>new</c>, as <paramref name="convert"/> writes it, and where it was handed <c>this</c> by reference, what
-    /// the body left there given to <c>this</c> once it returns: <c>($n1 = Cells.grow($n0 = { v: this.$clone() }),
-    /// Object.assign(this, $n0.v), $n1)</c>.
-    /// </summary>
-    public static JsExpr Returned(ConversionContext context, Func<JsExpr> convert)
-    {
-        var around = context.SelfReferences;
-        var references = context.SelfReferences = [];
-        try
-        {
-            var call = convert();
-            if (references.Count == 0) return call;
-            var answer = context.Temporaries.Fresh();
-            context.Temporaries.Bind(answer);
-            var sequence = references.Aggregate(JsExpr.Binary(JsExpr.Identifier(answer), "=", call), (before, name) =>
-                JsExpr.Binary(before, ",", JsExpr.Opaque($"Object.assign(this, {name}.{Value})")));
-            return JsExpr.Group(JsExpr.Binary(sequence, ",", JsExpr.Identifier(answer)));
-        }
-        finally
-        {
-            context.SelfReferences = around;
-        }
     }
 }

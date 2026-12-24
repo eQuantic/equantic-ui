@@ -37,7 +37,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A constructor only .NET's serialization calls is no branch of a twin, so a `new` of it would run
         // another (TwinConstructor.IsSerializationConstructor).
         TwinConstructor.RefuseSerializationNew(node, context);
-        var built = VariableReference.Returned(context, () => Build(node, context));
+        var built = Build(node, context);
         // A generic type built as the closed type C# names carries its type arguments: one twin class
         // serves every one of them, and `Box<int>` equalled `Box<double>` holding the same 1 (#651). A
         // record's or a struct's `equals` compares the mark (Eq.SameClosure), and so does a comparison of

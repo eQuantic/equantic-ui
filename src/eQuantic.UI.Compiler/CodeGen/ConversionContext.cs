@@ -161,11 +161,6 @@ public class ConversionContext
     /// the statement or the concise body that holds it (#539).</summary>
     internal Temporaries Temporaries { get; } = new();
 
-    /// <summary>The references to <c>this</c> the call being converted hands, each by the name of the temporary that holds
-    /// it, which the call gives back to <c>this</c> once it returns
-    /// (<see cref="Strategies.VariableReference.Returned"/>). Null outside a call.</summary>
-    internal List<string>? SelfReferences { get; set; }
-
     /// <summary>What each pattern-matching operation holds the parts of a <c>Deconstruct</c> the app
     /// wrote in, once per value, declared by the operation itself.</summary>
     internal MatchParts MatchParts { get; } = new();

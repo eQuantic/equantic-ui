@@ -20,10 +20,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// state is called on it, the variable, parameter, field or array element that holds it is given a
 /// copy of it, each value along the path first, outermost to innermost, so every other name keeps the
 /// value it had and a value nobody writes is never copied. A method of the struct writes its own <c>this</c> in place, which
-/// the call has already copied. The one copy taken on READ is that <c>this</c>, when it flows into a
-/// variable, an argument, a return or a boxing, since nothing can replace it (<see cref="Kept"/>). A mutating call on a
-/// value that is no storage (a property's or a call's result) runs on a copy, as C#'s runs on the
-/// temporary.
+/// the call has already copied, and a parameter by reference may be written in place too (<see cref="HeldValues"/>). The
+/// copies taken on READ are of those, when one flows into a variable, an argument, a return or a boxing
+/// (<see cref="Kept"/>). A mutating call on a value that is no storage (a property's or a call's result) runs on a copy, as
+/// C#'s runs on the temporary.
 /// </para>
 /// <para>
 /// A write through a readonly field outside its constructor, a <c>foreach</c> or <c>using</c>
@@ -34,14 +34,16 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 internal static class ValueCopies
 {
     /// <summary>
-    /// <c>this</c> of a mutable struct where it leaves the member for somewhere that keeps it, as a copy: a method writes it
-    /// in place, so what holds it would change with it. Asked before the conversions around it are written
-    /// (<see cref="ValueFlow"/>), which take the copy: around one of the app's own, <c>int n = this;</c> copied the number.
+    /// <c>this</c> of a mutable struct, or a value a parameter by reference names, where it leaves the member for somewhere
+    /// that keeps it, as a copy: each may be written in place (<see cref="HeldValues"/>), so what holds it would change with
+    /// it. Asked before the conversions around it are written (<see cref="ValueFlow"/>), which take the copy: around one of
+    /// the app's own, <c>int n = this;</c> copied the number.
     /// </summary>
     public static JsExpr Kept(ExpressionSyntax node, JsExpr translated, ConversionContext context) =>
-        node is ThisExpressionSyntax && context.SemanticHelper.GetOperation(node) is IInstanceReferenceOperation self
-        && IsMutableValue(self.Type) && FlowsAway(self)
-            ? Copy(self.Type!, translated)
+        node is ThisExpressionSyntax or IdentifierNameSyntax && context.SemanticHelper.GetOperation(node) is { } value
+        && value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
+        && IsMutableValue(value.Type) && FlowsAway(value)
+            ? Copy(value.Type!, translated)
             : translated;
 
     /// <summary>The translation of <paramref name="node"/>, with the copies a write of a value needs.</summary>
@@ -88,6 +90,10 @@ internal static class ValueCopies
                 holders.AddRange(written.Take(CopiedBeforeTheCall(argument, written)));
             }
 
+        // What the body holds by its object and may write through a reference too is a value of its variable's own.
+        foreach (var held in HeldValues.Of(operation, context))
+            if (HoldersOf(held, node, context) is { } own) holders.AddRange(own);
+
         if (Written(operation, context) is { } owner && IsMutableValue(owner.Type))
         {
             // A mutating call on a temporary (a property's or a call's result), or on storage C# never writes
@@ -127,6 +133,14 @@ internal static class ValueCopies
             return [];
         var holders = new List<Holder>();
         return HoldersBefore(owner, argument.Syntax, holders, context) ? holders : [];
+    }
+
+    /// <summary>What is given a copy to make <paramref name="storage"/> a value of its own, outermost first, none for
+    /// <c>this</c>, which the call that runs the member copied. Null where it cannot be given one.</summary>
+    internal static IReadOnlyList<Holder>? HoldersOf(IOperation storage, SyntaxNode at, ConversionContext context)
+    {
+        var holders = new List<Holder>();
+        return HoldersBefore(storage, at, holders, context) ? holders : null;
     }
 
     /// <summary>
@@ -243,7 +257,7 @@ internal static class ValueCopies
     /// <summary>A copy of a value of <paramref name="type"/>: a tuple's array spread into a new one, a
     /// struct's twin through its <c>$clone</c>. Both are shallow: a value inside is copied when it is
     /// written in turn.</summary>
-    private static JsExpr Copy(ITypeSymbol type, JsExpr value) =>
+    internal static JsExpr Copy(ITypeSymbol type, JsExpr value) =>
         type.IsTupleType
             ? JsExpr.Array([JsExpr.Spread(value)])
             : JsExpr.Call(JsExpr.Member(value, "$clone"));
@@ -269,7 +283,7 @@ internal static class ValueCopies
     };
 
     /// <summary>The value a target writes a member of.</summary>
-    private static IOperation? Owner(IOperation target) => target switch
+    internal static IOperation? Owner(IOperation target) => target switch
     {
         IFieldReferenceOperation { Instance: { } owner } => owner,
         IPropertyReferenceOperation { Instance: { } owner, Property.IsIndexer: false } => owner,
@@ -349,10 +363,11 @@ internal static class ValueCopies
     };
 
     /// <summary>
-    /// Whether <c>this</c> leaves the member for somewhere that keeps it: a variable, an argument, a return, a tuple, an
-    /// array, a collection or a boxing, each of which C# copies it into, through whatever chooses it. An argument by
-    /// <c>in</c> is one of them, since the method called may keep what it reads through it, and one by <c>ref</c> is a
-    /// reference to a copy already (<see cref="VariableReference"/>). A text reads it at once and keeps nothing.
+    /// Whether <c>this</c>, or what a parameter by reference names, leaves the member for somewhere that keeps it: a variable,
+    /// an argument, a return, a tuple, an array, a collection or a boxing, each of which C# copies it into, through whatever
+    /// chooses it. An argument by <c>in</c> is the variable itself, which the method called copies where it keeps it, unless
+    /// the method is generic over its type and cannot. One by <c>ref</c> is a reference to it
+    /// (<see cref="VariableReference"/>). A text reads it at once and keeps nothing.
     /// </summary>
     private static bool FlowsAway(IOperation value)
     {
@@ -361,6 +376,8 @@ internal static class ValueCopies
             IConversionOperation conversion => ReferenceEquals(conversion.Operand, value) && !ValueFlow.FlowsIntoText(value),
             IVariableInitializerOperation => true,
             ISimpleAssignmentOperation assignment => ReferenceEquals(assignment.Value, value),
+            IArgumentOperation { Parameter: { RefKind: RefKind.In or RefKind.RefReadOnlyParameter, ContainingSymbol: IMethodSymbol taker } parameter } =>
+                parameter.OriginalDefinition.Type is ITypeParameterSymbol || !VariableReference.TakenBy(taker),
             IArgumentOperation { Parameter.RefKind: RefKind.None or RefKind.In or RefKind.RefReadOnlyParameter } => true,
             IReturnOperation or IArrayInitializerOperation or ICollectionExpressionOperation => true,
             // A delegate made from one of its methods is made over a box of it.

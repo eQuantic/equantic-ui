@@ -62,8 +62,7 @@ public class MemberAccessStrategy : IExpressionIrStrategy
             var home = JsExpr.Member(JsExpr.Identifier(extensionHome.TwinReference()), name.ToCamelCase());
             return symbol.IsStatic
                 ? JsExpr.Call(home)
-                : VariableReference.Returned(context, () =>
-                    JsExpr.Call(home, VariableReference.Receiver(memberAccess.Expression, symbol, context) ?? receiver));
+                : JsExpr.Call(home, VariableReference.Receiver(memberAccess.Expression, symbol, context) ?? receiver);
         }
 
         // The HOST-ONLY fence. `FaceResolution.Unresolved` is a read, not a call, and a fence that

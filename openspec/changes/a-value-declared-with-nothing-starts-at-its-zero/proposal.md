@@ -44,7 +44,12 @@ takes the row that was left.
   (`Reading read = int.TryParse`), a delegate built from another, an extension block's property that writes its receiver, and
   an `out` counted from the end after an argument that runs code. The last four were build errors.
 - `this` as a target or the target of the struct's own operator is written in place, and leaves the member as a copy wherever
-  it is kept. Handed by reference, it is a copy the call writes, which `this` takes when the call returns.
+  it is kept. Handed by reference, it is the struct itself, written in place too.
+- A call that holds a value by two names, the struct its method runs on or an `in` beside a `ref` of the same variable, has
+  one variable: the variable gets a copy of its own before the call, and while it still holds that object a write through the
+  reference is made into it. Which variable is which is asked when the call runs, since `cells[i].Take(ref cells[j])` is one
+  only where the indexes are. A value inside the variable handed, and one a body generic over its type under a constraint
+  takes, stop the build (EQ2008).
 - A field, and a property its twin keeps, named through `base` are this object's.
 - A chained constructor's body has the variables its `: this(…)` writes, holds in a lambda or declares, and what a switch's
   section declares, a deconstruction's names, a constant and a local function included, is every section's. Both were found

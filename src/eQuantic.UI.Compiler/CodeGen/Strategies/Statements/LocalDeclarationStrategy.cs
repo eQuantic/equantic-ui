@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis.CSharp;
@@ -163,7 +164,7 @@ public class LocalDeclarationStrategy : IStatementStrategy
             return context.SemanticHelper.GetType(declaration.Type) switch
             {
                 { IsTupleType: true } => ": any",
-                { IsReferenceType: true } type when IsHandedByReference(variable, context) => $": {VariableReference.TypeOf(type, context)}",
+                { } type when IsHandedByReference(variable, context) => $": {VariableReference.TypeOf(type, context)}",
                 _ => "",
             };
 
@@ -172,13 +173,13 @@ public class LocalDeclarationStrategy : IStatementStrategy
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
 
-    /// <summary>Whether a call of the local's block is handed it by <c>out</c> or <c>ref</c>.</summary>
+    /// <summary>Whether a call of the local's block is handed it by <c>out</c> or <c>ref</c>, or is an extension's over
+    /// <c>ref</c> it is the receiver of.</summary>
     private static bool IsHandedByReference(VariableDeclaratorSyntax variable, ConversionContext context) =>
         context.SemanticHelper.GetDeclaredSymbol(variable) is ILocalSymbol local
         && variable.FirstAncestorOrSelf<BlockSyntax>() is { } scope
-        && scope.DescendantNodes().OfType<ArgumentSyntax>().Any(argument =>
-            (argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword))
-            && argument.Expression is IdentifierNameSyntax name && name.Identifier.ValueText == local.Name
+        && scope.DescendantNodes().OfType<IdentifierNameSyntax>().Any(name => name.Identifier.ValueText == local.Name
+            && context.SemanticHelper.GetOperation(name)?.Parent is IArgumentOperation { Parameter.RefKind: RefKind.Out or RefKind.Ref }
             && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), local));
 
     /// <summary>

@@ -16,8 +16,9 @@
 - [ ] 2.5 A method group, a lambda and a delegate built from another, whose parameters are references. Verify: the rows over `Raised`, `Reading` and `new Handed(g)`, and `UntranslatedNameTests` for a method no call translates
 - [ ] 2.6 The receiver of an extension over `ref`, a block's property and indexer included. Verify: `TheReceiverOfAnExtensionOverRef_IsTheCallersVariable` fails when the call leaves it out, and when a block's static member takes one
 - [ ] 2.7 `this` is a target, an `out` and a `ref`, and leaves the member as a copy. Verify: `AStructsOwnValue_IsATarget`, whose module does not load on main, `AStructsMethodThatWritesItWhole_ChangesNoOtherName` and the rows over `Self`
-- [ ] 2.8 A property the base keeps, what a chain and its body share and what a switch's section declares. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, `AChainAndItsBody_HaveOneVariable`, and the rows over `Rooted` and `Ranked`
-- [ ] 2.9 The TypeScript of all of it passes the strict type check. Verify: `ATwinPassesTheStrictTscTests` and the runtime's own check over the transpiled engines
+- [ ] 2.8 A struct a method runs on, `this` by reference and an `in` beside a `ref` of one variable are one variable. Verify: `HeldValueConformanceTests` fails when the reference gives the variable a new value, when it always writes the held object, when `this` is given back once the call returns, and when a generic body reads the object itself
+- [ ] 2.9 A property the base keeps, what a chain and its body share and what a switch's section declares. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, `AChainAndItsBody_HaveOneVariable`, and the rows over `Rooted` and `Ranked`
+- [ ] 2.10 The TypeScript of all of it passes the strict type check. Verify: the runtime's own `tsc` over the shapes `EmittedReferences` and `EmittedMeter` and over the transpiled engines
 
 ## 3. An empty nullable's default (#408)
 

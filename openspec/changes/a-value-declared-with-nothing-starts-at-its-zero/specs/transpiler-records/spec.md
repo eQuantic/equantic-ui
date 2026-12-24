@@ -76,7 +76,12 @@ delegate or a pattern's name, through a conditional or a switch expression inclu
 #### Scenario: Swapped with another
 
 - **WHEN** `public void Trade(ref Turn other) => Refs.Swap(ref this, ref other);` runs as `a.Trade(ref b)`
-- **THEN** `a` holds what `b` held and `b` what `a` held
+- **THEN** `a` holds what `b` held and `b` what `a` held, though a body generic over the type cannot copy what it keeps
+
+#### Scenario: Kept by the method it is handed to
+
+- **WHEN** a struct's method runs `Hold(ref this); Value = 90;` and `Hold` keeps its `ref Cell c` in a static
+- **THEN** the static keeps the value from before the 90
 
 ### Requirement: A property the base keeps is read and written through base
 

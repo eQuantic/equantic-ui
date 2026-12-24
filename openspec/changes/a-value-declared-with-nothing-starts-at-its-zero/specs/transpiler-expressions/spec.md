@@ -35,8 +35,14 @@ the variable is reached through SHALL be evaluated once, in the argument's place
 the variable's value SHALL change. A body that hands the parameter on SHALL hand on the same variable. An `out` of a
 mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. An `in` and a `ref readonly`
 parameter are only read, and SHALL take the value, through a delegate whose own parameter is a `ref` too. A static member
-of an extension block SHALL take no receiver. `this` of a struct handed by reference SHALL hold, once the call returns, what
-the body left there, and SHALL be a build error (EQ2008) where no statement holds the call.
+of an extension block SHALL take no receiver.
+
+A mutable struct or a tuple the body of a call holds by another name than the reference SHALL be one variable with it: the
+struct a method runs on, `this` handed by reference, and an `in` or a `ref readonly` of the same call, where the reference
+names the same variable when the call runs, or a member of it. What is written by one name SHALL be read by the other while
+the body runs, and no name outside the call SHALL change. Two forms SHALL be a build error (EQ2008), each with a local to
+hand instead: a reference to a variable the held value is a member of, as in `box.Cell.Both(ref box)`, and one handed to a
+parameter whose type is a type parameter under a constraint, since the body may change the value through an interface.
 
 #### Scenario: A number and a text
 
@@ -67,6 +73,39 @@ the body left there, and SHALL be a build error (EQ2008) where no statement hold
 
 - **WHEN** a method writes `c.Value = 5` through its `ref` and throws, and the caller catches
 - **THEN** the caller's `cell.Value` is 5
+
+#### Scenario: The struct the method runs on
+
+- **WHEN** `void Both(ref Cell o) { Value++; o.Value += 10; Value++; }` runs as `cell.Both(ref cell)` over a `cell` whose
+  `Value` is 1, with `old` declared as `var old = cell;`
+- **THEN** `cell.Value` is 13 and `old.Value` is 1, where the browser gave `cell` a new value and left the method writing the
+  one before it
+
+#### Scenario: Two elements that may be one
+
+- **WHEN** `cells[i].Take(ref cells[j])` runs, once with `i` and `j` at 1 and once with `j` at 0
+- **THEN** the first writes one element by both names and the second two, as in .NET
+
+#### Scenario: An in beside a ref of one variable
+
+- **WHEN** `int RefIn(ref Cell a, in Cell b) { a.Value = 9; return b.Value; }` runs as `RefIn(ref cell, in cell)`
+- **THEN** it answers 9
+
+#### Scenario: This, and a body that throws
+
+- **WHEN** a struct's method runs `try { Fail(ref this); } catch { }`, whose body writes `c.Value = 7` and throws
+- **THEN** `Value` is 7 in the `catch` and after it
+
+#### Scenario: This, and an argument after it that writes the struct
+
+- **WHEN** a struct's method whose `Value` is 1 runs `Raise(ref this, Value++) * 10 + Value`, whose body adds its second
+  argument to `c.Value` and answers it
+- **THEN** it answers 33
+
+#### Scenario: A value inside the variable handed
+
+- **WHEN** a component runs `box.Cell.Both(ref box)`
+- **THEN** the build fails with EQ2008 and says to hand a local
 
 #### Scenario: Handed on
 
