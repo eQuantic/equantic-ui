@@ -36,7 +36,7 @@ export default defineConfig({
     // around a field do (#2844).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|gestures|press-around-a-field|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|gestures|press-around-a-field|press-inside-a-press|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

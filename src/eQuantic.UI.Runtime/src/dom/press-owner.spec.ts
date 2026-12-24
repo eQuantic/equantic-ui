@@ -5,6 +5,8 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import { ListItem } from '../shared/components/ListItem';
+import { Switch } from '../shared/components/Switch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
@@ -58,6 +60,16 @@ describe('a press inside a press', () => {
     expect(heard).toEqual(['Pin', 'row']);
   });
 
+  it('is the switch\'s at the end of a list\'s row, as the design draws them apart', () => {
+    const alerts = new Switch(true, () => heard.push('switch'));
+    mount(new ListItem(new Text('Alerts'), null, () => heard.push('row'), null, { trailing: alerts }));
+
+    click(host.querySelector('[role="switch"]')!);
+    expect(heard).toEqual(['switch']);
+    click(words('Alerts'));
+    expect(heard).toEqual(['switch', 'row']);
+  });
+
   it('is the row\'s where the control has nothing to run', () => {
     mount(new Pressable(beside(silent('Pin')), () => heard.push('row')));
 
@@ -88,6 +100,24 @@ describe('a press inside a press', () => {
 
     expect(click(words('Help'))).toBe(true);
     expect(heard).toEqual([]);
+  });
+
+  it('is both\'s where the pressable\'s content is the one link, through the boxes and the pressables that hold only it', () => {
+    const closing = new Pressable(new Box(new BoxStyle({}), new Link('/help', new Text('Help'))), () => heard.push('close'));
+    const twice = new Pressable(closing, () => heard.push('outer'));
+    mount(new Pressable(beside(twice), () => heard.push('row')));
+
+    expect(click(words('Help')), 'the link is followed').toBe(true);
+    expect(heard).toEqual(['close', 'outer']);
+  });
+
+  it('is the control\'s alone that stands in the one link a pressable holds', () => {
+    mount(new Pressable(new Link('/help', beside(button('Pin'))), () => heard.push('close')));
+
+    expect(click(words('Pin'))).toBe(false);
+    expect(heard).toEqual(['Pin']);
+    expect(click(words('Report.pdf'))).toBe(true);
+    expect(heard).toEqual(['Pin', 'close']);
   });
 
   it('is the link\'s around a button with nothing to run, and not the row\'s around the link', () => {

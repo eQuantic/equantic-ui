@@ -57,7 +57,7 @@ public class ANestedControlKeepsItsOwnStateRealizerTests
     public void ThePressedFamily_LeavesOutABoxUnderAControlNobodyPressed()
     {
         var selector = SelectorOf(Css(Row()), InnerPressed);
-        var cls = Regex.Match(selector, @"^\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) \.(eq-[0-9a-z]+)").Groups[1].Value;
+        var cls = Regex.Match(selector, @"^\.eq-pressable\.eq-pressable:active:not\(:where\(:has\([^{}]*?:active\)\)\) \.(eq-[0-9a-z]+)").Groups[1].Value;
 
         cls.Should().NotBeEmpty("the inner box's fill is in the pressed family: {0}", selector);
         selector.Should().Be($".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .{cls}:not(:where(.eq-pressable:not(:active) .{cls}))");

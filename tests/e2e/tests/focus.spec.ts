@@ -568,7 +568,7 @@ test('a press inside a row, or on the padding of a wrapper in between, leaves th
 
   await named('Before').focus();
   await named('Pin').click();
-  expect(await heard()).toEqual(['Pin', 'item']);
+  expect(await heard(), 'the button beside other content is pressed alone (#2747)').toEqual(['Pin']);
   await expect(named('Before'), 'the row keeps the keyboard where it is, the button in it included').toBeFocused();
 
   const help = (await named('Help').boundingBox())!;

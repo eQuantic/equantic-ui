@@ -2071,7 +2071,7 @@ public sealed partial class PhotonHost
             if (!IsFocused(region) || region.Node.Disabled) continue;
             // Resolved out of THIS frame's regions rather than the remembered node: same reason as
             // the press — the handler on a node from three rebuilds ago closes over dead state.
-            Press(region, regions, region.Lent);
+            if (region.OnlyLink is not { } link || !Follow(link)) Press(region, regions, region.Lent);
             NeedsRender = true;
             return true;
         }
@@ -2165,7 +2165,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             if (region.Id != id || region.Node.Disabled) continue;
-            Press(region, regions, region.Lent);
+            if (region.OnlyLink is not { } link || !Follow(link)) Press(region, regions, region.Lent);
             NeedsRender = true;
             return true;
         }
@@ -2187,11 +2187,7 @@ public sealed partial class PhotonHost
         {
             for (var i = 0; i < links.Count; i++)
             {
-                if (links[i].Id != id) continue;
-                if (OpenedBeside(links[i])) return true;
-                if (_navigationRequested is null) return false;
-                _navigationRequested(links[i].Destination);
-                return true;
+                if (links[i].Id == id) return Follow(links[i]);
             }
         }
 
@@ -3582,10 +3578,35 @@ public sealed partial class PhotonHost
     private bool FollowLink(Point point)
     {
         if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
+        return Follow(link);
+    }
+
+    /// <summary>Follows a link, whichever route asked for it, once the press of the pressable whose content it is ran
+    /// (#2747): the page the link opens may take that pressable away. Answers whether either of the two happened.</summary>
+    private bool Follow(LinkRegion link)
+    {
+        var pressed = false;
+        var regions = _lastFrame!.HitRegions;
+        // The innermost of them, whose press runs those around it.
+        for (var i = regions.Count - 1; i >= 0 && !pressed; i--)
+        {
+            if (regions[i].Node.Disabled || !ReferenceEquals(regions[i].OnlyLink, link.Element)) continue;
+            Press(regions[i], regions, held: null);
+            NeedsRender = pressed = true;
+        }
         if (OpenedBeside(link)) return true;
-        if (_navigationRequested is null) return false;
+        if (_navigationRequested is null) return pressed;
         _navigationRequested(link.Destination);
         return true;
+    }
+
+    /// <summary>Follows the link at a position, or answers false when the frame has none there.</summary>
+    private bool Follow(Element at)
+    {
+        var links = _lastFrame!.LinkRegions;
+        for (var i = 0; i < links.Count; i++)
+            if (ReferenceEquals(links[i].Element, at)) return Follow(links[i]);
+        return false;
     }
 
     /// <summary>The TOPMOST link at <paramref name="point"/>, or null. Under an anchored panel the page's links are not
@@ -3713,8 +3734,12 @@ public sealed partial class PhotonHost
         if (hit < 0) return false;
         // A panel standing over the control takes the tap, as it takes the press (#2321).
         if (CoveredByPanel(hit, point, out _)) return true;
-        if (!regions[hit].Node.Disabled && !IsTakenInside(regions[hit], TakerUnder(point)))
-            Press(regions[hit], regions, held: null);
+        var taker = TakerUnder(point);
+        if (!IsTakenInside(regions[hit], taker))
+        {
+            if (!regions[hit].Node.Disabled) Press(regions[hit], regions, held: null);
+        }
+        else if (ReferenceEquals(regions[hit].OnlyLink, taker)) Follow(taker!);
         return true;
     }
 

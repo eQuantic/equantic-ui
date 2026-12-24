@@ -6,6 +6,7 @@
  *
  * A control that takes no press, disabled or with nothing to run, hears no click, and leaves it to what is around it. A
  * pressable that lent itself to the one control it holds is that control (#2319): both presses run, the control's first.
+ * So is one whose content is one link: its press runs and the link is followed, which is how a menu closes with its link.
  */
 
 /** What the lowering writes on what a click presses: an enabled pressable and an input shape of a drawing. */
@@ -31,10 +32,17 @@ export function takesThePress(event: Event): boolean {
     if (control.localName !== 'span' || control.hasAttribute('role') || inner.parentElement?.closest(PRESSED) !== control) return false;
   } else {
     const taker = (event.target as Element).closest(TAKES);
-    if (taker && taker !== control && control.contains(taker)) return false;
+    if (taker && taker !== control && control.contains(taker) && !isTheLinkOf(taker, control)) return false;
   }
   pressed.set(event, control);
   // The link the control stands in is around it: the browser follows it by default, and so does the router.
   if (control.closest('a[href]')) event.preventDefault();
+  return true;
+}
+
+/** Whether `taker` is a `Link` and all that `control` holds, through the boxes that hold only it. */
+function isTheLinkOf(taker: Element, control: Element): boolean {
+  if (!taker.classList.contains('eq-link')) return false;
+  for (let at = taker; at !== control; at = at.parentElement!) if (at.parentElement!.childNodes.length > 1) return false;
   return true;
 }

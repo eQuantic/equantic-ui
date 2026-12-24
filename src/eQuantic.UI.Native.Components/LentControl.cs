@@ -42,14 +42,7 @@ internal static class LentControl
         var at = laidOut;
         while (true)
         {
-            LayoutNode? only = null;
-            var count = 0;
-            foreach (var child in at)
-            {
-                only = child;
-                count++;
-            }
-            if (count != 1 || only is null) return null;
+            if (OnlyChildOf(at) is not { } only) return null;
             // An enabled one only, as on the web: a disabled control lent the press around it would run a press a
             // reader hears as disabled.
             if (only.Source is Pressable pressable)
@@ -58,5 +51,31 @@ internal static class LentControl
             if (only.Source is not (Box or UiComponent)) return null;
             at = only;
         }
+    }
+
+    /// <summary>The position of the link a pressable's content IS, through the boxes, the components and the enabled
+    /// pressables that only hold it, or null (#2747). Such a pressable runs when the link is followed, as it does in a
+    /// browser, where the link's click bubbles to it: a menu closes with the link a person follows in it.</summary>
+    public static Element? LinkOf(LayoutNode laidOut)
+    {
+        var at = laidOut;
+        while (OnlyChildOf(at) is { } only)
+        {
+            if (only.Source is Link) return only.Element;
+            if (only.Source is not (Box or UiComponent or Pressable { Disabled: false })) return null;
+            at = only;
+        }
+        return null;
+    }
+
+    private static LayoutNode? OnlyChildOf(LayoutNode node)
+    {
+        LayoutNode? only = null;
+        foreach (var child in node)
+        {
+            if (only is not null) return null;
+            only = child;
+        }
+        return only;
     }
 }

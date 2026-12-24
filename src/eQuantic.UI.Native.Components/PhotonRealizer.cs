@@ -31,6 +31,10 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// pressable on the web. Null for a pressable that lent itself to nothing.</summary>
     internal LentPress? Lent { get; init; }
 
+    /// <summary>The position of the link this pressable's content is (<see cref="LentControl.LinkOf"/>, #2747): its press
+    /// runs and the link is followed, whichever of the two is asked. Null for any other pressable.</summary>
+    internal Element? OnlyLink { get; init; }
+
     /// <summary>Whether Tab may stop here: the control this pressable lent itself to answers, and the pressable for itself
     /// when it lent itself to none. One that may not take the keyboard, around a button that may, is that button's stop,
     /// and a press on what it shows around the button still leaves the keyboard where it is (#2646).</summary>

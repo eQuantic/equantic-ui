@@ -36,7 +36,11 @@ internal sealed partial class EmitVisitor
             ? s.Input.Under(moved)
             : s.Input;
         input.Add(new HitRegion(ExpandHitRect(s.Node.Bounds, s.Press.Density), s.Node.Bounds, pressable,
-            PositionOf(s.Node)) { Lent = LentControl.PressOf(pressable, s.Node) });
+            PositionOf(s.Node)) 
+        {
+            Lent = LentControl.PressOf(pressable, s.Node),
+            OnlyLink = LentControl.LinkOf(s.Node),
+        });
         // An enabled control is hovered as a whole, and its boxes show their Hover diff while it is,
         // wherever the pointer is on it (#614): the host tracks it as it tracks a hovering box, and
         // only when a box of its own hovers with it, so a pointer crossing plain controls repaints

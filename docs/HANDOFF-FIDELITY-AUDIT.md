@@ -21,8 +21,9 @@ when their citations were repointed (#207): A8 Text, A10 Icon and A11 Image are 
 because the code they describe was changed; A9 Heading now names a much smaller gap than it
 was filed with; and B3 AppBar's heading half was FIXED in that pass, leaving the focus anchor
 as what the row holds. B3 AppBar's owner-set `Scrolled` row was spent later (#1558), when the flag
-went and the bar's box began to declare its scrolled look. A row is re-judged only with the measurement that settles it — never
-because it reads stale.
+went and the bar's box began to declare its scrolled look. B2 ListItem's trailing row was spent by #2747,
+which gave a press to the innermost control under it on both targets. A row is re-judged only with the
+measurement that settles it — never because it reads stale.
 
 **A citation names the file and the code, never the line** (#1489). In an evidence block,
 `File.cs  code` quotes the code as it stands, and `DocsIndexTests` finds it in that file exactly
@@ -66,6 +67,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
 | B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
+| B2 ListItem | a tap on a trailing control ran the row as well, in a browser: the click went up from the control to the row (#2747) | `press-owner.spec.ts`, `APressIsTheInnermostControlsTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
 
 ### Found while fixing, not by the audit
@@ -279,17 +281,17 @@ the pill's 40 down.
   Card.cs  }, Child);
   ```
 
-### B2 List · ListItem · behaviour · **CONFIRMED**
+### B2 List · ListItem · behaviour · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "Whole row = one hit target (≥ 52 > 48 ✓); an interactive trailing control splits: row activates on the row area, Switch on its own 48dp rect." (and B1's rule: "never nest two activation targets on one surface")
-- **Code**: The Trailing node is added INSIDE the Row, and the whole Row (Trailing included) is then wrapped in the row's Pressable — so the trailing control sits inside the row's activation area rather than beside it. The web realizer degrades the outer element to span[role=button] (WebLoweringVisitor.Interaction.cs LowerPressable) so the markup is legal, but the click listener is attached directly with no propagation stop (reconciler.ts:450-453), so a tap on a trailing Switch fires its OnChanged AND the row's OnPressed.
+- **Code**: It was filed because a tap on a trailing Switch fired its OnChanged AND the row's OnPressed in a browser. The Trailing node is still inside the row's Pressable, and the press is the innermost control's on both targets since #2747: the Switch's own, and the row's everywhere else.
 - **Evidence**:
 
   ```
   ListItem.cs  if (Trailing is { } trailing) row.Add(trailing);
   ListItem.cs  return OnPressed is null ? body : new Pressable(body, Disabled ? null : OnPressed)
-  reconciler.ts  if (eventName === 'click') { if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e); else (handler as () => void)(); return; }
+  reconciler.ts  if (!takesThePress(e)) return;
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**

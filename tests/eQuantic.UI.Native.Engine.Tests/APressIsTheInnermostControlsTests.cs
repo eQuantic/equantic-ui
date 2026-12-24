@@ -208,6 +208,81 @@ public class APressIsTheInnermostControlsTests
         _heard.Should().Equal("pin", "around");
     }
 
+    /// <summary>B2: "an interactive trailing control splits: row activates on the row area, Switch on its own rect".</summary>
+    [Fact]
+    public void TheSwitchAtTheEndOfAListsRow_AndTheRow_EachAnswerForTheirOwn()
+    {
+        var host = Open(new ListItem("Alerts", onPressed: () => _heard.Add("row"))
+        {
+            Trailing = new Switch(on: true, onChanged: () => _heard.Add("switch")),
+        });
+        var control = host.LastFrame!.HitRegions.Single(region => region.Node.Role == PressableRole.Switch).Drawn.Center;
+
+        Press(host, control.X, control.Y);
+        _heard.Should().Equal("switch");
+        Press(host, 30, control.Y);
+        _heard.Should().Equal("switch", "row");
+    }
+
+    /// <summary>A pressable that holds one link and nothing else runs when the link is followed: a menu closes with the link a
+    /// person follows in it. Around the two, a card that holds more is not pressed.</summary>
+    [Theory]
+    [InlineData("a press")]
+    [InlineData("a tap")]
+    [InlineData("Enter")]
+    [InlineData("a reader")]
+    public void APressableAroundOneLink_RunsAndFollowsIt(string how)
+    {
+        var closing = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new Link("/orders", Filled(60, 40))),
+            () => _heard.Add("close")) { Label = "Orders" };
+        var beside = Beside(new Pressable(closing, () => _heard.Add("outer")));
+        // A card is one stop, and what stands in it none of its own on Photon.
+        var host = Open(how is "a press" or "a tap" ? Card(beside, () => _heard.Add("card")) : beside);
+
+        switch (how)
+        {
+            case "a press": Press(host, 130, 30); break;
+            case "a tap": host.Tap(130, 30).Should().BeTrue(); break;
+            case "a reader": host.Activate(host.Semantics().Single(node => node.Label == "Orders").Id).Should().BeTrue(); break;
+            default:
+                while (host.Semantics().Single(node => node.Label == "Orders").Id != host.FocusedId) host.KeyDown("Tab").Should().BeTrue();
+                host.ActivateFocused().Should().BeTrue();
+                break;
+        }
+
+        _heard.Should().Equal("close", "outer", "/orders");
+    }
+
+    [Fact]
+    public void ThePaddingAroundOneLink_IsThePressables_AndTheLinkIsNotFollowed()
+    {
+        var host = Open(new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new Link("/orders", Filled(60, 40))),
+            () => _heard.Add("close")));
+
+        Press(host, 5, 5);
+        _heard.Should().Equal("close");
+    }
+
+    [Fact]
+    public void AControlInTheOneLinkAPressableHolds_IsPressedAlone()
+    {
+        var host = Open(new Pressable(new Link("/orders", Beside(Pin(() => _heard.Add("pin")))), () => _heard.Add("close")));
+
+        Press(host, 130);
+        _heard.Should().Equal("pin");
+        Press(host, 50);
+        _heard.Should().Equal("pin", "close", "/orders");
+    }
+
+    [Fact]
+    public void ADisabledPressableAroundOneLink_IsNotRun_AndTheLinkIsFollowed()
+    {
+        var host = Open(new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("close")) { Disabled = true });
+
+        Press(host, 30);
+        _heard.Should().Equal("/orders");
+    }
+
     [Fact]
     public void ATapOnAFieldOrALinkInACard_PressesNoCard()
     {
