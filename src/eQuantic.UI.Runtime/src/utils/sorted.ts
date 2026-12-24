@@ -25,6 +25,7 @@ import {
 import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';
+import { throwIfNegativeCount } from './guards';
 import { introSort } from './sort';
 import {
   addIfNotPresent,
@@ -43,14 +44,6 @@ import { liveView } from './view';
 /** `ArgumentNullException`'s words for a parameter. */
 function argumentNull(parameter: string): Error {
   return exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${parameter}')`);
-}
-
-/** `ArgumentOutOfRangeException.ThrowIfNegative`'s words. */
-function negative(parameter: string, value: number): Error {
-  return exception(
-    'System.ArgumentOutOfRangeException',
-    `${parameter} ('${value}') must be a non-negative value. (Parameter '${parameter}')\nActual value was ${value}.`,
-  );
 }
 
 /** A sequence as C# enumerates it: a string by its chars (UTF-16 code units), anything else as it is. */
@@ -246,8 +239,8 @@ export class SortedSet<T> implements Iterable<T> {
    *  at most `count` of them, after .NET's checks in .NET's order. */
   copyTo(array: T[] | null, index = 0, count: number = this.count): void {
     if (array == null) throw argumentNull('array');
-    if (index < 0) throw negative('index', index);
-    if (count < 0) throw negative('count', count);
+    throwIfNegativeCount(index, 'index');
+    throwIfNegativeCount(count, 'count');
     if (count > array.length - index) {
       throw exception(
         'System.ArgumentException',
