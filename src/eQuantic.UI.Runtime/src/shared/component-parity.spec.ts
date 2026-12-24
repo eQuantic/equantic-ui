@@ -24,6 +24,7 @@ import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
 import {
   AdaptiveNode,
+  Adjustable,
   Anchored,
   Box,
   BoxStyle,
@@ -49,6 +50,7 @@ import {
   LinearGradient,
   LinearOpacityGradient,
   Link,
+  LiveRegion,
   OpacityMask,
   OpacityStop,
   MergeSemantics,
@@ -79,6 +81,7 @@ import {
   VectorShape,
 } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
+import { CameraPreview } from './camera-preview-node';
 import { Focus, FocusScope } from './focus-nodes';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
@@ -767,6 +770,25 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, { selected: true }),
       ),
     ),
+    'expanded-choices': still(
+      column(
+        8,
+        new Pressable(new Text('Daily'), () => {}, { role: 'radio', expanded: true }),
+        new Pressable(new Text('Lisbon'), () => {}, { role: 'option', expanded: true }),
+        new Pressable(new Pressable(new Text('Lisbon'), () => {}, { role: 'option' }), () => {}, { expanded: true }),
+        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'checkbox' }), () => {}, { expanded: true }),
+      ),
+    ),
+    'pressable-around-a-host-around-a-control': still(
+      column(
+        8,
+        new Pressable(new Group(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, { label: 'Open', selected: true }),
+        new Pressable(new Group(new Pressable(new Text('Go'), () => {})), () => {}, { label: 'Open' }),
+        new Pressable(new LiveRegion(new Pressable(new Text('Go'), () => {})), () => {}, { label: 'Open' }),
+        new Pressable(new Semantics(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, { label: 'Open' }),
+        new Pressable(new Adjustable(new Pressable(new Text('Go'), () => {}, { role: 'radio' }), () => {}, null, 'radiogroup'), () => {}, { label: 'Open' }),
+      ),
+    ),
     'pressable-around-a-field': still(
       column(
         8,
@@ -787,6 +809,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new MergeSemantics(new Text(''), 1),
       ),
     ),
+    'text-with-no-runs': still(new Text('Lisbon', null, null, 0, null, false, false, null, 0, false, false, [])),
     'names-with-no-words': still(
       column(
         8,
@@ -806,6 +829,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           10, 0, null, '',
         ),
         new Overlay(new Text('Saved'), true, ''),
+        new CameraPreview({ id: 'feed' }, 320, 240),
       ),
     ),
     'tooltip-escaped-message': still(

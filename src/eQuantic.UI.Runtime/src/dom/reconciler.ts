@@ -242,12 +242,10 @@ export class Reconciler {
       return; // This should never happen, but satisfies TypeScript
     }
 
-    // Case 2b: the DOM is MISSING a node the tree says is there. Hydration assumes the SSR markup
-    // and the client tree are isomorphic, and for one node they never are: an EMPTY text node
-    // writes nothing into HTML, so a caption rendered blank arrives as `<span></span>` with zero
-    // children while the tree holds a `#text ''`. Every later patch then landed on `undefined` and
-    // returned in silence — a field whose helper was null never showed its error again, though
-    // assistive tech read it correctly from the description. Create what is missing instead.
+    // Case 2b: the DOM is MISSING a node the tree says is there. An EMPTY text node writes nothing into
+    // HTML, so one the tree holds is not in the served page. The lowerings write none (`textLeaves`, #2100),
+    // and an escape hatch's tree still may: every later patch then landed on `undefined` and returned in
+    // silence, so a text that began empty never showed the words it was given. Create what is missing instead.
     if (!currentElement) {
       parentElement.appendChild(this.createDomElement(newNode, parentElement));
       return;
@@ -1126,9 +1124,9 @@ export class Reconciler {
       this.hydrate(existingChild, virtualChild, result);
     }
 
-    // What the server wrote past the client's children stays in the document, as it always did; it is
-    // recorded, because a label the client draws empty is exactly this: the empty text is no child of
-    // the client's, and the server's text is left where it was (#1775).
+    // What the server wrote past the client's children is recorded (#1775). Words of its own leave the document: a
+    // text the client draws with none is no node of its tree, so nothing would ever write over them, and the next words
+    // would stand beside them (#2100).
     for (let i = virtualChildren.length; i < existingChildren.length; i++) {
       const extra = existingChildren[i];
       result.differences.push(
@@ -1136,6 +1134,7 @@ export class Reconciler {
           ? { kind: 'text', where: pathOf(existingElement), server: extra.textContent, client: '' }
           : { kind: 'element', where: pathOf(existingElement), server: (extra as Element).tagName.toLowerCase(), client: null },
       );
+      if (extra.nodeType === Node.TEXT_NODE) extra.parentNode?.removeChild(extra);
     }
 
     return result;

@@ -27,6 +27,18 @@ public class ComponentParityFixtureTests
 {
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
 
+    /// <summary>A camera with a feed, which the web reaches by its id alone.</summary>
+    private sealed class Feed : ICameraSession
+    {
+        public string Id => "feed";
+        public int FrameWidth => 0;
+        public int FrameHeight => 0;
+        public byte[]? FrameBytes => null;
+        public int FrameVersion => 0;
+        public ImageData? Capture() => null;
+        public void Dispose() { }
+    }
+
     /// <summary>
     /// The components under parity, by NAME, each with the PRESSES that drive it. The twin spec
     /// builds the same names with the same arguments, and a name present on one side only fails
@@ -350,6 +362,20 @@ public class ComponentParityFixtureTests
             new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Checkbox }, () => { }) { Selected = true },
             new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Switch }, () => { }) { Selected = true },
             new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Selected = true }), NoPresses),
+        // A radio and an option have no expanded state in ARIA, of their own or lent, and every other control has.
+        ("expanded-choices", Stack(Space.S2,
+            new Pressable(new Text("Daily"), () => { }) { Role = PressableRole.Radio, Expanded = true },
+            new Pressable(new Text("Lisbon"), () => { }) { Role = PressableRole.Option, Expanded = true },
+            new Pressable(new Pressable(new Text("Lisbon"), () => { }) { Role = PressableRole.Option }, () => { }) { Expanded = true },
+            new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Checkbox }, () => { }) { Expanded = true }), NoPresses),
+        // What says something of its own around a control is no box that only holds it: the pressable is a button of its own.
+        ("pressable-around-a-host-around-a-control", Stack(Space.S2,
+            new Pressable(new Group(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }) { Label = "Open", Selected = true },
+            new Pressable(new Group(new Pressable(new Text("Go"), () => { })), () => { }) { Label = "Open" },
+            new Pressable(new LiveRegion(new Pressable(new Text("Go"), () => { })), () => { }) { Label = "Open" },
+            new Pressable(new Semantics(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }) { Label = "Open" },
+            new Pressable(new Adjustable(new Pressable(new Text("Go"), () => { }) { Role = PressableRole.Radio }, _ => { },
+                role: AdjustableRole.Radiogroup), () => { }) { Label = "Open" }), NoPresses),
         // A pressable around a field is no button of its own, which may hold none (#2819).
         ("pressable-around-a-field", Stack(Space.S2,
             new Pressable(new TextEntry("Lisbon", _ => { }), () => { }),
@@ -361,7 +387,9 @@ public class ComponentParityFixtureTests
             new Text("", spans: [new TextRun("Lisbon"), new TextRun("")]),
             new Tooltip(new Text("hover"), new Text("")),
             new MergeSemantics(new Text(""), 1)), NoPresses),
-        // Nor does a name with none: a glyph or a drawing whose label is empty is decoration (#2100).
+        // A text with a list of runs that has none is its own words.
+        ("text-with-no-runs", new Text("Lisbon", spans: []), NoPresses),
+        // Nor does a name with none say anything: a glyph or a drawing whose label is empty is decoration.
         ("names-with-no-words", Stack(Space.S2,
             new Pressable(new Text("Income"), () => { }) { Label = "" },
             new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "" }, () => { }) { Label = "Open" },
@@ -371,7 +399,8 @@ public class ComponentParityFixtureTests
                 [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), 10, label: ""),
             new Drawing(new VectorDrawing(0, 0, 10, 10,
                 [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255))) { Label = "", OnPressed = () => { } }]), 10, label: ""),
-            new Overlay(new Text("Saved"), label: "")), NoPresses),
+            new Overlay(new Text("Saved"), label: ""),
+            new CameraPreview(new Feed(), 320, 240)), NoPresses),
         // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
         ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
         // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a

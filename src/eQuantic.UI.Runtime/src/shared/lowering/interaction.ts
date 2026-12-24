@@ -19,6 +19,7 @@ import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } f
 import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
+import { installPressKeys } from '../../dom/press-keys';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
@@ -385,12 +386,16 @@ export function lowerPressable(
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
     if (!disabled) node.attributes['tabindex'] = '0';
+    // The browser presses a `<button>` at Enter and Space, and no span.
+    installPressKeys();
   }
   // What a reader hears of the control: on the control the pressable lent itself to, or on the pressable.
   const said = lent ?? node;
   if (pressable.label) said.attributes['aria-label'] = pressable.label;
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
-  if (pressable.expanded !== undefined && pressable.expanded !== null)
+  // A radio and an option have no such state in ARIA.
+  const role = lent ? lent.attributes['role'] : pressable.role;
+  if (pressable.expanded !== undefined && pressable.expanded !== null && role !== 'radio' && role !== 'option')
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
   // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
   if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
@@ -991,7 +996,8 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
   return host;
 }
 
-/** The elements that take the keyboard's focus of their own. */
+/** The elements that take the keyboard's focus of their own, which are the ones HTML lets no `<button>` hold: a pressable
+ * around one yields its element to it, by `wrapsAnInteractive`. */
 export const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
 
 /**

@@ -4450,6 +4450,436 @@
       ]
     }
   ],
+  "expanded-choices": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "aria-checked": "false",
+            "class": "eq-press eq-pressable",
+            "role": "radio",
+            "tabindex": "-1"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Daily",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "button",
+          "attrs": {
+            "aria-selected": "false",
+            "class": "eq-press eq-pressable",
+            "role": "option",
+            "tabindex": "-1"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Lisbon",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-press eq-pressable"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "button",
+              "attrs": {
+                "aria-selected": "false",
+                "class": "eq-press eq-pressable",
+                "role": "option",
+                "tabindex": "-1"
+              },
+              "events": [
+                "click"
+              ],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Lisbon",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-press eq-pressable"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "button",
+              "attrs": {
+                "aria-checked": "false",
+                "aria-expanded": "true",
+                "class": "eq-press eq-pressable",
+                "role": "checkbox"
+              },
+              "events": [
+                "click"
+              ],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Income",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pressable-around-a-host-around-a-control": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "aria-pressed": "true",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-label": "Trip",
+                "class": "eq-1jixn86",
+                "role": "group"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Go",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86",
+                "role": "group"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Go",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-atomic": "true",
+                "aria-live": "polite",
+                "class": "eq-1jixn86",
+                "role": "status"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Go",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-label": "Trip",
+                "class": "eq-1jixn86",
+                "role": "img"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Go",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86 eq-g7fowl",
+                "role": "radiogroup",
+                "tabindex": "0"
+              },
+              "events": [
+                "keydown"
+              ],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-checked": "false",
+                    "class": "eq-press eq-pressable",
+                    "role": "radio",
+                    "tabindex": "-1"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Go",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "pressable-around-a-field": [
     {
       "tag": "div",
@@ -4794,6 +5224,24 @@
       ]
     }
   ],
+  "text-with-no-runs": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-16x7aca eq-type-bodyl"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "#text",
+          "text": "Lisbon",
+          "attrs": {},
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "names-with-no-words": [
     {
       "tag": "div",
@@ -4975,8 +5423,7 @@
                 "tabindex": "0"
               },
               "events": [
-                "click",
-                "keydown"
+                "click"
               ],
               "children": []
             }
@@ -5010,6 +5457,18 @@
               ]
             }
           ]
+        },
+        {
+          "tag": "video",
+          "attrs": {
+            "autoplay": "",
+            "class": "eq-1brn4xe eq-1cnz5gh eq-1ua9za6 eq-7572tv",
+            "data-eq-camera": "feed",
+            "muted": "",
+            "playsinline": ""
+          },
+          "events": [],
+          "children": []
         }
       ]
     }
@@ -65950,8 +66409,7 @@
             "tabindex": "0"
           },
           "events": [
-            "click",
-            "keydown"
+            "click"
           ],
           "children": []
         },
@@ -65966,8 +66424,7 @@
             "tabindex": "0"
           },
           "events": [
-            "click",
-            "keydown"
+            "click"
           ],
           "children": []
         },
