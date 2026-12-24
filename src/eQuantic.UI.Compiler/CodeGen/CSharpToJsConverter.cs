@@ -643,6 +643,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // A call C# runs on a copy of a value runs on one here, whichever strategy wrote it (#2672).
+                result = ValueCopies.OnACopy(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);

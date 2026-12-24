@@ -82,7 +82,7 @@ internal static class ValueCopies
             var path = new List<Holder>();
             if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
         }
-        return Sequence(holders, OnACopy(node, translated, context));
+        return Sequence(holders, translated);
     }
 
     /// <summary>
@@ -90,8 +90,9 @@ internal static class ValueCopies
     /// runs it on one: a temporary (a property's or a call's result), and storage C# never writes through (a foreach or
     /// using variable, an <c>in</c> parameter, a readonly field outside its constructor). Taken where the call is made, before
     /// what a reference writes back is written around it: settled after, a call that hands anything by reference was no call
-    /// any more, and ran on the property's own value (#2672). A call another strategy writes, a value's own
-    /// <c>Equals(object)</c>, is given its copy when it is settled, and one that has it already is left as it is.
+    /// any more, and ran on the property's own value (#2672). The converter asks it again of every strategy's answer, before
+    /// that answer is made text or boxed, since a value's own <c>Equals(object)</c> is written by a strategy of its own; a
+    /// call that has its copy already is left as it is.
     /// </summary>
     internal static JsExpr OnACopy(ExpressionSyntax node, JsExpr call, ConversionContext context) =>
         call is JsCall { Target: JsMember { Target: not JsCall { Target: JsMember { Name: Clone } } } callee } made
