@@ -937,7 +937,7 @@ public sealed partial class PhotonHost
             depth = region.Element.Depth;
             var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var current = Math.Clamp(ScrollClock.OffsetOf(region.Element) ?? region.Fallback, 0, region.MaxOffset);
+            var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
             var (start, end, viewStart, viewEnd) = horizontal
                 ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
@@ -2598,7 +2598,7 @@ public sealed partial class PhotonHost
             var delta = horizontal ? (takesAcross ? leftAcross : leftDown) : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset, region.Fallback)) continue;
+            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
@@ -2634,7 +2634,7 @@ public sealed partial class PhotonHost
             (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
             _ => null,
         };
-        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset);
     }
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
@@ -2995,7 +2995,7 @@ public sealed partial class PhotonHost
                 var from = InGestureSpace(space, x, y);
                 var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
                 var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
                 if (_pan is null) _pan = pan;
                 else _panBeside = pan;
                 if (_tablePress is null || _panBeside is not null) break;
