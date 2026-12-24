@@ -329,10 +329,11 @@ internal static class HostOnlySymbolExtensions
     }
 
     /// <summary>
-    /// The TYPE named on its own — a construction, where there is no member to ask about. Same
-    /// rule, same message, through the same function: the branch that reported it inline for one
-    /// release is how two pieces come to answer the same question each in its own words. A type of
-    /// source is the kept-out rule's, which the construction asks first (<see cref="ReportIfKeptOut"/>).
+    /// The TYPE named on its own — a construction or a type test, where there is no member to ask about.
+    /// Same rule, same message, through the same function: the branch that reported it inline for one
+    /// release is how two pieces come to answer the same question each in its own words. A type
+    /// declared inside a host-only one is host-only with it. A type of source is the kept-out rule's,
+    /// which both sites ask first (<see cref="ReportIfKeptOut"/>).
     /// </summary>
     internal static bool ReportIfHostOnlyType(this ITypeSymbol? type, SyntaxNode node, ConversionContext context)
     {
@@ -340,8 +341,9 @@ internal static class HostOnlySymbolExtensions
         node = WhereWritten(node, context);
         if (named.ReportIfServerPlatform(node, context)) return true;
         if (named.Locations.Any(location => location.IsInSource)) return false;
-        if (!named.IsHostOnly()) return false;
-        return Report(named, node, context);
+        for (var at = named; at is not null; at = at.ContainingType)
+            if (at.IsHostOnly()) return Report(named, node, context);
+        return false;
     }
 
     private static bool Report(INamedTypeSymbol declaring, SyntaxNode node, ConversionContext context) =>

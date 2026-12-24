@@ -715,8 +715,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList!.Arguments;
-        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
-        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
         var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
         var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
 
@@ -742,10 +740,11 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             .Where(i => !LeavesOut(ctor.Parameters[i], dropping))
             .ToList();
 
-        var lastSet = keep.FindLastIndex(i => places[i] != null);
+        var packed = BoundArguments.PackedPlace(creation, ctor, context);
+        var lastSet = keep.FindLastIndex(i => places[i] != null || i == packed);
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
         return BoundArguments.PassedInPlaces(args, converted, places, keep.Take(lastSet + 1),
-            ordinal => DefaultOf(ctor.Parameters[ordinal], context), BoundArguments.PackedPlace(creation, ctor, context), context);
+            ordinal => DefaultOf(ctor.Parameters[ordinal], context), packed, context);
     }
 
     /// <summary>
@@ -993,23 +992,23 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// align slot of `new DataColumn("Customer", track, Sortable: true)`: the column stopped being
     /// sortable on the client only, and hydration failed on the header it rendered.
     /// <para>
-    /// A <c>params</c> parameter is a rest parameter on the twin, so a collection handed whole, which C#
-    /// also allows, is spread, or it would arrive as one element (an invocation does the same).
+    /// The elements the call lists for a <c>params</c> parameter are packed into its array, and a collection
+    /// handed whole, null among them, is passed as it is (<see cref="BoundArguments.TakesAnArray"/>).
     /// </para>
     /// </summary>
     private static IReadOnlyList<JsExpr> ConstructorArguments(BaseObjectCreationExpressionSyntax creation, IMethodSymbol? ctor,
         ConversionContext context)
     {
-        if (creation.ArgumentList is not { Arguments.Count: > 0 } list) return [];
+        if (creation.ArgumentList is not { Arguments.Count: > 0 } list) return BoundArguments.Packed(creation, [], ctor, context);
         var converted = list.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
         if (ctor is null || !list.Arguments.Any(argument => argument.NameColon != null))
             return BoundArguments.Packed(creation, converted, ctor, context);
 
         var places = BoundArguments.InPlaces(list.Arguments, ctor);
-        var last = Array.FindLastIndex(places, place => place != null);
+        var packed = BoundArguments.PackedPlace(creation, ctor, context);
+        var last = Math.Max(packed, Array.FindLastIndex(places, place => place != null));
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
-        return BoundArguments.PassedInPlaces(list.Arguments, converted, places, Enumerable.Range(0, last + 1), _ => Undefined,
-            BoundArguments.PackedPlace(creation, ctor, context), context);
+        return BoundArguments.PassedInPlaces(list.Arguments, converted, places, Enumerable.Range(0, last + 1), _ => Undefined, packed, context);
     }
 
     private JsExpr ConvertImplicit(ImplicitObjectCreationExpressionSyntax creation, ConversionContext context)

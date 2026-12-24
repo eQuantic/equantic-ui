@@ -364,7 +364,8 @@ internal sealed class BoundArguments
         {
             if (places[ordinal] is not { } supplied)
             {
-                slots.Add((-1, missing(ordinal)));
+                // A call that lists no element packs none: C# hands an empty array.
+                slots.Add((-1, ordinal == packed ? JsExpr.Array([]) : missing(ordinal)));
                 continue;
             }
             if (ordinal == packed) (start, count) = (slots.Count, supplied.Count);

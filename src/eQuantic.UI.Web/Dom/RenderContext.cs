@@ -20,6 +20,7 @@ namespace eQuantic.UI.Web;
 /// its render was handed, and a capability is read from the vocabulary's scope.
 /// </para>
 /// </summary>
+[RuntimeProvided]
 public class RenderContext
 {
     /// <summary>The context of a render drawn for <paramref name="route"/>.</summary>

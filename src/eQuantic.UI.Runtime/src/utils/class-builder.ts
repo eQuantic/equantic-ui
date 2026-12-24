@@ -18,6 +18,11 @@ export class ClassBuilder {
     return new ClassBuilder().add(initialClasses);
   }
 
+  /** C#'s conversion to a string: `string css = ClassBuilder.Create("flex");`. */
+  static toString(builder: ClassBuilder): string {
+    return builder.build();
+  }
+
   /** Adds each class once, in the order given: a null or a blank one adds nothing. */
   add(classes: Classes): this {
     for (const className of classes) {

@@ -162,6 +162,11 @@ describe('ClassBuilder', () => {
       expect(builder.toString()).toBe('flex items-center');
       expect(String(builder)).toBe('flex items-center');
     });
+
+    it("should be C#'s conversion, which eqc calls on the class", () => {
+      // Every function has a toString of its own: without this one the call answered the source of the class.
+      expect(ClassBuilder.toString(ClassBuilder.create('flex', 'gap-4'))).toBe('flex gap-4');
+    });
   });
 
   describe('chaining', () => {

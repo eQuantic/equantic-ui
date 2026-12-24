@@ -109,6 +109,8 @@ public class ParamsArrayConformanceTests
     [InlineData("var file = new FontFile(\"App\", \"a.ttf\", 400, 700); var files = new System.Collections.Generic.List<FontFile> { file, file }; var family = new FontFamily(\"Brand\", files); return family.Files.Count + \"|\" + new FontFamily(\"Brand\", file).Files.Count + \"|\" + new FontFamily(\"Brand\", [file, file]).Files.Count + \"|\" + new FontFamily(\"Brand\").Files.Count + \"|\" + object.ReferenceEquals(files, family.Files);")]
     [InlineData("return SortWords.Fill(\"{0} of {1}\", \"two\", \"three\") + \"|\" + SortWords.Fill(\"{0} of {1}\", new[] { \"two\", \"three\" }) + \"|\" + SortWords.Fill(\"{0}\");")]
     [InlineData("try { return SortWords.Fill(\"{0}\", (string[])null!); } catch (System.NullReferenceException) { return \"null\"; }")]
+    [InlineData("return new FontFamily(Name: \"Brand\").Files.Count + \"|\" + new FileFilter(Label: \"Any\").Extensions.Length + \"|\" + new FileFilter(\"Any\").Extensions.Length;")]
+    [InlineData("FontFamily brand = new(\"Brand\", new FontFile(\"App\", \"a.ttf\", 400, 700)); FileFilter filter = new(Extensions: [\"png\", \"jpg\"], Label: \"Images\"); return brand.Files.Count + \"|\" + filter.Extensions.Length + \"|\" + (filter with { Label = \"b\" }).Extensions[1];")]
     public void AParamsParameterOfTheSdks_IsTheArrayItIs(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -123,6 +125,8 @@ public class ParamsArrayConformanceTests
     [InlineData("return ClassBuilder.Create().WithPrefix(\"dark:\", \"from-a  via-b\", \" \", null).Build();")]
     [InlineData("return ClassBuilder.Create().Hover(\"a\").Focus(\"a\").Active(\"a\").FocusWithin(\"a\").Placeholder(\"a\").Visited(\"a\").Disabled(\"a\").Odd(\"a\").Even(\"a\").First(\"a\").Last(\"a\").Before(\"a\").After(\"a\").GroupHover(\"a\").Dark(\"a\").Sm(\"a\").Md(\"a\").Lg(\"a\").Xl(\"a\").Xl2(\"a\").Build();")]
     [InlineData("string[]? none = null; try { return ClassBuilder.Create().When(false, none!).Build() + ClassBuilder.Create().Add(none!).Build(); } catch (System.NullReferenceException) { return \"null\"; }")]
+    [InlineData("var held = new string?[] { \"a\", null, \"b\" }; return ClassBuilderExtensions.JoinClasses(held) + \"|\" + ClassBuilderExtensions.JoinClasses(\"a\", \" \", \"b\") + \"|\" + ClassBuilderExtensions.JoinClasses() + \"|\" + ClassBuilder.Create(\"a\").When(true).When(condition: true, classes: \"b\").Build();")]
+    [InlineData("return (ClassBuilderExtensions.WhenClass(false, \"a\") == null) + \"|\" + ClassBuilderExtensions.WhenClass(true, \"a\") + \"|\" + ClassBuilderExtensions.WhenClass(false, \"a\", \"b\");")]
     public void TheClassBuilder_TakesItsClassesAsInDotNet(string statements) =>
         ModuleGraph.AssertSameAsDotNet("using eQuantic.UI.Web.Styling;", false, ("case", statements));
 }

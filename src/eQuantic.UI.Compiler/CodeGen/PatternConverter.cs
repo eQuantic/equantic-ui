@@ -458,6 +458,9 @@ public static class PatternConverter
             // tests `Host$Page`, #584), and it reaches the import list, or the module references a
             // free variable.
             if (named.ReportIfKeptOut(typeSyntax, context)) return "false";
+            // A type of an assembly that only a host uses, `node is FlexNode`: the test named a class the runtime
+            // does not export, and the page stopped at a ReferenceError (#2552).
+            if (named.ReportIfHostOnlyType(typeSyntax, context)) return "false";
             if (IsAJsClass(named))
                 return $"{access} instanceof {named.IntroduceTwin(context)}";
         }

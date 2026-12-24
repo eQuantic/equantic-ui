@@ -4,6 +4,7 @@ namespace eQuantic.UI.Primitives;
 /// <param name="TimeMs">The host's frame clock — the same value every transition and loop motion in
 /// that frame sampled, so a subscriber and the styles around it agree on what "now" is.</param>
 /// <param name="DeltaMs">Elapsed since the previous frame this subscriber saw; 0 on its first.</param>
+[TwinIsData("The browser's frame clock hands a subscriber { timeMs, deltaMs }, and constructs no tick.")]
 public readonly record struct FrameTick(float TimeMs, float DeltaMs);
 
 /// <summary>

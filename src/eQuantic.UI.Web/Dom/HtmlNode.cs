@@ -6,6 +6,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// Represents a virtual DOM node for rendering
 /// </summary>
+[Primitives.RuntimeProvided]
 public class HtmlNode
 {
     /// <summary>
