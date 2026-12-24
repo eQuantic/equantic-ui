@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A button's label is in the inspector.** A content the file writes as a string, a label or a title, is a text box in
+  the panel like any other string. It was left out, because its parameter takes any component.
 - **A Photon frame, from the native engine itself.** The cube button renders the current buffer
   through Photon's normative rasterizer — real glyphs, real theme, the exact pixels the GPU backends
   are pinned against — in a disposable child process, so a page that hangs comes back as a sentence
