@@ -209,6 +209,51 @@ public class ATableWiderThanItsRoomScrollsTests
         resized.Should().Equal([4], "the focus is on that handle, and an arrow steps its column");
     }
 
+    /// <summary>Photon lays the page out in every frame, so a table measured twice is a frame twice as long: 16 ms where 200 rows
+    /// took 8, with the Mac's own text. Its width is known before anything is measured, scrolled or not. The rows here are taller
+    /// than the least height a row states, since a box that its least height grows measures its content again by itself.</summary>
+    [Theory]
+    [InlineData(314)]
+    [InlineData(980)]
+    public void TheView_MeasuresEachCellsTextOnce(float room)
+    {
+        var measurer = new Recorder();
+        var table = PaymentsTable(rows: 5, last: _ => new Box(new BoxStyle { Width = 40, Height = 80 }));
+
+        LayoutEngine.Layout(table, room, 900, new LayoutContext(PhotonTheme.Instance, measurer));
+
+        for (var row = 0; row < 5; row++)
+            measurer.Measured.Count(text => text == $"Customer {row}").Should().Be(1, $"the customer of row {row}");
+    }
+
+    /// <summary>A column as wide as its content can ask for more than the least width the table counts for it. The table is then as
+    /// wide as that, and its last column is reached.</summary>
+    [Fact]
+    public void AnAutomaticColumn_WiderThanItsMinimum_LeavesTheLastOneInReach()
+    {
+        var note = new Box(new BoxStyle { Width = 500, Height = 20 });
+        var table = new DataTable(
+            [new("Name", GridTrack.Flex()), new("Note", GridTrack.Auto), new("Amount", GridTrack.Fixed(140))],
+            [new DataRow("0", [new Text("Ana"), note, new Text("$80.00")])]);
+
+        var root = Draw(Open(table, 314));
+
+        var end = Rows(root)[1][^1].Bounds.Right;
+        end.Should().BeGreaterThan(640, "the note alone takes 500");
+        View(root).ScrollRange.Should().BeGreaterThanOrEqualTo(end - 314);
+    }
+
+    private sealed class Recorder : ITextMeasurer
+    {
+        public List<string> Measured { get; } = [];
+
+        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            Measured.Add(content);
+            return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
+        }
+    }
+
     /// <summary>A finger on a column's handle resizes the column: the handle is the nearer gesture, and the table keeps its place.</summary>
     [Fact]
     public void ADragOnAColumnsHandle_ResizesIt_AndDoesNotScrollTheTable()

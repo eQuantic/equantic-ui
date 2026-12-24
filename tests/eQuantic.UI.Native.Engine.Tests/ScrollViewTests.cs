@@ -87,9 +87,9 @@ public class ScrollViewTests
     [Fact]
     public void ASidewaysView_IsAsTallAsWhatFillsIt_NotAsTheContentWasBeforeItWrappedLess()
     {
-        var grid = new Grid([GridTrack.Flex()]) { Width = SizeValue.Fill };
-        grid.Add(new Text("one two three four five six"));
-        var words = new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 60 }, grid);
+        // The grid says how narrow it can be only by being measured, so it is measured at 60 first and at the view's width after.
+        var words = new Grid([GridTrack.Flex(1, 60)]) { Width = SizeValue.Fill };
+        words.Add(new Text("one two three four five six"));
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill },
             new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }));
@@ -99,6 +99,23 @@ public class ScrollViewTests
         view.Children[0].Bounds.Width.Should().Be(400);
         view.Bounds.Height.Should().Be(view.Children[0].Bounds.Height);
         view.Bounds.Height.Should().BeLessThan(Layout(page, 60).Children[0].Children[0].Bounds.Height, "at 60 the same words take more lines");
+    }
+
+    /// <summary>A box that fills the view and states its least width is as wide as the wider of the two, as it is in a browser: a
+    /// long text in it wraps at the view, and there is nothing to scroll to.</summary>
+    [Theory]
+    [InlineData(400, 400)]
+    [InlineData(200, 300)]
+    public void InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth(float room, float wide)
+    {
+        var words = new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 },
+            new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
+
+        var view = Layout(new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }, room, 900);
+
+        view.Children[0].Bounds.Width.Should().Be(wide);
+        view.ScrollRange.Should().Be(wide - room);
+        view.Bounds.Height.Should().BeGreaterThan(40, "the text takes several lines");
     }
 
     // ---- content that fills its viewport (#1143) -------------------------------------------------

@@ -93,6 +93,29 @@ A scroll view cuts what it holds at its edges, a table that fits included.
 
 `ScrollView(DataTable, Horizontal)` leaves its content's width open. On Photon the table is then its least width, and the app's view scrolls it. On the web the table is as wide as the app's view, and its own view scrolls. One of the two has something to scroll on each target, so there is one scroll and every column is reached.
 
+### D8. The view measures the table once
+
+Photon lays the whole page out in every frame it draws, a scroll included. A view that fills its viewport measured its content with no bound and, where that came out narrower than the room, again at the room's width. With this change every table with room to spare took that second measure.
+
+It was measured on a Mac with CoreText measuring the texts, in a Release build, as the shortest of 60 frames. In each cell the first number is the same rows with no view around them, in the same run, and the second is the table.
+
+| Rows and room | Two measures, ms a frame | One measure, ms a frame |
+|---|---|---|
+| 20 rows, 314 wide, scrolls | 0.88 and 0.89 | 0.75 and 0.77 to 0.79 |
+| 20 rows, 980 wide, fits | 0.84 and 1.57 | 0.76 and 0.77 to 0.79 |
+| 200 rows, 314 wide, scrolls | 8.3 to 8.8 and 8.3 to 8.7 | 7.4 to 7.6 and 7.5 |
+| 200 rows, 980 wide, fits | 8.4 to 9.4 and 16.4 to 16.8 | 7.7 to 7.9 and 7.6 |
+
+A frame twice as long is not a price for a table that has nothing to scroll, so `MeasureScrollView` measures such content once. A box that fills the view and states a `MinWidth` has said both its widths: it is as wide as the wider of the viewport and that minimum, as `width: 100%` and `min-width` are on the web, and both are known before anything is measured.
+
+One case still takes the measure with no bound: something in the box ends past that width, such as an automatic column whose content is wider than the column stated. The table is then as wide as its content, and its last column is reached. Content of any other shape, and a view that scrolls down, are measured as before.
+
+The rule is the view's and not the table's, so an app's own `Box` in a sideways `ScrollView` has it too.
+
+What is left of the frame is the rows' own, and a row lower than its least height is measured twice there, with a view or without one. #2860 is about that and about every text being measured again in every frame.
+
+Flutter answers the same question the same way: its horizontal `SingleChildScrollView` lays its child out with no bound, and an app that wants a table to fill puts a `ConstrainedBox(minWidth:)` from a `LayoutBuilder` around it, so the width is known before the one layout.
+
 ## What the table needs from Photon
 
 A table that scrolls sideways stands inside a page that scrolls down, on a phone above all. In `PhotonHost`, a view that scrolls sideways takes three things from the page around it. All three are there today, for a code block or a diagram as for the table, and the web does none of them.
@@ -107,5 +130,5 @@ Shipped before these three are fixed, this change would make a page hard to scro
 
 ## Risks
 
-- **Photon measures the table more than once.** A view that fills measures its content with no bound, then at its least width, then at the room's. The task list measures a table of 200 rows before and after, and the number decides whether the scroll view measures a child that fills at the room's width first.
+- **An automatic column wider than it stated is measured twice.** D8's one case. It is the cost a view that fills always had, and only a table whose content runs past its least width pays it.
 - **A table in a room under its least width looks different from today.** That is the change. The rows are wider than the room, so what an app measured there moves.

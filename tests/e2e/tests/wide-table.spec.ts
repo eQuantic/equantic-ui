@@ -213,6 +213,33 @@ test('columns of weights under 1 fill the table beside one held at its least wid
   for (const row of widths) [147.5, 88.5, 64].forEach((width, column) => expect(row[column]).toBeCloseTo(width, 0));
 });
 
+test('a box that fills a sideways view is as wide as the view, or as the least width it states (#2722)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  // What Photon answers from one measure (InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth), drawn here.
+  for (const [room, wide] of [[400, 400], [200, 300]]) {
+    const drawn = await page.evaluate(async (room) => {
+      const { StatefulComponent, Text, SizeValue, Box, BoxStyle, ScrollView } = (await import('@equantic/runtime')) as Record<string, any>;
+      class Probe extends StatefulComponent {
+        build() {
+          const words = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), new Text(Array(60).fill('words').join(' ')));
+          return new ScrollView(words, 'horizontal', { width: SizeValue.fill, fillViewport: true });
+        }
+      }
+      const host = document.createElement('div');
+      host.style.cssText = `position: fixed; left: 20px; top: 40px; width: ${room}px; z-index: 9;`;
+      document.body.appendChild(host);
+      new Probe().mount(host);
+      const view = [...host.querySelectorAll('*')].find((it) => /auto|scroll/.test(getComputedStyle(it).overflowX))!;
+      const box = view.firstElementChild!.getBoundingClientRect();
+      const read = { wide: box.width, across: view.scrollWidth - view.clientWidth, tall: box.height > 40 };
+      host.remove();
+      return read;
+    }, room);
+    expect(drawn, `a room of ${room}`).toEqual({ wide, across: wide - room, tall: true });
+  }
+});
+
 test('what a table shows when it has no rows keeps the room\'s width (#2722)', async ({ page }) => {
   await mount(page, { width: 314, empty: true });
   const { range } = await read(page, PROBE, 5000);

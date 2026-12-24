@@ -7,5 +7,8 @@
   width is its `DataColumn.MinWidth`, 64 unless the app says another, and the grid gained it as
   `GridTrack.Flex(weight, min)`: CSS's `minmax(min, 1fr)` on the web, and on Photon the same sharing, where a column
   under its minimum takes it and the others share the rest again. Flutter's `DataTable` overflows until the app wraps
-  it, and its `PaginatedDataTable` wraps itself as this one does. Proposed and archived through OpenSpec
-  (`openspec/specs/data-table`, `openspec/specs/layout`).
+  it, and its `PaginatedDataTable` wraps itself as this one does. On Photon the view first measured such a table
+  twice, and a frame of 200 rows that fit went from 8 ms to 16 on a Mac. Content that fills a sideways view and
+  states its least width is measured once now, and the frame is what it was. What is left of it, every text measured
+  again in every frame, is [#2860](https://github.com/eQuantic/equantic-ui/issues/2860). Proposed and archived
+  through OpenSpec (`openspec/specs/data-table`, `openspec/specs/layout`, `openspec/specs/scrolling`).

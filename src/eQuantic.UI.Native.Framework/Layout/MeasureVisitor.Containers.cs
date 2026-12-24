@@ -232,18 +232,19 @@ internal sealed partial class MeasureVisitor
         // A table that takes this scroller's extent ends where the scroller's visible part ends, from where
         // it starts in the content: measured again, once, when one started elsewhere than assumed (#1006).
         var taking = OpenTaking(horizontal);
-        var child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
-        if (StartedElsewhere(taking, child)) child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
+        LayoutNode child;
+        if (StatedWidth() is { } stated)
+        {
+            var once = forChild with { Width = FilledTo(forChild.Width, stated) };
+            child = Content(once);
+            // What runs past the width it stated, an automatic column of a grid say, is reached only when the
+            // content is as wide as that, which the measure with no bound tells.
+            if (RunsPast(child, stated)) child = Content(forChild);
+            else forChild = once;
+        }
+        else child = Content(forChild);
 
-        // A hugging axis the parent STRETCHES is the stretched size, as a box's and a row's are, and as
-        // the web's `height: 100%` is (#1143). The row used to move the bounds after the scroller had
-        // measured its content against its own height, so nothing inside could fill the row.
-        var width = ResolveSelf(scroll.Width, maxW, MathF.Min(child.Bounds.Width, maxW),
-            stretched: constraints.Width.IsStretched);
-        // A Flexible's slot caps a scroller's declared width at the slot, the web's `max-width:
-        // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range below is
-        // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
-        if (constraints.WidthIsACeiling) width = MathF.Min(width, maxW);
+        var width = WidthOver(child.Bounds.Width);
         var height = HeightOver(child);
         if (scroll.FillViewport)
         {
@@ -290,12 +291,57 @@ internal sealed partial class MeasureVisitor
 
         return result;
 
+        LayoutNode Content(LayoutConstraints offered)
+        {
+            var content = Measure(scroll.Child, offered, ctx, at?.ChildAt(0));
+            return StartedElsewhere(taking, content) ? Measure(scroll.Child, offered, ctx, at?.ChildAt(0)) : content;
+        }
+
+        // The width of content that fills a sideways view and states its least width: the wider of the two, as the
+        // web's `width: 100%` and `min-width` are, and both are known before anything is measured. Measured with no
+        // bound first, every text of a table with room to spare was measured twice, in every frame (#2722).
+        float? StatedWidth() =>
+            horizontal && scroll.FillViewport && !constraints.Width.IsUnbounded
+            && (scroll.Width.Kind != SizeKind.Hug || constraints.Width.IsStretched)
+            && scroll.Child is Box { Style: { Width.Kind: SizeKind.Fill, MinWidth: > 0 } box }
+                ? MathF.Max(WidthOver(0), box.MinWidth)
+                : null;
+
+        // A hugging axis the parent STRETCHES is the stretched size, as a box's and a row's are, and as
+        // the web's `height: 100%` is (#1143). The row used to move the bounds after the scroller had
+        // measured its content against its own height, so nothing inside could fill the row.
+        float WidthOver(float content)
+        {
+            var own = ResolveSelf(scroll.Width, maxW, MathF.Min(content, maxW), stretched: constraints.Width.IsStretched);
+            // A Flexible's slot caps a scroller's declared width at the slot, the web's `max-width:
+            // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range above is
+            // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
+            return constraints.WidthIsACeiling ? MathF.Min(own, maxW) : own;
+        }
+
         // A view that states no height is as tall as its content, and no taller than its room. One that scrolls
         // sideways cannot show what that room cuts, so in a parent that takes its height from its content it is as
         // tall as the content whatever the room is, which is what the web's `height: 100%` is there (#2722).
         float HeightOver(LayoutNode content) => ResolveSelf(scroll.Height, maxH,
             horizontal && constraints.Height.Indeterminate ? content.Bounds.Height : MathF.Min(content.Bounds.Height, maxH),
             stretched: constraints.Height.IsStretched);
+    }
+
+    /// <summary>One axis with its extent decided, and stretched to it: what content that fills a viewport is measured under.</summary>
+    private static AxisConstraint FilledTo(AxisConstraint axis, float extent) =>
+        axis.WithMax(extent).DecidedByContent(false).Stretched(StretchKind.Flex);
+
+    /// <summary>Whether anything under <paramref name="node"/> ends past <paramref name="end"/>, counted from the node's own
+    /// start. What a box or a view inside cuts does not count: it is not drawn there.</summary>
+    private static bool RunsPast(LayoutNode node, float end)
+    {
+        if (node.Source is Box { Style.Clip: true } or ScrollView) return false;
+        for (var i = 0; i < node.Children.Count; i++)
+        {
+            var child = node.Children[i];
+            if (child.Bounds.Right > end + 0.01f || RunsPast(child, end - child.Bounds.X)) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -314,8 +360,8 @@ internal sealed partial class MeasureVisitor
         if (!shortW && !shortH) return child;
         var filled = forChild with
         {
-            Width = shortW ? Filled(forChild.Width, width) : forChild.Width,
-            Height = shortH ? Filled(forChild.Height, height) : forChild.Height,
+            Width = shortW ? FilledTo(forChild.Width, width) : forChild.Width,
+            Height = shortH ? FilledTo(forChild.Height, height) : forChild.Height,
         };
         child = Measure(scroll.Child, filled, ctx, at?.ChildAt(0));
         // The arrange half of the stretch, for the one node that cannot take it while it measures: a text
@@ -328,9 +374,6 @@ internal sealed partial class MeasureVisitor
             if (shortH) Pin(child, horizontal: false, height);
         }
         return child;
-
-        static AxisConstraint Filled(AxisConstraint axis, float extent) =>
-            axis.WithMax(extent).DecidedByContent(false).Stretched(StretchKind.Flex);
 
         static void Pin(LayoutNode node, bool horizontal, float extent)
         {

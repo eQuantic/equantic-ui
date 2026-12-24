@@ -15,3 +15,27 @@ A `ScrollView` that scrolls sideways and states no height, in a parent that take
 
 - **WHEN** a sideways view 400 wide that fills its viewport holds a text that takes three lines at its content's own least width and one line at 400
 - **THEN** the view is one line tall
+
+### Requirement: A box that fills a sideways view and states its least width is the wider of the two
+
+In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past it SHALL still be reached by scrolling. Photon SHALL measure such a box once in a frame while nothing in it runs past its width, since it lays the page out in every frame it draws.
+
+#### Scenario: A view wider than the least width
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words
+- **THEN** the box is 400 wide, the text takes several lines, and there is nothing to scroll
+
+#### Scenario: A narrower view
+
+- **WHEN** the same view is 200 wide
+- **THEN** the box is 300 wide and scrolls by 100
+
+#### Scenario: A column wider than it stated
+
+- **WHEN** a table 314 wide has an automatic column whose content is 500 wide, and a last column after it
+- **THEN** the table scrolls until the end of the last column
+
+#### Scenario: The texts of a table
+
+- **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
+- **THEN** the text of each cell is measured once
