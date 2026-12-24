@@ -21,6 +21,7 @@ namespace eQuantic.UI.Primitives;
 /// engine.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ICodeSurfaceModel
 {
     /// <summary>Every caret, the primary first, in the surface's own coordinates — what a realizer

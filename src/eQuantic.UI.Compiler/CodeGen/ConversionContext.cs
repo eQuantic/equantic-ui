@@ -68,9 +68,9 @@ public class ConversionContext
     /// <summary>
     /// The project's compilation, when the host handed one over: the app's, which references each
     /// project the app references as a compilation of its own. A question about the whole build is
-    /// asked of it, never of <see cref="SemanticModel"/>'s, which is the file's own (its tree replaces
-    /// the project's): no other file's symbols compare equal to that one's, and a file of a referenced
-    /// project sees nothing of the app (<see cref="Extensions.ServerOnlyContracts"/>). It describes the
+    /// asked of it, never of <see cref="SemanticModel"/>'s, which may be the file's own: one made for an
+    /// editor's buffer, whose symbols compare equal to no other file's, or a referenced project's, which
+    /// sees nothing of the app (<see cref="Extensions.ServerOnlyContracts"/>). It describes the
     /// host and survives <see cref="Reset"/>.
     /// </summary>
     internal Compilation? ProjectCompilation { get; set; }
@@ -215,8 +215,8 @@ public class ConversionContext
     public List<ConversionDiagnostic> Diagnostics { get; } = new();
 
     /// <summary>Track L D3: every resx accessor this conversion rewrote — (id, key, designer
-    /// path) triples the CLI drains into per-culture catalogs. Rides the context exactly as
-    /// diagnostics do, because the semantic model's compilation is ephemeral per file.</summary>
+    /// path) triples the CLI drains into per-culture catalogs. Rides the context as diagnostics do:
+    /// both are answers about one file, and the compilation is the whole build's.</summary>
     public List<Services.ResourceUse> ResourceUses { get; } = new();
 
     /// <summary>Record a diagnostic anchored at <paramref name="node"/>'s source position.</summary>

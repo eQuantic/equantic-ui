@@ -28,9 +28,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// the app fulfils, and a file of that project is converted in its project's compilation, which sees
 /// nothing of the app. So the contracts are read once over the app's compilation and every compilation
 /// it references (<see cref="ConversionContext.ProjectCompilation"/>), and a member or a type is found
-/// by what it IS, its assembly and its documentation id, never by its symbol: each file is converted in
-/// a compilation of its own, its tree replacing the project's, whose symbols compare equal to no other
-/// file's, as <see cref="Services.ResourceCatalogIds"/> found first.
+/// by what it IS, its assembly and its documentation id, never by its symbol: a file the build does not
+/// hold as it is, an editor's buffer, is converted in a compilation made for it, whose symbols compare
+/// equal to none of the build's, as <see cref="Services.ResourceCatalogIds"/> found first.
 /// </para>
 /// </summary>
 internal static class ServerOnlyContracts
