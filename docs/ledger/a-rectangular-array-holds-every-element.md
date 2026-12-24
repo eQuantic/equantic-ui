@@ -7,7 +7,7 @@
   through a Server Action. What has no form fails the build with EQ2004: the statics of `Array` over one, `Array.Clear`
   of the whole aside, and a type test of one over a value not held as such, whose refusal named a package. An element handed by `ref` or
   `out`, of an array of any rank, was named again to write the value back, so a method that moved its index wrote the next
-  one: the call takes the place once now, after what is written before it, a field's too, and the four shapes refused with
+  one: the call takes the place once now, after what is written before it, a field's and a tuple's item too, and the four shapes refused with
   EQ1004 build. `Array.Clear` keeps the array's length, and `Array.Resize` gives the variable another array. Proposed and
   archived through OpenSpec (`openspec/specs/transpiler-expressions`, `transpiler-bcl`, `hydration-contract`,
   `server-actions`), under [#2651](https://github.com/eQuantic/equantic-ui/issues/2651),

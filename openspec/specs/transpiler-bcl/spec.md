@@ -2030,7 +2030,9 @@ whole array SHALL leave each element its type's default. Two arrays SHALL be equ
 type's default, a struct's each its own. A null array and a range outside the array SHALL be refused as .NET refuses them,
 with nothing cleared. `Array.Resize` SHALL assign the variable, the field or the element it is handed another array of the
 new size, with what fits of the one it held and the type's default for the rest, and SHALL leave the one it held as it was;
-an array of that size already SHALL stay the variable's, and a null one SHALL be a new array. Over a type parameter's
+an array of that size already SHALL stay the variable's, and a null one SHALL be a new array. A field of a struct or an item
+of a tuple SHALL be assigned in the place it is handed alone, so another variable that holds the same value keeps the
+array it had. Over a type parameter's
 array the default is the one `default(T)` is written as, null.
 
 #### Scenario: A whole array cleared
@@ -2047,3 +2049,8 @@ array the default is the one `default(T)` is written as, null.
 
 - **WHEN** `var b = a; Array.Resize(ref a, 3); a[0] = 9;` runs over `{ 1, 2 }`
 - **THEN** `b` holds `1,2` and `a` holds `9,2,0`, as in .NET; both held `9,2` and a hole
+
+#### Scenario: A field of a value another name holds
+
+- **WHEN** `var b = pens[1]; Array.Resize(ref pens[1].Items, 3);` runs over structs whose `Items` is null
+- **THEN** `pens[1].Items` has 3 elements and `b.Items` is null still, as in .NET

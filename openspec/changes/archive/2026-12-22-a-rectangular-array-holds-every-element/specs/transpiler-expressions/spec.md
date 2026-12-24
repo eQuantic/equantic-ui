@@ -106,11 +106,11 @@ one value whatever expression it is written as.
 
 ### Requirement: A ref or out argument's element is taken once
 
-A place passed as a `ref`, an `out` or an `in` argument, an element of an array of any rank or a field, SHALL have its
-receiver and its position evaluated once, where the argument is written, and the call SHALL read it and the write-back
+A place passed as a `ref`, an `out` or an `in` argument, an element of an array of any rank, a field or an item of a
+tuple, with a `!` after it or none, SHALL have its receiver and its position evaluated once, where the argument is written, and the call SHALL read it and the write-back
 write it through that one receiver and position, whatever the method, another argument or a function it reaches does to
-the names the place is written with. What the call evaluates before it, the receiver and the arguments written ahead of
-it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and an argument written
+the names the place is written with. What the call evaluates before it, the receiver, the delegate it calls and the
+arguments written ahead of it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and an argument written
 after a reference that could change what it refers to SHALL be evaluated before the value is read. A place whose names
 nothing can move SHALL be named again: a local or a parameter that no other argument and no lambda or local function
 writes, `this`, a constant and a readonly field.
@@ -145,6 +145,22 @@ writes, `this`, a constant and a readonly field.
 - **WHEN** `Add(Next(), ref Line[N])` runs, `Next` raising `N`
 - **THEN** the element at the raised `N` is written, as in .NET, and the same of `Put(Next(), out a[^1])` and of
   `Take(i, ref g[0, i--])` over a rectangular array, which failed the build with EQ1004
+
+#### Scenario: A delegate an argument replaces
+
+- **WHEN** `step(Next(), ref a[i])` runs, `Next` assigning another delegate to `step` and raising `i`
+- **THEN** the delegate `step` held before `Next` ran is called, as in .NET, and the same of a delegate in a field or a
+  property
+
+#### Scenario: An item of a tuple
+
+- **WHEN** `Step(ref Pairs[N].A)` runs with `N` at 0 over an array of `(int A, int B)`, `Step` raising `N`
+- **THEN** the item of `Pairs[0]` is written, as in .NET; the one of `Pairs[1]` was
+
+#### Scenario: An element said not to be null
+
+- **WHEN** `named.TryGetValue("a", out names[0, 1]!)` runs over a `string[,]`
+- **THEN** the element is written, as it is without the `!`
 
 #### Scenario: A call written after a reference
 

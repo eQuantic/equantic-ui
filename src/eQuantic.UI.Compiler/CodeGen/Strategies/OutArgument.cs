@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -76,7 +77,7 @@ internal static class OutArgument
     public static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
         List<ValueCopies.Holder>? holders = null)
     {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = target.Bare();
 
         // An element counted from the end is computed from its receiver, so what it reads is a template
         // no value can be assigned to: the receiver and the position are one part, held once.

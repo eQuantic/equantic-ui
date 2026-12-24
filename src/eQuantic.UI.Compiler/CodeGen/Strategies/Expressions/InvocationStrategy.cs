@@ -160,7 +160,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
             if (target.Length > 0 && context.SemanticHelper.GetOperation(argument) is IArgumentOperation { Parameter.Type: { } type } handed)
-                target = copies.Before(type, taken.HoldersOf(argument) ?? ValueCopies.HoldersOf(handed, context)) + target;
+                target = copies.Before(type, taken.HoldersOf(handed, context)) + target;
             result.Add((target, field));
         }
         return result;
@@ -234,6 +234,9 @@ public class InvocationStrategy : IExpressionIrStrategy
         var argIrs = BoundArguments.Packed(invocation, argsList, symbol, context);
         // The same arguments as text, for the template branches that splice them.
         var args = string.Join(", ", argIrs.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
+
+        // A delegate one of the arguments can replace was read before them (TakenArguments).
+        if (taken.Delegate is { } run) return JsExpr.Call(run, argIrs);
 
         // 4. General Method Call (Fallback)
         if (methodExpression is MemberAccessExpressionSyntax genAccess)
@@ -313,7 +316,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         // `this`: `fs[0]()` over a local list was `this.fs[0]()` (#477).
         if (symbol is { MethodKind: MethodKind.DelegateInvoke }
             && methodExpression is not (IdentifierNameSyntax or MemberAccessExpressionSyntax or MemberBindingExpressionSyntax))
-            return JsExpr.Call(taken.Receiver ?? context.Converter.ConvertIr(methodExpression), argIrs);
+            return JsExpr.Call(context.Converter.ConvertIr(methodExpression), argIrs);
 
         // Direct invocation (Function() -> function())
         bool needsThis = false;

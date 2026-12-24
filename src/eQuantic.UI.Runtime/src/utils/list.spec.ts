@@ -394,5 +394,7 @@ describe('Array.Clear and Array.Resize', () => {
     expect(array).toEqual([1, 2]);
     expect(arrayResize(2, array, () => 0)).toBe(array);
     expect(arrayResize(2, null, () => 0)).toEqual([0, 0]);
+    const bytes = new Uint8Array([7, 8]) as unknown as number[];
+    expect(arrayResize(3, bytes, () => 0), 'bytes the platform made').toEqual([7, 8, 0]);
   });
 });

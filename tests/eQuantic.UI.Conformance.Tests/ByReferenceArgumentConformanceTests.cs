@@ -18,12 +18,24 @@ public class ByReferenceArgumentConformanceTests
         public record Put(Dot At, int X);
         public record Pair(int X, int Y);
         public record struct Turn(int X, int Y) { public int X = X; public int Y = Y; }
+        public delegate void Act(int by, ref int cell);
         public class Cell { public int V; public int[] Items = { 1, 2, 3 }; }
         public class Desk
         {
             public int N; public int[] Line = new int[4]; public int[,] Grid = new int[4, 4]; public Dot[] Dots = new Dot[3];
             public Cell Cell = new Cell(); public string Log = ""; public int Asked;
             public readonly int[] Kept = new int[2];
+            public (int A, int B)[] Pairs = new (int A, int B)[2]; public (int A, int B)[,] Board = new (int A, int B)[2, 2];
+            public static void Adds(int by, ref int cell) => cell += by;
+            public static void Sinks(int by, ref int cell) => cell = -1;
+            public Act Handler = Adds; public Act Made { get; set; } = Adds;
+            public int Swap() { Handler = Sinks; Made = Sinks; N++; Log += "w"; return N; }
+            public string OwnHandler() { Handler(Swap(), ref Line[N]); return Show(); }
+            public string OwnProperty() { this.Made(Swap(), ref Line[N]); return Show(); }
+            public string ItemAfterCode() { Put(Next(), out Pairs[N].B); return Pairs[0].B + "|" + Pairs[1].B; }
+            public string ItemOfTheMoved() { Step(ref Pairs[N].A); return Pairs[0].A + "|" + Pairs[1].A; }
+            public string ItemOfACall() { Step(ref Self().Pairs[1].A); return Pairs[1].A + Log; }
+            public string ItemOfABoard() { Put(4, out Board[Next() - 1, 0].B); Add(4, ref Board[Next() - 3, 1].A); return Board[0, 0].B + "|" + Board[0, 1].A + "|" + N; }
             public Cell Prop { get { Asked++; return Cell; } }
             public Cell Get() { Asked++; return Cell; }
             public int Next() { N++; Log += "n"; return N; }
@@ -131,6 +143,41 @@ public class ByReferenceArgumentConformanceTests
         ("a field", "return new Desk().CodeAfterAField();"),
         ("a variable", "var i = 1; new Desk().AddTo(ref i, i++); return i;"),
         ("an in", "return new Desk().InToo();"));
+
+    /// <summary>The delegate a call names is read before the arguments, as every receiver is: one of them can give the name
+    /// another.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ADelegateAnArgumentReplaces_IsTheOneTheCallNamed(bool annotate) => Same(annotate,
+        ("a variable", "var a = new int[2]; var i = 0; Act step = Desk.Adds; int Next() { step = Desk.Sinks; return ++i; } step(Next(), ref a[i]); return string.Join(\",\", a);"),
+        ("a variable, after the reference", "var a = new int[2]; Act step = Desk.Adds; int Next() { step = Desk.Sinks; return 3; } step(cell: ref a[0], by: Next()); return string.Join(\",\", a);"),
+        ("a field by its name", "return new Desk().OwnHandler();"),
+        ("a property of this", "return new Desk().OwnProperty();"),
+        ("a field of another object", "var d = new Desk(); d.Handler(d.Swap(), ref d.Line[d.N]); return d.Show();"),
+        ("a property of another object", "var d = new Desk(); d.Made(d.Swap(), ref d.Line[d.N]); return d.Show();"),
+        ("its Invoke", "var d = new Desk(); d.Handler.Invoke(d.Swap(), ref d.Line[d.N]); return d.Show();"),
+        ("its Invoke, where there is one", "var d = new Desk(); d.Handler?.Invoke(d.Swap(), ref d.Line[d.N]); return d.Show();"),
+        ("a call's answer", "var d = new Desk(); Act Get() { d.Log += \"g\"; return d.Handler; } Get()(d.Swap(), ref d.Line[d.N]); return d.Show();"),
+        ("one nothing replaces", "var d = new Desk(); Act step = Desk.Adds; step(d.Next(), ref d.Line[d.N]); return d.Show();"));
+
+    /// <summary>A <c>!</c> says nothing of the place it follows, so it is taken as one without it is.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void APlaceSaidNotToBeNull_IsTakenAsItIs(bool annotate) => Same(annotate,
+        ("a rectangular array's, by an out", "var named = new Dictionary<string, string> { [\"a\"] = \"z\" }; var ns = new string[,] { { \"a\", \"b\" } }; named.TryGetValue(\"a\", out ns[0, 1]!); return ns[0, 1];"),
+        ("a rectangular array's, by a ref", "var ns = new string[,] { { \"a\", \"b\" } }; void X(ref string s) { s += \"x\"; } X(ref ns[0, 1]!); X(ref (ns[0, 0]!)); return ns[0, 1] + ns[0, 0];"),
+        ("an array's, moved", "var i = 0; var ns = new[] { \"a\", \"b\" }; void X(ref string s) { i++; s += \"x\"; } X(ref ns[i]!); return string.Join(\",\", ns);"),
+        ("an array that is not null", "var i = 0; int[]? line = new int[2]; void Up(ref int v) { i++; v++; } Up(ref line![i]); return string.Join(\",\", line);"));
+
+    /// <summary>An item of a tuple is a place inside the one the tuple is in, as a struct's field is.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ATuplesItem_IsAPlaceInTheTuplesOwn(bool annotate) => Same(annotate,
+        ("the method moves", "return new Desk().ItemOfTheMoved();"),
+        ("an argument moves", "return new Desk().ItemAfterCode();"),
+        ("of a call's answer, once", "return new Desk().ItemOfACall();"),
+        ("of a rectangular array's", "return new Desk().ItemOfABoard();"),
+        ("shared by another name", "var d = new Desk(); var b = d.Pairs[1]; d.Add(4, ref d.Pairs[d.Next()].A); return b.A + \"|\" + d.Pairs[1].A;"),
+        ("nothing moves", "var pair = (A: 1, B: 2); Take.Up(ref pair.B); return pair.A + \"|\" + pair.B;"),
+        ("written with an operator", "var i = 0; var a = new (int A, int B)[2, 2]; a[i++, 0].A = 3; a[i++, 0].B += 4; return a[0, 0].A + \"|\" + a[1, 0].B + \"|\" + i;"),
+        ("written with an operator, in one dimension", "var i = 0; var a = new (int A, int B)[2]; a[i++].B += 4; a[i++].B++; return a[0].B + \"|\" + a[1].B + \"|\" + i;"));
 
     /// <summary>What nothing moves is as it was.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]

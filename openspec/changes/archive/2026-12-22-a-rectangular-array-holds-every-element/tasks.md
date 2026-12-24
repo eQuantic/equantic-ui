@@ -9,6 +9,8 @@
 - [x] 1.5 The wire: the server's converter, and the hydration spec that rebuilds one in the browser
 - [x] 1.6 What a call by reference takes before it runs, in C#'s order (#2672)
 - [x] 1.7 `Array.Clear` and `Array.Resize` through the runtime (#2666, #2693)
+- [x] 1.8 What the first review found: a delegate read before the arguments, a `!` on a place, an item of a tuple, a value's
+  field given another array, and an array of rectangular ones searched
 
 ## 2. Proof
 

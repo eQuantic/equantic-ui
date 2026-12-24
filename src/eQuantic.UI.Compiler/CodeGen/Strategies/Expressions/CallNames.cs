@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -14,16 +15,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 internal sealed class CallNames(InvocationExpressionSyntax invocation, ConversionContext context)
 {
     /// <summary>Whether <paramref name="expression"/> is written of names that stay alone, asked for a place that
-    /// <paramref name="argument"/> hands, whose own names it does not count as written.</summary>
-    public bool Stay(ExpressionSyntax expression, ArgumentSyntax argument)
+    /// <paramref name="argument"/> hands, whose own names it does not count as written, or for the delegate the call runs.</summary>
+    public bool Stay(ExpressionSyntax expression, ArgumentSyntax? argument = null)
     {
-        switch (expression)
-        {
-            case ParenthesizedExpressionSyntax parenthesized:
-                return Stay(parenthesized.Expression, argument);
-            case ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax:
-                return true;
-        }
+        expression = expression.Bare();
+        if (expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax) return true;
         if (context.SemanticHelper.TryGetConstantValue(expression, out _)) return true;
         var symbol = context.SemanticHelper.GetSymbol(expression);
         return symbol switch
@@ -42,7 +38,7 @@ internal sealed class CallNames(InvocationExpressionSyntax invocation, Conversio
 
     /// <summary>Whether the receiver or an argument other than <paramref name="argument"/> writes the variable:
     /// <c>Two(ref i, ref cells[i])</c>, <c>Set(ref cells[i], i++)</c>.</summary>
-    private bool WrittenByAnother(ISymbol variable, ArgumentSyntax argument) =>
+    private bool WrittenByAnother(ISymbol variable, ArgumentSyntax? argument) =>
         invocation.Expression is MemberAccessExpressionSyntax { Expression: not (IdentifierNameSyntax or ThisExpressionSyntax or BaseExpressionSyntax) } called
             && context.SemanticHelper.GetSymbol(called.Expression) is not (INamedTypeSymbol or INamespaceSymbol) && Writes(called.Expression, variable)
         || invocation.ArgumentList.Arguments.Any(other => other != argument && other.Expression is not DeclarationExpressionSyntax

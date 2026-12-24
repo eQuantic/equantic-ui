@@ -71,7 +71,7 @@ public class RectangularArrayTests
     public void AClearThatNamesItsType_Crosses(string use)
     {
         TestHelper.DiagnosticsFor(use).Should().BeEmpty();
-        TestHelper.ConvertExpression(use).Should().EndWith(".clear(() => 0)");
+        TestHelper.ConvertExpression(use).Should().StartWith("$eq.collections.arrayClear(").And.EndWith(", () => 0)");
     }
 
     /// <summary>

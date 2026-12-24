@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { $eq } from '../eq';
 import { equals } from './equals';
 import { typesOf } from './exceptions';
+import { arrayClear } from './list';
 import { RectangularArray, rectangular, rectangularOf } from './rectangular-array';
 
 /** The .NET type and message of what a call throws. */
@@ -91,7 +92,7 @@ describe('a rectangular array', () => {
 
   it('is cleared to its type’s default, its length kept', () => {
     const grid = rectangularOf([1, 2], [3, 4]);
-    grid.clear(() => 0);
+    arrayClear(grid, () => 0);
 
     expect([...grid]).toEqual([0, 0]);
     expect(grid.length).toBe(2);

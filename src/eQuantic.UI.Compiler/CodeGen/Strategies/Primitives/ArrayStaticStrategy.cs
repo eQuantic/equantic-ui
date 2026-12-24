@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 
@@ -46,14 +48,12 @@ public class ArrayStaticStrategy : IConversionStrategy
         if (args.Count == 0) return context.Unhandled(node, "static Array");
 
         // A rectangular array (#2651): emptied whole, each element its type's default again. .NET itself sorts,
-        // reverses and searches no array of more than one dimension (RankException), so the rest is refused here.
-        foreach (var argument in args)
+        // reverses and searches no array of more than one dimension (RankException), so the rest is refused here. A value
+        // searched for can be one, in an array of them.
+        foreach (var argument in args.Where(argument => IsTheArray(argument, context)))
         {
             var array = Held(argument.Expression, context);
-            if (context.SemanticHelper.GetType(array) is not IArrayTypeSymbol { Rank: > 1 } rectangular) continue;
-            if (methodName == "Clear" && args.Count == 1)
-                return Ir.JsExprWriter.Write(Ir.JsExpr.Call(Ir.JsExpr.Member(context.Converter.ConvertIr(array), "clear"),
-                    Types.RectangularArrayStrategy.Zero(DefaultValue.Of(rectangular.ElementType, context))));
+            if (context.SemanticHelper.GetType(array) is not IArrayTypeSymbol { Rank: > 1 } || methodName == "Clear" && args.Count == 1) continue;
             context.Report(node, ConversionSeverity.Error, "EQ2004",
                 $"'Array.{methodName}' over '{array}', an array of more than one dimension, has no JavaScript translation: "
                 + "only 'Array.Clear' of the whole array crosses. Read its elements with 'foreach' or by their indexes.");
@@ -208,10 +208,16 @@ public class ArrayStaticStrategy : IConversionStrategy
                 context.UsedHelpers.Add(Eq.Import);
                 var resized = ArgumentOf(invocation, method, 0);
                 var taken = Expressions.TakenArguments.Of(invocation, context);
-                var place = taken.Of(resized) ?? context.Converter.ConvertIr(resized.Expression);
+                var place = taken.Of(resized) ?? context.Converter.ConvertIr(resized.Expression.Bare());
                 var size = ArgumentOf(invocation, method, 1);
-                return taken.Before(Ir.JsExpr.Binary(place, "=", Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
-                    taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)))));
+                var answer = Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
+                    taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)));
+                // A field of a value is written into a copy of the value, as a call's reference is, once the size was read.
+                var copies = context.SemanticHelper.GetOperation(resized) is IArgumentOperation { Parameter.Type: { } type } handed
+                    ? new ValueCopies.AtTheWrites().Before(type, taken.HoldersOf(handed, context)) : "";
+                if (copies.Length == 0) return taken.Before(Ir.JsExpr.Binary(place, "=", answer));
+                var resizedTo = taken.Hold(answer, context);
+                return taken.Before(Ir.JsExpr.Callish($"({copies}{Ir.JsExprWriter.Write(place)} = {Ir.JsExprWriter.Write(resizedTo)})"));
             }
             case "Sort":
             {
@@ -272,6 +278,11 @@ public class ArrayStaticStrategy : IConversionStrategy
     /// <summary>The argument written for the parameter at <paramref name="ordinal"/>, wherever it is written.</summary>
     private static ArgumentSyntax ArgumentOf(InvocationExpressionSyntax invocation, IMethodSymbol method, int ordinal) =>
         invocation.ArgumentList.Arguments[ParameterTemplate.WrittenFor(invocation.ArgumentList.Arguments, method)[ordinal]];
+
+    /// <summary>Whether <paramref name="argument"/> hands the array the call works on, and not a value it is asked about.</summary>
+    private static bool IsTheArray(ArgumentSyntax argument, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(argument) is not IArgumentOperation { Parameter.OriginalDefinition.Type: var type }
+        || type is IArrayTypeSymbol or { SpecialType: SpecialType.System_Array };
 
     public int Priority => 20; // Higher than StringStaticStrategy to handle static array methods
 

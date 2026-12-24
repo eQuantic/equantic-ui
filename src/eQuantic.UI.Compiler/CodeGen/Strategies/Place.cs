@@ -90,14 +90,12 @@ internal sealed class Place
         _context = context;
     }
 
-    /// <summary>The place <paramref name="target"/> names, through its parentheses: a dictionary's
+    /// <summary>The place <paramref name="target"/> names, through its parentheses and its <c>!</c>: a dictionary's
     /// entry, an entry of an indexer a twin carries, or a list face's; null for any other target, whose
     /// writers keep JavaScript's own assignment.</summary>
     public static Place? Of(ExpressionSyntax target, ConversionContext context)
     {
-        var node = target;
-        while (node is ParenthesizedExpressionSyntax parenthesized) node = parenthesized.Expression;
-        if (node is not ElementAccessExpressionSyntax access) return null;
+        if (target.Bare() is not ElementAccessExpressionSyntax access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
             return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(access, context) is not null)
@@ -184,7 +182,7 @@ internal sealed class Place
     /// </summary>
     public static JsExpr? HeldFor(ExpressionSyntax target, ConversionContext context)
     {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = target.Bare();
         if (target is ElementAccessExpressionSyntax cell && RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(cell.Expression)))
             return Rectangular(cell, cell.ArgumentList, context.Converter.ConvertIr(cell.Expression), context) is { } element
                 ? element.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", element._keys)})]", element._parts)

@@ -139,8 +139,6 @@ public class OutParameterTests
         js.Should().Contain("($o => (total = $o.count, $o.$))(this.bump(total))");
     }
 
-    /// <summary>Every `return` in the body still means what it meant: the body runs as a closure,
-    /// so no return statement had to be rewritten and none could be missed.</summary>
     /// <summary>A place is held before the call only where something could move it (#2672): over locals no other code writes,
     /// the call reads as it is written.</summary>
     [Theory]
@@ -151,6 +149,8 @@ public class OutParameterTests
             { void Swap(ref int a, ref int b) { var kept = a; a = b; b = kept; } var cells = new int[3]; var i = 0; var j = 1; {{call}} }
             """).Should().Contain(written);
 
+    /// <summary>Every `return` in the body still means what it meant: the body runs as a closure,
+    /// so no return statement had to be rewritten and none could be missed.</summary>
     [Fact]
     public void EveryReturnPathStillReturns()
     {

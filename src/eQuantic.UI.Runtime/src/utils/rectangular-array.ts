@@ -80,11 +80,6 @@ export class RectangularArray<T> implements Iterable<T> {
     return this.getLength(dimension) - 1;
   }
 
-  /** `Array.Clear`: every element its type's default again, each one its own. */
-  clear(zero: () => T): void {
-    for (let i = 0; i < this.items.length; i++) this.items[i] = zero();
-  }
-
   /** The elements row after row, each read when the walk reaches it, as .NET's enumerator reads it. */
   [Symbol.iterator](): IterableIterator<T> {
     return this.items[Symbol.iterator]();
