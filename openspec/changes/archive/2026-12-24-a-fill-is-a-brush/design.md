@@ -381,8 +381,10 @@ table of premultiplied sRGB stops.
   240 box reads 0, 188, 68 and 254 at its four corners, and a 240 by 400 one 68 and 187, as the arithmetic says.
   An SVG paint server mixes straight, so the image's stops are `Sampled`. It varies by mode and contrast through
   the custom properties a tile already uses.
-- A state's rule writes every background list, and `background-image: none` when the state's fill has no image
-  layer, so nothing of the base shows through.
+- A state's rule writes every background list its fill has. A fill with no image layer writes
+  `background-image: none` only where the box's fill at rest, or another of its states', has an image to clear, and
+  its clip only where it or one of them states one. A box whose fills are all solids writes neither, so a solid
+  button pays nothing for the rule: written for every state, it cost 780 to 1,252 bytes on each page of the sample.
 
 ### D14. A brush crosses to the browser as its kind (#2558 closes here)
 
@@ -576,10 +578,22 @@ Measured for this design, on 2026-12-21:
 - caniemail's data file, read whole for the ten features D15 rests on.
 - The call sites and the consumers, by the commands above.
 
-Not measured, and each is a task: the SVG image form in Firefox and Safari; the bytes a built box allocates
-before and after; how many of the 311 sites hand a `ColorToken?`; the mean colour's arithmetic against a client;
-the subdivision #2611's `Sampled` needs for each space (how many stops half a level costs). No line of code was written,
-and nothing was drawn on a device.
+Measured while it was built (2026-12-24, Apple M4 Pro):
+
+- **The SVG image of a corner to corner line**, read over the served sample's `/brushes`: Chromium 145 reads 188 and
+  68 on the 400 by 240 box and 68 and 188 on the 240 by 400 one, Firefox 146 reads 187 and 68, and 68 and 187, where
+  Chrome 159 read 188 and 68, and 68 and 187. The five stops on 30 degrees and the circle above read within 2 of 255
+  in both. `tests/e2e/tests/brushes.spec.ts` asserts them all.
+- **A built box**: `Unsafe.SizeOf<BoxStyle>()` went from 576 bytes on `main` (826f8111d) to 376, and building 10,000
+  filled boxes from 6,480,000 bytes to 4,960,000 (648 a box to 496), so D1 stands.
+- **480 boxes of four layers on Metal** (a colour, a grid, a linear and a radial gradient, 1008 by 760, 6,241 draw
+  commands, the median of 100 frames): 1.02 ms to build the display list (90th percentile 1.60) and 95 ms to render it
+  and read the pixels back (110). The second measurement, over the engine's scissor, waits for #2608, which is not on
+  `main`.
+
+Not measured: the SVG image form in Safari (no WebKit is installed where this was built); how many of the 311 sites
+hand a `ColorToken?`; the mean colour's arithmetic against a client; the subdivision #2611's `Sampled` needs for each
+space (how many stops half a level costs).
 
 ## Open
 

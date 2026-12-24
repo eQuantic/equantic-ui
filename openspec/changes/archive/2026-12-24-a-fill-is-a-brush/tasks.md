@@ -8,16 +8,24 @@ fails without it, and with the most plausible wrong one.
 
 ## 1. Measure the start, before anything is written
 
-- [ ] 1.1 In the browsers the e2e drives: the image form of a gradient between two corners (the design's D13) on a
+- [x] 1.1 In the browsers the e2e drives: the image form of a gradient between two corners (the design's D13) on a
       400 by 240 and a 240 by 400 box. Write the readings beside Chrome 159's (188 and 68; 68 and 187). A browser
       that draws another picture is a ladder line with its reading, never a silent difference.
-- [ ] 1.2 On `main`: `Unsafe.SizeOf<BoxStyle>()`, and the bytes allocated by building 10,000 filled boxes
+      Chromium 145 reads 188 and 68, 68 and 188; Firefox 146 reads 187 and 68, 68 and 187. Safari is not measured: no
+      WebKit is installed here.
+- [x] 1.2 On `main`: `Unsafe.SizeOf<BoxStyle>()`, and the bytes allocated by building 10,000 filled boxes
       (`GC.GetAllocatedBytesForCurrentThread`). The same again after group 2. If a filled box costs more than it
       did, the conversion from a `ColorToken` is where it is paid, and the design's D1 is revisited before group 4.
+      576 bytes and 6,480,000 on `main` (826f8111d); 376 and 4,960,000 here.
 - [ ] 1.3 Compile the tree with `Background` as a `Brush?` and nothing else changed, and list what does not compile:
       the sites that hand a `ColorToken?`, and the code that reads a `Background` as a token (`EmitVisitor.Chrome.cs`,
       `EmitVisitor.Media.cs`, `WebLoweringVisitor.Graphics.cs` are known). That list is groups 2, 4 and 5's work.
+      **Superseded.** It lists what does not compile in a tree where `Background` is a `Brush?` and nothing else
+      has moved, to size groups 2, 4 and 5. Those groups landed together, so that tree no longer exists and cannot be
+      built from this branch; the compiler listed every such site as each was changed.
 - [ ] 1.5 Check: the three measurements replace the design's "Not measured" lines they answer.
+      **Superseded.** One of its three measurements is 1.3's list, which was never taken and can no longer be. The other
+      two are written in the design where its "Not measured" lines stood (1.1 and 1.2).
 
 ## 2. The vocabulary (`eQuantic.UI.Primitives`), each type with its twin in `shared/vocabulary.ts`
 
@@ -42,6 +50,9 @@ fails without it, and with the most plausible wrong one.
 - [ ] 2.9 Check: the vocabulary's tests are green; a component that writes `Background = theme.Surface` transpiles
       to the module it transpiled to (`EQ_UPDATE_TRANSPILED=1` moves no pin of a colour fill); and the tree's
       remaining build errors are all a realizer's missing `Visit`, which is the list of work that follows.
+      **Superseded.** It asks the state of the tree between groups 2 and 4, where the only errors left were a
+      realizer's missing `Visit`. That tree no longer exists. What it guarded still holds by the suites: a component
+      that writes `Background = theme.Surface` is pinned by `SharedComponentTranspilationTests`.
 
 ## 3. The wire (`src/eQuantic.UI.Server/Json/EqJson.cs`, `HydrationSpec.cs`, `utils/hydrate.ts`)
 
@@ -52,9 +63,12 @@ fails without it, and with the most plausible wrong one.
 - [x] 3.3 A crossing test: each kind, and a layered brush of every other kind, written and read back in the browser's
       twin, lowered there to the server's bytes. `TwinForm.Losses` finds none under `Background`.
 - [x] 3.4 The web's baseline loses `BoxStyle.Patterns.*`. #2558 closes with the pull request.
-- [ ] 3.5 Check: a served page whose state holds one brush of each kind hydrates with every member. It fails
+- [x] 3.5 Check: a served page whose state holds one brush of each kind hydrates with every member. It fails
       without 3.1, and with the wrong fix that writes the kind for a list's elements alone (a single `Background`
       then still crosses as the base).
+      `tests/e2e/tests/brushes.spec.ts`, Chromium and Firefox. It fails with the kind taken from the state. A drawing's
+      artwork arrives with every value and its shapes as plain data, not the vocabulary's twins (`VectorDrawing` names no
+      hydration spec, on `main` too), so the page compares it shape by shape.
 
 ## 4. The web (`eQuantic.UI.Web`) and its twin (`shared/lowering/styles.ts`), byte for byte
 
@@ -74,10 +88,11 @@ fails without it, and with the most plausible wrong one.
       of a colour fill does not move, and only the fills that were a gradient, a glow or patterns do.
 - [x] 4.8 A test that names the class a state's image tile lowers to, for #1947: a comment on #1947 says a
       source can now reach a state's rule, and whichever lands second keeps the guard over it.
-- [ ] 4.9 Check, in a browser from a served sample: the spec's readings for five stops on an angle, the two
+- [x] 4.9 Check, in a browser from a served sample: the spec's readings for five stops on an angle, the two
       corners, the circle, a colour over a gradient and a gradient under a translucent border, each asserted. Each
       fails with its lowering removed, and the border one with the plausible wrong fix (`no-repeat` in place of the
       origin, which leaves the border's band empty).
+      `tests/e2e/tests/brushes.spec.ts`, read from the server's markup with no script and again once hydrated.
 
 ## 5. Photon: the engine first, then the emitter
 
@@ -99,6 +114,8 @@ fails without it, and with the most plausible wrong one.
       Photon's baseline loses its twelve `Via` lines.
 - [ ] 5.8 Measure 480 boxes with a fill of four layers on Metal, and again once #2608 (the engine's scissor) is on
       `main`; the ledger entry holds both numbers.
+      First number, on an M4 Pro (480 boxes of four layers, 6,241 commands): 1.02 ms to build the display list, 95 ms to
+      render and read back. Unticked for the second, which waits for #2608.
 - [ ] 5.9 Check: the suites of 5.2 and 5.7 green on the three backends (Vulkan through MoltenVK here). The five-stop
       test fails on all three with the table read as its first and last stop, and the hard step fails with the
       plausible wrong fix that reads the table through a sampler.
@@ -114,8 +131,10 @@ Not this change: #2611's, with its own tasks.
       gradient; a pattern as nothing.
 - [x] 7.2 The email's baseline loses its three `fence #2528` lines. The tile kinds, and `Area` and `ClipTo`, stand
       as `fence #2556`; a gradient's client support is the ladder of the design's D15.
-- [ ] 7.3 Check: the email's `StyleCoverageTests`; it names a gradient's stop when the `background-image` is not
+- [x] 7.3 Check: the email's `StyleCoverageTests`; it names a gradient's stop when the `background-image` is not
       written, and a message with a grid renders without throwing.
+      The suite leaves a gradient's mean colour out of what it compares, so a message with no image names
+      `LinearGradient.Stops[].Color` and `.Offset`.
 
 ## 8. The part look (after #2568 is on `main`)
 
@@ -126,8 +145,10 @@ Not this change: #2611's, with its own tasks.
       `Gradient`, `Glow` and `Patterns`. `ThemeBridge.SlotValue` gains the form.
       `NoShippedThemesSlot_CopiesOneOfItsRoles` reads a slot brush's colours. The census (#2567) reads a fill a
       component writes as one look.
-- [ ] 8.4 Check: the theme's JSON for every slot written before is byte for byte what it was; a gradient of two
+- [x] 8.4 Check: the theme's JSON for every slot written before is byte for byte what it was; a gradient of two
       roles under a theme that wraps another follows the wrapping theme, on the web and on Photon.
+      `theme-bridge.photon.json` is unchanged; `ThemeBrushTests` on the web and
+      `AThemesGradientFollowsTheThemeAroundItTests` on Photon.
 
 ## 9. The suite, and the migration
 
@@ -159,9 +180,7 @@ Not this change: #2611's, with its own tasks.
 
 ## What this change closed without
 
-Left unticked above, each for what it lacks: the three measurements of group 1 and Photon's on Metal (5.8); the
-browser readings from a served sample (4.9) and a served page that hydrates every kind (3.5); 2.9's state of a
-tree half migrated, which is gone; the hard step against a table read through a sampler (5.9); the email's suite
-naming a stop with its image unwritten (7.3); a wrapping theme's gradient on Photon (8.4); the README's Wallet
-pictures (9.2), whose source moved with the sample's one line; and the whole suites (9.3), where the classes the
-change reaches ran and CI runs the rest.
+Left unticked above, each for what it lacks: 1.3, 1.5 and 2.9 are superseded; Photon's second measurement waits for
+#2608 (5.8); the hard step against a table read through a sampler (5.9); the README's Wallet pictures (9.2), whose
+source moved with the sample's one line; and the whole suites (9.3), where the classes the change reaches ran and CI
+runs the rest.

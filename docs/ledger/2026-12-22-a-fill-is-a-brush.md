@@ -5,5 +5,8 @@
   part look's fill is a `ThemeBrush`, a brush whose colours name the theme's roles. Photon reads a gradient of more than
   two stops from a stop table, and two stops keep the path they had. The committed metallib is now held to the Metal
   source it was compiled from and to the oldest macOS an app states
+  A box costs less than it did: a `BoxStyle` went from 576 bytes to 376, and 10,000 filled boxes allocate 4.96 MB
+  where they allocated 6.48. On an M4 Pro, 480 boxes of four layers take 1 ms to build their display list and 95 ms to
+  render on Metal with a readback, a number to be taken again over the engine's scissor (#2608)
   ([#2528](https://github.com/eQuantic/equantic-ui/issues/2528),
   [#2226](https://github.com/eQuantic/equantic-ui/issues/2226)).
