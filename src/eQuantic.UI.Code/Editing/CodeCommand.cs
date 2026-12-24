@@ -204,9 +204,11 @@ public enum CodeCommand
 
     // ---- navigation (#1083) -----------------------------------------------------------------------------
 
-    /// <summary>The go-to field opened on a line (<c>:</c>).</summary>
+    /// <summary>The go-to field opened on a line (<c>:</c>). Claims nothing where the host draws no field
+    /// (<see cref="CodeGoTo.HasField"/>).</summary>
     GoToLine,
-    /// <summary>The go-to field opened on the document's symbols (<c>@</c>).</summary>
+    /// <summary>The go-to field opened on the document's symbols (<c>@</c>). Claims nothing where the host draws no
+    /// field.</summary>
     GoToSymbol,
     /// <summary>The place before in the jump list. Claims nothing at the first place.</summary>
     NavigateBack,

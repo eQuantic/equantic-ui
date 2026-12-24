@@ -211,6 +211,7 @@ export class CodeEditor extends StatefulComponent {
         editor.hover.changed = $eq.delegates.combine(editor.hover.changed, () => this.setState(() => {}));
         editor.signatureHelp.changed = $eq.delegates.combine(editor.signatureHelp.changed, () => this.setState(() => {}));
         editor.snippet.changed = $eq.delegates.combine(editor.snippet.changed, () => this.setState(() => {}));
+        editor.goTo.hasField = true;
         editor.goTo.changed = $eq.delegates.combine(editor.goTo.changed, () => this.setState(() => this.tellSelection(editor)));
         editor.scrollRequested = $eq.delegates.combine(editor.scrollRequested, () => this.setState(() => {}));
         editor.definitions.changed = $eq.delegates.combine(editor.definitions.changed, () => this.setState(() => {}));

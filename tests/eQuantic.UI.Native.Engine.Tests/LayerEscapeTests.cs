@@ -178,6 +178,7 @@ public class LayerEscapeTests
         AnswersAsItsEscape(carets, convention, true, "a second caret");
 
         var goTo = new CodeEditorController("one\ntwo");
+        goTo.GoTo.HasField = true;
         goTo.Execute(CodeCommand.GoToLine);
         AnswersAsItsEscape(goTo, convention, true, "the go-to field open");
 

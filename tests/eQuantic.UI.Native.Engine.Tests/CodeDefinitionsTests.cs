@@ -47,6 +47,7 @@ public class CodeDefinitionsTests : IDisposable
         {
             Grid = new CodeGrid(Point.Zero, new Size(8, 20)),
         };
+        editor.GoTo.HasField = true;
         editor.Selection = new CodeRange(caret);
         editor.View = new Rect(0, 0, 400, 800);
         return editor;
@@ -357,6 +358,67 @@ public class CodeDefinitionsTests : IDisposable
         Press(editor, "F12").Should().BeFalse();
         Press(editor, "F12", Shift).Should().BeFalse();
         editor.CanExecute(CodeCommand.GoToDefinition).Should().BeFalse();
+    }
+
+    // ---- a host that draws no field (#2640) -------------------------------------------------------------
+
+    /// <summary>
+    /// A diff's side draws no go-to field, so several places are not listed there: the first is gone to, as a single one
+    /// is, and F4 walks the others. The list opened all the same, and what was typed next went to a field nobody saw.
+    /// </summary>
+    [Fact]
+    public void WhereNoFieldIsDrawn_TheFirstOfSeveralPlaces_IsGoneTo_AndF4WalksTheOthers()
+    {
+        var editor = WithProviders(At(69, 10), out _, out _);
+        editor.GoTo.HasField = false;
+
+        Press(editor, "F12", Command).Should().BeTrue();
+
+        editor.GoTo.IsOpen.Should().BeFalse();
+        editor.Selection.Focus.Should().Be(At(89, 9));
+        editor.HandleText("x").Should().BeTrue();
+        editor.Document.Line(89).Should().Be("    void xRun() { }", "what is typed next is the code's");
+
+        Press(editor, "F4").Should().BeTrue();
+        editor.Selection.Focus.Should().Be(At(99, 9));
+        Press(editor, "F4").Should().BeTrue();
+        editor.Selection.Focus.Line.Should().Be(89, "the walk wraps");
+        editor.Execute(CodeCommand.NavigateBack).Should().BeTrue("each move is a jump");
+        editor.Selection.Focus.Should().Be(At(99, 9));
+    }
+
+    [Fact]
+    public void WhereNoFieldIsDrawn_ReferencesAreWalkedFromTheFirst()
+    {
+        var editor = WithProviders(At(29, 9), out _, out _);
+        editor.GoTo.HasField = false;
+
+        Press(editor, "F12", Shift).Should().BeTrue();
+
+        editor.GoTo.IsOpen.Should().BeFalse();
+        editor.Selection.Focus.Should().Be(At(9, 8));
+        editor.GoTo.Places.Should().HaveCount(4);
+        Press(editor, "F4", Shift).Should().BeTrue();
+        editor.Selection.Focus.Line.Should().Be(39);
+    }
+
+    /// <summary>
+    /// Nothing found is not said where nobody draws the message, and Escape is not spent on it: a dialog around a diff
+    /// took two of them to close.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NothingFound_HoldsEscape_OnlyWhereItIsSaid(bool drawn)
+    {
+        var editor = WithProviders(At(0, 2), out var definitions, out _);
+        editor.GoTo.HasField = drawn;
+
+        Press(editor, "F12").Should().BeTrue();
+
+        definitions.Asked.Should().Be(1);
+        (editor.GoTo.NotFound is not null).Should().Be(drawn);
+        editor.ClaimsEscape(KeyboardConvention.Apple).Should().Be(drawn);
     }
 
     // ---- references and the list ------------------------------------------------------------------------

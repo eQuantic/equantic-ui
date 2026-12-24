@@ -210,6 +210,7 @@ public sealed class CodeEditor : StatefulComponent
         // (#1083).
         // It moves the caret when an answer arrives after the key that asked (a definition gone to, #1084), so the
         // app hears where the caret went as it hears a key's move.
+        editor.GoTo.HasField = true;
         editor.GoTo.Changed += () => SetState(() => TellSelection(editor));
         editor.ScrollRequested += () => SetState(() => { });
         // And the link ⌘ shows over a name, which an answer brings and a key, the pointer or a scroll takes away,

@@ -1,0 +1,29 @@
+## ADDED Requirements
+
+### Requirement: A host that draws no go-to field
+
+A host SHALL say whether it draws the go-to field and the message that nothing was found (`CodeGoTo.HasField`), and the
+ready-made `CodeEditor` SHALL say that it does. Where the host draws none, `GoToLine` and `GoToSymbol` SHALL do nothing
+and their keys SHALL be left to the host, several places answered SHALL NOT be listed, the first of them being gone to as
+a single answer is and the others held for `NextReference` and `PreviousReference`, and with none found nothing SHALL be
+held for Escape to clear.
+
+#### Scenario: The chord in a diff
+
+- **WHEN** ⌃G is pressed in the modified side of a `CodeDiff` and `1` is typed
+- **THEN** no field opened, the app around the diff was offered the chord, and the `1` is in the code
+
+#### Scenario: The chord in a cell being edited
+
+- **WHEN** a cell is being edited, or the name box typed into, Ctrl+Shift+O is pressed and a character typed
+- **THEN** the character is in the cell, or in the name box
+
+#### Scenario: Several implementations in a diff
+
+- **WHEN** a diff's editor has a definition provider that answers two implementations and ⌘F12 is pressed
+- **THEN** the caret stands at the first, and F4 goes to the second
+
+#### Scenario: Nothing found in a diff inside a dialog
+
+- **WHEN** F12 finds nothing in a diff inside a dialog and Escape is pressed
+- **THEN** the dialog closes

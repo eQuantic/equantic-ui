@@ -80,6 +80,15 @@ public sealed class CodeGoTo
         editor.SelectionChanged += _ => Moved();
     }
 
+    /// <summary>
+    /// Whether the host draws the field, and says when nothing was found (<see cref="NotFound"/>). The ready-made
+    /// <c>CodeEditor</c> does both, and an app that draws them itself over a controller says so too. Off, as in a diff's
+    /// sides and in a cell being edited, no key opens a field nobody would see, and the chord goes on to the app or the
+    /// browser. Several places answered then are not listed: the first is gone to, as VS Code does in an editor inside
+    /// another view, and F4 walks the others.
+    /// </summary>
+    public bool HasField { get; set; }
+
     /// <summary>Whether the field shows.</summary>
     public bool IsOpen => _open;
 
@@ -121,7 +130,9 @@ public sealed class CodeGoTo
     /// -1 with none.</summary>
     public int PlaceIndex => _placeAt;
 
-    /// <summary>That nothing was found where the person last asked, for the editor to say at the caret, or null.</summary>
+    /// <summary>That nothing was found where the person last asked, for the editor to say at the caret, or null. Always
+    /// null where the host draws no field (<see cref="HasField"/>), since Escape would be spent on what nobody
+    /// reads.</summary>
     public CodeGoToNotFound? NotFound => _notFound;
 
     /// <summary>The index of the selected entry in <see cref="Entries"/>, or -1 with none.</summary>
@@ -645,7 +656,8 @@ public sealed class CodeGoTo
     /// <summary>
     /// Goes where what stands at the caret is defined, declared, typed or implemented, as
     /// <paramref name="kind"/> asks (F12, ⌘F12), when the definition providers answer: one place is gone to, several
-    /// are listed (<see cref="CodeGoToMode.Definitions"/>), and none is said (<see cref="NotFound"/>). When the caret
+    /// are listed (<see cref="CodeGoToMode.Definitions"/>) where there is a field to list them
+    /// (<see cref="HasField"/>), and none is said (<see cref="NotFound"/>). When the caret
     /// already stands in the only place answered, its references are found instead, VS Code's alternative command,
     /// for every kind but an implementation. Answers false, and asks nothing, with no provider.
     /// </summary>
@@ -729,7 +741,7 @@ public sealed class CodeGoTo
     {
         if (places.Count == 0)
         {
-            if (muted) return;
+            if (muted || !HasField) return;
             var word = _editor.Definitions.WordUnder(at) ?? (at.Column > 0
                 ? _editor.Definitions.WordUnder(at with { Column = at.Column - 1 })
                 : null);
@@ -754,7 +766,16 @@ public sealed class CodeGoTo
             Changed?.Invoke();
             return;
         }
-        OpenPlaces(mode, kind, places, at);
+        if (HasField)
+        {
+            OpenPlaces(mode, kind, places, at);
+            return;
+        }
+        _places.Clear();
+        _places.AddRange(places);
+        _placeAt = 0;
+        GoToPlace(_places[0], null);
+        Changed?.Invoke();
     }
 
     /// <summary>Lists <paramref name="places"/> in the field, the one nearest <paramref name="at"/> selected and

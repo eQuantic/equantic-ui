@@ -42,6 +42,7 @@ export class CodeGoTo {
         this._notFound = null;
         this._placesGeneration = 0;
         this._placesRequest = null;
+        this.hasField = false;
         this.pageSize = 10;
         this.changed = null;
         this._editor = editor;
@@ -75,6 +76,7 @@ export class CodeGoTo {
     _notFound!: CodeGoToNotFound | null;
     _placesGeneration!: number;
     _placesRequest!: CancellationTokenSource | null;
+    hasField!: boolean;
     pageSize!: number;
     changed!: (() => void) | null;
 
@@ -565,7 +567,7 @@ export class CodeGoTo {
 
     answered(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, at: CodePosition, muted: boolean, places: CodeLocation[]) {
         if ($eq.collections.count(places) === 0) {
-            if (muted) return;
+            if (muted || !this.hasField) return;
             let word = this._editor.definitions.wordUnder(at) ?? (at.column > 0 ? this._editor.definitions.wordUnder($eq.withPatch(at, { column: at.column - 1 | 0 })) : null);
             let found: any; 
             this._notFound = new CodeGoToNotFound(mode, kind, at, (found = word) != null ? this._editor.document.textIn(found) : '');
@@ -583,7 +585,15 @@ export class CodeGoTo {
             this.changed?.();
             return;
         }
-        this.openPlaces(mode, kind, places, at);
+        if (this.hasField) {
+            this.openPlaces(mode, kind, places, at);
+            return;
+        }
+        $eq.collections.listClear(this._places);
+        $eq.collections.addRange(this._places, places);
+        this._placeAt = 0;
+        this.goToPlace(this._places[0], null);
+        this.changed?.();
     }
 
     openPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, places: CodeLocation[], at: CodePosition) {
