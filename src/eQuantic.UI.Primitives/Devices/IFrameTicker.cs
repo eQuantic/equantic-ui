@@ -1,8 +1,9 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>One frame's moment: the clock the frame was built against, and how long since the last.</summary>
-/// <param name="TimeMs">The host's frame clock — the same value every transition and loop motion in
-/// that frame sampled, so a subscriber and the styles around it agree on what "now" is.</param>
+/// <param name="TimeMs">The host's frame clock, in milliseconds since a moment of the host's own. What a component reads
+/// from it is the difference between two ticks. On Photon the transitions and the loops of the frame read this very value,
+/// and in a browser they run on the document's own timeline.</param>
 /// <param name="DeltaMs">Elapsed since the previous frame this subscriber saw; 0 on its first.</param>
 public readonly record struct FrameTick(double TimeMs, float DeltaMs);
 

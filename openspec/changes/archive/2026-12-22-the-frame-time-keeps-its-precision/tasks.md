@@ -14,6 +14,6 @@
 
 ## 3. Documentation
 
-- [x] 3.1 The wiki's Upgrading in five languages, on this branch's name
+- [x] 3.1 The wiki's Upgrading in the two languages it is written in, and Capabilities in five, on this branch's name
 - [x] 3.2 The ledger
 - [x] 3.3 The public API's file of this change

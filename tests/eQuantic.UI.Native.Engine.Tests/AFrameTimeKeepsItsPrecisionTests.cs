@@ -11,8 +11,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// What moves on a window that has been open for days moves as it does on one that has just opened (#2674). The frame's
 /// time counts from when the window opened, and as a float of milliseconds it was handed to the host in steps of 64 ms
-/// after 200 hours: frames drew the same moment over and over, then jumped. Every reader of the clock is drawn here on a
-/// window at 0 and on one at 200 hours, at the pace of a 60 Hz display, and answers the same values.
+/// after 200 hours: frames drew the same moment over and over, then jumped. What reads the clock to draw is drawn here on a
+/// window at 0 and on one at 200 hours, at the pace of a 60 Hz display, and answers the same values, and no source of the
+/// track may keep a time of it as a float.
 /// </summary>
 public class AFrameTimeKeepsItsPrecisionTests
 {
@@ -28,7 +29,10 @@ public class AFrameTimeKeepsItsPrecisionTests
     private static readonly Dictionary<string, Func<double, IEnumerable<float>>> Drawn = new()
     {
         ["a transition"] = ATransition,
-        ["a presence"] = start => ByHost(new Presence(Square()), start, LayerAlpha),
+        ["a presence that enters"] = start => ByHost(new Presence(Square()), start, LayerAlpha),
+        ["a presence that leaves"] = AnExit,
+        ["a dragged surface let go"] = ARelease,
+        ["a spinner"] = start => ByHost(new Spinner(), start, FirstFillAlpha),
         ["a loop"] = start => ByHost(new LoopMotion(Square(), LoopEffect.SlideX, 0, 1, 1200), start, FillAcross),
         ["a scroll that glides"] = AGlide,
         ["a frame ticker"] = Ticks,
@@ -51,28 +55,49 @@ public class AFrameTimeKeepsItsPrecisionTests
     [Fact]
     public void NoShell_NarrowsTheFramesTime()
     {
-        var shells = Directory.EnumerateDirectories(Path.Combine(RepositoryRoot(), "src"), "eQuantic.UI.Native.Shell.*")
-            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Select(file => (File: Path.GetFileName(file), Source: File.ReadAllText(file)))
-            .ToList();
+        const string prefix = "eQuantic.UI.Native.Shell.";
+        var shells = Sources(prefix + "*")
+            .Select(file => (Shell: file.Project[prefix.Length..], file.File, file.Source)).ToList();
 
-        shells.Where(shell => shell.Source.Contains(".RenderFrame(", StringComparison.Ordinal)).Select(shell => shell.File)
-            .Should().HaveCountGreaterThan(3, "every shell draws its frames");
+        shells.Where(shell => shell.Source.Contains(".RenderFrame(", StringComparison.Ordinal)).Select(shell => shell.Shell)
+            .Distinct().Should().BeEquivalentTo(["Android", "iOS", "MacOS", "Windows"], "each of them draws its frames");
         shells.SelectMany(shell => shell.Source.Split('\n')
                 .Where(line => Regex.IsMatch(line, @"\(float\).*(TotalMilliseconds|Timestamp|Nanos|\b(nowMs|timeMs|now|started|Now\(\)))|float\s+(nowMs|timeMs|now|started|Now\(\))|Nanos.*[0-9]f\b"))
                 .Select(line => $"{shell.File}: {line.Trim()}"))
             .Should().BeEmpty();
     }
 
+    /// <summary>The time of a frame and a moment kept from one, by the names the track gives them. What is taken between two
+    /// of them is a float, and has a name of its own (elapsed, delta, duration).</summary>
+    [Fact]
+    public void NoSourceOfTheTrack_KeepsAMomentOfTheFrameClockAsAFloat()
+    {
+        const string moment = "(?:[tT]imeMs|[nN]owMs|AtMs|[sS]tartMs|[lL]astMs|[dD]ueMs)";
+        var sources = Sources("eQuantic.UI.Native.*").ToList();
+
+        sources.Sum(file => Regex.Count(file.Source, $@"\bdouble\??\s+\w*{moment}\b")).Should().BeGreaterThan(20, "the names are the track's");
+        sources.SelectMany(file => file.Source.Split('\n')
+                .Where(line => Regex.IsMatch(line, $@"\bfloat\??\s+\w*{moment}\b|\(float\)\s*[\w.]*{moment}\b"))
+                .Select(line => $"{file.File}: {line.Trim()}"))
+            .Should().BeEmpty();
+    }
+
+    private static IEnumerable<(string Project, string File, string Source)> Sources(string projects) =>
+        from project in Directory.EnumerateDirectories(Path.Combine(RepositoryRoot(), "src"), projects)
+        from file in Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories)
+        where !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+        select (Path.GetFileName(project), Path.GetFileName(file), File.ReadAllText(file));
+
     private static Box Square() => new(new BoxStyle { Width = 40, Height = 40, Background = Ink });
 
     private static IEnumerable<double> Frames(double start, int count) =>
         Enumerable.Range(0, count).Select(frame => start + frame * Pace);
 
-    private static IEnumerable<float> ByHost(VisualNode root, double start, Func<DrawCommand[], float> read)
+    private static IEnumerable<float> ByHost(VisualNode root, double start, Func<DrawCommand[], float> read) =>
+        ByHost(new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 200, 200), start, read);
+
+    private static IEnumerable<float> ByHost(PhotonHost host, double start, Func<DrawCommand[], float> read)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         foreach (var time in Frames(start, 12))
         {
             var builder = new DisplayListBuilder();
@@ -88,6 +113,44 @@ public class AFrameTimeKeepsItsPrecisionTests
     private static float FillAcross(DrawCommand[] commands) =>
         commands.Where(command => command.Kind == DrawCommandKind.FillRRect)
             .Select(command => command.Transform.M31 + command.Shape.Rect.X).Last();
+
+    private static float FirstFillAlpha(DrawCommand[] commands) =>
+        commands.First(command => command.Kind == DrawCommandKind.FillRRect).Paint.Color.A / 255f;
+
+    /// <summary>A page that shows its presence until it is told not to.</summary>
+    private sealed class Leaving : StatefulComponent
+    {
+        private bool _gone;
+
+        public void Leave() => SetState(() => _gone = true);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Column(gap: 0);
+            if (!_gone) page.Add(new Presence(Square()));
+            return page;
+        }
+    }
+
+    private static IEnumerable<float> AnExit(double start)
+    {
+        var page = new Leaving();
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 200, 200);
+        host.RenderFrame(new DisplayListBuilder(), start);
+        host.RenderFrame(new DisplayListBuilder(), start + 1000);
+        page.Leave();
+        return ByHost(host, start + 1000 + Pace, LayerAlpha).ToArray();
+    }
+
+    private static IEnumerable<float> ARelease(double start)
+    {
+        var at = new ComponentBoundary().StructuralOwner()
+            .Build(Square(), new ComponentContext(PhotonTheme.Instance), 200f, rebuildAll: true);
+        var clock = new DragClock();
+        clock.Drag(at, 90);
+        clock.Release(at, start);
+        return Frames(start, 12).Select(time => clock.Resolve(at, time)).ToArray();
+    }
 
     private static IEnumerable<float> ATransition(double start)
     {

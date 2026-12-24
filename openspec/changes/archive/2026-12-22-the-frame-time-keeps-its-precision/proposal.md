@@ -12,7 +12,7 @@ The shells have the precise time. They narrow it to call the host.
 
 - **The frame's time is a `double` from the shell to the last clock that reads it.** An app left open for days moves as it did when it opened.
 - **BREAKING: `FrameTick.TimeMs` is a `double`.** An app that keeps it in a `float` writes `double` there. `FrameTick.DeltaMs` stays a `float`.
-- **BREAKING, on the experimental native track:** `PhotonHost.RenderFrame`, `WantsFrame` and `IsFrameDue`, `PhotonFrameTicker.Fire` and `LayoutContext.TimeMs` take or answer a `double`. A caller that passes a `float` compiles as it was.
+- **BREAKING, on the experimental native track:** `PhotonHost.RenderFrame`, `WantsFrame` and `IsFrameDue`, `PhotonRealizer.Realize`, `PhotonFrameTicker.Fire`, `LayoutContext.TimeMs` and the methods of `TransitionClock`, `PresenceClock`, `ScrollClock` and `DragClock` that are handed the time of a frame take or answer a `double`. A caller that passes a `float` compiles as it was.
 - Durations, deltas and velocities stay `float`: each is a difference, taken in `double` first.
 
 ## Capabilities
