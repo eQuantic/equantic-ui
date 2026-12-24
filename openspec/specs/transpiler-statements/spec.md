@@ -117,7 +117,8 @@ in order, up to its end or its `yield break`. The body SHALL run when it is call
 lambda or a local function inside it yields or returns SHALL be that function's, and the outer body SHALL go on filling
 its own sequence after it. A variable of the app's own SHALL keep its value whatever it is named: a parameter of the
 function, read or not, one it captures, and the variable of a loop, whether or not the loop converts its element. A body
-whose loop never ends SHALL be refused with EQ2005, whatever declares it.
+that yields in a loop with no condition, or with the literal `true` for one, and nothing that leaves it SHALL be refused
+with EQ2005, whatever declares it.
 
 #### Scenario: A local function that yields
 
@@ -144,7 +145,7 @@ whose loop never ends SHALL be refused with EQ2005, whatever declares it.
   and `string.Join(",", new Pair(1, 2) * 2)` runs
 - **THEN** it answers `1,2,1,2`, as .NET does
 
-#### Scenario: A variable that has the buffer's name
+#### Scenario: A variable named `_seq`
 
 - **WHEN** `IEnumerable<int> Parts(int _seq) { yield return 1; yield return _seq; }` is read as `string.Join(",", Parts(7))`
 - **THEN** it answers `1,7`, as .NET does
