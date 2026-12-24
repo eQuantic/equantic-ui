@@ -10,6 +10,6 @@
 
 - [x] 2.1 The new tests fail without the change and with each plausible wrong one: a region always at the page's root, one
   made as it speaks, an item focused before the listener, a child placed after what follows
-- [ ] 2.2 The served runtime's core measured, and its delta recorded
+- [x] 2.2 The served runtime's core measured against the change it stands on: 36 bytes less, recorded
 - [x] 2.3 A ledger entry under `docs/ledger/`. The wiki does not say how a carry's steps are announced, and neither does
   the company site
