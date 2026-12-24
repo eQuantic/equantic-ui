@@ -12,7 +12,7 @@ import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import { invalidArgument, refused, refusedSingle, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
-import type { ColorValue, ShadowSpecValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -1216,6 +1216,14 @@ export class VariantColors {
   }
 }
 
+/** What an initializer or a `with` sets on a `ShadowSpec`. */
+export interface ShadowSpecConfig {
+  offsetY?: number;
+  blur?: number;
+  spread?: number;
+  color?: ColorToken;
+}
+
 /** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
 export class ShadowSpec {
   constructor(
@@ -1223,7 +1231,7 @@ export class ShadowSpec {
     readonly blur = 0,
     readonly spread = 0,
     readonly color: ColorToken = NO_COLOR,
-    config?: Partial<ShadowSpecValue>,
+    config?: ShadowSpecConfig,
   ) {
     if (config) Object.assign(this, config);
   }
@@ -1841,6 +1849,7 @@ hashesByValue(
   ColorToken,
   LayoutMetrics,
   ResolvedInsets,
+  ShadowSpec,
   Space,
   SpaceScale,
   ContextRequest,

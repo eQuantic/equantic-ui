@@ -2824,7 +2824,6 @@ export class Spacer extends VisualNode implements Settled {
 hashesByValue(
   StyleDiff,
   TextRun,
-  ShadowSpec,
   BoxStyle,
   GridTrack,
   KeyChord,
