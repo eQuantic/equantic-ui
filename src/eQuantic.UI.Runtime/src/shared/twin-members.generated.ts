@@ -28,6 +28,7 @@ import type { Focus, FocusScope } from './focus-nodes';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
+import type { Overlay } from './overlay-nodes';
 import type { ComponentContext } from './photon-context';
 import type { PickedFile } from './picked-file';
 import type { FileFilter, GeoLocation, ImageData, MotionReading, MotionSpec, MotionVector, NetworkState, PasskeyResult, ServerConnection, ServerTopic, ServerTopicRefusal, SpringSpec, UploadPolicy, UploadedFile, WindowSizeClasses } from './primitive-values';
@@ -38,11 +39,11 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme, ThemeColor, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
 import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
-import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Column, ContextTarget, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Overlay, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Column, ContextTarget, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -131,7 +132,8 @@ export type BoxStyleMembers = [
 ];
 
 export type ButtonThemeMembers = [
-    MayRead<ButtonTheme, 'controls' | 'labelTracking' | 'labelWeight' | 'linkPaddingX' | 'minWidth' | 'outlineColor' | 'outlineWidth' | 'quietFill'>,
+    MayRead<ButtonTheme, 'container' | 'controls' | 'minWidth'>,
+    Reads<typeof ButtonTheme, 'default'>,
     Calls<typeof ButtonTheme, 'merge'>,
 ];
 
@@ -182,9 +184,13 @@ export type ColorMembers = [
     Calls<typeof Color, 'fromRgb' | 'fromRgba'>,
 ];
 
+export type ColorRoleExtensionsMembers = [
+    Calls<typeof ColorRoleExtensions, 'over' | 'resolve' | 'withOpacity'>,
+];
+
 export type ColorTokenMembers = [
     Reads<ColorToken, 'dark' | 'differsAtMedium' | 'differsAtMore' | 'light' | 'mediumDark' | 'mediumLight' | 'moreDark' | 'moreLight'>,
-    Calls<ColorToken, 'midpointWith' | 'resolve' | 'withMedium' | 'withMore' | 'withOpacity'>,
+    Calls<ColorToken, 'midpointWith' | 'over' | 'resolve' | 'withMedium' | 'withMore' | 'withOpacity'>,
 ];
 
 export type ColumnMembers = [
@@ -614,6 +620,18 @@ export type OverlayMembers = [
     MayRead<Overlay, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label' | 'motion'>,
 ];
 
+export type PartDiffMembers = [
+    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'elevation' | 'foreground' | 'opacity'>,
+    Calls<PartDiff, 'resolve'>,
+    Calls<typeof PartDiff, 'merge'>,
+];
+
+export type PartStyleMembers = [
+    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shape' | 'transition' | 'type'>,
+    Calls<PartStyle, 'applyTo'>,
+    Calls<typeof PartStyle, 'merge'>,
+];
+
 export type PasskeyResultMembers = [
     Reads<PasskeyResult, 'outcome'>,
     MayRead<PasskeyResult, 'credential'>,
@@ -624,6 +642,9 @@ export type PatternMembers = [
 ];
 
 export type PhotonThemeMembers = [
+    Reads<PhotonTheme, 'background' | 'border' | 'borderStrong' | 'disabledOpacity' | 'focusRing' | 'linkColor' | 'scrim' | 'spacing' | 'surface' | 'surfaceHighlight' | 'surfaceSubtle' | 'textInverse' | 'textMuted' | 'textPrimary' | 'textSecondary'>,
+    MayRead<PhotonTheme, 'badge' | 'button' | 'calendar' | 'card' | 'chip' | 'controls' | 'iconButton' | 'input' | 'list' | 'markdown' | 'menu' | 'modal' | 'navigation' | 'notice' | 'progress' | 'segmented' | 'selectionControls' | 'table'>,
+    Calls<PhotonTheme, 'colors' | 'elevation' | 'shape' | 'type'>,
     Reads<typeof PhotonTheme, 'instance'>,
 ];
 
@@ -659,7 +680,7 @@ export type PresenceMembers = [
 ];
 
 export type PressableMembers = [
-    Reads<Pressable, 'canRequestFocus' | 'child' | 'disabled' | 'gridSpan' | 'initialFocus' | 'mixed' | 'nodeKind' | 'role'>,
+    Reads<Pressable, 'canRequestFocus' | 'child' | 'disabled' | 'gridSpan' | 'mixed' | 'nodeKind' | 'role'>,
     MayRead<Pressable, 'alignSelf' | 'bookmark' | 'expanded' | 'globalKey' | 'key' | 'label' | 'selected' | 'treePlace'>,
     MayHold<Pressable, 'onPressed'>,
 ];
@@ -967,6 +988,14 @@ export type ThemeMembers = [
     MayRead<Theme, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
+export type ThemeColorMembers = [
+    Reads<ThemeColor, 'isNone' | 'opacity'>,
+    MayRead<ThemeColor, 'layer' | 'role' | 'roleVariant' | 'token' | 'under'>,
+    Calls<ThemeColor, 'over' | 'resolve' | 'withOpacity'>,
+    Reads<typeof ThemeColor, 'none'>,
+    Calls<typeof ThemeColor, 'of'>,
+];
+
 export type ThemeValuesMembers = [
     Reads<ThemeValues, 'all'>,
     Calls<ThemeValues, 'get' | 'with'>,
@@ -1028,6 +1057,12 @@ export type UploadedFileMembers = [
 
 export type VariantColorsMembers = [
     Reads<VariantColors, 'base' | 'hover' | 'onBase' | 'onSubtle' | 'pressed' | 'subtle'>,
+];
+
+export type VariantStylesMembers = [
+    MayRead<VariantStyles, 'all' | 'destructive' | 'ghost' | 'info' | 'link' | 'outline' | 'primary' | 'secondary' | 'success' | 'tertiary' | 'warning'>,
+    Calls<VariantStyles, 'of'>,
+    Calls<typeof VariantStyles, 'every' | 'lookOf' | 'merge'>,
 ];
 
 export type VectorMembers = [
