@@ -165,7 +165,8 @@ public class CurveRasterTests
 
         var words = builder.Build().Commands.ToArray().Last(command => command.Kind == DrawCommandKind.Texture);
         words.Shape.Rect.Y.Should().BeApproximately(60 - 3, 0.01f);
-        if (letters > 100) words.Clip!.Value.Rect.Y.Should().BeLessThanOrEqualTo(60 - 3);
+        // The cut is in device pixels, where the words' own rect is in the field's space.
+        if (letters > 100) words.Clip!.Value.Rect.Y.Should().BeApproximately(words.Transform.M22 * words.Shape.Rect.Y + words.Transform.M32, 0.01f);
         else words.Clip.Should().BeNull();
     }
 
