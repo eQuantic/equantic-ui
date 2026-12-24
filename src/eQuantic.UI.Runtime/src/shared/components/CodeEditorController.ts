@@ -2146,7 +2146,7 @@ export class CodeEditorController {
             met = rest.length + (space ? 1 : 0) | 0;
             if (line === this._selection.end.line) end = (length - rest.length | 0) + Math.max(0, this._selection.end.column - (text.length - rest.length | 0) | 0) | 0;
         }
-        let joined = [...parts].join('');
+        let joined = $eq.text.join('', parts);
         let after = null;
         if (this._selection.isEmpty) {
             after = new CodeRange(new CodePosition(first, joined.length - met | 0));
