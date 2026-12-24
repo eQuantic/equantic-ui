@@ -299,11 +299,36 @@ public class EqJsonTests
     [InlineData("""{"brushKind":"linear","line":{"kind":"angle","degrees":1e9},"stops":[{"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}]}""")]
     [InlineData("""{"brushKind":"layered","layers":[]}""")]
     [InlineData("""{"brushKind":"grid","cell":0,"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}""")]
+    [InlineData("""{"brushKind":"image","source":"/tile.png"}""")]
     public void AFillItsTypeRefuses_IsAMalformedArgument(string json)
     {
-        var read = () => JsonSerializer.Deserialize<Brush>(json, ServerActionsEndpoint.ArgumentOptions);
+        using var argument = JsonDocument.Parse(json);
+        var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, typeof(Brush));
 
         read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
+    /// <summary>
+    /// A fill is declared by any base of its closed set, as a text's gradient is (#2528): each one reads the kinds that
+    /// are its own and refuses the rest. Only the root was read, so a member declared a <c>Gradient</c> could be sent
+    /// and never received.
+    /// </summary>
+    [Fact]
+    public void EveryBaseOfTheClosedSet_ReadsItsOwnKinds_AndRefusesTheRest()
+    {
+        var bases = typeof(Brush).Assembly.GetExportedTypes()
+            .Where(type => type.IsAbstract && typeof(Brush).IsAssignableFrom(type)).ToList();
+        bases.Should().Contain(new[] { typeof(Brush), typeof(Gradient), typeof(Pattern), typeof(ArtworkPattern) });
+
+        foreach (var declared in bases)
+            foreach (var (name, fill) in Fills)
+            {
+                var argument = JsonSerializer.SerializeToElement<Brush>(fill, EqJson.Options);
+                var read = () => ServerActionsEndpoint.ReadArgument(argument, declared);
+                if (declared.IsInstanceOfType(fill))
+                    JsonSerializer.Serialize((Brush)read()!, EqJson.Options).Should().Be(argument.GetRawText(), $"{name} as a {declared.Name}");
+                else read.Should().Throw<JsonException>($"{name} is no {declared.Name}");
+            }
     }
 
     public static IEnumerable<object[]> TokenShapeRows() => TokenShapes.Rows();

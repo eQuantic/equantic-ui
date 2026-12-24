@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Json;
@@ -13,7 +14,10 @@ public static partial class EqJson
 {
     /// <summary>The readers, which the Server Action endpoint adds to the options it reads arguments with.</summary>
     internal static IEnumerable<JsonConverter> ArgumentReaders() =>
-        [new BrushReader(), new LayeredBrushReader(), new GradientLineReader(), new RadialExtentReader(), new TileLengthReader()];
+    [
+        new BrushReader<Brush>(), new BrushReader<Gradient>(), new BrushReader<Pattern>(), new BrushReader<ArtworkPattern>(),
+        new LayeredBrushReader(), new GradientLineReader(), new RadialExtentReader(), new TileLengthReader(),
+    ];
 
     /// <summary>A member the value cannot be built without.</summary>
     private static T Required<T>(JsonElement element, string member, JsonSerializerOptions options) =>
@@ -21,46 +25,48 @@ public static partial class EqJson
             ? value
             : throw new JsonException($"A {member} is missing.");
 
-    /// <summary>A value its type refuses to build is the caller's, answered as any malformed argument is.</summary>
-    private static T Refusing<T>(Func<T> build)
+    /// <summary>A tile with neither a length nor a fit draws nothing a box can keep, and its constructor cannot refuse
+    /// it, since a fit is set after: refused once the whole value is read.</summary>
+    internal static void RefuseATileWithNoSize(JsonTypeInfo info)
     {
-        try
-        {
-            return build();
-        }
-        catch (ArgumentException refused)
-        {
-            throw new JsonException(refused.Message, refused);
-        }
+        if (info.Kind == JsonTypeInfoKind.Object && typeof(ArtworkPattern).IsAssignableFrom(info.Type))
+            info.OnDeserialized = read =>
+            {
+                if (read is ArtworkPattern { Fit: null, Width.IsAuto: true, Height.IsAuto: true })
+                    throw new JsonException("A tile has neither a width, a height nor a fit.");
+            };
     }
 
-    /// <summary>A fill, read as the kind its <c>brushKind</c> names. One of one colour crosses as its token and names
-    /// none, so it is read as a solid.</summary>
-    private sealed class BrushReader : JsonConverter<Brush>
+    /// <summary>A fill declared by a base of the closed set, read as the kind its <c>brushKind</c> names, which must be
+    /// one of that base's. One of one colour crosses as its token and names none, so it is read as a solid.</summary>
+    private sealed class BrushReader<TBrush> : JsonConverter<TBrush>
+        where TBrush : Brush
     {
-        public override Brush Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override TBrush Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             using var document = JsonDocument.ParseValue(ref reader);
             var root = document.RootElement;
             var type = Find(root, nameof(Brush.BrushKind)) is { } kind ? TypeOf(kind.Deserialize<BrushKind>(options)) : typeof(SolidBrush);
-            return Refusing(() => (Brush)root.Deserialize(type, options)!);
+            return typeof(TBrush).IsAssignableFrom(type)
+                ? (TBrush)root.Deserialize(type, options)!
+                : throw new JsonException($"A {type.Name} is no {typeof(TBrush).Name}.");
         }
 
-        public override void Write(Utf8JsonWriter writer, Brush value, JsonSerializerOptions options) =>
+        public override void Write(Utf8JsonWriter writer, TBrush value, JsonSerializerOptions options) =>
             JsonSerializer.Serialize(writer, value, Options);
-
-        private static Type TypeOf(BrushKind kind) => kind switch
-        {
-            BrushKind.Solid => typeof(SolidBrush),
-            BrushKind.Linear => typeof(LinearGradient),
-            BrushKind.Radial => typeof(RadialGradient),
-            BrushKind.Grid => typeof(GridPattern),
-            BrushKind.Drawing => typeof(DrawingPattern),
-            BrushKind.Image => typeof(ImagePattern),
-            BrushKind.Layered => typeof(LayeredBrush),
-            _ => throw new JsonException($"No fill is of kind {kind}."),
-        };
     }
+
+    private static Type TypeOf(BrushKind kind) => kind switch
+    {
+        BrushKind.Solid => typeof(SolidBrush),
+        BrushKind.Linear => typeof(LinearGradient),
+        BrushKind.Radial => typeof(RadialGradient),
+        BrushKind.Grid => typeof(GridPattern),
+        BrushKind.Drawing => typeof(DrawingPattern),
+        BrushKind.Image => typeof(ImagePattern),
+        BrushKind.Layered => typeof(LayeredBrush),
+        _ => throw new JsonException($"No fill is of kind {kind}."),
+    };
 
     /// <summary>
     /// A layered brush, built from its layers, each with its own area. An area set on the layered brush is set on every
@@ -74,7 +80,7 @@ public static partial class EqJson
             using var document = JsonDocument.ParseValue(ref reader);
             var root = document.RootElement;
             var layers = Required<List<Brush>>(root, nameof(LayeredBrush.Layers), options);
-            var layered = Refusing(() => new LayeredBrush(layers));
+            var layered = new LayeredBrush(layers);
             if (Find(root, nameof(Brush.Area))?.Deserialize<BoxArea>(options) is { } area && area != BoxArea.Border)
                 layered = layered with { Area = area };
             if (Find(root, nameof(Brush.ClipTo))?.Deserialize<BoxArea>(options) is { } clip && clip != BoxArea.Border)
@@ -93,13 +99,13 @@ public static partial class EqJson
             using var document = JsonDocument.ParseValue(ref reader);
             var root = document.RootElement;
             var kind = Required<GradientLineKind>(root, nameof(GradientLine.Kind), options);
-            return Refusing(() => kind switch
+            return kind switch
             {
                 GradientLineKind.Angle => GradientLine.Angle(Required<float>(root, nameof(GradientLine.Degrees), options)),
                 GradientLineKind.Between => GradientLine.Between(Required<Point>(root, nameof(GradientLine.Start), options),
                     Required<Point>(root, nameof(GradientLine.End), options)),
                 _ => (GradientLine)Required<GradientDirection>(root, nameof(GradientLine.Direction), options),
-            });
+            };
         }
 
         public override void Write(Utf8JsonWriter writer, GradientLine value, JsonSerializerOptions options) =>
@@ -114,7 +120,7 @@ public static partial class EqJson
             var root = document.RootElement;
             var kind = Required<RadialExtentKind>(root, nameof(RadialExtent.Kind), options);
             float Radius(string member) => Required<float>(root, member, options);
-            return Refusing(() => kind switch
+            return kind switch
             {
                 RadialExtentKind.Fraction => RadialExtent.Fraction(Radius(nameof(RadialExtent.X)), Radius(nameof(RadialExtent.Y))),
                 RadialExtentKind.Dp => RadialExtent.Dp(Radius(nameof(RadialExtent.X)), Radius(nameof(RadialExtent.Y))),
@@ -127,7 +133,7 @@ public static partial class EqJson
                 RadialExtentKind.ClosestCornerCircle => RadialExtent.ClosestCornerCircle,
                 RadialExtentKind.FarthestCornerCircle => RadialExtent.FarthestCornerCircle,
                 _ => throw new JsonException($"No ellipse is of kind {kind}."),
-            });
+            };
         }
 
         public override void Write(Utf8JsonWriter writer, RadialExtent value, JsonSerializerOptions options) =>
@@ -143,7 +149,7 @@ public static partial class EqJson
             if (Required<bool>(root, nameof(TileLength.IsAuto), options)) return default;
             var value = Required<float>(root, nameof(TileLength.Value), options);
             var fraction = Required<bool>(root, nameof(TileLength.IsFraction), options);
-            return Refusing(() => fraction ? TileLength.Fraction(value) : (TileLength)value);
+            return fraction ? TileLength.Fraction(value) : (TileLength)value;
         }
 
         public override void Write(Utf8JsonWriter writer, TileLength value, JsonSerializerOptions options) =>

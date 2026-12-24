@@ -18,11 +18,11 @@ internal sealed class EmailFill(IAppTheme theme) : IBrushVisitor<Nothing, (strin
     public (string? Color, string? Image) Visit(SolidBrush brush, Nothing state) => (Literal(brush.Color, theme), null);
 
     public (string? Color, string? Image) Visit(LinearGradient gradient, Nothing state) =>
-        (Literal(Mean(gradient), theme), $"linear-gradient({Toward(gradient.Line)}, {Stops(gradient)})");
+        (Literal(Mean(gradient), theme), $"linear-gradient({Toward(gradient.Line)}, {Stops(gradient, offset => AxisLine.Is(gradient.Line) ? AxisLine.At(gradient.Line, offset) : offset)})");
 
     public (string? Color, string? Image) Visit(RadialGradient gradient, Nothing state) =>
         (Literal(Mean(gradient), theme),
-            $"radial-gradient({Extent(gradient.Extent)} at {Percent(gradient.Center.X)} {Percent(gradient.Center.Y)}, {Stops(gradient)})");
+            $"radial-gradient({Extent(gradient.Extent)} at {Percent(gradient.Center.X)} {Percent(gradient.Center.Y)}, {Stops(gradient, offset => offset)})");
 
     public (string? Color, string? Image) Visit(GridPattern pattern, Nothing state) => (null, null);
 
@@ -37,8 +37,9 @@ internal sealed class EmailFill(IAppTheme theme) : IBrushVisitor<Nothing, (strin
             layers.Select(layer => layer.Image).LastOrDefault(image => image is not null));
     }
 
-    /// <summary>The side, corner or angle of the line. A line between two points names a side or a corner by the way it
-    /// runs: the angle that joins them depends on the cell's shape, which a message does not know.</summary>
+    /// <summary>The side, corner or angle of the line. A line between two points along one axis is stated whole, its
+    /// stops moved along it (<see cref="AxisLine"/>). One on a diagonal names the corner it runs toward: the angle that
+    /// joins its points depends on the cell's shape, which a message does not know.</summary>
     private static string Toward(GradientLine line) => line.Kind switch
     {
         GradientLineKind.Angle => string.Create(CultureInfo.InvariantCulture, $"{line.Degrees}deg"),
@@ -72,10 +73,10 @@ internal sealed class EmailFill(IAppTheme theme) : IBrushVisitor<Nothing, (strin
         _ => "farthest-corner",
     };
 
-    private static string Stops(Gradient gradient)
+    private static string Stops(Gradient gradient, Func<float, float> place)
     {
         var stops = gradient.Sampled(ThemeMode.Light, ContrastLevel.Standard)
-            .Select(stop => $"{Css(stop.Color.Resolve(ThemeMode.Light, ContrastLevel.Standard))} {Percent(stop.Offset!.Value)}")
+            .Select(stop => $"{Css(stop.Color.Resolve(ThemeMode.Light, ContrastLevel.Standard))} {Percent(place(stop.Offset!.Value))}")
             .ToList();
         if (stops.Count == 1) stops.Add(stops[0]);
         return string.Join(", ", stops);

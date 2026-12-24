@@ -21,6 +21,7 @@ import {
   RadialExtent,
   Pattern,
   RadialOpacityGradient,
+  SolidBrush,
   TileLength,
   Box,
   BoxStyle,
@@ -141,6 +142,24 @@ describe('a closed kind crosses as the kind it is', () => {
     expect(pattern.width.isAuto).toBe(false);
     expect(pattern.width.value).toBe(Math.fround(0.3));
     expect(pattern.height.isAuto).toBe(true);
+  });
+
+  // A member declared the concrete kind is described by its members, and the wire still writes a solid of the default
+  // areas as the token it holds (C# `EqJsonTests`): rebuilt member by member, it had a token's legs and no colour.
+  it('a solid held as a solid is rebuilt from the token it crossed as', () => {
+    const spec = { of: SolidBrush, members: { color: ColorToken, area: 'enum', clipTo: 'enum' } } as unknown as HydrationSpec;
+    const token = '{"light":{"r":1,"g":2,"b":3,"a":255},"dark":{"r":4,"g":5,"b":6,"a":255}}';
+
+    const plain = hydrate(JSON.parse(token), spec) as SolidBrush;
+    const clipped = hydrate(JSON.parse(`{"brushKind":"solid","color":${token},"area":"border","clipTo":"padding"}`), spec) as SolidBrush;
+
+    for (const solid of [plain, clipped]) {
+      expect(solid).toBeInstanceOf(SolidBrush);
+      expect(solid.color).toBeInstanceOf(ColorToken);
+      expect(solid.color.light).toMatchObject({ r: 1, g: 2, b: 3, a: 255 });
+      expect((solid.withOpacity(0.5) as SolidBrush).color.light.a).toBeLessThan(255);
+    }
+    expect([plain.clipTo, clipped.clipTo]).toEqual(['border', 'padding']);
   });
 
   // A layered brush crosses with the areas of its own beside its layers', and rebuilding it from them sets none of

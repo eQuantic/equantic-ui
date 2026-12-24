@@ -453,6 +453,10 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   if (diff.background) {
     const bordered = drawsBorder(style) || (diff.borderWidth ?? 0) > 0;
     Object.assign(entries, replacingEntries(diff.background, [style.background, ...stateFills(style)], bordered, variants));
+  } else if ((diff.borderWidth ?? 0) > 0 && !drawsBorder(style)) {
+    // A border only the state draws: the resting gradient runs under it, as under one the box always has (C# twin).
+    const origins = listed(backgrounds(style.background, true).layers, 'origin');
+    if (origins !== undefined) entries['background-origin'] = origins;
   }
   if (diff.backdropBlur != null) {
     const filter = diff.backdropBlur > 0 ? `blur(${px(diff.backdropBlur)})` : 'none';

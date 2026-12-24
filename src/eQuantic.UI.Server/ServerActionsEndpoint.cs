@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using eQuantic.UI.Server.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -58,7 +59,11 @@ internal sealed class ServerActionsEndpoint
     /// that System.Text.Json cannot rebuild by itself (<see cref="Json.EqJson.ArgumentReaders"/>).</summary>
     private static JsonSerializerOptions ReadingArguments()
     {
-        var options = new JsonSerializerOptions(Json.EqJson.Options) { Converters = { new UploadedFileArgumentConverter() } };
+        var options = new JsonSerializerOptions(Json.EqJson.Options)
+        {
+            Converters = { new UploadedFileArgumentConverter() },
+            TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!.WithAddedModifier(Json.EqJson.RefuseATileWithNoSize),
+        };
         foreach (var reader in Json.EqJson.ArgumentReaders()) options.Converters.Add(reader);
         return options;
     }
@@ -429,10 +434,27 @@ internal sealed class ServerActionsEndpoint
 
             // EqJson.Options accepts Int64/UInt64 as either string (the eQuantic long wire
             // protocol) or number, so large values from the client BigInt runtime survive.
-            result[i] = arguments[i].Deserialize(paramType, ArgumentOptions);
+            result[i] = ReadArgument(arguments[i], paramType);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
+    /// gradient with no stop, is what the caller sent and so a malformed argument (#2528): its constructor throws an
+    /// <see cref="ArgumentException"/>, which would otherwise be answered as the action's failure.
+    /// </summary>
+    internal static object? ReadArgument(JsonElement argument, Type type)
+    {
+        try
+        {
+            return argument.Deserialize(type, ArgumentOptions);
+        }
+        catch (ArgumentException refused)
+        {
+            throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
+        }
     }
 
     /// <summary>

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
+    <Compile Include="../Shared/AxisLine.cs" Link="Shared/AxisLine.cs" />
   </ItemGroup>
 
   <ItemGroup>

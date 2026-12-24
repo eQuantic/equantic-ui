@@ -1342,6 +1342,11 @@ internal sealed partial class WebLoweringVisitor
             var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
             declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
         }
+        // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
+        // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
+        else if (diff.BorderWidth > 0 && !DrawsBorder(style)
+            && new BackgroundLayers(style.Background, _context.Theme, bordered: true).Origins is { } origins)
+            declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";

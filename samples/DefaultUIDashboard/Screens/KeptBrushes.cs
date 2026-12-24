@@ -4,7 +4,8 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.Console;
 
 /// <summary>
-/// One brush of each kind held in a component's STATE (#2528), each declared by the closed set's base: the server
+/// One brush of each kind held in a component's STATE (#2528), each declared by the closed set's base, and one colour
+/// declared as the solid it is, which is how <c>Brush.Solid</c> hands it: the server
 /// sets them before the page exists, they reach the browser in the hydration payload by the kind each holds, and the
 /// browser rebuilds that kind with every member. Each one is drawn, and the line under them compares each with one
 /// built in the browser from the same arguments, which equality by content holds member by member. A press builds the
@@ -12,6 +13,7 @@ namespace eQuantic.Console;
 /// </summary>
 public sealed class KeptBrushes : StatefulComponent, IServerPrefetch
 {
+    private SolidBrush? _flat;
     private Brush? _solid;
     private Brush? _linear;
     private Brush? _between;
@@ -25,6 +27,7 @@ public sealed class KeptBrushes : StatefulComponent, IServerPrefetch
     [ServerOnly]
     public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
+        _flat = FlatFill();
         _solid = SolidFill();
         _linear = LinearFill();
         _between = BetweenFill();
@@ -38,11 +41,12 @@ public sealed class KeptBrushes : StatefulComponent, IServerPrefetch
 
     public override VisualNode Build(ComponentContext context)
     {
-        if (_solid is null || _linear is null || _between is null || _radial is null || _grid is null
+        if (_flat is null || _solid is null || _linear is null || _between is null || _radial is null || _grid is null
             || _drawing is null || _image is null || _layers is null)
             return Text("The brushes did not reach the browser.", TypeRole.BodyM, context.Theme.TextSecondary);
 
         var changed = "";
+        if (!_flat.Equals(FlatFill()) || !_flat.WithOpacity(0.5f).Equals(FlatFill().WithOpacity(0.5f))) changed += " flat";
         if (!_solid.Equals(SolidFill())) changed += " solid";
         if (!_linear.Equals(LinearFill())) changed += " linear";
         if (!_between.Equals(BetweenFill())) changed += " between";
@@ -55,6 +59,7 @@ public sealed class KeptBrushes : StatefulComponent, IServerPrefetch
 
         return Column(gap: Space.S3, children: [
             Row(gap: Space.S3, children: [
+                Swatch("kept-flat", _flat),
                 Swatch("kept-solid", _solid),
                 Swatch("kept-linear", _linear),
                 Swatch("kept-between", _between),
@@ -84,6 +89,8 @@ public sealed class KeptBrushes : StatefulComponent, IServerPrefetch
         {
             Bookmark = name,
         };
+
+    private static SolidBrush FlatFill() => Brush.Solid(new ColorToken(Azulejo.Forest));
 
     private static Brush SolidFill() =>
         new SolidBrush(new ColorToken(Azulejo.Forest)) { Area = BoxArea.Content, ClipTo = BoxArea.Padding };
