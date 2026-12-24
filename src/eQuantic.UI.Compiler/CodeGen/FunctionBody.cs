@@ -15,11 +15,13 @@ namespace eQuantic.UI.Compiler.CodeGen;
 internal static class FunctionBody
 {
     /// <summary>
-    /// The array an iterator's body fills. It starts with a <c>$</c>, as every name the emitted code declares where C#
-    /// declared none does (#397), so no variable, parameter or local function of the app's is ever it. A function inside
-    /// another has a buffer of its own, which hides the outer one's for as long as its body lasts.
+    /// The array an iterator's body fills, under a name nothing else in the module has. A <c>$</c> in front keeps it from
+    /// every name C# writes (#397), and the one behind from the names eqc makes of those: a <c>foreach</c> that converts
+    /// its element holds it as <c>$</c> and the variable's name, so <c>foreach (long seq in ints)</c> hid a buffer named
+    /// <c>$seq</c>. A function inside another has a buffer of its own, which hides the outer one's for as long as its
+    /// body lasts.
     /// </summary>
-    private const string Buffer = "$seq";
+    private const string Buffer = "$seq$";
 
     /// <summary>The block as the function's body, an iterator's included.</summary>
     public static JsStatement Of(BlockSyntax block, CSharpToJsConverter converter)

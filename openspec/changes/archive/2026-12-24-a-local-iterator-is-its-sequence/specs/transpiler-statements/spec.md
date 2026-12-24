@@ -3,10 +3,11 @@
 ### Requirement: A body that yields answers its sequence, whatever declares it
 
 A method, an accessor, an operator or a local function whose own body yields SHALL answer the sequence its yields make,
-in order, up to its end or its `yield break`. The body SHALL run when it is called, not as its sequence is read. What a lambda or a local function inside it yields or returns SHALL be that
-function's, and the outer body SHALL go on filling its own sequence after it. A variable of the app's own, a parameter of
-the function, read or not, or one it captures SHALL keep its value whatever it is named. A body whose loop never ends SHALL be refused
-with EQ2005, whatever declares it.
+in order, up to its end or its `yield break`. The body SHALL run when it is called, not as its sequence is read. What a
+lambda or a local function inside it yields or returns SHALL be that function's, and the outer body SHALL go on filling
+its own sequence after it. A variable of the app's own SHALL keep its value whatever it is named: a parameter of the
+function, read or not, one it captures, and the variable of a loop, whether or not the loop converts its element. A body
+whose loop never ends SHALL be refused with EQ2005, whatever declares it.
 
 #### Scenario: A local function that yields
 
@@ -19,6 +20,12 @@ with EQ2005, whatever declares it.
 - **WHEN** `IEnumerable<int> Outer() { yield return 1; IEnumerable<int> Inner() { yield return 2; yield return 3; } foreach (var x in Inner()) yield return x * 10; yield return 4; }`
   is read as `string.Join(",", Outer())`
 - **THEN** it answers `1,20,30,4`, as .NET does
+
+#### Scenario: A loop inside it that converts its element
+
+- **WHEN** `public IEnumerable<long> Of(int[] xs) { foreach (long seq in xs) yield return seq; }` is read as
+  `string.Join(",", Of(new[] { 1, 2 }))`
+- **THEN** it answers `1,2`, as .NET does
 
 #### Scenario: An operator that yields
 

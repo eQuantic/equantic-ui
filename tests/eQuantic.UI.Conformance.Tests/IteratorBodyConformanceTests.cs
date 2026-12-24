@@ -29,9 +29,19 @@ public class IteratorBodyConformanceTests
         }
         public class Named { public IEnumerable<int> this[string _seq] { get { yield return _seq.Length; } } }
         public record Unread(int A) { public IEnumerable<int> Of(int seq) { yield return A; } public IEnumerable<int> Helped() { int _seq() => 5; yield return _seq(); yield return A; } }
+        public class Widened
+        {
+            public IEnumerable<long> Of(int[] xs) { foreach (long seq in xs) yield return seq; }
+            public IEnumerable<int> Codes { get { foreach (int seq in "ab") yield return seq; } }
+            public IEnumerable<int> Until(int[] xs) { yield return 1; foreach (long seq in xs) { if (seq > 1) yield break; } yield return 9; }
+        }
+        public interface IWide { IEnumerable<long> Of(int[] xs) { foreach (long seq in xs) yield return seq; } }
+        public class Wide : IWide { }
+        public record Lone(int A) { public IEnumerable<long> Of() { foreach (long seq in new[] { A }) yield return seq; } }
         public static class Extended
         {
             public static IEnumerable<int> Ten(this int seq) { yield return 10; }
+            public static IEnumerable<int> Codes(this string text) { foreach (int seq in text) yield return seq; }
             extension(string _seq) { public IEnumerable<int> Eleven { get { yield return 11; } } public IEnumerable<int> Long() { yield return _seq.Length; } }
         }
         public record Pair(int A, int B) { public static IEnumerable<int> operator *(Pair p, int times) { for (var i = 0; i < times; i++) { yield return p.A; yield return p.B; } } }
@@ -86,6 +96,10 @@ public class IteratorBodyConformanceTests
         "IEnumerable<int> Of(int seq) { yield return 1; yield return 2; } return string.Join(\",\", Of(9));",
         "ISource s = new Source(); return string.Join(\",\", s.Of(9)) + \"|\" + string.Join(\",\", new Unread(3).Of(9)) + \"|\" + string.Join(\",\", 4.Ten());",
         "var s = new Source(); return string.Join(\",\", s[4]) + \"|\" + string.Join(\",\", new Named()[\"four\"]) + \"|\" + string.Join(\",\", \"ab\".Eleven) + \"|\" + string.Join(\",\", \"ab\".Long());",
+        // A loop that converts its element, whose own name for it is made of the variable's.
+        "var w = new Widened(); return string.Join(\",\", w.Of(new[] { 1, 2 })) + \"|\" + string.Join(\",\", w.Codes) + \"|\" + string.Join(\",\", w.Until(new[] { 0, 5 }));",
+        "IWide w = new Wide(); return string.Join(\",\", w.Of(new[] { 1, 2 })) + \"|\" + string.Join(\",\", new Lone(3).Of()) + \"|\" + string.Join(\",\", \"ab\".Codes());",
+        "IEnumerable<int> Of() { yield return 0; foreach (int seq in \"ab\") { if (seq == 98) yield break; yield return seq; } } return string.Join(\",\", Of());",
         // Operators, of a class and of a record.
         "var a = new Span2 { From = 1, To = 3 }; var b = new Span2 { From = -1, To = 1 }; return string.Join(\",\", a + b) + \"|\" + string.Join(\",\", ~b);",
         "return string.Join(\",\", new Pair(1, 2) * 2);",

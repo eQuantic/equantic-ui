@@ -213,11 +213,10 @@ internal static class LocalFunctionName
 
     /// <summary>
     /// Whether the function reaches JavaScript under the name it was written with: not when the casing
-    /// changed it, not on a name the emitter reads, and never when it starts with an underscore. The
-    /// lowerings spell their own bindings that way (<c>_idx</c>, <c>_s</c>, <c>_sum</c>,
-    /// <c>_m</c>…), and casing never produces a leading underscore, so only a name WRITTEN with one
-    /// can meet them. Such a name always takes a `$`, which none of them holds, rather than trusting a
-    /// list of them to stay complete.
+    /// changed it, not on a name the emitter reads, and never when it starts with an underscore. A
+    /// lowering may spell a binding of its own that way, and casing never produces a leading underscore,
+    /// so only a name WRITTEN with one can meet it. Such a name always takes a `$`, which no such
+    /// binding holds, rather than trusting a list of them to stay complete.
     /// </summary>
     private static bool KeepsItsName(LocalFunctionStatementSyntax function)
     {

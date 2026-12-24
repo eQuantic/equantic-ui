@@ -31,9 +31,9 @@ public class IteratorTests
         var ts = Ts("private IEnumerable<int> Evens(int n) { " +
                     "  for (var i = 0; i < n; i++) { if (i % 2 == 0) yield return i; } }");
 
-        ts.Should().Contain("const $seq = []")
-          .And.Contain("$seq.push(i)")
-          .And.Contain("return $seq")
+        ts.Should().Contain("const $seq$ = []")
+          .And.Contain("$seq$.push(i)")
+          .And.Contain("return $seq$")
           .And.NotContain("yield ", "a generator would read as undefined the moment LINQ touched it");
     }
 
@@ -43,19 +43,19 @@ public class IteratorTests
         var ts = Ts("private IEnumerable<string> Upto(List<string> src) { " +
                     "  foreach (var s in src) { if (s == \"stop\") yield break; yield return s; } }");
 
-        ts.Should().Contain("if (s === 'stop') return $seq;");
+        ts.Should().Contain("if (s === 'stop') return $seq$;");
     }
 
     [Fact]
     public void ALambdaInsideAnIterator_KeepsItsOwnReturn()
     {
         // The buffer belongs to the METHOD. A lambda's `return` is the lambda's, and must not be
-        // rewritten into the iterator's `return $seq`.
+        // rewritten into the iterator's `return $seq$`.
         var ts = Ts("private IEnumerable<int> Ones() { " +
                     "  var make = () => { var acc = new List<int>(); acc.Add(1); return acc; }; " +
                     "  foreach (var x in make()) yield return x; }");
 
-        ts.Should().Contain("return acc;").And.Contain("$seq.push(x)");
+        ts.Should().Contain("return acc;").And.Contain("$seq$.push(x)");
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class IteratorTests
                     "  IEnumerable<int> inner() { yield return 1; } " +
                     "  return inner().ToList(); }");
 
-        ts.Should().NotContain("const $seq = []; return inner",
+        ts.Should().NotContain("const $seq$ = []; return inner",
             "the method itself yields nothing");
     }
 

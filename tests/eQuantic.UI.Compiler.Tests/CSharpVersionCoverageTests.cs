@@ -197,7 +197,7 @@ public class CSharpVersionCoverageTests
             """);
 
         var extensions = results.Single(r => r.ComponentName == "CountExtensions").TypeScript;
-        Assert.Contains("const $seq = [];", extensions);
+        Assert.Contains("const $seq$ = [];", extensions);
         Assert.DoesNotContain("yield", extensions);
         Assert.Contains("static item(count", extensions);
         Assert.DoesNotContain("async item(", extensions);
@@ -235,13 +235,13 @@ public class CSharpVersionCoverageTests
         Assert.Contains("make(n", bucket);
         Assert.DoesNotContain("async make(", bucket);
         Assert.Contains("async later(", bucket);
-        Assert.Contains("const $seq = [];", bucket);
+        Assert.Contains("const $seq$ = [];", bucket);
         Assert.DoesNotContain("yield", bucket);
 
         var probe = results.Single(r => r.ComponentName == "Probe").TypeScript;
         Assert.Contains("make(n", probe);
         Assert.DoesNotContain("async make(", probe);
-        Assert.Contains("const $seq = [];", probe);
+        Assert.Contains("const $seq$ = [];", probe);
         Assert.DoesNotContain("yield", probe);
     }
 
