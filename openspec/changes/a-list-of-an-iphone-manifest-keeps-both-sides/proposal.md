@@ -25,7 +25,8 @@ builder stopped the app as it started.
 ## What Changes
 
 - The URL types, the schemes an app asks about and what the device must have hold what the app declares in C# and what
-  its own `Info.plist` or a package's partial manifest lists, each scheme and each word once.
+  its own `Info.plist` lists, each scheme and each word once. Where a package's partial manifest fills the same list, .NET
+  for iOS keeps the package's in place of the file's, as it does without this SDK, and the declared entries join it.
 - The orientations an app's `Info.plist` lists replace the SDK's portrait, whole: such a list says which way the app
   does NOT turn, so joining the two would undo it.
 - A key with a single value keeps the answer it has today: a fact stated by name wins over the `Info.plist`, and the
@@ -51,7 +52,7 @@ builder stopped the app as it started.
 
 - **The native SDK** (`Sdk.targets`): a target that joins the lists from the manifest Apple compiled, right before the
   final one is written, and `PhotonDefaults.plist`, the part of `PhotonApp.plist` an app may state its own way.
-- **eqicon**: a `lists` command. `eQuantic.UI.Codegen`'s `PropertyListWriter` gains `Array`, a tool's surface, which no
+- **eqicon**: a `lists` command. `eQuantic.UI.Codegen`'s `PropertyListWriter` gains `Copy`, a tool's surface, which no
   app compiles against. Neither the contract's surface nor the developer surface moves.
 - **The native generators and `PhotonCapabilitiesBuilder`**: how a declaration is read, and the reason that is not required.
   No signature moves.

@@ -5,8 +5,8 @@ using eQuantic.UI.Codegen;
 namespace eQuantic.UI.Build;
 
 /// <summary>
-/// The lists of an iPhone's manifest that two sides fill: what the app declares in C#, and what its own Info.plist or a
-/// package's partial manifest holds (#2658).
+/// The lists of an iPhone's manifest that two sides fill: what the app declares in C#, and what Apple's packaging
+/// compiled from the app's own Info.plist and any package's partial manifest (#2658).
 /// <para>
 /// Apple's packaging merges manifests in order, and a list two of them hold is taken whole from the last one, so no
 /// order keeps both: an app with a sign-in's scheme in its Info.plist lost the one it declared with
