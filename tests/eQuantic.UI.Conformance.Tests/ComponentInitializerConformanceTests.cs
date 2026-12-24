@@ -69,6 +69,22 @@ public class ComponentInitializerConformanceTests
             public int Value { get => field; set => field = value * 2; } = value + 1;
             public override VisualNode Build(ComponentContext context) => new Text("" + Value);
         }
+
+        public sealed class Trimmed(string? href, int count) : StatelessComponent
+        {
+            public string? Href { get; init; } = href?.Trim();
+            public long Count { get; init; } = count;
+            public string Shown => "[" + Href + "] " + Count * 4_000_000_000L;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Named(string caption, string item) : StatelessComponent
+        {
+            private readonly string _both = caption + item;
+            public string Caption() => "[" + _both + "]";
+            public int this[int i] => i * 2;
+            public override VisualNode Build(ComponentContext context) => new Text(Caption());
+        }
         """;
 
     private static readonly (string Name, string Statements)[] ParameterCases =
@@ -78,6 +94,8 @@ public class ComponentInitializerConformanceTests
         ("a parameter itself", "return new Plain(\"Ana\").Shown;"),
         ("a property of the parameter's own name", "return new Titled(\"Ana\").Shown + new Titled(\"Ana\") { Title = \"Bia\" }.Shown;"),
         ("a parameter each initializer steps", "return new Counted(4).Shown;"),
+        ("a property of the parameter's name, through a conversion", "return new Trimmed(\" /p \", 3).Shown + new Trimmed(null, 0) { Href = \"/q\" }.Shown;"),
+        ("a parameter a method and an indexer have the name of", "var n = new Named(\"a\", \"b\"); return n.Caption() + n[4];"),
         ("a guarded store", "var d = new Doubled(3); var before = d.Value; d.Value = 5; return before + \"|\" + d.Value;"),
     ];
 

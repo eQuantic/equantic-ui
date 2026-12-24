@@ -1,0 +1,10 @@
+- **2026-12-24 · A component's initializers read its parameters, in the order they are written**: a Bug under #2736
+  ([#2772](https://github.com/eQuantic/equantic-ui/issues/2772)). `private string _name = person.Name;` in a component
+  with a primary constructor drew right on the server and threw in the browser, or read `undefined` where it took the
+  parameter itself: the twin wrote each field's initializer on the class, which JavaScript runs before the constructor's
+  line that stores the parameter. A component's constructor starts its members itself now, in C#'s order, wherever the
+  order can be told: a parameter is read, a field and a property both run code, or the component derives from one of the
+  app's own, whose constructor ran first. Everywhere else the class starts them, as before. A parameter is held on the
+  instance only where a member reads it, as a plain class's is, so EQ1007 lets go of a component's parameter that only
+  an initializer reads beside a member of its name, and `long Count = count` and `Href = href?.Trim()` answer as .NET's.
+  Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`, `openspec/specs/transpiler-names`).
