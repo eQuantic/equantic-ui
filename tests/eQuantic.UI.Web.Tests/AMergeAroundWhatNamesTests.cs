@@ -155,12 +155,12 @@ public class AMergeAroundWhatNamesTests
     }
 
     [Fact]
-    public void ADialog_IsNamedByATitleThatIsAMergeAroundAGroup_ByItsLabelAndByItsWords()
+    public void ADialog_IsNamedByATitleThatIsAMergeAroundANamedGroup_ByThatNameAlone_AsWithNoMerge()
     {
         var title = new MergeSemantics(Line(new Group(Line(Words("beta"))) { Label = "Acme" }, new Group(Words("cloud"))));
         var tree = Lower(new Overlay(Stacked(new LabelPart(title))));
 
-        Heard(WithRole(tree, "dialog"), tree).Should().Be("Acme beta cloud");
+        Heard(WithRole(tree, "dialog"), tree).Should().Be("Acme cloud");
     }
 
     [Fact]
