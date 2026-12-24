@@ -225,8 +225,17 @@ internal sealed class TwinConstructor
     /// A held parameter's slot, reading and writing the constructor's own parameter
     /// (<see cref="TypeDeclarationExtensions.SharesParameter"/>).
     /// </summary>
-    internal static JsStatement Shared(string slot, string parameter) => JsStatement.Raw(
-        $"Object.defineProperty(this, '{slot}', {{ get: () => {parameter}, set: value$ => {{ {parameter} = value$; }}, enumerable: true, configurable: true }});");
+    internal static JsStatement Shared(string slot, string parameter)
+    {
+        var held = JsExpr.Identifier(parameter);
+        return JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier("Object"), "defineProperty"),
+            JsExpr.This, JsExpr.Literal($"'{slot}'"), JsExpr.Object([
+                new("get", JsExpr.Arrow("", held)),
+                new("set", JsExpr.Arrow("$v", JsExpr.Binary(held, "=", JsExpr.Identifier("$v")))),
+                new("enumerable", JsExpr.Literal("true")),
+                new("configurable", JsExpr.Literal("true")),
+            ])));
+    }
 
     /// <summary>
     /// A C# constructor that does its own work, which the twin runs (#413): the primary constructor, an
