@@ -15,15 +15,17 @@ CodeQL reported each of them, and nothing in the tree stopped a ninth.
   (`contents: read`), and `test` reads the pull requests of a merge group too, whose wiki branches
   `scripts/checkout-wiki.sh` merges (`pull-requests: read`), as the Mac's half of the same job already stated.
   `gate-templates` checks nothing out and installs from the run's own artifacts, so it has none (`{}`).
-- `WorkflowPermissionsTests` reads every workflow and names a job whose permissions neither it nor its workflow states.
+- `WorkflowPermissionsTests` reads every workflow and names a job whose permissions neither it nor its workflow states. The
+  shorthands `write-all` and `read-all` state none: they give every scope at once, as the repository's default does.
 
 An artifact and a package cache use the run's own token, so neither needs a permission.
 
 ## Prior art
 
 Most workflows of `flutter/flutter`, `dotnet/aspnetcore` and `dotnet/maui` state them at the top of the file, and a job
-that needs more states its own. Each file there holds one or two jobs. Here one file holds jobs that publish beside many
-that only read, so each job states its own, as the rest of this file did already, and the guard accepts both.
+that needs more states its own. The files of many jobs state them at the top and again on most jobs. Here one file holds
+jobs that publish beside many that only read, so each job states its own, as the rest of this file did already, and the
+guard accepts both.
 
 ## Capabilities
 
