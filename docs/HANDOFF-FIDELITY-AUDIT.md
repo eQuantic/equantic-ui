@@ -1515,11 +1515,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: A11y: title is the screen's level-1 Heading and the focus anchor after navigation.
-- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now sits inside `MergeSemantics(Title, headingLevel: 1)` (#1611; it was a `Text` declaring `HeadingLevel = 1`), so the whole title is ONE heading named by what it holds, whether a text, a row or a logo. The web lowers it to the real `h1` when the title holds phrasing content only and to a `div` with `role="heading"` and `aria-level` when it holds a box, Photon gives the merged stop the heading level, and `TheAppBarTitleIsTheScreensLevelOneHeading` pins it. The title is a node since #1611, so an app's own title keeps the level too. Flutter's `namesRoute`, the half that names the route a screen opens, stays open as #2003. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
+- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now sits inside a `MergeSemantics` of level 1, or of the level given to a bar over a part of the screen (#1611, #2675; it was a `Text` declaring `HeadingLevel = 1`), so the whole title is ONE heading named by what it holds, whether a text, a row or a logo. The web lowers it to the real `h1` when the title holds phrasing content only and to a `div` with `role="heading"` and `aria-level` when it holds a box, Photon gives the merged stop the heading level, and `TheAppBarTitleIsTheScreensLevelOneHeading` pins it. The title is a node since #1611, so an app's own title keeps the level too. Flutter's `namesRoute`, the half that names the route a screen opens, stays open as #2003. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
 - **Evidence**:
 
   ```
-  NavigationToolbar.cs  public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
+  NavigationToolbar.cs  public MergeSemantics Heading(VisualNode title) => new(title, _headingLevel);
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**

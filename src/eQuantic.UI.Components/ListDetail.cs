@@ -51,9 +51,11 @@ namespace eQuantic.UI.Components;
 public sealed class ListDetail : StatelessComponent
 {
     /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A <paramref name="headingLevel"/> outside 1 to 6.</exception>
     public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null,
         Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null, ListTheme? style = null,
-        VisualNode? placeholder = null, float listWidth = 360, float twoPaneFrom = WindowSizeClasses.ExpandedMinDp)
+        VisualNode? placeholder = null, float listWidth = 360, float twoPaneFrom = WindowSizeClasses.ExpandedMinDp,
+        int headingLevel = 1)
     {
         List = list;
         Detail = detail;
@@ -64,6 +66,7 @@ public sealed class ListDetail : StatelessComponent
         Placeholder = placeholder;
         ListWidth = listWidth;
         TwoPaneFrom = twoPaneFrom;
+        HeadingLevel = NavigationToolbar.Level(headingLevel);
     }
 
     /// <summary>Builds the list pane — usually a <see cref="ScrollView"/> of <see cref="ListItem"/>s,
@@ -87,8 +90,8 @@ public sealed class ListDetail : StatelessComponent
     /// Builds the detail's title, handed to the bar of the detail pane as its title: beside the back
     /// affordance on a phone, above the detail on a wide window. Any node, so a string reads as it did
     /// (<c>title: () =&gt; "Message"</c>) and a glyph beside the words, a count or a logo is the title
-    /// too, drawn in the bar's title type and heard as the screen's heading. Called once per shape that
-    /// shows the detail's PANE, and each call must return a NEW tree. The wide shape always shows that pane,
+    /// too, drawn in the bar's title type and heard as one heading (<see cref="HeadingLevel"/>). Called once
+    /// per shape that shows the detail's PANE, and each call must return a NEW tree. The wide shape always shows that pane,
     /// so the builder also runs while nothing is chosen, over the <see cref="Placeholder"/>, and answers for
     /// it: <c>title: () =&gt; open?.Title</c>. Null, or a builder that returns nothing, draws no bar, for a
     /// detail that carries its own header.
@@ -120,6 +123,14 @@ public sealed class ListDetail : StatelessComponent
     public float TwoPaneFrom { get; }
 
     /// <summary>
+    /// The level of the heading that names this list-detail, 1 to 6: 1, the screen's own, unless something above it names
+    /// the screen, as an app's bar over the whole window does. On a phone that is the title of the one pane on screen. On a
+    /// wide window it is the list's title, and the detail's is the next level down, since what is open belongs to the list
+    /// beside it; with no list title, the detail's keeps this level.
+    /// </summary>
+    public int HeadingLevel { get; }
+
+    /// <summary>
     /// This list-detail's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot, for
     /// the hairline between its panes and every list the panes hold, as a <see cref="Components.List"/> lays its
     /// style over its rows: a list's or a row's own style is laid over it in turn.
@@ -130,14 +141,13 @@ public sealed class ListDetail : StatelessComponent
     {
         // Built per variant, never shared — the app's panes included, which is why they arrive as
         // builders: a node belongs to one tree, and both of these are real trees (the web emits
-        // both, Photon lays out one). The titles too: each pane calls its title's builder itself.
-        static VisualNode Pane(Func<VisualNode?>? title, VisualNode body, IconButton? leading = null)
+        // both, Photon lays out one). The titles too: each pane is handed what its title's builder answered for it.
+        static VisualNode Pane(VisualNode? title, int level, VisualNode body, IconButton? leading = null)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
             // A builder that returns nothing draws no bar, as a null title did (`() => open?.Subject` for an item
             // with no subject): a bar around nothing would be an empty heading.
-            var heading = title is null ? null : title();
-            if (heading is not null) column.Add(new AppBar(heading, leading));
+            if (title is not null) column.Add(new AppBar(title, leading, headingLevel: level));
             column.Add(new Flexible(body));
             return column;
         }
@@ -152,16 +162,20 @@ public sealed class ListDetail : StatelessComponent
             OnBack is { } goBack ? new Shortcut(detail, KeyChord.Escape, goBack) : detail;
 
         var compact = Detail is { } chosen
-            ? WithBack(Pane(Title, chosen(), Back()))
-            : Pane(ListTitle, List());
+            ? WithBack(Pane(Title?.Invoke(), HeadingLevel, chosen(), Back()))
+            : Pane(ListTitle?.Invoke(), HeadingLevel, List());
 
+        // Both panes are on screen, so one title names it and the other is under that one: the list's, where it has one,
+        // and what is open belongs to it.
+        var listTitle = ListTitle?.Invoke();
+        var detailLevel = listTitle is null ? HeadingLevel : Math.Min(HeadingLevel + 1, 6);
         var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         wide.Add(new Box(new BoxStyle { Width = ListWidth, Height = SizeValue.Fill },
-            Pane(ListTitle, List())));
+            Pane(listTitle, HeadingLevel, List())));
         wide.Add(new Divider(axis: DividerAxis.Vertical));
         // Wide, there is nowhere to go BACK to — both panes are already here, and an affordance that
         // returns you to something you can see is how an adaptive layout reads as broken.
-        wide.Add(new Flexible(Pane(Title, Detail is { } open ? open() : Placeholder ?? Nothing())));
+        wide.Add(new Flexible(Pane(Title?.Invoke(), detailLevel, Detail is { } open ? open() : Placeholder ?? Nothing())));
 
         VisualNode adaptive = new AdaptiveNode(compact, medium: null, expanded: wide)
         {

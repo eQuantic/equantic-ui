@@ -451,6 +451,25 @@ public class SliverAppBarTests
         (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 1));
     }
 
+    /// <summary>A collapsing bar over a pane beside the one that names the screen says so, and keeps the level it was
+    /// given while its title moves from the flexible space into the toolbar (#2675).</summary>
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(2000f)]
+    public void ABarOverAPartOfTheScreen_KeepsItsLevel_WhileItCollapses(float offset)
+    {
+        var host = Open(
+            new SliverAppBar("Field guide", flexibleSpace: new FlexibleSpaceBar(Cover()), expandedHeight: 200, pinned: true, headingLevel: 2),
+            new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
+                itemExtent: 50));
+        host.ScrollBy(300, 200, 0, offset);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        var heading = Headings(host).Should().ContainSingle().Subject;
+        (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 2));
+    }
+
     // ---- a bar that is the whole content --------------------------------------------------------
 
     /// <summary>Every node of a frame, in tree order; a frame's bounds are absolute, from the window's origin.</summary>

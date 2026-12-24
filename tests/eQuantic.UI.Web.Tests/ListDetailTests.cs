@@ -236,6 +236,43 @@ public class ListDetailTests
         TextsIn(html).Should().Contain("First message", "the list itself is still drawn");
     }
 
+    /// <summary>
+    /// A screen has ONE level-1 heading, and the wide shape has both bars on screen (#2675): each was an <c>h1</c>, so a
+    /// reader and a crawler met two names for one page. The list's names it and the detail's is one level under. The compact
+    /// shape shows one pane, so its title is the name; so is the detail's where the list has none, a builder that returns
+    /// nothing included.
+    /// </summary>
+    [Theory]
+    [InlineData("Inbox", 1, "h1 Message detail", "h1 Inbox, h2 Message detail")]
+    [InlineData(null, 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("Inbox", 2, "h2 Message detail", "h2 Inbox, h3 Message detail")]
+    [InlineData(null, 2, "h2 Message detail", "h2 Message detail")]
+    [InlineData("Inbox", 6, "h6 Message detail", "h6 Inbox, h6 Message detail")]
+    public void InEachShape_OneTitleNamesTheScreen_AndTheOtherIsUnderIt(string? listTitle, int level, string compact, string wide)
+    {
+        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { },
+            listTitle: () => listTitle, title: () => "Message detail", headingLevel: level).BuildContainedAlone(Context());
+
+        static string Headings(HtmlNode html) => string.Join(", ", Walk(html)
+            .Where(node => node.Tag is ['h', >= '1' and <= '6'])
+            .Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}"));
+
+        Headings(Render(shape.Compact)).Should().Be(compact);
+        Headings(Render(shape.Expanded!)).Should().Be(wide);
+    }
+
+    /// <summary>With no detail title the list's stays the name, and with nothing chosen the detail's bar over the
+    /// placeholder is under it as well.</summary>
+    [Fact]
+    public void TheWideDetailBarIsUnderTheListsTitle_WithNothingChosenToo()
+    {
+        var wide = ((AdaptiveNode)new ListDetail(Inbox, listTitle: () => "Inbox", title: () => "Nothing open")
+            .BuildContainedAlone(Context())).Expanded!;
+
+        Walk(Render(wide)).Where(node => node.Tag is "h1" or "h2").Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}")
+            .Should().Equal("h1 Inbox", "h2 Nothing open");
+    }
+
     /// <summary>An <c>onBack</c> passed by position stays the way back. A lambda whose value is a string, such as
     /// <c>() =&gt; _openId = null</c>, also converts to a title's builder, so with the titles before <c>onBack</c> it
     /// became the list's title without an error, and un-chose the item while the list was being built.</summary>
