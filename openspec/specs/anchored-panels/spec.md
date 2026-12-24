@@ -221,9 +221,15 @@ in it SHALL take the focus, every time it opens, on the web as on Photon.
 ### Requirement: A panel's id is its place in the tree
 
 The id an anchored panel with a role is named by SHALL be its place in the tree, the same in the server's page and in the
-browser's, so a panel the page holds closed is taken over with no difference, and two panels of the same words have two ids.
+browser's, so a panel the page holds closed is taken over with no difference, and two panels of the same words have two ids. The place SHALL include which of the page's
+trees the panel stands in, so two bridges of a page that hold a panel at the same place have two ids.
 
 #### Scenario: A closed panel in the server's page
 
 - **WHEN** the server draws a page that keeps a closed panel with a role and a motion, and the browser takes it over
 - **THEN** the panel has the id the server wrote
+
+#### Scenario: A panel in each of two bridges
+
+- **WHEN** a page written as markup holds two bridges, each with a panel at its root
+- **THEN** the two panels have two ids, the same two on the server and in the browser

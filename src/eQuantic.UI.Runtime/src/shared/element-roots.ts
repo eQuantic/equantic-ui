@@ -6,8 +6,7 @@
  *
  * ONE OWNER PER ROOT the page's render lowers, not one for the page. The roots are found while the
  * render walks a Core tree (`HtmlElement`s, which the engine does not hold), so they are not known
- * before the walk: each `lowerVisualNode` inside a pass takes the next slot (`r0`, `r1`…, which stay
- * its path prefix), as the store this replaces kept one identity space per root. E3c's shell moves
+ * before the walk: each `lowerVisualNode` inside a pass takes the next slot, as the store this replaces kept one identity space per root. E3c's shell moves
  * the owner above the page, where one owner per document belongs.
  *
  * Each owner of a page answers its `BuildRequested` to the page, which renders again lowering the
@@ -65,11 +64,9 @@ export class ElementRoots {
     this.slotCount = 0;
   }
 
-  /** The next root of this pass: its path prefix, and the owner that builds it (made on first use). */
-  nextRoot(create: () => BuildOwner): { path: string; owner: BuildOwner } {
-    const slot = this.slotCount++;
-    const owner = (this.slots[slot] ??= this.made(create));
-    return { path: `r${slot}`, owner };
+  /** The owner that builds the next root of this pass, made on first use. */
+  nextRoot(create: () => BuildOwner): BuildOwner {
+    return (this.slots[this.slotCount++] ??= this.made(create));
   }
 
   /**
