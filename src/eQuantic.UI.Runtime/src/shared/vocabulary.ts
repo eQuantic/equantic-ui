@@ -205,12 +205,10 @@ export class TextRun {
     content: string,
     color: ColorTokenValue | null = null,
     mono = false,
-    config?: EqConfig,
   ) {
     this.content = content;
     this.color = color;
     this.mono = mono;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -669,10 +667,7 @@ export class GridTrack {
   constructor(
     readonly kind: 'fixed' | 'fill' | 'hug',
     readonly value: number,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+  ) {}
 
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
@@ -691,7 +686,7 @@ export class GridTrack {
     // The C# refusals, word for word: an infinite minimum or weight is `Infinitypx`/`Infinityfr`.
     if (!(min >= 1) || !Number.isFinite(min)) throw refused('min', 'An auto-fill track needs a finite minimum of at least 1dp.');
     if (!(weight >= 1) || !Number.isFinite(weight)) throw refused('weight', 'An auto-fill track needs a finite weight of at least 1.');
-    return new GridTrack('fill', weight, { min, repeats: true });
+    return Object.assign(new GridTrack('fill', weight), { min, repeats: true });
   }
 }
 
@@ -1295,10 +1290,9 @@ export class KeyChord {
   key: string;
   modifiers: number;
 
-  constructor(key: string, modifiers = 0, config?: EqConfig) {
+  constructor(key: string, modifiers = 0) {
     this.key = key;
     this.modifiers = modifiers;
-    if (config) Object.assign(this, config);
   }
 
   /** C# twin: `KeyChord.Command("k")` — ⌘K on Apple, Ctrl+K elsewhere. */
@@ -1377,12 +1371,10 @@ export class LinearGradient {
     from: ColorTokenValue,
     to: ColorTokenValue,
     direction = 'toRight',
-    config?: LinearGradientConfig,
   ) {
     this.from = from;
     this.to = to;
     this.direction = direction;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -1416,17 +1408,15 @@ export class TransitionSpec {
     channels: number,
     durationMs: number = Motion.baseMs,
     delayMs = 0,
-    config?: TransitionSpecConfig,
   ) {
     this.channels = channels;
     this.durationMs = durationMs;
     this.delayMs = delayMs;
-    if (config) Object.assign(this, config);
   }
 
   /** C# twin: `TransitionSpec.Of(channels, Motion.Press)` — a NAMED role, duration AND curve. */
   static of(channels: number, motion: MotionSpec): TransitionSpec {
-    return new TransitionSpec(channels, motion.durationMs, 0, { easing: motion.curve });
+    return Object.assign(new TransitionSpec(channels, motion.durationMs, 0), { easing: motion.curve });
   }
 
   /** C# twin: `TransitionSpec.Colors()` — the ubiquitous hover-tint glide (fast feedback). */
@@ -1449,10 +1439,7 @@ export class RadialGradient {
     readonly centerY: number,
     readonly radiusX: number,
     readonly radiusY: number,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+  ) {}
 }
 
 /**
@@ -1501,12 +1488,12 @@ export class GridPattern extends Pattern implements Settled {
   color: ColorTokenValue;
   lineWidth: number;
 
-  constructor(cell: number, color: ColorTokenValue, lineWidth = 1, config?: EqConfig) {
+  constructor(cell: number, color: ColorTokenValue, lineWidth = 1) {
     super();
     this.cell = cell;
     this.color = color;
     this.lineWidth = lineWidth;
-    initialize(this, config);
+    this.$settle();
   }
 
   $settle(): void {
@@ -1634,13 +1621,12 @@ export class DrawingPattern extends ArtworkPattern {
     width?: TileLength | number | null,
     height?: TileLength | number | null,
     tint: ColorTokenValue | null = null,
-    config?: EqConfig,
   ) {
     super(width, height);
     throwIfNull(artwork, 'artwork');
     this.artwork = artwork;
     this.tint = tint;
-    initialize(this, config);
+    this.$settle();
   }
 
   $settle(): void {
@@ -1657,13 +1643,13 @@ export class ImagePattern extends ArtworkPattern {
   source: string;
   darkSource: string | null = null;
 
-  constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null, config?: EqConfig) {
+  constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null) {
     super(width, height);
     if (!source) {
       throw refusedValue('source', source, EMPTY_SOURCE, String);
     }
     this.source = source;
-    initialize(this, config);
+    this.$settle();
   }
 
   $settle(): void {
@@ -1682,10 +1668,7 @@ export class OpacityStop {
   constructor(
     readonly offset = 0,
     readonly opacity = 0,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+  ) {}
 }
 
 /**
@@ -1824,13 +1807,12 @@ export class LinearOpacityGradient extends OpacityGradient {
   readonly gradientKind = 'linear' as const;
   readonly angle: number;
 
-  constructor(angle: number, stops: OpacityStop[], config?: EqConfig) {
+  constructor(angle: number, stops: OpacityStop[]) {
     super(stops);
     if (!OpacityGradient.holds(angle)) {
       throw refusedSingle('angle', angle, "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
     }
     this.angle = angle;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -1840,14 +1822,13 @@ export class RadialOpacityGradient extends OpacityGradient {
   readonly center: Point;
   readonly extent: RadialExtent;
 
-  constructor(center: Point, extent: RadialExtent, stops: OpacityStop[], config?: EqConfig) {
+  constructor(center: Point, extent: RadialExtent, stops: OpacityStop[]) {
     super(stops);
     if (!OpacityGradient.holds(center.x) || !OpacityGradient.holds(center.y)) {
       throw refusedPoint('center', center, "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.");
     }
     this.center = center;
     this.extent = extent;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -2022,12 +2003,10 @@ export class RangeValue {
     now: number,
     min: number,
     max: number,
-    config?: { now?: number; min?: number; max?: number },
   ) {
     this.now = now;
     this.min = min;
     this.max = max;
-    if (config) Object.assign(this, config);
   }
 
   /**
@@ -2301,7 +2280,6 @@ export class IconGlyph {
     strokeWidth = 2,
     evenOdd = false,
     matchTextDirection = false,
-    config?: EqConfig,
   ) {
     this.name = name;
     this.path = path;
@@ -2310,7 +2288,6 @@ export class IconGlyph {
     this.strokeWidth = strokeWidth;
     this.evenOdd = evenOdd;
     this.matchTextDirection = matchTextDirection;
-    if (config) Object.assign(this, config);
   }
 
   /** C# `implicit operator IconGlyph(Icons glyph)` — a curated glyph IS a glyph. eqc calls this
@@ -2400,10 +2377,9 @@ export class VectorStop {
   offset: number;
   color: ColorValue;
 
-  constructor(offset: number, color: ColorValue, config?: EqConfig) {
+  constructor(offset: number, color: ColorValue) {
     this.offset = offset;
     this.color = color;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -2425,7 +2401,6 @@ export class VectorGradient {
     radius: number,
     userSpace: boolean,
     stops: VectorStop[],
-    config?: EqConfig,
   ) {
     this.x1 = x1;
     this.y1 = y1;
@@ -2434,7 +2409,6 @@ export class VectorGradient {
     this.radius = radius;
     this.userSpace = userSpace;
     this.stops = stops;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -2445,10 +2419,9 @@ export class VectorPaint {
   /** The run this paint is, when it is one — null for every other kind. */
   gradient: VectorGradientValue | null = null;
 
-  constructor(kind: string, color: ColorValue, config?: EqConfig) {
+  constructor(kind: string, color: ColorValue) {
     this.kind = kind;
     this.color = color;
-    if (config) Object.assign(this, config);
   }
 
   // FIELDS, because that is what they are in C# — `public static readonly VectorPaint None`. eqc
@@ -2468,7 +2441,7 @@ export class VectorPaint {
   /** A run between colours: the kind says linear or radial, the gradient says the rest. */
   static gradients(kind: string, gradient: VectorGradientValue): VectorPaint {
     const first = gradient.stops.length > 0 ? gradient.stops[0].color : { r: 0, g: 0, b: 0, a: 0 };
-    return new VectorPaint(kind, first, { gradient });
+    return Object.assign(new VectorPaint(kind, first), { gradient });
   }
 
   /** Whether this paint is a run of colours rather than one. */
@@ -2518,7 +2491,6 @@ export class VectorShape implements Settled {
     strokeWidth = 1,
     evenOdd = false,
     opacity = 1,
-    config?: EqConfig,
   ) {
     this.path = path;
     this.fill = fill;
@@ -2530,7 +2502,7 @@ export class VectorShape implements Settled {
     this.onPressed = null;
     this.selected = null;
     this.hover = null;
-    initialize(this, config);
+    this.$settle();
   }
 
   $settle(): void {
@@ -2566,14 +2538,12 @@ export class VectorDrawing {
     width: number,
     height: number,
     shapes: VectorShape[],
-    config?: EqConfig,
   ) {
     this.minX = minX;
     this.minY = minY;
     this.width = width;
     this.height = height;
     this.shapes = shapes;
-    if (config) Object.assign(this, config);
   }
 
   static readonly empty = new VectorDrawing(0, 0, 0, 0, []);

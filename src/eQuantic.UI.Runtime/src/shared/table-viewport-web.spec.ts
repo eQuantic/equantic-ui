@@ -20,6 +20,7 @@ import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import { rendersOfOnePage } from './test-positions';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
+import { withPatch } from '../eq';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 
@@ -116,7 +117,7 @@ describe('TableViewport on the web', () => {
     const rows = new UniformTableSpans(1_048_576, 28);
     const columns = new UniformTableSpans(40, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
-    if (across || down) scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(across, down) }), rows, columns, 1, 1);
+    if (across || down) scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(across, down) }), rows, columns, 1, 1);
     const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1 });
     node.add(new TableViewCell(row, 2, new Box(new BoxStyle({}))));
     const cursor = new TableViewCell(row, 2, new Box(new BoxStyle({})), true);
@@ -316,7 +317,7 @@ describe('TableViewport on the web', () => {
   });
 
   it('reveals a requested row, once per version', () => {
-    const { scroll } = build({ request: new TableScrollRequest(1, { reveal: new TableRange(40, 3) }) });
+    const { scroll } = build({ request: withPatch(new TableScrollRequest(1), { reveal: new TableRange(40, 3) }) });
     expect(scroll.offset.down + scroll.viewport.height).toBe(41 * 28);
   });
 
@@ -866,7 +867,7 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   it('never glides a mark the grid scrolls under, though the scroll rebuilt the cells', () => {
     const { pass, scroll, rows, columns } = grid();
     pass(2, 4);
-    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(96, 28) }), rows, columns, 1, 1);
+    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(96, 28) }), rows, columns, 1, 1);
     pass(2, 4);
     expect(motions).toHaveLength(0);
   });
