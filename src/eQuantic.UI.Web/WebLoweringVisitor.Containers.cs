@@ -736,7 +736,11 @@ internal sealed partial class WebLoweringVisitor
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
+        {
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
+            // The header says no foreground at rest, so a section under it reads the scrolled one from the cascade.
+            if (scrolled.Foreground is not null) element.ScrolledDeclarations.Add((InkVariable, InheritedInk));
+        }
 
         if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
@@ -1078,7 +1082,7 @@ internal sealed partial class WebLoweringVisitor
         // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
         // the patterns, and all of them over background-color (#1937).
         if (style.Gradient is not null || style.Glow is not null || style.Patterns is { Count: > 0 })
-            new BackgroundLayers(style, _context.Theme).WriteInto(element.Style!);
+            new BackgroundLayers(style, _section).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1143,8 +1147,13 @@ internal sealed partial class WebLoweringVisitor
         if (collapsed is not null)
             foreach (var (property, value) in collapsed.Declarations())
                 element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
+        // A foreground only a state says reaches a section below through the cascade (InkVariable).
+        var says = element.Style!.Color is not null;
+        if (!says)
+            element.PseudoDeclarations.AddRange([.. element.PseudoDeclarations.Where(state => state.Prop == "color")
+                .Select(state => (state.Pseudo, InkVariable, InheritedInk))]);
 
-        if (box.Child is not null && LowerUnderItsLook(box) is { } child)
+        if (box.Child is not null && LowerUnderItsLook(box, says) is { } child)
         {
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
@@ -1164,12 +1173,15 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
-    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577), and
-    /// the look around it back after, whatever the child's lowering did.</summary>
-    private HtmlElement? LowerUnderItsLook(Box box)
+    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577) and under its
+    /// foreground when it says one at rest (<paramref name="saysForeground"/>), and what was around the box back after,
+    /// whatever the child's lowering did.</summary>
+    private HtmlElement? LowerUnderItsLook(Box box, bool saysForeground)
     {
         var around = _content;
+        var underForeground = _underForeground;
         _content = ContentStyle.Merge(around, box.Style.Content);
+        _underForeground |= saysForeground;
         try
         {
             return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
@@ -1177,6 +1189,7 @@ internal sealed partial class WebLoweringVisitor
         finally
         {
             _content = around;
+            _underForeground = underForeground;
         }
     }
 
@@ -1313,7 +1326,7 @@ internal sealed partial class WebLoweringVisitor
         // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
         // base's lists would otherwise shift by one layer under the state.
         if (diff.Gradient is { } gradient)
-            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _context.Theme).Declarations());
+            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _section).Declarations());
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";

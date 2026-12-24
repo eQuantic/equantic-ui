@@ -159,7 +159,7 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The focus ring of spec §01, from ONE place: 2dp of Surface then 2dp of FocusRing outside the
-    /// control, each following its radius. The Box arm draws it for every control that has a box;
+    /// control, in the colours of the section it stands in, each following its radius. The Box arm draws it for every control that has a box;
     /// a <see cref="Link"/> has none — it is words — and would otherwise leave the ring pending for
     /// whatever box the tree emitted next, which is a ring drawn around the wrong control.
     /// </summary>
@@ -168,11 +168,11 @@ internal sealed partial class EmitVisitor
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(1), new CornerRadii(
                 radii.TopLeft + 1, radii.TopRight + 1, radii.BottomRight + 1, radii.BottomLeft + 1)),
-            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
+            2, Paint.Solid(s.Section.Surface.Resolve(s.Mode, s.Contrast)));
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(3), new CornerRadii(
                 radii.TopLeft + 3, radii.TopRight + 3, radii.BottomRight + 3, radii.BottomLeft + 3)),
-            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+            2, Paint.Solid(s.Section.FocusRing.Resolve(s.Mode, s.Contrast)));
     }
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)

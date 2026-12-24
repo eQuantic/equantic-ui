@@ -95,7 +95,7 @@ internal sealed partial class EmitVisitor
             sheetSurface.Announcement));
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
-        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
+        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Section, s.Mode, s.Contrast, s.Builder, s.Press);
         // The list and the notes over the carets, and registered last, so a press on a row lands on the row.
         for (var i = 1; i < children.Count; i++) Emit(s with { Node = children[i] });
     }

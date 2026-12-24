@@ -645,10 +645,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </para>
     /// </summary>
     public Nothing Visit(UiComponent node, EmitState s) { Descend(s); return Nothing.Value; }
-    /// <summary>A value for a subtree paints its child; a <see cref="Theme"/> paints it in its faces (#2300).</summary>
+    /// <summary>A value for a subtree paints its child; a <see cref="Theme"/> paints it in its section, its
+    /// faces (#2300) and the colours no component names (#2310, #2311).</summary>
     public Nothing Visit(InheritedComponent node, EmitState s)
     {
-        Descend(node is Theme theme ? s with { Faces = theme.Value } : s);
+        Descend(node is Theme theme ? s with { Section = theme.Value } : s);
         return Nothing.Value;
     }
 }

@@ -30,6 +30,14 @@ public static class StyleAtomizer
     public static string Atomize(HtmlStyle style, ThemeVarMap vars, StyleSink sink)
     {
         var classes = new List<string>();
+        AtomizeInto(classes, style, vars, sink);
+        classes.Sort(StringComparer.Ordinal);
+        return string.Join(" ", classes);
+    }
+
+    /// <summary>The class of each declaration of <paramref name="style"/>, added to <paramref name="classes"/> unsorted.</summary>
+    private static void AtomizeInto(List<string> classes, HtmlStyle style, ThemeVarMap vars, StyleSink sink)
+    {
         foreach (var declaration in style.EnumerateDeclarations())
         {
             var value = vars.Rewrite(declaration.Value);
@@ -40,8 +48,6 @@ public static class StyleAtomizer
             foreach (var name in ThemeScopeVariables)
                 if (custom.TryGetValue(name, out var face)) AddOnce(classes, sink.ClassFor(name, vars.Rewrite(face)));
         }
-        classes.Sort(StringComparer.Ordinal);
-        return string.Join(" ", classes);
     }
 
     /// <summary>
@@ -74,18 +80,33 @@ public static class StyleAtomizer
     /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail, the theme's
     /// scope variables taken out of it (<see cref="ThemeScopeVariables"/>).
     /// This is the single choke point — the 39 per-node style computations upstream stay untouched.
+    /// <para>
+    /// A literal is read back to the variable of the colours in effect where its element was LOWERED (#2310): on the
+    /// element a section's scope stands on and below it, the section's (<see cref="RealizedElement.Colors"/>). Read through
+    /// the page's, a section's literal that equals a colour of the page would name a variable the scope declares
+    /// otherwise, and be drawn in another colour. The browser atomizes as it lowers, with the same colours in effect.
+    /// </para>
     /// </summary>
     public static void AtomizeTree(HtmlElement element, ThemeVarMap vars, StyleSink sink)
     {
-        if (element.Style is { } style)
+        var atomic = new List<string>();
+        if (element is RealizedElement { Colors: { } colors })
         {
-            var atomic = Atomize(style, vars, sink);
-            if (atomic.Length > 0)
-                element.ClassName = string.IsNullOrEmpty(element.ClassName)
-                    ? atomic
-                    : $"{element.ClassName} {atomic}";
-
-            element.Style = InlineTail(style.CustomProperties) is { Count: > 0 } tail
+            vars = colors.Variables;
+            AddOnce(atomic, sink.ClassForBlock(colors.Block));
+        }
+        if (element is RealizedElement { ScrollbarColor: { } scrollbars })
+            AddOnce(atomic, sink.ClassFor("scrollbar-color", scrollbars));
+        if (element.Style is { } style) AtomizeInto(atomic, style, vars, sink);
+        if (atomic.Count > 0)
+        {
+            atomic.Sort(StringComparer.Ordinal);
+            var classes = string.Join(" ", atomic);
+            element.ClassName = string.IsNullOrEmpty(element.ClassName) ? classes : $"{element.ClassName} {classes}";
+        }
+        if (element.Style is { } inline)
+        {
+            element.Style = InlineTail(inline.CustomProperties) is { Count: > 0 } tail
                 ? new HtmlStyle { CustomProperties = tail }
                 : null;
         }
@@ -277,6 +298,11 @@ public sealed class StyleSink
         return Own(pseudo is null ? declaration : $"{pseudo}|{declaration}",
             pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
     }
+
+    /// <summary>The class of a whole block of declarations, one rule at rest: a section's colours, sixty variables that are
+    /// always declared together, so an element carries one name for them and two sections with the same colours share it
+    /// (#2310). Owned by its text as a single declaration is.</summary>
+    internal string ClassForBlock(string declarations) => Own(declarations, declarations);
 
     /// <summary>
     /// The name of <paramref name="key"/>, which the sink hands out only for the declaration it was minted for (#1947).
@@ -659,36 +685,9 @@ public sealed class ThemeVarMap
     private static ThemeVarMap Build(IAppTheme theme)
     {
         var map = new ThemeVarMap();
-        // Surfaces/chrome — the exact names ThemeStylesheet emits, in its emission order.
-        map.Register(theme.Background, "background");
-        map.Register(theme.Surface, "surface");
-        map.Register(theme.SurfaceSubtle, "surface-subtle");
-        map.Register(theme.SurfaceHighlight, "surface-highlight");
-        map.Register(theme.Border, "border");
-        map.Register(theme.BorderStrong, "border-strong");
-        map.Register(theme.TextPrimary, "text-primary");
-        map.Register(theme.TextSecondary, "text-secondary");
-        map.Register(theme.TextMuted, "text-muted");
-        map.Register(theme.TextInverse, "text-inverse");
-        map.Register(theme.FocusRing, "focus");
-        map.Register(theme.LinkColor, "link");
-        map.Register(theme.Scrim, "scrim");
-
-        foreach (var variant in new[]
-                 {
-                     Variant.Primary, Variant.Secondary, Variant.Destructive,
-                     Variant.Success, Variant.Warning, Variant.Info, Variant.Tertiary,
-                 })
-        {
-            var name = variant.ToString().ToLowerInvariant();
-            var colors = theme.Colors(variant);
-            map.Register(colors.Base, $"{name}-base");
-            map.Register(colors.OnBase, $"{name}-on");
-            map.Register(colors.Pressed, $"{name}-pressed");
-            map.Register(colors.Subtle, $"{name}-subtle");
-            map.Register(colors.OnSubtle, $"{name}-on-subtle");
-            map.Register(colors.Hover, $"{name}-hover");
-        }
+        // The names ThemeStylesheet declares, in its order, from the one list both read.
+        foreach (var slot in ThemeColors.Slots)
+            if (!slot.Chrome && slot.Read(theme) is { } token) map.Register(token, slot.Name);
 
         static bool Stepped((string TokenCss, string Variable) entry) =>
             entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal);

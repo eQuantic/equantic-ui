@@ -8,11 +8,10 @@ import type { ElementFrame } from '../element-frame';
 import type { PartsMark } from '../naming-parts';
 import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import type { AppTheme } from '../value-types';
 import type { STRATEGIES } from './strategies';
 
 export interface LoweringContext {
-  /** The theme's TextPrimary token — the default Text color (mirrors `theme.TextPrimary`). */
+  /** The TextPrimary token of the nearest theme, a section's inside one: a field's text and a caret's ink. */
   textPrimary: ColorTokenValue;
   /** Passed verbatim to `component.build(...)` when expanding shared components. */
   componentContext?: unknown;
@@ -30,11 +29,11 @@ export interface LoweringContext {
    */
   content?: ContentStyleValue | null;
   /**
-   * The theme whose faces are in effect where the node stands (C# `WebLoweringVisitor`'s faces, #2300): the
-   * nearest `Theme`'s, set for its child, and the active theme's where it is absent. Part of what a lowered
-   * record keeps, as `content` is, so a component lowered again alone is lowered under the faces it first was.
+   * True while a box above has a foreground at rest, a simulated state's included (C# `WebLoweringVisitor`'s
+   * `_underForeground`, #2310): what names no colour inherits it, across a section's edge too, so a section below writes no
+   * ink of its own. Part of what a lowered record keeps, as `content` is.
    */
-  faces?: AppTheme;
+  underForeground?: boolean;
 }
 
 // ---- the table: one strategy per node kind ----------------------------------------------------------

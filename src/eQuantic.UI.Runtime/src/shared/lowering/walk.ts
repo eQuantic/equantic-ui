@@ -17,7 +17,7 @@ import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
-import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
+import { ambientLoweringContext, getPhotonTheme, photonComponentContext, sectionInEffect, setSection, type Section } from '../photon-context';
 import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
@@ -388,13 +388,14 @@ interface WalkAmbients {
   readonly inDisabledControl: boolean;
   readonly inControl: boolean;
   readonly enclosingGates: readonly string[];
+  readonly section: Section;
 }
 
 /**
  * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
  * children and puts it back after (a module `let` could not be assigned from another module, and the
  * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
+ * write the five a component's re-lowering has to restore, and the section it stands in (`photon-context.ts`); `inEnabledControl` is set and read inside one
  * control's subtree only.
  */
 interface WalkState {
@@ -431,7 +432,7 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 
 function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
+  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates, section: sectionInEffect() };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -440,6 +441,7 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inDisabledControl = ambients.inDisabledControl;
   walkState.inControl = ambients.inControl;
   walkState.enclosingGates = ambients.enclosingGates;
+  setSection(ambients.section);
 }
 
 /**

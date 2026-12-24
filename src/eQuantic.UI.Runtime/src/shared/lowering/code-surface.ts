@@ -7,7 +7,6 @@ import { untabbable } from './focusables';
 import { CodeSurfaceClipboard } from '../code-surface-clipboard';
 import { tokenValue } from '../css-values';
 import { MOUNTED_HOOK } from '../../dom/reconciler';
-import { getPhotonTheme } from '../photon-context';
 import { hashDeclaration, mergeAtomicDeclaration } from '../style-atomizer';
 import type { CodeSurfaceModelLike, CodeSurfaceNode } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
@@ -93,9 +92,8 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   }
 
   // The caret, on top of everything the child drew. Its ink comes from the NODE — an editor on an
-  // inverse slab writes with an ink of its own, and the page theme's would vanish into the slab.
-  const theme = getPhotonTheme();
-  const caretInk = tokenValue(node.caretColor ?? theme.textPrimary);
+  // inverse slab writes with an ink of its own, and the theme's would vanish into the slab.
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     surface.children.push(
       mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0),

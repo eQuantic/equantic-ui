@@ -101,7 +101,7 @@ internal sealed class PatternPainter : IPatternVisitor<PatternLayer, Nothing>
         var print = ArtworkFingerprint.Of(pattern.Artwork);
         // The tint reaches the pixels only through currentColor, so artwork in its own colours is one tile
         // in every mode.
-        var tint = print.Inherits ? (pattern.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast) : default;
+        var tint = print.Inherits ? (pattern.Tint ?? s.Section.TextPrimary).Resolve(s.Mode, s.Contrast) : default;
         var key = new PatternTileKey(print.Hash, null, width, height, tint);
         var cache = s.Motion.PatternCache ?? PatternTileCache.Shared;
         if (!cache.TryGet(key, out var tile))

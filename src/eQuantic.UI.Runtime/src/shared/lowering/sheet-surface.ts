@@ -5,7 +5,6 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { modifiersOf, tokenValue } from '../css-values';
 import { clickWithEvent } from '../../dom/reconciler';
-import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -73,7 +72,7 @@ export function lowerSheetSurface(
   const model = node.model;
 
   // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
   }
