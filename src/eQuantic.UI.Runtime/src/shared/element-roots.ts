@@ -28,6 +28,7 @@ import { commitFocus } from '../dom/focus-commit';
 import { afterWrite } from './after-write';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
+import { commitSurfaceRooms } from './surface-rooms';
 import { attachCameraStreams } from './devices/camera';
 import { commitFrameChannels } from './frame-channels';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
@@ -224,6 +225,9 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
   // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
   afterWrite(commitAnchoredPanels);
+  // A surface is told the room it has for its list and its notes there too, so one that opens in this task is drawn where
+  // it stands before the browser paints (#1024).
+  afterWrite(commitSurfaceRooms);
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).
   afterWrite(attachCameraStreams);

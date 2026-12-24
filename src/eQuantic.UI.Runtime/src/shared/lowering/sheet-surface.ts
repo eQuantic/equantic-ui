@@ -14,6 +14,7 @@ import { lowerNode } from './walk';
 import { textLeaf } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
+import { declareSurfaceRoom } from '../surface-rooms';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
 
 /**
@@ -116,6 +117,7 @@ export function lowerSheetSurface(
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.
   // A press on either stops there, so it never reaches the grid, whose press would commit the entry.
   lowerOffers(node, view, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-sheet="${id}"]`, node.onRoomChanged);
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);
