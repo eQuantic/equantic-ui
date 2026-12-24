@@ -188,6 +188,16 @@ export function declareLayoutBuilder(position: Position): {
   return { id, state };
 }
 
+/**
+ * The builders of the passes about to be written that no room was measured for yet: each draws nothing in this write, and
+ * what it answers in one of its own, once this one gives it a room.
+ */
+export function buildersWithNoRoom(): Position[] {
+  return Array.from(declared.values()).flatMap(({ room, position }) =>
+    room === null && position ? [position] : [],
+  );
+}
+
 /** Commits AFTER the pass's DOM has been written, a microtask later, as the canvases do. */
 export function scheduleLayoutBuilderCommit(): void {
   if (declared.size === 0) return;

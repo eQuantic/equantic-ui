@@ -131,17 +131,22 @@ test('nothing flies for a reader who asks for less motion', async ({ page }) => 
  * A picture is drawn as the element it is of: scaled the same both ways by the room it covers, and by its own transform and
  * the ones around it once. Only a browser's layout says so, since the box it answers has them all in it already.
  */
-test('a picture that is turned and scaled flies as it is drawn', async ({ page }) => {
+const shapes = [
+  { by: 'its transform turns and scales', own: 'transform: rotate(20deg) scale(0.6)', around: 'transform: scale(0.8)', scaled: 0.48 },
+  { by: 'the properties of its own turn and scale', own: 'translate: 30px 10%; rotate: 20deg; scale: 0.6', around: 'scale: 0.8', scaled: 0.48 },
+  { by: 'its translation alone moves', own: 'translate: 30px 10%', around: 'scale: 0.8', scaled: 0.8 },
+];
+for (const { by, own, around, scaled } of shapes) test(`a picture ${by} flies as it is drawn`, async ({ page }) => {
   await page.clock.install();
   await open(page, '/gallery/6');
   await hydration(page);
   // The rules find the page's element and its copy alike, by the classes both carry.
-  const rules = await page.evaluate(() => {
+  const rules = await page.evaluate(([own, around]) => {
     const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
       .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
     const of = (element: Element) => `[class="${element.className}"]`;
-    return `${of(drawn)} { transform: rotate(20deg) scale(0.6); } ${of(drawn.parentElement!)} { transform: scale(0.8); }`;
-  });
+    return `${of(drawn)} { ${own}; } ${of(drawn.parentElement!)} { ${around}; }`;
+  }, [own, around]);
   await open(page, '/gallery');
   await hydration(page);
   // A sheet the page adopts: its policy takes no style it did not write.
@@ -165,8 +170,10 @@ test('a picture that is turned and scaled flies as it is drawn', async ({ page }
       const { x, y, width, height } = element.getBoundingClientRect();
       let shape = new DOMMatrix();
       for (let at: Element | null = element; at; at = at.parentElement) {
-        const { transform } = getComputedStyle(at);
-        if (transform !== 'none') shape = new DOMMatrix(transform).multiply(shape);
+        const { transform, rotate, scale } = getComputedStyle(at);
+        const [wide, high = wide] = scale === 'none' ? [1] : scale.split(' ').map(Number);
+        const own = new DOMMatrix().rotate(rotate === 'none' ? 0 : parseFloat(rotate)).scale(wide, high);
+        shape = own.multiply(new DOMMatrix(transform === 'none' ? undefined : transform)).multiply(shape);
       }
       return { x, y, width, height, laid: element.offsetWidth, along: shape.a, across: shape.b };
     };
@@ -177,8 +184,8 @@ test('a picture that is turned and scaled flies as it is drawn', async ({ page }
     return { room: box(flies), copy: box(copies[copies.length - 1]), original: box(drawn) };
   });
   const scale = Math.max(room.width / original.width, room.height / original.height);
-  // 20 degrees at 0.6 of 0.8, before the flight scales it.
-  expect(Math.hypot(original.along, original.across)).toBeCloseTo(0.48, 2);
+  // What the rules scale it to, before the flight does.
+  expect(Math.hypot(original.along, original.across)).toBeCloseTo(scaled, 2);
   expect(copy.along).toBeCloseTo(original.along * scale, 2);
   expect(copy.across).toBeCloseTo(original.across * scale, 2);
   expect(Math.abs(copy.laid - original.laid)).toBeLessThanOrEqual(1);

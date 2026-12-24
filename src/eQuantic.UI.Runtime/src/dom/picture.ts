@@ -30,7 +30,16 @@ const INHERITED: readonly string[] = [
 /** What `element` inherits where it stands, as a copy of it is given it (`wear`): the styles, and the mark of a header
  * around it that the rules of what stands in one read. */
 export function inheritedBy(element: Element): readonly (readonly [string, string])[] {
-  const computed = getComputedStyle(element);
+  return look(element, element);
+}
+
+/** What stands beside `element` inherits there: what is around it hands down, before any style of its own. */
+export function inheritedBeside(element: Element): readonly (readonly [string, string])[] {
+  return look(element.parentElement ?? element, element);
+}
+
+function look(from: Element, element: Element): readonly (readonly [string, string])[] {
+  const computed = getComputedStyle(from);
   const styles = INHERITED.map(
     (name) => [name, computed.getPropertyValue(name).trim()] as const,
   ).filter(([, value]) => value !== '');

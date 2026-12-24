@@ -9,6 +9,9 @@
  * one is written, and the boxes of those that arrived. Hydration adopts the server's page and starts nothing, since
  * nothing left.
  *
+ * A screen can take more than one write to draw: what a `LayoutBuilder` answers comes in a write of its own, once the one
+ * before gave it a room. Its commit is all of them, and is decided before the browser paints the first.
+ *
  * What flies is a picture in a layer of its own over everything the page has. The arriving element keeps its place, its
  * semantics and its input, and is held transparent by an animation of its own, which no render of the page writes over
  * and no transition of the element answers.
@@ -19,6 +22,7 @@ import { reducedMotion } from '../utils/reduced-motion';
 import { afterWrite } from './after-write';
 import { beforeEachWrite } from './before-write';
 import { reportComponentFailure } from './component-boundary';
+import type { BuildOwner } from './components/BuildOwner';
 import type { Element as Position } from './components/Element';
 import type { HeroFlight } from './components/HeroFlight';
 import { HeroFlights } from './components/HeroFlights';
@@ -26,6 +30,7 @@ import { HeroSide } from './components/HeroSide';
 import type { FrameTick } from './devices/frame-ticker';
 import { Picture, Placeholder, type Shuttle, shuttleOf, takeLayerDown } from './hero-drawing';
 import type { Hero } from './hero-node';
+import { buildersWithNoRoom } from './layout-builders';
 import type { LoweringContext } from './lowering/registry';
 import { DISPOSABLE, type NodeState } from './node-states';
 import { frameTicker } from './page-ticker';
@@ -56,6 +61,8 @@ export class HeroState implements NodeState {
   /** What the Hero was lowered with, which what its builders answer is drawn under. */
   context!: LoweringContext;
   within: HeroState[] = [];
+  /** The owner of the tree it stands in. */
+  owner!: BuildOwner;
   private motion!: MotionSpec;
   /** Whether it stands in a layer the page keeps closed, where it is on no screen though its element is on the page. */
   offstage = false;
@@ -68,6 +75,7 @@ export class HeroState implements NodeState {
     this.node = node;
     this.context = { ...context, frame: undefined };
     this.id = String(position.id);
+    this.owner = position.owner;
     this.within = heroesAround(position);
     this.motion =
       (node.motion as MotionSpec | null) ?? (context.faces ?? getPhotonTheme()).motionRoles.flight;
@@ -114,7 +122,7 @@ export class HeroState implements NodeState {
     if (arriving.delete(this) || !shown.delete(this)) return;
     left.add(this);
     // The page a navigation leaves is taken down after the next one is written, when no pass is ending.
-    afterWrite(commit);
+    afterWrite(written);
   }
 }
 
@@ -175,8 +183,14 @@ function boxOf(element: Element | null): Rect {
 
 const flights = new HeroFlights(failed);
 const views = new Map<HeroFlight, FlightView>();
+/** The Heroes read for the commit to come. Its first write is the one that still finds the page the person sees. */
+const read = new Set<HeroState>();
 /** What the Heroes a builder may draw looked like before the write that takes them away. */
 const pictures = new Map<HeroState, Picture | null>();
+/** Whether the last write brought a layout builder that has still to draw. */
+let unfinished = false;
+/** The commit that waits for what such a builder draws. The next frame decides it as it stands, before it is painted. */
+let waiting: { dispose(): void } | null = null;
 let subscription: { dispose(): void } | null = null;
 
 /** What an app writes for a flight threw: it costs that alone, as a component's throw costs its own subtree. */
@@ -189,13 +203,25 @@ function readBefore(): void {
   for (const view of views.values()) {
     if (view.stepOut()) afterWrite(stepBack);
   }
-  if (arriving.size === 0) return;
-  afterWrite(commit);
+  const builders = buildersWithNoRoom();
+  unfinished = builders.length > 0;
+  if (arriving.size === 0 && !unfinished && waiting === null) return;
+  afterWrite(written);
   const brought = new Set(Array.from(arriving, (state) => state.node.tag));
-  const again = [...shown, ...left].filter((state) => brought.has(state.node.tag));
+  // Which tags a builder brings is not known yet, so every Hero this write may take away is read for it: the ones that
+  // left the tree, and the ones of another page, which may be on its way out.
+  const trees = new Set(builders.map((position) => position.owner));
+  const mayMeetABuilders = (state: HeroState): boolean =>
+    unfinished && (left.has(state) || !trees.has(state.owner));
+  const again = [...shown, ...left].filter(
+    (state) => !read.has(state) && (brought.has(state.node.tag) || mayMeetABuilders(state)),
+  );
   if (again.length === 0) return;
   const page = heroesOnThePage();
-  for (const state of again) state.measure(page);
+  for (const state of again) {
+    read.add(state);
+    state.measure(page);
+  }
   // Only a builder is handed the picture of the one that leaves.
   const drawnBy = new Set(
     Array.from(arriving)
@@ -203,7 +229,8 @@ function readBefore(): void {
       .map((state) => state.node.tag),
   );
   for (const state of again)
-    if (state.node.shuttle || drawnBy.has(state.node.tag)) pictures.set(state, state.picture());
+    if (state.node.shuttle || drawnBy.has(state.node.tag) || mayMeetABuilders(state))
+      pictures.set(state, state.picture());
 }
 
 /** After a write: what stands at the place of a Hero in flight is back where the page has it now. */
@@ -212,8 +239,17 @@ function stepBack(): void {
   for (const view of views.values()) view.draw(now);
 }
 
-/** After a write: what left and what arrived, and the flights between them. */
+/** After a write: its commit, unless a layout builder it brought has still to draw. */
+function written(): void {
+  if (!unfinished) commit();
+  else if (arriving.size > 0 || left.size > 0) waiting ??= frameTicker().onFrame(commit);
+}
+
+/** What left and what arrived, and the flights between them. */
 function commit(): void {
+  waiting?.dispose();
+  waiting = null;
+  read.clear();
   if (arriving.size === 0 && left.size === 0) return;
   // A Hero that is still in the tree and draws nothing any more left with its element.
   const page = heroesOnThePage();
@@ -280,12 +316,17 @@ class FlightView {
   constructor(private readonly flight: HeroFlight) {
     this.to = flight.to.position as HeroState;
     this.destination = flight.to.box;
+    const element = this.to.element();
     const picture = flight.fades ? null : this.to.picture(flight.to.box);
-    if (picture === null) return;
-    const left = pictures.get(flight.from.position as HeroState) ?? picture;
+    if (picture === null || element === null) return;
+    const from = flight.from.position as HeroState;
+    // A layer that plays its exit shows the Hero it held until it is gone, and the page has it once, in flight.
+    const leaving = from.element();
+    if (leaving?.closest('[data-eq-exiting]')) hold(boxed(leaving));
     const builder = flight.shuttle as unknown as HeroNode['shuttle'];
-    this.shuttle = shuttleOf(builder, left, picture, this.to.context);
-    this.placeholder = Placeholder.of(this.to.node, picture, this.to.context);
+    const { node, context } = this.to;
+    this.shuttle = shuttleOf(builder, pictures.get(from) ?? picture, picture, element, context);
+    this.placeholder = Placeholder.of(node, picture, element, context);
   }
 
   draw(now: number): void {
@@ -349,9 +390,7 @@ class Held {
     ) {
       this.release();
       this.elements = elements;
-      this.animations = elements
-        .filter((held) => typeof held.animate === 'function')
-        .map(heldAnimation);
+      this.animations = hold(elements);
     }
     for (const animation of this.animations) animation.currentTime = opacity * HOLD_MS;
   }
@@ -365,12 +404,16 @@ class Held {
 /** How long the holding animation says it lasts: only where it is stopped matters. */
 const HOLD_MS = 1000;
 
-/** An animation of `element` from transparent to its own opacity, which stands still until it is told where to be. */
-function heldAnimation(element: Element): Animation {
-  const animation = element.animate([{ opacity: 0, offset: 0 }], {
-    duration: HOLD_MS,
-    fill: 'both',
-  });
-  animation.pause();
-  return animation;
+/** Holds each element transparent, by an animation to its own opacity that stands still until it is told where to be. */
+function hold(elements: readonly Element[]): readonly Animation[] {
+  return elements
+    .filter((element) => typeof element.animate === 'function')
+    .map((element) => {
+      const animation = element.animate([{ opacity: 0, offset: 0 }], {
+        duration: HOLD_MS,
+        fill: 'both',
+      });
+      animation.pause();
+      return animation;
+    });
 }
