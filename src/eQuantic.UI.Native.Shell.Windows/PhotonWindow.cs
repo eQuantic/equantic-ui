@@ -365,7 +365,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         }
     }
 
-    private float Now() => (float)_clock.Elapsed.TotalMilliseconds;
+    private double Now() => _clock.Elapsed.TotalMilliseconds;
 
     // ---- Geometry -----------------------------------------------------------------------------
 

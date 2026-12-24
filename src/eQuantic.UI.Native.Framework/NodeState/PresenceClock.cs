@@ -24,7 +24,7 @@ public sealed class PresenceClock
     {
         public required DrawCommand[] Commands;
         public required PresenceMotion Kind;
-        public required float StartMs;
+        public required double StartMs;
         // The frame the exit started in, and when its paint was painted: the exits of one frame are
         // drawn in the order their presences were.
         public required int Frame;
@@ -36,7 +36,7 @@ public sealed class PresenceClock
     /// <summary>The exits in flight, in the order they are drawn: by the frame each started in, and
     /// within a frame by when each was painted.</summary>
     private readonly List<Exit> _exits = new();
-    private float _frameTimeMs;
+    private double _frameTimeMs;
     private int _frame;
     private long _painted;
 
@@ -46,7 +46,7 @@ public sealed class PresenceClock
 
     /// <summary>Starts a frame at <paramref name="timeMs"/>, the time a presence that leaves in it
     /// starts its exit at.</summary>
-    public void BeginFrame(float timeMs)
+    public void BeginFrame(double timeMs)
     {
         AnyActive = false;
         _frameTimeMs = timeMs;
@@ -58,14 +58,14 @@ public sealed class PresenceClock
     /// first measure registers <paramref name="timeMs"/> as its start — progress 0, the entrance
     /// begins. A presence with no position has nothing to remember an entrance by, and is settled.
     /// </summary>
-    public float Progress(Element? at, float timeMs, bool reducedMotion)
+    public float Progress(Element? at, double timeMs, bool reducedMotion)
     {
         if (NodeStates.For<PresenceState>(at) is not { } presence) return 1f;
         presence.Clock = this;
-        if (float.IsNaN(presence.EnteredAtMs)) presence.EnteredAtMs = timeMs;
+        if (double.IsNaN(presence.EnteredAtMs)) presence.EnteredAtMs = timeMs;
 
         var duration = reducedMotion ? Motion.ReducedCrossfadeMs : Motion.BaseMs;
-        var t = Math.Clamp((timeMs - presence.EnteredAtMs) / duration, 0f, 1f);
+        var t = Math.Clamp((float)(timeMs - presence.EnteredAtMs) / duration, 0f, 1f);
         if (t < 1f) AnyActive = true;
         return Smoothstep(t);
     }
@@ -121,7 +121,7 @@ public sealed class PresenceClock
     /// The exits still mid-flight at <paramref name="timeMs"/> (finished ones are evicted). Marks
     /// the frame active while any remain — the host keeps scheduling until every exit lands.
     /// </summary>
-    public IReadOnlyList<ExitFrame> ActiveExits(float timeMs, bool reducedMotion)
+    public IReadOnlyList<ExitFrame> ActiveExits(double timeMs, bool reducedMotion)
     {
         if (_exits.Count == 0) return [];
 
@@ -130,7 +130,7 @@ public sealed class PresenceClock
         for (var i = 0; i < _exits.Count; i++)
         {
             var exit = _exits[i];
-            var t = Math.Clamp((timeMs - exit.StartMs) / duration, 0f, 1f);
+            var t = Math.Clamp((float)(timeMs - exit.StartMs) / duration, 0f, 1f);
             if (t >= 1f)
             {
                 _exits.RemoveAt(i--);

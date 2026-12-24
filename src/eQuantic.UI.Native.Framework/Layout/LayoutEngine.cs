@@ -195,7 +195,7 @@ public sealed class LayoutContext
     public DragClock? Drags { get; init; }
 
     /// <summary>The frame clock the transitions resolve against (same clock as loop motion).</summary>
-    public float TimeMs { get; init; }
+    public double TimeMs { get; init; }
 
     /// <summary>Reduce Motion: transitions snap statically (spec §06 parity with loop motion), and a
     /// component reads it as <see cref="ComponentContext.ReducedMotion"/>.</summary>
