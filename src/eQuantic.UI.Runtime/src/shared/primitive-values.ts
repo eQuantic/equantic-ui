@@ -62,13 +62,17 @@ export class GeoLocation {
   ) {}
 }
 
-/** The C# `MotionVector` — one axis triple. */
+/** The C# `MotionVector` — one axis triple, of singles: a sensor's double is rounded here, as `Point` rounds a DOM's. */
 export class MotionVector {
-  constructor(
-    readonly x: number,
-    readonly y: number,
-    readonly z: number,
-  ) {}
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+
+  constructor(x: number, y: number, z: number) {
+    this.x = Math.fround(x);
+    this.y = Math.fround(y);
+    this.z = Math.fround(z);
+  }
 }
 
 /** The C# `MotionReading` — the accelerometer and gyroscope, fused by the platform. */
