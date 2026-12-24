@@ -126,7 +126,24 @@ public class AnchoredRealizerTests
         panel.Style!.Opacity.Should().BeNull();
         panel.Style.Visibility.Should().BeNull();
         panel.Style.Transform.Should().BeNull();
-        panel.Style.Transition.Should().NotBeNull("the glide must exist BEFORE the state flips back");
+        panel.Style.Transition.Should()
+            .Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)",
+                "an opening panel glides, and is visible at once, or the browser refuses the focus of what is in it (#2913)");
+    }
+
+    /// <summary>
+    /// An overlay with a motion fades both ways and is hidden only once it has faded out: opening, it is visible in the
+    /// frame it opens in, so the focus goes into it (#2913).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(false, ", visibility calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)")]
+    public void AnOverlaysVisibility_TransitionsOnTheWayOutAlone(bool open, string visibility)
+    {
+        var layer = WebRealizer.Lower(new Overlay(new Text("p", TypeRole.Label), open: open,
+            motion: new TransitionSpec(StyleChannels.Opacity, 200)), Theme);
+
+        layer.Style!.Transition.Should().Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)" + visibility);
     }
 
     [Fact]
