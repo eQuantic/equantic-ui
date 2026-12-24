@@ -362,7 +362,7 @@ public class OffersPastTheEdgeTests : IDisposable
         var frame = host.RenderFrame(builder, timeMs: 1000);
         backend.Render(builder.Build(), surface);
 
-        Options(host).Should().HaveCount(10, "Item00 to Item09");
+        Options(host).Should().HaveCount(11, "Item00 to Item09, and Item10, which holds the letters in their order");
         frame.OfferedBy(RegionOf(frame, editor))!.Value.Bottom.Should().BeGreaterThan(frame.TextRegions.Single().Bounds.Bottom,
             "the list stands over the field");
         GoldenImage.Match(surface, golden);

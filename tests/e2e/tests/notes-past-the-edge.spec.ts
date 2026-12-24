@@ -54,7 +54,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
           case 'scroller': return column(gap(100), view(120), after);
           case 'small': return column(gap(100), card({ clip: true, transform: { scaleX: 0.5, scaleY: 0.5 } }), after);
           case 'raised': return column(gap(100), card({ elevation: 1 }), after);
-          case 'dialog': return column(after, new Overlay(new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(240), padding: EdgeInsets.all(20) }), view(120))));
+          case 'dialog': return column(after, new Overlay(new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(340), padding: EdgeInsets.all(20) }), column(gap(100), view(120)))));
           default: return column(gap(100), card());
         }
       }
@@ -97,6 +97,10 @@ const standing = (page: Page, what: string) => page.evaluate((what) => {
   if (!shown) return null;
   const surface = shown.parentElement!;
   const box = shown.firstElementChild!.getBoundingClientRect();
+  // The editor is 60 tall, and the surface in it as tall as its code.
+  let editor = surface;
+  while (editor.offsetHeight > 60 && editor.parentElement) editor = editor.parentElement;
+  const edge = editor.getBoundingClientRect();
   const line = (surface.querySelector('.eq-code-caret') ?? surface).getBoundingClientRect();
   let covered = 0;
   for (let x = box.left + 6; x < box.right - 4; x += 6)
@@ -105,7 +109,7 @@ const standing = (page: Page, what: string) => page.evaluate((what) => {
   const scale = surface.getBoundingClientRect().width / surface.offsetWidth;
   return {
     covered,
-    past: box.bottom > surface.getBoundingClientRect().bottom || box.top < surface.getBoundingClientRect().top,
+    past: box.bottom > edge.bottom || box.top < edge.top,
     under: Math.round((box.top - line.bottom) / scale),
     over: Math.round((line.top - box.bottom) / scale),
     start: Math.round((box.left - line.left) / scale),
@@ -153,7 +157,7 @@ test('a row past the edge takes its press, and the editor keeps the keyboard (#1
   await expect(list(page)).toHaveCount(0);
   await expect(surface(page).getByRole('textbox')).toBeFocused();
   await page.keyboard.type('!');
-  await expect(surface(page).getByText('Item08!')).toBeVisible();
+  await expect(surface(page).getByRole('textbox')).toHaveValue(/^Item08!\n/);
 });
 
 test('the list follows its word in a scroll, and leaves with its line (#1024)', async ({ page }) => {
