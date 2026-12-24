@@ -314,6 +314,12 @@ nested control took.
 Not measured: the same in a second engine (the e2e suite's, in CI), and a touch. Nothing on Photon, and no build
 was run.
 
+Measured by the build (2026-12-24). The sample's `/control-states` asks the hover, the focus, the nested control's
+focus and a locked field of a real browser in Chrome and Firefox (`control-states.spec.ts`), the press of a part
+and a touch excepted. A box inside a disabled pressable no longer applying its own hover moved one pin, the
+component parity fixture's `control-states-disabled-simulated`, which lost its hover class. A field's hover and
+focus on that page are three rules, 738 bytes of the sheet, 89 after gzip.
+
 ## Settled
 
 1. **The name is `Control`.** `ControlScope` says more and reads worse where it is written.
