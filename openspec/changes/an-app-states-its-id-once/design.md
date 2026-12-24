@@ -32,16 +32,37 @@ package is a Java name: it starts with a letter and is no word of the language. 
 assembly's name in lower case, with everything but letters, digits and dots left out, and `app` before a part that starts
 with a digit or is a word of Java. A name with nothing left is `app`.
 
-Two apps whose names differ by a mark alone (`My-App`, `MyApp`) share a default. The build says the id and which property
-sets it, so the one who has both sees it.
+Two apps whose names differ by a mark alone (`My-App`, `MyApp`) share a default, and so do all whose names are written in
+another script (`com.equantic.app`). A default is for the first days, and the warning below is what keeps it there.
+
+## A default id does not ship in silence
+
+An id cannot change once an app is in a store or on a customer's Mac: another one is another app, with none of the first
+one's settings, keychain items and permissions. So the build says a default as a warning, EQ4015, with the property that
+sets it. A Debug build says nothing: the app of a first day has nothing to state yet, and a warning that everybody meets on
+the first run is one that nobody reads later. It is a warning and no error because a Release build is also what a benchmark
+and a CI make of an app that goes nowhere.
+
+It is said where the default is the app's id: on a phone and on a Mac, and not where the phone's own manifest names one,
+which wins over both properties.
 
 ## Where it is settled
 
-In a file of its own, imported by `Sdk.targets` above .NET's targets and below the project's body: in `Sdk.props` the
-body has not been read, and below .NET's targets a property computed from `ApplicationId` would already have its value.
+In a file of its own, imported by `Sdk.targets` below .NET's targets. What an app states its id in is not its csproj alone:
+.NET's targets import `Directory.Build.targets`, the project's `.user` file and the targets of its packages, and MSBuild
+reads them in the order they are imported. Settled above .NET's targets, an id stated in one of those reached the phones
+and not the Mac, two different ones were not refused, and an `OutputType` set there left an app with no default.
+
+Nothing of .NET's reads `ApplicationId` before that: .NET for iOS and .NET for Android read it inside their targets, when
+the whole project has been read. What an app is has another name there, though: .NET for Android turns an `Exe` into a
+`Library` that says `AndroidApplication`, so the default asks for both.
+
+The two ids are compared as they are written. MSBuild's `!=` ignores case, and to Android `com.acme.cash` and
+`com.acme.Cash` are two apps.
 
 An app with an Info.plist or an `AndroidManifest.xml` of its own that names an id keeps it: both of .NET's builds read
 `ApplicationId` only when the file names none, so neither an id the project states nor a default renames such an app.
 
 .NET for Android's next version reads an executable with no `ApplicationId` and no manifest as a console program
-(`_AndroidConsoleApplication`), so an app that states nothing needs the default there as well.
+(`_AndroidConsoleApplication`), and it asks while the project is read, above the place where the default is settled. A
+Photon app is never one, so the SDK says so with the property .NET has for it, `AndroidConsoleApplication`.

@@ -17,7 +17,9 @@
         <_EqApplicationIdStated>$(ApplicationId)</_EqApplicationIdStated>
         <_EqBundleId>$(EqBundleId)</_EqBundleId>
         <_EqBundleId Condition="'$(_EqBundleId)' == ''">$(ApplicationId)</_EqBundleId>
-        <_EqDefaultBundleId Condition="'$(_EqBundleId)' == '' AND ('$(OutputType)' == 'Exe' OR '$(OutputType)' == 'WinExe')">true</_EqDefaultBundleId>
+        <!-- .NET for Android has made an Exe a Library by here, and says it is an app under a name of its own. -->
+        <_EqIsApp Condition="'$(OutputType)' == 'Exe' OR '$(OutputType)' == 'WinExe' OR '$(AndroidApplication)' == 'true'">true</_EqIsApp>
+        <_EqDefaultBundleId Condition="'$(_EqBundleId)' == '' AND '$(_EqIsApp)' == 'true'">true</_EqDefaultBundleId>
         <!-- As written: MSBuild's own != ignores case, and to Android com.acme.cash and com.acme.Cash are two apps. -->
         <_EqSameId>$([System.String]::Equals('$(EqBundleId)', '$(_EqApplicationIdStated)', System.StringComparison.Ordinal))</_EqSameId>
     </PropertyGroup>

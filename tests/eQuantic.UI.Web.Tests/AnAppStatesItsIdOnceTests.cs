@@ -68,6 +68,19 @@ public class AnAppStatesItsIdOnceTests
         ids["ApplicationId"].Should().Be("com.equantic.cashflow");
     }
 
+    /// <summary>What .NET for Android leaves of an executable where its workload is installed: a library that says it is an
+    /// app. Stated here, since a machine without the workload never rewrites it.</summary>
+    [Fact]
+    public void AnAndroidAppThatStatesNone_HasOneWhereDotNetMadeItALibrary()
+    {
+        using var app = new SdkConsumer(Native, $"""
+            <TargetFramework>net10.0-android</TargetFramework><OutputType>Library</OutputType><AndroidApplication>true</AndroidApplication>
+            {NoApplicationId}<AssemblyName>Cash</AssemblyName>
+            """);
+
+        Ids(app)["ApplicationId"].Should().Be("com.equantic.cash");
+    }
+
     [Fact]
     public void AnIdStatedUnderDotNetsOwnName_IsTheMacsToo()
     {
