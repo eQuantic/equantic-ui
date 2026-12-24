@@ -20,7 +20,6 @@ public class InheritedStaticConformanceTests
         {
             public static string? Shared;
             public static int Count { get; set; }
-            public static readonly List<int> All = new() { 1 };
             public const int Most = 9;
             public static event Action<int>? Rang;
             public static int Heard;
@@ -28,6 +27,9 @@ public class InheritedStaticConformanceTests
             public static string Fill(string text) { Shared = text; return "filled " + Shared; }
             public static void Set(out string text) => text = "set";
         }
+        // One with an initializer, whose statics the twin writes as accessors, which a derived class inherits.
+        public class Rack { public static readonly List<int> All = new() { 1 }; public static int Held = 2; }
+        public class Shelf : Rack { }
         public class Kid : Bag { public string Own() { Kid.Count += 2; return Count + "," + Bag.Count; } }
         public class Grandkid : Kid { public new static int Count = 40; }
         public class Outer { public class Inner : Bag { } }
@@ -50,8 +52,9 @@ public class InheritedStaticConformanceTests
     [InlineData("Kid.Shared = \"a\"; Bag.Shared += \"b\"; Kid.Shared += \"c\"; return Bag.Shared + \"|\" + Kid.Shared + \"|\" + Grandkid.Shared;")]
     [InlineData("Kid.Count++; Bag.Count += 3; --Kid.Count; return Bag.Count + \"|\" + Kid.Count;")]
     [InlineData("Kid.Shared ??= \"first\"; Bag.Shared ??= \"second\"; return Bag.Shared + \"|\" + Kid.Shared;")]
-    // An out argument, a deconstruction, and a list the static holds.
-    [InlineData("Bag.Set(out Kid.Shared); (Kid.Count, var rest) = (5, 6); Kid.All.Add(2); return Bag.Shared + Bag.Count + rest + Bag.All.Count;")]
+    // An out argument, a deconstruction, and a type whose statics have an initializer.
+    [InlineData("Bag.Set(out Kid.Shared); (Kid.Count, var rest) = (5, 6); return Bag.Shared + Bag.Count + rest;")]
+    [InlineData("Shelf.All.Add(2); Shelf.Held += 3; Rack.Held++; return Rack.All.Count + \"|\" + Rack.Held + \"|\" + Shelf.Held;")]
     // A method and its group, which write the static they were declared beside.
     [InlineData("var said = Kid.Fill(\"x\"); Func<string, string> f = Grandkid.Fill; return said + \"|\" + f(\"y\") + \"|\" + Bag.Shared + \"|\" + Kid.Shared;")]
     // An event.
