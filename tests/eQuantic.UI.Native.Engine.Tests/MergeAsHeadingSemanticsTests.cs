@@ -85,6 +85,141 @@ public class MergeAsHeadingSemanticsTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AHeadingWithNothingToSay_IsNoHeading_OnEitherTarget(string title)
+    {
+        VisualNode Build() => new AppBar(title, leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"));
+
+        var stops = Photon(Build()).Semantics();
+        stops.Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should().Equal((SemanticRole.Button, "Back", 0));
+
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should().Equal((SemanticRole.Button, "Back", 0));
+        web.Html.Should().NotContain("<h1", "an empty h1 is a heading a reader lands on and hears nothing from (#2060)")
+            .And.NotContain("role=\"heading\"");
+    }
+
+    [Fact]
+    public void AHeadingOfControlsAlone_IsNoHeading_AndTheControlKeepsItsName()
+    {
+        var presses = 0;
+        VisualNode Build() => new MergeSemantics(
+            Line(new Button("Choose an account", Variant.Ghost, onPressed: () => presses++)), headingLevel: 1);
+
+        var stop = Photon(Build()).Semantics().Should().ContainSingle().Subject;
+        (stop.Role, stop.Label, stop.HeadingLevel).Should().Be((SemanticRole.Button, "Choose an account", 0));
+
+        using var web = Web(Build());
+        var heard = web.Semantics.Should().ContainSingle().Subject;
+        (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.Button, "Choose an account", 0));
+        web.Html.Should().NotContain("role=\"heading\"",
+            "a heading nothing names takes the button's words for its name, which Photon leaves out").And.NotContain("aria-level");
+        web.Tap(SemanticRole.Button, "Choose an account");
+        presses.Should().Be(1);
+    }
+
+    [Fact]
+    public void ATitleThatIsALink_IsAHeadingNamedByItsWords_AndTheLinkIsAStopAfterIt()
+    {
+        VisualNode Build() => new AppBar(new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]));
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1), (SemanticRole.Link, "Acme", 0));
+
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1), (SemanticRole.Link, "Acme", 0));
+        web.Html.Should().Contain("<h1", "a text with a link in it is phrasing content")
+            .And.NotContain("aria-hidden=\"true\"", "a hidden text would hide its link from a reader a keyboard still takes to it");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATitleItsAuthorNamedOverAControl_IsAHeadingByThatName_OnBothTargets(bool grouped)
+    {
+        VisualNode Logo() => new Link("/", new Image("logo.png", 96, 24));
+        VisualNode Build() => new AppBar(grouped ? new Group(Logo()) { Label = "Acme" } : new Semantics(Logo()) { Label = "Acme" });
+
+        var heading = Photon(Build()).Semantics()[0];
+        (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
+
+        using var web = Web(Build());
+        var heard = web.Semantics[0];
+        (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
+        web.Semantics.Should().ContainSingle(stop => stop.HeadingLevel > 0);
+        web.Html.Should().NotContain("aria-hidden=\"true\"", "a hidden part would hide the link a keyboard still reaches");
+    }
+
+    [Fact]
+    public void AGroupItsAuthorNamed_IsAHeadingByThatName_WithNoControlInIt()
+    {
+        VisualNode Build() => new AppBar(new Group(new Image("logo.png", 96, 24)) { Label = "Acme" });
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1));
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal(new[] { (SemanticRole.StaticText, "Acme", 1) }, "the group is the heading's name and no stop beside it");
+    }
+
+    [Fact]
+    public void ALinkItsAuthorNamed_IsAHeadingByThatName_AroundAMergeThatHoldsIt()
+    {
+        VisualNode Build() => new MergeSemantics(new MergeSemantics(
+            new Semantics(new Link("/", new Image("logo.png", 96, 24))) { Label = "Acme" }), headingLevel: 1);
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1));
+        using var web = Web(Build());
+        var heard = web.Semantics[0];
+        (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.StaticText, "Acme", 1));
+    }
+
+    [Fact]
+    public void APictureNamedWithSpaces_IsNoHeading_OnEitherTarget()
+    {
+        VisualNode Build() => new AppBar(new Image("logo.png", 96, 24, label: "  "), leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"));
+
+        Photon(Build()).Semantics().Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal(new[] { (SemanticRole.Button, "Back", 0) }, "a picture with no name to give is no stop to land on either");
+        web.Html.Should().NotContain("<h1").And.NotContain("role=\"heading\"");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatAnInnerMergeMadeAControlOf_NamesNoHeadingAroundIt(bool grouped)
+    {
+        // A named group over a button, and a text that is a link after one: neither bears a mark of the inner merge.
+        VisualNode Inner() => grouped
+            ? new Group(new Button("Choose")) { Label = "Acme" }
+            : Line(new Button("Choose"), new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]));
+        VisualNode Build() => new MergeSemantics(new MergeSemantics(Inner()), headingLevel: 1);
+
+        Photon(Build()).Semantics().Should().OnlyContain(stop => stop.HeadingLevel == 0);
+        using var web = Web(Build());
+        web.Semantics.Should().NotBeEmpty().And.OnlyContain(stop => stop.HeadingLevel == 0);
+        web.Html.Should().NotContain("role=\"heading\"");
+    }
+
+    [Fact]
+    public void ALinkedTextAnInnerMergeTook_NamesNoHeadingAroundIt()
+    {
+        VisualNode Build() => new MergeSemantics(new MergeSemantics(new Text("",
+            spans: [new TextRun("Welcome to "), new TextRun("Acme") { Destination = "/home" }])), headingLevel: 1);
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.HeadingLevel)).Should().Equal((SemanticRole.Link, 0));
+
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.Link, "Welcome to Acme", 0));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(7)]
     [InlineData(-1)]
