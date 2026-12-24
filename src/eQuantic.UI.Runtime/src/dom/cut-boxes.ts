@@ -6,7 +6,8 @@
  * when a render takes the focused control away, which no event says.
  *
  * A browser scrolls to a control the box hides whole, and not to one it shows a part of, so the box is scrolled here to one
- * the keyboard reaches, its ring included.
+ * the keyboard reaches, with the room its ring takes. No box scrolls past what it holds, so a ring is cut on the side where
+ * the control is the last of it.
  */
 
 import { afterWrite } from '../shared/after-write';

@@ -143,7 +143,8 @@ A `DataTable` SHALL cut what each cell draws at its column's edges, a heading an
 #### Scenario: A button its cell cuts a part of
 
 - **WHEN** the keyboard reaches a button its cell shows a part of, in a browser
-- **THEN** the whole button shows, and its focus ring, while it has the focus
+- **THEN** the whole button shows while it has the focus, and its focus ring with it, but for the side where what the cell
+  holds ends with that button, past which the cell has nothing to scroll to
 
 #### Scenario: A selection taken past a cell's edge
 
