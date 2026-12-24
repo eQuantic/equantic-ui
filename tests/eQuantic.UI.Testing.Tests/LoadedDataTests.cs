@@ -1,10 +1,14 @@
 using System.Collections.Immutable;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using HydrationSite.Sections;
 using Xunit;
 using static eQuantic.UI.Components.UI;
+
+// What the SDK's generator writes in an app for the row below, whose argument is declared by a base of another project.
+[assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "_price", HydratedMemberKind.Field)]
 
 namespace eQuantic.UI.Testing.Tests;
 
@@ -484,15 +488,176 @@ public class LoadedDataTests
         marked.Should().Equal("a =1 bb =2", "bb =2 a =1");
     }
 
-    [Fact]
-    public async Task ANode_IsToldByItsInstance_AndOneMadeAnewLeavesTheDataInItsPlace()
+    /// <summary>Content around what the server loads for it. What it loads arrives by a handler, which says nothing of whose
+    /// the row is.</summary>
+    private sealed class Section(VisualNode content, Func<int> load) : StatelessComponent, IServerPrefetch
     {
-        // The browser tells it the same way, since a node never crosses: a row that takes one is told by its `Key`.
-        var shown = await Shown(1, tap => tap == 0
-            ? [new Framed { Child = new Plate("a") }, new Framed { Child = new Plate("bb") }]
-            : [new Framed { Child = new Plate("bb") }, new Framed { Child = new Plate("a") }]);
+        private int _loaded;
 
-        shown.Should().Equal("a =1 bb =2", "bb =1 a =2");
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = load();
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Column(children: [content, Text($"={_loaded}")]);
+    }
+
+    /// <summary>A component that keeps what it makes of its argument, and makes a focus node of its own.</summary>
+    private sealed class Titled(int price) : StatelessComponent
+    {
+        private readonly FocusNode _own = new();
+        private readonly string _title = price == 10 ? "acme" : "beta";
+
+        public override VisualNode Build(ComponentContext context) => Text(_own.HasFocus ? "" : _title);
+    }
+
+    /// <summary>A component told by the focus node its page keeps for it.</summary>
+    private sealed class Pointed(FocusNode node, Func<string> name) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Text(node.HasFocus ? "" : name());
+    }
+
+    [Theory]
+    [InlineData("a text")]
+    [InlineData("a component of the library")]
+    [InlineData("a component of the app")]
+    [InlineData("what a component makes of its argument")]
+    [InlineData("content inside content, and a handler")]
+    [InlineData("a key the page keeps")]
+    [InlineData("a focus node the page keeps")]
+    public async Task ContentMadeAnew_IsTheSameArgument_AndSaysWhoseTheDataIs(string content)
+    {
+        var (keys, nodes) = (new[] { new GlobalKey(), new GlobalKey() }, new[] { new FocusNode(), new FocusNode() });
+
+        var shown = await Shown(3, tap => tap switch
+        {
+            0 => [Of("acme"), Of("beta")],
+            1 => [Of("beta"), Of("acme")],
+            2 => [],
+            _ => [Of("acme")],
+        });
+
+        shown.Should().Equal("acme =10 beta =20", "beta =20 acme =10", "", "acme =10");
+
+        Section Of(string name) => new(Made(name), () => PriceOf(name));
+
+        VisualNode Made(string name) => content switch
+        {
+            "a text" => Text(name),
+            "a component of the library" => Button(name, onPressed: () => { }),
+            "a component of the app" => new Plate(name),
+            "what a component makes of its argument" => new Titled(PriceOf(name)),
+            "content inside content, and a handler" => Column(children: [Pressable(Text(name), onPressed: () => { })]),
+            "a key the page keeps" => new Pointed(nodes[0], () => name) { GlobalKey = keys[name == "acme" ? 0 : 1] },
+            _ => new Pointed(nodes[name == "acme" ? 0 : 1], () => name),
+        };
+    }
+
+    private sealed record Tab(string Name, VisualNode Content);
+
+    /// <summary>Content in the items of a list, as ready-made components take it.</summary>
+    private sealed class Tabbed(IReadOnlyList<Tab> tabs) : StatelessComponent, IServerPrefetch
+    {
+        private int _loaded;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = PriceOf(tabs[0].Name);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Column(children: [tabs[0].Content, Text($"={_loaded}")]);
+    }
+
+    [Fact]
+    public async Task ContentInAListOfRecords_IsTheSameArgument()
+    {
+        var shown = await Shown(2, tap => tap == 1 ? [] : [new Tabbed([new Tab("acme", new Plate("one"))])]);
+
+        shown.Should().Equal("one =10", "", "one =10");
+    }
+
+    /// <summary>A panel that stays the same one while its page hands it other titles, and counts on the server.</summary>
+    private sealed class Panel(string title) : StatefulComponent, IServerPrefetch
+    {
+        private string _title = title;
+        private int _count;
+
+        public override void AdoptConfig(UiComponent next) => _title = ((Panel)next)._title;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _count = 42;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{_title}: {_count}");
+    }
+
+    /// <summary>A page that loads the title it hands its panel, and opens and closes it.</summary>
+    private sealed class PanelPage : StatefulComponent, IServerPrefetch
+    {
+        private string _title = "";
+        private bool _isClosed;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _title = "Sales";
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Button("Next", onPressed: () => SetState(() => _isClosed = !_isClosed)),
+            .. _isClosed ? new VisualNode[] { Text("closed") } : [new Panel(_title)],
+        ]);
+    }
+
+    [Fact]
+    public async Task AComponentWithState_IsHandedWhatItsPageHandedItLast()
+    {
+        // It was made for a page with no title yet, and learned the title once the page had loaded it.
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new PanelPage());
+
+        tester.Find("Sales: 42");
+        tester.Tap("Next");
+        tester.Pump();
+        tester.Find("closed");
+        tester.Tap("Next");
+        tester.Pump();
+
+        tester.Find("Sales: 42");
+    }
+
+    /// <summary>A row over a base of another project, which the manifest of this one says nothing of.</summary>
+    private sealed class Listing : Listed, IServerPrefetch
+    {
+        private int _price;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _price = PriceOf(Symbol);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{Symbol}={_price}");
+    }
+
+    [Fact]
+    public async Task AnArgumentABaseOfAnotherProjectDeclares_SaysWhoseTheDataIs()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Listing { Symbol = "acme" }, new Listing { Symbol = "beta" }]
+            : [new Listing { Symbol = "beta" }, new Listing { Symbol = "acme" }]);
+
+        shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
     }
 
     /// <summary>A price in a format the server chose, an object with no text.</summary>
@@ -724,6 +889,65 @@ public class LoadedDataTests
         tester.Find("tea").Role.Should().Be(SemanticRole.Button);
     }
 
+    /// <summary>Lines the server loads into pairs and into collections that never change, which hold what can.</summary>
+    private sealed class Shelves : StatelessComponent, IServerPrefetch
+    {
+        private List<(string Day, List<Line> Lines)> _days = [];
+        private KeyValuePair<string, Line> _pair;
+        private IReadOnlyList<Line> _one = [];
+        private IReadOnlyList<Line> _two = [];
+        private ReadOnlyCollection<Line> _readOnly = new([]);
+        private Collection<Line> _collection = [];
+        private ReadOnlyDictionary<string, Line> _byName = new(new Dictionary<string, Line>());
+        private ImmutableArray<Line> _array = [];
+        private ImmutableList<Line> _list = [];
+        private ImmutableDictionary<string, Line> _map = ImmutableDictionary<string, Line>.Empty;
+
+        private IEnumerable<Line> Lines =>
+        [
+            .. _days[0].Lines, _pair.Value, .. _one, .. _two, .. _readOnly, .. _collection, _byName["NAMED"], .. _array, .. _list, _map["MAPPED"],
+        ];
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _days = [("Monday", [new Line("a")])];
+            _pair = new("pair", new Line("b"));
+            _one = [new Line("c")];
+            _two = [new Line("d"), new Line("e")];
+            _readOnly = new([new Line("f")]);
+            _collection = [new Line("g")];
+            _byName = new(new Dictionary<string, Line>(StringComparer.OrdinalIgnoreCase) { ["named"] = new Line("h") });
+            _array = [new Line("i")];
+            _list = [new Line("j")];
+            _map = ImmutableDictionary.Create<string, Line>(StringComparer.OrdinalIgnoreCase).Add("mapped", new Line("k"));
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Button(string.Concat(Lines.Select(line => line.Text)), onPressed: () =>
+        {
+            foreach (var line in Lines) line.Text += "!";
+        });
+    }
+
+    [Fact]
+    public async Task WhatAPairOrACollectionThatNeverChangesHolds_IsEachInstancesOwn()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(tap => tap % 2 == 1 ? [] : [new Shelves()]));
+
+        for (var time = 0; time < 2; time++)
+        {
+            tester.Tap("abcdefghijk");
+            tester.Tap("Next");
+            tester.Pump();
+            tester.Tap("Next");
+            tester.Pump();
+        }
+
+        tester.Find("abcdefghijk").Role.Should().Be(SemanticRole.Button);
+    }
+
     /// <summary>What a page keeps, and its rows call on the server.</summary>
     private sealed class Market
     {
@@ -807,6 +1031,35 @@ public class LoadedDataTests
             : [new Priced("beta", new Rates(2)), new Priced("acme", new Rates(3))]);
 
         shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
+    }
+
+    /// <summary>A row its page hands the rates to, through a property, as it hands a value.</summary>
+    private sealed class Rated : StatelessComponent, IServerPrefetch
+    {
+        private int _price;
+
+        public IRates? Rates { get; set; }
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _price = Rates!.Of("acme");
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{Rates!.Of("acme")}={_price}");
+    }
+
+    [Fact]
+    public async Task AServiceAPageSets_IsAnArgument()
+    {
+        var (once, twice) = (new Rates(1), new Rates(2));
+
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Rated { Rates = once }, new Rated { Rates = twice }]
+            : [new Rated { Rates = twice }, new Rated { Rates = once }]);
+
+        shown.Should().Equal("10=10 20=20", "20=20 10=10");
     }
 
     private sealed record Circle(int Size);

@@ -31,7 +31,14 @@ sees.
 - **The build names what a component is handed.** Only the source says it: eqc reads it there and writes it on the twin
   (`$handed`), and a component test has the component and not its source. The generator that writes the hydration manifest
   now writes the same list beside it, by the same rule: the files that hold it move to `src/Shared` and are linked into
-  both. The tester reads it from the assembly of the component under test.
+  both. The tester reads it from the assembly of the component under test. The list ends where the app's own source does,
+  as the rest of the manifest does: a build hands the generator a referenced project with no source, and an IDE hands it
+  with one, so reading on made two manifests of one app.
+- **Content is told by what it holds.** A page makes a text, a button or a component of its own anew on every build, so an
+  argument that holds one is told by its text, as the browser tells it. Told by its instance, a section around content
+  that closed and opened again lost its data in a test and kept it in the browser.
+- **A panel with state is handed what its page handed it last.** It stays the first instance while its page loads, and the
+  title it was made with was the page's before the page had loaded one.
 - **A component a test declares for itself** is built with no generator of the SDK's, so nothing says where its values came
   from. All of them count as handed, as eqc counts what it cannot read, and what the page hands wins.
 - **The server is as it was.** It builds nothing once a page's rounds have settled, and its host keeps none of this.

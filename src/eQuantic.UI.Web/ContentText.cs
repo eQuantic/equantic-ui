@@ -1,6 +1,9 @@
 using System.Collections;
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Web;
 
@@ -9,23 +12,39 @@ namespace eQuantic.UI.Web;
 /// filled in place afterwards is not the list it was: the browser asks the same of the text a value crosses
 /// the wire in (<c>witnessOf</c>, <c>shared/lowering/server-data.ts</c>).
 /// <para>
-/// A value with no such text is told by itself, as it is there: a node, a controller or another object of the
+/// A node is told by its text too, since a page makes its content anew on every build: a component in it by what its
+/// parent handed it, and a controller or a key in it by its instance, which is what the page keeps.
+/// </para>
+/// <para>
+/// A value with no such text is told by itself, as it is there: a controller or another object of the
 /// SDK's that is no record, one of .NET's own that is no collection, an object that holds itself or holds others
-/// deeper than a page's data can carry, one that cannot be read, and whatever holds one of them.
+/// deeper than a page's data can carry, one that cannot be read, and whatever but a node holds one of them.
 /// </para>
 /// </summary>
-internal static class ContentText
+internal sealed class ContentText
 {
     /// <summary>How deep objects may hold one another: what System.Text.Json writes, which the server sends a page's data with.</summary>
     private const int MaxDepth = 64;
 
+    /// <summary>The number of each object a node's text named by its instance.</summary>
+    private static readonly ConditionalWeakTable<object, object> Numbers = [];
+    private static long _numbered;
+
+    private readonly StringBuilder _text = new();
+    /// <summary>What the value being written is inside of.</summary>
+    private readonly HashSet<object> _open = new(ReferenceEqualityComparer.Instance);
+    /// <summary>How many nodes the value being written is inside of.</summary>
+    private int _nodes;
+
+    private ContentText() { }
+
     /// <summary>The text of <paramref name="value"/>, or the value itself where nothing but the instance tells it.</summary>
     public static object? Of(object? value)
     {
-        var text = new StringBuilder();
+        var written = new ContentText();
         try
         {
-            return Write(value, text, new HashSet<object>(ReferenceEqualityComparer.Instance)) ? text.ToString() : value;
+            return written.Write(value) ? written._text.ToString() : value;
         }
         // Reading a collection runs its code, and one that was never filled in (an `ImmutableArray` no code set) throws.
         // The browser's text is taken the same way.
@@ -35,67 +54,103 @@ internal static class ContentText
         }
     }
 
-    /// <summary>Writes what <paramref name="value"/> holds. <paramref name="open"/> is what it is inside of.</summary>
-    private static bool Write(object? value, StringBuilder text, HashSet<object> open)
+    /// <summary>Writes what <paramref name="value"/> holds, or answers that it has no text.</summary>
+    private bool Write(object? value)
     {
         switch (value)
         {
             case null:
-                text.Append("null,");
+                _text.Append("null,");
                 return true;
             case string written:
-                text.Append(written.Length).Append(':').Append(written).Append(',');
+                _text.Append(written.Length).Append(':').Append(written).Append(',');
                 return true;
             // A handler is made again by every build, and says nothing of whose the value is.
             case Delegate:
                 return true;
             // Written whole: a time's own text leaves its kind and its last digits out.
             case DateTime time:
-                text.Append(time.Ticks).Append((int)time.Kind).Append(',');
+                _text.Append(time.Ticks).Append((int)time.Kind).Append(',');
                 return true;
             case DateTimeOffset time:
-                text.Append(time.Ticks).Append('+').Append(time.Offset.Ticks).Append(',');
+                _text.Append(time.Ticks).Append('+').Append(time.Offset.Ticks).Append(',');
                 return true;
             case DateOnly or TimeOnly:
-                text.Append(((IFormattable)value).ToString("O", CultureInfo.InvariantCulture)).Append(',');
+                _text.Append(((IFormattable)value).ToString("O", CultureInfo.InvariantCulture)).Append(',');
                 return true;
             case bool or char or Uri or Version:
-                text.Append(value).Append(',');
+                _text.Append(value).Append(',');
                 return true;
             case IFormattable plain when value.GetType() is { IsValueType: true } type && (type.IsEnum || type.IsPrimitive || ContentShape.IsSystem(type)):
-                text.Append(type.IsEnum ? plain.ToString("D", null) : plain.ToString(null, CultureInfo.InvariantCulture)).Append(',');
+                _text.Append(type.IsEnum ? plain.ToString("D", null) : plain.ToString(null, CultureInfo.InvariantCulture)).Append(',');
                 return true;
         }
 
         var holder = value.GetType();
         var shape = ContentShape.Of(holder);
-        if (shape.IsOpaque || (!holder.IsValueType && (open.Count >= MaxDepth || !open.Add(value)))) return false;
+        if (shape.IsOpaque) return _nodes > 0 && WriteInstance(value);
+        if (!holder.IsValueType && (_open.Count >= MaxDepth || !_open.Add(value))) return false;
+        if (shape.IsNode) _nodes++;
         try
         {
-            return shape.IsCollection ? WriteItems((IEnumerable)value, text, open) : WriteFields(value, holder, shape, text, open);
+            return shape.IsCollection ? WriteItems((IEnumerable)value)
+                : value is UiComponent component ? WriteComponent(component)
+                : WriteFields(value, shape.Fields);
         }
         finally
         {
-            if (!holder.IsValueType) open.Remove(value);
+            if (shape.IsNode) _nodes--;
+            if (!holder.IsValueType) _open.Remove(value);
         }
     }
 
-    private static bool WriteItems(IEnumerable items, StringBuilder text, HashSet<object> open)
+    private bool WriteItems(IEnumerable items)
     {
-        text.Append('[');
+        _text.Append('[');
         foreach (var item in items)
-            if (!Write(item, text, open)) return false;
-        text.Append(']');
+            if (!Write(item)) return false;
+        _text.Append(']');
         return true;
     }
 
-    private static bool WriteFields(object value, Type holder, ContentShape shape, StringBuilder text, HashSet<object> open)
+    private bool WriteFields(object value, IEnumerable<FieldInfo> fields)
     {
         // Two types with the same fields hold two different things.
-        text.Append(holder.FullName).Append('{');
-        foreach (var field in shape.Fields)
-            if (!Write(field.GetValue(value), text, open)) return false;
-        text.Append('}');
+        _text.Append(value.GetType().FullName).Append('{');
+        foreach (var field in fields)
+            if (!Write(field.GetValue(value))) return false;
+        _text.Append('}');
+        return true;
+    }
+
+    /// <summary>What a component in the content was handed, after what every node holds (its key, its place).</summary>
+    private bool WriteComponent(UiComponent component)
+    {
+        var fields = ComponentFields.Of(component.GetType());
+        if (!WriteFields(component, ContentShape.Of(typeof(VisualNode)).Fields)) return false;
+        foreach (var field in fields.Handed)
+        {
+            var held = field.GetValue(component);
+            if (!(fields.IsMadeInside(field, held) ? WriteOwn(held) : Write(held))) return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Writes what a component may have made for itself, and nothing where only its instance tells it: another
+    /// one is there in the next instance.</summary>
+    private bool WriteOwn(object? held)
+    {
+        var (nodes, length) = (_nodes, _text.Length);
+        _nodes = 0;
+        if (!Write(held)) _text.Length = length;
+        _nodes = nodes;
+        return true;
+    }
+
+    private bool WriteInstance(object value)
+    {
+        _text.Append('#').Append(Numbers.GetValue(value, static _ => Interlocked.Increment(ref _numbered))).Append(',');
         return true;
     }
 }

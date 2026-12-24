@@ -6,7 +6,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// What a component was handed by its parent: its type, its key and its arguments, which say whose the server's data is
 /// once a page changes (<see cref="LoadedData"/>). <see cref="ComponentFields"/> says which fields those are, and each is
-/// told by what it holds (<see cref="ContentText"/>), or by its instance where it never crosses, as the browser tells it
+/// told by what it holds (<see cref="ContentText"/>), or by itself where it never crosses, as the browser tells it
 /// (<c>handedTo</c>, <c>shared/lowering/server-data.ts</c>).
 /// </summary>
 internal sealed class HandedValues

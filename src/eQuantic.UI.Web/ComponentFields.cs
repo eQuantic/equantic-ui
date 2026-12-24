@@ -11,10 +11,11 @@ namespace eQuantic.UI.Web;
 /// the same rules, so a test and a browser know a component by the same members.
 /// <para>
 /// A component of an assembly the SDK's generator does not run in, a stand-in declared in a test project, has no
-/// manifest. All it holds crosses then, but a delegate and a service, and all of it counts as handed, as eqc counts what
-/// it cannot read: what a parent hands wins over what was loaded, never the reverse. One exception is certain: an
-/// object that only its instance tells, a focus node, that no code outside can set and no constructor takes, was made
-/// by the component.
+/// manifest, and all it holds crosses then, but a delegate and a service. A base from another project is described by
+/// none either, and what it declares does not cross. What no manifest describes counts as handed, as eqc counts what it
+/// cannot read: what a parent hands wins over what was loaded, never the reverse. One exception is certain: an object
+/// that only its instance tells, a focus node, that no code outside can set and no constructor takes, was made by the
+/// component.
 /// </para>
 /// </summary>
 internal sealed class ComponentFields
@@ -26,14 +27,18 @@ internal sealed class ComponentFields
     private static readonly ConcurrentDictionary<Assembly, (Members Crossing, Members Handed)> Manifests = new();
 
     private readonly HashSet<FieldInfo> _crossing;
-    /// <summary>What the constructors take, where there is no manifest to say what is made of it.</summary>
-    private readonly IReadOnlyList<Type>? _taken;
+    /// <summary>The fields no manifest describes.</summary>
+    private readonly HashSet<FieldInfo> _undescribed;
+    /// <summary>What the constructors take, which says what may be made of it where no manifest does.</summary>
+    private readonly IReadOnlyList<Type> _taken;
 
-    private ComponentFields(IReadOnlyList<FieldInfo> crossing, IReadOnlyList<FieldInfo> handed, IReadOnlyList<Type>? taken)
+    private ComponentFields(
+        IReadOnlyList<FieldInfo> crossing, IReadOnlyList<FieldInfo> handed, HashSet<FieldInfo> undescribed, IReadOnlyList<Type> taken)
     {
         Crossing = crossing;
         Handed = handed;
         _crossing = [.. crossing];
+        _undescribed = undescribed;
         _taken = taken;
     }
 
@@ -52,7 +57,8 @@ internal sealed class ComponentFields
     /// <summary>Whether <paramref name="held"/>, which only its instance tells, is an object the component made for
     /// itself, where no manifest says it.</summary>
     public bool IsMadeInside(FieldInfo field, object? held) =>
-        _taken is not null && held is not null && !IsSettable(field) && !_taken.Any(parameter => parameter.IsInstanceOfType(held));
+        held is not null && _undescribed.Contains(field)
+        && !IsSettable(field) && !_taken.Any(parameter => parameter.IsInstanceOfType(held));
 
     private static ComponentFields Read(Type component)
     {
@@ -61,18 +67,20 @@ internal sealed class ComponentFields
         var manifest = Manifests.GetOrAdd(component.Assembly, static assembly => (
             new Members(assembly.GetCustomAttributes<HydratedMemberAttribute>().Select(entry => (entry.Component, entry.DeclaringType, entry.Member))),
             new Members(assembly.GetCustomAttributes<HandedMemberAttribute>().Select(entry => (entry.Component, entry.DeclaringType, entry.Member)))));
-        if (manifest.Crossing.Describes(component))
-            return new(manifest.Crossing.Among(fields, component), manifest.Handed.Among(fields, component), taken: null);
-
-        var data = fields.Where(field => !IsService(field.FieldType)).ToList();
-        return new(data, data, ConstructorsOf(component).SelectMany(constructor => constructor.GetParameters())
-            .Select(parameter => parameter.ParameterType).Distinct().ToList());
+        var isDescribed = manifest.Crossing.Describes(component);
+        var undescribed = fields.Where(field => !isDescribed || field.DeclaringType!.Assembly != component.Assembly).ToHashSet();
+        var taken = ConstructorsOf(component).SelectMany(constructor => constructor.GetParameters())
+            .Select(parameter => parameter.ParameterType).Distinct().ToList();
+        return new(
+            isDescribed ? manifest.Crossing.Among(fields, component) : fields.Where(field => !IsCapability(field.FieldType)).ToList(),
+            [.. manifest.Handed.Among(fields, component), .. undescribed.Where(field => !IsCapability(field.FieldType) || IsSettable(field))],
+            undescribed, taken);
     }
 
-    /// <summary>An interface from anywhere but .NET is a service, and the data a component takes arrives in .NET's
-    /// (<c>CapabilityRule</c>).</summary>
-    private static bool IsService(Type type) =>
-        type.IsInterface && type.Namespace?.StartsWith("System", StringComparison.Ordinal) != true;
+    /// <summary>An interface from anywhere but .NET is behaviour, which no payload carries, and the data a component takes
+    /// arrives in .NET's. A member of one that a parent can set is handed all the same (<c>CapabilityRule</c>,
+    /// <c>HandedMembers</c>).</summary>
+    private static bool IsCapability(Type type) => type.IsInterface && !ContentShape.IsSystem(type);
 
     private static IEnumerable<ConstructorInfo> ConstructorsOf(Type component)
     {

@@ -955,6 +955,15 @@ public class ServerValueProjectionTests
             public override VisualNode Build(ComponentContext context) => new Text(Shell.Labels.Of(options), TypeRole.BodyM);
         }
         """, "whose source the build does not have")]
+    [InlineData("a loading row on another project's base, which declares one of its arguments", """
+        public sealed class PriceRow(string market) : Shell.Listed, IServerPrefetch
+        {
+            private int _price;
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+            { _price = (market + Symbol).Length; return System.Threading.Tasks.Task.CompletedTask; }
+            public override VisualNode Build(ComponentContext context) => new Text(market + Symbol + _price, TypeRole.BodyM);
+        }
+        """, "HandedMember(\"Shop.PriceRow\", \"Shop.PriceRow\", \"market\")")]
     public void AWorkspace_ReadsTheAppTheBuildReads(string name, string page, string built)
     {
         // Under dotnet watch every edit ran the generator in a workspace, where the referenced project's
@@ -973,6 +982,11 @@ public class ServerValueProjectionTests
             public static class Labels
             {
                 public static string Of(object value) => value.ToString() ?? "";
+            }
+
+            public abstract class Listed : StatelessComponent
+            {
+                public string Symbol { get; init; } = "";
             }
             """);
 

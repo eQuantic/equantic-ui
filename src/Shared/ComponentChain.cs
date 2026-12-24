@@ -12,14 +12,15 @@ internal sealed class ComponentChain
 {
     private readonly Func<ISymbol, IEnumerable<SyntaxReference>> _declarationsOf;
 
-    /// <param name="component">The component. A base the compilation does not hold in source ends the chain.</param>
-    /// <param name="declarationsOf">How the assembly this is linked into reads the source of a symbol: eqc notes each file
-    /// it reads (<c>SymbolSources</c>, #1281).</param>
+    /// <param name="component">The component. A base with no source to read ends the chain.</param>
+    /// <param name="declarationsOf">How the assembly this is linked into reads the source of a symbol: eqc reads a referenced
+    /// project's as it reads the app's, and notes each file (<c>SymbolSources</c>, #1281), and the generator reads its own
+    /// compilation's alone, since a build hands it the other projects with no source.</param>
     public ComponentChain(INamedTypeSymbol component, Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
     {
         _declarationsOf = declarationsOf;
         var types = new List<INamedTypeSymbol>();
-        for (var type = component; type is not null && type.Locations.Any(at => at.IsInSource); type = type.BaseType)
+        for (var type = component; type is not null && declarationsOf(type.OriginalDefinition).Any(); type = type.BaseType)
             types.Add(type.OriginalDefinition);
         Types = types;
     }

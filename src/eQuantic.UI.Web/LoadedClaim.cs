@@ -7,7 +7,7 @@ namespace eQuantic.UI.Web;
 internal sealed class LoadedClaim
 {
     private readonly ComponentFields _fields;
-    private readonly HandedValues _handed;
+    private HandedValues _handed;
     private readonly Dictionary<FieldInfo, object?> _before;
     private readonly Dictionary<FieldInfo, (object? Value, bool IsData)> _loaded = [];
 
@@ -31,8 +31,12 @@ internal sealed class LoadedClaim
     /// of it, since a fresh instance has it from the same parent. What only the instance tells and nothing wrote (a focus
     /// node, a controller) stays with the instance that made it, as it stays with its side there.
     /// </summary>
-    public void Land()
+    /// <param name="given">The instance its parent made last. A component with state stays the first one through the page's
+    /// rounds, and what it is handed from now on is what that last one was: a title the page had not loaded yet when it
+    /// made the first.</param>
+    public void Land(UiComponent given)
     {
+        if (!ReferenceEquals(given, Component)) _handed = HandedValues.Of(given);
         foreach (var field in _fields.Crossing)
         {
             var value = field.GetValue(Component);

@@ -1,14 +1,16 @@
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Reflection;
 
 namespace eQuantic.UI.Web;
 
 /// <summary>
-/// A copy of what a component loaded, as deep as its text (<see cref="ContentText"/>): the browser builds each instance's
-/// from the page's data, so what one writes into its list is not in the next one's. Asked only of a value that has a text,
-/// which holds no node, no service and not itself.
+/// A copy of what a component loaded, as deep as its text (<see cref="ContentText"/>), so what one instance writes into its
+/// list is not in the next one's: each has its own, made of the page's data. Asked only of a value that has a text, which
+/// holds no service and not itself.
 /// <para>
-/// A collection that never changes, or one of a type .NET does not make from its items, is the same one in every copy.
+/// A collection nothing can change is copied for its items, which something may. One of a type of the app's own, which
+/// nothing here knows how to make, is the same one in every copy, and so is a node, which nothing writes into.
 /// </para>
 /// </summary>
 internal static class ContentCopy
@@ -29,16 +31,23 @@ internal static class ContentCopy
         if (type.IsPrimitive || type.IsEnum) return value;
         if (value is Array array) return ArrayAgain(array);
         var shape = ContentShape.Of(type);
-        if (shape.IsCollection)
-            return type.IsGenericType && Copies.TryGetValue(type.GetGenericTypeDefinition(), out var again)
-                ? again.MakeGenericMethod(type.GetGenericArguments()).Invoke(null, [value])
-                : value;
-        if (shape.IsOpaque || ContentShape.IsSystem(type)) return value;
+        if (shape.IsCollection) return CopierOf(type) is { } again ? again.Invoke(null, [value]) : value;
+        // A pair and a tuple hold what they are given, and .NET's other structs are what they say.
+        if (shape.IsNode || shape.IsOpaque || (ContentShape.IsSystem(type) && !type.IsGenericType)) return value;
 
         var copy = Cloned.Invoke(value, null)!;
         foreach (var field in shape.Fields)
             if (!field.FieldType.IsPrimitive && field.FieldType != typeof(string)) field.SetValue(copy, Of(field.GetValue(value)));
         return copy;
+    }
+
+    private static MethodInfo? CopierOf(Type type)
+    {
+        if (!type.IsGenericType) return null;
+        var made = type.GetGenericTypeDefinition();
+        // C# makes a list of its own for `IReadOnlyList<T> rows = [..]`, a type of the assembly it is written in.
+        if (made == typeof(ReadOnlyCollection<>) || type.Name.StartsWith("<>z__ReadOnly", StringComparison.Ordinal)) made = typeof(IReadOnlyList<>);
+        return Copies.GetValueOrDefault(made)?.MakeGenericMethod(type.GetGenericArguments());
     }
 
     private static T Item<T>(T item) => (T)Of(item)!;
@@ -54,6 +63,14 @@ internal static class ContentCopy
     private static List<T> Again<T>(List<T> items) => items.ConvertAll(Item);
 
     private static ObservableCollection<T> Again<T>(ObservableCollection<T> items) => [.. items.Select(Item)];
+
+    private static ReadOnlyCollection<T> Again<T>(IReadOnlyList<T> items) => new([.. items.Select(Item)]);
+
+    private static Collection<T> Again<T>(Collection<T> items) => [.. items.Select(Item)];
+
+    private static ImmutableArray<T> Again<T>(ImmutableArray<T> items) => [.. items.Select(Item)];
+
+    private static ImmutableList<T> Again<T>(ImmutableList<T> items) => [.. items.Select(Item)];
 
     private static LinkedList<T> Again<T>(LinkedList<T> items) => new(items.Select(Item));
 
@@ -74,6 +91,12 @@ internal static class ContentCopy
 
     private static SortedList<TKey, TValue> Again<TKey, TValue>(SortedList<TKey, TValue> pairs) where TKey : notnull =>
         Filled(new SortedList<TKey, TValue>(pairs.Comparer), pairs);
+
+    private static ReadOnlyDictionary<TKey, TValue> Again<TKey, TValue>(ReadOnlyDictionary<TKey, TValue> pairs) where TKey : notnull =>
+        new((IDictionary<TKey, TValue>)Of(pairs.GetType().GetProperty("Dictionary", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pairs))!);
+
+    private static ImmutableDictionary<TKey, TValue> Again<TKey, TValue>(ImmutableDictionary<TKey, TValue> pairs) where TKey : notnull =>
+        pairs.ToImmutableDictionary(pair => pair.Key, pair => Item(pair.Value), pairs.KeyComparer, pairs.ValueComparer);
 
     private static TPairs Filled<TPairs, TKey, TValue>(TPairs copy, IEnumerable<KeyValuePair<TKey, TValue>> pairs)
         where TPairs : IDictionary<TKey, TValue>

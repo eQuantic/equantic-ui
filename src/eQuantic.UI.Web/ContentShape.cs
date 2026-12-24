@@ -15,12 +15,15 @@ internal sealed class ContentShape
 
     private ContentShape(Type type)
     {
-        IsCollection = !typeof(VisualNode).IsAssignableFrom(type) && IsMadeOfItems(type);
-        // A node, one of .NET's own classes that is no collection, or a class of the SDK's that is no record.
-        IsOpaque = !IsCollection && !type.IsValueType
-            && (typeof(VisualNode).IsAssignableFrom(type) || IsSystem(type) || IsMadeByTheSdk(type));
+        IsNode = typeof(VisualNode).IsAssignableFrom(type);
+        IsCollection = !IsNode && IsMadeOfItems(type);
+        // One of .NET's own classes that is no collection, or a class of the SDK's that is no record.
+        IsOpaque = !IsNode && !IsCollection && !type.IsValueType && (IsSystem(type) || IsMadeByTheSdk(type));
         Fields = IsCollection || IsOpaque ? [] : [.. FieldsOf(type)];
     }
+
+    /// <summary>Whether it is content: a node of the vocabulary, or a component.</summary>
+    public bool IsNode { get; }
 
     /// <summary>Whether its items are what it holds. A query is no collection: walking it would run it.</summary>
     public bool IsCollection { get; }

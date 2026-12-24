@@ -101,10 +101,11 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     {
         public Described(string component, bool isPage, IReadOnlyList<Entry> entries,
             IReadOnlyList<Entry> projected, IReadOnlyCollection<(string Declaring, string Member)> server,
-            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member)> handed)
+            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member)> handed,
+            IReadOnlyList<(string Declaring, string Member)> handedAsPage)
         {
             Component = component; IsPage = isPage; Entries = entries;
-            Projected = projected; Server = server; Stops = stops; Handed = handed;
+            Projected = projected; Server = server; Stops = stops; Handed = handed; HandedAsPage = handedAsPage;
         }
 
         public string Component { get; }
@@ -119,6 +120,9 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         public IReadOnlyList<BoundaryStop> Stops { get; }
         /// <summary>What its parent hands it.</summary>
         public IReadOnlyList<(string Declaring, string Member)> Handed { get; }
+        /// <summary>As a page: the same, but a parameter holding a server value the browser never reads, which its twin
+        /// does not hold.</summary>
+        public IReadOnlyList<(string Declaring, string Member)> HandedAsPage { get; }
     }
 
     private static string? Routed(GeneratorSyntaxContext ctx, System.Threading.CancellationToken token) =>
@@ -163,7 +167,7 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         // Said of what crosses alone, as eqc writes it on a twin that adopts something.
         var crossing = new HashSet<string>(entries.Select(e => e.Component), System.StringComparer.Ordinal);
         var handed = all.Where(c => c is not null && crossing.Contains(c.Component))
-            .SelectMany(c => c!.Handed.Select(member => (c.Component, member.Declaring, member.Member)))
+            .SelectMany(c => (c!.IsPage || pages.Contains(c.Component) ? c.HandedAsPage : c.Handed).Select(member => (c.Component, member.Declaring, member.Member)))
             .Distinct()
             .OrderBy(e => e.Component, System.StringComparer.Ordinal)
             .ThenBy(e => e.Declaring, System.StringComparer.Ordinal)
@@ -214,21 +218,24 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
                     pair.Key.Name, KindOf(pair.Key), pair.Value.ToString()));
         }
 
+        var handed = Handed(symbol, [], ctx.SemanticModel.Compilation, token);
         return new Described(component, FactorySurface.IsPage(symbol), entries, projected, server,
-            servers?.Stops ?? (IReadOnlyList<BoundaryStop>)new List<BoundaryStop>(),
-            Handed(symbol, ctx.SemanticModel.Compilation, token));
+            servers?.Stops ?? (IReadOnlyList<BoundaryStop>)new List<BoundaryStop>(), handed,
+            servers is null ? handed : Handed(symbol,
+                servers.Storage.Where(value => !servers.Projections.ContainsKey(value)).ToList(), ctx.SemanticModel.Compilation, token));
     }
 
-    /// <summary>The members the component's parent hands it, each with the type that declares it.</summary>
+    /// <summary>The members the component's parent hands it, each with the type that declares it. The twin holds no parameter
+    /// in <paramref name="unread"/>, the server values the browser never reads.</summary>
     private static List<(string Declaring, string Member)> Handed(
-        INamedTypeSymbol symbol, Compilation compilation, System.Threading.CancellationToken token)
+        INamedTypeSymbol symbol, IReadOnlyCollection<ISymbol> unread, Compilation compilation, System.Threading.CancellationToken token)
     {
         var captured = new HashSet<string>(System.StringComparer.Ordinal);
         for (var type = symbol; type is not null && type.IsDeclaredIn(compilation); type = type.BaseType)
             foreach (var parameter in CapturedParameters(type, compilation, token))
-                if (!Excluded(parameter.Type)) captured.Add(TwinName.Of(parameter.Name));
+                if (!Excluded(parameter.Type) && !unread.Contains(parameter, SymbolEqualityComparer.Default)) captured.Add(TwinName.Of(parameter.Name));
 
-        return HandedMembers.Of(symbol, captured, compilation, static declared => declared.DeclaringSyntaxReferences)
+        return HandedMembers.Of(symbol, captured, compilation, declared => declared.SourceIn(compilation))
             .SelectMany(handed => handed.Members)
             .Select(member => (MetadataName(member.ContainingType), member.Name))
             .ToList();

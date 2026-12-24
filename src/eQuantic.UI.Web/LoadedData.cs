@@ -64,7 +64,7 @@ internal sealed class LoadedData
         foreach (var (component, positions) in loaded)
         {
             if (positions.Count == 0 || !_met.TryGetValue(component, out var claim)) continue;
-            claim.Land();
+            claim.Land((UiComponent)positions[0].Configuration);
             _claims.Add(claim);
             _answered.AddOrUpdate(component, this);
             foreach (var position in positions) _held.AddOrUpdate(position, claim);
