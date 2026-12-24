@@ -21,7 +21,7 @@ import { ContentStyle } from '../content-style';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -494,7 +494,7 @@ function holdsAScroller(node: VisualNodeValue): boolean {
  * `background-color 0s`, over the glide the theme's sheet gives the first child of a pressable.
  */
 function boxTransition(style: BoxStyleValue): string | undefined {
-  const states = [style.hover, style.focus, style.pressed, style.scrolled].map((state) => state?.background);
+  const states = stateFills(style);
   const oneColor = (fill: BoxStyleValue['background']): boolean => fill == null || solidColor(fill) !== undefined;
   const layered = !oneColor(style.background) || !states.every(oneColor);
   if (!layered && !style.collapsed) return style.transition ? transitionValue(style.transition) : undefined;

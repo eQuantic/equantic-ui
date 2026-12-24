@@ -222,6 +222,67 @@ public class S5StateRealizerTests
         css.Should().Contain(":hover{background-size:auto, 16px 16px, 16px 16px}");
     }
 
+    private static Brush Sheen => Brush.Linear(GradientDirection.ToRight, Glow, Halo);
+
+    private const string Focused = @"\.eq-pressable:focus-visible \.eq-[0-9a-z]+[^{}]*\{background-image:none\}";
+
+    private const string Pressing = @"\.eq-pressable:active[^{}]*\{background-image:none\}";
+
+    /// <summary>A state clears an image only where the box has one to clear (#2528): solids alone write no
+    /// <c>background-image</c>, so a button pays nothing for it.</summary>
+    [Fact]
+    public void ABoxOfSolidsAlone_WritesNoBackgroundImage()
+    {
+        var css = Css(new BoxStyle
+        {
+            Background = Glow,
+            Hover = new StyleDiff { Background = Halo },
+            Focus = new StyleDiff { Background = Highlight },
+            Pressed = new StyleDiff { Background = Halo },
+            Scrolled = new StyleDiff { Background = Highlight },
+        });
+
+        css.Should().Contain(":hover{background-color:").And.NotContain("background-image").And.NotContain("background-clip");
+    }
+
+    [Fact]
+    public void AHoverColourOverAGradientAtRest_ClearsTheImage() =>
+        Css(new BoxStyle { Background = Sheen, Hover = new StyleDiff { Background = Halo } })
+            .Should().Contain(":hover{background-image:none}");
+
+    /// <summary>The image may be another state's: the press applies beside the hover.</summary>
+    [Fact]
+    public void APressColourBesideAHoverGradient_ClearsTheImage() =>
+        Css(new BoxStyle
+        {
+            Background = Glow,
+            Hover = new StyleDiff { Background = Sheen },
+            Pressed = new StyleDiff { Background = Halo },
+        }).Should().MatchRegex(Pressing);
+
+    [Fact]
+    public void AFocusColourBesideAHoverImage_ClearsTheImage() =>
+        Css(new BoxStyle
+        {
+            Background = Glow,
+            Hover = new StyleDiff { Background = new GridPattern(16, Halo) },
+            Focus = new StyleDiff { Background = Halo },
+        }).Should().MatchRegex(Focused);
+
+    /// <summary>A clip is replaced like an image: one a hover states does not stay under the press.</summary>
+    [Fact]
+    public void APressColourBesideAClippedHoverColour_ClipsToTheBorderAgain()
+    {
+        var css = Css(new BoxStyle
+        {
+            Background = Glow,
+            Hover = new StyleDiff { Background = new SolidBrush(Halo) { ClipTo = BoxArea.Padding } },
+            Pressed = new StyleDiff { Background = Highlight },
+        });
+
+        css.Should().MatchRegex(@"\.eq-pressable:active[^{}]*\{background-clip:border-box\}").And.NotContain("background-image");
+    }
+
     [Fact]
     public void AHoverBackdropBlur_IsWritten_AsOneClass()
     {

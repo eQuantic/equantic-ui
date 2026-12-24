@@ -12,7 +12,9 @@ import { lowerVisualNode } from './lowering';
 // A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
 import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
+import { CONTROL_FOCUS, CONTROL_PRESSED } from './style-atomizer';
 import {
+  SolidBrush,
   Box,
   BoxStyle,
   Brush,
@@ -446,5 +448,52 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(effectiveStyle(glint.children[1].children[0])).toContain(
       `background-image: linear-gradient(to right, ${highlight}, #00000000)`,
     );
+  });
+});
+
+/** A state clears an image only where the box has one to clear (C# S5StateRealizerTests cross-pin, #2528). */
+describe('what a state clears', () => {
+  const sheen = Brush.linear(new GradientLine(), new GradientStop(photonTheme.surface), new GradientStop(photonTheme.background));
+  const lowered = (style: Record<string, unknown>) => lower(new Box(new BoxStyle(style as never)));
+  const colour = (background: unknown) => new StyleDiff({ background: background as never });
+
+  it('writes no background-image for a box of solids alone', () => {
+    const node = lowered({
+      background: photonTheme.surface,
+      hover: colour(photonTheme.background),
+      focus: colour(photonTheme.surface),
+      pressed: colour(photonTheme.background),
+    });
+    for (const family of [':hover', CONTROL_FOCUS, CONTROL_PRESSED]) {
+      expect(stateStyle(node, family)).toContain('background-color');
+      expect(stateStyle(node, family)).not.toContain('background-image');
+    }
+  });
+
+  it('clears the image of a gradient at rest under a solid hover', () => {
+    const node = lowered({ background: sheen, hover: colour(photonTheme.surface) });
+    expect(stateStyle(node, ':hover')).toContain('background-image: none');
+  });
+
+  it('clears a hover gradient under a solid press, and under a solid focus', () => {
+    const node = lowered({
+      background: photonTheme.surface,
+      hover: colour(sheen),
+      focus: colour(photonTheme.background),
+      pressed: colour(photonTheme.background),
+    });
+    expect(stateStyle(node, CONTROL_PRESSED)).toContain('background-image: none');
+    expect(stateStyle(node, CONTROL_FOCUS)).toContain('background-image: none');
+  });
+
+  it('clips to the border again under a press beside a clipped hover colour', () => {
+    const clipped = new SolidBrush(photonTheme.background, { clipTo: 'padding' });
+    const node = lowered({
+      background: photonTheme.surface,
+      hover: colour(clipped),
+      pressed: colour(photonTheme.surface),
+    });
+    expect(stateStyle(node, CONTROL_PRESSED)).toContain('background-clip: border-box');
+    expect(stateStyle(node, CONTROL_PRESSED)).not.toContain('background-image');
   });
 });

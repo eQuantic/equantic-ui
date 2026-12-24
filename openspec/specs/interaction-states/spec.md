@@ -47,8 +47,10 @@ one keeps the others.
 
 While a state sets `Background`, the box's fill SHALL be the state's brush and nothing of the base's, on both
 targets. The web SHALL write, under the state, `background-color` and every background list the state's brush
-has, one entry per layer as the base writes them, and SHALL write `background-image: none` when the state's brush
-has no image layer. A fill that changes from a solid to a solid SHALL glide when the box's transition covers
+has, one entry per layer as the base writes them. A state's brush with no image layer SHALL write
+`background-image: none` when the box's fill at rest, or another of its states', has an image layer, and SHALL write
+no `background-image` when none has, so that a box whose fills are all solids writes none; a clip is written and
+replaced the same way. A fill that changes from a solid to a solid SHALL glide when the box's transition covers
 colours, as it did, and any other change of fill SHALL apply at once on both targets, with one limit on the web: CSS
 takes a transition from the style arrived at, so a box that can show a fill that is not a `SolidBrush` (a gradient,
 a pattern or layers, layers of solids alone included), at rest or in a state, SHALL apply every change of fill at once there, a solid to a solid included, and a re-render from such a fill
@@ -67,6 +69,17 @@ to a solid, which the new style alone decides, still fades the colour under it o
   hovered
 - **THEN** the web's `:hover` writes the colour and `background-image: none`, Photon draws the colour alone, and
   neither draws the gradient
+
+#### Scenario: A box of solids alone
+
+- **WHEN** a box filled with a colour declares a hover, a focus and a press of other colours
+- **THEN** the web writes each state's `background-color` and no `background-image`
+
+#### Scenario: An image in one state, cleared by another
+
+- **WHEN** a box filled with a colour declares a hover of a gradient and a press of a colour
+- **THEN** the press writes `background-image: none`, so the pressed box shows the colour alone while the pointer is
+  over it
 
 #### Scenario: A box that can show a gradient
 

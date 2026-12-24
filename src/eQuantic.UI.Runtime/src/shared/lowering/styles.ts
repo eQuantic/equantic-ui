@@ -452,7 +452,7 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   // writes is written again for the state's layers (C# twin, #2528).
   if (diff.background) {
     const bordered = drawsBorder(style) || (diff.borderWidth ?? 0) > 0;
-    Object.assign(entries, replacingEntries(diff.background, style.background, bordered, variants));
+    Object.assign(entries, replacingEntries(diff.background, [style.background, ...stateFills(style)], bordered, variants));
   }
   if (diff.backdropBlur != null) {
     const filter = diff.backdropBlur > 0 ? `blur(${px(diff.backdropBlur)})` : 'none';
@@ -927,10 +927,19 @@ export function blendedFill(fill: Fill | null | undefined, blend: (from: string)
   return { 'background-image': [...above, colorImage(blend(laid.imageColor))].join(', ') };
 }
 
-/** Mirror of the C# `BackgroundLayers.Replacing`: what a state writes so nothing of the resting fill shows through. */
+/** The fill each state of a box states, or nothing where it states none (C# `StateFills`). */
+export function stateFills(style: BoxStyleValue): (Fill | null | undefined)[] {
+  return [style.hover, style.focus, style.pressed, style.scrolled].map((state) => state?.background);
+}
+
+/**
+ * Mirror of the C# `BackgroundLayers.Replacing`: what a state writes so its fill replaces the box's others. A fill with
+ * no image layer clears an image only where one of the others has one, and writes a clip only where it or one of them
+ * states one.
+ */
 function replacingEntries(
   fill: Fill,
-  resting: Fill | null | undefined,
+  others: readonly (Fill | null | undefined)[],
   bordered: boolean,
   variants: string,
 ): Record<string, string | undefined> {
@@ -941,8 +950,9 @@ function replacingEntries(
     ...laid.variants,
   };
   if (layers.length === 0) {
-    entries['background-image'] = 'none';
-    if (laid.colorClip !== LAYER_DEFAULTS.clip || clipList(backgrounds(resting, bordered)) !== undefined) {
+    const drawn = others.map((other) => backgrounds(other, bordered));
+    if (drawn.some((other) => other.layers.length > 0)) entries['background-image'] = 'none';
+    if (laid.colorClip !== LAYER_DEFAULTS.clip || drawn.some((other) => clipList(other) !== undefined)) {
       entries['-webkit-background-clip'] = laid.colorClip;
       entries['background-clip'] = laid.colorClip;
     }

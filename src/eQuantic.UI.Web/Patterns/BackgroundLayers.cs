@@ -77,18 +77,20 @@ internal sealed class BackgroundLayers
     public string? Attachments => List(layer => layer.Attachment, BackgroundLayer.DefaultAttachment);
 
     /// <summary>
-    /// What a state writes to replace <paramref name="resting"/>'s fill with this one: its colour, or
-    /// <c>transparent</c>, and its images with every list, or <c>none</c>, so nothing of the resting fill shows
-    /// through, whichever other state's rule applies beside it.
+    /// What a state writes so this fill replaces the box's others, at rest and in every state, whichever of their rules
+    /// applies beside it: its colour, or <c>transparent</c>, and its images with every list. A fill with no image
+    /// layer writes <c>background-image: none</c> only where one of <paramref name="others"/> has an image to clear,
+    /// and its clip only where it or one of them states one: a box whose fills are all solids writes neither.
     /// </summary>
-    public IEnumerable<(string Property, string Value)> Replacing(BackgroundLayers resting)
+    public IEnumerable<(string Property, string Value)> Replacing(IReadOnlyList<BackgroundLayers> others)
     {
         yield return ("background-color", Color ?? "transparent");
         foreach (var (name, value) in Variants) yield return (name, value);
         if (_layers.Count == 0)
         {
-            yield return ("background-image", "none");
-            if (_colorClip != BackgroundLayer.DefaultClip || resting.Clips is not null)
+            if (others.Any(other => other.Images is not null))
+                yield return ("background-image", "none");
+            if (_colorClip != BackgroundLayer.DefaultClip || others.Any(other => other.Clips is not null))
             {
                 yield return ("-webkit-background-clip", _colorClip);
                 yield return ("background-clip", _colorClip);

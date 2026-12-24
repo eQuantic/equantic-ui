@@ -14,7 +14,7 @@
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
-<div class="eq-box eq-17a2pwz eq-bo3n4y eq-cl6mtg eq-ra6ajf eq-17o5i7h eq-1tjg7qo eq-qkqs11 eq-wcj4t1">
+<div class="eq-box eq-17a2pwz eq-bo3n4y eq-cl6mtg eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -30,7 +30,6 @@
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-17o5i7h:not(:where(.eq-pressable:not(:active) .eq-17o5i7h)){background-image:none}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
@@ -54,8 +53,6 @@
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-qkqs11.eq-qkqs11:not(:where(.eq-pressable:not(:hover) .eq-qkqs11)){background-image:none}
-}
 .eq-ra6ajf{width:48px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-wcj4t1.eq-wcj4t1:not(:where(.eq-pressable:not(:hover) .eq-wcj4t1)){background-color:var(--eq-on-more, light-dark(#e9ebef, #232b34)) var(--eq-on-std, light-dark(#bec0c4, #3c444e))}
 }
@@ -90,7 +87,7 @@ SearchField 0 0 480x40
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
-<div class="eq-box eq-17a2pwz eq-1su9m49 eq-bo3n4y eq-ra6ajf eq-17o5i7h eq-1tjg7qo eq-qkqs11 eq-wcj4t1">
+<div class="eq-box eq-17a2pwz eq-1su9m49 eq-bo3n4y eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -106,7 +103,6 @@ SearchField 0 0 480x40
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-17o5i7h:not(:where(.eq-pressable:not(:active) .eq-17o5i7h)){background-image:none}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
@@ -130,8 +126,6 @@ SearchField 0 0 480x40
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-qkqs11.eq-qkqs11:not(:where(.eq-pressable:not(:hover) .eq-qkqs11)){background-image:none}
-}
 .eq-ra6ajf{width:48px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-wcj4t1.eq-wcj4t1:not(:where(.eq-pressable:not(:hover) .eq-wcj4t1)){background-color:var(--eq-on-more, light-dark(#e9ebef, #232b34)) var(--eq-on-std, light-dark(#bec0c4, #3c444e))}
 }

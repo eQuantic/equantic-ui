@@ -931,7 +931,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
     {
-        Brush?[] states = [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+        var states = StateFills(style);
         var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
         if (!layered && collapsed is null)
             return style.Transition is { } whole ? TokenCss.Transition(whole) : null;
@@ -942,6 +942,10 @@ internal sealed partial class WebLoweringVisitor
         var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
         return kept ?? (swaps ? "background-color 0s" : null);
     }
+
+    /// <summary>The fill each state of a box states, or null where it states none.</summary>
+    private static Brush?[] StateFills(in BoxStyle style) =>
+        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
 
     /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
     private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
@@ -1334,8 +1338,9 @@ internal sealed partial class WebLoweringVisitor
         if (diff.Background is { } fill)
         {
             var bordered = DrawsBorder(style) || diff.BorderWidth > 0;
-            var resting = new BackgroundLayers(style.Background, _context.Theme, bordered);
-            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(resting));
+            Brush?[] fills = [style.Background, .. StateFills(style)];
+            var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
+            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
         }
         if (diff.BackdropBlur is { } blur)
         {

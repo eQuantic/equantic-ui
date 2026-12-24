@@ -23,9 +23,8 @@ describe('a pressed fill is its surface\'s Pressed diff (#616)', () => {
     expect(effectiveStyle(node)).not.toContain('--eq-pressed-bg');
 
     const surface = node.children[0] as HtmlNode;
-    // A state's fill replaces the whole fill, so a colour says there is no image (#2528).
     expect(stateStyle(surface, CONTROL_PRESSED)).toBe(
-      `background-color: ${standardTokenValue(photonTheme.colors('primary').pressed)}; background-image: none`,
+      `background-color: ${standardTokenValue(photonTheme.colors('primary').pressed)}`,
     );
   });
 
