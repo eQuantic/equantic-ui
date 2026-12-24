@@ -139,7 +139,9 @@ public static class TypeDeclarationExtensions
             // skipped as well, a parameter read only there was the constructor's, and the method read it as
             // undefined (a width of NaN, #2033).
             if (member is BaseFieldDeclarationSyntax) continue;
-            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax })
+            // Nor does `nameof(title)` read it: it is the name, and C# keeps no field for it.
+            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax }
+                             && !(node is InvocationExpressionSyntax invocation && invocation.IsNameOf(model)))
                          .OfType<IdentifierNameSyntax>())
             {
                 if (identifier.Identifier.ValueText != name) continue;

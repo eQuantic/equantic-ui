@@ -503,7 +503,7 @@ internal sealed class TwinConstructor
     private (JsExpr Test, List<JsStatement> Body)? Mapped(Alternate alternate, string arrived, JsStatement? selected)
     {
         var chain = alternate.Constructor.Initializer!;
-        var (evaluated, landed) = Landed(chain, alternate.Target);
+        var (evaluated, landed) = Landed(chain, alternate.Target.Parameters, alternate.Target.Primary, i => $"$c{i}");
         if (landed.Count == 0 && selected is null) return null;
         var body = new List<JsStatement>();
         if (evaluated.Count > 0)
@@ -522,24 +522,23 @@ internal sealed class TwinConstructor
 
     /// <summary>
     /// What a `: this(…)` chain evaluates, in the order C# evaluates it, each into the temporary
-    /// <c>$c</c> and its index, and what each of its root's parameters takes: the temporary of the
+    /// <paramref name="temporary"/> names by its index, and what each parameter of the constructor it reaches takes: the temporary of the
     /// argument that reaches it, its default where the chain leaves it out, which would otherwise hold
     /// whatever argument arrived in its place, and for a <c>params</c> one the array C# passes, its
     /// elements gathered when the chain lists them. Read from the bound tree (<see cref="BoundArguments"/>),
     /// and from the syntax in its order where there is no model to ask.
     /// </summary>
     private (IReadOnlyList<JsExpr> Evaluated, IReadOnlyList<(string Parameter, JsExpr Value)> Landed) Landed(
-        ConstructorInitializerSyntax chain, Root root)
+        ConstructorInitializerSyntax chain, IReadOnlyList<ParameterSyntax> parameters, bool primary, Func<int, string> temporary)
     {
-        var parameters = root.Parameters;
         JsExpr Default(int i) => JsExpr.Opaque(parameters[i].Default is { } given
             ? _converter.ConvertExpression(given.Value, parameters[i].Type?.ValueText())
             : DefaultOf(parameters[i].Type!));
-        string Name(int i) => ParameterName(parameters[i], root.Primary);
+        string Name(int i) => ParameterName(parameters[i], primary);
         // A params parameter takes the array C# passes, the elements a chain lists gathered into one, whether the
         // twin holds it as a rest parameter or as the array it is (IsRest decides only how a call arrives).
         bool IsParams(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
-        JsExpr Temporary(int index) => JsExpr.Identifier($"$c{index}");
+        JsExpr Temporary(int index) => JsExpr.Identifier(temporary(index));
 
         if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), argument => JsExpr.Opaque(_converter.ConvertExpression(argument)))
                 is { } bound && bound.ByParameter.Count == parameters.Count)
@@ -644,13 +643,52 @@ internal sealed class TwinConstructor
     /// </summary>
     private IReadOnlyList<JsStatement> RootBody(Root root, IReadOnlyList<Alternate> alternates)
     {
-        if (root.Explicit is not { } own || Body(own) is not { Count: > 0 } body) return [];
-        var returns = own.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+        if (root.Explicit is not { } own) return [];
+        return alternates.Any(alternate => alternate.Target == root && Body(alternate.Constructor).Count > 0) ? FollowedBody(own) : Body(own);
+    }
+
+    /// <summary>A constructor's own statements where another's run after them, which a <c>return</c> among them does not
+    /// end.</summary>
+    private IReadOnlyList<JsStatement> FollowedBody(ConstructorDeclarationSyntax constructor)
+    {
+        var body = Body(constructor);
+        var returns = constructor.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             .OfType<ReturnStatementSyntax>().Any() == true;
-        var followed = alternates.Any(alternate => alternate.Target == root && Body(alternate.Constructor).Count > 0);
-        return returns && followed
+        return returns
             ? [JsStatement.Expression(JsExpr.Call(JsExpr.ArrowBlock("", JsStatement.Block(body), _layout, _converter.Depth + 1)))]
             : body;
+    }
+
+    /// <summary>
+    /// What a constructor that chains with <c>: this(…)</c> runs before its own body, in the twin of a component, whose one
+    /// constructor is the widest of its C# ones (#2772): the arguments, each in a temporary, and then everything the
+    /// constructor they reach runs, in a block where that one's parameters are bound to them. The block is what lets the two
+    /// name their parameters and their locals alike, and what the arguments declare (<c>out var n</c>) stays in the scope of
+    /// the constructor that writes them, whose body may read it. The twin ran the widest one's body alone, over a parameter
+    /// written to the property of its name: whatever else the other constructor wrote was in no twin, and an initializer
+    /// that read a parameter of the primary one read a name nothing declared.
+    /// </summary>
+    /// <param name="chain">The <c>: this(…)</c>.</param>
+    /// <param name="reached">The constructor it reaches, by its declaration: null for the primary one.</param>
+    /// <param name="parameters">The parameters that one takes.</param>
+    /// <param name="depth">How many chains this one is inside. An inner block binds a parameter to the temporary of the
+    /// block around it, which one of its own of the same name would hide.</param>
+    /// <param name="before">What the constructor it reaches runs before its own body.</param>
+    internal IReadOnlyList<JsStatement> Chained(ConstructorInitializerSyntax chain, ConstructorDeclarationSyntax? reached,
+        IReadOnlyList<ParameterSyntax> parameters, int depth, Func<IReadOnlyList<JsStatement>> before)
+    {
+        string Temporary(int index) => $"$c{depth}_{index}";
+        var (evaluated, landed) = Landed(chain, parameters, primary: reached is null, Temporary);
+        return
+        [
+            .. chain.ArgumentList.Arguments.Select(argument => Declarations(argument.Expression)).OfType<JsStatement>(),
+            .. evaluated.Select((value, i) => JsStatement.Const(Temporary(i), value, Annotation)),
+            JsStatement.Block([
+                .. landed.Select(bound => JsStatement.Let(bound.Parameter, Annotation, bound.Value)),
+                .. before(),
+                .. reached is null ? [] : FollowedBody(reached),
+            ]),
+        ];
     }
 
     /// <summary>A constructor's own statements, or none for an empty body.</summary>

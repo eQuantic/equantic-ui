@@ -30,6 +30,11 @@ plain class's in C#'s order.
   reads the constructors' bodies to tell which chains need it, so the others are written as they were.
 - A parameter a type's members read, beside a member it inherits of the same name, is held in a slot named after the
   type, in the twin and in the document: `Title` of the base and `title` of the page are two values.
+- A component's constructor that chains with `: this(…)` runs the one it reaches, as C# does: its arguments, the
+  members' initializers, the base's constructor and that one's body, then its own. The twin has the widest constructor
+  alone, and it guessed what the other did, a store for each parameter of a property's name.
+- A record that overrides a property its base keeps a value of is rebuilt from the wire through its constructor, so the
+  base's value is there and it equals the one built in the browser.
 - A read and write of a property with no setter (`W++` in a constructor) reads the getter and writes the store.
 - **BREAKING** for eqc's own surface, which is a tool's: `WithConstructorParametersInScope` and
   `ConstructorParametersInScope` go. A flag could not say which of the two places an initializer reads.

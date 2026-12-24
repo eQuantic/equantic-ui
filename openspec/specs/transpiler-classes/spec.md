@@ -213,6 +213,25 @@ the constructor writes them in SHALL stay the order `a-class-is-built-as-csharp-
   is built with `new Tally()` and `Inc()` is called twice
 - **THEN** `Count` answers `2`, as in .NET, and the construction does not throw
 
+### Requirement: A component's constructor that chains runs the one it reaches
+
+A component has one constructor in its twin, its widest. Where that one chains with `: this(…)`, the twin SHALL evaluate
+the chain's arguments in the order they are written, start the component's members, run the base's constructor and the
+body of the constructor it reaches, each parameter of that one a value of its own whatever name it has, and then run its
+own body, through any number of chains. An `HtmlElement`'s SHALL do the same.
+
+#### Scenario: What the reached constructor writes
+
+- **WHEN** `class Card : StatelessComponent` declares `public string Title { get; set; } = "none";`,
+  `public Card(string title) { Title = title; }` and `public Card(string title, int n) : this(title.Trim()) { N = n; }`
+- **THEN** `new Card(" Hi ", 2)` holds `Hi` and 2, as in .NET, where the browser held `none`
+
+#### Scenario: A wider constructor beside a primary one
+
+- **WHEN** `class Card(string title) : StatelessComponent` declares `private string _heading = title;` and
+  `public Card(string text, int size) : this(text) { }`
+- **THEN** `new Card("Hi", 2)` starts `_heading` as `Hi`, where the browser threw
+
 ### Requirement: A base's constructor reads what its derived types started
 
 C# starts a derived type's members before its base's constructor runs. Where a base's constructor can reach a member a

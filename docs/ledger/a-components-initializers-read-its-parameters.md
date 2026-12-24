@@ -12,5 +12,7 @@
   base's.
   A base's constructor that reaches a member a derived type supplies reads the value that type starts it with, as in
   .NET: the derived constructor hands its values over (`$eq.starts`) and the base's takes them before its body runs. A
-  parameter a type captures beside a member it inherits of the same name has a slot of its own, `title$Home`.
+  parameter a type captures beside a member it inherits of the same name has a slot of its own, `title$Home`. A
+  component's constructor that chains with `: this(…)` runs the one it reaches, where the twin guessed what that one did,
+  and a record that overrides a stored property equals, once hydrated, the one the browser builds.
   Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`, `openspec/specs/transpiler-names`).

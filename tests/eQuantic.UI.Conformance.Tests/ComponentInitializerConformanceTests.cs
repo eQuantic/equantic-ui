@@ -95,6 +95,16 @@ public class ComponentInitializerConformanceTests
             public int this[int i] => i * 2;
             public override VisualNode Build(ComponentContext context) => new Text(Caption());
         }
+
+        public interface ITagged { string Tag { get; } }
+
+        public sealed class Tagged(string tag) : StatelessComponent, ITagged
+        {
+            string ITagged.Tag { get; } = tag;
+            public override VisualNode Build(ComponentContext context) => new Text("");
+        }
+
+        public sealed class PlainTagged(string tag) : ITagged { string ITagged.Tag { get; } = tag + "p"; }
         """;
 
     private static readonly (string Name, string Statements)[] ParameterCases =
@@ -108,6 +118,7 @@ public class ComponentInitializerConformanceTests
         ("a delegate an initializer calls", "var log = \"\"; var s = new Save(said => log += said, n => n * 2); var r = s.Run(); return r + log;"),
         ("a parameter a method and an indexer have the name of", "var n = new Named(\"a\", \"b\"); return n.Caption() + n[4];"),
         ("a guarded store", "var d = new Doubled(3); var before = d.Value; d.Value = 5; return before + \"|\" + d.Value;"),
+        ("an interface's property, implemented explicitly", "return ((ITagged)new Tagged(\"a\")).Tag + ((ITagged)new PlainTagged(\"b\")).Tag;"),
     ];
 
     private const string Order = Header + """
@@ -131,12 +142,24 @@ public class ComponentInitializerConformanceTests
             public string Shown => _items.Count + "|" + _total;
             public override VisualNode Build(ComponentContext context) => new Text(Shown);
         }
+
+        public class Overridable : StatefulComponent
+        {
+            public virtual int First { get; } = Steps.At("a");
+            public int Second { get; } = Steps.At("b");
+            public virtual int Third { get; set; } = Steps.At("c");
+            public int Fourth { get => field; set => field = value; } = Steps.At("d");
+            private int _fifth = Steps.At("e");
+            public string Shown => First + "|" + Second + "|" + Third + "|" + Fourth + "|" + _fifth;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
         """;
 
     private static readonly (string Name, string Statements)[] OrderCases =
     [
         ("fields and properties in the order written", "Steps.Log = \"\"; var o = new Ordered(); return o.Shown + Steps.Log;"),
         ("an object initializer after them", "Steps.Log = \"\"; var o = new Ordered { Third = 9 }; return o.Shown + Steps.Log;"),
+        ("properties a derived type can override among them", "Steps.Log = \"\"; var o = new Overridable(); return o.Shown + Steps.Log;"),
         ("before a constructor's body", "return new Written(3).Shown;"),
         ("each instance its own", "var a = new Written(3); var b = new Written(4); return a.Shown + b.Shown;"),
     ];
@@ -530,6 +553,18 @@ public class ComponentInitializerConformanceTests
         {
             public override string Mark { get; } = "t" + Failing.Tried("");
         }
+
+        public abstract class Configured : StatelessComponent
+        {
+            protected Configured() { this.Configure(); }
+            public virtual string Title { get; } = "None";
+            public string Slug { get; set; } = "";
+            public override VisualNode Build(ComponentContext context) => new Text(Slug);
+        }
+
+        public static class ConfiguredExtensions { public static void Configure(this Configured shell) => shell.Slug = shell.Title.ToLowerInvariant(); }
+
+        public sealed class Landing : Configured { public override string Title { get; } = "Home"; }
         """;
 
     private static readonly (string Name, string Statements)[] ReadCases =
@@ -542,6 +577,7 @@ public class ComponentInitializerConformanceTests
         ("a plain class's", "var e = new EmailRules(12); return e.Shown + new Rules().Size;"),
         ("a record's", "var s = new Square(\"x\"); return s.Tag + s.Kind + s.Sides + new Drawn().Tag + (s == new Square(\"x\")) + (s with { Kind = \"k\" }).Tag;"),
         ("what object declares", "var c = new Coded(2); return new Named(\"me\").Said + new Named(\"ana\").Said + c.Hash + c.Same;"),
+        ("what an extension called on it reads", "return new Landing().Slug;"),
         ("one built for another's base call", "return new Twig(\"a\", new Twig(\"b\", new Twig(\"c\"))).Seen;"),
         ("one that throws on the way", "return new Trying(\"\").Seen + new Trying(\"x\").Seen + Failing.Tried(\"\") + new Twig(\"z\").Seen;"),
     ];
@@ -756,6 +792,132 @@ public class ComponentInitializerConformanceTests
         ("a record's", "var s = new Score(20); return s.W + \"|\" + s.Last;"),
         ("one a derived type overrides", "return new Over().Below + new Ranked().Rank;"),
     ];
+
+    /// <summary>A constructor that runs another of its type's first, each the widest, which the twin has.</summary>
+    private const string Chained = Header + """
+        public sealed class Card : StatelessComponent
+        {
+            public string Title { get; set; } = "none" + Steps.At("d");
+            private readonly List<int> _items = new();
+            public int N { get; }
+            public string Given { get; } = "";
+            public Card(string title) { Title = title; _items.Add(title.Length); }
+            public Card(string title, int n) : this(title.Trim()) { N = n; Given = title; Title += "."; }
+            public string Shown => Title + N + "[" + Given + "]" + string.Join(",", _items);
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Primary(string title) : StatelessComponent
+        {
+            private readonly string _heading = title + Steps.At("h");
+            public Primary(string text, int size) : this(text + size) { Size = size; }
+            public int Size { get; }
+            public string Again() => title;
+            public string Shown => _heading + "|" + Size + "|" + Again();
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Swapped : StatelessComponent
+        {
+            public string Shown { get; } = "";
+            public Swapped(int a, int b) { Shown = a + "-" + b; }
+            public Swapped(int a, int b, string end) : this(b, a) { Shown += end + a + b; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Thrice : StatelessComponent
+        {
+            public string Said { get; set; } = "0";
+            public Thrice(string a) { var mark = "1"; Said += a + mark; }
+            public Thrice(string a, int b) : this(a + b) { var mark = "2"; Said += a + b + mark; }
+            public Thrice(string a, int b, bool c) : this(a + "x", b + 1) { var mark = "3"; Said += a + b + (c ? "t" : "f") + mark; }
+            public override VisualNode Build(ComponentContext context) => new Text(Said);
+        }
+
+        public sealed class Early : StatelessComponent
+        {
+            public int Size { get; set; }
+            public string Word { get; } = "";
+            public Early(int n) { if (n > 3) { Size = 9; return; } Size = n; }
+            public Early(int n, string word) : this(n + 1) { Word = word + Size; }
+            public override VisualNode Build(ComponentContext context) => new Text(Word);
+        }
+
+        public sealed class Defaulted : StatelessComponent
+        {
+            public string Shown { get; } = "";
+            public Defaulted(string first, int count = 4, params string[] rest) { Shown = first + count + rest.Length; }
+            public Defaulted(int a, int b, int c, int d) : this(a + "" + b) { Shown += c + d; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Rested : StatelessComponent
+        {
+            public string Shown { get; } = "";
+            public Rested(string first, int count = 4, params string[] rest) { Shown = first + count + string.Join("/", rest); }
+            public Rested(int a, int b, int c, int d) : this(count: a, first: "f" + b, rest: [c + "c", d + "d"]) { }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Parsed : StatelessComponent
+        {
+            public int Doubled { get; }
+            public int Last { get; }
+            public Parsed(int value) { Doubled = value * 2; }
+            public Parsed(string text, bool _) : this(int.TryParse(text, out var value) ? value : -1) { Last = value; }
+            public override VisualNode Build(ComponentContext context) => new Text("" + Last);
+        }
+
+        public abstract class Kinded : StatelessComponent
+        {
+            protected Kinded(string from) { Slug = Kind + from; }
+            public virtual string Kind { get; } = "kinded";
+            public string Slug { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Slug);
+        }
+
+        public sealed class Based : Kinded
+        {
+            private readonly int _step = Steps.At("s");
+            public override string Kind { get; } = "based";
+            public string Title { get; set; } = "d";
+            public int N { get; }
+            public Based(string title) : base("<" + title + ">") { Title = title; }
+            public Based(string title, int n) : this(title + n) { N = n; }
+            public string Shown => Title + N + Slug + _step;
+        }
+
+        public class Overriding : StatelessComponent
+        {
+            public virtual string Title { get; set; } = "d" + Steps.At("t");
+            public int N { get; }
+            public Overriding(string title) { Title = title; }
+            public Overriding(string title, int n) : this(title) { N = n; }
+            public string Shown => Title + N;
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+        """;
+
+    private static readonly (string Name, string Statements)[] ChainedCases =
+    [
+        ("what the one it reaches writes", "Steps.Log = \"\"; return new Card(\" Hi \", 2).Shown + Steps.Log;"),
+        ("an object initializer after both", "return new Card(\"Hi\", 2) { Title = \"over\" }.Shown;"),
+        ("a primary constructor", "Steps.Log = \"\"; return new Primary(\"Hi\", 2).Shown + Steps.Log;"),
+        ("arguments of its parameters' names, crossed", "return new Swapped(1, 2, \"!\").Shown;"),
+        ("three of them, each with names of its own", "return new Thrice(\"a\", 1, true).Said;"),
+        ("one that returns early", "return new Early(9, \"w\").Word + new Early(1, \"w\").Word;"),
+        ("the defaults of the one it reaches", "return new Defaulted(1, 2, 3, 4).Shown;"),
+        ("its arguments by name", "return new Rested(1, 2, 3, 4).Shown;"),
+        ("a variable an argument declares", "var p = new Parsed(\"21\", true); var q = new Parsed(\"x\", true); return p.Doubled + \"|\" + p.Last + \"|\" + q.Doubled + \"|\" + q.Last;"),
+        ("a base's constructor under it", "Steps.Log = \"\"; return new Based(\"t\", 3).Shown + Steps.Log;"),
+        ("a property a derived type can override", "Steps.Log = \"\"; return new Overriding(\"x\", 2).Shown + Steps.Log;"),
+    ];
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AConstructorThatRunsAnotherFirst_RunsItOnce(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Chained, typeAnnotations, ChainedCases);
 
     [SkippableTheory]
     [InlineData(true)]

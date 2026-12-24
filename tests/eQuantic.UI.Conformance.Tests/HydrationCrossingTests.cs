@@ -102,6 +102,16 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task AParameterOfTheNameOfOneTheBaseDoesNotKeep_CrossesUnderIt()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-guest", nameof(CrossingGuestPage));
+
+        html.Should().Contain("ada? &lt;ada!&gt;name");
+        drawn[0].Should().Be("ada? <ada!>name");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AMemberTheRuntimeTypeHides_CrossesAsTheOneCSharpRead()
     {
         // The page reads CrossingBaseOptions.Title; the container hands it a CrossingBrandedOptions whose
@@ -175,7 +185,7 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         // The payload's keys alone built it, so it equalled nothing and its counter was NaN (#590).
         var (html, drawn) = await CrossAsync("/crossing-private-state", nameof(CrossingPrivateStatePage));
 
-        var expected = "equal True True | state x! 1 | position 0 2".Split(" | ");
+        var expected = "equal True True | state x! 1 | position 0 2 | square True square | circle True circle 3".Split(" | ");
         foreach (var line in expected) html.Should().Contain(line);
         drawn[0].Split(" | ").Should().Equal(expected);
         drawn[1].Should().Be(drawn[0]);

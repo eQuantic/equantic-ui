@@ -63,10 +63,12 @@ internal static class HeldParameterExtensions
         return false;
     }
 
-    /// <summary>Whether a base's parameter is its primary constructor's and one of its members reads it. Asked of the
-    /// names it is read by: the model of the base's file is another compilation's where another project declares it.</summary>
+    /// <summary>Whether a base's parameter is its primary constructor's and one of its members reads it, which is when C#
+    /// keeps a field for it and the server finds one. Asked of the model of the compilation that declares the base, another
+    /// project's where another declares it: by name, a named argument (<c>Say(title: _head)</c>) and a parameter of a
+    /// member's own read as the base's, and the two sides named one value apart.</summary>
     private static bool IsCaptured(IParameterSymbol parameter) =>
         parameter.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<ParameterSyntax>().FirstOrDefault() is { } declared
         && declared.Parent?.Parent is TypeDeclarationSyntax type and not RecordDeclarationSyntax
-        && type.HoldsParameter(declared, model: null);
+        && type.HoldsParameter(declared, (parameter.ContainingAssembly as ISourceAssemblySymbol)?.Compilation.ModelOf(declared.SyntaxTree));
 }

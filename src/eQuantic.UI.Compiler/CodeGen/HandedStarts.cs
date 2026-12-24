@@ -96,10 +96,23 @@ internal static class HandedStarts
             ThisExpressionSyntax { Parent: not (MemberAccessExpressionSyntax or ElementAccessExpressionSyntax) } => true,
             ElementAccessExpressionSyntax { Expression: ThisExpressionSyntax } =>
                 Members(type, member => member is IPropertySymbol { IsIndexer: true }).Any(indexer => SuppliedOrReached(indexer, type, seen)),
+            // An extension called on `this` takes it as its first argument.
+            SimpleNameSyntax { Parent: MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } } name when IsAnExtension(name, type) => true,
             SimpleNameSyntax name when IsAMembers(name) =>
                 Members(type, member => member.Name == name.Identifier.ValueText).Any(member => SuppliedOrReached(member, type, seen)),
             _ => false,
         });
+
+    /// <summary>Whether <paramref name="name"/>, on <c>this</c>, is a member no type of the chain declares, which an extension
+    /// is: asked of the model, and by the names of the chain where there is none.</summary>
+    private static bool IsAnExtension(SimpleNameSyntax name, INamedTypeSymbol type)
+    {
+        if ((type.ContainingAssembly as ISourceAssemblySymbol)?.Compilation.ModelOf(name.SyntaxTree)?.GetSymbolInfo(name).Symbol
+            is not { ContainingType: { } declaring }) return Members(type, member => member.Name == name.Identifier.ValueText).Count == 0;
+        for (var holder = type; holder is not null; holder = holder.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(holder.OriginalDefinition, declaring.OriginalDefinition)) return false;
+        return true;
+    }
 
     /// <summary>Whether <paramref name="name"/> stands where a member of the instance can be read: with no receiver, or on
     /// <c>this</c>. On <c>base</c> it is taken as on <c>this</c>, which only ever answers yes once too often.</summary>

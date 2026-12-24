@@ -33,6 +33,19 @@ public sealed class AComponentsInitializersTests
             .And.BeLessThan(twin.IndexOf("this._name = this.name", StringComparison.Ordinal), twin);
     }
 
+    /// <summary>A base that writes a parameter's name without reading it, as an argument's or in <c>nameof</c>, keeps no value
+    /// under it, so the derived type's stands under its own name, as the server's does.</summary>
+    [Theory]
+    [InlineData("Say(title: _head)", "this.title = title")]
+    [InlineData("_head + nameof(title)", "this.title = title")]
+    [InlineData("_head + title", "this.title$Home = title")]
+    public void AParameterOfABasesName_TakesANameOfItsOwnOnlyBesideOneTheBaseKeeps(string read, string stored)
+    {
+        var twin = Twin("Home", $"public abstract class Shell(string title) : StatelessComponent {{ private readonly string _head = title; protected string Head() => {read}; private static string Say(string title) => title; }} public sealed class Home(string title) : Shell(title) {{ public string Shown => title + Head(); {Build} }}");
+
+        twin.Should().Contain(stored);
+    }
+
     [Fact]
     public void FieldsNothingTellsApart_StartOnTheClass()
     {

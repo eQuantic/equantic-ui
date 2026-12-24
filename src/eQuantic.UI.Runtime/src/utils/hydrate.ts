@@ -115,7 +115,7 @@ export interface HydratableConstructor {
   readonly $hydration?: Readonly<Record<string, HydrationSpec>>;
   /** The members that hold the specs of the type arguments it revives, in their parameters' order. */
   readonly $typeArguments?: readonly string[];
-  /** A record's primary constructor's members, where it holds what the wire does not carry. */
+  /** The members the constructor a record is built through takes, where it holds what the wire does not carry. */
   readonly $primary?: readonly string[];
   /** A struct's zero, which holds what the wire does not carry: every member the server does not write. */
   readonly $zero?: () => object;
@@ -372,8 +372,8 @@ function once(read: (key: string) => unknown): (key: string) => unknown {
 
 /**
  * The value a twin's members are adopted onto. The wire carries what `EqJson` writes, the public properties, so
- * what it does not has to come from the twin: a record that holds more is built through its primary constructor,
- * whose field initializers may read the parameters, and a struct from its zero (#590). A private field the server
+ * what it does not has to come from the twin: a record that holds more is built through its constructor, whose
+ * field initializers may read the parameters, and a struct from its zero (#590). A private field the server
  * changed does not cross, so it is what its initializer says here. Anything else is the bare prototype.
  */
 function blank(ctor: HydratableConstructor, source: object, member: (key: string) => unknown): object {

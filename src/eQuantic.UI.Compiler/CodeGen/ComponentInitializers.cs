@@ -69,10 +69,10 @@ internal static class ComponentInitializers
                         yield return (new(variable.SlotOf(model), field.Declaration.Type, variable, RunsCode(variable.Initializer, model)),
                             Kind.Field);
                     break;
-                case PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: null } property
+                case PropertyDeclarationSyntax property
                     when properties.Contains(property) && PropertyStore.SlotOf(property) is { } slot:
                     yield return (new(slot, property.Type, property, RunsCode(property.Initializer, model)),
-                        PropertyStore.IsAuto(property) ? Kind.Property : Kind.GuardedStore);
+                        PropertyStore.KeepsAStore(property) ? Kind.GuardedStore : Kind.Property);
                     break;
             }
         }

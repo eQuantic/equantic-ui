@@ -279,57 +279,61 @@ public class TypeScriptEmitter
     /// member reads it, as a class's is (<see cref="TypeDeclarationExtensions.HoldsParameter"/>): one only an initializer
     /// reads is the constructor's. An explicit constructor stores nothing, since its body writes what C# writes: a
     /// parameter was written over the auto-property of its name first, so a body that writes it under a condition, or
-    /// not at all, left the parameter where C# leaves the initializer's value (#2772). The one that chains with
-    /// <c>: this(…)</c> still does, for a parameter that names a real, assignable auto-property: the twin runs its body
-    /// alone, and what the other constructor would have written is in none (#2246). Shared by a component's twin and an
+    /// not at all, left the parameter where C# leaves the initializer's value (#2772). Shared by a component's twin and an
     /// <c>HtmlElement</c>'s, whose own rule stored every parameter under its name, a member nothing read
     /// (<c>this.label</c> beside a body writing <c>_label</c>, #1837).
     /// </summary>
-    private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, MethodDefinition? constructor,
-        IEnumerable<ParameterDefinition> passed, bool hasCtorBody)
+    private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, MethodDefinition? constructor)
     {
-        var statements = new List<JsStatement>();
-        var primary = constructor?.IsPrimaryConstructor == true;
-        if (hasCtorBody && !ChainsToAnother(constructor)) return statements;
-        foreach (var param in passed)
+        if (constructor is not { IsPrimaryConstructor: true }) yield break;
+        // A component's DEPENDENCY is resolved from the container, and held apart; an HtmlElement's is passed as written.
+        foreach (var param in constructor.Parameters.Where(parameter => component.IsPrimitive || !parameter.IsService))
         {
-            var camelName = param.Name.ToCamelCase();
-            var slot = primary && param.Node is { } held ? held.HeldSlot(ModelFor(held)) : camelName;
-            var local = ParameterName(param, primary);
-            if (primary && !IsHeld(component, param)) continue;
+            if (!IsHeld(component, param)) continue;
+            var slot = param.Node is { } held ? held.HeldSlot(ModelFor(held)) : param.Name.ToCamelCase();
+            var local = ParameterName(param, primary: true);
             // One a function of the constructor's shares with the members, over a base: the instance reads that same
             // parameter (TwinConstructor.Shared).
-            if (primary && component.ClassSyntax is { } type && param.Node is { } declared
+            yield return component.ClassSyntax is { } type && param.Node is { } declared
                 && ComponentInitializers.OverABaseOfItsOwn(type, ModelFor(type))
-                && type.SharesParameter(declared, ModelFor(declared)))
-            {
-                statements.Add(TwinConstructor.Shared(slot, local));
-                continue;
-            }
-            var target = component.Properties
-                .FirstOrDefault(pr => !pr.IsStatic && pr.Node?.ExplicitInterfaceSpecifier is null
-                    && pr.Name.ToCamelCase() == camelName);
-            // PRIMARY-constructor params are implicit fields — always assign. With an
-            // EXPLICIT ctor that chains, only params that map onto a real auto-property assign
-            // here; one that merely feeds a private/state field (`NestedChild(label)` →
-            // `_label`) has no `this.<name>` to write.
-            if (hasCtorBody && target == null) continue;
-            // Nor does one whose twin is a GETTER: `Series => _series;` beside a `series`
-            // parameter emitted `get series()` and `this.series = series` into one class,
-            // which tsc rejects and which throws at `new` in the browser.
-            if (hasCtorBody && target != null && !IsAssignableSlot(target)) continue;
-            statements.Add(JsStatement.If(
-                JsExpr.Binary(JsExpr.Identifier(local), "!==", JsExpr.Identifier("undefined")),
-                Assign(JsExpr.ThisMember(slot), JsExpr.Identifier(local)), null));
+                && type.SharesParameter(declared, ModelFor(declared))
+                ? TwinConstructor.Shared(slot, local)
+                : JsStatement.If(JsExpr.Binary(JsExpr.Identifier(local), "!==", JsExpr.Identifier("undefined")),
+                    Assign(JsExpr.ThisMember(slot), JsExpr.Identifier(local)), null);
         }
-        return statements;
     }
 
-    /// <summary>Whether an explicit constructor hands its work to another with <c>: this(…)</c>.</summary>
-    private static bool ChainsToAnother(MethodDefinition? constructor) =>
-        ((SyntaxNode?)constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent)
-            is ConstructorDeclarationSyntax { Initializer: { } chain }
-        && chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ThisKeyword);
+    /// <summary>
+    /// What <paramref name="constructor"/> runs before its own body: what <paramref name="root"/> writes for one that hands
+    /// its work to no other, and for one that does, with <c>: this(…)</c>, everything the constructor it reaches runs
+    /// (<see cref="TwinConstructor.Chained"/>).
+    /// </summary>
+    private IReadOnlyList<JsStatement> BeforeTheBody(ComponentDefinition component, MethodDefinition? constructor, TwinConstructor twin,
+        Func<MethodDefinition?, IReadOnlyList<JsStatement>> root, int depth = 0)
+    {
+        if (DeclarationOf(constructor)?.Initializer is not { } chain
+            || !chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ThisKeyword)
+            || depth >= component.Constructors.Count) return root(constructor);
+        var reached = ReachedBy(component, chain);
+        return twin.Chained(chain, DeclarationOf(reached), [.. (reached?.Parameters ?? []).Select(parameter => parameter.Node).OfType<ParameterSyntax>()],
+            depth, () => BeforeTheBody(component, reached, twin, root, depth + 1));
+    }
+
+    /// <summary>The constructor a <c>: this(…)</c> reaches, asked of the model, and by how many arguments it passes where there
+    /// is none. Null for one that takes nothing and writes nothing, which the component's definition leaves out.</summary>
+    private MethodDefinition? ReachedBy(ComponentDefinition component, ConstructorInitializerSyntax chain)
+    {
+        if (ModelFor(chain)?.GetSymbolInfo(chain).Symbol is not IMethodSymbol target)
+            return component.Constructors.FirstOrDefault(candidate => DeclarationOf(candidate) != chain.Parent
+                && candidate.Parameters.Count == chain.ArgumentList.Arguments.Count);
+        return target.ReadDeclarations().FirstOrDefault()?.GetSyntax() is ConstructorDeclarationSyntax declared
+            ? component.Constructors.FirstOrDefault(candidate => DeclarationOf(candidate) == declared)
+            : component.Constructors.FirstOrDefault(candidate => candidate.IsPrimaryConstructor);
+    }
+
+    /// <summary>An explicit constructor's declaration, or null for a primary one.</summary>
+    private static ConstructorDeclarationSyntax? DeclarationOf(MethodDefinition? constructor) =>
+        ((SyntaxNode?)constructor?.BodyNode ?? constructor?.ExpressionBodyNode?.Parent)?.Parent as ConstructorDeclarationSyntax;
 
     /// <summary>Whether a component's twin stores a primary constructor's parameter, which it does where the instance
     /// holds it (<see cref="TypeDeclarationExtensions.HoldsParameter"/>), and for every one of an <c>HtmlElement</c>'s,
@@ -675,7 +679,6 @@ public class TypeScriptEmitter
                     var ctor = component.Constructors.OrderByDescending(ctr => ctr.Parameters.Count).FirstOrDefault();
                     var parameters = ctor?.Parameters ?? new List<ParameterDefinition>();
                     var hasExplicitParams = parameters.Count > 0;
-                    var hasCtorBody = ctor?.BodyNode != null || ctor?.ExpressionBodyNode != null;
                     _converter.SetCurrentClass(component.Name);
 
                     // The C# constructor's parameters, each with its default (ConstructorParameter), or the
@@ -688,15 +691,9 @@ public class TypeScriptEmitter
                         ? string.Join(", ", parameters.Select(parameter => ConstructorParameter(parameter, ctor!.IsPrimaryConstructor)))
                         : OptionalParam(props, "any");
 
-                    var ctorStatements = new List<JsStatement>
-                    {
-                        JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"))),
-                    };
-
-                    // Each parameter is stored as a component's is (ParameterStores): a primary constructor's
-                    // always, an explicit one's only where it names a property its body leaves to it.
-                    ctorStatements.AddRange(ParameterStores(component, ctor, parameters, hasCtorBody));
-
+                    // What the constructor that chains no further runs first. Each parameter of a primary one is stored as
+                    // a component's is (ParameterStores).
+                    var defaults = new List<JsStatement>();
                     // Apply defaults for properties not provided in props (only if still undefined)
                     // A STATIC property's is on the class (StaticInitial): written here, it became
                     // an own property of each instance that nothing reads.
@@ -712,8 +709,10 @@ public class TypeScriptEmitter
                         // was "ReferenceError: $eq is not defined" at `new`, containing the
                         // component on a page the server had rendered perfectly.
                         if (tsDefault.Contains("$eq.")) component.UsedHelpers.Add(Eq.Import);
-                        ctorStatements.Add(DefaultIfUndefined(camelName, tsDefault));
+                        defaults.Add(DefaultIfUndefined(camelName, tsDefault));
                     }
+                    List<JsStatement> ctorStatements = [.. BeforeTheBody(component, ctor, twin, reached =>
+                        [JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"))), .. ParameterStores(component, reached), .. defaults])];
 
                     // The C# constructor's body, a block's or an arrow's (ConstructorBody).
                     var ctorBodyLine = ctorStatements.Count + 1;
@@ -821,6 +820,7 @@ public class TypeScriptEmitter
                         // A DEPENDENCY is not something the caller passes: it comes from the
                         // container, exactly as ActivatorUtilities gives it natively. So it leaves
                         // the signature entirely and is resolved in the body.
+                        // One a constructor the widest chains to takes is what the chain hands it.
                         var services = ctorParams.Where(p => p.IsService).ToList();
                         var passed = ctorParams.Where(p => !p.IsService).ToList();
 
@@ -845,7 +845,6 @@ public class TypeScriptEmitter
                             : OptionalParam(config, "any");
                         var statements = new List<JsStatement>();
                         var resolutions = new List<JsStatement>();
-                        var held = new List<JsStatement>();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -864,14 +863,9 @@ public class TypeScriptEmitter
                                 component.UsedHelpers.Add(Eq.Import);
                                 // Into a local, before the base's constructor (below). An explicit ctor's body
                                 // does its own wiring (`_clock = clock`), so the local is what it reads. A
-                                // PRIMARY constructor's parameter is an implicit field and members reference it
-                                // as `this.clock`, so the local is held there once the base has run: left in the
-                                // local, the field was undefined and the dependency unreachable from Build.
+                                // PRIMARY constructor's is held once the base has run (Rooted).
                                 var local = ParameterName(service, primary);
                                 var target = $"const {local}";
-                                if (primary && IsHeld(component, service))
-                                    held.Add(Assign(JsExpr.ThisMember(service.Node is { } declared ? declared.HeldSlot(ModelFor(declared)) : service.Name.ToCamelCase()),
-                                        JsExpr.Identifier(local)));
                                 // The key is written by the one writer of it: an app's own service carries
                                 // the implementation its registration names, so the browser builds the class
                                 // the server's container hands out (#1335).
@@ -900,17 +894,38 @@ public class TypeScriptEmitter
                             // `: Sized(clock.Now)`): resolved after the call, it was a read before its `const`, or of a
                             // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
                             statements.AddRange(resolutions);
+                            statements.AddRange(BeforeTheBody(component, ctorDef, twin, Rooted));
+                            var bodyLine = statements.Count + 1;
+                            statements.AddRange(ConstructorBody(ctorDef));
+                            // …and the initializer last, which is where C# runs it.
+                            statements.Add(JsStatement.Raw($"if ({config} && typeof {config} === 'object') Object.assign(this, {config});"));
+                            c.Member(JsClassMember.Constructor(signature, JsStatement.Block(statements)),
+                                bodySource: (SyntaxNode?)ctorDef?.BodyNode ?? ctorDef?.ExpressionBodyNode, bodyLine: bodyLine);
+                        }
+
+                        // What the constructor that chains no further runs before its body: the initializers, its base's
+                        // constructor and what the instance holds of its parameters.
+                        IReadOnlyList<JsStatement> Rooted(MethodDefinition? root)
+                        {
+                            var rooted = new List<JsStatement>();
                             // C# runs the initializers before the base's constructor and the arguments it is handed.
-                            if (overABase) statements.AddRange(twin.EvaluatedBeforeTheBase(started));
-                            var baseCall = ComponentSuper(ctorDef, component);
-                            List<JsStatement> first = [.. held, .. ParameterStores(component, ctorDef, passed, hasCtorBody)];
+                            if (overABase) rooted.AddRange(twin.EvaluatedBeforeTheBase(started));
+                            var baseCall = ComponentSuper(root, component);
+                            // A PRIMARY constructor's dependency is an implicit field, which members reference as
+                            // `this.clock`: left in the local it was resolved into, the field was undefined and the
+                            // dependency unreachable from Build.
+                            var held = (root is { IsPrimaryConstructor: true } ? root.Parameters : [])
+                                .Where(service => service.IsService && IsHeld(component, service))
+                                .Select(service => Assign(JsExpr.ThisMember(service.Node is { } declared ? declared.HeldSlot(ModelFor(declared)) : service.Name.ToCamelCase()),
+                                    JsExpr.Identifier(ParameterName(service, primary: true))));
+                            List<JsStatement> first = [.. held, .. ParameterStores(component, root)];
                             if (hands)
-                                statements.AddRange(twin.Handing(component.Name, first, started, baseCall));
+                                rooted.AddRange(twin.Handing(component.Name, first, started, baseCall));
                             else
                             {
-                                statements.AddRange(baseCall);
-                                statements.AddRange(first);
-                                statements.AddRange(twin.Started(started, overABase));
+                                rooted.AddRange(baseCall);
+                                rooted.AddRange(first);
+                                rooted.AddRange(twin.Started(started, overABase));
                             }
                             _converter.SetCurrentClass(component.Name);
                             foreach (var p in autoDefaults)
@@ -919,23 +934,18 @@ public class TypeScriptEmitter
                                 var def = p.DefaultValueNode != null
                                     ? Initializer(p.DefaultValueNode, p.Type)
                                     : ImplicitDefault(p)!;
-                                statements.Add(DefaultIfUndefined(cn, def));
+                                rooted.Add(DefaultIfUndefined(cn, def));
                             }
                             // Written to the store itself, never through the setter: C# initializes the
                             // backing field, so `{ set => field = value + 1; } = 5` holds 5. An auto-property's may
                             // hold its parameter already (ParameterStores), and an override's what the base's
                             // constructor wrote to the property, which C# writes after this.
                             foreach (var (slot, property, value) in guardedStores)
-                                statements.Add(PropertyStore.IsAuto(property.Node!) || PropertyStore.KeepsAnOverridesStore(property.Node!)
+                                rooted.Add(PropertyStore.IsAuto(property.Node!) || PropertyStore.KeepsAnOverridesStore(property.Node!)
                                     ? DefaultIfUndefined(slot, value!)
                                     : Assign(JsExpr.ThisMember(slot), JsExpr.Opaque(value!)));
-                            if (takes) statements.Add(twin.Taking(component.Name));
-                            var bodyLine = statements.Count + 1;
-                            statements.AddRange(ConstructorBody(ctorDef));
-                            // …and the initializer last, which is where C# runs it.
-                            statements.Add(JsStatement.Raw($"if ({config} && typeof {config} === 'object') Object.assign(this, {config});"));
-                            c.Member(JsClassMember.Constructor(signature, JsStatement.Block(statements)),
-                                bodySource: (SyntaxNode?)ctorDef?.BodyNode ?? ctorDef?.ExpressionBodyNode, bodyLine: bodyLine);
+                            if (takes) rooted.Add(twin.Taking(component.Name));
+                            return rooted;
                         }
                     }
 
@@ -1775,34 +1785,6 @@ public class TypeScriptEmitter
         return node.AccessorList.Accessors.All(a => a.Body == null && a.ExpressionBody == null);
     }
 
-    /// <summary>
-    /// True when the emitted class has a slot this property can be WRITTEN to, which is what decides
-    /// whether the constructor protocol may assign a same-named parameter onto it.
-    /// <para>
-    /// An auto-property is emitted type-only and filled from outside (the base `Object.assign(props)`
-    /// or the constructor), so it takes an assignment. Anything with a real accessor takes one only
-    /// when a SETTER is emitted beside the getter — and an expression-bodied property
-    /// (`Series => _series;`) emits a getter alone.
-    /// </para>
-    /// <para>
-    /// Getting this wrong is not a cosmetic mismatch. `get series()` and `this.series = series` in
-    /// one class is TS2540 to the type checker, and a class body is strict-mode code, so the
-    /// assignment THROWS a TypeError at `new` — a component the server rendered perfectly dies at
-    /// hydration. Found while writing the first chart, whose shape (private field, read-only
-    /// property, constructor parameter of the same name) is ordinary C# any consumer can write.
-    /// </para>
-    /// </summary>
-    private static bool IsAssignableSlot(PropertyDefinition p)
-    {
-        // No syntax to read (a property the parser knew without a declaration): keep the old answer
-        // rather than guess a new one.
-        if (IsAutoProperty(p)) return true;
-        if (p.Node?.AccessorList is not { } list) return false;   // expression-bodied: a getter alone
-        var setter = list.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
-        return setter is not null && (setter.Body != null || setter.ExpressionBody != null);
-    }
-
-
     /// <summary>A member body as IR: the block itself when there is one and nothing reshapes it;
     /// otherwise the text the emitter still assembles, as a raw statement the member writer places
     /// one level in.</summary>
@@ -2543,10 +2525,9 @@ public class TypeScriptEmitter
     /// </summary>
     private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
     {
-        var declaration = (SyntaxNode?)constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent;
-        (ArgumentListSyntax List, SyntaxNode At)? call = declaration switch
+        (ArgumentListSyntax List, SyntaxNode At)? call = DeclarationOf(constructor) switch
         {
-            ConstructorDeclarationSyntax { Initializer: { } chain }
+            { Initializer: { } chain }
                 when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
             _ when constructor?.IsPrimaryConstructor == true
                    && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
