@@ -34,8 +34,15 @@ Nothing either wrote was wrong, so no test saw them. The time grows with the mod
 - **A build says how many compilations it made for one file alone** (`AppBuild.CompilationsMade`): none, and the tests that
   hold a package's cost read it, since a count is the same on every machine and a time is not.
 
-A component of the app's own may now carry the name of one of the library's. The library's files were scanned with the
-app's, by simple name, so an app's own `Badge` was taken for the runtime's and never imported.
+A component of the app's own may now carry the name of one of the library's. The library's files were compiled beside
+the app's, so an app that declared a `Badge` failed its build with EQ1005, which named a file inside a package.
+
+A module of the app no longer imports a component of the library because it names a type of .NET's by the same word: a
+class with a `List<T>` in it imported `./List`, which nothing read and the bundler dropped.
+
+One thing a build writes does change. An app that links a resx's Designer file from outside its own folder, and from no
+project it references, had every key of it shipped, because the build took the file for a library's. It ships the keys
+its pages read now, as the app's other catalogues do.
 
 ## Left out, and why
 

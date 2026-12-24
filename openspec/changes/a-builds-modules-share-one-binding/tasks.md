@@ -22,8 +22,9 @@
 - [x] 3.3 A save compiles every file whose module takes an answer another one kept
 - [x] 3.4 An app's catalogues hold the library's strings, key for key and culture for culture, with text of its own and without
 - [x] 3.5 A build of an app compiles the app's files alone
-- [ ] 3.6 The web samples are written the same, file by file, by both versions
-- [ ] 3.7 Each wrong version of the change fails a test
+- [x] 3.6 The web samples are served the same, file by file, by both versions, and the TypeScript behind them loses only an
+      import that nothing read
+- [x] 3.7 Each wrong version of the change fails a test
 
 ## 4. Documentation
 

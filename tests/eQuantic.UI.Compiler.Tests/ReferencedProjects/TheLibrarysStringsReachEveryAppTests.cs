@@ -159,8 +159,8 @@ public class TheLibrarysStringsReachEveryAppTests
     }
 
     /// <summary>
-    /// A component of the app's own may carry a library component's name. The library's files were scanned with the app's,
-    /// by simple name, so the name was taken for one the runtime provides and the app's own component was never imported.
+    /// A component of the app's own may carry a library component's name. The library's files were compiled beside the
+    /// app's, so the build failed with EQ1005: two types of one name, the other one inside a package.
     /// </summary>
     [Fact]
     public void AComponentOfTheAppsNamedLikeOneOfTheLibrarys_IsTheAppsOwn()
@@ -197,5 +197,49 @@ public class TheLibrarysStringsReachEveryAppTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Module("Home").Should().Contain("import { Badge } from \"./Badge\"");
+    }
+
+    /// <summary>
+    /// The library has a component named <c>List</c>. Its files were scanned with the app's, by simple name, so the module of
+    /// a class of the app that names .NET's <c>List&lt;T&gt;</c> imported a file no build of the app writes, and only the
+    /// bundler, which drops an import nothing reads, kept it out of the browser.
+    /// </summary>
+    [Fact]
+    public void AListOfDotNets_ImportsNothingOfTheLibrarys()
+    {
+        using var solution = Shop(
+            ("Components/Shelf.cs",
+                """
+                using System.Collections.Generic;
+                using eQuantic.UI.Primitives;
+
+                namespace Shop;
+
+                public sealed class Shelf(int count)
+                {
+                    public VisualNode Drawn()
+                    {
+                        var rows = new List<VisualNode>();
+                        for (var row = 0; row < count; row++) rows.Add(new Text("row", TypeRole.BodyM));
+                        return Column(children: [.. rows]);
+                    }
+                }
+                """),
+            ("Screens/Shelves.cs",
+                """
+                using eQuantic.UI.Primitives;
+
+                namespace Shop.Screens;
+
+                public sealed class Shelves : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Shelf(3).Drawn();
+                }
+                """));
+
+        var built = solution.Build(libraryStrings: Library());
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Shelf").Should().Contain("rows").And.NotContain("import { List }");
     }
 }
