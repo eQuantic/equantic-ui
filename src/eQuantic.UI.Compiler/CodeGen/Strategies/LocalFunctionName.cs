@@ -214,7 +214,7 @@ internal static class LocalFunctionName
     /// <summary>
     /// Whether the function reaches JavaScript under the name it was written with: not when the casing
     /// changed it, not on a name the emitter reads, and never when it starts with an underscore. The
-    /// lowerings spell their own bindings that way (<c>_idx</c>, <c>_s</c>, <c>_seq</c>, <c>_sum</c>,
+    /// lowerings spell their own bindings that way (<c>_idx</c>, <c>_s</c>, <c>_sum</c>,
     /// <c>_m</c>…), and casing never produces a leading underscore, so only a name WRITTEN with one
     /// can meet them. Such a name always takes a `$`, which none of them holds, rather than trusting a
     /// list of them to stay complete.

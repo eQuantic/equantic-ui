@@ -20,11 +20,11 @@ export class SharedCounter extends StatefulComponent {
     }
 
     cells() {
-        const _seq = [];
-        _seq.push(new Text('a', 'caption'));
-        if (this._count > 3) return _seq;
-        _seq.push(new Text('b', 'caption'));
-        return _seq;
+        const $seq = [];
+        $seq.push(new Text('a', 'caption'));
+        if (this._count > 3) return $seq;
+        $seq.push(new Text('b', 'caption'));
+        return $seq;
     }
 }
 

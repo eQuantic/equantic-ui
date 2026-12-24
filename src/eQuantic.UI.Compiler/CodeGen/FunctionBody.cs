@@ -15,14 +15,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 internal static class FunctionBody
 {
     /// <summary>
-    /// The array an iterator's body fills. A function inside another has a buffer of its own, which hides the outer
-    /// one's name for as long as its body lasts. Where the function names a variable the same way, its own or one it
-    /// captures, the buffer takes a <c>$</c>, which no C# name holds.
+    /// The array an iterator's body fills. It starts with a <c>$</c>, as every name the emitted code declares where C#
+    /// declared none does (#397), so no variable, parameter or local function of the app's is ever it. A function inside
+    /// another has a buffer of its own, which hides the outer one's for as long as its body lasts.
     /// </summary>
-    private static string BufferOf(SyntaxNode function) =>
-        function.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == "_seq")
-            ? "_seq$"
-            : "_seq";
+    private const string Buffer = "$seq";
 
     /// <summary>The block as the function's body, an iterator's included.</summary>
     public static JsStatement Of(BlockSyntax block, CSharpToJsConverter converter)
@@ -32,16 +29,14 @@ internal static class FunctionBody
 
         // An iterator's yields lower to pushes onto a buffer the body fills and returns, so the
         // buffer is named while the body converts.
-        var function = block.Parent ?? block;
-        var buffer = BufferOf(function);
-        var converted = converter.WithIteratorBuffer(buffer, () => converter.ConvertBlockIr(block));
+        var converted = converter.WithIteratorBuffer(Buffer, () => converter.ConvertBlockIr(block));
         // The buffer's two lines are the declaration's, as an out parameter's wrapper is: the body's
         // statements carry their own origins, and without one here those two inherited none.
         return JsStatement.Block([
-            JsStatement.Const(buffer, JsExpr.Array([])),
+            JsStatement.Const(Buffer, JsExpr.Array([])),
             .. converted is JsBlock filled ? filled.Statements : [converted],
-            JsStatement.Return(JsExpr.Identifier(buffer)),
-        ]) with { Origin = function };
+            JsStatement.Return(JsExpr.Identifier(Buffer)),
+        ]) with { Origin = block.Parent ?? block };
     }
 
     /// <summary>
