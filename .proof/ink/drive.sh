@@ -3,8 +3,11 @@
 set -uo pipefail
 SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}; M=$SDK/cmdline-tools/latest/bin
 image="system-images;android-$1;google_apis;x86_64"
+# `yes` ends on a closed pipe, which pipefail would call a failed install.
+set +o pipefail
 yes | $M/sdkmanager --install emulator platform-tools "$image" > /tmp/sdk.log 2>&1 || { tail -5 /tmp/sdk.log; exit 1; }
 echo no | $M/avdmanager create avd -n ink -k "$image" --force > /dev/null
+set -o pipefail
 $SDK/emulator/emulator -avd ink -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
 adb=$SDK/platform-tools/adb
 timeout 300 $adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -20 /tmp/emulator.log; exit 1; }
