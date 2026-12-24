@@ -1,0 +1,46 @@
+name: What a reader hears
+
+on:
+  push:
+    branches: ["test/what-a-reader-hears"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  voiceover:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: heard
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: served
+          run-id: 51636101341
+          github-token: ${{ github.token }}
+      - name: Set VoiceOver up
+        run: npx --yes @guidepup/setup@0.30.0 setup --ci
+      - name: Hear it
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+        run: |
+          sw_vers
+          tar xzf served.tgz
+          (cd served/with && dotnet DefaultUIDashboard.dll --urls http://localhost:5200 > ../../with.log 2>&1) &
+          (cd served/before && dotnet DefaultUIDashboard.dll --urls http://localhost:5201 > ../../before.log 2>&1) &
+          for port in 5200 5201; do curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null "http://localhost:$port/board"; done
+          python3 heard/hear.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voiceover
+          path: heard/
