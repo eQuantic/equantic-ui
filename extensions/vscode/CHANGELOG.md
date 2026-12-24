@@ -2,9 +2,6 @@
 
 ## Unreleased
 
-- **An app built for Android previews with its own catalogs.** What the SDK generates for it, the class of a
-  `.resx`, `Vectors` and `Fonts`, moved out of the folder .NET for Android keeps the Java bindings in, and the
-  preview reads it there.
 - **A Photon frame, from the native engine itself.** The cube button renders the current buffer
   through Photon's normative rasterizer — real glyphs, real theme, the exact pixels the GPU backends
   are pinned against — in a disposable child process, so a page that hangs comes back as a sentence
@@ -20,6 +17,9 @@
   the native SDK now writes, and the extension bundles the browser runtime they don't carry. The
   toolbar says what it is looking at — *native project · web realizer* — and opens in the phone shell,
   because that is the shape the app ships in.
+- **An app built for Android previews with its own catalogs.** What the SDK generates for it, the class of a
+  `.resx`, `Vectors` and `Fonts`, moved out of the folder .NET for Android keeps the Java bindings in, and the
+  preview reads it there.
 
 ## 0.2.0 — 2026-08-15
 
