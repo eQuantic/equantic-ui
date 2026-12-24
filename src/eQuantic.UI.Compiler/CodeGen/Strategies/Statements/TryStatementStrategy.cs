@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 /// <summary>
 /// <c>try</c>/<c>catch</c>/<c>finally</c>. JavaScript takes one <c>catch</c> and no exception type, so
 /// the C# clauses become ONE catch that tries them in order, as C# does: each by its type, the test a
-/// type pattern writes (<see cref="PatternConverter.TypeCheck"/>), and by its filter, and the first
+/// type pattern writes (<see cref="PatternConverter.TypeCheck(ExpressionSyntax, string, ConversionContext)"/>), and by its filter, and the first
 /// that takes the exception runs; one that none takes is thrown on.
 /// <code>
 /// } catch ($e) {
