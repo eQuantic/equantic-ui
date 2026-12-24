@@ -324,6 +324,15 @@ public class AppFactorySurfaceGeneratorTests
                     public override VisualNode Build(ComponentContext context) => new Text("x");
                 }
 
+                [System.Obsolete("The shelf is gone.", DiagnosticId = "SHOP4")]
+                public static class Shelf
+                {
+                    public sealed class Tag(string text) : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) => new Text(text);
+                    }
+                }
+
                 [Experimental("SHOP2")]
                 public sealed class Early(string text) : StatelessComponent
                 {
@@ -358,11 +367,12 @@ public class AppFactorySurfaceGeneratorTests
         diagnostics.Should().BeEmpty();
 
         // A second file calls each of them, and is told what a `new` there would be.
-        foreach (var (call, told) in new[]
+        foreach (var (call, constructed, told) in new[]
                  {
-                     ("Old(\"a\")", "SHOP1"), ("Gone()", "CS0619"), ("Tile(\"a\", 2)", "CS0612"), ("Early(\"a\")", "SHOP2"),
+                     ("Old(\"a\")", "Old(\"a\")", "SHOP1"), ("Gone()", "Gone()", "CS0619"), ("Tile(\"a\", 2)", "Tile(\"a\", 2)", "CS0612"),
+                     ("Early(\"a\")", "Early(\"a\")", "SHOP2"), ("Tag(\"a\")", "Shelf.Tag(\"a\")", "SHOP4"),
                  })
-            foreach (var written in new[] { call, "new " + call })
+            foreach (var written in new[] { call, "new " + constructed })
                 RunCompiled(Components, $"namespace Demo; public static class Screen {{ public static object First() => {written}; }}", warningsAsErrors: true)
                     .Errors.Select(error => error.Id).Distinct().Should().Equal([told], written);
         RunCompiled(Components, "namespace Demo; public static class Screen { public static object[] All() => [Tried(), Plain()]; }", warningsAsErrors: true)

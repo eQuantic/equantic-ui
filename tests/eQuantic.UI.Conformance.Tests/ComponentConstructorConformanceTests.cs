@@ -54,13 +54,13 @@ public class ComponentConstructorConformanceTests
         public sealed class Letters : StatelessComponent
         {
             private readonly string _tag;
-            private readonly int _count;
+            private readonly string _marks;
             public Letters(string tag, params System.ReadOnlySpan<char> marks)
             {
                 _tag = tag;
-                _count = marks.Length;
+                _marks = marks.ToString();
             }
-            public string Says() => _tag + "|" + _count;
+            public string Says() => _tag + "|" + _marks + "|" + _marks.Length;
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
         public static class Sums
