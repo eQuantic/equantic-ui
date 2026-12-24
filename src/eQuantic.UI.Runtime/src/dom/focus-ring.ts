@@ -14,13 +14,16 @@
 
 const PRESSABLE = 'eq-pressable';
 const LINK = 'eq-link';
-/** On a control whose ring is drawn inside it: `over` what it holds, or, of a control that scrolls what it holds, as an
- * outline of its own (`edge`), since what is placed in it would scroll away. */
-export const RING_INSIDE = 'data-eq-ring-inside';
+/** On a control that draws its ring itself: `over` what it holds, or as an outline of its own (`edge`) when what is placed
+ * in it would scroll away, or it can hold nothing. */
+export const RING = 'data-eq-ring';
+const INSET = '--eq-ring-inset';
 /** How far outside a control the ring reaches. */
 const REACH = 4;
 /** Layout rounds, so a side short by less than half a unit has the room. */
 const TOLERANCE = 0.5;
+
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 type Four = [top: number, right: number, bottom: number, left: number];
 
@@ -34,9 +37,13 @@ interface Clip {
 }
 
 let installed = false;
+/** The control that has the focus and draws its own ring. */
+let ringed: HTMLElement | null = null;
 
-/** Installs the page's one listener, called from the commit path. */
+/** Installs the page's one listener, called from the commit path. A render that writes the control's style again takes what
+ * was measured with it, and it is measured again. */
 export function installFocusRing(): void {
+  if (ringed?.isConnected && !ringed.style.getPropertyValue(INSET)) ring(ringed);
   if (installed || typeof document === 'undefined') return;
   installed = true;
   document.addEventListener('focusin', onFocusIn, true);
@@ -46,40 +53,74 @@ export function installFocusRing(): void {
 export function resetFocusRing(): void {
   if (installed) document.removeEventListener('focusin', onFocusIn, true);
   installed = false;
+  ringed = null;
 }
 
 function onFocusIn(event: FocusEvent): void {
-  const control = event.target;
-  if (!(control instanceof HTMLElement)) return;
+  ringed = null;
+  if (event.target instanceof HTMLElement) ring(event.target);
+}
+
+function ring(control: HTMLElement): void {
   // Before anything is asked: the mark takes the browser's own ring away.
-  control.removeAttribute(RING_INSIDE);
+  control.removeAttribute(RING);
   const pressable = control.classList.contains(PRESSABLE);
   const style = getComputedStyle(control);
   if (!pressable && !control.classList.contains(LINK) && !isRungByTheBrowser(control, style)) return;
-  const inside = insideFor((pressable && control.firstElementChild) || control, clipsAround(control));
-  if (!inside) return;
+  const own = control.getBoundingClientRect();
+  // A ring is drawn in the control's own units, and a transform makes them larger or smaller on screen.
+  const scale = scaleOf(control);
+  const around = (pressable && boxOf(control)) || control;
+  const reach = REACH * scale;
+  let place = insideFor(around, clipsAround(control), reach, scale);
+  if (!place) {
+    // The theme's ring is a shadow of the pressable's child, and a child that has no box has no shadow either.
+    if (!pressable || around === (control.firstElementChild ?? control)) return;
+    const { top, right, bottom, left } = around.getBoundingClientRect();
+    place = {
+      box: { top: top - reach, right: right + reach, bottom: bottom + reach, left: left - reach },
+      corners: cornersOf(around, scale).map((corner) => corner && corner + reach) as unknown as Four,
+    };
+  }
   const scroller = scrolls(style.overflowX, control.scrollWidth, control.clientWidth)
     || scrolls(style.overflowY, control.scrollHeight, control.clientHeight);
-  control.setAttribute(RING_INSIDE, scroller ? 'edge' : 'over');
-  const own = control.getBoundingClientRect();
-  const { box, corners } = inside;
-  control.style.setProperty('--eq-ring-inset',
-    px([box.top - own.top, own.right - box.right, own.bottom - box.bottom, box.left - own.left]));
-  control.style.setProperty('--eq-ring-radius', px(corners));
+  control.setAttribute(RING, scroller || control.tagName === 'IMG' ? 'edge' : 'over');
+  const { box, corners } = place;
+  // Placed in the control, the ring is measured from inside its border.
+  control.style.setProperty(INSET, px([
+    (box.top - own.top) / scale - (parseFloat(style.borderTopWidth) || 0),
+    (own.right - box.right) / scale - (parseFloat(style.borderRightWidth) || 0),
+    (own.bottom - box.bottom) / scale - (parseFloat(style.borderBottomWidth) || 0),
+    (box.left - own.left) / scale - (parseFloat(style.borderLeftWidth) || 0),
+  ]));
+  control.style.setProperty('--eq-ring-radius', px(corners.map((corner) => corner / scale) as unknown as Four));
+  ringed = control;
+}
+
+/** The first box a pressable holds, through what draws none: a picture that follows the theme's mode, or what watches
+ * whether it is in view, is a `display: contents` around it. */
+function boxOf(holder: Element): Element | null {
+  for (const child of Array.from(holder.children)) {
+    const display = getComputedStyle(child).display;
+    const found = display === 'contents' ? boxOf(child) : display === 'none' ? null : child;
+    if (found) return found;
+  }
+  return null;
 }
 
 /**
- * Whether the browser draws its own ring around `control`, a box that is a stop: a row of tabs, a table, a list. One whose
- * styles say how its focus looks, or that it shows none, keeps what they say, and so does a field. A layer that takes the
- * focus when it opens (`tabindex="-1"`) is no stop, and fills the window.
+ * Whether the browser draws its own ring around `control`, a stop that is no control of the browser's: a row of tabs, a
+ * table, a list, an item that is sorted by the keyboard. One whose styles say how its focus looks, or that it shows none,
+ * keeps what they say, and so does a field. A layer that takes the focus when it opens (`tabindex="-1"`) is no stop, and
+ * fills the window.
  */
 const isRungByTheBrowser = (control: HTMLElement, style: CSSStyleDeclaration): boolean =>
-  control.tagName === 'DIV' && control.tabIndex >= 0 && style.outlineStyle === 'auto';
+  control.getAttribute('tabindex') === '0' && !FIELDS.has(control.tagName) && style.outlineStyle === 'auto';
 
 const px = (values: Four): string => values.map((value) => `${Math.round(value * 100) / 100}px`).join(' ');
 
 /** The part of `ringed` the clips leave and the corners of a ring inside it, or null when a ring outside has room. */
-function insideFor(ringed: Element, clips: Clip[]): Pick<Clip, 'box' | 'corners'> | null {
+function insideFor(ringed: Element, clips: Clip[], reach: number, scale: number): Pick<Clip, 'box' | 'corners'> | null {
   const box = ringed.getBoundingClientRect();
   if (box.width === 0 || box.height === 0) return null;
   let [top, right, bottom, left]: Four = [Infinity, Infinity, Infinity, Infinity];
@@ -93,7 +134,7 @@ function insideFor(ringed: Element, clips: Clip[]): Pick<Clip, 'box' | 'corners'
       bottom = Math.min(bottom, clip.box.bottom - box.bottom);
     }
   }
-  const needed = REACH - TOLERANCE;
+  const needed = reach - TOLERANCE;
   if (!(left < needed && right < needed) && !(top < needed && bottom < needed)) return null;
 
   const shown = {
@@ -102,7 +143,7 @@ function insideFor(ringed: Element, clips: Clip[]): Pick<Clip, 'box' | 'corners'
     bottom: box.bottom + Math.min(0, bottom),
     left: box.left - Math.min(0, left),
   };
-  let corners = cornersOf(getComputedStyle(ringed), box);
+  let corners = cornersOf(ringed, scale);
   for (const clip of clips) {
     const [t, r, b, l] = [shown.top - clip.box.top, clip.box.right - shown.right, clip.box.bottom - shown.bottom,
       shown.left - clip.box.left];
@@ -137,7 +178,7 @@ function clipsAround(control: Element): Clip[] {
       // An edge the content scrolls under is no edge of the content: a row half scrolled out keeps the ring it had.
       across: style.overflowX !== 'visible' && !scrolls(style.overflowX, at.scrollWidth, at.clientWidth),
       down: style.overflowY !== 'visible' && !scrolls(style.overflowY, at.scrollHeight, at.clientHeight),
-      corners: cornersOf(style, outer),
+      corners: cornersOf(at, scaleOf(at)),
     });
   }
   const fixed = position === 'fixed';
@@ -153,10 +194,19 @@ function clipsAround(control: Element): Clip[] {
 const scrolls = (overflow: string, content: number, shown: number): boolean =>
   (overflow === 'auto' || overflow === 'scroll') && content > shown;
 
-/** An element's corners in pixels, where a percentage is of its width, the first of the two a corner can have. */
-function cornersOf(style: CSSStyleDeclaration, box: { width: number }): Four {
+/** How much larger than its layout an element is drawn. */
+const scaleOf = (element: HTMLElement): number =>
+  element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth : 1;
+
+/** An element's corners as they are drawn, `scale` times what its styles say: a percentage is of its width, the first of the
+ * two a corner can have, and two that share a side are no longer than that side, so a pill's are half its height. */
+function cornersOf(element: Element, scale: number): Four {
+  const style = getComputedStyle(element);
+  const { width, height } = element.getBoundingClientRect();
   const corner = (value: string): number =>
-    value.includes('%') ? (parseFloat(value) * box.width) / 100 : parseFloat(value) || 0;
-  return [corner(style.borderTopLeftRadius), corner(style.borderTopRightRadius), corner(style.borderBottomRightRadius),
-    corner(style.borderBottomLeftRadius)];
+    value.includes('%') ? (parseFloat(value) * width) / 100 : (parseFloat(value) || 0) * scale;
+  const [a, b, c, d] = [corner(style.borderTopLeftRadius), corner(style.borderTopRightRadius),
+    corner(style.borderBottomRightRadius), corner(style.borderBottomLeftRadius)];
+  const fit = Math.min(1, width / (a + b || 1), width / (c + d || 1), height / (a + d || 1), height / (b + c || 1));
+  return [a * fit, b * fit, c * fit, d * fit];
 }

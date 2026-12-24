@@ -121,7 +121,7 @@ public class S5StateRealizerTests
 
         css.Should().Contain("@property --eq-ring { syntax: \"*\"; inherits: false; }",
             "a shadowed box inside the control draws no ring of its own");
-        css.Should().Contain(".eq-pressable:not([data-eq-ring-inside]):focus-visible > :first-child, .eq-focused > :first-child "
+        css.Should().Contain(".eq-pressable:not([data-eq-ring]):focus-visible > :first-child, .eq-focused > :first-child "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.Should().Contain(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }", "a surface with no list of its own still draws the ring");
@@ -139,13 +139,13 @@ public class S5StateRealizerTests
     {
         var css = ThemeStylesheet.Generate(Theme);
 
-        css.Should().Contain(":where([data-eq-ring-inside]:focus-visible) { position: relative; }",
+        css.Should().Contain(":where([data-eq-ring]:focus-visible) { position: relative; }",
             "a control placed by its own styles stays where they put it");
-        css.Should().Contain("[data-eq-ring-inside]:focus-visible { outline: none; isolation: isolate; }");
-        css.Should().Contain("[data-eq-ring-inside=over]:focus-visible::after { content: \"\"; position: absolute; z-index: 2147483647; "
+        css.Should().Contain("[data-eq-ring]:focus-visible { outline: none; isolation: isolate; }");
+        css.Should().Contain("[data-eq-ring=over]:focus-visible::after { content: \"\"; position: absolute; z-index: 2147483647; "
             + "inset: var(--eq-ring-inset, 0); border: 2px solid var(--eq-color-focus); border-radius: var(--eq-ring-radius, 0); "
             + "box-shadow: inset 0 0 0 2px var(--eq-color-surface); pointer-events: none; }");
-        css.Should().Contain("[data-eq-ring-inside=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "
+        css.Should().Contain("[data-eq-ring=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "
             + "border-radius: var(--eq-ring-radius, 0); }", "a list would scroll a layer of its own away with what it holds");
     }
 

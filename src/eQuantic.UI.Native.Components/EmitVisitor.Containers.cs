@@ -52,9 +52,8 @@ internal sealed partial class EmitVisitor
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
         // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had.
-        var outerRoom = s.Press.Room;
         var moves = s.Node.ScrollRange > 0;
-        s.Press.Room = Room(s, s.Node.Bounds, default, across: moves && scrollView.Axis != ScrollAxis.Vertical,
+        var outerRing = EnterClip(s, s.Node.Bounds, default, across: moves && scrollView.Axis != ScrollAxis.Vertical,
             down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
         EmitChildren(s with { Input = scrolled });
@@ -65,7 +64,7 @@ internal sealed partial class EmitVisitor
         if (region is { } own && s.Node.Children.Count > 0 && s.Input.StopCount == stops)
             s.Input.Add(new FocusStop(own.Element.Id, own.Element, null, null, s.Node.Bounds, Scroller: own));
         s.Press.Surface = outerSurface;
-        s.Press.Room = outerRoom;
+        (s.Press.Room, s.Press.Ring) = outerRing;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();
     }
@@ -79,20 +78,29 @@ internal sealed partial class EmitVisitor
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
         s.Press.Surface = Intersect(outer, s.Node.Bounds);
-        var outerRoom = s.Press.Room;
-        s.Press.Room = Room(s, s.Node.Bounds, clipBox.Style.CornerRadius);
+        var outerRing = EnterClip(s, s.Node.Bounds, clipBox.Style.CornerRadius);
         EmitChildren(s with { Input = confined });
         s.Press.Surface = outer;
-        s.Press.Room = outerRoom;
+        (s.Press.Room, s.Press.Ring) = outerRing;
         s.Builder.PopClip();
     }
 
-    /// <summary>The room a clip at <paramref name="bounds"/> leaves what it holds, where it is drawn on screen: a clip and a
-    /// control in it can stand under different transforms. The one around it in a frame with no focus, which asks nothing.</summary>
-    private static ClipRoom? Room(in EmitState s, Rect bounds, CornerRadii radii, bool across = false, bool down = false) =>
-        s.Press.Focused is null && s.Press.FocusedId == 0
-            ? s.Press.Room
-            : new ClipRoom(s.Input.Locate(bounds).Bounds, radii, across, down, s.Press.Room);
+    /// <summary>
+    /// What a clip at <paramref name="bounds"/> is to the focus rings, and what was there before it, which the caller puts
+    /// back. A control it holds has the room the clip leaves (a frame with no focus asks nothing). And the ring of a control
+    /// around it is drawn by nothing it holds: a scroll view whose list is as large as itself had its ring drawn by the list,
+    /// under the scroll view's own clip, which cut all of it.
+    /// </summary>
+    private static (ClipRoom? Room, PendingRing? Ring) EnterClip(in EmitState s, Rect bounds, CornerRadii radii,
+        bool across = false, bool down = false)
+    {
+        var press = s.Press;
+        var outer = (press.Room, press.Ring);
+        press.Ring = null;
+        if (press.Focused is not null || press.FocusedId != 0)
+            press.Room = new ClipRoom(bounds, radii, across, down, s.Input.Transform, press.Room);
+        return outer;
+    }
 
     private void EmitSheet(SheetSurface sheetSurface, EmitState s)
     {

@@ -157,7 +157,7 @@ internal sealed partial class EmitVisitor
 
         // A focused link's ring is around the link, words that they are, and not around a box it holds. Radius
         // zero: the ring follows the text's own rectangle.
-        if (s.Press.Ring is { Placed: false } ring) PlaceRing(s, ring, s.Node.Bounds, default);
+        PlaceRing(s, default);
 
         // A LINK IS THE STOP FOR ITS SUBTREE, which the semantics walk already says by CONSUMING it
         // (Visit(Link) announces and stops). Without this the emit walk disagreed with the walk

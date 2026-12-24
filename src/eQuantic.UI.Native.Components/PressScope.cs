@@ -121,7 +121,7 @@ internal sealed class PressScope
         init
         {
             field = value;
-            Room = new ClipRoom(value, default, ScrollsAcross: false, ScrollsDown: false, Around: null);
+            Room = new ClipRoom(value, default, ScrollsAcross: false, ScrollsDown: false, Under: null, Around: null);
         }
     }
 

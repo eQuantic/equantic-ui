@@ -37,15 +37,25 @@ text that links SHALL keep it outside.
 
 ### Requirement: A focus ring is around the control that has the focus
 
-The focus ring SHALL be drawn around the control that has the focus: for a `Pressable` its first box, or what it holds
-when it holds no box, with an image's own corners, and for anything else that is a stop the whole of it. No other
-control's box SHALL take it. A code surface and a sheet surface SHALL draw none, since the caret and the active cell say
-where the focus is.
+The focus ring SHALL be drawn around the control that has the focus, around all of it: a row is rung whole, on the web and
+on Photon, whatever its first part is and whatever else it holds, with the corners of the box or the image that fills it.
+No other control's box SHALL take it. A control moved by a transform SHALL have it where the control is drawn. A code
+surface and a sheet surface SHALL draw none, since the caret and the active cell say where the focus is.
 
 #### Scenario: A pressable around a text
 
 - **WHEN** a `Pressable` around a text stands above a card, and Tab reaches it
 - **THEN** the ring is around the text, on the web and on Photon, and the card has none
+
+#### Scenario: A row that holds a button
+
+- **WHEN** Tab reaches a `Pressable` around a row of a text and a button
+- **THEN** the ring is around the row, on the web and on Photon, and not around the button
+
+#### Scenario: A picture that follows the theme's mode
+
+- **WHEN** Tab reaches a `Pressable` around an image that has a dark source
+- **THEN** the ring is around the image, in a browser too, where that image is in a wrapper that draws no box
 
 #### Scenario: A row of tabs
 

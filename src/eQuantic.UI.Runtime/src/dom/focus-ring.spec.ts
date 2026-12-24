@@ -3,7 +3,9 @@
  * The boxes are given, since a spec's page has no layout; `tests/e2e/tests/focus-ring.spec.ts` asks the browsers.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RING_INSIDE, installFocusRing } from './focus-ring';
+import { StatefulComponent } from '../core/component';
+import { DynamicElement } from '../core/dynamic-element';
+import { RING, installFocusRing } from './focus-ring';
 
 type Box = [left: number, top: number, width: number, height: number];
 
@@ -39,7 +41,7 @@ function pressable(box: Box, childStyle = '', style = ''): HTMLElement {
 function focus(root: Element, control: HTMLElement): { inset: string; radius: string } | 'outside' {
   document.body.append(root);
   control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  return control.getAttribute(RING_INSIDE) === 'over'
+  return control.getAttribute(RING) === 'over'
     ? { inset: control.style.getPropertyValue('--eq-ring-inset'), radius: control.style.getPropertyValue('--eq-ring-radius') }
     : 'outside';
 }
@@ -167,6 +169,87 @@ describe('the focus ring of a control', () => {
     expect(focus(clip, control)).toBe('outside');
   });
 
+  it('is around what is in a child that draws no box, inside a clip and out of one', () => {
+    const picture = (): HTMLElement => {
+      const control = el('button', [100, 100, 300, 200], '',
+        el('div', [0, 0, 0, 0], 'display: contents',
+          el('img', [0, 0, 0, 0], 'display: none'), el('img', [100, 100, 300, 200], 'border-radius: 8px')));
+      control.className = 'eq-pressable';
+      return control;
+    };
+    const cut = picture();
+    expect(focus(el('div', [100, 100, 300, 200], 'overflow: hidden', cut), cut)).toEqual({ inset: WHOLE, radius: '8px 8px 8px 8px' });
+    const free = picture();
+    expect(focus(free, free)).toEqual({ inset: '-4px -4px -4px -4px', radius: '12px 12px 12px 12px' });
+  });
+
+  it("follows no corner the control is nowhere near, however large the clip says it is", () => {
+    const third = pressable([200, 100, 100, 40]);
+    const pill = el('div', [100, 100, 300, 40], 'overflow: hidden; border-radius: 999px', third);
+    expect(focus(pill, third)).toEqual({ inset: WHOLE, radius: WHOLE });
+    const all = pressable([100, 100, 300, 40]);
+    expect(focus(el('div', [100, 100, 300, 40], 'overflow: hidden; border-radius: 999px', all), all))
+      .toEqual({ inset: WHOLE, radius: '20px 20px 20px 20px' });
+  });
+
+  it('is said in the units of a control drawn larger than it is laid out', () => {
+    // Laid out 300 by 200 and drawn twice as large, in a box that shows its middle.
+    const control = pressable([0, 0, 600, 400]);
+    Object.defineProperty(control, 'offsetWidth', { value: 300 });
+    const clip = el('div', [150, 100, 300, 200], 'overflow: hidden; border-radius: 16px', control);
+    expect(focus(clip, control)).toEqual({ inset: '50px 75px 50px 75px', radius: '8px 8px 8px 8px' });
+  });
+
+  it('is measured from inside the border of the control it is placed in', () => {
+    const control = pressable([100, 100, 300, 200], '', 'border: 2px solid red; border-top-width: 3px');
+    expect(focus(el('div', [100, 100, 300, 200], 'overflow: hidden', control), control))
+      .toEqual({ inset: '-3px -2px -2px -2px', radius: WHOLE });
+  });
+
+  it('is measured again when a render writes the style of the control', () => {
+    const control = pressable([100, 100, 300, 200]);
+    focus(el('div', [100, 100, 300, 200], 'overflow: hidden', control), control);
+    control.setAttribute('style', 'overflow: visible; transform: none; opacity: 0.5');
+    installFocusRing();
+    expect(control.style.getPropertyValue('--eq-ring-inset')).toBe(WHOLE);
+
+    // Not once the focus has left it for something that has none.
+    document.body.append(el('button', [0, 0, 10, 10]));
+    document.body.lastElementChild!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    control.setAttribute('style', '');
+    installFocusRing();
+    expect(control.style.getPropertyValue('--eq-ring-inset')).toBe('');
+  });
+
+  it('is on a control whose style a render writes while it has the focus', async () => {
+    class Card extends StatefulComponent {
+      opacity = 1;
+      build(): DynamicElement {
+        return new DynamicElement({
+          tagName: 'button', className: 'eq-pressable',
+          customAttributes: { style: `overflow: visible; transform: none; opacity: ${this.opacity}` },
+        });
+      }
+      fade(): void {
+        this.setState(() => { this.opacity = 0.5; });
+      }
+    }
+    const host = el('div', [100, 100, 300, 200], 'overflow: hidden');
+    document.body.append(host);
+    const card = new Card();
+    card.mount(host);
+    const control = host.querySelector('button')!;
+    control.getBoundingClientRect = () => new DOMRect(100, 100, 300, 200);
+    focus(host, control);
+    expect(control.style.getPropertyValue('--eq-ring-inset')).toBe(WHOLE);
+
+    card.fade();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+    expect(control.style.opacity).toBe('0.5');
+    expect(control.style.getPropertyValue('--eq-ring-inset')).toBe(WHOLE);
+  });
+
   /** A stop with the browser's own ring, or with `outline` as its styles say it, which this DOM knows no `auto` of. */
   function stop(tag: string, tabindex: string, style = '', outline = 'auto'): HTMLElement {
     const made = el(tag, [100, 100, 300, 200], style);
@@ -187,13 +270,19 @@ describe('the focus ring of a control', () => {
     expect(focus(clipped(tabs), tabs)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
+  it.each([['span', 'over'], ['img', 'edge']])('is inside a %s sorted by the keyboard, %s what it holds', (tag, where) => {
+    const item = stop(tag, '0');
+    focus(clipped(item), item);
+    expect(item.getAttribute(RING)).toBe(where);
+  });
+
   it.each([
     ['on the edge of a list that scrolls what it holds', 2000, 'edge'],
     ['in a layer over a list that has it all in view', 200, 'over'],
   ])('is %s', (_, content, where) => {
     const list = holding(stop('div', '0', 'overflow-x: auto; overflow-y: auto'), 300, content);
     focus(clipped(list), list);
-    expect(list.getAttribute(RING_INSIDE)).toBe(where);
+    expect(list.getAttribute(RING)).toBe(where);
   });
 
   it.each([
@@ -204,6 +293,6 @@ describe('the focus ring of a control', () => {
   ])('leaves %s as it is', (_, made) => {
     const control = made();
     focus(clipped(control), control);
-    expect(control.hasAttribute(RING_INSIDE)).toBe(false);
+    expect(control.hasAttribute(RING)).toBe(false);
   });
 });

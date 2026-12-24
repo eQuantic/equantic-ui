@@ -126,11 +126,9 @@ internal sealed partial class EmitVisitor
         EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
             style.Gradient, style.Patterns, style.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
 
-        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
-        // following the control's own radius — the first Box under the focused Pressable
-        // carries it (the same convention as the pressed fill swap).
-        if (box is not null && s.Press.Ring is { } ring && ring.GoesAround(s.Node.Bounds))
-            PlaceRing(s, ring, s.Node.Bounds, box.Style.CornerRadius);
+        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
+        // the box that fills it.
+        if (box is not null) PlaceRing(s, box.Style.CornerRadius);
     }
 
     /// <summary>
@@ -154,29 +152,40 @@ internal sealed partial class EmitVisitor
         return scrolled ? Over(resting, diff) : resting;
     }
 
-    /// <summary>The control's ring is this one: drawn now, outside <paramref name="bounds"/>, or kept for the end of the
-    /// control's subtree when the clips around it leave it no room there (#2807).</summary>
-    private static void PlaceRing(in EmitState s, PendingRing ring, Rect bounds, CornerRadii radii)
+    /// <summary>The pending ring is this node's when the node stands where the ring goes: drawn now, outside it, or kept
+    /// for the end of the control's subtree when the clips around it leave it no room there (#2807).</summary>
+    private static void PlaceRing(in EmitState s, CornerRadii radii)
     {
-        ring.Placed = true;
-        ring.Inside = ClipRoom.InsideFor(ring.Room, s.Input.Locate(bounds).Bounds, bounds, radii);
-        if (ring.Inside is null) FocusRing(s, bounds, radii);
+        if (s.Press.Ring is { Placed: false } ring && ring.Around == s.Node.Bounds) PlaceRing(s, ring, radii);
     }
 
-    /// <summary>The focused control's subtree is drawn. One that holds no box, a text, an image or a row of them, has its
-    /// ring around what it holds, as the web's is on the control's child (#2830), and one with no room outside has it over
-    /// that.</summary>
+    private static void PlaceRing(in EmitState s, PendingRing ring, CornerRadii radii)
+    {
+        ring.Placed = true;
+        ring.Under = s.Input.Transform;
+        ring.Inside = ClipRoom.InsideFor(ring.Room, ring.Around, ring.Under, radii);
+        if (ring.Inside is null) FocusRing(s, ring.Around, radii);
+    }
+
+    /// <summary>The focused control's subtree is drawn. One no box fills, a text, an image or a row of them, has its ring
+    /// around what it holds all the same, as the web's is on the control's child (#2830), and one with no room outside has
+    /// it over that, moved as the box it goes in was.</summary>
     private static void EndRing(in EmitState s, PendingRing ring)
     {
         if (!ring.Placed)
-        {
-            var held = s.Node.Source is Pressable && s.Node.Children.Count > 0 ? s.Node.Children[0] : s.Node;
-            PlaceRing(s, ring, held.Bounds, held.Source is Image image ? image.CornerRadius : default);
-        }
+            PlaceRing(s, ring, s.Node is { Source: Pressable, Children: [{ Source: Image image }, ..] } ? image.CornerRadius : default);
         if (ring.Inside is not { } inside || inside.Bounds.IsEmpty) return;
+        var moved = ring.Under != s.Input.Transform;
+        if (moved)
+        {
+            // From the box's own space to the control's: the ones around the control are drawn under already.
+            if ((s.Input.Transform ?? Matrix2D.Identity).Invert() is not { } toControl) return;
+            s.Builder.PushTransform((ring.Under ?? Matrix2D.Identity) * toControl);
+        }
         var (bounds, radii) = inside;
         StrokeRing(s, bounds.Inflate(-1), Grown(radii, -1), s.Theme.FocusRing);
         StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (moved) s.Builder.Pop();
     }
 
     /// <summary>

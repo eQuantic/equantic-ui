@@ -23,7 +23,8 @@ public class ARingStaysOnItsControlTests
     private static Box Clipped(VisualNode child, float width = 300, float height = 200, float radius = 0, EdgeInsets padding = default) =>
         new(new BoxStyle { Width = width, Height = height, Clip = true, CornerRadius = new CornerRadii(radius), Padding = padding }) { Child = child };
 
-    /// <summary>The strokes of the ring Tab leaves, 20 units inside the window, each with the clip it is drawn under.</summary>
+    /// <summary>The strokes of the ring Tab leaves, 20 units inside the window, where each is drawn on screen, and whether
+    /// the clip it is drawn under leaves it whole.</summary>
     private static (Rect Rect, CornerRadii Radii, Color Color, bool Seen)[] Ring(VisualNode page, int tabs = 1)
     {
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(20) }) { Child = page },
@@ -34,9 +35,18 @@ public class ARingStaysOnItsControlTests
         host.RenderFrame(builder, 1000);
         return
         [
-            .. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (c.Shape.Rect, c.Shape.Radii,
-                c.Paint.Color, Seen: c.Clip is not { } clip || Holds(clip.Rect, c.Shape.Rect.Inflate(1)))),
+            .. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (Rect: OnScreen(c.Transform, c.Shape.Rect),
+                c.Shape.Radii, c.Paint.Color,
+                Seen: c.Clip is not { } clip || Holds(clip.Rect, OnScreen(c.Transform, c.Shape.Rect.Inflate(1))))),
         ];
+    }
+
+    /// <summary>To a hundredth of a unit, which is what a turn's sine and cosine keep.</summary>
+    private static Rect OnScreen(Matrix2D drawn, Rect rect)
+    {
+        if (drawn.IsIdentity) return rect;
+        var box = drawn.TransformBounds(rect);
+        return new Rect(MathF.Round(box.X, 2), MathF.Round(box.Y, 2), MathF.Round(box.Width, 2), MathF.Round(box.Height, 2));
     }
 
     private static bool Holds(Rect outer, Rect inner) =>
@@ -127,12 +137,48 @@ public class ARingStaysOnItsControlTests
     }
 
     [Fact]
-    public void TheFirstBoxOfTheControl_StillCarriesTheRing()
+    public void TheBoxThatFillsTheControl_GivesTheRingItsCorners()
     {
         var ring = Ring(new Column(gap: 8) { Press(Filled(80, 30, 6)), Filled(120, 40) });
 
         RingsOutside(ring, new Rect(20, 20, 80, 30));
         ring[0].Radii.TopLeft.Should().Be(7);
+    }
+
+    /// <summary>The browser's ring is on the pressable's child, the whole row, whatever its first part is.</summary>
+    [Fact]
+    public void ARow_IsRungWhole_AndNotAroundItsFirstPart()
+    {
+        RingsOutside(Ring(Press(new Row(gap: 8) { Filled(22, 22), Filled(100, 40) })), new Rect(20, 20, 130, 40));
+    }
+
+    [Fact]
+    public void ARowThatHoldsAnotherControl_KeepsItsRing()
+    {
+        var row = new Row(gap: 8) { new Image("/a.png", 60, 40), Press(Filled(40, 40)) };
+        RingsOutside(Ring(Press(row)), new Rect(20, 20, 108, 40));
+
+        var linked = new Row(gap: 8) { new Image("/a.png", 60, 40), new Link("/orders", Filled(40, 40)) };
+        RingsOutside(Ring(Press(linked)), new Rect(20, 20, 108, 40));
+    }
+
+    [Fact]
+    public void AControlThatIsAllAnotherHolds_CarriesTheRingOfTheTwo()
+    {
+        var ring = Ring(new Column(gap: 8) { Press(Press(Filled(80, 30, 6))), Filled(120, 40) });
+
+        RingsOutside(ring, new Rect(20, 20, 80, 30));
+        ring[0].Radii.TopLeft.Should().Be(7);
+    }
+
+    /// <summary>A list as large as the scroll view it is in stands where the scroll view does, under its clip.</summary>
+    [Fact]
+    public void AScrollViewAsLargeAsWhatItHolds_IsRungOutsideItsOwnClip()
+    {
+        var ring = Ring(new Column(gap: 8, cross: CrossAlign.Start) { new ScrollView(Filled(200, 40)), Filled(120, 40) });
+
+        RingsOutside(ring, new Rect(20, 20, 200, 40));
+        ring.Should().OnlyContain(stroke => stroke.Seen, "the scroll view cuts what it holds, and its ring is not that");
     }
 
     // ---- where it goes (#2807)
@@ -249,8 +295,44 @@ public class ARingStaysOnItsControlTests
 
         var ring = Ring(Clipped(stack));
 
-        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should().Equal(
-            [(new Rect(321, 21, 298, 198), Focus), (new Rect(323, 23, 294, 194), Gap)], "all of it is seen, once it is moved");
+        RingsInside(ring, new Rect(20, 20, 300, 200));
+    }
+
+    /// <summary>A hover lifts a card, a press sinks it, and a page turns its picture: the ring goes with the box.</summary>
+    [Fact]
+    public void AControlWhoseBoxIsMoved_HasTheRingInside_WhereTheBoxIsDrawn()
+    {
+        static Box Moved(Transform2D by, float width, float height) =>
+            new(new BoxStyle { Width = width, Height = height, Background = Fill, Transform = by });
+
+        RingsInside(Ring(Clipped(Press(Moved(Transform2D.Translate(0, 20), 300, 40)))), new Rect(20, 40, 300, 40));
+
+        // Twice as large, and so is its ring: 2 units of line are 4 of the screen's.
+        var twice = Ring(Clipped(Press(Moved(Transform2D.Scale(2), 300, 200))));
+        twice.Select(stroke => stroke.Rect).Should().Equal(new Rect(22, 22, 296, 196), new Rect(26, 26, 288, 188));
+        twice.Should().OnlyContain(stroke => stroke.Seen);
+    }
+
+    [Fact]
+    public void AControlTurnedAQuarter_IsRungOnWhatIsSeenOfIt()
+    {
+        var turned = new Box(new BoxStyle { Width = 300, Height = 300, Transform = Transform2D.Rotate(90) }) { Child = Press(Filled(300, 300)) };
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(new Positioned(turned, top: 0, start: 0));
+
+        RingsInside(Ring(Clipped(stack)), new Rect(20, 20, 300, 200));
+    }
+
+    /// <summary>A corner of 999 is half the height of a pill of 40, so its middle is nowhere near it.</summary>
+    [Fact]
+    public void TheMiddleOfAPill_HasTheCornersOfTheControl()
+    {
+        var thirds = new Row(gap: 0) { Filled(100, 40), Press(Filled(100, 40)), Filled(100, 40) };
+
+        var ring = Ring(Clipped(thirds, 300, 40, radius: 999));
+
+        RingsInside(ring, new Rect(120, 20, 100, 40));
+        ring[0].Radii.TopLeft.Should().Be(0);
     }
 
     [Fact]

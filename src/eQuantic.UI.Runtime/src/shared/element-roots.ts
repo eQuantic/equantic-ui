@@ -215,6 +215,9 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // re-lowered drop out, which is how unmounting unsubscribes. A pass that lowered some components
   // alone replaces only the bindings they declared (#1455).
   commitShortcuts(shortcutsDeclaredBy);
+  // Before what moves the focus, whose control is measured as the focus reaches it (#2807), and after the write, which can
+  // have taken what was measured of the control that has it.
+  afterWrite(installFocusRing);
   // §10: the modal focus traps are reconciled against the DOM the pass produced once it is written —
   // a layer that appeared takes focus (recording its invoker), one that vanished gives it back.
   afterWrite(commitFocusTraps);
@@ -222,7 +225,6 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(commitFocus);
   installHoverRevealSuppression();
-  installFocusRing();
   // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
   // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
   afterWrite(commitAnchoredPanels);

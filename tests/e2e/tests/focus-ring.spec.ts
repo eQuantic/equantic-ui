@@ -94,11 +94,42 @@ for (const [control, made] of Object.entries(CONTROLS)) {
 test('A Pressable with room around it keeps its ring outside, and nothing over what it holds', async ({ page }) => {
   await focus(page, CONTROLS['A Pressable'](CONTENTS['a filled box']), '');
 
-  expect(await page.locator('#control').getAttribute('data-eq-ring-inside')).toBeNull();
+  expect(await page.locator('#control').getAttribute('data-eq-ring')).toBeNull();
   const ring = await ringOf(page);
   // Outside, the two lines go around 304 by 204 and 308 by 208.
   expect(ring.surface).toBeGreaterThan(2000);
   expect(ring.focus).toBeGreaterThan(2000);
+});
+
+/** A picture that follows the theme's mode is two images, one of them hidden, in a wrapper that draws no box. */
+const FOLLOWING = `<div style="display:contents"><img alt="" style="display:none">${CONTENTS['a picture']}</div>`;
+
+test('A Pressable whose child draws no box shows its ring around what is in it, inside a clip and out of one', async ({ page }) => {
+  await focus(page, CONTROLS['A Pressable'](FOLLOWING), 'overflow:hidden;border-radius:16px');
+  expect((await ringOf(page)).focus).toBeGreaterThan(1744);
+
+  await page.locator('#host').evaluate((host) => host.remove());
+  await focus(page, CONTROLS['A Pressable'](FOLLOWING), '');
+  const ring = await ringOf(page);
+  expect(ring.surface).toBeGreaterThan(2000);
+  expect(ring.focus).toBeGreaterThan(2000);
+});
+
+test('A picture that is a stop of its own shows its ring', async ({ page }) => {
+  // An item sorted by the keyboard, whose child is an image.
+  await focus(page, CONTENTS['a picture'].replace('<img ', '<img tabindex="0" id="control" '), 'overflow:hidden;border-radius:16px');
+
+  expect((await ringOf(page)).focus).toBeGreaterThan(1700);
+});
+
+test('A control drawn larger than it is laid out shows its ring on what the box leaves of it', async ({ page }) => {
+  await focus(page, `<div style="width:100%;height:100%;transform:scale(1.5)">${CONTROLS['A Pressable'](CONTENTS['a filled box'])}</div>`,
+    'overflow:hidden');
+
+  // Drawn 450 by 300 around the middle of the box, 75 of it is cut at each side and 50 above and below: 50 and 33.33 of its own.
+  const inset = await page.locator('#control').evaluate((element) => element.style.getPropertyValue('--eq-ring-inset'));
+  expect(inset).toBe('33.33px 50px 33.33px 50px');
+  expect((await ringOf(page)).focus).toBeGreaterThan(1744);
 });
 
 test('A row that a list scrolls into view is rung where it comes to stand', async ({ page }) => {

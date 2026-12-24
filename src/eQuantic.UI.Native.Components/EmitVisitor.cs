@@ -146,7 +146,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>
     /// The press and focus reads every node makes before its own door runs: a Pressable arms its
-    /// focus ring, which the first descendant Box draws, or this once its subtree is drawn, and lends its press and
+    /// focus ring, which a Box that fills it draws, or this once its subtree is drawn, and lends its press and
     /// focus to every box of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
     /// <c>Pressed</c> diff of the box it fills, laid over that box's style like any state (#616).
     /// </summary>
@@ -169,8 +169,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
             && !nestedInPicture;
         var outerRing = press.Ring;
-        var ring = focusTracked || pictured ? press.Ring = new PendingRing(
-            node.Source is Pressable ? null : node.Bounds, focusTracked ? press.Room : null) : null;
+        var ring = focusTracked || pictured
+            ? press.Ring = new PendingRing(node.Bounds, focusTracked ? press.Room : null)
+            : null;
 
         // The control's press and focus reach EVERY box inside it, for as long as its subtree is
         // drawn (#508): set around its own visit, which draws the subtree, and restored after. The
