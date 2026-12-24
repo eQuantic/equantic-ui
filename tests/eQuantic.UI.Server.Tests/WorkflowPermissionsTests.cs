@@ -40,6 +40,7 @@ public partial class WorkflowPermissionsTests
     [InlineData("on:\n  push:\njobs:\n  a: # the first\n    steps: []", "a")]
     // YAML writes a job's key in other shapes, and none hides the job, nor lends its permissions to the one above it.
     [InlineData("jobs:\n  a:\n    permissions: {}\n  \"b\":\n    steps: []", "b")]
+    [InlineData("jobs:\n  a:\n    permissions: {}\n  'b':\n    steps: []", "b")]
     [InlineData("jobs:\n  a:\n    permissions: {}\n  b :\n    steps: []", "b")]
     [InlineData("jobs:\n  a:\n    permissions: {}\n  b: { steps: [] }", "b")]
     [InlineData("jobs:\n  a:\n    steps: []\n  b: &shape\n    permissions: {}", "a")]
@@ -47,17 +48,23 @@ public partial class WorkflowPermissionsTests
     [InlineData("jobs:\n  a:\n    permissions: {}\n  b: &shape\n    steps: []\n  c: *shape", "b")]
     // Every scope at once is what the repository's default gives.
     [InlineData("jobs:\n  a:\n    permissions: write-all\n    steps: []", "a")]
+    [InlineData("jobs:\n  a:\n    permissions: 'write-all'\n    steps: []", "a")]
+    [InlineData("jobs:\n  a:\n    permissions: {} # once permissions: write-all\n    steps: []", "")]
+    [InlineData("permissions:\n  contents: read\njobs:\n  a:\n    permissions: write-all\n    steps: []\n  b:\n    steps: []", "a")]
     [InlineData("permissions: read-all # for now\njobs:\n  a:\n    permissions:\n      contents: read\n  b:\n    steps: []", "b")]
     public void AJobThatStatesNone_IsNamed(string workflow, string silent) =>
         string.Join(' ', Silent(workflow.Split('\n'))).Should().Be(silent);
 
     private static IEnumerable<string> Silent(string[] workflow) =>
-        workflow.Any(line => States(line, "")) ? []
-            : Jobs(workflow).Where(job => !job.Lines.Any(line => States(line, "    "))).Select(job => job.Name);
+        // A job's own replace the workflow's, so what the top states is asked of a job that says nothing.
+        Jobs(workflow).Where(job => !States(Permissions(job.Lines, "    ") ?? Permissions(workflow, ""))).Select(job => job.Name);
 
-    /// <summary>Whether <paramref name="line"/> states permissions at <paramref name="indent"/>, and not by a shorthand.</summary>
-    private static bool States(string line, string indent) =>
-        line.StartsWith(indent + "permissions:", StringComparison.Ordinal) && !Shorthand().IsMatch(line);
+    /// <summary>The line that gives permissions at <paramref name="indent"/>, or null.</summary>
+    private static string? Permissions(IEnumerable<string> lines, string indent) =>
+        lines.FirstOrDefault(line => line.StartsWith(indent + "permissions:", StringComparison.Ordinal));
+
+    /// <summary>Whether <paramref name="permissions"/> names scopes, or none, and is no shorthand.</summary>
+    private static bool States(string? permissions) => permissions is not null && !Shorthand().IsMatch(permissions);
 
     /// <summary>Each job of a workflow, by its name, with the lines under it.</summary>
     private static List<(string Name, List<string> Lines)> Jobs(string[] workflow)
@@ -74,6 +81,6 @@ public partial class WorkflowPermissionsTests
     [GeneratedRegex(@"^  [""']?([\w-]+)[""']?\s*:(?!\s*\*)(?:\s|$)")]
     private static partial Regex JobName();
 
-    [GeneratedRegex(@"permissions:\s*[""']?(?:read|write)-all\b")]
+    [GeneratedRegex(@"^ *permissions:\s*[""']?(?:read|write)-all\b")]
     private static partial Regex Shorthand();
 }
