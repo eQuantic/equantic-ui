@@ -73,7 +73,7 @@ public class RendererTargetPoolTests
                 target.Released.Should().BeFalse("a pass never reads a released target");
         }
 
-        public void Draw(in DrawUniforms uniforms) { }
+        public void Draw(in DrawUniforms uniforms, in RhiScissor scissor) { }
         public void Submit(bool waitUntilCompleted) => device.Log.Add($"submit {name} wait={waitUntilCompleted}");
         public void Dispose() { }
     }
