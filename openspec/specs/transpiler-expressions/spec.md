@@ -1462,12 +1462,19 @@ the instance's method bound to `this`.
 
 ### Requirement: Every operator a type declares is called where C# applies it
 
-An operator a type declares in source SHALL be a static of its twin, a shift, `&`, `|`, `^`, `true` and `false` included, and
-the binary form, the compound form and the lifted form SHALL call it. A value of a type that declares `operator true`
+An operator a type declares in source SHALL be a static of its twin, whatever kind of type it is, a component included, and
+whatever the operator, a shift, `&`, `|`, `^`, `true` and `false` included. The binary form, the compound form and the lifted
+form SHALL call it. A value of a type that declares `operator true`
 SHALL be asked it where C# asks a condition's truth. `a && b` over such a type SHALL answer `a` where `operator false` is
 true of it, and `a & b` otherwise. `a || b` SHALL answer `a` where `operator true` is true of it, and `a | b` otherwise. `a` SHALL
 be evaluated once, and `b` only where `a` does not decide. An operator the twin has no static for SHALL be refused
 with EQ1004 where it is applied, and SHALL never be written as JavaScript's own operator.
+
+#### Scenario: A component's own operator
+
+- **WHEN** `class Badge : StatelessComponent` declares `public static int operator +(Badge a, int n) => a.Count + n;`, and
+  browser-side code computes `new Badge { Count = 2 } + 1`
+- **THEN** it is 3, as in .NET, where the twin had no such static and the call threw
 
 #### Scenario: A shift and a bitwise operator
 

@@ -14,6 +14,7 @@ public class EveryOwnOperatorConformanceTests
         using System;
         using System.Collections.Generic;
         using System.Linq;
+        using eQuantic.UI.Primitives;
         public readonly struct Plain
         {
             public readonly int X;
@@ -49,6 +50,18 @@ public class EveryOwnOperatorConformanceTests
             public static Answer operator &(Answer a, Answer b) => new Answer(a.Text + "&" + b.Text);
             public static Answer operator |(Answer a, Answer b) => new Answer(a.Text + "|" + b.Text);
         }
+        public class Badge : StatelessComponent
+        {
+            public int Count { get; init; }
+            public static int operator +(Badge a, int n) => a.Count + n;
+            public static Badge operator |(Badge a, Badge b) => new() { Count = a.Count + b.Count };
+            public static bool operator true(Badge a) => a.Count > 0;
+            public static bool operator false(Badge a) => a.Count == 0;
+            public static explicit operator string(Badge a) => "n" + a.Count;
+            public int More() => this + 2;
+            public override VisualNode Build(ComponentContext context) => new Text((string)this, TypeRole.BodyM);
+        }
+        public class Dot : Badge { }
         public class Certain : Answer { public Certain(string text) : base(text) { } }
         public class Holder { public Mark M = new(3); private readonly Mark[] _marks = { new(1), new(2) }; public Mark this[int at] { get => _marks[at]; set => _marks[at] = value; } }
         """;
@@ -80,6 +93,8 @@ public class EveryOwnOperatorConformanceTests
         "object o = new Answer(\"no\"); return o switch { Answer a when a => 1, Answer => 2, _ => 3 };",
         // Through a derived class, whose base declares it.
         "Answer n = new Certain(\"no\"); var c = new Certain(\"no\"); return (n ? 1 : 2) + \",\" + (c ? 1 : 2);",
+        // A component's own, whose twin had none.
+        "var a = new Badge { Count = 2 }; var none = new Badge(); return (a + 1) + \",\" + a.More() + \",\" + (string)(a | a) + \",\" + (none ? 1 : 2) + \",\" + (none || a).Count + \",\" + (new Dot { Count = 4 } + 1);",
         // `&&` and `||`: which side answers, and what is evaluated.
         "var y = new Answer(\"yes\"); var n = new Answer(\"no\"); return (y && n).Text + \",\" + (n && y).Text + \",\" + (y || n).Text + \",\" + (n || y).Text;",
         "var log = \"\"; Answer Of(string s) { log += s + \";\"; return new Answer(s); } var a = Of(\"no\") && Of(\"1\"); var b = Of(\"yes\") || Of(\"2\"); var c = Of(\"yes\") && Of(\"3\"); var d = Of(\"no\") || Of(\"4\"); return log + a.Text + b.Text + c.Text + d.Text;",

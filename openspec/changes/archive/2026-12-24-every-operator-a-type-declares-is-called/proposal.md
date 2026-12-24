@@ -17,6 +17,7 @@ member named `f` off the array and threw (#2847).
 - `operator true` and `operator false` are statics too. A condition calls the first. `a && b` answers `a` where `operator false`
   says so of it and `a & b` otherwise, and `a || b` answers `a` where `operator true` says so and `a | b` otherwise, with `a`
   evaluated once and `b` only where C# evaluates it.
+- A component's operators and conversions are statics of its twin, as a plain class's are. It had none, so `badge + 1` threw.
 - An operator with no static, C# 14's instance `void operator +=(…)` among them, is refused where it is applied (EQ1004), and
   never written as JavaScript's own.
 - `&`, `|` and `^` over a `bool?`, and their compounds, answer as C#'s three-valued logic does.
@@ -25,6 +26,6 @@ member named `f` off the array and threw (#2847).
 ## Impact
 
 - Affected specs: `transpiler-expressions`, `transpiler-statements`.
-- Affected code: `RecordTypeEmitter`, `UserDefinedOperators`, `ValueFlow`, `BinaryExpressionStrategy`, `BoolLogic`,
+- Affected code: `RecordTypeEmitter`, `TypeScriptEmitter`, `UserDefinedOperators`, `ValueFlow`, `BinaryExpressionStrategy`, `BoolLogic`,
   `AssignmentExpressionStrategy`, `InvocationStrategy`.
 - The served runtime does not change.
