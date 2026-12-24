@@ -22,10 +22,9 @@ namespace eQuantic.UI.Conformance.Tests;
 /// on purpose are named rather than hidden: <see cref="OracleErrors"/>, and Hangul that is not a
 /// whole syllable. Since 1.4.3 Bun counts a vowel or a final as no cell, so a syllable written in
 /// conjoining jamo takes the two cells of its consonant on both, and a case holds that. A vowel or
-/// a final that BEGINS an element has no consonant to join, and a font draws it standing alone, so
-/// the grid keeps its cell (<see cref="IsVowelOrFinal"/>). Leading consonants in a row are one
-/// element of two cells where Bun counts each, which no case holds: what such an element should
-/// take is #860.
+/// a final that BEGINS an element has no consonant to join, and a font draws it standing alone, as
+/// wide as a syllable, so the grid gives it two (<see cref="IsVowelOrFinal"/>). A run of Hangul is
+/// held to Unicode's composition instead, which writes each block as one character.
 /// </para>
 /// </summary>
 public class CellWidthOracleTests
@@ -35,9 +34,10 @@ public class CellWidthOracleTests
 
     /// <summary>
     /// A Hangul vowel or final, which Bun counts as no cell. That is its width after its consonant,
-    /// where it never begins an element. One that does begin an element takes ONE cell on both
-    /// sides, as it did before Bun 1.4.3: measured in a browser, every one of them is drawn with an
-    /// advance. The vowel filler (U+1160) is not among them, since nothing is drawn for it.
+    /// where it never begins an element. One that does begin an element takes TWO on both sides:
+    /// measured in Chromium and Firefox on macOS, Windows and Linux, every one of them is drawn
+    /// between 1 and 1.82 cells wide, as a consonant and a syllable are (#860). The vowel filler
+    /// (U+1160) is not among them, since nothing is drawn for it.
     /// </summary>
     private static bool IsVowelOrFinal(int codePoint) =>
         codePoint is (>= 0x1161 and <= 0x11FF) or (>= 0xD7B0 and <= 0xD7FB);
@@ -74,7 +74,7 @@ public class CellWidthOracleTests
         {
             var expected = oracle[cp - 0x20];
             if (expected == 'x' || OracleErrors.Contains(cp)) continue;
-            if (IsVowelOrFinal(cp)) expected = '1';
+            if (IsVowelOrFinal(cp)) expected = '2';
             var dotnet = (char)('0' + new CodeLineCells(char.ConvertFromUtf32(cp), 4).Width);
             var web = twin[cp - 0x20];
             if (dotnet == expected && web == expected) continue;
@@ -83,7 +83,31 @@ public class CellWidthOracleTests
         }
 
         count.Should().Be(0,
-            $"every character takes the cells the oracle gives it, or the one a named parting keeps, on both sides:{mismatches}");
+            $"every character takes the cells the oracle gives it, or the two a named parting gives, on both sides:{mismatches}");
+    }
+
+    /// <summary>
+    /// Every run of up to four of a consonant, a vowel, a final and the two kinds of syllable, on both sides, against
+    /// Unicode's composition: two cells for each character NFC writes it with, which is a block a font draws (#860).
+    /// </summary>
+    [SkippableFact]
+    public void EveryRunOfHangulIsAsWideAsItsComposition_OnBothSides()
+    {
+        JsExecutor.RequireBun();   // the web side runs in the embedded Bun
+        var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
+        string[] parts = ["\u1100", "\u1161", "\u11A8", "\uAC00", "\uAC01"];
+        var runs = new List<string> { "" };
+        for (var from = 0; runs[from].Length < 4; from++) runs.AddRange(parts.Select(part => runs[from] + part));
+        runs.Should().HaveCount(781);
+
+        var web = JsExecutor.Run(
+            $"import {{ CodeLineCells }} from '{runtime}';\n"
+            + $"console.log({JsonSerializer.Serialize(runs)}.map((run) => new CodeLineCells(run, 4).width).join(' '));").Split(' ');
+
+        web.Should().HaveCount(runs.Count);
+        runs.Select((run, i) => (Run: string.Join(' ', run.Select(c => $"U+{(int)c:X4}")), Net: new CodeLineCells(run, 4).Width,
+                Web: int.Parse(web[i]), Right: 2 * run.Normalize(NormalizationForm.FormC).Length))
+            .Where(x => x.Net != x.Right || x.Web != x.Right).Should().BeEmpty();
     }
 
     /// <summary>Every mark, one character per code point from U+0300: the twin's width alone, and

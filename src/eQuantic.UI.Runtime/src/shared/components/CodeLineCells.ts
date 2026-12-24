@@ -103,6 +103,7 @@ export class CodeLineCells {
             let category = $eq.text.unicodeCategory(codePoint);
             if ((category === 'nonSpacingMark' || category === 'enclosingMark')) return 0;
         }
+        if (CodeLineCells.isHangul(codePoint)) return Math.imul(2, CodeLineCells.hangulBlocks(text, start, end));
         if (CodeLineCells.isWide(codePoint)) return 2;
         for (let i = start + 1 | 0; i < end; i = i + 1 | 0) {
             let c = text[i];
@@ -111,6 +112,42 @@ export class CodeLineCells {
         }
         if (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF && (end - start | 0) >= 4) return 2;
         return CodeLineCells.isZeroWidth(codePoint) ? 0 : 1;
+    }
+
+    static isHangul(codePoint: number) {
+        return CodeLineCells.isLeading(codePoint) || CodeLineCells.isVowel(codePoint) || CodeLineCells.isFinal(codePoint) || CodeLineCells.isSyllable(codePoint);
+    }
+
+    static isLeading(codePoint: number) {
+        return ((codePoint >= 0x1100 && codePoint <= 0x115F) || (codePoint >= 0xA960 && codePoint <= 0xA97C));
+    }
+
+    static isVowel(codePoint: number) {
+        return ((codePoint >= 0x1160 && codePoint <= 0x11A7) || (codePoint >= 0xD7B0 && codePoint <= 0xD7C6));
+    }
+
+    static isFinal(codePoint: number) {
+        return ((codePoint >= 0x11A8 && codePoint <= 0x11FF) || (codePoint >= 0xD7CB && codePoint <= 0xD7FB));
+    }
+
+    static isSyllable(codePoint: number) {
+        return (codePoint >= 0xAC00 && codePoint <= 0xD7A3);
+    }
+
+    static hangulBlocks(text: string, start: number, end: number) {
+        let blocks = 0;
+        let takesVowel = false;
+        let takesFinal = false;
+        for (let i = start; i < end; i = i + 1 | 0) {
+            let c = text[i].charCodeAt(0);
+            if (!CodeLineCells.isHangul(c)) continue;
+            let joinsAsVowel = takesVowel && CodeLineCells.isVowel(c);
+            let joinsAsFinal = takesFinal && CodeLineCells.isFinal(c);
+            if (!joinsAsVowel && !joinsAsFinal && c !== 0x1160) blocks = blocks + 1 | 0;
+            takesVowel = CodeLineCells.isLeading(c);
+            takesFinal = joinsAsVowel || CodeLineCells.isSyllable(c) && (c - 0xAC00 | 0) % 28 === 0;
+        }
+        return blocks;
     }
 
     static isWide(codePoint: number) {

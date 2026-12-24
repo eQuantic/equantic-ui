@@ -21,6 +21,7 @@ export class CodeBlock extends StatelessComponent {
     static markerRoom: number = 12;
     _cells: any = $eq.collections.dictionary<number, CodeLineCells>();
     _fillerCells: any = $eq.collections.dictionary<number, CodeLineCells>();
+    static tallestViewport: number = 4320;
     static linePass: number = 0;
     static highlightPass: number = 1;
     static outlinePass: number = 2;
@@ -451,6 +452,14 @@ export class CodeBlock extends StatelessComponent {
         return [first, Math.min(lineCount - 1 | 0, first + visible | 0)];
     }
 
+    static viewportOf(measured: number, height: SizeValue, maxHeight: number) {
+        if (measured > 0) return measured;
+        let tallest = CodeBlock.tallestViewport;
+        if (height.kind === 'fixed') tallest = Math.min(tallest, height.value);
+        if (maxHeight > 0) tallest = Math.min(tallest, maxHeight);
+        return Math.max(1, tallest);
+    }
+
     static passOf(kind: $CodeDecorationKindValue) {
         return (() => { const $s = kind; if ($s === 'line') return CodeBlock.linePass; if ($s === 'highlight') return CodeBlock.highlightPass; return CodeBlock.outlinePass; })();
     }
@@ -536,10 +545,10 @@ export class CodeBlock extends StatelessComponent {
             let text = $eq.text.substring(cells.text, element.start, element.end - element.start | 0);
             if (text === '\t') {
                 for (let space = 0; space < element.width; space = space + 1 | 0) run += ' ';
-            } else if (element.width === 2) {
+            } else if (element.width > 1) {
                 if (run.length > 0) code.add(CodeBlock.run(run, color, style));
                 run = '';
-                code.add(new Box(new BoxStyle({ width: Math.fround(2 * columnWidth) }), CodeBlock.run(text, color, style)));
+                code.add(new Box(new BoxStyle({ width: Math.fround(Math.fround(element.width) * columnWidth) }), CodeBlock.run(text, color, style)));
             } else run += text;
         }
         if (run.length > 0) code.add(CodeBlock.run(run, color, style));

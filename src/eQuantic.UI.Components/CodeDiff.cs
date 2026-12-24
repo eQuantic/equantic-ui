@@ -271,7 +271,8 @@ public sealed class CodeDiff : StatefulComponent
             _offset = 0;
             _viewport = 0;
         }
-        var (first, last) = CodeBlock.WindowOf(layout.Modified.RowCount, metrics.LineHeight, _offset, _viewport);
+        var viewportHeight = windowed ? CodeBlock.ViewportOf(_viewport, Height, MaxHeight) : 0;
+        var (first, last) = CodeBlock.WindowOf(layout.Modified.RowCount, metrics.LineHeight, _offset, viewportHeight);
 
         var added = theme.Colors(Variant.Success);
         var removed = theme.Colors(Variant.Destructive);
@@ -300,7 +301,7 @@ public sealed class CodeDiff : StatefulComponent
             Inverse = Inverse,
             Metrics = metrics,
             ViewportOffset = _offset,
-            ViewportHeight = _viewport,
+            ViewportHeight = viewportHeight,
             ViewportWidth = _modifiedWidth,
             SelectionBands = modified.SelectionBandsIn(modifiedLines.First, modifiedLines.Last),
             Selections = modified.SelectionsIn(modifiedLines.First, modifiedLines.Last),
@@ -351,7 +352,7 @@ public sealed class CodeDiff : StatefulComponent
                 Inverse = Inverse,
                 Metrics = metrics,
                 ViewportOffset = _offset,
-                ViewportHeight = _viewport,
+                ViewportHeight = viewportHeight,
                 ViewportWidth = _originalWidth,
                 SelectionBands = original.SelectionBandsIn(originalLines.First, originalLines.Last),
                 Selections = original.SelectionsIn(originalLines.First, originalLines.Last),

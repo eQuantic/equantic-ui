@@ -10,6 +10,7 @@ namespace eQuantic.UI.Code;
 /// <list type="bullet">
 /// <item>a tab runs to the next stop, a multiple of the indent width;</item>
 /// <item>an East Asian wide or fullwidth character, and an emoji, takes two cells;</item>
+/// <item>Hangul takes two for each block it is drawn as, a whole syllable or a letter that joins none;</item>
 /// <item>a text element (an extended grapheme cluster, UAX #29) is never split: its marks, joiners,
 /// modifiers and the second half of a surrogate pair take no cell of their own, and no caret stops
 /// inside it.</item>
@@ -178,6 +179,7 @@ public sealed class CodeLineCells
             var category = CharUnicodeInfo.GetUnicodeCategory(codePoint);
             if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark) return 0;
         }
+        if (IsHangul(codePoint)) return 2 * HangulBlocks(text, start, end);
         if (IsWide(codePoint)) return 2;
         for (var i = start + 1; i < end; i++)
         {
@@ -188,6 +190,43 @@ public sealed class CodeLineCells
         }
         if (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF && end - start >= 4) return 2;   // a flag
         return IsZeroWidth(codePoint) ? 0 : 1;
+    }
+
+    /// <summary>Whether a character is Hangul an element is built of: a syllable, or one of its conjoining letters.</summary>
+    private static bool IsHangul(int codePoint) =>
+        IsLeading(codePoint) || IsVowel(codePoint) || IsFinal(codePoint) || IsSyllable(codePoint);
+
+    private static bool IsLeading(int codePoint) => codePoint is (>= 0x1100 and <= 0x115F) or (>= 0xA960 and <= 0xA97C);
+
+    private static bool IsVowel(int codePoint) => codePoint is (>= 0x1160 and <= 0x11A7) or (>= 0xD7B0 and <= 0xD7C6);
+
+    private static bool IsFinal(int codePoint) => codePoint is (>= 0x11A8 and <= 0x11FF) or (>= 0xD7CB and <= 0xD7FB);
+
+    private static bool IsSyllable(int codePoint) => codePoint is >= 0xAC00 and <= 0xD7A3;
+
+    /// <summary>
+    /// How many blocks the Hangul from <paramref name="start"/> to <paramref name="end"/> is drawn as. Unicode makes one
+    /// element of every run of conjoining letters, and a font joins only a syllable's: one consonant, one vowel after it and
+    /// one final after that. Each letter that joins no syllable is drawn alone, as wide as a syllable: between 1 and 1.82
+    /// cells of the face on macOS, Windows and Linux, in Chromium and in Firefox (#860), so each block takes two. The vowel
+    /// filler (U+1160) is drawn as nothing, and one with no consonant before it is no block.
+    /// </summary>
+    private static int HangulBlocks(string text, int start, int end)
+    {
+        var blocks = 0;
+        var takesVowel = false;
+        var takesFinal = false;
+        for (var i = start; i < end; i++)
+        {
+            var c = (int)text[i];
+            if (!IsHangul(c)) continue;   // a mark on it, or a joiner
+            var joinsAsVowel = takesVowel && IsVowel(c);
+            var joinsAsFinal = takesFinal && IsFinal(c);
+            if (!joinsAsVowel && !joinsAsFinal && c != 0x1160) blocks++;
+            takesVowel = IsLeading(c);
+            takesFinal = joinsAsVowel || (IsSyllable(c) && (c - 0xAC00) % 28 == 0);
+        }
+        return blocks;
     }
 
     /// <summary>
@@ -238,9 +277,8 @@ public sealed class CodeLineCells
     /// byte-order mark, the soft hyphen, the Hangul vowel filler, and the format characters that are
     /// drawn only as part of what follows them. Compared with the same oracle as
     /// <see cref="IsWide"/>, which parts from this in one place: it counts every Hangul vowel and
-    /// final as no cell. That is what one takes after its consonant, where it is part of the
-    /// consonant's element and this is never asked. One that BEGINS an element has no consonant to
-    /// join and a font draws it standing alone, so it is not here.
+    /// final as no cell. That is what one takes after its consonant, and Hangul is counted by its
+    /// blocks before this is asked.
     /// </summary>
     public static bool IsZeroWidth(int codePoint) =>
         codePoint is

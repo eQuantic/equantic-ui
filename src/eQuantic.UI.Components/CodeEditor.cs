@@ -760,7 +760,8 @@ public sealed class CodeEditor : StatefulComponent
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.
         var shown = editor.Grid.Rows;
         var rowCount = shown?.RowCount ?? editor.Document.LineCount;
-        var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, _viewport);
+        var viewportHeight = windowed ? CodeBlock.ViewportOf(_viewport, Height, MaxHeight) : 0;
+        var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, viewportHeight);
         var (first, last) = shown?.LinesIn(firstRow, lastRow) ?? (firstRow, lastRow);
 
         // Every match, found once per search: the marks and the bar's count both read it.
@@ -793,10 +794,10 @@ public sealed class CodeEditor : StatefulComponent
             Highlighter = highlighter,
             // THE grid — the same numbers the surface places the caret and the band on.
             Metrics = metrics,
-            // The window the block builds. Both numbers come back from layout, so the first frame
-            // builds everything and every frame after builds what you can see.
+            // The window the block builds. Both numbers come back from layout, and until they do the
+            // window is as tall as it can turn out to be.
             ViewportOffset = _offset,
-            ViewportHeight = _viewport,
+            ViewportHeight = viewportHeight,
             ViewportWidth = _viewportWidth,
             // Every caret's line is washed, and the selections are drawn under the text — the pieces of
             // state the read-only block cannot know about. All are the ENGINE's measurements, on the grid

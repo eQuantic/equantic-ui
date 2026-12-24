@@ -141,6 +141,73 @@ public class CodeEditorPerfTests
         return (allocated / steps, Built(host.LastFrame!.Root));
     }
 
+    /// <summary>
+    /// The first frame is built before layout has said how tall the view is, and it built the whole file: 20,000 lines
+    /// allocated 738 MB, and the next frame threw them away (#2808). It builds what the tallest view could show now, as
+    /// many lines of a file ten times longer, and no more than the height its component states.
+    /// </summary>
+    [Theory]
+    [InlineData("fill", 280)]
+    [InlineData("fixed", 45)]
+    [InlineData("capped", 45)]
+    [InlineData("diff", 280)]
+    [InlineData("inline", 280)]
+    public void AFilesFirstFrame_BuildsNoLineThatNoViewCouldShow(string kind, int most)
+    {
+        int First(int lines) => Built(Rendered(Bounded(kind, lines), 600).LastFrame!.Root);
+
+        var (few, many) = (First(1_000), First(10_000));
+
+        _output.WriteLine($"{kind}: the first frame builds {few} of 1,000 lines and {many} of 10,000");
+        many.Should().Be(few, "what the first frame builds does not grow with the file");
+        many.Should().BeInRange(20, kind == "diff" ? most * 2 : most);
+    }
+
+    /// <summary>The first frame a person sees has every line its view shows, in a window as tall as a screen gets.</summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFilesFirstFrame_HasNoBlankLine_HoweverTallTheWindow(string kind)
+    {
+        const float tall = 4_000;
+        var host = Rendered(Bounded(kind, 10_000), tall);
+        var first = Built(host.LastFrame!.Root);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+
+        first.Should().BeGreaterThanOrEqualTo(Built(host.LastFrame!.Root), "the first frame holds what the measured one does");
+    }
+
+    /// <summary>With no viewport all of the code is on screen, on the first frame and after it.</summary>
+    [Fact]
+    public void AnUncappedEditor_BuildsAllOfItsCode()
+    {
+        var host = Rendered(new CodeEditor(File(1_000), "csharp"), 600);
+        Built(host.LastFrame!.Root).Should().Be(1_000);
+        host.RenderFrame(new DisplayListBuilder());
+        Built(host.LastFrame!.Root).Should().Be(1_000);
+    }
+
+    private static string File(int lines) => string.Join("\n", Enumerable.Range(0, lines).Select(i => $"    var x{i} = compute(a, {i});"));
+
+    private static VisualNode Bounded(string kind, int lines) => kind switch
+    {
+        "fixed" => new CodeEditor(File(lines), "csharp") { Height = SizeValue.Fixed(400) },
+        "capped" => new CodeEditor(File(lines), "csharp") { MaxHeight = 400 },
+        // Every unchanged line in view, so a side is as long as its file.
+        "diff" => new CodeDiff(File(lines), "// changed\n" + File(lines), "csharp") { Height = SizeValue.Fill, Context = lines },
+        "inline" => new CodeDiff(File(lines), "// changed\n" + File(lines), "csharp") { Height = SizeValue.Fill, Context = lines, Inline = true },
+        _ => new CodeEditor(File(lines), "csharp") { Height = SizeValue.Fill },
+    };
+
+    /// <summary><paramref name="node"/> on a host whose first frame has been drawn, and no other.</summary>
+    private static PhotonHost Rendered(VisualNode node, float height)
+    {
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 800, height);
+        host.RenderFrame(new DisplayListBuilder());
+        return host;
+    }
+
     /// <summary>What a step scrolls by, in dp: about three lines, a notch of a wheel.</summary>
     private const float StepOf = 60;
 

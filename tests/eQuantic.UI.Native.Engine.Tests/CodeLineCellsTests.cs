@@ -132,6 +132,49 @@ public class CodeLineCellsTests
         new CodeLineCells(text, 4).Width.Should().Be(width);
     }
 
+    /// <summary>
+    /// Hangul takes two cells for each block a font draws it as: a syllable is one, however it is written, and so is a letter
+    /// that joins none. An element was counted by its first letter, so a vowel alone took one cell and drew up to 1.82, and
+    /// two consonants took two cells and drew up to 3.64 (#860).
+    /// </summary>
+    [Theory]
+    [InlineData("\uAC00", 2)]                          // a syllable, one code point
+    [InlineData("\u1100\u1161", 2)]                    // the same one, in conjoining letters
+    [InlineData("\u1100\u1161\u11A8", 2)]              // with its final
+    [InlineData("\uAC00\u11A8", 2)]                    // a syllable that takes a final
+    [InlineData("\u1161", 2)]                          // a vowel alone
+    [InlineData("\u11A8", 2)]                          // a final alone
+    [InlineData("\uD7B0", 2)]                          // a vowel of the extended block
+    [InlineData("\uD7CB", 2)]                          // and a final
+    [InlineData("a\u1161", 3)]                         // a vowel after a letter that is not Hangul
+    [InlineData("\u1100\u1100", 4)]                    // two consonants, one element
+    [InlineData("\u1100\u1100\u1161", 4)]              // a consonant and a syllable
+    [InlineData("\u1161\u11A8", 4)]                    // a vowel and a final, with no consonant to join them
+    [InlineData("\uAC01\u11A8", 4)]                    // a syllable that has its final already
+    [InlineData("\u1160", 0)]                          // the vowel filler is drawn as nothing
+    [InlineData("\u1160\u11A8", 2)]                    // and shows the final after it alone
+    [InlineData("\u115F\u1161", 2)]                    // as the consonant filler shows a vowel
+    [InlineData("\u1100\u0301", 2)]                    // a mark on a consonant adds nothing
+    public void HangulTakesTwoCellsForEachBlockItIsDrawnAs(string text, int width)
+    {
+        new CodeLineCells(text, 4).Width.Should().Be(width);
+        CodeLineCells.WidthOf(text, 4).Should().Be(width);
+    }
+
+    /// <summary>Every run of up to four letters and syllables, against Unicode's own composition: NFC writes each block of
+    /// modern Hangul as one character.</summary>
+    [Fact]
+    public void EveryRunOfHangul_IsAsWideAsItsComposition()
+    {
+        string[] parts = ["\u1100", "\u1161", "\u11A8", "\uAC00", "\uAC01"];
+        var runs = new List<string> { "" };
+        for (var from = 0; runs[from].Length < 4; from++) runs.AddRange(parts.Select(part => runs[from] + part));
+
+        runs.Should().HaveCount(1 + 5 + 25 + 125 + 625);
+        runs.Where(run => new CodeLineCells(run, 4).Width != 2 * run.Normalize(System.Text.NormalizationForm.FormC).Length)
+            .Should().BeEmpty();
+    }
+
     /// <summary>.NET makes one element of a lone high surrogate and the mark after it, and reading a
     /// code point from the two threw. Malformed text reaches an editor through a paste.</summary>
     [Fact]
