@@ -1,0 +1,104 @@
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Components;
+
+/// <summary>
+/// A field's text as a platform's reader reads through it, and what happened to it between two frames (#2262).
+/// <para>
+/// <em>How does Flutter solve it?</em> Its field hands every platform the whole of its value, so an offset means the same
+/// place before and after a move. A code surface's VALUE is the lines around its caret, which is what a reader says when it
+/// lands there, and those are other lines after every move. So a reader that fetches the text itself is handed the whole
+/// the node carries beside the value (<see cref="SemanticNode.Whole"/>).
+/// </para>
+/// </summary>
+public static class FieldReading
+{
+    /// <summary>
+    /// The most text Android's own field hands a reader, in UTF-16 code units: <c>TextUtils.trimToParcelableSize</c>, which
+    /// keeps one message to a reader within what the system carries between processes.
+    /// </summary>
+    public const int AndroidLimit = 100_000;
+
+    /// <summary>The whole text of a field and where the selection stands in it: what its node carries beside its value, or
+    /// the value when that is all there is.</summary>
+    public static (string Text, TextSelection? Selection) Of(SemanticNode node) => node.Whole is { } whole
+        ? (whole.Text, new TextSelection(whole.Anchor, whole.Focus))
+        : (node.Value ?? "", node.Selection);
+
+    /// <summary>Where the lines a field's value holds start in its whole text: the node's value and its whole count the same
+    /// caret, one from each start.</summary>
+    public static int ValueStart(SemanticNode node) =>
+        node.Whole is { } whole && node.Selection is { } selection ? whole.Focus - selection.Focus : 0;
+
+    /// <summary>
+    /// The part of <paramref name="text"/> handed to a platform that takes at most <paramref name="limit"/> code units: all
+    /// of it when it fits, and otherwise a page around <paramref name="caret"/> that stays where it is while the caret moves
+    /// inside it. Pages start half a limit apart and the caret stands an eighth of the limit or more from both ends of its
+    /// page, but where the text itself ends, so a caret that moves on to the next page finds there the place it came from.
+    /// A page starts at a line where one starts near by, and neither end splits a surrogate pair.
+    /// </summary>
+    public static FieldPart PartOf(string text, int caret, int limit)
+    {
+        if (text.Length <= limit) return new FieldPart(text, 0);
+        var quarter = limit / 4;
+        var step = limit / 2;
+        var page = Math.Max(0, Math.Clamp(caret, 0, text.Length) - quarter) / step * step;
+        var end = Math.Min(text.Length, page + limit);
+        if (end < text.Length && char.IsLowSurrogate(text[end])) end--;
+        var start = page;
+        if (page > 0)
+        {
+            var line = text.IndexOf('\n', page - 1, quarter / 2);
+            if (line >= 0) start = line + 1;
+            else if (char.IsLowSurrogate(text[page])) start++;
+        }
+        return new FieldPart(text[start..end], start);
+    }
+
+    /// <summary>A field's part and the selection counted in it, an end that stands outside the part at the part's own
+    /// end: what the platform is told the field holds.</summary>
+    public static (FieldPart Part, TextSelection? Selection) PartOf(SemanticNode node, int limit)
+    {
+        var (text, selection) = Of(node);
+        var part = PartOf(text, selection?.Focus ?? 0, limit);
+        return (part, selection is { } stands ? In(part, stands) : null);
+    }
+
+    /// <summary>
+    /// What a field's text and caret did from <paramref name="before"/> to <paramref name="now"/>, counted in the part of
+    /// the text a platform that takes <paramref name="limit"/> code units is handed now; null when neither changed.
+    /// </summary>
+    public static FieldChange? Between(SemanticNode before, SemanticNode now, int limit)
+    {
+        var (textBefore, stood) = Of(before);
+        var (text, stands) = Of(now);
+        var part = PartOf(text, stands?.Focus ?? 0, limit);
+        // Whether the place the reader remembers, counted in the part it had, is counted elsewhere in this one.
+        var turned = stood is { } last && PartOf(textBefore, last.Focus, limit).Start != part.Start;
+        var place = stood;
+        if (FieldEdits.Between(textBefore, text) is (var from, var removed, var added))
+        {
+            // Both texts from the same place: what comes before an edit is the same in the two.
+            var start = Math.Min(part.Start, textBefore.Length);
+            var held = textBefore[start..Math.Min(textBefore.Length, start + limit)];
+            int Within(int offset, int length) => Math.Clamp(offset - start, 0, length);
+            var begins = Within(from, Math.Min(held.Length, part.Text.Length));
+            var edit = new FieldEdit(held, begins, Within(from + removed, held.Length) - begins,
+                Within(from + added, part.Text.Length) - begins);
+            if (edit.Removed > 0 || edit.Added > 0)
+                return new FieldChange(part.Text, edit, Carried: null,
+                    stands is { } typed && (typed != stood || turned) ? In(part, typed) : null);
+            // Edited out of what the reader is handed: nothing to say, and the place it remembers moved with the text.
+            int Moved(int offset) => offset < from + removed ? Math.Min(offset, from) : offset + added - removed;
+            if (stood is { } was) place = new TextSelection(Moved(was.Anchor), Moved(was.Focus));
+        }
+        TextSelection? carried = place is { } counted && (turned || place != stood) ? In(part, counted) : null;
+        TextSelection? selection = stands is { } at && at != place ? In(part, at) : null;
+        return carried is null && selection is null ? null : new FieldChange(part.Text, Edit: null, carried, selection);
+    }
+
+    /// <summary>A selection of the whole text counted in a part of it.</summary>
+    private static TextSelection In(FieldPart part, TextSelection selection) => new(
+        Math.Clamp(selection.Anchor - part.Start, 0, part.Text.Length),
+        Math.Clamp(selection.Focus - part.Start, 0, part.Text.Length));
+}

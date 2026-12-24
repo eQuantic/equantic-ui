@@ -856,6 +856,22 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
     }
 
+    // The document joined last and its text: a reader asks every frame, and only an edit changes the answer.
+    private CodeDocument? _wholeOf;
+    private string _whole = "";
+
+    /// <inheritdoc />
+    [ServerOnly]
+    public TextReading ReadWhole()
+    {
+        if (!ReferenceEquals(_wholeOf, _document))
+        {
+            _wholeOf = _document;
+            _whole = _document.Text;
+        }
+        return new TextReading(_whole, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus));
+    }
+
     /// <summary>
     /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click
     /// would, on its next frame (or its first, if it has not drawn it yet). What an IDE calls when a

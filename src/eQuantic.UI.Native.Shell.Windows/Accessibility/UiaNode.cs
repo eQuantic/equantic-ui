@@ -73,8 +73,12 @@ internal readonly record struct UiaNode(SemanticNode Node)
         null => 3,
     };
 
-    /// <summary>The text <see cref="UiaPattern.Value"/> reads.</summary>
-    public string Value => Node.Value ?? "";
+    /// <summary>The text <see cref="UiaPattern.Value"/> and <see cref="UiaPattern.Text"/> read: a field's whole text, so a
+    /// code field's stays what it is while its caret moves and the lines around it are others (#2262).</summary>
+    public string Value => FieldReading.Of(Node).Text;
+
+    /// <summary>Where the selection stands in <see cref="Value"/>, or null for a field nobody is editing.</summary>
+    public TextSelection? Selection => FieldReading.Of(Node).Selection;
 
     /// <summary>
     /// Whether <see cref="UiaPattern.Value"/> is read-only: what a person cannot type into. A field is

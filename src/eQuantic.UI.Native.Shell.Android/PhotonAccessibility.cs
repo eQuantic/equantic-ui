@@ -93,32 +93,42 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         for (var index = 0; index < now.Count; index++)
         {
             var node = now[index];
-            if (!TypedInto(node) || node.Value is not { } value || !was.TryGetValue(node.Id, out var old)) continue;
-            // A code field's value is a window of lines that slides as the caret moves between them: only an edit at
-            // the caret is told as one.
-            if (old.Value is { } oldValue
-                && FieldEdits.Edited(oldValue, value, node.Selection?.Focus, node.Role == SemanticRole.CodeField)
-                    is (var from, var removed, var added))
+            if (!TypedInto(node) || node.Value is null || !was.TryGetValue(node.Id, out var old)) continue;
+            // A code field is told over the whole of its text and not over the lines around its caret, which are other
+            // lines after every move (#2262).
+            if (FieldReading.Between(old, node, FieldReading.AndroidLimit) is not { } change) continue;
+            if (old.Value is not null && change.Edit is { } edit)
                 SendVirtual(index, EventTypes.ViewTextChanged, told =>
                 {
-                    told.BeforeText = oldValue;
-                    told.FromIndex = from;
-                    told.RemovedCount = removed;
-                    told.AddedCount = added;
-                    told.Text?.Add(new Java.Lang.String(value));
+                    told.BeforeText = edit.Before;
+                    told.FromIndex = edit.From;
+                    told.RemovedCount = edit.Removed;
+                    told.AddedCount = edit.Added;
+                    told.Text?.Add(new Java.Lang.String(change.Text));
                     told.Password = node.Obscured;
                 });
-            if (node.Selection is { } selection && selection != old.Selection)
-                SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
-                {
-                    told.FromIndex = selection.Anchor;
-                    told.ToIndex = selection.Focus;
-                    told.ItemCount = value.Length;
-                    told.Text?.Add(new Java.Lang.String(value));
-                    told.Password = node.Obscured;
-                });
+            // The text around the caret is another part of a text longer than a reader is handed: where the caret stood
+            // is told again, counted in this part, over a text that holds nothing to read at that place.
+            if (change.Carried is { } carried)
+                SendSelection(index, carried, NothingToRead, change.Text.Length, node.Obscured);
+            if (change.Selection is { } selection)
+                SendSelection(index, selection, change.Text, change.Text.Length, node.Obscured);
         }
     }
+
+    /// <summary>The text of an event that only says where the caret is counted now: TalkBack speaks what the caret moved over
+    /// out of the event's own text, and remembers the place whether or not the text reaches it.</summary>
+    private const string NothingToRead = " ";
+
+    private void SendSelection(int index, TextSelection selection, string text, int length, bool obscured) =>
+        SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
+        {
+            told.FromIndex = selection.Anchor;
+            told.ToIndex = selection.Focus;
+            told.ItemCount = length;
+            told.Text?.Add(new Java.Lang.String(text));
+            told.Password = obscured;
+        });
 
     /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
     private static bool TypedInto(SemanticNode node) =>
@@ -190,21 +200,22 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
         var named = !typedInto || described is null ? node.Label
             : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
-        if (node.Value is { } value)
+        var (part, stands) = FieldReading.PartOf(node, FieldReading.AndroidLimit);
+        if (node.Value is not null)
         {
-            info.Text = value;
+            info.Text = part.Text;
             info.HintText = named;
+        }
+        else
+        {
+            info.ContentDescription = named;
         }
         // A password's field (#2256): TalkBack names it so, and speaks what is typed only where the user's settings say.
         if (node.Obscured) info.Password = true;
         // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
         // and moves it by character, word and line only in a field that says it is editable.
         if (typedInto && !node.Disabled) info.Editable = true;
-        if (node.Selection is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
-        else
-        {
-            info.ContentDescription = named;
-        }
+        if (stands is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its

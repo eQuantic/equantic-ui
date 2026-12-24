@@ -1,0 +1,300 @@
+using System.Text;
+using eQuantic.UI.Code;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// What a reader that fetches a field's text itself is handed, and told of it between two frames (#2262): the whole text,
+/// where an offset means the same place before and after the caret moved, and a page of it that stands still while the caret
+/// moves inside when the whole is longer than a platform takes.
+/// </summary>
+public class FieldReadingTests
+{
+    private static string Numbered(int lines) =>
+        string.Join("\n", Enumerable.Range(1, lines).Select(line => $"line {line}"));
+
+    /// <summary>A code field's node as the semantics read it: its value is the lines around the caret.</summary>
+    private static SemanticNode Code(string text, int anchor, int focus)
+    {
+        var controller = new CodeEditorController(text, CodeLanguages.PlainText);
+        controller.Selection = new CodeRange(controller.Document.PositionOf(anchor), controller.Document.PositionOf(focus));
+        var reading = controller.Reading;
+        return new SemanticNode(SemanticRole.CodeField, 1, new Rect(0, 0, 10, 10), "Code", reading.Text, false,
+            Selection: new TextSelection(reading.Anchor, reading.Focus), Whole: controller.ReadWhole());
+    }
+
+    private static SemanticNode Code(string text, int caret) => Code(text, caret, caret);
+
+    // ---- The node --------------------------------------------------------------------------------
+
+    [Fact]
+    public void ACodeFieldsNode_SaysTheLinesAroundTheCaret_AndTheWholeTextTheyArePartOf()
+    {
+        var controller = new CodeEditorController(Numbered(40), CodeLanguages.PlainText);
+        var host = new PhotonHost(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code", Autofocus = true },
+            PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        SemanticNode Frame()
+        {
+            host.RenderFrame(new DisplayListBuilder());
+            return host.Semantics().Single(node => node.Label == "Code");
+        }
+
+        Frame();
+        for (var line = 2; line <= 26; line++) host.KeyDown("ArrowDown");
+        var node = Frame();
+
+        node.Value.Should().StartWith("line 16\n").And.EndWith("\nline 36", "a reader landing there hears the lines around it");
+        var (text, selection) = FieldReading.Of(node);
+        text.Should().Be(Numbered(40));
+        text[selection!.Value.Focus..].Should().StartWith("line 26\n");
+        text[FieldReading.ValueStart(node)..].Should().StartWith(node.Value!, "the value is a span of the whole");
+    }
+
+    [Fact]
+    public void AFieldWhoseValueIsAllThereIs_CarriesNoWhole_AndIsReadByItsValue()
+    {
+        var short_ = Code("let x = 1", 3);
+        var node = short_ with { Whole = null };
+
+        FieldReading.Of(node).Should().Be(("let x = 1", new TextSelection(3, 3)));
+        FieldReading.Of(node).Should().Be(FieldReading.Of(short_), "the whole and the value are the same text");
+        FieldReading.ValueStart(node).Should().Be(0);
+
+        var host = new PhotonHost(new CodeSurface(new Text("let x = 1", TypeRole.BodyM),
+            new CodeEditorController("let x = 1", CodeLanguages.PlainText)) { Label = "Code" },
+            PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Single(field => field.Label == "Code").Whole.Should().BeNull();
+    }
+
+    [Fact]
+    public void ASheetsFields_HoldTheirWholeEntry()
+    {
+        var sheet = new SheetController();
+        ISheetSurfaceModel grid = sheet;
+        ICodeSurfaceModel bar = sheet.FormulaBar;
+        ICodeSurfaceModel box = sheet.NameBox;
+        bar.ReadWhole().Should().Be(bar.Reading);
+        box.ReadWhole().Should().Be(box.Reading);
+        box.ReadWhole().Text.Should().Be("A1");
+
+        grid.HandleText("=1+2");
+
+        bar.ReadWhole().Should().Be(new TextReading("=1+2", 4, 4));
+        bar.ReadWhole().Should().Be(bar.Reading);
+    }
+
+    // ---- What changed ----------------------------------------------------------------------------
+
+    [Fact]
+    public void ACaretMovingDownALongDocument_IsAMove_CountedInTheOneText()
+    {
+        var text = Numbered(40);
+        var places = Enumerable.Range(0, 40).Select(line => line == 0 ? 0 : text.IndexOf($"line {line + 1}", StringComparison.Ordinal)).ToList();
+
+        for (var line = 1; line < 40; line++)
+        {
+            var change = FieldReading.Between(Code(text, places[line - 1]), Code(text, places[line]), FieldReading.AndroidLimit);
+
+            change.Should().Be(new FieldChange(text, Edit: null, Carried: null, new TextSelection(places[line], places[line])),
+                "the caret moved from line {0} to line {1}, and nothing was edited", line, line + 1);
+        }
+    }
+
+    [Fact]
+    public void AnEditAnywhereInALongDocument_IsAnEdit_CountedInTheOneText()
+    {
+        var before = Numbered(40);
+        var at = before.IndexOf("line 26", StringComparison.Ordinal);
+        var after = before.Insert(at, "x");
+
+        FieldReading.Between(Code(before, at), Code(after, at + 1), FieldReading.AndroidLimit).Should().Be(
+            new FieldChange(after, new FieldEdit(before, at, 0, 1), Carried: null, new TextSelection(at + 1, at + 1)));
+
+        // Deleted ahead of the caret, which stays: the edit is told all the same, and no move is.
+        FieldReading.Between(Code(after, at), Code(before, at), FieldReading.AndroidLimit).Should().Be(
+            new FieldChange(before, new FieldEdit(after, at, 1, 0), Carried: null, Selection: null));
+
+        // Far from the caret, as a replacement everywhere makes one.
+        FieldReading.Between(Code(before, at), Code("X" + before, at + 1), FieldReading.AndroidLimit)!.Value.Edit.Should().Be(
+            new FieldEdit(before, 0, 0, 1));
+    }
+
+    [Fact]
+    public void NothingThatChanged_IsNoChange()
+    {
+        FieldReading.Between(Code(Numbered(40), 100), Code(Numbered(40), 100), FieldReading.AndroidLimit).Should().BeNull();
+        FieldReading.Between(Code(Numbered(40), 100), Code(Numbered(40), 100), 40).Should().BeNull("a page is the same page");
+    }
+
+    // ---- The part a platform takes ---------------------------------------------------------------
+
+    [Fact]
+    public void ATextWithinTheLimit_IsHandedWhole() =>
+        FieldReading.PartOf("line 1\nline 2", 9, 13).Should().Be(new FieldPart("line 1\nline 2", 0));
+
+    [Fact]
+    public void APage_StandsStillWhileTheCaretMovesInIt_StartsAtALine_AndKeepsTheCaretFromItsEnds()
+    {
+        var text = Numbered(400);
+        const int limit = 160;
+        var pages = new HashSet<int>();
+        for (var caret = 0; caret <= text.Length; caret++)
+        {
+            var part = FieldReading.PartOf(text, caret, limit);
+            pages.Add(part.Start);
+
+            part.Text.Length.Should().BeLessThanOrEqualTo(limit);
+            text[part.Start..].Should().StartWith(part.Text);
+            if (part.Start > 0)
+            {
+                text[part.Start - 1].Should().Be('\n', "the page at {0} starts at a line", part.Start);
+                (caret - part.Start).Should().BeGreaterThanOrEqualTo(limit / 8, "caret {0}", caret);
+            }
+            if (part.Start + part.Text.Length < text.Length)
+                (part.Start + part.Text.Length - caret).Should().BeGreaterThanOrEqualTo(limit / 8, "caret {0}", caret);
+        }
+        pages.Count.Should().BeInRange(text.Length / limit, 2 * text.Length / limit + 1, "the pages stand half a limit apart");
+    }
+
+    [Fact]
+    public void APageOfATextWithNoLines_SplitsNoSurrogatePair()
+    {
+        var emoji = string.Concat(Enumerable.Repeat("\U0001F600", 300));
+        foreach (var text in (string[])[emoji, "a" + emoji])
+            for (var caret = 0; caret <= text.Length; caret++)
+            {
+                var part = FieldReading.PartOf(text, caret, 102).Text;
+                char.IsLowSurrogate(part[0]).Should().BeFalse("caret {0}", caret);
+                char.IsHighSurrogate(part[^1]).Should().BeFalse("caret {0}", caret);
+            }
+    }
+
+    /// <summary>
+    /// TalkBack's rule for a caret that moved: it speaks what lies between where it was told the caret stood last and where
+    /// it is told it stands now, out of the event's own text, says nothing where that text does not reach, and takes the
+    /// move that comes with an edit as the edit's.
+    /// </summary>
+    private sealed class Listener(SemanticNode landed, int limit)
+    {
+        private int _last = FieldReading.PartOf(landed, limit).Selection!.Value.Focus;
+
+        /// <summary>What it says of a caret that moved, or null when it says nothing of a move.</summary>
+        public string? Hears(FieldChange change)
+        {
+            if (change.Carried is { } carried) _last = carried.Focus;
+            if (change.Selection is not { } selection) return null;
+            var (from, to) = (Math.Min(_last, selection.Focus), Math.Max(_last, selection.Focus));
+            _last = selection.Focus;
+            return change.Edit is null ? change.Text[from..to] : null;
+        }
+    }
+
+    [Theory]
+    [InlineData(1_000_000)]   // a text handed whole
+    [InlineData(200)]         // a text many pages long
+    public void AReaderThatRemembersThePlaceItWasTold_HearsWhatTheCaretMovedOver_FromPageToPage(int limit)
+    {
+        var random = new Random(2262);
+        var text = Numbered(300);
+        var caret = 0;
+        var listener = new Listener(Code(text, caret), limit);
+        var (slides, typed) = (0, 0);
+        for (var step = 0; step < 4000; step++)
+        {
+            var before = Code(text, caret);
+            var (was, at) = (text, caret);
+            string? expected = null;
+            if (random.Next(8) == 0)
+            {
+                var added = random.Next(2) == 0 ? "z" : "ab";
+                text = text.Insert(caret, added);
+                caret += added.Length;
+                typed++;
+            }
+            else
+            {
+                // A character, a word or a line, down more often than up: from the start to the end and about.
+                var distance = random.Next(3) switch { 0 => 1, 1 => 5, _ => 9 } * (random.Next(5) < 2 ? -1 : 1);
+                caret = Math.Clamp(caret + distance, 0, text.Length);
+                expected = text[Math.Min(at, caret)..Math.Max(at, caret)];
+            }
+
+            var change = FieldReading.Between(before, Code(text, caret), limit);
+
+            if (was == text && at == caret)
+            {
+                change.Should().BeNull();
+                continue;
+            }
+            change!.Value.Text.Length.Should().BeLessThanOrEqualTo(limit);
+            if (change.Value.Carried is not null) slides++;
+            listener.Hears(change.Value).Should().Be(expected, "step {0} went from {1} to {2}", step, at, caret);
+            (change.Value.Edit is null).Should().Be(expected is not null);
+            if (change.Value.Edit is not { } edit) continue;
+            // The edit, made to the text it says was there, is the text that is there now.
+            var made = edit.Before.Remove(edit.From, edit.Removed)
+                .Insert(edit.From, change.Value.Text.Substring(edit.From, edit.Added));
+            var both = Math.Min(made.Length, change.Value.Text.Length);
+            made[..both].Should().Be(change.Value.Text[..both], "step {0} typed at {1}", step, at);
+        }
+        typed.Should().BeGreaterThan(300);
+        if (limit == 200) slides.Should().BeGreaterThan(10, "the caret went through many pages");
+        else slides.Should().Be(0);
+    }
+
+    [Fact]
+    public void AnEditThatBringsTheTextWithinTheLimit_TellsWhereTheCaretIsCountedNow()
+    {
+        // The caret stands on the second page of 201 code units; one goes ahead of it, and the text is handed whole.
+        var before = Fives(40) + "x";
+        const int caret = 170;
+        FieldReading.PartOf(before, caret, 200).Start.Should().Be(100);
+
+        var change = FieldReading.Between(Code(before, caret), Code(before.Remove(182, 1), caret), 200)!.Value;
+
+        change.Text.Should().Be(before.Remove(182, 1));
+        (change.Edit!.Value.From, change.Edit.Value.Removed, change.Edit.Value.Added).Should().Be((182, 1, 0));
+        change.Selection.Should().Be(new TextSelection(caret, caret), "it did not move in the text, and is counted elsewhere");
+    }
+
+    [Fact]
+    public void AnEditOnAnotherPage_SaysNothing_AndCarriesThePlaceTheReaderRemembers()
+    {
+        // The caret stands on the page that starts at 100 of a text of 400, and four code units come at its start.
+        var before = Fives(80);
+        var after = "abc\n" + before;
+
+        var stays = FieldReading.Between(Code(before, 170), Code(after, 174), 200)!.Value;
+        stays.Edit.Should().BeNull("the reader is handed none of what was edited");
+        stays.Selection.Should().BeNull("the caret stands before the same character");
+        stays.Carried!.Value.Focus.Should().Be(FieldReading.PartOf(Code(after, 174), 200).Selection!.Value.Focus);
+
+        // And one that also moved is a move from there, over the line it crossed.
+        var moves = FieldReading.Between(Code(before, 170), Code(after, 179), 200)!.Value;
+        moves.Edit.Should().BeNull();
+        moves.Text[moves.Carried!.Value.Focus..moves.Selection!.Value.Focus].Should().Be("0034\n");
+    }
+
+    /// <summary>Lines of four digits: each is five code units with its break.</summary>
+    private static string Fives(int lines) => string.Concat(Enumerable.Range(0, lines).Select(line => $"{line:0000}\n"));
+
+    [Fact]
+    public void ReadingALongDocumentEveryFrame_JoinsItOnce_UntilItIsEdited()
+    {
+        var controller = new CodeEditorController(Numbered(5000), CodeLanguages.PlainText);
+        var first = controller.ReadWhole().Text;
+        controller.Selection = new CodeRange(new CodePosition(4000, 2));
+
+        controller.ReadWhole().Text.Should().BeSameAs(first, "a caret that moved is another place in the same text");
+
+        controller.Insert("x");
+        controller.ReadWhole().Text.Should().Be(controller.Document.Text).And.NotBe(first);
+    }
+}
