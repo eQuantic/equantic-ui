@@ -9,14 +9,14 @@ import { hydration } from '../support/pages';
  */
 type Holder = 'zone' | 'list' | 'files';
 type Over =
-  | 'nothing' | 'a box' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
+  | 'nothing' | 'a box' | 'words' | 'a picture' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
   | 'an opaque listener' | 'its own box' | 'its own panel';
 
 async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
   await page.goto('/');
   await hydration(page);
   await page.evaluate(async ([kind, on]) => {
-    const parts = ['@equantic/runtime', ...['zone-nodes', 'sortable-nodes', 'listener-node'].map((name) => `@equantic/runtime/${name}.js`)];
+    const parts = ['@equantic/runtime', ...['zone-nodes', 'sortable-nodes', 'listener-node', 'canvas-node'].map((name) => `@equantic/runtime/${name}.js`)];
     const v = Object.assign({}, ...(await Promise.all(parts.map((part) => import(part))))) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const empty = (width: number, height: number) => new v.Box(new v.BoxStyle({ width, height }));
@@ -31,6 +31,9 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
     };
     const overs: Record<string, () => unknown> = {
       'a box': () => filled(200, 100),
+      // In a column that draws nothing, as an app writes them.
+      'words': () => new v.Column(0, { width: 200 }).with(new v.Text('Closed for lunch. '.repeat(20))),
+      'a picture': () => new v.Column(0, { width: 200 }).with(new v.Canvas(() => undefined, 200, 100)),
       'a box that draws nothing': () => empty(200, 100),
       'a button that draws nothing': () => new v.Pressable(empty(200, 100), () => undefined),
       'an anchored panel': panel,
@@ -95,7 +98,7 @@ async function carry(page: Page, holder: Holder, x: number, y: number): Promise<
 
 for (const holder of ['zone', 'list', 'files'] as Holder[]) {
   // A target for files has no group and hears its own panel, which the page's tree holds: it is the browser's own event.
-  const covering: Over[] = ['a box', 'a button that draws nothing', 'an anchored panel', 'an opaque listener'];
+  const covering: Over[] = ['a box', 'words', 'a picture', 'a button that draws nothing', 'an anchored panel', 'an opaque listener'];
   if (holder !== 'files') covering.push('a holder of another group', 'its own panel');
 
   for (const over of covering)
@@ -109,10 +112,7 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
       if (holder !== 'files') expect(said[said.length - 1]).toBe('page left');
     });
 
-  // A file goes to the element the browser finds in front, and the layer a stack puts around an empty box is one (#2865).
-  const through: Over[] = ['nothing', 'its own box', 'its own listener'];
-  if (holder !== 'files') through.push('a box that draws nothing');
-  for (const over of through)
+  for (const over of ['nothing', 'its own box', 'its own listener', 'a box that draws nothing'] as Over[])
     test(`${over} keeps nothing from it (${holder})`, async ({ page }) => {
       await mount(page, holder, over);
 

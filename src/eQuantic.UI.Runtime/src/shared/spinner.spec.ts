@@ -53,7 +53,7 @@ describe('spinner lowering (C# cross-pin)', () => {
     const node = lower(new Spinner(24, photonTheme.colors('primary').base));
 
     expect(node.tag).toBe('svg');
-    expect(node.attributes['class']).toMatch(/^eq-spinner(?: |$)/);
+    expect(node.attributes['class']).toMatch(/^eq-ink eq-spinner(?: |$)/);
     expect(node.attributes['viewBox']).toBe('0 0 16 16');
     expect(node.attributes['fill']).toBe('currentColor');
     expect(node.attributes['aria-hidden']).toBe('true');

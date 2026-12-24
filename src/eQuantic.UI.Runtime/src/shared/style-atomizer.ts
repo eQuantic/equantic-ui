@@ -234,7 +234,7 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */

@@ -190,10 +190,10 @@ export function sizeValue(size: SizeValueValue | undefined, vertical = false): s
 
 export type StyleEntries = Partial<Record<string, string | undefined>>;
 
-export function element(tag: string, style: StyleEntries, children: HtmlNode[] = []): HtmlNode {
+export function element(tag: string, style: StyleEntries, children: HtmlNode[] = [], semanticClass?: string): HtmlNode {
   return {
     tag,
-    attributes: atomicAttrs(style),
+    attributes: atomicAttrs(style, semanticClass),
     events: {},
     children,
   };
@@ -719,6 +719,10 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
   }
   return null;
 }
+
+/** The class of everything drawn that is no text: an icon, a drawing, a canvas that listens to nothing, a picture, a
+ * spinner, a camera's preview. The theme's stylesheet gives it the pointer (#2871); the C# twin is `WebLoweringVisitor.Ink`. */
+export const INK = 'eq-ink';
 
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */

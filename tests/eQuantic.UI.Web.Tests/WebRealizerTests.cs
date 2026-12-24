@@ -74,6 +74,40 @@ public class WebRealizerTests
     }
 
     /// <summary>
+    /// What draws takes the pointer where it is drawn (#2871): words by the class of their role, everything else by
+    /// <c>eq-ink</c>. A control's words and pictures, and those of a layer the page is used through, take what is around them.
+    /// The pictures are listed here one by one, so a node that draws and forgets the class fails.
+    /// </summary>
+    [Fact]
+    public void WhatDraws_SaysSoByItsClass_AndTheStylesheetGivesItThePointer()
+    {
+        VisualNode[] pictures =
+        [
+            new Icon(Icons.Check), new Spinner(), new Image("/a.png", 40, 40), new Image("/a.png", 40, 40, zoom: 2),
+            new CameraPreview(null, 40, 40),
+            new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0H10V10H0Z", VectorPaint.Solid(Color.FromRgb(200, 120, 107)))]), 40),
+            new Canvas(_ => { }, SizeValue.Fixed(40), SizeValue.Fixed(40)),
+        ];
+
+        foreach (var picture in pictures)
+        {
+            Walk(Render(picture)).Where(node => (node.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-ink"))
+                .Should().ContainSingle($"{picture.GetType().Name} draws");
+        }
+
+        var css = ThemeStylesheet.Generate(Theme);
+        var box = css.IndexOf("\n.eq-box {", StringComparison.Ordinal);
+        var ink = css.IndexOf("\n[class*=eq-type-], .eq-ink { pointer-events: auto; }", StringComparison.Ordinal);
+        var gives = css.IndexOf("\n:where(.eq-press, .eq-overlay-passthrough) :is([class*=eq-type-], .eq-ink) { pointer-events: inherit; }",
+            StringComparison.Ordinal);
+        box.Should().BePositive();
+        ink.Should().BeGreaterThan(box);
+        gives.Should().BeGreaterThan(ink, "the two weigh the same, so the one that gives it up comes last");
+    }
+
+    private static IEnumerable<HtmlNode> Walk(HtmlNode node) => node.Children.SelectMany(Walk).Prepend(node);
+
+    /// <summary>
     /// FIXED means fixed. A flex item's <c>flex-shrink</c> is 1 by default, so a box with an
     /// explicit width beside an overflowing sibling was quietly squeezed — the code editor's gutter
     /// lost width on exactly the lines whose code ran past the viewport, and every number in it slid

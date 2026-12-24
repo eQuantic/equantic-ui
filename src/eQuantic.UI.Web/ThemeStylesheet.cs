@@ -181,6 +181,17 @@ public static class ThemeStylesheet
         // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
         // as a box that paints nothing does with its `pointer-events: none`.
         css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
+        // What draws is under the pointer where it is drawn, as in Flutter: words, whose class names their role, and
+        // everything else drawn. A row or a stack's layer that paints nothing gives the pointer up, and that inherits: the
+        // words in one let it through to what lies behind them (#2871). In a control they are the control's, which a
+        // disabled one gives up, and in a layer the page is used through they stay out of its way.
+        css.AppendLine($"[class*=eq-type-], .{WebLoweringVisitor.Ink} {{ pointer-events: auto; }}");
+        css.AppendLine($":where(.{WebLoweringVisitor.PressableReset}, .eq-overlay-passthrough) :is([class*=eq-type-], "
+            + $".{WebLoweringVisitor.Ink}) {{ pointer-events: inherit; }}");
+        // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
+        // that began in its words follows the mouse past their end, and over what lies behind it would jump there.
+        css.AppendLine($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
+        css.AppendLine($".{WebLoweringVisitor.Layer}:active {{ pointer-events: auto; }}");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
