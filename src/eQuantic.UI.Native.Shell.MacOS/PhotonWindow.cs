@@ -33,16 +33,6 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     private const ulong StyleFullSizeContentView = 1UL << 15;
     private const ulong BackingBuffered = 2;
 
-    /// <summary>How tall the strip the window controls sit in is. Reported as a top safe-area inset
-    /// under <see cref="WindowChrome.Unified"/>, so an app insets its own toolbar the same way it
-    /// insets under a phone's notch.</summary>
-    private const float TitleBarHeight = 28;
-
-    /// <summary>How far the traffic lights reach into the strip from the start: three 12pt buttons,
-    /// two 8pt gaps, the 12pt margin before and a matching one after — the corner a title-bar
-    /// toolbar keeps clear of, reported through <see cref="PhotonHost.WindowControlsInsets"/>.</summary>
-    private const float TrafficLightsWidth = 74;
-
     /// <summary>A Control-click asked for a menu and was answered: its release is the menu's, and presses nothing.</summary>
     private bool _contextClickHeld;
     private const ulong EventTypeLeftMouseDown = 1;
@@ -221,6 +211,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
         // #499 reads from a real launch (a constant written in their place would print the same line every time).
         Console.WriteLine($"[photon] settings at start: {settings}");
+        var insets = WindowInsets.Of(_chrome);
         var host = _host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render,
@@ -232,17 +223,8 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             Density = Density.Compact,
             SmoothScroll = _smoothScroll,
             Clipboard = new MacClipboard(),
-            // Whatever the system kept for itself is a safe area, exactly as a phone's notch is.
-            SafeAreaInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(0, TitleBarHeight, 0, 0)
-                : default,
-            // And WHERE in that strip the controls sit — the traffic lights' corner at the START,
-            // as wide as the three of them and the margin the handoff leaves after them. A toolbar
-            // that is the title bar asks for SafeEdges.WindowControls and keeps clear of it; on
-            // Windows the same node keeps clear of the caption buttons at the END.
-            WindowControlsInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(TrafficLightsWidth, TitleBarHeight, 0, 0)
-                : default,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
             // W4b: the Metal textured pipeline is live — REAL glyphs on screen.
             TextRasterizer = textService,
             ImageLoader = new CoreGraphicsImageLoader(),
