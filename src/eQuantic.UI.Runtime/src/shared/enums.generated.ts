@@ -98,6 +98,12 @@ export type CodeTokenKindValue =
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 
+export type ColorRoleValue =
+  'background' | 'surface' | 'surfaceSubtle' | 'surfaceHighlight' | 'border' | 'borderStrong'
+  | 'textPrimary' | 'textSecondary' | 'textMuted' | 'textInverse' | 'focusRing' | 'linkColor'
+  | 'scrim' | 'selection' | 'placeholder' | 'scrollbarThumb' | 'scrollbarTrack' | 'base' | 'onBase'
+  | 'pressed' | 'subtle' | 'onSubtle' | 'hover';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
 export type ContrastLevelValue = 'standard' | 'more' | 'medium';
@@ -314,6 +320,7 @@ export type {
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
     CollapseModeValue as $CollapseModeValue,
+    ColorRoleValue as $ColorRoleValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,

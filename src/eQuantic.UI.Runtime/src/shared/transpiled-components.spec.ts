@@ -16,7 +16,7 @@ import { photonTheme } from './design-system.generated';
 import { setPhotonTheme } from './photon-context';
 import { ProgressBar } from './components/ProgressBar';
 import { RadioGroup } from './components/RadioGroup';
-import { AppThemeExtensions, ButtonTheme, ProgressTheme } from './theme-slots';
+import { AppThemeExtensions, ButtonTheme, PartStyle, ProgressTheme, VariantStyles } from './theme-slots';
 
 describe('transpiled shared Button (real eqc output)', () => {
   it('renders the same composition the C# WebRealizer pins (button > box > row > label)', () => {
@@ -45,7 +45,8 @@ describe('transpiled shared Button (real eqc output)', () => {
   // The instance's own style is the first step of the slot order (#1606), as in the C# Merge the twin
   // was transpiled from: what it names wins over the theme's Button slot, what it leaves null is the slot's.
   it("lays its own style over the theme's Button slot, member by member", () => {
-    setPhotonTheme(AppThemeExtensions.with(photonTheme, null, new ButtonTheme({ minWidth: 173, outlineWidth: 3 })));
+    const container = new VariantStyles({ outline: new PartStyle({ borderWidth: 3 }) });
+    setPhotonTheme(AppThemeExtensions.with(photonTheme, null, new ButtonTheme({ minWidth: 173, container })));
     try {
       const own = new Button(VisualNode.fromString('Editar'), 'outline', 'medium', null, new ButtonTheme({ minWidth: 191 })).render();
       expect(effectiveStyle(own.children[0])).toContain('min-width: 191px');

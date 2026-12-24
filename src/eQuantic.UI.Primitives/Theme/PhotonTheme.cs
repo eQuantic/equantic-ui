@@ -186,17 +186,11 @@ public sealed class PhotonTheme : IAppTheme
         Radius = BySize(Sizing.Radius),
     };
 
-    /// <summary>The Button (spec A12): a 64dp floor, a semi-bold label at 0.1 tracking, a 1dp outline and
-    /// a link padded by 6. Its outline (BorderStrong) and its quiet fill (SurfaceSubtle) stay null: the
-    /// Button reads those roles itself, so a theme that changes one recolours it.</summary>
-    public ButtonTheme? Button => field ??= new ButtonTheme
-    {
-        MinWidth = Sizing.ButtonMinWidth,
-        LabelWeight = FontWeight.SemiBold,
-        LabelTracking = 0.1f,
-        OutlineWidth = 1,
-        LinkPaddingX = 6,
-    };
+    /// <summary>The Button (spec A12): the SDK's own ten kinds, as recipes in roles of this theme (the 64dp floor, the
+    /// semi-bold label at 0.1 tracking, the 1dp outline in <see cref="BorderStrong"/>, the link padded by 6, the quiet
+    /// kinds hovering on <see cref="SurfaceSubtle"/>). A recipe names a role and no colour, so a theme built from this one
+    /// that changes the role recolours the button.</summary>
+    public ButtonTheme? Button => ButtonTheme.Default;
 
     // The form controls' slots (E6b): what each control drew, now the design system's. Their own
     // ladders stay null, so the theme's Controls above reaches them. A colour a control takes from one

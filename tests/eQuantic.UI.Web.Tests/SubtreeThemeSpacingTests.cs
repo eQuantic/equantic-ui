@@ -24,7 +24,7 @@ public class SubtreeThemeSpacingTests
 
     /// <summary>The atomic class of one space variable's declaration under <paramref name="scale"/>, as both producers hash it.</summary>
     private static string Variable(SpaceStep step, SpaceScale scale) =>
-        StyleAtomizer.AtomicClass($"{TokenCss.SpaceVariable(step)}:{TokenCss.SpaceRung(scale.Of(step))}");
+        StyleAtomizer.AtomicClass(StyleAtomizer.HashState($"{TokenCss.SpaceVariable(step)}:{TokenCss.SpaceRung(scale.Of(step))}"), probe: 0);
 
     private static string[] ScopeOf(SpaceScale scale) =>
         ["eq-space-scope", .. Rungs.Select(step => Variable(step, scale))];

@@ -17,7 +17,7 @@ ceiling.
 
 #### Scenario: The handoff's display heading
 
-- **WHEN** a `Text` is set in `TypeStyle.OfSize(40, Bold).WithFluidSize(34, 4.2, 54)`
+- **WHEN** a `Text` is set in `TypeStyle.OfSize(40, FontWeight.Bold, 0, TypeScaling.Platform).WithFluidSize(34, 4.2, 54)`
 - **THEN** the web lowers it to `font-size: clamp(34px, 4.2vw, 54px)` and `line-height: 1.25`, and
   Photon lays it out 34dp tall in a 400dp window, 42dp in a 1000dp one and 54dp in a 2000dp one,
   each in a line box 1.25 times that

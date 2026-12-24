@@ -9,10 +9,9 @@ namespace eQuantic.UI.Components;
 /// <see cref="Row"/> around its <see cref="Child"/>. Realizes as DOM+CSS on web and Photon pixels on native from this single
 /// definition. Renders in 2–3 draws exactly as the spec budgets.
 ///
-/// v1 (pre-interaction-system): the PRESSED/FOCUSED visuals are framework interaction states — they
-/// swap tokens on the realized tree (fill → Pressed, focus double-ring) when the gesture/focus system
-/// lands; this component authors the rest state. Loading (spinner, frozen width) joins with the
-/// animation slice.
+/// The kind a button is (filled, tonal, outlined, quiet, a link) is data: the recipe its slot states for its
+/// <see cref="Variant"/> (<see cref="ButtonTheme.Container"/>, <see cref="ButtonTheme.Default"/>), and the button decides
+/// nothing by the variant itself. What it builds is the anatomy: its ladder's height, padding and radius, its row, its label.
 /// </summary>
 public sealed class Button : StatelessComponent
 {
@@ -39,11 +38,12 @@ public sealed class Button : StatelessComponent
 
     /// <summary>
     /// This button's own style, member by member ahead of the theme's <see cref="IAppTheme.Button"/>
-    /// slot: a member left null is the slot's, and one the slot leaves null is the default.
+    /// slot: a member left null is the slot's, and one the slot leaves null is <see cref="ButtonTheme.Default"/>'s. A style
+    /// that states a variant's whole look (<c>VariantStyles.Every</c>) draws the button as another kind.
     /// </summary>
     public ButtonTheme? Style { get; init; }
 
-    /// <summary>Disabled = the 38% opacity group over the resolved style (spec §01) + presses swallowed.</summary>
+    /// <summary>Disabled = the recipe's disabled look, or the theme's disabled opacity over its fill, ink and outline (spec §01), and presses swallowed.</summary>
     public bool Disabled { get; init; }
 
     /// <summary>Fills the parent row instead of hugging the label (checkout CTAs, spec A12).</summary>
@@ -73,12 +73,13 @@ public sealed class Button : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var colors = theme.Colors(Variant);
-        // The button's own style over the theme's Button slot, then its control ladder, then the
-        // component's own (§3.10): the ladder through ControlMetrics, which reads the button's own
-        // rungs ahead of the theme's.
-        var slot = ButtonTheme.Merge(theme.Button, Style);
-        var ladder = slot?.Controls;
+        // Three layers, the nearest first: the button's own style, the theme's Button slot, and the SDK's own button, which
+        // states the ten kinds as recipes in roles of the theme in effect (#2568). Each member is read through them, and the
+        // tables of kinds for the one kind drawn: a build that merged the whole slots merged ten looks it never drew. Then
+        // the control ladder, which ControlMetrics reads from the button's own rungs ahead of the theme's (§3.10).
+        var slot = theme.Button;
+        var own = ButtonTheme.Default;
+        var ladder = ControlsTheme.Merge(own.Controls, ControlsTheme.Merge(slot?.Controls, Style?.Controls));
         var height = ControlMetrics.Height(context, Size, ladder);
         var padX = ControlMetrics.PaddingX(context, Size, ladder);
         var gap = ControlMetrics.Gap(context, Size, ladder);
@@ -89,36 +90,23 @@ public sealed class Button : StatelessComponent
         var radius = ControlMetrics.Radius(context, Size, ladder,
             theme.Shape(Size == SizeVariant.XLarge ? ShapeScale.Large : ShapeScale.Medium));
 
-        // Link is an inline-text control: no fill ever, minimal padding (spec A12).
-        if (Variant == Variant.Link) padX = slot?.LinkPaddingX ?? 6;
-        ColorToken? fill = Variant is Variant.Outline or Variant.Ghost or Variant.Link ? null : colors.Base;
-        var textColor = colors.OnBase;
-
-        var borderWidth = Variant == Variant.Outline ? slot?.OutlineWidth ?? 1f : 0f;
-        var borderColor = slot?.OutlineColor ?? theme.BorderStrong;
-        var quietFill = slot?.QuietFill ?? theme.SurfaceSubtle;
-
-        var inert = Disabled || Loading;
-        if (inert)
+        // What the kind IS (its fill or none, its outline or none, what a hover and a press paint, its ink, its label's
+        // type) is the recipe the slot states for the variant: this decides nothing by the variant. The label is set in the
+        // look's type at the size the ladder gives, on the typographic line box (1.25), as the spec's size table has it
+        // (13/15/16/17, spec A8). Until a rung of the ladder is a whole type (#2570) the type states everything but the size.
+        var look = VariantStyles.LookOf(own.Container, slot?.Container, Variant);
+        if (Style?.Container is { } mine) look = PartStyle.Merge(look, mine.Of(Variant))!;
+        // A recipe that names a role and no type is the role's type under this theme, at that size too.
+        var labelType = look.Type;
+        if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
+        if (labelType is { } typed)
         {
-            var opacity = theme.DisabledOpacity;
-            if (fill is { } filled) fill = filled.WithOpacity(opacity);
-            textColor = textColor.WithOpacity(opacity);
-            borderColor = borderColor.WithOpacity(opacity);
+            // One that grows by a table keeps the table's own line boxes, which the size moves with it (#343).
+            var sized = typed.WithSize(labelSize);
+            if (typed.Scaling.Kind != TypeScalingKind.Stops)
+                sized = sized with { LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f };
+            look = look with { Type = sized };
         }
-
-        // The label's look comes from the spec's size table (13/15/16/17 · 600) — a system override, not
-        // a free-form size (spec A8). Single line, ellipsis — never two lines (spec A12). The container
-        // states it, with the colour, for whatever the child is (#1607): a string or a bare Text is drawn
-        // as the label always was, and an Icon in it at the size the leading icon takes.
-        var look = new ContentStyle
-        {
-            Role = TypeRole.Label,
-            Type = TypeStyle.OfSize(labelSize, slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0.1f,
-                TypeScaling.Linear(1, 1.3f)),
-            MaxLines = 1,
-            IconSize = iconSize,
-        };
 
         var content = new Row(gap: gap)
         {
@@ -126,44 +114,25 @@ public sealed class Button : StatelessComponent
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        if (Loading) content.Add(new Spinner(iconSize, textColor));
+        // The spinner takes no colour: it is drawn in the box's ink, as a leading icon is.
+        if (Loading) content.Add(new Spinner(iconSize));
         else if (Leading is { } leading) content.Add(leading);
         content.Add(Child);
 
-        // Pressed (§01/A12): filled variants swap Base→Pressed on the same rrect; Outline/Ghost gain
-        // a SurfaceSubtle fill while pressed. (Link's pressed TEXT swap joins with rich text.)
-        ColorToken? pressedFill = Variant switch
-        {
-            Variant.Link => null,
-            Variant.Outline or Variant.Ghost => quietFill,
-            _ => colors.Pressed,
-        };
-
-        // Hover (§10, pointer-only — both realizers keep it off touch): filled variants sit on
-        // the Base→Pressed midpoint, quiet ones on the fill Pressed already uses. Link's hover is
-        // an underline, which joins when the style diff grows a text channel.
-        ColorToken? hoverFill = Variant switch
-        {
-            Variant.Link => null,
-            Variant.Outline or Variant.Ghost => quietFill,
-            _ => colors.Hover,
-        };
-
-        var container = new Box(new BoxStyle
+        // The box states what the component is: the ladder's height, padding, gap and radius, the minimum width, whether it
+        // fills its row, one line (never two, spec A12) and the icon size. The look is laid over it, and the container
+        // states the label's role and type with the colour for whatever the child is (#1607): a string or a bare Text is
+        // drawn as the label always was, and an Icon in it at the size the leading icon takes.
+        var inert = Disabled || Loading;
+        var container = new Box(look.ApplyTo(new BoxStyle
         {
             Height = height,
             Width = Expand ? SizeValue.Fill : SizeValue.Hug,
-            MinWidth = slot?.MinWidth ?? Sizing.ButtonMinWidth,
+            MinWidth = Style?.MinWidth ?? slot?.MinWidth ?? own.MinWidth ?? Sizing.ButtonMinWidth,
             Padding = EdgeInsets.Symmetric(padX, 0),
-            Background = fill,
             CornerRadius = new CornerRadii(radius),
-            BorderWidth = borderWidth,
-            BorderColor = borderColor,
-            Foreground = textColor,
-            Content = look,
-            Hover = inert || hoverFill is null ? null : new StyleDiff { Background = hoverFill },
-            Pressed = inert || pressedFill is null ? null : new StyleDiff { Background = pressedFill },
-        }, content);
+            Content = new ContentStyle { MaxLines = 1, IconSize = iconSize },
+        }, theme, Variant, inert), content);
 
         return new Pressable(container, inert ? null : OnPressed)
         {
