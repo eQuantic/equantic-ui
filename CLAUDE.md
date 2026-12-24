@@ -311,9 +311,10 @@ is not the owner's.
    request waits for the owner's: the owner's own pull requests, every session's included, are
    approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
    `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
-   every commit are the owner's account. A pull request's own run skips the three macOS jobs, which hold the scarcest
-   runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
-   (#1385), and a pull request that changes the Apple track asks for them on its branch first with
+   every commit are the owner's account. A pull request's own run skips `test (macos-latest)` and `samples`, which need
+   a Mac, the scarcest runner, and `build-packages`; they report as skipped, satisfying their checks: the queue's run is
+   the one that runs them (#1385), asking again inside the run for a Mac GitHub did not give, never for a test that failed
+   (#2678), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
    pull request first (CI runs again, and it costs no Copilot round), then `gh pr merge <n> --squash`.
    Either way the squash takes the repository's default, the pull request's title and its commits'
@@ -679,7 +680,7 @@ eQuantic.UI follows a **self-contained package architecture** where each package
 **Key Packages:**
 
 - **eQuantic.UI.Server** - Embeds the runtime it serves, and ships the same bytes at `tools/runtime/runtime.js` for the SDK to copy beside an app's modules (the tools that load them outside a server read that copy). `eQuantic.UI.Runtime` is the TypeScript's project and its proof; it publishes nothing (#335)
-- **eQuantic.UI.Components** - Packages C# source files at `tools/source/*.cs` for compiler type resolution
+- **eQuantic.UI.Components** - Ships its own strings at `tools/strings/*.resx`, which every app's build writes into its culture catalogs. No source of the library ships: an app's build reads its types from the assembly, and the runtime's set carries its JavaScript (#2758)
 - **eQuantic.UI.Sdk** - Orchestrates build, references other packages via `$(PkgeQuantic_UI_*)` NuGet properties, ships `eqc` and `eqicon` under `tools/net10.0/`
 
 **Design Principles:**
@@ -697,9 +698,9 @@ eQuantic.UI follows a **self-contained package architecture** where each package
 <PkgeQuantic_UI_Server>~/.nuget/packages/equantic.ui.server/<version></PkgeQuantic_UI_Server>
 <PkgeQuantic_UI_Components>~/.nuget/packages/equantic.ui.components/<version></PkgeQuantic_UI_Components>
 
-<!-- Used in Sdk.targets; beside a source tree no $(Pkg*) is set and the Server's wwwroot/ and the sources are the fallback -->
+<!-- Used in Sdk.targets; beside a source tree no $(Pkg*) is set and the Server's wwwroot/ and the library's own folder are the fallback -->
 <_RuntimeSourcePath>$(PkgeQuantic_UI_Server)/tools/runtime/runtime.js</_RuntimeSourcePath>
-<_StandardComponentsDir>$(PkgeQuantic_UI_Components)/tools/source</_StandardComponentsDir>
+<_EqcLibraryStringsDir>$(PkgeQuantic_UI_Components)/tools/strings</_EqcLibraryStringsDir>
 ```
 
 See [wiki/PackageArchitecture](https://github.com/equantic/equantic-ui/wiki/PackageArchitecture) for complete documentation.
@@ -711,7 +712,7 @@ dotnet build
     ↓
 MSBuild: EqCompile (BeforeTargets="Build")
     ↓
-1. Roslyn parse /Pages/**/*.cs + Components source from $(PkgeQuantic_UI_Components) (or src/eQuantic.UI.Components beside a source tree)
+1. Roslyn parse of the app's own C#, bound to the assemblies csc compiles against, the component library's among them
 2. Detect StatefulComponent/StatelessComponent classes
 3. Generate TypeScript intermediate (.ts files)
 4. Invoke embedded Bun for bundling
