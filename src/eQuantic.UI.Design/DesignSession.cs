@@ -449,17 +449,17 @@ public sealed class DesignSession
             // A child is STRUCTURE, not a value. Offering `child` as a text box invites editing a
             // whole subtree as a string, which is the one edit most likely to destroy something —
             // and the tree is navigated on the canvas, by clicking into it, not typed here.
-            if (IsStructural(parameter.Type)) continue;
-
             var written = arguments is null ? null : ArgumentFor(arguments.Value, parameter, i);
+            if (EditedAs(parameter.Type, written?.Expression, model) is not { } edited) continue;
+
             properties.Add(new NodeProperty(
                 parameter.Name,
-                parameter.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 written is null ? "unset" : "argument",
                 written?.Expression.ToString(),
                 true,
                 null,
-                OptionsFor(new PropertyContext(parameter.Name, parameter.Type, construction, written?.Expression, model)),
+                OptionsFor(new PropertyContext(parameter.Name, edited, construction, written?.Expression, model)),
                 ParameterSummary(parameter),
                 MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
         }
@@ -476,11 +476,11 @@ public sealed class DesignSession
             // property would be the inspector inviting someone to edit its own scaffolding.
             if (property.Name is "Origin" or "OriginLabel") continue;
             if (!covered.Add(property.Name)) continue;
-            if (IsStructural(property.Type)) continue;
 
             var written = initializer?.Expressions
                 .OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == property.Name);
+            if (EditedAs(property.Type, written?.Right, model) is not { } edited) continue;
 
             // A `new X(…)` can always be given an initializer — the braces are how that form is
             // spelled, so adding them rewrites nothing. A FACTORY call cannot, and says why.
@@ -488,14 +488,14 @@ public sealed class DesignSession
 
             properties.Add(new NodeProperty(
                 property.Name,
-                property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 written is null ? "unset" : "initializer",
                 written?.Right.ToString(),
                 reachable,
                 reachable
                     ? null
                     : "Set through an object initializer, which this factory call does not have. Rewriting it into `new` form is a change to how the file is authored, so it is not done for you.",
-                OptionsFor(new PropertyContext(property.Name, property.Type, construction, written?.Right, model)),
+                OptionsFor(new PropertyContext(property.Name, edited, construction, written?.Right, model)),
                 Summary(property)));
         }
 
@@ -1880,21 +1880,22 @@ public sealed class DesignSession
 
         foreach (var member in Inherited(type).OfType<IPropertySymbol>())
         {
-            if (!Writable(member) || IsStructural(member.Type)) continue;
+            if (!Writable(member)) continue;
             if (!seen.Add(member.Name)) continue;
 
             var assignment = creation.Initializer?.Expressions
                 .OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == member.Name);
+            if (EditedAs(member.Type, assignment?.Right, model) is not { } edited) continue;
 
             members.Add(new NodeProperty(
                 member.Name,
-                member.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 assignment is null ? "unset" : "initializer",
                 assignment?.Right.ToString(),
                 reachable,
                 null,
-                OptionsFor(new PropertyContext(member.Name, member.Type, creation, assignment?.Right, model)),
+                OptionsFor(new PropertyContext(member.Name, edited, creation, assignment?.Right, model)),
                 Summary(member)));
         }
 
@@ -1999,6 +2000,27 @@ public sealed class DesignSession
         var firstNamed = arguments.IndexOf(a => a.NameColon is not null);
         var positional = firstNamed < 0 ? arguments.Count : firstNamed;
         return position < positional ? arguments[position] : null;
+    }
+
+    /// <summary>
+    /// The type a panel edits a member as, or null when what it holds is TREE, which is never typed.
+    /// <para>
+    /// A content is declared as a node, and most of them are written as a string: a button's label, a dialog's title.
+    /// The string is a value there, which C# converts to a node, so what is WRITTEN decides and not the declared type
+    /// alone (#2623). Its own type is asked, before the conversion: a call that builds a node, or a choice between a
+    /// string and a node, has none, and stays on the canvas. So does a content nobody wrote, since nothing says whether
+    /// the author would put a word or a subtree there.
+    /// </para>
+    /// </summary>
+    private static ITypeSymbol? EditedAs(ITypeSymbol declared, ExpressionSyntax? written, SemanticModel model)
+    {
+        if (!IsStructural(declared)) return declared;
+        if (written is null || model.GetTypeInfo(written).Type is not { SpecialType: SpecialType.System_String } text)
+            return null;
+
+        return model.Compilation.ClassifyConversion(text, declared).IsImplicit
+            ? text.WithNullableAnnotation(NullableAnnotation.None)
+            : null;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using eQuantic.UI;
 using eQuantic.UI.Primitives;
 
@@ -20,11 +21,21 @@ namespace eQuantic.UI.Native.Hosting;
 ///        .MinimumSystemVersion("13.0")
 ///        .UrlScheme("acme");
 /// </code>
+/// <para>
+/// A fact only a Mac reads carries .NET's own mark for it, so a phone app that states one is told at the
+/// line (<c>CA1416</c>), and a <c>Program.cs</c> that serves both says it under
+/// <c>if (OperatingSystem.IsMacOS())</c>. The build reads the call where it is written, and leaves a line
+/// under such a guard out of every other system's manifest.
+/// </para>
 /// </summary>
 public sealed class PhotonBundleBuilder
 {
     private readonly Dictionary<string, (string Value, PhotonBundleValueKind Kind)> _keys = new(StringComparer.Ordinal);
     private readonly List<string> _schemes = [];
+
+    private const string OnAPhoneTheStoreAsks = "Only a Mac reads the category: a phone's store asks for it on its own page.";
+    private const string OnAPhoneTheProjectSays = "Only a Mac reads it: a phone's minimum is the project's SupportedOSPlatformVersion.";
+    private const string OnAPhoneThereIsNoDock = "Only a Mac reads it: a phone has no Dock and no menu bar to stay out of.";
 
     /// <summary>What this app declared, keyed by Apple's key.</summary>
     public IReadOnlyDictionary<string, (string Value, PhotonBundleValueKind Kind)> Declared => _keys;
@@ -36,6 +47,8 @@ public sealed class PhotonBundleBuilder
     public PhotonBundleBuilder Copyright(string notice) => Key("NSHumanReadableCopyright", notice);
 
     /// <summary>Where this app belongs — Finder groups by it, and the App Store requires it.</summary>
+    [UnsupportedOSPlatform("ios", OnAPhoneTheStoreAsks)]
+    [UnsupportedOSPlatform("android", OnAPhoneTheStoreAsks)]
     public PhotonBundleBuilder Category(AppCategory category) =>
         AppleCategory(category) is { } value ? Key("LSApplicationCategoryType", value) : this;
 
@@ -44,6 +57,8 @@ public sealed class PhotonBundleBuilder
     /// every API the Metal backend uses exists; declare a newer one when YOUR code needs it, and
     /// the system refuses to launch the app on anything older instead of crashing inside it.
     /// </summary>
+    [UnsupportedOSPlatform("ios", OnAPhoneTheProjectSays)]
+    [UnsupportedOSPlatform("android", OnAPhoneTheProjectSays)]
     public PhotonBundleBuilder MinimumSystemVersion(string version) =>
         Key("LSMinimumSystemVersion", version);
 
@@ -52,6 +67,8 @@ public sealed class PhotonBundleBuilder
     /// item, a launcher, a background agent with a preferences window.
     /// <para>Apple calls the key <c>LSUIElement</c>, which says nothing about what it does.</para>
     /// </summary>
+    [UnsupportedOSPlatform("ios", OnAPhoneThereIsNoDock)]
+    [UnsupportedOSPlatform("android", OnAPhoneThereIsNoDock)]
     public PhotonBundleBuilder Agent() => Flag("LSUIElement", true);
 
     /// <summary>
