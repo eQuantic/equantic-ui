@@ -641,6 +641,9 @@ jobs:
       # The one app the samples build for Android has no .resx, and an app with one never built there (#2762):
       # what the SDK writes for it went to the folder .NET for Android empties before the compile. So the native
       # template's app, which has one, is built for Android from these packages, with and without Java to bind.
+      - name: Install the Android workload (the app below is built for Android)
+        run: dotnet workload install android --version "$EQ_WORKLOAD_SET"
+
       - name: An app with a .resx builds for Android
         shell: bash
         run: ./scripts/check-android-app.sh nupkgs
