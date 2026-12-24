@@ -117,8 +117,17 @@ function pathOf(element: Element | null): string {
 }
 
 /**
- * Reconciler manages efficient DOM updates
+ * What an element holds. Words of its own (C# `HtmlNode.TextContent`), which the server writes before its children, become
+ * its first child, so the page is drawn with them and every reader of the tree finds what the document holds.
  */
+function childrenOf(node: HtmlNode): HtmlNode[] {
+  if (node.textContent) {
+    node.children = [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: node.textContent }, ...(node.children ?? [])];
+    node.textContent = undefined;
+  }
+  return node.children ?? [];
+}
+
 /**
  * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
  * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
@@ -290,7 +299,7 @@ export class Reconciler {
         // `plainBag`: a node a consumer's C# built carries the runtime's Dictionary (types.ts).
         this.updateAttributes(currentElement, plainBag(oldNode.attributes), plainBag(newNode.attributes));
         this.updateEventListeners(currentElement, plainBag(oldNode.events), plainBag(newNode.events));
-        this.reconcileChildren(currentElement, oldNode.children || [], newNode.children || []);
+        this.reconcileChildren(currentElement, childrenOf(oldNode), childrenOf(newNode));
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
@@ -357,7 +366,7 @@ export class Reconciler {
     }
 
     // Render children (pass this element as parent to propagate SVG context)
-    for (const child of node.children || []) {
+    for (const child of childrenOf(node)) {
       element.appendChild(this.createDomElement(child, element));
     }
 
@@ -1100,7 +1109,7 @@ export class Reconciler {
     // a virtual text node the server collapsed/omitted shifts the index alignment and the
     // following elements fail to hydrate. The DOM side drops whitespace-only text and
     // comments; mirror that on the virtual side.
-    const virtualChildren = (virtualNode.children || []).filter(
+    const virtualChildren = childrenOf(virtualNode).filter(
       (node) =>
         (node.tag !== '#text' && node.tag !== '#comment') ||
         (node.tag === '#text' && !!node.textContent?.trim()),

@@ -574,6 +574,7 @@ internal sealed partial class WebLoweringVisitor
         InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,
     };
+
     /// <summary>The accessible name <paramref name="label"/> gives, or null: an empty label names nothing, and an empty
     /// <c>aria-label</c> in the page would be a name the browser's side does not write.</summary>
     private static string? Name(string? label) => string.IsNullOrEmpty(label) ? null : label;
@@ -616,7 +617,8 @@ internal sealed partial class WebLoweringVisitor
                 return at.Disabled == true || at.AriaDisabled == true ? null : at;
             // A group, a live region or a set of radios says its role and its name in the attributes it writes verbatim.
             if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.AriaLabelledBy is not null || at.Children.Count != 1
-                || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null)
+                || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null
+                || MergedReading.Attribute(at, "aria-labelledby") is not null)
                 return null;
             at = at.Children[0] as RealizedElement;
         }
