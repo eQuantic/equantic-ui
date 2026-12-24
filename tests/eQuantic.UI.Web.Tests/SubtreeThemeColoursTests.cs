@@ -262,7 +262,22 @@ public class SubtreeThemeColoursTests
         members.Where(member => ThemeColors.Same(App, Themed((member, odd))))
             .Should().BeEmpty("a theme that answers one colour otherwise is a section of its own");
         foreach (var variant in Enum.GetValues<Variant>().Where(variant => variant is not (Variant.Outline or Variant.Ghost or Variant.Link)))
+        {
             ThemeColors.Of(App).Block.Should().Contain($"--eq-color-{variant.ToString().ToLowerInvariant()}-base:");
+            foreach (var (part, changed) in new (string, Func<VariantColors, VariantColors>)[]
+                     {
+                         (nameof(VariantColors.Base), colours => colours with { Base = odd }),
+                         (nameof(VariantColors.OnBase), colours => colours with { OnBase = odd }),
+                         (nameof(VariantColors.Pressed), colours => colours with { Pressed = odd }),
+                         (nameof(VariantColors.Subtle), colours => colours with { Subtle = odd }),
+                         (nameof(VariantColors.OnSubtle), colours => colours with { OnSubtle = odd }),
+                     })
+            {
+                var theme = RecolouredTheme.Of(App, variant, changed);
+                ThemeColors.Same(App, theme).Should().BeFalse($"a theme that answers {variant}'s {part} otherwise is a section of its own");
+                ThemeColors.Of(theme).Block.Should().Contain(TokenCss.Value(odd), $"a section declares {variant}'s {part}");
+            }
+        }
     }
 
     /// <summary>

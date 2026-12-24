@@ -5,10 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { tokenValue } from './css-values';
 import { photonTheme } from './design-system.generated';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { colorsOf, sameColors } from './theme-colors';
-import type { AppTheme } from './value-types';
+import { ColorToken, type AppTheme } from './value-types';
 import fixture from './theme-colours.fixture.json';
 
 type Declared = { theme: string; block: string; textPrimary: string; statesScrollbars: boolean; literals: Record<string, string> };
@@ -33,5 +34,17 @@ describe('the colours of a theme are the ones .NET declares', () => {
     expect(sameColors(photon, photonTheme)).toBe(true);
     expect(sameColors(photon, material)).toBe(false);
     expect(sameColors(photon, stated)).toBe(false);
+  });
+
+  const parts = ['base', 'onBase', 'pressed', 'subtle', 'onSubtle'] as const;
+  it.each(['primary', 'secondary', 'destructive', 'success', 'warning', 'info', 'tertiary'])('tells apart two themes by one colour of %s', (variant) => {
+    for (const part of parts) {
+      const odd = new ColorToken({ r: 1, g: 2, b: 3, a: 255 }, { r: 3, g: 2, b: 1, a: 255 });
+      const colors = (asked: string) => (asked === variant ? { ...photonTheme.colors(asked), [part]: odd } : photonTheme.colors(asked));
+      const theme = { ...photonTheme, colors } as AppTheme;
+
+      expect(sameColors(photonTheme, theme), part).toBe(false);
+      expect(colorsOf(theme).block, part).toContain(tokenValue(odd));
+    }
   });
 });
