@@ -9,7 +9,7 @@ import { replaceAtomicDeclaration } from '../style-atomizer';
 import type { DragItemNode, DropZoneNode, ZoneDropValue } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { lowerNode } from './walk';
-import { FOCUSABLE_TAGS } from './interaction';
+import { writeGroupWhereUnsaid, writeTabStopWhereUnsaid } from './interaction';
 
 /**
  * An area items are carried over (#2117, C# twin: LowerDropZone): no element of its own, its CHILD marked as the zone
@@ -35,10 +35,7 @@ export function lowerDropZone(
     child.attributes['data-eq-zone-label'] = node.label;
     // A named zone is a labelled group to a reader, unless what it marks already says what it is. C# twin:
     // LowerDropZone.
-    if (child.attributes['role'] === undefined) {
-      child.attributes['role'] = 'group';
-      if (child.attributes['aria-label'] === undefined) child.attributes['aria-label'] = node.label;
-    }
+    writeGroupWhereUnsaid(child, node.label);
   }
   if (node.enabled === false) child.attributes['data-eq-zone-off'] = '1';
   // The words a reader hears while the keyboard carries an item, which the controller reads from the zone the item was
@@ -96,8 +93,7 @@ export function lowerDragItem(
   if (node.enabled === false) child.attributes['data-eq-zone-item-off'] = '1';
   // The keyboard carries an item from its focus: one that takes none of its own becomes a Tab stop (the C# twin decides
   // by the same tags).
-  else if (child.attributes['tabindex'] === undefined && !FOCUSABLE_TAGS.has(child.tag))
-    child.attributes['tabindex'] = '0';
+  else writeTabStopWhereUnsaid(child);
   installDropZoneController();
   return child;
 }
