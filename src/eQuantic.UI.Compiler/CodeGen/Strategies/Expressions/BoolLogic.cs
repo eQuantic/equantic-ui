@@ -19,8 +19,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// evaluates both and answers a bool.
 /// </para>
 /// <para>
-/// Asked of the BOUND TREE: it is the operator's own operand types that decide, and a lifted
-/// (<c>bool?</c>) operator is three-valued logic this does not model, so it is left alone.
+/// Asked of the BOUND TREE: it is the operator's own operand types that decide, and one lifted over
+/// <c>bool?</c> is three-valued logic of its own (<see cref="Lifted"/>).
 /// </para>
 /// </summary>
 internal static class BoolLogic
@@ -30,6 +30,7 @@ internal static class BoolLogic
     public static JsExpr? Lower(SyntaxNode node, string op, JsExpr left, JsExpr right, ConversionContext context)
     {
         if (op is not ("|" or "&" or "^")) return null;
+        if (OnNullableBools(node, context)) return Lifted(op, left, right, context);
         if (!OnBools(node, context)) return null;
 
         if (op == "^") return JsExpr.Binary(left, "!==", right);
@@ -75,6 +76,36 @@ internal static class BoolLogic
                 : JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right)),
         };
     }
+
+    /// <summary>
+    /// The operator over two <c>bool?</c> (#2907), where an absent value is one C# does not know: <c>|</c> is true where either is,
+    /// <c>&amp;</c> is false where either is, whatever the other one, and any other answer over an absent value is absent.
+    /// JavaScript's own operators read an absent value as 0 and answered a number.
+    /// </summary>
+    internal static JsExpr Lifted(string op, JsExpr left, JsExpr right, ConversionContext context)
+    {
+        if (op == "^") return NullableLift.Binary(left, right, (a, b) => JsExpr.Binary(a, "!==", b), context);
+        JsExpr first = JsExpr.Identifier("$a"), second = JsExpr.Identifier("$b"), absent = JsExpr.Literal("null");
+        var known = JsExpr.Literal(op == "|" ? "true" : "false");
+        var other = JsExpr.Literal(op == "|" ? "false" : "true");
+        var decided = JsExpr.Binary(JsExpr.Binary(first, "===", known), "||", JsExpr.Binary(second, "===", known));
+        var unknown = JsExpr.Binary(JsExpr.Binary(first, "==", absent), "||", JsExpr.Binary(second, "==", absent));
+        return JsExpr.Call(
+            JsExpr.Arrow("$a, $b", JsExpr.Conditional(decided, known, JsExpr.Conditional(unknown, absent, other))),
+            left, right);
+    }
+
+    /// <summary>Whether <paramref name="node"/> is one of these operators lifted over two <c>bool?</c>, a binary or a
+    /// compound assignment.</summary>
+    internal static bool OnNullableBools(SyntaxNode node, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(node) switch
+        {
+            IBinaryOperation { IsLifted: true, OperatorMethod: null } binary => IsNullableBool(binary.LeftOperand.Type),
+            ICompoundAssignmentOperation { IsLifted: true, OperatorMethod: null } compound => IsNullableBool(compound.Target.Type),
+            _ => false,
+        };
+
+    private static bool IsNullableBool(ITypeSymbol? type) => type.IsNullableValue() && IsBool(type.UnwrapNullable());
 
     /// <summary>The logical combination of two template operands — shared with the dictionaries a
     /// runtime map backs, whose compound assignment is theirs to write.</summary>

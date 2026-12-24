@@ -1,0 +1,4 @@
+- **2026-12-24 · Every operator a type declares is called** (#2898, #2907, #2847): a type's own `<<`, `>>`, `>>>`, `&`, `|` and `^` had no
+  static in its twin, and the browser answered 0 with no message from the build. They are called now, and so are
+  `operator true` and `operator false`, which a condition, `&&` and `||` ask. An operator with no static is refused where it is
+  applied. `&`, `|` and `^` over a `bool?` are C#'s three-valued logic, and a delegate held in a tuple's item is called.

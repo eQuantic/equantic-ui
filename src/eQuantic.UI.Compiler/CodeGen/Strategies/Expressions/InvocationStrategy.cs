@@ -337,6 +337,12 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ReportIfUntranslatable(symbol, methodName, invocation, context);
                 return JsExpr.Call(symbol.Reach(context), argIrs);
             }
+            // A DELEGATE a member holds is called as the value a read of that member gives: a tuple's item is an element
+            // of an array on the other side, and `t.F(4)` read a member of that name off it (#2847).
+            if (symbol is { MethodKind: MethodKind.DelegateInvoke }
+                && context.SemanticHelper.GetSymbol(genAccess.Name) is IFieldSymbol or IPropertySymbol or IEventSymbol)
+                return JsExpr.Call(context.Converter.ConvertIr(genAccess), argIrs);
+
             var callerIr = context.Converter.ConvertIr(genAccess.Expression);
             var caller = JsExprWriter.WriteIn(callerIr, JsPrecedence.Call);
 
@@ -368,14 +374,9 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return extension;
 
             ReportIfUntranslatable(symbol, methodName, invocation, context);
-            // The member called is named as the member it binds: a delegate FIELD in its slot, which
-            // moves a case apart from a method (#396), so `other.check(n)` beside `Check(int)` called the
-            // method, and a method by the name it holds on its twin, which one that hides a member holds
-            // of its own, so a call bound to the hidden one keeps reaching it (#563).
-            var called = context.SemanticHelper.GetSymbol(genAccess.Name) is IFieldSymbol calledField
-                ? calledField.TwinSlot()
-                : TwinMethodName.Of(symbol, methodName);
-            return JsExpr.Call(JsExpr.Member(callerIr, called), argIrs);
+            // The method by the name it holds on its twin, which one that hides a member holds of its own, so a
+            // call bound to the hidden one keeps reaching it (#563).
+            return JsExpr.Call(JsExpr.Member(callerIr, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 
         // Invoking a DELEGATE VALUE by bare name (`configure(node)`, `OnSelect(i)`): the invocation

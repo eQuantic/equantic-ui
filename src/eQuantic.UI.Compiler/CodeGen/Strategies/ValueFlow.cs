@@ -49,7 +49,7 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
-        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return translated;
+        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return Tested(operation, translated, context);
         if (!ReferenceEquals(conversion.Operand, operation)) return translated;
 
         // TWO CHARS COMPARED stay characters. C# promotes both to int and compares the code units;
@@ -68,8 +68,19 @@ public static class ValueFlow
             conversion = outer;
             settled = Convert(conversion, node, settled, context);
         }
-        return settled;
+        return Tested(conversion, settled, context);
     }
+
+    /// <summary>
+    /// A value C# asks for its truth, a condition's, through its type's own <c>operator true</c> (#2898), which is the call of
+    /// that operator. The bound tree shows it around the condition of an <c>if</c>, a loop, a conditional and a
+    /// <c>when</c> alike, and the value was JavaScript's truth of an object: always true.
+    /// </summary>
+    private static JsExpr Tested(IOperation value, JsExpr translated, ConversionContext context) =>
+        value.Parent is IUnaryOperation { OperatorKind: UnaryOperatorKind.True, OperatorMethod: { } method } test
+        && ReferenceEquals(test.Operand, value)
+            ? UserDefinedOperators.Unary(method, "true", translated, test.IsLifted, context) ?? translated
+            : translated;
 
     /// <summary>Whether this conversion is one side of a comparison whose BOTH sides are chars.</summary>
     private static bool BothOperandsAreChars(IConversionOperation conversion)

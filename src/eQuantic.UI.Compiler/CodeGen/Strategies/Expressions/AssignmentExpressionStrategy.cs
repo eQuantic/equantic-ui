@@ -184,6 +184,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
                 return Compound(leftType.IsNullableValue()
                     ? (current, operand) => NullableLift.Binary(current, operand, enumRule, context)
                     : enumRule);
+            // Over a `bool?`, `|=`, `&=` and `^=` are C#'s three-valued logic (BoolLogic.Lifted, #2907).
+            if (binaryOp is "|" or "&" or "^" && BoolLogic.OnNullableBools(assignment, context))
+                return Compound((current, operand) => BoolLogic.Lifted(binaryOp, current, operand, context));
             // A NULLABLE number follows its type's rule inside the lift, as C#'s lifted operator
             // does (#372): a null target or a null value answers null, and a value is computed
             // exactly as the underlying type computes it. JavaScript's own `op=` read a null target
