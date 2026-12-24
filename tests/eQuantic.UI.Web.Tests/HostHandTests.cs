@@ -70,6 +70,11 @@ public class HostHandTests
         public sealed class Chapter { public string Name { get; set; } = ""; public List<Entry> Entries { get; set; } = []; public Chapter? Next { get; set; } }
         public sealed class Marks : List<FocusNode>;
         public sealed class Seen { private readonly VisualNode _mark; public Seen(VisualNode mark) => _mark = mark; public VisualNode Mark => _mark; }
+        """ + "\n" + Growing;
+
+    /// <summary>A type with no end of types in it, each of them with a longer argument than the last.</summary>
+    private const string Growing = """
+        public class Tree<T> { public T Value { get; set; } = default!; public Tree<List<T>> Rest { get; set; } = null!; }
 
         """;
 
@@ -84,7 +89,9 @@ public class HostHandTests
     [InlineData("List<FocusNode> _held = [];")]
     [InlineData("FocusNode[] _held = [];")]
     [InlineData("Dictionary<string, FocusNode> _held = new();")]
-    [InlineData("(int, FocusNode?) _held;")]
+    [InlineData("(int, FocusNode) _held;")]
+    [InlineData("Tree<FocusNode>? _held;")]
+    [InlineData("Tree<Tree<FocusNode>>? _held;")]
     [InlineData("Entry? _held;")]
     [InlineData("List<Entry> _held = [];")]
     [InlineData("Chapter? _held;")]
@@ -165,8 +172,11 @@ public class HostHandTests
     [InlineData("List<UploadedFile> _held = [];")]
     [InlineData("Attachment? _held;")]
     [InlineData("Product? _held;")]
+    [InlineData("List<(string Title, VisualNode? Icon)> _held = [];")]
+    [InlineData("Dictionary<string, (int Count, FocusNode? Focus)> _held = new();")]
+    [InlineData("Tree<int>? _held;")]
     public void Data_IsInThePagesData(string field) =>
-        Run("""
+        Run(Growing + """
             public sealed class Kept
             {
                 private readonly FocusNode _own = new();
@@ -185,6 +195,23 @@ public class HostHandTests
             public sealed record Thread(string Text, List<Thread> Replies, IThemeController? Themes);
 
             """ + Page("private " + field)).Manifest.Should().Contain("\"_held\"");
+
+    /// <summary>A record of the app's that brings a node with it, and what the app asks it and a list of them.</summary>
+    private const string AppsData = """
+        public sealed record Entry(string Title, VisualNode Icon)
+        {
+            public int Count { get; set; }
+            public bool Matches(string text) => Title == text;
+            public void Clear() => Count = 0;
+        }
+
+        public static class Entries
+        {
+            public static bool IsEmpty(this List<Entry> entries) => entries.Count == 0;
+            public static bool TryAddTo(this List<Entry> entries, string title) => false;
+        }
+
+        """;
 
     /// <summary>What the server's code fills in, the browser starts without, so the build says which and where.</summary>
     [Theory]
@@ -217,9 +244,35 @@ public class HostHandTests
     [InlineData("CodeEditorController _held = new();", "(_pressed > 0 ? _held : new CodeEditorController()).Insert(\"loaded\");", "(_pressed > 0 ? _held : new CodeEditorController()).Insert(\"loaded\")")]
     [InlineData("FocusNode[] _held = [];", "Array.Reverse(_held);", "_held")]
     [InlineData("HashSet<FocusNode> _held = [];", "if (_held.Remove(new FocusNode())) _pressed = 1;", "_held.Remove(new FocusNode())")]
+    [InlineData("CodeEditorController _held = new();", "_held.Changed += _ => _pressed = 1;", "_held.Changed += _ => _pressed = 1")]
+    [InlineData("CodeEditorController _held = new();", "if (_held.Insert(\"loaded\")) _pressed = 1;", "_held.Insert(\"loaded\")")]
+    // Out of what holds them, which may be the code's own.
+    [InlineData("Dictionary<string, CodeEditorController> _held = [];", "if (_held.TryGetValue(\"a\", out var editor)) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("Dictionary<string, CodeEditorController> _held = [];", "CodeEditorController? editor = null; if (_held.TryGetValue(\"a\", out editor)) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("Dictionary<string, CodeEditorController> _held = [];", "foreach (var editor in _held.Values) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("Dictionary<string, CodeEditorController> _held = [];", "foreach (var pair in _held) pair.Value.Insert(\"loaded\");", "pair.Value.Insert(\"loaded\")")]
+    [InlineData("Dictionary<string, CodeEditorController> _held = [];", "foreach (var pair in _held) { var (_, editor) = pair; editor.Insert(\"loaded\"); }", "editor.Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "foreach (var editor in _held.Where(one => one.Document.LineCount > 1)) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "var some = _held.ToList(); some.Clear(); some = null; _held.ToArray()[0].Insert(\"loaded\");", "_held.ToArray()[0].Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.ForEach(editor => editor.Insert(\"loaded\"));", "editor.Insert(\"loaded\")")]
+    [InlineData("List<CodeEditorController> _held = [];", "_pressed = _held.Select(editor => { editor.Undo(); return 1; }).Sum();", "editor.Undo()")]
+    [InlineData("FocusNode[] _held = new FocusNode[1];", "Array.Copy(new[] { new FocusNode() }, _held, 1);", "_held")]
+    [InlineData("FocusNode[] _held = new FocusNode[1];", "new List<FocusNode> { new FocusNode() }.CopyTo(_held);", "_held")]
+    // The app's own data with a hand in it.
+    [InlineData("Entry _held = new(\"\", null!);", "_held.Count = 3;", "_held.Count = 3")]
+    [InlineData("Entry _held = new(\"\", null!);", "_held.Clear();", "_held.Clear()")]
+    [InlineData("List<Entry> _held = [];", "if (_held.TryAddTo(\"a\")) _pressed = 1;", "_held.TryAddTo(\"a\")")]
+    [InlineData("List<Entry> _held = [];", "Forget(_held);", "_held")]
+    [InlineData("(int Count, FocusNode Focus) _held;", "_held.Count = 3;", "_held.Count = 3")]
+    [InlineData("System.Collections.Concurrent.ConcurrentDictionary<string, FocusNode> _held = new();", "_pressed = _held.GetOrAdd(\"a\", _ => new FocusNode()).GetHashCode();", "_held.GetOrAdd(\"a\", _ => new FocusNode())")]
+    [InlineData("System.Collections.Immutable.ImmutableList<FocusNode> _held = [];", "_held = _held.Add(new FocusNode());", "_held = _held.Add(new FocusNode())")]
     public void AHandTheServerFillsIn_FailsTheBuild(string field, string prefetch, string at)
     {
-        var (_, reported) = Run(Page("private " + field, prefetch, "private static void Fill(CodeEditorController editor) { } private static int Filled(CodeEditorController editor) => 1;"));
+        var (_, reported) = Run(AppsData + Page("private " + field, prefetch, """
+            private static void Fill(CodeEditorController editor) { }
+            private static int Filled(CodeEditorController editor) => 1;
+            private static void Forget(List<Entry> entries) { }
+            """));
 
         var said = reported.Should().ContainSingle().Which;
         said.Id.Should().Be("EQ2117");
@@ -297,12 +350,26 @@ public class HostHandTests
         Run(Page("private CodeEditorController _held = new();", prefetch, rest))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
 
-    /// <summary>One the browser calls too fills its own in there.</summary>
+    /// <summary>A server action's body does not cross, so one that a prefetch and an action call is the server's.</summary>
+    [Fact]
+    public void WhatAServerActionCallsToo_IsTheServersToo() =>
+        Run(Page("private CodeEditorController _held = new();", "Fill();",
+                "private void Fill() => _held.Insert(\"loaded\"); [ServerAction] public Task Save() { Fill(); return Task.CompletedTask; }"))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
+    /// <summary>One the browser calls too fills its own in there. Whoever calls it: another method, an interface's member, the
+    /// constructor, an initializer's lambda, a component inside the component.</summary>
     [Theory]
+    [InlineData("private void Fill() => _held.Insert(\"kept\"); void IDisposable.Dispose() => Fill();")]
+    [InlineData("private void Fill() => _held.Insert(\"kept\"); private Editor() => Fill(); public static Editor Make() => new();")]
+    [InlineData("private void Fill() => _held.Insert(\"kept\"); private static readonly Action<Editor> Reset = page => page.Fill();")]
+    [InlineData("private void Fill() => _held.Insert(\"kept\"); private sealed class Row(Editor page) : StatelessComponent { public override VisualNode Build(ComponentContext context) => new Button(\"x\", onPressed: page.Fill); }")]
     [InlineData("private void Fill() => _held.Insert(\"kept\"); private void Again() => Fill(); public void Pressed() => Again();")]
     [InlineData("public void Fill() => _held.Insert(\"kept\");")]
     public void WhatTheBrowserCallsToo_IsNoMistake(string rest) =>
-        Run(Page("private CodeEditorController _held = new();", "Fill();", rest)).Reported.Should().BeEmpty();
+        Run(Page("private CodeEditorController _held = new();", "Fill();", rest)
+            .Replace("StatefulComponent, IServerPrefetch", rest.Contains("IDisposable") ? "StatefulComponent, IServerPrefetch, IDisposable" : "StatefulComponent, IServerPrefetch"))
+            .Reported.Should().BeEmpty();
 
     [Theory]
     [InlineData("Navigator? _held;", "if (_held is null) _pressed = 1;")]
@@ -319,8 +386,30 @@ public class HostHandTests
     [InlineData("Dictionary<string, FocusNode> _held = [];", "if (_held.TryGetValue(\"a\", out var node)) _pressed = 1;")]
     [InlineData("Navigator _held = null!;", "ArgumentNullException.ThrowIfNull(_held);")]
     [InlineData("FocusNode _held = new();", "var all = new List<FocusNode> { _held }; all.Add(_held); _pressed = all.Count;")]
+    // A name that is given an object of the code's own is that one's.
+    [InlineData("CodeEditorController? _held;", "var editor = _held; if (editor is null) { editor = new CodeEditorController(); editor.Insert(\"x\"); }")]
+    [InlineData("List<CodeEditorController> _held = [];", "foreach (var one in _held) { if (one is { } editor) { editor = new CodeEditorController(); editor.Insert(\"x\"); } }")]
+    // A list a query answers is the code's own, and so is what it makes or is given beside.
+    [InlineData("List<FocusNode> _held = [];", "var some = _held.Where(node => node is not null).ToList(); some.Clear(); some[0] = new FocusNode();")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.Select(_ => new CodeEditorController()).First().Insert(\"x\");")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.Append(new CodeEditorController()).Last().Insert(\"x\");")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.ConvertAll(_ => new CodeEditorController())[0].Insert(\"x\");")]
+    [InlineData("List<(int Count, FocusNode Focus)> _held = [];", "foreach (var one in _held) { var row = one; row.Count = 3; _pressed += row.Count; }")]
+    [InlineData("List<CodeEditorController> _held = [];", "_held.CopyTo(new CodeEditorController[1]);")]
+    [InlineData("System.Collections.Immutable.ImmutableList<FocusNode> _held = [];", "_pressed = _held.Add(new FocusNode()).Count;")]
+    [InlineData("FocusNode _held = new();", "_pressed = new Editor { _held = new FocusNode() }._pressed;")]
+    // The app's own data is asked by its methods, whatever they take.
+    [InlineData("List<Entry> _held = [];", "if (_held.IsEmpty()) _pressed = 1;")]
+    [InlineData("List<Entry> _held = [];", "_held.ForEach(entry => _pressed += entry.Count);")]
+    [InlineData("List<Entry> _held = [];", "_pressed = _held.Count(entry => entry.Matches(\"a\"));")]
+    [InlineData("List<Entry> _held = [];", "_pressed = Of(_held);")]
+    [InlineData("Entry? _held;", "if (_held is not null && _held.Equals(null)) _pressed = 1;")]
+    [InlineData("Entry? _held;", "if (_held == new Entry(\"\", null!)) _pressed = 1;")]
+    [InlineData("Entry? _held;", "if (_held is { } entry) _pressed = (entry with { Count = 2 }).Count;")]
+    [InlineData("Dictionary<string, FocusNode> _held = [];", "foreach (var name in _held.Keys) _pressed += name.Length;")]
+    [InlineData("List<FocusNode> _held = [];", "_pressed = new List<FocusNode>().Count(_held.Contains);")]
     public void AReadOfOne_IsNoMistake(string field, string prefetch) =>
-        Run(Page("private " + field, prefetch)).Reported.Should().BeEmpty();
+        Run(AppsData + Page("private " + field, prefetch, "private static int Of(List<Entry> entries) => entries.Count;")).Reported.Should().BeEmpty();
 
     /// <summary>What the browser's code does with one is what one is for.</summary>
     [Fact]

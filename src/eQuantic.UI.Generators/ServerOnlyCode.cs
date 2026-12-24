@@ -9,7 +9,8 @@ namespace eQuantic.UI.Generators;
 /// <summary>
 /// The code of a component that runs on the server alone: its <c>PrefetchAsync</c>, what it marks <c>[ServerOnly]</c>,
 /// and the private members only those reach, which the browser is written and never calls. A private member the browser's
-/// code reaches too is the browser's, and so is one anybody else can call.
+/// code reaches too is the browser's, and so is one anybody else can call. The browser's code is whatever else the
+/// component is written with: its other methods, its constructors and initializers, and the types inside it.
 /// </summary>
 internal sealed class ServerOnlyCode
 {
@@ -34,8 +35,8 @@ internal sealed class ServerOnlyCode
         var marked = _methods.Where(RunsOnlyOnTheServer).ToList();
         var server = Reached(marked);
         if (server.Count > marked.Count)
-            server.ExceptWith(Reached(_methods.Where(method =>
-                method.DeclaredAccessibility != Accessibility.Private && !marked.Contains(method, SymbolEqualityComparer.Default))));
+            server.ExceptWith(Reached(_methods.Where(method => RunsInTheBrowser(method) && !marked.Contains(method, SymbolEqualityComparer.Default))
+                .Concat(CodeOfNoMethod().SelectMany(Answering)).ToList()));
         server.UnionWith(marked);
         return _methods.Where(server.Contains).SelectMany(BodiesOf);
     }
@@ -45,6 +46,34 @@ internal sealed class ServerOnlyCode
         || _component.AllInterfaces.FirstOrDefault(contract => contract.ToDisplayString() == PrefetchInterface) is { } prefetch
             && prefetch.GetMembers().Any(member =>
                 _component.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && Answers(method, implementation));
+
+    /// <summary>Whether something but the component's own private code runs <paramref name="method"/> in the browser: any
+    /// other class may call it, under its own name or an interface's, or it makes the component. A server action's body
+    /// does not cross.</summary>
+    private static bool RunsInTheBrowser(IMethodSymbol method) =>
+        (method.DeclaredAccessibility != Accessibility.Private || !method.ExplicitInterfaceImplementations.IsEmpty
+            || method.MethodKind is MethodKind.Constructor or MethodKind.StaticConstructor)
+        && !method.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerActionAttribute" or "ServerAction");
+
+    /// <summary>What the component is written with outside its methods: an initializer, and all of a type inside it, which
+    /// may call its private members.</summary>
+    private IEnumerable<IOperation> CodeOfNoMethod()
+    {
+        var methods = new HashSet<SyntaxNode>(_methods.SelectMany(method => method.SourceIn(_compilation)).Select(source => source.GetSyntax(_token)));
+        for (var type = _component; type is not null && type.IsDeclaredIn(_compilation); type = type.BaseType)
+            foreach (var declaration in type.SourceIn(_compilation))
+            {
+                var syntax = declaration.GetSyntax(_token);
+                var model = _compilation.GetSemanticModel(syntax.SyntaxTree);
+                foreach (var node in syntax.DescendantNodes(node => node == syntax || (!methods.Contains(node) && model.GetOperation(node, _token) is null)))
+                    if (!methods.Contains(node) && model.GetOperation(node, _token) is { } code)
+                        foreach (var operation in code.DescendantsAndSelf()) yield return operation;
+            }
+    }
+
+    /// <summary>The component's methods that <paramref name="operation"/> may run.</summary>
+    private IEnumerable<IMethodSymbol> Answering(IOperation operation) =>
+        Called(operation).SelectMany(called => _methods.Where(one => Answers(one, called)));
 
     /// <summary>Whether a call of <paramref name="called"/> on the component may run <paramref name="method"/>: it is the one,
     /// or it overrides it.</summary>
@@ -64,8 +93,7 @@ internal sealed class ServerOnlyCode
         {
             var method = next.Pop();
             if (!reached.Add(method)) continue;
-            foreach (var called in BodiesOf(method).SelectMany(body => body).SelectMany(Called))
-                foreach (var answer in _methods.Where(one => Answers(one, called))) next.Push(answer);
+            foreach (var answer in BodiesOf(method).SelectMany(body => body).SelectMany(Answering)) next.Push(answer);
         }
         return reached;
     }

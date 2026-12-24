@@ -19,9 +19,9 @@ namespace eQuantic.UI.Generators;
 /// nodes a list holds.
 /// </para>
 /// <para>
-/// It follows a hand by the names the code gives it (a local, a pattern's, a loop's) and into the private methods only
-/// server-only code calls. It does not follow one that a method of the component's hands back, nor into a method the
-/// browser may call too, whose twin does the same there.
+/// It follows a hand by the names the code gives it (a local, a pattern's, a loop's, a query's lambda's) and into the private
+/// methods only server-only code calls. It does not follow one that a method of the component's hands back, one under a name
+/// that is given something else too, nor into a method the browser may call too, whose twin does the same there.
 /// </para>
 /// </summary>
 internal static class HostHandUse
@@ -37,42 +37,58 @@ internal static class HostHandUse
         {
             var names = NamesOf(hands, body);
             foreach (var operation in body)
-                if (Held(operation, hands, names) is { } hand && Follow(operation).Fills is { } at)
+                if (TrailOf(operation, hands, names) is ({ } hand, { Fills: { } at }))
                     stops.Add((hand, new BoundaryStop(at.Syntax.GetLocation(), component.Name, hand.Name,
                         BoundaryStop.Quote(at.Syntax), Named(hand))));
         }
         return stops;
     }
 
-    /// <summary>The locals of <paramref name="body"/> that name a hand the component holds, and the member each names, with
-    /// a name given to a name.</summary>
-    private static Dictionary<ISymbol, ISymbol> NamesOf(ISet<ISymbol> hands, IReadOnlyList<IOperation> body)
+    /// <summary>The names <paramref name="body"/> gives a hand the component holds, and the member each names, with a name given
+    /// to a name. One that is given something else too may be that at any line, and is left alone.</summary>
+    private static Dictionary<ISymbol, (ISymbol Hand, bool IsApart)> NamesOf(ISet<ISymbol> hands, IReadOnlyList<IOperation> body)
     {
-        var names = new Dictionary<ISymbol, ISymbol>(SymbolEqualityComparer.Default);
+        var writes = body.Select(Written).OfType<ILocalSymbol>().GroupBy(local => local, SymbolEqualityComparer.Default)
+            .ToDictionary(local => local.Key!, local => local.Count(), SymbolEqualityComparer.Default);
+        var names = new Dictionary<ISymbol, (ISymbol, bool)>(SymbolEqualityComparer.Default);
         for (var known = -1; known < names.Count;)
         {
             known = names.Count;
             foreach (var operation in body)
-                if (Held(operation, hands, names) is { } hand)
-                    foreach (var local in Follow(operation).Names)
-                        if (local.Type.IsReferenceType && HostHandRule.IsHand(local.Type) && !names.ContainsKey(local)) names.Add(local, hand);
+                if (TrailOf(operation, hands, names) is ({ } hand, var trail))
+                    foreach (var name in trail.Names)
+                        if (!names.ContainsKey(name.Symbol) && (writes.TryGetValue(name.Symbol, out var written) ? written : 0) == name.Writes)
+                            names.Add(name.Symbol, (hand, name.IsApart));
         }
         return names;
     }
 
-    /// <summary>The member of the component <paramref name="operation"/> reads or writes, by its own name or by a local's,
-    /// when it holds a hand.</summary>
-    private static ISymbol? Held(IOperation operation, ISet<ISymbol> hands, Dictionary<ISymbol, ISymbol> names)
+    /// <summary>The local <paramref name="operation"/> gives something, or null: one given nothing is given it by another
+    /// line.</summary>
+    private static ILocalSymbol? Written(IOperation operation) => operation switch
     {
-        if (operation is ILocalReferenceOperation local) return names.TryGetValue(local.Local, out var named) ? named : null;
-        ISymbol? symbol = operation switch
+        IVariableDeclaratorOperation { Initializer.Value: { } value } declared when !HandWrite.IsNothing(value) => declared.Symbol,
+        ILocalReferenceOperation local when HandWrite.Of(local) is { } write
+            && !(write is ISimpleAssignmentOperation given && HandWrite.IsNothing(given.Value)) => local.Local,
+        _ => null,
+    };
+
+    /// <summary>The member of the component <paramref name="operation"/> reads or writes, by its own name or by one the code gave
+    /// it, when it holds a hand, and what becomes of it there.</summary>
+    private static (ISymbol Hand, HandTrail Trail)? TrailOf(IOperation operation, ISet<ISymbol> hands, Dictionary<ISymbol, (ISymbol Hand, bool IsApart)> names)
+    {
+        var symbol = operation switch
         {
-            IFieldReferenceOperation { Instance: IInstanceReferenceOperation } field => field.Field,
-            IPropertyReferenceOperation { Instance: IInstanceReferenceOperation } property => property.Property,
+            ILocalReferenceOperation local => local.Local,
             IParameterReferenceOperation parameter => parameter.Parameter,
-            _ => null,
+            // Of the component itself, where an object's initializer writes that object's.
+            IFieldReferenceOperation { Instance: IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } } field => field.Field,
+            IPropertyReferenceOperation { Instance: IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } } property => property.Property,
+            _ => (ISymbol?)null,
         };
-        return symbol is not null && hands.Contains(symbol.OriginalDefinition) ? symbol : null;
+        if (symbol is null) return null;
+        if (names.TryGetValue(symbol, out var named)) return (named.Hand, HandTrail.From(operation, isNamed: true, named.IsApart));
+        return hands.Contains(symbol.OriginalDefinition) ? (symbol, HandTrail.From(operation, isNamed: false, apart: false)) : null;
     }
 
     /// <summary>The hand's type as the message names it: a <c>CodeEditorController</c>, or a <c>Row, which holds a
@@ -87,167 +103,9 @@ internal static class HostHandUse
             _ => null,
         };
         var held = HostHandRule.HandIn(type);
-        return NamesInItself(type, held) ? NameOf(type) : $"{NameOf(type)}, which holds a {NameOf(held)},";
+        return HostHandRule.NamesInItself(type, held) ? NameOf(type) : $"{NameOf(type)}, which holds a {NameOf(held)},";
     }
-
-    /// <summary>Whether <paramref name="type"/>'s name says <paramref name="held"/> already: it is one, a list, an array or
-    /// a tuple of them, or a class that derives from one.</summary>
-    private static bool NamesInItself(ITypeSymbol? type, ITypeSymbol? held) => type switch
-    {
-        IArrayTypeSymbol array => NamesInItself(array.ElementType, held),
-        INamedTypeSymbol named => SymbolEqualityComparer.Default.Equals(named, held)
-            || named.TypeArguments.Any(argument => NamesInItself(argument, held)),
-        _ => false,
-    };
 
     private static string NameOf(ITypeSymbol? type) =>
         type?.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) ?? "";
-
-    /// <summary>
-    /// What becomes of the hand <paramref name="operation"/> evaluates to. The place that fills it in: where it is
-    /// written, where a method that may change it is called on it or handed it, where one of its members is written, and
-    /// where any of it happens to a hand it answers (<c>_editor.Document.Insert(…)</c>). Or the locals that name it from
-    /// there on. Neither, for a read.
-    /// </summary>
-    private static (IOperation? Fills, IEnumerable<ILocalSymbol> Names) Follow(IOperation operation)
-    {
-        var isLocal = operation is ILocalReferenceOperation;
-        for (var at = operation; at.Parent is { } parent; at = parent)
-            switch (parent)
-            {
-                case IConversionOperation or IParenthesizedOperation or ICoalesceOperation or ISwitchExpressionArmOperation:
-                    continue;
-                case IConditionalOperation choice when choice.Condition != at:
-                    continue;
-                case IConditionalAccessOperation access:
-                    if (access.Operation != at) continue;
-                    return access.WhenNotNull.DescendantsAndSelf().OfType<IConditionalAccessInstanceOperation>().Take(1)
-                        .Select(Follow).DefaultIfEmpty(Read).First();
-
-                // A name given to it, and the hand written in place of it, which a local is not.
-                case IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declared }:
-                    return Known([declared.Symbol]);
-                case IAssignmentOperation assignment when assignment.Target != at:
-                    return Known(assignment.Target is ILocalReferenceOperation target ? [target.Local] : []);
-                case ITupleOperation tuple when IsAssigned(tuple):
-                case IAssignmentOperation or IIncrementOrDecrementOperation:
-                    return isLocal ? Read : Filled(parent is ITupleOperation ? AssignmentOf(parent) : parent);
-                case IIsPatternOperation test when test.Value == at:
-                    return Known(LocalsOf(test.Pattern));
-                case ISwitchOperation choice when choice.Value == at:
-                    return Known(choice.Cases.SelectMany(one => one.Clauses).OfType<IPatternCaseClauseOperation>().SelectMany(one => LocalsOf(one.Pattern)));
-                case ISwitchExpressionOperation choice:
-                    if (choice.Value != at) continue;
-                    return Known(choice.Arms.SelectMany(arm => LocalsOf(arm.Pattern)));
-                case IForEachLoopOperation loop when loop.Collection == at:
-                    return Known(loop.Locals);
-
-                // What is done with it.
-                case IArgumentOperation argument:
-                    if (argument.Parameter?.RefKind == RefKind.Out && isLocal) return Read;
-                    if (Changes(argument)) return Filled(argument);
-                    if (argument.Parent is not IInvocationOperation handed || !IsHandItself(handed.Type)) return Read;
-                    parent = handed;
-                    continue;
-                case IInvocationOperation call:
-                    if (call.Instance != at) return Read;
-                    if (Changes(call)) return Filled(call);
-                    if (!IsHandItself(call.Type)) return Read;
-                    continue;
-                case IMethodReferenceOperation group when group.Instance == at:
-                    return Filled(group);
-                case IArrayElementReferenceOperation element when element.ArrayReference == at:
-                    if (Written(element) is { } put) return Filled(put);
-                    if (!HostHandRule.IsHand(element.Type)) return Read;
-                    continue;
-                case IMemberReferenceOperation member when member.Instance == at:
-                    if (Written(member) is { } write) return Filled(write);
-                    if (!HostHandRule.IsHand(member.Type)) return Read;
-                    continue;
-                default:
-                    return Read;
-            }
-        return Read;
-    }
-
-    private static readonly (IOperation? Fills, IEnumerable<ILocalSymbol> Names) Read = (null, []);
-
-    private static (IOperation? Fills, IEnumerable<ILocalSymbol> Names) Filled(IOperation at) => (at, []);
-
-    private static (IOperation? Fills, IEnumerable<ILocalSymbol> Names) Known(IEnumerable<ILocalSymbol> names) => (null, names);
-
-    private static IEnumerable<ILocalSymbol> LocalsOf(IPatternOperation pattern) =>
-        pattern.DescendantsAndSelf().Select(part => part switch
-        {
-            IDeclarationPatternOperation declaration => declaration.DeclaredSymbol,
-            IRecursivePatternOperation recursive => recursive.DeclaredSymbol,
-            IListPatternOperation list => list.DeclaredSymbol,
-            _ => null,
-        }).OfType<ILocalSymbol>();
-
-    /// <summary>Whether a tuple is what a deconstruction writes, itself or a part of the one that is.</summary>
-    private static bool IsAssigned(IOperation tuple) => AssignmentOf(tuple) is IDeconstructionAssignmentOperation;
-
-    private static IOperation AssignmentOf(IOperation tuple)
-    {
-        var whole = tuple;
-        while (whole.Parent is ITupleOperation outer) whole = outer;
-        return whole.Parent is IDeconstructionAssignmentOperation assignment && assignment.Target == whole ? assignment : tuple;
-    }
-
-    private static IOperation? Written(IOperation place) => place.Parent switch
-    {
-        IAssignmentOperation assignment when assignment.Target == place => assignment,
-        IIncrementOrDecrementOperation step => step,
-        IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } argument => argument,
-        ITupleOperation tuple when IsAssigned(tuple) => AssignmentOf(tuple),
-        _ => null,
-    };
-
-    /// <summary>
-    /// Whether a method called on a hand may change it. One of the platform's says by its name, since a list's
-    /// <c>Remove</c> answers something and a <c>Contains</c> takes something. Any other is asked for its answer when it is
-    /// given nothing and the answer is used (<c>_text = _editor.CopyText()</c>), and may change the hand otherwise.
-    /// </summary>
-    private static bool Changes(IInvocationOperation call) =>
-        BoundaryShape.IsPlatform(call.TargetMethod.ContainingType)
-            ? (call.TargetMethod.ReturnsVoid && call.TargetMethod.Name != "CopyTo") || ChangesByName(call.TargetMethod)
-            : call.Arguments.Any(argument => argument.ArgumentKind != ArgumentKind.DefaultValue) || AnswerIsLeft(call);
-
-    /// <summary>Whether the method a hand is handed to may change it: one of the platform's only where it is a static one
-    /// that changes what it is handed (<c>Array.Sort</c>), since a query, a guard and a list the hand is put in read
-    /// it.</summary>
-    private static bool Changes(IArgumentOperation argument) => argument.Parent switch
-    {
-        _ when argument.Parameter?.RefKind is RefKind.Ref or RefKind.Out => true,
-        IInvocationOperation call when BoundaryShape.IsPlatform(call.TargetMethod.ContainingType) =>
-            call.TargetMethod is { IsStatic: true } method
-            && method.ContainingNamespace?.ToDisplayString() != "System.Linq" && ChangesByName(method),
-        IObjectCreationOperation made => !BoundaryShape.IsPlatform(made.Type),
-        IPropertyReferenceOperation => false,
-        _ => true,
-    };
-
-    private static readonly string[] Changing =
-        ["Add", "Insert", "Remove", "Clear", "Push", "Pop", "Enqueue", "Dequeue", "Sort", "Reverse", "Fill", "Resize"];
-
-    private static bool ChangesByName(IMethodSymbol method)
-    {
-        var name = method.Name.StartsWith("Try", System.StringComparison.Ordinal) ? method.Name.Substring(3) : method.Name;
-        return Changing.Any(verb => name.StartsWith(verb, System.StringComparison.Ordinal));
-    }
-
-    /// <summary>Whether a call answers nothing, a task of nothing included, or its answer is let go.</summary>
-    private static bool AnswerIsLeft(IInvocationOperation call)
-    {
-        if (call.TargetMethod.ReturnsVoid) return true;
-        if (call.TargetMethod.ReturnType is INamedTypeSymbol { IsGenericType: false, Name: "Task" or "ValueTask" }) return true;
-        IOperation at = call;
-        while (at.Parent is IConversionOperation or IParenthesizedOperation or IAwaitOperation or IConditionalAccessOperation) at = at.Parent;
-        return at.Parent is IExpressionStatementOperation;
-    }
-
-    /// <summary>Whether an answer is a hand itself, where a list of them is a list of the call's own.</summary>
-    private static bool IsHandItself(ITypeSymbol? type) =>
-        type is INamedTypeSymbol named && !BoundaryShape.IsPlatform(named) && HostHandRule.IsHand(named);
 }

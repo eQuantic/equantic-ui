@@ -38,6 +38,19 @@ internal static class HostHandRule
     /// <summary>Whether a value of <paramref name="type"/> stays with the side that made it.</summary>
     public static bool IsHand(ITypeSymbol? type) => HandIn(type) is not null;
 
+    /// <summary>Whether <paramref name="type"/> is a hand of its own, or data with one, where a list of them is a list.</summary>
+    public static bool IsHandItself(ITypeSymbol? type) => type is INamedTypeSymbol named && !BoundaryShape.IsPlatform(named) && IsHand(named);
+
+    /// <summary>Whether <paramref name="type"/>'s name says <paramref name="held"/> already: it is one, a list, an array or
+    /// a tuple of them, or a class that derives from one.</summary>
+    public static bool NamesInItself(ITypeSymbol? type, ITypeSymbol? held) => type switch
+    {
+        IArrayTypeSymbol array => NamesInItself(array.ElementType, held),
+        INamedTypeSymbol named => SymbolEqualityComparer.Default.Equals(named, held)
+            || ArgumentsOf(named).Any(argument => NamesInItself(argument, held)),
+        _ => false,
+    };
+
     /// <summary>
     /// The hand a value of <paramref name="type"/> is or always brings with it: a list, a set, a dictionary, an array or
     /// a tuple of them, a type parameter held to one, and a class or a record given one. Null for data.
@@ -49,14 +62,14 @@ internal static class HostHandRule
         if (asked is IArrayTypeSymbol array) return HandIn(array.ElementType, seen);
         if (asked is ITypeParameterSymbol parameter) return seen.Add(parameter) ? First(parameter.ConstraintTypes) : null;
         if (asked is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } named) return null;
-        if (named.IsTupleType) return First(named.TupleElements.Select(element => element.Type));
-        if (BoundaryShape.IsPlatform(named)) return First(named.TypeArguments);
+        if (named.IsTupleType) return First(named.TupleElements.Select(element => AlwaysHeld(element, named)));
+        if (BoundaryShape.IsPlatform(named)) return First(ArgumentsOf(named));
 
         for (var at = named; at is not null && !BoundaryShape.IsPlatform(at); at = at.BaseType)
             if (IsOfTheSdk(at) && !IsData(at)) return named;
 
         // An interface says nothing of what stands behind it, and a type that holds itself was asked already.
-        if (named.TypeKind == TypeKind.Interface || !seen.Add(named)) return null;
+        if (named.TypeKind == TypeKind.Interface || !seen.Add(named) || Grows(named, seen)) return null;
         // One whose base is not known yet, as another generator's is not, has no base here.
         var type = named;
         for (; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
@@ -65,6 +78,20 @@ internal static class HostHandRule
         return HandIn(type, seen);
 
         ITypeSymbol? First(IEnumerable<ITypeSymbol?> types) => types.Select(held => HandIn(held, seen)).FirstOrDefault(held => held is not null);
+    }
+
+    /// <summary>Whether <paramref name="type"/> is one more of a generic type that holds itself with a longer argument each
+    /// time, as <c>Tree&lt;T&gt;</c> with a <c>Tree&lt;List&lt;T&gt;&gt;</c>: no end of types, where the first few say what
+    /// every one holds.</summary>
+    private static bool Grows(INamedTypeSymbol type, HashSet<ITypeSymbol> seen) =>
+        type.IsGenericType && seen.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, type.OriginalDefinition)) > 8;
+
+    /// <summary>The type arguments a type is made with, those of the type it is declared in included: a dictionary's
+    /// <c>Values</c> are of a type inside the dictionary's.</summary>
+    private static IEnumerable<ITypeSymbol> ArgumentsOf(INamedTypeSymbol type)
+    {
+        for (var at = type; at is not null; at = at.ContainingType)
+            foreach (var argument in at.TypeArguments) yield return argument;
     }
 
     /// <summary>What a member of a value of <paramref name="builtAs"/> holds whenever the value is made. One that may hold
