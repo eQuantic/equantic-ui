@@ -487,6 +487,20 @@ public class HeroPhotonTests
     // ---- the builders ---------------------------------------------------------------------------------
 
     [Fact]
+    public void AnAnswerThatNeedsItsRoom_IsWholeInTheFirstFrameThatShowsIt()
+    {
+        var (host, _) = Fly(() => Detail(
+            shuttle: s => new LayoutBuilder(_ => s.From),
+            placeholder: _ => new Canvas(painter =>
+                painter.FillRect(new Rect(0, 0, painter.Size.Width, painter.Size.Height), Mark))));
+
+        var first = Frame(host, 1000);
+
+        ShouldBe(Where(first, Thumbnail).Should().ContainSingle("the builder is told the room in flight").Subject, Item);
+        ShouldBe(Where(first, Mark).Should().ContainSingle("the canvas fills the Hero's place").Subject, Header);
+    }
+
+    [Fact]
     public void AShuttleBuilder_IsHandedTheProgressAndTheSizeOfEachFrame()
     {
         var handed = new List<(double Progress, Size Size)>();
