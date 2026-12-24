@@ -5,6 +5,7 @@ import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
 import { Group, Image, Link, MergeSemantics, Pressable, Row, Semantics, Text, TextRun } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
+import { thrownType } from '../utils/test-thrown-type';
 
 /**
  * A MERGED SUBTREE CAN BE ONE HEADING, on the browser's half (#1611; C# cross-pin: MergeAsHeadingSemanticsTests and the
@@ -203,7 +204,7 @@ describe('a merged subtree that is one heading, in the browser', () => {
 
   it('refuses a level outside 1 to 6, as the C# constructor does', () => {
     for (const level of [0, 7, -1, 1.5]) {
-      expect(() => new MergeSemantics(text('x'), level)).toThrow(RangeError);
+      expect(thrownType(() => new MergeSemantics(text('x'), level))).toBe('System.ArgumentOutOfRangeException');
     }
     expect(new MergeSemantics(text('x')).headingLevel).toBeNull();
     expect(new MergeSemantics(text('x'), 3).headingLevel).toBe(3);

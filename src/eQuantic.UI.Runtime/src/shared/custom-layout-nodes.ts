@@ -4,7 +4,7 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import { exception } from '../utils/exceptions';
+import { invalidArgument, throwIfNull } from '../utils/guards';
 import { equals } from '../utils/equals';
 import { SingleChildLayout, type MultiChildLayoutDelegate, type SingleChildLayoutDelegate } from './layout-delegates';
 import { type EqConfig, LayoutId, type VisualChild, VisualNode } from './vocabulary';
@@ -23,21 +23,23 @@ export class CustomMultiChildLayout extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    throwIfNull(delegate, 'layoutDelegate');
     if (config) Object.assign(this, config);
   }
 
   /** C# `Add`: a child is a `LayoutId`, and no two children carry one id. */
   add(child: VisualChild): void {
+    throwIfNull(child, 'child');
     if (!(child instanceof LayoutId))
-      throw exception(
-        'System.ArgumentException',
-        `A child of a CustomMultiChildLayout is a LayoutId, and this one is a ${(child as VisualNode | null)?.nodeKind}: the delegate knows each child by the id it carries. (Parameter 'child')`,
+      throw invalidArgument(
+        `A child of a CustomMultiChildLayout is a LayoutId, and this one is a ${(child as VisualNode).nodeKind}: the delegate knows each child by the id it carries.`,
+        'child',
       );
     for (const known of this.children)
       if (equals(known.id, child.id))
-        throw exception(
-          'System.ArgumentException',
-          `Two children of a CustomMultiChildLayout carry the id '${String(child.id)}': a delegate knows each child by one id. (Parameter 'child')`,
+        throw invalidArgument(
+          `Two children of a CustomMultiChildLayout carry the id '${String(child.id)}': a delegate knows each child by one id.`,
+          'child',
         );
     this.children.push(child);
   }
@@ -58,6 +60,8 @@ export class CustomSingleChildLayout extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    throwIfNull(delegate, 'layoutDelegate');
+    throwIfNull(child, 'child');
     this.multiChildDelegate = new SingleChildLayout(delegate);
     this.laidOutChild = new LayoutId(SingleChildLayout.childId, child);
     if (config) Object.assign(this, config);

@@ -4,6 +4,7 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
+import type { ColorTokenValue } from './nodes';
 import { type EqConfig, type VisualChild } from './vocabulary';
 import { OfferingSurface } from './offering-surface';
 import './lowering/code-surface';
@@ -24,6 +25,8 @@ export class CodeSurface extends OfferingSurface {
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
   invalid = false;
   autofocus = false;
+  /** The caret's ink, or null for the theme's text colour (C# `CaretColor`). */
+  caretColor: ColorTokenValue | null = null;
 
   constructor(child: VisualChild, model: unknown, config?: EqConfig) {
     super();

@@ -1,0 +1,139 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using eQuantic.UI.Codegen;
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Web.Build;
+
+/// <summary>
+/// Generates the TypeScript module that NAMES every member a page may read of a vocabulary type on its hand-written
+/// twin (<c>src/shared/twin-members.generated.ts</c>), so the runtime's own type check fails on a member the twin
+/// lacks, or holds in another shape.
+/// <para>
+/// A member JavaScript does not find is <c>undefined</c>, with no error at the build: eqc compiles the read, because the
+/// C# type has the member, and bun strips the types without checking them. A spreadsheet measured a cell's room as its
+/// width minus <c>CellPadding.Horizontal</c>, compared against <c>NaN</c>, and drew a number that did not fit (#2193).
+/// The shape matters as much: <c>VectorPaint.None</c> is a field in C#, its twin declared a static METHOD, and the
+/// realizer read <c>kind</c> off the function itself and drew nothing, in 79 places of one site, all of them right from
+/// the server and wrong once hydrated.
+/// </para>
+/// <para>
+/// The comparison is <c>tsc</c>'s rather than a pattern over the twins' text, so a member is found where TypeScript finds
+/// it: declared, inherited, a constructor's <c>readonly</c> parameter or a getter. Nothing imports the module, so it ships
+/// nothing.
+/// </para>
+/// </summary>
+public static class TwinMembersTsGenerator
+{
+    /// <summary>What a page never reads off a twin by its name: the members every C# type has, which eqc writes as calls
+    /// into the runtime (equality, a hash, text), a record's deconstruction, which it writes as reads, and an indexer.</summary>
+    private static readonly HashSet<string> WrittenOtherwise =
+        ["Equals", "GetHashCode", "ToString", "<Clone>$", "Deconstruct", "Item"];
+
+    /// <summary>Where a node was written, which only a design-mode compilation sets and only the design host, a .NET
+    /// process, reads.</summary>
+    private static readonly HashSet<string> SetByADesignHost = [nameof(VisualNode.Origin), nameof(VisualNode.OriginLabel)];
+
+    /// <param name="modules">The runtime's hand-written and generated modules of <c>src/shared</c>, each file's name
+    /// without its extension and its text: which module declares a twin, and as what, is read from them.</param>
+    public static string Generate(IReadOnlyDictionary<string, string> modules)
+    {
+        var twins = Twins(modules).ToList();
+        var ts = new CodeWriter();
+        ts.AppendLine("/**");
+        ts.AppendLine(" * GENERATED — do not edit. Every member a page may read of a C# vocabulary type, named on its twin, so");
+        ts.AppendLine(" * `tsc` fails on one the twin lacks or holds in another shape: a member JavaScript does not find is");
+        ts.AppendLine(" * `undefined`, and nothing else says so. Nothing imports this module, so it ships nothing.");
+        ts.AppendLine(" * Regenerate: EQ_UPDATE_TWIN_MEMBERS_TS=1 dotnet test eQuantic.UI.Web.Tests");
+        ts.AppendLine(" * (TwinMembersTsGeneratorTests pins this file byte-for-byte against the generator).");
+        ts.AppendLine(" *");
+        ts.AppendLine(" * An error here names the member: write it on the twin, or mark it `[ServerOnly]` in C# where a page has");
+        ts.AppendLine(" * no use for it, and eqc refuses the read (EQ2010).");
+        ts.AppendLine(" */");
+        foreach (var module in twins.GroupBy(twin => twin.Module).OrderBy(group => group.Key, StringComparer.Ordinal))
+            ts.AppendLine($"import type {{ {string.Join(", ", module.Select(twin => twin.Name))} }} from './{module.Key}';");
+        ts.AppendLine();
+        ts.AppendLine("type Callable = (...args: never[]) => unknown;");
+        ts.AppendLine();
+        ts.AppendLine("/** Members C# reads as values: a method in their place hands the page the function itself. */");
+        ts.AppendLine("type Reads<T, K extends { [M in keyof T]-?: Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];");
+        ts.AppendLine();
+        ts.AppendLine("/** Members C# calls: a value in their place is no function. */");
+        ts.AppendLine("type Calls<T, K extends { [M in keyof T]-?: T[M] extends Callable ? M : never }[keyof T]> = T[K];");
+        ts.AppendLine();
+        ts.AppendLine("/** Members that hold a delegate, a value that is a function on both sides. */");
+        ts.AppendLine("type Holds<T, K extends keyof T> = T[K];");
+        foreach (var twin in twins)
+        {
+            ts.AppendLine();
+            using (ts.BeginBlock($"export type {twin.Name}Members = [", "];"))
+                foreach (var use in twin.Uses)
+                    ts.AppendLine($"{use.Kind}<{use.Of}, {string.Join(" | ", use.Members.Select(member => $"'{member}'"))}>,");
+        }
+
+        return ts.ToString();
+    }
+
+    /// <summary>Every public type of the vocabulary with a twin written in <paramref name="modules"/>, by its name.</summary>
+    private static IEnumerable<Twin> Twins(IReadOnlyDictionary<string, string> modules)
+    {
+        foreach (var type in typeof(VisualNode).Assembly.GetExportedTypes().OrderBy(NameOf, StringComparer.Ordinal))
+        {
+            if (type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type)) continue;
+            var name = NameOf(type);
+            foreach (var (module, text) in modules.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                var declared = Regex.Match(text, $@"^export (?:abstract )?(class|const) {name}\b(<[^>{{]*>)?", RegexOptions.Multiline);
+                if (!declared.Success) continue;
+                var instance = declared.Groups[1].Value != "class" ? null
+                    : declared.Groups[2].Success ? $"{name}<{string.Join(", ", type.GetGenericArguments().Select(_ => "unknown"))}>"
+                    : name;
+                if (Uses(type, name, instance) is { Count: > 0 } uses) yield return new Twin(name, module, uses);
+                break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The members of <paramref name="type"/> a page may read, in the groups the module names them in.
+    /// <paramref name="instance"/> is the instance type of the twin called <paramref name="name"/>, or null where the
+    /// browser holds the type as data (<see cref="TwinIsDataAttribute"/>) or as one constant: the export then carries the
+    /// type's statics alone, and its members are <c>VocabularyValueConformanceTests</c>'s to hold.
+    /// </summary>
+    private static List<MemberUse> Uses(Type type, string name, string? instance) =>
+        type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(IsReadByAPage)
+            .Select(member => (Name: char.ToLowerInvariant(member.Name[0]) + member.Name[1..], Kind: KindOf(member), IsStatic: IsStatic(member)))
+            .Where(member => member.IsStatic || instance is not null)
+            .Distinct()
+            .GroupBy(member => (member.IsStatic, member.Kind))
+            .OrderBy(group => group.Key.IsStatic).ThenByDescending(group => group.Key.Kind, StringComparer.Ordinal)
+            .Select(group => new MemberUse(group.Key.Kind, group.Key.IsStatic ? $"typeof {name}" : instance!,
+                [.. group.Select(member => member.Name).Order(StringComparer.Ordinal)]))
+            .ToList();
+
+    private static bool IsReadByAPage(MemberInfo member) =>
+        member is PropertyInfo or FieldInfo { IsLiteral: false } or MethodInfo { IsSpecialName: false }
+        && member.DeclaringType!.Assembly == typeof(VisualNode).Assembly
+        && !WrittenOtherwise.Contains(member.Name) && !SetByADesignHost.Contains(member.Name)
+        && member.GetCustomAttribute<ServerOnlyAttribute>() is null;
+
+    private static string KindOf(MemberInfo member) =>
+        member is MethodInfo ? "Calls"
+        : typeof(Delegate).IsAssignableFrom(member is PropertyInfo property ? property.PropertyType : ((FieldInfo)member).FieldType) ? "Holds"
+        : "Reads";
+
+    private static bool IsStatic(MemberInfo member) => member switch
+    {
+        MethodInfo method => method.IsStatic,
+        FieldInfo field => field.IsStatic,
+        PropertyInfo property => property.GetAccessors()[0].IsStatic,
+        _ => false,
+    };
+
+    private static string NameOf(Type type) => type.Name.Split('`')[0];
+
+    private sealed record Twin(string Name, string Module, IReadOnlyList<MemberUse> Uses);
+
+    private sealed record MemberUse(string Kind, string Of, IReadOnlyList<string> Members);
+}

@@ -35,6 +35,15 @@ import type { HtmlNode } from '../core/types';
 import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
+import {
+  invalidArgument,
+  refused,
+  refusedInt32,
+  refusedSingle,
+  refusedValue,
+  singleText,
+  throwIfNull,
+} from '../utils/guards';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -54,10 +63,12 @@ import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  Color,
   CornerRadii,
   EdgeInsets,
   Point,
   ScrollRequest,
+  ShadowSpec,
   SizeValue,
   StyleChannels,
   TreePlace,
@@ -67,7 +78,7 @@ import type { ContentStyle } from './content-style';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 
-export { StyleChannels } from './value-types';
+export { ShadowSpec, StyleChannels } from './value-types';
 
 /** Base of every abstract node: the wire discriminator + self-lowering into the web pipeline. */
 /**
@@ -166,6 +177,11 @@ export class StyleDiff {
   constructor(config?: StyleDiffValue) {
     if (config) Object.assign(this, config);
   }
+
+  /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
+  get isEmpty(): boolean {
+    return Object.values(this).every((member) => member == null);
+  }
 }
 
 /** Mirror of the C# `TextRun` record — one inline run of a rich Text (positional ctor). */
@@ -177,6 +193,10 @@ export class TextRun {
   weight: string | null = null;
   /** The SLANTED cut for this run (C# `TextRun.Italic`) — markdown's `*single asterisk*`. */
   italic = false;
+  /** A size of its own, for a run that is not the size of the text around it (C# `TextRun.StyleOverride`). */
+  styleOverride: TypeStyleValue | null = null;
+  /** Where the run links to (C# `TextRun.Destination`). */
+  destination: string | null = null;
 
   constructor(
     content: string,
@@ -187,22 +207,6 @@ export class TextRun {
     this.content = content;
     this.color = color;
     this.mono = mono;
-    if (config) Object.assign(this, config);
-  }
-}
-
-/** Mirror of the C# `ShadowSpec` record struct — positional constructor, like the transpiler emits. */
-export class ShadowSpec {
-  offsetY: number;
-  blur: number;
-  spread: number;
-  color: ColorTokenValue;
-
-  constructor(offsetY = 0, blur = 0, spread = 0, color?: ColorTokenValue, config?: EqConfig) {
-    this.offsetY = offsetY;
-    this.blur = blur;
-    this.spread = spread;
-    this.color = color as ColorTokenValue;
     if (config) Object.assign(this, config);
   }
 }
@@ -322,15 +326,12 @@ export class BoxStyle {
     this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
     // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
     if (this.collapsed?.gradient != null) {
-      throw exception(
-        'System.ArgumentException',
-        "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks. (Parameter 'Collapsed')",
-      );
+      throw invalidArgument('A collapsed look cannot set Gradient: a gradient does not interpolate between two looks.', 'Collapsed');
     }
     if (this.collapsed?.borderWidth != null) {
-      throw exception(
-        'System.ArgumentException',
-        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      throw invalidArgument(
+        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
+        'Collapsed',
       );
     }
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
@@ -377,7 +378,33 @@ interface FlexConfig extends VisualNodeConfig {
   cornerRadius?: CornerRadii;
 }
 
-abstract class FlexNode extends VisualNode {
+/**
+ * What the nodes that hold a list of children share: `Row`, `Column`, `Grid` and `Stack`. A `foreach` over a container
+ * walks its children, as the C# `IEnumerable<VisualNode>` of a flex node and of a grid does.
+ */
+abstract class ContainerNode extends VisualNode {
+  children: VisualChild[] = [];
+
+  add(child: VisualChild): void {
+    this.children.push(child);
+  }
+
+  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
+  with(child: VisualChild): this {
+    this.children.push(child);
+    return this;
+  }
+
+  getEnumerator(): IterableIterator<VisualChild> {
+    return this.children[Symbol.iterator]();
+  }
+
+  [Symbol.iterator](): IterableIterator<VisualChild> {
+    return this.getEnumerator();
+  }
+}
+
+abstract class FlexNode extends ContainerNode {
   gap: number;
   /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
   wrap = false;
@@ -392,7 +419,6 @@ abstract class FlexNode extends VisualNode {
   height?: SizeValue;
   background?: ColorTokenValue | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  children: VisualChild[] = [];
 
   protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
     super();
@@ -403,16 +429,6 @@ abstract class FlexNode extends VisualNode {
     Object.assign(this, rest);
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 
@@ -540,10 +556,10 @@ export class SafeArea extends VisualNode {
 
 export class Pinned extends VisualNode {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
-  static readonly ScrolledThreshold = 8;
+  static readonly scrolledThreshold = 8;
   /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
    * (BorderSides.Bottom = 4). */
-  static readonly ScrolledBase = { borderSides: 4 } as const;
+  static readonly scrolledBase = new BoxStyle({ borderSides: 4 });
   readonly nodeKind = 'pinned';
   float = false;
   /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
@@ -568,10 +584,7 @@ export class Pinned extends VisualNode {
     if (config) Object.assign(this, config);
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        "A header collapses by a distance of zero or more, and never by less than none. (Parameter 'CollapseExtent')",
-      );
+      throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
     }
   }
 }
@@ -626,6 +639,8 @@ export class LayoutId extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    throwIfNull(id, 'id');
+    throwIfNull(child, 'child');
     if (config) Object.assign(this, config);
   }
 }
@@ -660,8 +675,8 @@ export class GridTrack {
   /** C# `GridTrack.AutoFill` twin: as many columns as fit `min`, sharing the rest by `weight`. */
   static autoFill(min: number, weight = 1): GridTrack {
     // The C# refusals, word for word: an infinite minimum or weight is `Infinitypx`/`Infinityfr`.
-    if (!(min >= 1) || !Number.isFinite(min)) throw new RangeError('An auto-fill track needs a finite minimum of at least 1dp.');
-    if (!(weight >= 1) || !Number.isFinite(weight)) throw new RangeError('An auto-fill track needs a finite weight of at least 1.');
+    if (!(min >= 1) || !Number.isFinite(min)) throw refused('min', 'An auto-fill track needs a finite minimum of at least 1dp.');
+    if (!(weight >= 1) || !Number.isFinite(weight)) throw refused('weight', 'An auto-fill track needs a finite weight of at least 1.');
     return new GridTrack('fill', weight, { min, repeats: true });
   }
 }
@@ -676,7 +691,7 @@ interface GridConfig extends VisualNodeConfig {
 }
 
 /** Mirror of the C# `Grid` (spec S4). */
-export class Grid extends VisualNode {
+export class Grid extends ContainerNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
   gap: number;
@@ -684,14 +699,14 @@ export class Grid extends VisualNode {
   padding: EdgeInsetsValue = new EdgeInsets();
   width?: SizeValue;
   height?: SizeValue;
-  children: VisualChild[] = [];
 
   constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
     if (columns?.length > 1 && columns.some((c) => c.repeats))
-      throw new Error(
-        'An auto-fill track (GridTrack.AutoFill) is the grid\'s whole column list; it cannot stand beside another track.',
+      throw invalidArgument(
+        "An auto-fill track (GridTrack.AutoFill) is the grid's whole column list; it cannot stand beside another track.",
+        'columns',
       );
     this.columns = columns;
     this.gap = gap;
@@ -701,16 +716,6 @@ export class Grid extends VisualNode {
     Object.assign(this, rest);
     if (width !== undefined) this.width = SizeValue.from(width);
     if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 
@@ -777,6 +782,10 @@ export class Column extends FlexNode {
   }
 }
 
+/** What `Text` and `MergeSemantics` say of a level that no heading has. */
+const HEADING_LEVELS =
+  "A heading level is 1 to 6 — HTML has six, and every other target's outline is read from the same number.";
+
 /**
  * A heading level as the C# `Text` accepts it — 1 to 6, or 0 for text that is not a heading.
  * Throws where C# throws, because whoever builds a Text is CODE and a wrong level is a bug in it.
@@ -785,9 +794,7 @@ export class Column extends FlexNode {
  */
 function level(value: number): number {
   if (!Number.isInteger(value) || value < 0 || value > 6) {
-    throw new RangeError(
-      `Heading level ${value} is not 1 to 6 — HTML has six, and 0 is text that is not a heading.`,
-    );
+    throw refusedInt32('HeadingLevel', value, `${HEADING_LEVELS} 0 is text that is not a heading.`);
   }
   return value;
 }
@@ -975,6 +982,7 @@ export abstract class InheritedComponent extends VisualNode {
 
   constructor(child: VisualChild, config?: EqConfig) {
     super();
+    throwIfNull(child, 'child');
     this.child = child;
     if (config) Object.assign(this, config);
   }
@@ -997,6 +1005,7 @@ export class Theme extends InheritedComponent {
 
   constructor(value: AppTheme, child: VisualChild, config?: EqConfig) {
     super(child, config);
+    throwIfNull(value, 'value');
     this.value = value;
   }
 
@@ -1494,12 +1503,10 @@ export class GridPattern extends Pattern {
     this.lineWidth = lineWidth;
     if (config) Object.assign(this, config);
     if (!(this.cell > 0 && Number.isFinite(this.cell))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A grid's cell is the distance between its rules in dp, a finite number above 0. (Parameter 'Cell')");
+      throw refusedSingle('Cell', this.cell, "A grid's cell is the distance between its rules in dp, a finite number above 0.");
     }
     if (!(this.lineWidth > 0 && Number.isFinite(this.lineWidth))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A grid's rule is a line in dp, a finite number above 0. (Parameter 'LineWidth')");
+      throw refusedSingle('LineWidth', this.lineWidth, "A grid's rule is a line in dp, a finite number above 0.");
     }
   }
 }
@@ -1532,8 +1539,7 @@ export class TileLength {
   /** C# twin: a fraction of the placing area on the side's axis, refused outside (0, 1]. */
   static fraction(fraction: number): TileLength {
     if (!(fraction > 0 && fraction <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's fraction is a part of the area it is placed in, above 0 and at most 1. (Parameter 'fraction')");
+      throw refusedSingle('fraction', fraction, "A tile's fraction is a part of the area it is placed in, above 0 and at most 1.");
     }
     return TileLength.of(fraction, true);
   }
@@ -1551,12 +1557,19 @@ export class TileLength {
     if (length == null) return new TileLength();
     if (typeof length !== 'number') return length;
     if (!(length >= 0 && Number.isFinite(length))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's length in dp is a finite number, zero or more. (Parameter 'dp')");
+      throw refusedSingle('dp', length, "A tile's length in dp is a finite number, zero or more.");
     }
     return TileLength.of(length, false);
   }
 }
+
+/** `new ArgumentOutOfRangeException(paramName, point, message)`, the point written as its record writes it. */
+function refusedPoint(paramName: string, value: Point, message: string): Error {
+  return refusedValue(paramName, value, message, ({ x, y }) => `Point { X = ${singleText(x)}, Y = ${singleText(y)} }`);
+}
+
+/** What an image tile says of a source that names nothing (C# `ImagePattern.EmptySource`). */
+const EMPTY_SOURCE = "A tile's image source names the image it repeats, so it is never empty.";
 
 /** Why a tile with neither a length nor a fit is refused (C# `ArtworkPattern.Unsized`). */
 const UNSIZED_TILE =
@@ -1590,17 +1603,14 @@ export abstract class ArtworkPattern extends Pattern {
   /** The C# refusals of the members the config sets. */
   protected refuse(): void {
     if (this.fit != null && !(this.width.isAuto && this.height.isAuto)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide. (Parameter 'Fit')");
+      throw refusedValue('Fit', this.fit, 'A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide.', (fit) => fit.charAt(0).toUpperCase() + fit.slice(1));
     }
     const { x, y } = this.anchor;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's anchor is a fraction of the area it is placed in on each axis, from 0 to 1. (Parameter 'Anchor')");
+      throw refusedPoint('Anchor', this.anchor, "A tile's anchor is a fraction of the area it is placed in on each axis, from 0 to 1.");
     }
     if (!Number.isFinite(this.offset.x) || !Number.isFinite(this.offset.y)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's offset is a finite distance in dp on each axis. (Parameter 'Offset')");
+      throw refusedPoint('Offset', this.offset, "A tile's offset is a finite distance in dp on each axis.");
     }
   }
 }
@@ -1620,16 +1630,13 @@ export class DrawingPattern extends ArtworkPattern {
     config?: EqConfig,
   ) {
     super(width, height);
-    if (artwork == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'artwork')");
-    }
+    throwIfNull(artwork, 'artwork');
     this.artwork = artwork;
     this.tint = tint;
     if (config) Object.assign(this, config);
     this.refuse();
     if (!(this.opacity >= 0 && this.opacity <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque). (Parameter 'Opacity')");
+      throw refusedSingle('Opacity', this.opacity, "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque).");
     }
   }
 }
@@ -1643,15 +1650,13 @@ export class ImagePattern extends ArtworkPattern {
   constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null, config?: EqConfig) {
     super(width, height);
     if (!source) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'source')");
+      throw refusedValue('source', source, EMPTY_SOURCE, String);
     }
     this.source = source;
     if (config) Object.assign(this, config);
     this.refuse();
     if (this.darkSource === '') {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'DarkSource')");
+      throw refusedValue('DarkSource', this.darkSource, EMPTY_SOURCE, String);
     }
   }
 }
@@ -1692,8 +1697,11 @@ export class RadialExtent {
   private static positive(radius: number, parameter: string): number {
     const single = Math.fround(radius);
     if (!(single > 0 && OpacityGradient.holds(single))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        `An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
+      throw refusedSingle(
+        parameter,
+        single,
+        "An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along.",
+      );
     }
     return single;
   }
@@ -1779,21 +1787,16 @@ export abstract class OpacityGradient {
   }
 
   protected constructor(stops: OpacityStop[]) {
-    if (stops == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'stops')");
-    }
+    throwIfNull(stops, 'stops');
     if (stops.length === 0) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A gradient needs at least one stop: with none there is no opacity to give any point. (Parameter 'stops')");
+      throw refused('stops', 'A gradient needs at least one stop: with none there is no opacity to give any point.');
     }
     for (const stop of stops) {
       if (!OpacityGradient.holds(stop.offset)) {
-        throw exception('System.ArgumentOutOfRangeException',
-          "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way. (Parameter 'stops')");
+        throw refusedSingle('stops', stop.offset, "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way.");
       }
       if (!(stop.opacity >= 0 && stop.opacity <= 1)) {
-        throw exception('System.ArgumentOutOfRangeException',
-          "A mask's stop keeps an opacity from 0 (nothing shows) to 1 (all of it shows). (Parameter 'stops')");
+        throw refusedSingle('stops', stop.opacity, "A mask's stop keeps an opacity from 0 (nothing shows) to 1 (all of it shows).");
       }
     }
     this.stops = [...stops];
@@ -1808,8 +1811,7 @@ export class LinearOpacityGradient extends OpacityGradient {
   constructor(angle: number, stops: OpacityStop[], config?: EqConfig) {
     super(stops);
     if (!OpacityGradient.holds(angle)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way. (Parameter 'angle')");
+      throw refusedSingle('angle', angle, "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
     }
     this.angle = angle;
     if (config) Object.assign(this, config);
@@ -1825,8 +1827,7 @@ export class RadialOpacityGradient extends OpacityGradient {
   constructor(center: Point, extent: RadialExtent, stops: OpacityStop[], config?: EqConfig) {
     super(stops);
     if (!OpacityGradient.holds(center.x) || !OpacityGradient.holds(center.y)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle. (Parameter 'center')");
+      throw refusedPoint('center', center, "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.");
     }
     this.center = center;
     this.extent = extent;
@@ -1845,9 +1846,7 @@ export class OpacityMask extends VisualNode {
 
   constructor(gradient: OpacityGradient, child: VisualChild, config?: EqConfig) {
     super();
-    if (gradient == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'gradient')");
-    }
+    throwIfNull(gradient, 'gradient');
     this.gradient = gradient;
     this.child = child;
     if (config) Object.assign(this, config);
@@ -1876,11 +1875,10 @@ export class LoopMotion extends VisualNode {
   ) {
     super();
     if (repeat === 'none') {
-      throw exception('System.ArgumentException', "A loop repeats: Restart or Reverse, never None. (Parameter 'repeat')");
+      throw invalidArgument('A loop repeats: Restart or Reverse, never None.', 'repeat');
     }
     if (!(phase >= 0 && phase < 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A loop's phase is at least 0 and below 1. (Parameter 'phase')");
+      throw refusedSingle('phase', phase, "A loop's phase is at least 0 and below 1.");
     }
     if (config) Object.assign(this, config);
   }
@@ -1938,7 +1936,7 @@ export class Image extends VisualNode {
   cornerRadius?: CornerRadii;
   darkSource?: string | null;
   /** C# `Image.FocalPoint` (#1785): fractions of the picture, 0..1 on each axis; the centre by default. */
-  focalPoint: { x: number; y: number } = { x: 0.5, y: 0.5 };
+  focalPoint: Point = new Point(0.5, 0.5);
   /** C# `Image.Zoom` (#1785): 1, the fit, or closer. */
   zoom = 1;
 
@@ -1951,7 +1949,7 @@ export class Image extends VisualNode {
     // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
     darkSource: string | null = null,
     cornerRadius?: CornerRadii | null,
-    focalPoint: { x: number; y: number } | null = null,
+    focalPoint: Point | null = null,
     zoom = 1,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
@@ -1973,10 +1971,10 @@ export class Image extends VisualNode {
     // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
     const { x, y } = this.focalPoint;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'focalPoint\')');
+      throw refusedPoint('focalPoint', this.focalPoint, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
     }
     if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'zoom\')');
+      throw refusedSingle('zoom', this.zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
     }
   }
 }
@@ -2122,9 +2120,7 @@ export class MergeSemantics extends VisualNode {
 function mergeHeadingLevel(value: number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   if (!Number.isInteger(value) || value < 1 || value > 6) {
-    throw new RangeError(
-      `Heading level ${value} is not 1 to 6 — HTML has six, and null is a merge that is not a heading.`,
-    );
+    throw refusedInt32('headingLevel', value, `${HEADING_LEVELS} null is a merge that is not a heading.`);
   }
   return value;
 }
@@ -2312,6 +2308,19 @@ export class IconGlyph {
   }
 }
 
+/** Refuses a size off the §07 whitelist, which `Icon` and `Spinner` share, in the words of the C# constructors. */
+function refuseOffTheScale(node: string, size: number): void {
+  if (size === 16 || size === 20 || size === 24 || size === 32) return;
+  throw refused(
+    'size',
+    `${node} size ${singleText(size)} is not on the §07 whitelist (16/20/24/32 — IconSize.Sm/Dense/Md/Lg). `
+      + 'The scale is for CONTENT. Window chrome is sized by the platform, not by it — a title '
+      + "bar's glyphs at 11 or 13dp are the OS's numbers — and the sanctioned route there is "
+      + '`Vector`, which draws a glyph in a box the caller owns. Rounding 11 up to 16 changes '
+      + 'the design instead of the code.',
+  );
+}
+
 export class Icon extends VisualNode {
   readonly nodeKind = 'icon';
   glyph: IconGlyph;
@@ -2328,9 +2337,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw new RangeError(`Icon size ${size} is not on the §07 whitelist (16/20/24/32).`);
-    }
+    if (size !== null) refuseOffTheScale('Icon', size);
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2360,6 +2367,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    if (size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;
@@ -2450,10 +2459,25 @@ export class VectorPaint {
   }
 
   /** Whether this paint is a run of colours rather than one. */
-  isGradient(): boolean {
+  get isGradient(): boolean {
     return (
       (this.kind === 'linearGradient' || this.kind === 'radialGradient') && this.gradient !== null
     );
+  }
+
+  get paints(): boolean {
+    return this.kind !== 'none';
+  }
+
+  /** How much of its colour the paint applies (C# `VectorPaint.Alpha`). */
+  get alpha(): number {
+    return this.paints ? Math.fround(this.color.a / 255) : 0;
+  }
+
+  /** The colour to draw with under a tint (C# `VectorPaint.Resolve`): the tint answers for `inherit` alone. */
+  resolve(tint: ColorValue): ColorValue {
+    if (this.kind === 'inherit') return Color.withOpacity(tint, this.alpha);
+    return this.paints ? this.color : Color.transparent;
   }
 }
 
@@ -2500,10 +2524,11 @@ export class VectorShape {
     const diff = this.hover as StyleDiff | null;
     if (diff && (diff.elevation != null || diff.gradient != null || diff.backdropBlur != null
       || diff.transform != null || diff.shadows != null))
-      throw new RangeError(
+      throw invalidArgument(
         "A shape's hover can change its fill (Background), its stroke (BorderColor, BorderWidth) "
-        + 'and its opacity, and nothing else: a path has no elevation, gradient layer, backdrop, '
-        + 'transform or shadow list.');
+          + 'and its opacity, and nothing else: a path has no elevation, gradient layer, backdrop, '
+          + 'transform or shadow list.',
+        'Hover');
   }
 
   /** Whether the shape takes a press, and with it the focus and the hover (C# `IsInput`). */
@@ -2536,8 +2561,19 @@ export class VectorDrawing {
     if (config) Object.assign(this, config);
   }
 
+  static readonly empty = new VectorDrawing(0, 0, 0, 0, []);
+
   get aspect(): number {
-    return this.height <= 0 ? 1 : this.width / this.height;
+    return this.height <= 0 ? 1 : Math.fround(this.width / this.height);
+  }
+
+  get isEmpty(): boolean {
+    return this.shapes.length === 0 || this.width <= 0 || this.height <= 0;
+  }
+
+  /** The grid as an SVG attribute (C# `VectorDrawing.ViewBox`), four decimals a number. */
+  get viewBox(): string {
+    return [this.minX, this.minY, this.width, this.height].map((side) => floatText(side, 4)).join(' ');
   }
 }
 
@@ -2566,10 +2602,10 @@ export class Drawing extends VisualNode {
     // C# constructor's refusals, word for word, so a bad width fails the same way on both targets.
     // A width eqc never omits; only the vocabulary probe builds one without it.
     const size = SizeValue.from(width) ?? SizeValue.fill;
-    if (size.kind === 'fixed' && !(size.value > 0)) throw new RangeError('A drawing needs a positive width.');
+    if (size.kind === 'fixed' && size.value <= 0) throw refused('width', 'A drawing needs a positive width.');
     if (size.kind === 'hug')
-      throw new RangeError("A drawing has no content to hug: give it a width in dp, or SizeValue.Fill for its parent's.");
-    if (height < 0) throw new RangeError("A drawing's height cannot be negative.");
+      throw refused('width', "A drawing has no content to hug: give it a width in dp, or SizeValue.Fill for its parent's.");
+    if (height < 0) throw refused('height', "A drawing's height cannot be negative.");
     this.width = size;
     this.height = height;
     this.tint = tint;
@@ -2592,12 +2628,11 @@ export class Drawing extends VisualNode {
   }
 }
 
-export class Stack extends VisualNode {
+export class Stack extends ContainerNode {
   readonly nodeKind = 'stack';
   align: string;
   width?: SizeValue;
   height?: SizeValue;
-  children: VisualChild[] = [];
 
   constructor(
     align = 'topStart',
@@ -2609,16 +2644,6 @@ export class Stack extends VisualNode {
     if (config) Object.assign(this, config);
     if (config?.width !== undefined) this.width = SizeValue.from(config.width);
     if (config?.height !== undefined) this.height = SizeValue.from(config.height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
   }
 }
 
@@ -2655,6 +2680,23 @@ export class Positioned extends VisualNode {
     this.bottom = bottom;
     this.start = start;
     if (config) Object.assign(this, config);
+  }
+
+  // Whether each edge is given, as a point or as a fraction.
+  get anchorsStart(): boolean {
+    return this.start != null || this.startFraction != null;
+  }
+
+  get anchorsEnd(): boolean {
+    return this.end != null || this.endFraction != null;
+  }
+
+  get anchorsTop(): boolean {
+    return this.top != null || this.topFraction != null;
+  }
+
+  get anchorsBottom(): boolean {
+    return this.bottom != null || this.bottomFraction != null;
   }
 }
 
@@ -2699,13 +2741,17 @@ export class Flexible extends VisualNode {
 function refuseFlexNumbers(flexible: Flexible): void {
   const whole = (value: number) => Number.isInteger(value) && value >= 0;
   if (!whole(flexible.flex)) {
-    throw new RangeError(`A flex weight is zero or more, not ${flexible.flex}.`);
+    throw refusedInt32(
+      'Flex',
+      flexible.flex,
+      'A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its basis, or its own size when it has none.',
+    );
   }
   if (!Number.isFinite(flexible.basis) || flexible.basis < 0) {
-    throw new RangeError(`A flex basis is a size in dp, zero or more, not ${flexible.basis}.`);
+    throw refusedSingle('Basis', flexible.basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
   }
   if (!whole(flexible.shrink)) {
-    throw new RangeError(`A flex shrink is zero or more, not ${flexible.shrink}.`);
+    throw refusedInt32('Shrink', flexible.shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
   }
 }
 
@@ -2717,6 +2763,7 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
+    refuseOffTheScale('Spinner', size);
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);
@@ -2741,7 +2788,11 @@ export class Spacer extends VisualNode {
     // LAST, after the trailing config the C# initializer becomes, as the C# accessor refuses it:
     // a weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
-      throw new RangeError(`A spacer's weight is 1 or more, not ${this.flex}.`);
+      throw refusedInt32(
+        'Flex',
+        this.flex,
+        "A spacer's weight is 1 or more: a spacer with no share has no size. A rigid gap is Spacer.Fixed(length), Gap(length) through the factories.",
+      );
     }
   }
 

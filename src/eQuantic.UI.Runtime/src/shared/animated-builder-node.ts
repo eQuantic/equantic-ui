@@ -9,6 +9,7 @@ import type { AnimationRepeatValue } from './enums.generated';
 import type { MotionSpec } from './primitive-values';
 import { type EqConfig, VisualNode } from './vocabulary';
 import './lowering/animated-builder';
+import { invalidArgument, throwIfNull } from '../utils/guards';
 
 /**
  * Mirror of the C# `AnimatedBuilder` (#1559): a child built from a value that moves. The node holds the target and
@@ -30,10 +31,10 @@ export class AnimatedBuilder extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (typeof builder !== 'function') throw new TypeError('An AnimatedBuilder needs a builder.');
+    throwIfNull(builder, 'builder');
     // C# twin: a repeat runs from `from` to `value`, and with no `from` it has nowhere to start.
     if (repeat !== 'none' && from === null)
-      throw new RangeError('A repeating AnimatedBuilder needs a from: each run goes from it to the value.');
+      throw invalidArgument('A repeating AnimatedBuilder needs a from: each run goes from it to the value.', 'from');
     this.motion = motion ?? Motion.state;
     if (config) Object.assign(this, config);
   }

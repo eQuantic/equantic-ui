@@ -1,6 +1,7 @@
 import type { TextAlignmentValue, TypeRoleValue } from './enums.generated';
 import { hashesByValue } from '../utils/hash';
 import type { ContentStyleValue, TypeStyleValue } from './nodes';
+import { refusedSingle } from '../utils/guards';
 
 /**
  * Mirror of the C# `ContentStyle` record (#1577): the look a box hands the text and icons inside it
@@ -27,7 +28,7 @@ export class ContentStyle implements ContentStyleValue {
     Object.assign(this, config);
     const size = this.iconSize;
     if (size != null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw new RangeError(`An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself; got ${size}.`);
+      throw refusedSingle('IconSize', size, "An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself.");
     }
   }
 

@@ -11,17 +11,7 @@ import {
   roundSingleWithMode,
   roundWithMode,
 } from './dotnet-math';
-import { typesOf } from './exceptions';
-
-/** The .NET type a call throws, the most derived, or undefined where it throws nothing. */
-function thrownType(run: () => unknown): string | undefined {
-  try {
-    run();
-  } catch (error) {
-    return typesOf(error)?.[0];
-  }
-  return undefined;
-}
+import { thrownType } from './test-thrown-type';
 
 describe("round (banker's rounding, like .NET Math.Round)", () => {
   it('rounds halves to the even neighbour', () => {

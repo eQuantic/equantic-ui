@@ -8,9 +8,9 @@
 
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
-import { refusedSingle } from '../utils/guards';
+import { invalidArgument, refused, refusedSingle, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
-import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { ColorValue, ShadowSpecValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -311,13 +311,14 @@ export class SizeValue {
   }
 
   /**
-   * C#'s `SizeValue.WindowMinus(inset)` — the window's extent less a fixed inset. The C# side threw
-   * for a negative inset with this exact reasoning, and the twin agrees: an inset is what to
-   * SUBTRACT, so it is never negative; for more than the window, ask for the size you want.
+   * C#'s `SizeValue.WindowMinus(inset)` — the window's extent less a fixed inset, which refuses what C# refuses: an
+   * inset is what to SUBTRACT, so it is never negative; for more than the window, ask for the size you want.
    */
   static windowMinus(inset: number): SizeValue {
-    if (inset < 0) {
-      throw new RangeError(
+    if (!(inset >= 0)) {
+      throw refusedSingle(
+        'inset',
+        inset,
         'A window inset is what to SUBTRACT from the window, so it is never negative. ' +
           'For more than the window, ask for the size you want.',
       );
@@ -396,6 +397,16 @@ export class EdgeInsets {
 
   static symmetric(horizontal: number, vertical: number): EdgeInsets {
     return new EdgeInsets(horizontal, vertical, horizontal, vertical);
+  }
+
+  static readonly zero = new EdgeInsets();
+
+  get horizontal(): number {
+    return f(this.start + this.end);
+  }
+
+  get vertical(): number {
+    return f(this.top + this.bottom);
   }
 }
 
@@ -866,11 +877,7 @@ export class BoxConstraints {
 
   enforce(parent: BoxConstraints): BoxConstraints {
     // As the C# method refuses it, before it reads a bound.
-    if (parent == null)
-      throw exception(
-        'System.ArgumentNullException',
-        "Value cannot be null. (Parameter 'parent')",
-      );
+    throwIfNull(parent, 'parent');
     return new BoxConstraints(
       clampBound(this.minWidth, parent.minWidth, parent.maxWidth),
       clampBound(this.maxWidth, parent.minWidth, parent.maxWidth),
@@ -968,6 +975,26 @@ export class Transform2D {
       this.translateFractionY,
     );
   }
+
+  /** The fractions turned into units for a box of this size (C# `Transform2D.Resolved`). */
+  resolved(width: number, height: number): Transform2D {
+    if (this.translateFractionX === 0 && this.translateFractionY === 0) return this;
+    return new Transform2D(
+      f(this.translateX + f(this.translateFractionX * width)),
+      f(this.translateY + f(this.translateFractionY * height)),
+      this.rotationDegrees,
+      this.scaleX,
+      this.scaleY,
+    );
+  }
+
+  get isIdentity(): boolean {
+    return (
+      this.translateX === 0 && this.translateY === 0 && this.rotationDegrees === 0 &&
+      this.scaleX === 1 && this.scaleY === 1 &&
+      this.translateFractionX === 0 && this.translateFractionY === 0
+    );
+  }
 }
 
 export class CornerRadii {
@@ -987,6 +1014,18 @@ export class CornerRadii {
       this.bottomLeft = bottomLeft ?? 0;
     }
   }
+
+  static readonly zero = new CornerRadii();
+
+  get isZero(): boolean {
+    return this.topLeft === 0 && this.topRight === 0 && this.bottomRight === 0 && this.bottomLeft === 0;
+  }
+
+  /** Every radius less `amount`, never below 0 (C# `CornerRadii.Deflate`). */
+  deflate(amount: number): CornerRadii {
+    const less = (radius: number) => Math.max(0, f(radius - amount));
+    return new CornerRadii(less(this.topLeft), less(this.topRight), less(this.bottomRight), less(this.bottomLeft));
+  }
 }
 
 /**
@@ -1002,11 +1041,11 @@ export class FontFile {
     readonly maxWeight: number,
     readonly italic = false,
   ) {
-    if (assembly.length === 0) throw new Error('A face names the assembly it is embedded in.');
-    if (!/\.(ttf|otf)$/i.test(resource)) throw new Error('A face is an OpenType file, a .ttf or an .otf.');
-    if (!(minWeight >= 1 && minWeight <= 1000)) throw new RangeError("A face's weights run from 1 to 1000.");
+    if (!assembly) throw invalidArgument('A face names the assembly it is embedded in.', 'Assembly');
+    if (!/\.(ttf|otf)$/i.test(resource)) throw invalidArgument('A face is an OpenType file, a .ttf or an .otf.', 'Resource');
+    if (!(minWeight >= 1 && minWeight <= 1000)) throw refused('MinWeight', "A face's weights run from 1 to 1000.");
     if (!(maxWeight >= 1 && maxWeight <= 1000 && maxWeight >= minWeight))
-      throw new RangeError("A face's weights run from 1 to 1000, the lightest first.");
+      throw refused('MaxWeight', "A face's weights run from 1 to 1000, the lightest first.");
   }
 }
 
@@ -1081,10 +1120,10 @@ export class TypeStyle implements TypeStyleValue {
   /** C# `TypeStyle.WithFluidSize` twin: `clamp(min, Nvw, max)`, the line box at the style's ratio. */
   withFluidSize(min: number, percentOfWindow: number, max: number): TypeStyle {
     // The C# refusals, word for word: an infinite one is `Infinityvw` or `Infinitypx`.
-    if (!(min > 0) || !Number.isFinite(min)) throw new RangeError('A fluid size needs a positive, finite floor.');
+    if (!(min > 0) || !Number.isFinite(min)) throw refused('min', 'A fluid size needs a positive, finite floor.');
     if (!(percentOfWindow > 0) || !Number.isFinite(percentOfWindow))
-      throw new RangeError('A fluid size needs a positive, finite share of the window.');
-    if (!(max >= min) || !Number.isFinite(max)) throw new RangeError("A fluid size's ceiling must be finite and not under its floor.");
+      throw refused('percentOfWindow', 'A fluid size needs a positive, finite share of the window.');
+    if (!(max >= min) || !Number.isFinite(max)) throw refused('max', "A fluid size's ceiling must be finite and not under its floor.");
     // The ceiling keeps the EXACT ratios (C# twin): the web writes them unitless and in em, and
     // atWindow rounds once, at the size it resolves to.
     // In single precision, each operation rounded as C# rounds it: a double here leaves a value a bit
@@ -1168,12 +1207,21 @@ export class VariantColors {
   }
 }
 
-/** One analytic rrect shadow (spec §05) — mirrors `ShadowSpec`. */
-export interface ShadowSpec {
-  offsetY: number;
-  blur: number;
-  spread: number;
-  color: ColorToken;
+/** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
+export class ShadowSpec {
+  constructor(
+    readonly offsetY = 0,
+    readonly blur = 0,
+    readonly spread = 0,
+    readonly color: ColorToken = undefined as unknown as ColorToken,
+    config?: Partial<ShadowSpecValue>,
+  ) {
+    if (config) Object.assign(this, config);
+  }
+
+  get isNone(): boolean {
+    return this.blur === 0 && this.offsetY === 0 && this.spread === 0;
+  }
 }
 
 /**

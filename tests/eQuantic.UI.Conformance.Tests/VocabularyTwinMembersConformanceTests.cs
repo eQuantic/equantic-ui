@@ -1,0 +1,76 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A member of a vocabulary type answers in the browser what it answers in .NET (#2202). The runtime's hand-written
+/// twins lacked some of them, and a member JavaScript does not find is <c>undefined</c>, with no error at the build: a
+/// spreadsheet measured a cell's room as its width minus <c>CellPadding.Horizontal</c> and compared against <c>NaN</c>.
+/// That a twin HAS each member is <c>TwinMembersTsGeneratorTests</c>' to hold, over the whole vocabulary; these say that
+/// the ones that were missing answer the same value.
+/// </summary>
+public class VocabularyTwinMembersConformanceTests
+{
+    [SkippableTheory]
+    // ---- the insets of a box, added in single precision ----
+    [InlineData("return EdgeInsets.Symmetric(6, 4).Horizontal;")]
+    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Horizontal;")]
+    [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Vertical;")]
+    [InlineData("return EdgeInsets.Zero.Horizontal + EdgeInsets.Zero.Start;")]
+    // ---- the corners ----
+    [InlineData("return CornerRadii.Zero.IsZero + \"|\" + new CornerRadii(0, 0, 0, 1).IsZero;")]
+    [InlineData("var c = new CornerRadii(8, 0.3f, 2, 1).Deflate(0.1f); return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight + \"|\" + c.BottomLeft;")]
+    [InlineData("return new CornerRadii(4).Deflate(6).IsZero;")]
+    // ---- a shadow, and what a state changes ----
+    [InlineData("return new ShadowSpec(0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(1, 0, 0, default).IsNone;")]
+    [InlineData("return new StyleDiff().IsEmpty + \"|\" + new StyleDiff { Opacity = 0 }.IsEmpty + \"|\" + new StyleDiff { BorderWidth = 1 }.IsEmpty;")]
+    // ---- a run of text ----
+    [InlineData("return new TextRun(\"a\").Destination ?? \"none\";")]
+    [InlineData("return new TextRun(\"a\") { Destination = \"/b\" }.Destination;")]
+    [InlineData("object style = new TextRun(\"a\").StyleOverride; return style is null;")]
+    // ---- a transform ----
+    [InlineData("return Transform2D.Translate(0, 0).IsIdentity + \"|\" + Transform2D.Rotate(1).IsIdentity + \"|\" + Transform2D.FractionalTranslate(0.5f).IsIdentity;")]
+    [InlineData("var t = Transform2D.FractionalTranslate(0.1f, 0.7f).WithTranslate(0.3f, 1).WithRotate(5).Resolved(33.3f, 7.7f); return t.TranslateX + \"|\" + t.TranslateY + \"|\" + t.RotationDegrees + \"|\" + t.TranslateFractionX + \"|\" + t.TranslateFractionY;")]
+    [InlineData("return Transform2D.Translate(3, 4).Resolved(10, 10).TranslateY;")]
+    // ---- a drawing and its paints ----
+    [InlineData("return new VectorDrawing(0, -1.5f, 24, 24.12345f, []).ViewBox;")]
+    [InlineData("return VectorDrawing.Empty.IsEmpty + \"|\" + VectorDrawing.Empty.ViewBox;")]
+    [InlineData("return new VectorDrawing(0, 0, 24, 24, [new VectorShape(\"M0 0\", VectorPaint.Inherit)]).IsEmpty;")]
+    [InlineData("return VectorPaint.None.Paints + \"|\" + VectorPaint.Inherit.Paints + \"|\" + VectorPaint.None.Alpha + \"|\" + VectorPaint.Inherit.Alpha;")]
+    [InlineData("return VectorPaint.Solid(Color.FromRgba(1, 2, 3, 100)).Alpha;")]
+    [InlineData("return VectorPaint.Solid(Color.FromRgba(1, 2, 3, 100)).Resolve(Color.White);")]
+    [InlineData("return new VectorPaint(VectorPaintKind.Inherit, Color.FromRgba(0, 0, 0, 100)).Resolve(Color.FromRgba(9, 8, 7, 201));")]
+    [InlineData("return VectorPaint.None.Resolve(Color.White);")]
+    [InlineData("return VectorPaint.Inherit.IsGradient ? \"gradient\" : \"flat\";")]
+    // ---- what a person picked ----
+    [InlineData("return new ImageData([1, 2, 3, 250], \"image/png\").ToDataUri();")]
+    // ---- a layer's edges and an ink nobody gave ----
+    [InlineData("var p = new Positioned(new Text(\"a\"), start: 0); return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
+    [InlineData("var p = new Positioned(new Text(\"a\")) { EndFraction = 0.5f, BottomFraction = 0, TopFraction = 1 }; return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
+    [InlineData("return Pinned.ScrolledBase.BorderSides == BorderSides.Bottom;")]
+    // ---- a container's children, walked as the container ----
+    [InlineData("var row = new Row { new Text(\"a\"), new Text(\"b\") }; var n = 0; foreach (var child in row) n++; return n;")]
+    [InlineData("var grid = new Grid([GridTrack.Flex()]) { new Text(\"a\") }; var n = 0; foreach (var child in grid) n++; return n;")]
+    [InlineData("var column = new Column { new Text(\"a\"), new Text(\"b\") }; var n = 0; foreach (var child in column) n += child is Text ? 1 : 0; return n;")]
+    // ---- the exit of a motion ----
+    [InlineData("return Motion.ExitFor(Motion.SlowMs) + \"|\" + Motion.ExitFor(100) + \"|\" + Motion.ExitFor(-100) + \"|\" + Motion.ExitFor(int.MaxValue);")]
+    // ---- the shape of a drawing's grid, a float ----
+    [InlineData("return new VectorDrawing(0, 0, 1, 3, []).Aspect;")]
+    public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>A member only a realizer or a host's own code calls has no twin, and the build says so where a page reads
+    /// it: each of these compiled, and threw in the browser.</summary>
+    [Theory]
+    [InlineData("return new ImagePattern(\"a.png\", 10).SizeIn(new Size(1, 1), 1).Width;")]
+    [InlineData("return new GridPattern(10, default).Accept<int, int>(null, 0);")]
+    [InlineData("return new LinearOpacityGradient(0, [new OpacityStop(0, 1)]).Accept<int, int>(null, 0);")]
+    [InlineData("return Touch.WheelTravel(1, true);")]
+    [InlineData("return CalendarNames.DayNamesShortFor(null!).Count;")]
+    public void AMemberOfTheHosts_IsRefusedByTheBuild(string statements) =>
+        ConformanceRunner.AssertStatementsRefusedByTheBuild(statements, "EQ2010", ConformanceRunner.VocabularyPrelude);
+}

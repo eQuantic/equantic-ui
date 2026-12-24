@@ -43,7 +43,7 @@ public class VocabularyConfigShapeTests
     /// line or follows a space, so a <c>//</c> inside a string or an address is left as it is.</summary>
     private static readonly Regex Comment = new(@"/\*[\s\S]*?\*/|(?<=^|\s)//[^\n]*", RegexOptions.Compiled | RegexOptions.Multiline);
 
-    /// <summary>The hand-written mirrors, as <see cref="VocabularyMirrorShapeTests"/> reads them, without their comments.</summary>
+    /// <summary>The hand-written mirrors, one text of them all, without their comments.</summary>
     private static string MirrorText() => Comment.Replace(string.Join("\n",
         HandWrittenMirrors.Paths(RepoRoot()).Select(File.ReadAllText)), "");
 
