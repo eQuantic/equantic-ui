@@ -114,33 +114,54 @@ const SCROLLS_DOWN = scrollingClasses('overflow-y');
 const MAY_SCROLL = `${SCROLLS_ACROSS}, ${SCROLLS_DOWN}, [style*="overflow"]`;
 
 /**
- * The scrollers the browser's own Tab stops at: a box that scrolls and holds nothing focusable is a stop of Chromium's
- * walk (its keyboard-focusable scrollers), so the keyboard can scroll it. Measured on the dashboard (#1897): `/rows`'s
- * list, `/i18n`'s strip and the content of five screens with no control of their own were stops the browser walked
- * and the driver did not.
+ * The scrollers the browser's own Tab stops at, so the keyboard can scroll them, by each engine's own rule (measured in
+ * Chromium 145 and Firefox 146, #1897, #2823):
+ *
+ * - CHROMIUM stops at a box that holds more than it shows on an axis it scrolls, and nothing Tab stops at: no control,
+ *   and no such box either. A control Tab passes by (`tabindex="-1"`) leaves the box a stop, and so does one the browser
+ *   does not count: hidden, inert, leaving, in an arm the window hides. Another engine is taken to do the same.
+ * - FIREFOX stops at every box that scrolls on an axis and holds more than it shows on any, whatever it holds.
+ *
+ * Neither stops at one that says `tabindex="-1"` itself.
  *
  * A box is a candidate only when its markup says it may scroll: the atomic class of a scrolling overflow, which the
  * lowering writes for a `ScrollView`, or an overflow in its inline style, which is how an escape hatch writes one. That
  * reads no style at all, and only a candidate's scroll sizes are read, to know whether it has anything to scroll; a
- * scroller an app's own stylesheet makes is not seen. Asked only when a Tab arrives, never for a report or a write.
+ * scroller an app's own stylesheet makes is not seen. Asked only when a Tab arrives, never for a report or a write. The
+ * answer is in no order: the snapshot puts each box in its place.
  */
 export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
+  const firefox = isFirefox();
   const found: HTMLElement[] = [];
-  for (const element of Array.from(scope.querySelectorAll<HTMLElement>(MAY_SCROLL))) {
+  // From the last to the first, so a box is read after the ones it holds.
+  for (const element of Array.from(scope.querySelectorAll<HTMLElement>(MAY_SCROLL)).reverse()) {
     if (reach(element) !== 'none') continue;
-    // Anything focusable inside, a roving cell's `tabindex="-1"` included, takes the keyboard instead; what the browser
-    // does not count (hidden, inert, leaving, in an arm the window hides) leaves the scroller a stop.
-    const counted = Array.from(element.querySelectorAll(CANDIDATES)).some(
-      (inner) => reach(inner) !== 'none' && inner.closest(LEFT_OUT) === null && onScreen(inner, seen),
-    );
-    if (counted) continue;
+    if (!firefox && holdsAStop(element, found, seen)) continue;
     if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
     const inline = element.style;
-    const across =
-      (element.matches(SCROLLS_ACROSS) || SCROLLS.includes(inline.overflowX)) && element.scrollWidth > element.clientWidth;
-    const down =
-      (element.matches(SCROLLS_DOWN) || SCROLLS.includes(inline.overflowY)) && element.scrollHeight > element.clientHeight;
-    if (across || down) found.push(element);
+    const across = element.matches(SCROLLS_ACROSS) || SCROLLS.includes(inline.overflowX);
+    const down = element.matches(SCROLLS_DOWN) || SCROLLS.includes(inline.overflowY);
+    if (!across && !down) continue;
+    const wider = element.scrollWidth > element.clientWidth;
+    const taller = element.scrollHeight > element.clientHeight;
+    if (firefox ? wider || taller : (across && wider) || (down && taller)) found.push(element);
   }
   return found;
+}
+
+/** Whether Tab stops inside `box`: at a control, or at one of the `scrollers` found so far. */
+function holdsAStop(box: Element, scrollers: Element[], seen: Map<Element, boolean>): boolean {
+  return (
+    scrollers.some((scroller) => box.contains(scroller)) ||
+    Array.from(box.querySelectorAll(CANDIDATES)).some((inner) => isStop(inner, seen))
+  );
+}
+
+/**
+ * Whether the page runs in Firefox, told by a member of its window no other engine has. No script can ask a browser
+ * where its Tab would stop, so the rule is chosen by the engine: `focus.spec.ts` walks every screen in both, and fails
+ * the day either changes its rule or Firefox drops the member.
+ */
+function isFirefox(): boolean {
+  return typeof window !== 'undefined' && 'mozInnerScreenX' in window;
 }
