@@ -15,4 +15,4 @@
 ## 3. Documentation
 
 - [x] 3.1 One entry under `docs/ledger/`
-- [ ] 3.2 The whole suites, and the review rounds
+- [x] 3.2 The whole suites, and the review rounds
