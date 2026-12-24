@@ -255,6 +255,7 @@ public sealed class CodeBlock : StatelessComponent
         // file. One measurement, one grid, whatever the two contexts happen to say.
         var metrics = OwnMetrics(context);
         var lineHeight = metrics.LineHeight;
+        _measure = context.MeasureText;
 
         var ink = Inverse ? CodeInk : theme.TextPrimary;
         var surface = Inverse ? CodeSlab : theme.SurfaceSubtle;
@@ -1064,12 +1065,16 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary>
     /// The columns from <paramref name="from"/> up to <paramref name="to"/>, drawn on the cells the
-    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and an element
-    /// of more than one cell in a box as wide as its cells, so a fallback font's advance cannot move the
-    /// rest of the line off the grid the caret is placed on. Everything else goes out as one run. An element split by
-    /// a token boundary is drawn with the span it BEGINS in.
+    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and what takes more than
+    /// one cell an element in a box as wide as its cells (<see cref="AddWide"/>), so a fallback font's advance cannot
+    /// move the rest of the line off the grid the caret is placed on. Everything else goes out as one run. An element split
+    /// by a token boundary is drawn with the span it BEGINS in.
+    /// <para>
+    /// With no column measured, as on a server, there is no grid to hold anything to, and a wide element goes in the run
+    /// too: its box would be 0 wide, and nothing in it would show until the page measured.
+    /// </para>
     /// </summary>
-    private static void AddSpan(Row code, CodeLineCells cells, int from, int to, ColorToken color,
+    private void AddSpan(Row code, CodeLineCells cells, int from, int to, ColorToken color,
         TypeStyle style, float columnWidth)
     {
         if (to <= from) return;
@@ -1084,16 +1089,115 @@ public sealed class CodeBlock : StatelessComponent
             {
                 for (var space = 0; space < element.Width; space++) run += " ";
             }
-            else if (element.Width > 1)
+            else if (element.Width > 1 && columnWidth > 0)
             {
                 if (run.Length > 0) code.Add(Run(run, color, style));
                 run = "";
-                code.Add(new Box(new BoxStyle { Width = element.Width * columnWidth }, Run(text, color, style)));
+                i = AddWide(code, cells, i, to, color, style, columnWidth);
             }
             else run += text;
         }
         if (run.Length > 0) code.Add(Run(run, color, style));
     }
+
+    /// <summary>
+    /// Draws the element at <paramref name="index"/>, which takes more than one cell, and the letters after it that can go
+    /// with it, and answers with the last one drawn.
+    /// <para>
+    /// Letters of two cells go as ONE text (<see cref="AddSpaced"/>). A box and a text for each was three nodes a character,
+    /// laid out and painted at every frame, and a page of Chinese scrolled at a fifth of the speed of one in Latin letters
+    /// (#2932). One space suits letters of one advance, and a line of Japanese may take its kanji from one font and its kana
+    /// from another, so letters that do not fit as one text go as one for each stretch of an advance. What still does not
+    /// stand on its cells, as on a target that spaces no letters, keeps a box an element.
+    /// </para>
+    /// </summary>
+    private int AddWide(Row code, CodeLineCells cells, int index, int to, ColorToken color, TypeStyle style, float columnWidth)
+    {
+        var last = index;
+        if (IsWideLetter(cells, index))
+        {
+            while (last + 1 < cells.Count && last - index + 1 < MostWideLetters && cells.ElementAt(last + 1).Start < to
+                && IsWideLetter(cells, last + 1)) last++;
+        }
+        if (last == index)
+        {
+            AddBoxed(code, cells, index, color, style, columnWidth);
+            return last;
+        }
+        if (AddSpaced(code, cells, index, last, color, style, columnWidth)) return last;
+
+        var from = index;
+        var advance = _measure!(TextOf(cells, index), style);
+        for (var i = index + 1; i <= last + 1; i++)
+        {
+            var next = i > last ? -1 : _measure!(TextOf(cells, i), style);
+            if (next == advance) continue;
+            // All of one advance is the text that was measured already.
+            if ((from == index && i > last) || !AddSpaced(code, cells, from, i - 1, color, style, columnWidth))
+                for (var each = from; each < i; each++) AddBoxed(code, cells, each, color, style, columnWidth);
+            from = i;
+            advance = next;
+        }
+        return last;
+    }
+
+    /// <summary>
+    /// Draws the letters from <paramref name="from"/> to <paramref name="last"/> as one text, with the space between them that
+    /// puts each on its cells, in a box as wide as all of them. The text is measured as it will be drawn, and where that is
+    /// not the cells it stands on nothing is drawn, and the answer is false.
+    /// </summary>
+    private bool AddSpaced(Row code, CodeLineCells cells, int from, int last, ColorToken color, TypeStyle style, float columnWidth)
+    {
+        if (last == from) return false;
+        var start = cells.ElementAt(from).Start;
+        var letters = cells.Text.Substring(start, cells.ElementAt(last).End - start);
+        var width = 2 * letters.Length * columnWidth;
+        var spaced = style with { Tracking = SpaceBetween(letters, width, style) };
+        if (MathF.Abs(_measure!(letters, spaced) - width) > letters.Length * SpaceStep + 0.1f) return false;
+        code.Add(new Box(new BoxStyle { Width = width }, Run(letters, color, spaced)));
+        return true;
+    }
+
+    /// <summary>Draws the element at <paramref name="index"/> in a box as wide as its cells.</summary>
+    private static void AddBoxed(Row code, CodeLineCells cells, int index, ColorToken color, TypeStyle style, float columnWidth) =>
+        code.Add(new Box(new BoxStyle { Width = cells.ElementAt(index).Width * columnWidth }, Run(TextOf(cells, index), color, style)));
+
+    /// <summary>The text of the element at <paramref name="index"/>.</summary>
+    private static string TextOf(CodeLineCells cells, int index)
+    {
+        var element = cells.ElementAt(index);
+        return cells.Text.Substring(element.Start, element.End - element.Start);
+    }
+
+    /// <summary>
+    /// The space after each of <paramref name="letters"/> that spreads them over <paramref name="width"/>, by the advance of
+    /// the first one. It is a whole number of the hundredths a page writes, and rounded DOWN, so that the text is never a
+    /// hair wider than its box, where its end would be cut.
+    /// </summary>
+    private float SpaceBetween(string letters, float width, TypeStyle style)
+    {
+        var advance = _measure!(letters.Substring(0, 1), style);
+        return MathF.Floor(((width - SpaceStep) / letters.Length - advance) / SpaceStep) * SpaceStep;
+    }
+
+    /// <summary>Whether the element at <paramref name="index"/> is one letter that takes two cells: an ideograph, a kana or a
+    /// Hangul syllable, whose advance does not depend on its neighbours. A browser sets wide PUNCTUATION closer by what is
+    /// beside it, and an emoji is drawn from another font.</summary>
+    private static bool IsWideLetter(CodeLineCells cells, int index)
+    {
+        var element = cells.ElementAt(index);
+        return element.Width == 2 && element.End - element.Start == 1 && char.IsLetter(cells.Text[element.Start]);
+    }
+
+    /// <summary>The finest space a page is written with, in dp.</summary>
+    private const float SpaceStep = 0.01f;
+
+    /// <summary>The most letters one text of <see cref="AddWide"/> holds. Each can stand off its cells by a
+    /// <see cref="SpaceStep"/> more than the one before it, and the next text starts on its cells again.</summary>
+    private const int MostWideLetters = 32;
+
+    /// <summary>The measurer of the context this block builds in.</summary>
+    private Func<string, TypeStyle, float>? _measure;
 
     /// <summary>
     /// The stretches of <paramref name="line"/> the selections cover, each from the column it starts at to
@@ -1156,7 +1260,7 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary><see cref="AddSpan"/> for [<paramref name="from"/>, <paramref name="to"/>), each run of characters
     /// <paramref name="inkAt"/> gives one ink drawn in it, and the rest in <paramref name="color"/>.</summary>
-    private static void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
+    private void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
         float columnWidth, int[]? inkAt, List<ColorToken> inks)
     {
         if (inkAt is null)

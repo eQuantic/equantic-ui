@@ -27,6 +27,9 @@ export class CodeBlock extends StatelessComponent {
     static outlinePass: number = 2;
     static waveHeight: number = 4;
     static wavePeriod: number = 4;
+    static spaceStep: number = 0.009999999776482582;
+    static mostWideLetters: number = 32;
+    _measure: ((arg1: string, arg2: TypeStyle) => number) | null = null;
     declare document: CodeDocument;
     declare language: any;
     declare showLineNumbers: boolean;
@@ -166,6 +169,7 @@ export class CodeBlock extends StatelessComponent {
         let highlighter = this.highlighter ?? new CodeHighlighter(this.language);
         let metrics = this.ownMetrics(context);
         let lineHeight = metrics.lineHeight;
+        this._measure = $eq.delegates.bound(context, context.measureText);
         let ink = this.inverse ? CodeBlock.codeInk : theme.textPrimary;
         let surface = this.inverse ? CodeBlock.codeSlab : theme.surfaceSubtle;
         let [first, last] = this.window(lineHeight);
@@ -394,11 +398,11 @@ export class CodeBlock extends StatelessComponent {
         for (const token of $eq.collections.sequenceWalk(tokens)) {
             let start = $eq.num.clamp(token.start, at, text.length, 'int32');
             let end = $eq.num.clamp(token.end, start, text.length, 'int32');
-            if (start > at) CodeBlock.addSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
-            CodeBlock.addSpans(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), style, columnWidth, inkAt, inks);
+            if (start > at) this.addSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
+            this.addSpans(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), style, columnWidth, inkAt, inks);
             at = end;
         }
-        if (at < text.length) CodeBlock.addSpans(code, cells, at, text.length, ink, style, columnWidth, inkAt, inks);
+        if (at < text.length) this.addSpans(code, cells, at, text.length, ink, style, columnWidth, inkAt, inks);
         if (text.length === 0) code.add(CodeBlock.run(' ', ink, style));
         let fold: any; 
         if (selectable && this.isFolded(index) && (fold = this.foldAt(index)) != null) code.add(this.foldMarker(fold, metrics, theme));
@@ -535,7 +539,7 @@ export class CodeBlock extends StatelessComponent {
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }
 
-    static addSpan(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
+    addSpan(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
         if (to <= from) return;
         let run = '';
         for (let i = cells.indexOf(from); i < cells.count; i = i + 1 | 0) {
@@ -545,13 +549,65 @@ export class CodeBlock extends StatelessComponent {
             let text = $eq.text.substring(cells.text, element.start, element.end - element.start | 0);
             if (text === '\t') {
                 for (let space = 0; space < element.width; space = space + 1 | 0) run += ' ';
-            } else if (element.width > 1) {
+            } else if (element.width > 1 && columnWidth > 0) {
                 if (run.length > 0) code.add(CodeBlock.run(run, color, style));
                 run = '';
-                code.add(new Box(new BoxStyle({ width: Math.fround(Math.fround(element.width) * columnWidth) }), CodeBlock.run(text, color, style)));
+                i = this.addWide(code, cells, i, to, color, style, columnWidth);
             } else run += text;
         }
         if (run.length > 0) code.add(CodeBlock.run(run, color, style));
+    }
+
+    addWide(code: Row, cells: CodeLineCells, index: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
+        let last = index;
+        if (CodeBlock.isWideLetter(cells, index)) {
+            while ((last + 1 | 0) < cells.count && ((last - index | 0) + 1 | 0) < CodeBlock.mostWideLetters && cells.elementAt(last + 1 | 0).start < to && CodeBlock.isWideLetter(cells, last + 1 | 0)) last = last + 1 | 0;
+        }
+        if (last === index) {
+            CodeBlock.addBoxed(code, cells, index, color, style, columnWidth);
+            return last;
+        }
+        if (this.addSpaced(code, cells, index, last, color, style, columnWidth)) return last;
+        let from = index;
+        let advance = (this._measure!)(CodeBlock.textOf(cells, index), style);
+        for (let i = index + 1 | 0; i <= (last + 1 | 0); i = i + 1 | 0) {
+            let next = i > last ? -1 : (this._measure!)(CodeBlock.textOf(cells, i), style);
+            if (next === advance) continue;
+            if (from === index && i > last || !this.addSpaced(code, cells, from, i - 1 | 0, color, style, columnWidth)) for (let each = from; each < i; each = each + 1 | 0) CodeBlock.addBoxed(code, cells, each, color, style, columnWidth);
+            from = i;
+            advance = next;
+        }
+        return last;
+    }
+
+    addSpaced(code: Row, cells: CodeLineCells, from: number, last: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
+        if (last === from) return false;
+        let start = cells.elementAt(from).start;
+        let letters = $eq.text.substring(cells.text, start, cells.elementAt(last).end - start | 0);
+        let width = Math.fround(Math.fround(Math.imul(2, letters.length)) * columnWidth);
+        let spaced = $eq.withPatch(style, { tracking: this.spaceBetween(letters, width, style) });
+        if (Math.abs(Math.fround((this._measure!)(letters, spaced) - width)) > Math.fround(Math.fround(Math.fround(letters.length) * CodeBlock.spaceStep) + Math.fround(0.1))) return false;
+        code.add(new Box(new BoxStyle({ width: width }), CodeBlock.run(letters, color, spaced)));
+        return true;
+    }
+
+    static addBoxed(code: Row, cells: CodeLineCells, index: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
+        return code.add(new Box(new BoxStyle({ width: Math.fround(Math.fround(cells.elementAt(index).width) * columnWidth) }), CodeBlock.run(CodeBlock.textOf(cells, index), color, style)));
+    }
+
+    static textOf(cells: CodeLineCells, index: number) {
+        let element = cells.elementAt(index);
+        return $eq.text.substring(cells.text, element.start, element.end - element.start | 0);
+    }
+
+    spaceBetween(letters: string, width: number, style: TypeStyle) {
+        let advance = (this._measure!)($eq.text.substring(letters, 0, 1), style);
+        return Math.fround(Math.floor(Math.fround(Math.fround(Math.fround(Math.fround(width - CodeBlock.spaceStep) / Math.fround(letters.length)) - advance) / CodeBlock.spaceStep)) * CodeBlock.spaceStep);
+    }
+
+    static isWideLetter(cells: CodeLineCells, index: number) {
+        let element = cells.elementAt(index);
+        return element.width === 2 && (element.end - element.start | 0) === 1 && (/^\p{L}$/u.test(cells.text[element.start]));
     }
 
     selectedOn(selectable: boolean, line: number, length: number, ink: ColorToken, theme: any): [[number, number][], ColorToken] {
@@ -592,9 +648,9 @@ export class CodeBlock extends StatelessComponent {
         return [at, inks];
     }
 
-    static addSpans(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number, inkAt: any, inks: ColorToken[]) {
+    addSpans(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number, inkAt: any, inks: ColorToken[]) {
         if (inkAt == null) {
-            CodeBlock.addSpan(code, cells, from, to, color, style, columnWidth);
+            this.addSpan(code, cells, from, to, color, style, columnWidth);
             return;
         }
         let at = from;
@@ -602,7 +658,7 @@ export class CodeBlock extends StatelessComponent {
             let index = inkAt[at];
             let end = at + 1 | 0;
             while (end < to && inkAt[end] === index) end = end + 1 | 0;
-            CodeBlock.addSpan(code, cells, at, end, index === 0 ? color : inks[index], style, columnWidth);
+            this.addSpan(code, cells, at, end, index === 0 ? color : inks[index], style, columnWidth);
             at = end;
         }
     }
