@@ -41,6 +41,8 @@ interface Probe {
   index?: number;
   spec: string;
   value: unknown;
+  /** The box the probe is asked of, where it is not the stage's. */
+  box?: unknown;
   tree: unknown;
   /** What the wire drops of the value, when it reaches the browser short: a defect of the web its baseline lists. */
   lost?: string;
@@ -111,7 +113,7 @@ function staged(style: BoxStyle): VisualNode {
 /** The stage with the probe's member at its value: the staged box, or the staged node. */
 function subject(probe: Probe): VisualNode {
   if (probe.root === 'BoxStyle') {
-    const style = received(pinned.stage.box.value, pinned.stage.box.spec) as BoxStyle;
+    const style = received(probe.box ?? pinned.stage.box.value, pinned.stage.box.spec) as BoxStyle;
     const changed = Object.assign(Object.create(Object.getPrototypeOf(style)) as BoxStyle, style, {
       [probe.member]: received(probe.value, probe.spec),
     });
