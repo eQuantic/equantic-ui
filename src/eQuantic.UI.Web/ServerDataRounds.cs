@@ -13,6 +13,10 @@ namespace eQuantic.UI.Web;
 /// The server and the component tester run the same rounds (<see cref="RunAsync"/>). What each does when
 /// a page never settles is its own: the server draws what it has and says so in its log, a test fails.
 /// </para>
+/// <para>
+/// A live host goes on drawing the page after them, and its later frames make fresh instances again, so a page that
+/// settles leaves it what each component loaded (<see cref="LoadedData"/>).
+/// </para>
 /// </summary>
 public sealed class ServerDataRounds
 {
@@ -130,6 +134,8 @@ public sealed class ServerDataRounds
         // in the browser from the same data, rather than the values its parent had before it loaded (#1776).
         var owner = _host.Owner;
         var kept = owner.KeepsInstance;
+        var loaded = new List<LoadedClaim>();
+        _host.Loaded = null;
         owner.KeepsInstance = static component => component is IServerPrefetch;
         try
         {
@@ -137,12 +143,24 @@ public sealed class ServerDataRounds
             for (var frames = 1; ; frames++)
             {
                 var due = Next(frame());
-                if (due.Count == 0) return true;
+                if (due.Count == 0)
+                {
+                    if (loaded.Count > 0) _host.Loaded = Keep(loaded);
+                    return true;
+                }
+
                 if ((ReachedNew && ++rounds >= maxRounds) || frames >= maxRounds * FramesPerRound) return false;
 
                 foreach (var component in due)
                 {
+                    var claim = owner.Live && component is UiComponent loader ? LoadedClaim.Of(loader) : null;
                     await load(component).ConfigureAwait(false);
+                    if (claim is not null)
+                    {
+                        claim.Land();
+                        loaded.Add(claim);
+                    }
+
                     Loaded(component);
                 }
             }
@@ -165,6 +183,19 @@ public sealed class ServerDataRounds
         ArgumentNullException.ThrowIfNull(component);
         if (component is not UiComponent instance || !_positions.TryGetValue(instance, out var held)) return;
         foreach (var position in held) position.MarkNeedsBuild();
+    }
+
+    /// <summary>What was loaded, at the positions that hold it now. A component a later round took off the page
+    /// leaves nothing, as nothing of it crosses.</summary>
+    private LoadedData Keep(List<LoadedClaim> loaded)
+    {
+        var positions = new Dictionary<UiComponent, List<ComponentElement>>(ReferenceEqualityComparer.Instance);
+        foreach (var claim in loaded) positions[claim.Component] = [];
+        if (_host.Owner.Root is { } root) Collect(root, positions);
+        var data = new LoadedData();
+        foreach (var claim in loaded)
+            if (positions[claim.Component] is { Count: > 0 } held) data.Keep(claim, held);
+        return data;
     }
 
     /// <summary>Every position holding one of the components in <paramref name="positions"/>, in tree

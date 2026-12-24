@@ -143,12 +143,20 @@ public sealed class MarkupHost
     /// a tree drawn anew every round, an escape-hatch page's bridge.</summary>
     internal ComponentExpansionScope? PutBackFrom { get; init; }
 
-    /// <summary>A component's build, through the measurer, after what an earlier round loaded for its
-    /// position is back on it.</summary>
+    /// <summary>What the page of a live host loaded, once its rounds have settled: put on the fresh instances the
+    /// frames after them make (<see cref="LoadedData"/>). Null for a tree that loaded nothing, and on the server.</summary>
+    internal LoadedData? Loaded { get; set; }
+
+    /// <summary>A component's build, through the measurer, after what was loaded for its position is back
+    /// on it.</summary>
     private VisualNode BuildAt(UiComponent component, ComponentContext context, int depth)
     {
-        if (PutBackFrom is { } scope && Owner.Building is { } position)
-            scope.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth));
+        if (Owner.Building is { } position)
+        {
+            PutBackFrom?.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth));
+            Loaded?.PutBack(component, position);
+        }
+
         return _measurer.Build(component, context, depth);
     }
 

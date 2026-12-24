@@ -150,7 +150,9 @@ public sealed class ComponentTester : IDisposable
     /// Mounts <paramref name="page"/>, loads its server data, and draws its first frame. Every
     /// <see cref="IServerPrefetch"/> component the tree reaches is asked, one at a time and with
     /// <see cref="Services"/>; then the tree builds again, and any component it reaches for the first
-    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn.
+    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn, and the
+    /// frames after it keep what it loaded, by the rule the browser follows: the data stays with its
+    /// component while the page changes around it (<see cref="IServerPrefetch"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">The page still asks for data after the rounds the
     /// server allows; the server would have drawn the defaults.</exception>

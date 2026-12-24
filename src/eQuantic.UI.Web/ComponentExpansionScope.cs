@@ -175,7 +175,8 @@ public sealed class ComponentExpansionScope
     /// (a shared component, a chart) declares state of its own that has to travel like anyone's.
     /// </summary>
     private static bool IsFrameworkBase(Type type) =>
-        type == typeof(object) || type == typeof(UiComponent) || type == typeof(HtmlElement);
+        type == typeof(object) || type == typeof(UiComponent) || type == typeof(StatefulComponent)
+        || type == typeof(StatelessComponent) || type == typeof(HtmlElement);
 
     /// <summary>
     /// Whether two values of this field can be compared here at all. A value type or a string can:

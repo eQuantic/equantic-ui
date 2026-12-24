@@ -39,7 +39,8 @@ namespace eQuantic.UI.Primitives;
 /// each component that loads a <see cref="VisualNode.Key"/>: the key moves the data with the component.
 /// Without one, a stateless component is known by its arguments, and one the server never drew shows what
 /// its place holds beside them. With one it has only its defaults, since the browser cannot run its
-/// prefetch. A value the parent hands is always the parent's (#2677).
+/// prefetch. A value the parent hands is always the parent's (#2677). A test that draws a page through
+/// <c>ComponentTester</c> keeps the data by the same rule (#2726).
 /// </para>
 /// <para>
 /// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from
