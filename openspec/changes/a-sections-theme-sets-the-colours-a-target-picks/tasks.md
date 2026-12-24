@@ -7,7 +7,7 @@
   `ThemeVarMap` read it. Its twin in `src/shared/theme-colors.ts`.
 - [x] 1.2 The stylesheet and the reverse map of `PhotonTheme` and `MaterialTheme` are byte for byte what they were, and a
   fixture both sides read pins the block of the two themes.
-- [ ] 1.3 Checked against the real thing: the server's suite and the runtime's specs over the pinned fixtures.
+- [x] 1.3 Checked against the real thing: the server's suite and the runtime's specs over the pinned fixtures.
 
 ## 2. The scope on the web
 
@@ -35,4 +35,4 @@
 - [x] 4.1 The wiki's WriteOnceComponents page in its five languages, under the mark of 0.3.0-preview.3.
 - [x] 4.2 A ledger entry for each issue, as files under `docs/ledger/`.
 - [x] 4.3 The company site (`../equantic-web`) searched for what the change alters.
-- [ ] 4.4 The served runtime's size and the documents' recorded, and the cost of a page with ten sections measured.
+- [x] 4.4 The served runtime's size and the documents' recorded, and the cost of a page with ten sections measured.
