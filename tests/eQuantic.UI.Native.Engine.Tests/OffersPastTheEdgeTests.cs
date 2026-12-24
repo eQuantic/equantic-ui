@@ -139,7 +139,7 @@ public class OffersPastTheEdgeTests : IDisposable
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var drawn = new List<DrawCommand>();
-        foreach (var command in builder.Commands)
+        foreach (var command in builder.Build().Commands)
         {
             var at = command.Transform.TransformBounds(command.Shape.Rect);
             if (MathF.Abs(at.X - note.X) < 1.5f && MathF.Abs(at.Y - note.Y) < 1.5f
