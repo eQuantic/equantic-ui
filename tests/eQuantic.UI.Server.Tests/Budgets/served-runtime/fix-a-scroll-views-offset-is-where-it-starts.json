@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 0,
-  "bought": "#2641: a scroll view's offset is where it starts on the web too: every view is known from its first pass, so one drawn at 0 stays where it stands when it is built again with an offset"
+  "deltaBytes": 58,
+  "bought": "#2641: a scroll view\u0027s offset is where it starts on the web too: every view is known from its first pass, so one drawn at 0 stays where it stands when it is built again with an offset"
 }
