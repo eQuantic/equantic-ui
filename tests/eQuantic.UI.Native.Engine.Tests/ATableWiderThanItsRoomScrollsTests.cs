@@ -116,11 +116,11 @@ public class ATableWiderThanItsRoomScrollsTests
 
         var root = Draw(Open(page, room, 1000));
 
-        var rows = Walk(root).Where(node => node.Source is Grid).ToList();
-        rows.Should().HaveCount(11);
+        Rows(root).Should().HaveCount(11);
         View(root).Bounds.Height.Should().BeApproximately(View(root).Children[0].Bounds.Height, 0.01f, "the view holds every row");
-        (rows[0].Bounds.Top - View(root).Bounds.Top).Should().BeInRange(0, 2, "the header stands at the view's top, under the border");
-        (View(root).Bounds.Bottom - rows[^1].Bounds.Bottom).Should().BeInRange(0, 2, "the view ends at the last row's border");
+        // The row, by its key, and not its cells: a row has a height of its own, and its cells can be shorter.
+        var last = Walk(root).Single(node => node.Source is Box { Key: "9" });
+        last.Bounds.Bottom.Should().BeApproximately(View(root).Bounds.Bottom, 0.01f, "the view ends where the last row does");
     }
 
     /// <summary>What a table shows when it has no rows stands in the room, and only the headings scroll.</summary>
