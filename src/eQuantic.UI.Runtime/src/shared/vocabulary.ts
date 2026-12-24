@@ -227,7 +227,7 @@ export interface VisualNodeConfig {
  * What an object initializer may set on every node with one child: the C# `SingleChildNode.Child`, besides what every
  * node takes. The child is a constructor parameter too, and an initializer that sets it reaches the config (#1823).
  */
-interface SingleChildNodeConfig extends VisualNodeConfig {
+export interface SingleChildNodeConfig extends VisualNodeConfig {
   child?: VisualChild;
 }
 
@@ -236,7 +236,7 @@ interface SingleChildNodeConfig extends VisualNodeConfig {
  * less what every node has (`VisualNodeConfig` holds those) and what the constructor or the config says in the class's
  * own types (`Taken`). A member is declared ONCE, so the shape and the class that builds it cannot disagree on it.
  */
-type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
+export type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 

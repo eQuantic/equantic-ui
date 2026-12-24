@@ -23,6 +23,7 @@ export class CodeActions {
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(250n);
         this.isOpen = false;
+        this.isDrawn = true;
         this.selected = -1;
         this.nothingAt = null;
         this.changed = null;
@@ -47,6 +48,7 @@ export class CodeActions {
     providers!: any[];
     delay!: TimeSpan;
     isOpen!: boolean;
+    isDrawn!: boolean;
     selected!: number;
     nothingAt!: CodePosition | null;
     changed!: (() => void) | null;
@@ -68,6 +70,10 @@ export class CodeActions {
 
     get isOffering(): boolean {
         return $eq.query.any(this._items, (action) => action.disabledReason == null);
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get canShow(): boolean {
@@ -143,7 +149,7 @@ export class CodeActions {
 
     key(key: string, modifiers: number) {
         if (CodeKeymap.isModifierKey(key)) return false;
-        if (this.isOpen && modifiers === 0) {
+        if (this.takesKeys && modifiers === 0) {
             switch (key) {
                 case 'ArrowDown':
                     return this.move(1);
@@ -240,6 +246,7 @@ export class CodeActions {
         this._editor.completion.dismiss();
         this._editor.hover.dismiss();
         this.isOpen = true;
+        this.isDrawn = true;
         this.selected = -1;
         for (let i = 0; i < $eq.collections.count(this._items) && this.selected < 0; i = i + 1 | 0) if ($eq.collections.item(this._items, i).disabledReason == null) this.selected = i;
         this.changed?.();

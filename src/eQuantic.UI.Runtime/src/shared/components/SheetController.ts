@@ -814,7 +814,7 @@ export class SheetController {
             this._pointFocus = landed;
             this.writePointed();
         } else {
-            if (this.editMode !== 'enter' || !this.assisted || this.entry.completion.isOpen) return false;
+            if (this.editMode !== 'enter' || !this.assisted || (($0) => (() => { let $p46449_0: any; return ($0 != null && ($p46449_0 ?? ($p46449_0 = [$0.isOpen]))[0] === true && $0.isDrawn === true); })())(this.entry.completion)) return false;
             let slot: any; 
             if (!((slot = this.pointSlot()) != null)) return false;
             let edited = this.activeCell;

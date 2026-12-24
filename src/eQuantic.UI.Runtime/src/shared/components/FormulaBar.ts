@@ -1,4 +1,4 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, SurfaceRoom, Text, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
@@ -70,7 +70,8 @@ export class FormulaBar extends SheetView {
         if (this.offering) {
             entry.grid = bar.grid;
             let slid = this._decorator.slid;
-            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), -100_000, 100_000, 0, 0, false, true, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
+            let room = new Rect(0, -100_000, 0, 200_000);
+            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), new SurfaceRoom(room, room), false, true, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
                 if (entry.completion.select(index)) entry.completion.accept();
                 this.controller.refresh();
             });

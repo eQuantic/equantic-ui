@@ -1,10 +1,11 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, SurfaceRoom, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
-    constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, viewWidth: number) {
+    constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, windowWidth: number, tallest: number = 0) {
         this._context = null!;
         this._most = 0;
+        this._tallest = 0;
         this._stack = null!;
         this._wanted = 0;
         this._width = 0;
@@ -16,18 +17,20 @@ export class CodeNoteBuilder {
         this.codeLine = 0;
         this.proseLine = 0;
         this._context = context;
+        this._tallest = tallest;
         this.code = metrics.style;
         this.prose = $eq.withPatch(metrics.style, { mono: false });
         this.codeLine = this.code.scaledLineHeight(context.typeScale);
         this.proseLine = this.prose.scaledLineHeight(context.typeScale);
         this._most = Math.fround(Math.fround(CodeNoteBuilder.maxColumns * metrics.columnWidth) + CodeNoteBuilder.across);
-        if (viewWidth > 0) this._most = Math.min(this._most, viewWidth);
+        if (windowWidth > 0) this._most = Math.min(this._most, windowWidth);
         this._stack = new Column(CodeNoteBuilder.gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         this._height = CodeNoteBuilder.down;
     }
 
     _context!: BuildContext;
     _most!: number;
+    _tallest!: number;
     _stack!: Column;
     _wanted!: number;
     _width!: number;
@@ -87,31 +90,33 @@ export class CodeNoteBuilder {
         return lines;
     }
 
-    static place(line: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, width: number, height: number, aboveTaken: boolean | null, aboveFirst: boolean) {
+    static place(line: Rect, room: SurfaceRoom, width: number, height: number, aboveTaken: boolean | null, aboveFirst: boolean) {
         let above = Math.fround(line.y - height);
         let below = Math.fround(line.y + line.height);
-        let roomAbove = above >= viewTop;
-        let roomBelow = Math.fround(below + height) <= viewBottom;
-        let y = null;
-        if (aboveTaken == null) y = aboveFirst ? roomAbove ? above : below : roomBelow ? below : above; else if (aboveTaken === false) {
-            if (!roomAbove) return null;
-            y = above;
-        } else {
-            if (!roomBelow) return null;
-            y = below;
-        }
-        let x = line.x;
-        if (viewWidth > 0) x = Math.min(x, Math.fround(Math.fround(viewLeft + viewWidth) - width));
-        x = Math.max(x, viewLeft);
-        return new Point(x, y);
+        let roomAbove = aboveTaken !== true && above >= room.window.top;
+        let roomBelow = aboveTaken !== false && Math.fround(below + height) <= room.window.bottom;
+        if (!roomAbove && !roomBelow) return null;
+        let y = roomAbove && (aboveFirst || !roomBelow) ? above : below;
+        return new Point(CodeNoteBuilder.acrossFrom(line.x, width, room), y);
+    }
+
+    static acrossFrom(x: number, width: number, room: SurfaceRoom) {
+        x = Math.max(x, room.shown.left);
+        if (room.window.width > 0) x = Math.min(x, Math.fround(room.window.right - width));
+        return Math.max(x, room.window.left);
+    }
+
+    static tallest(line: Rect, room: SurfaceRoom) {
+        return Math.max(Math.fround(line.y - room.window.top), Math.fround(room.window.bottom - Math.fround(line.y + line.height)));
     }
 
     framed(content: VisualNode, height: number, announced: boolean): [VisualNode, number, number] {
         this.fitted();
         let theme = this._context.theme;
-        let card: VisualNode = new Box(new BoxStyle({ width: this._width, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), borderWidth: CodeNoteBuilder.border, borderColor: theme.border, elevation: 2, padding: EdgeInsets.symmetric(CodeNoteBuilder.paddingAcross, CodeNoteBuilder.paddingDown), clip: true }), content);
+        let cut = this._tallest > 0 && height > this._tallest;
+        let card: VisualNode = new Box(new BoxStyle({ width: this._width, maxHeight: cut ? SizeValue.fixed(this._tallest) : SizeValue.hug, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), borderWidth: CodeNoteBuilder.border, borderColor: theme.border, elevation: 2, padding: EdgeInsets.symmetric(CodeNoteBuilder.paddingAcross, CodeNoteBuilder.paddingDown), clip: true }), content);
         if (announced) card = new LiveRegion(card);
-        return [card, this._width, height];
+        return [card, this._width, cut ? this._tallest : height];
     }
 
     fitted() {

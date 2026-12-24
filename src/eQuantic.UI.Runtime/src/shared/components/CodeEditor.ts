@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, SurfaceRoom, UiComponent, VisualNode } from "../runtime-exports";
 import { CodeActionView } from "./CodeActionView";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
@@ -158,16 +158,17 @@ export class CodeEditor extends StatefulComponent {
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
-        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, viewTop, this._viewportWidth, Math.fround(viewBottom - viewTop))) : null;
+        let view = new Rect(this._scrollX, viewTop, this._viewportWidth, Math.fround(viewBottom - viewTop));
+        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, view) : null;
         if (!editor.actions.isOpen) this._fromBulb = false;
-        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
-        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
+        let offers = this._offers.build(context, editor, metrics, this._offers.room ?? new SurfaceRoom(view, view), true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
+        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room) => this._offers.keep(room, CodeEditor.offers(editor), (change: () => void) => this.setState(change)) });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (CodeEditor.offers(editor) || editor.rename.isOpen || editor.actions.isOffering) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
@@ -580,6 +581,10 @@ export class CodeEditor extends StatefulComponent {
             if (endLine(middle) < line) low = middle + 1 | 0; else high = middle;
         }
         return low;
+    }
+
+    static offers(editor: CodeEditorController) {
+        return editor.completion.isOpen || editor.actions.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || !(editor.goTo.notFound == null) || !(editor.rename.refusal == null) || !(editor.actions.nothingAt == null);
     }
 
     goToKey(child: VisualNode, key: string, open: boolean, act: () => boolean) {

@@ -3,10 +3,7 @@
  * give one meaning (#989): the node classes of both extend it, and one lowering draws them (`lowering/offers.ts`).
  */
 import { Point, type SurfaceRoom } from './value-types';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
-
-/** What such a surface is given at construction, the one callback that takes an argument typed. */
-export type SurfaceConfig = EqConfig & { onRoomChanged?: ((room: SurfaceRoom) => void) | null };
+import { type VisualChild, VisualNode } from './vocabulary';
 
 export abstract class OfferingSurface extends VisualNode {
   /** What the surface offers at its caret (C# `Options`), over what it draws, at `optionsOrigin`. */
