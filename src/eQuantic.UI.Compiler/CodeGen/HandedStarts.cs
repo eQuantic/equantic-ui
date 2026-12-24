@@ -127,13 +127,12 @@ internal static class HandedStarts
     }
 
     /// <summary>The members of <paramref name="type"/> and of its bases a predicate takes, each override in the place of the
-    /// member it overrides. <c>object</c>'s are left out: a constructor that names <c>ToString</c> or <c>Equals</c> reads the
-    /// text of something else in most code, and one that reads its own meets the twin's as it stood.</summary>
+    /// member it overrides.</summary>
     private static List<ISymbol> Members(INamedTypeSymbol type, Func<ISymbol, bool> isAsked)
     {
         var members = new List<ISymbol>();
         var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        for (var holder = type; holder is not null && holder.SpecialType != SpecialType.System_Object; holder = holder.BaseType)
+        for (var holder = type; holder is not null; holder = holder.BaseType)
         {
             foreach (var member in holder.GetMembers())
             {

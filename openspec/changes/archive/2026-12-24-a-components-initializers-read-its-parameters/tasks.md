@@ -7,10 +7,12 @@
 - [x] 1.3 Over a base of the app's own, evaluated before `super()` and written after it
 - [x] 1.4 A parameter a function of the constructor's shares with a member, or with a page's hydration
 - [x] 1.5 `PropertyStore`: a component's property a derived type can override, over a store, and a store at each level of the chain
+- [x] 1.6 `HandedStarts`: a base's constructor reads what its derived types started
 
 ## 2. What a component holds
 
 - [x] 2.1 A parameter is held where a member reads it, and EQ1007 and EQ2011 judge it so
+- [x] 2.2 `HeldSlot`: a parameter beside an inherited member of its name, in the twin and in the document
 
 ## 3. Proof
 

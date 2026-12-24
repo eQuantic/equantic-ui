@@ -23,18 +23,6 @@ export class FormInput extends StatelessComponent {
 
     constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
-        if (form !== undefined) this.form = form;
-        if (name !== undefined) this.name = name;
-        if (title !== undefined) this.title = title;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (helper !== undefined) this.helper = helper;
-        if (leading !== undefined) this.leading = leading;
-        if (size !== undefined) this.size = size;
-        if (kind !== undefined) this.kind = kind;
-        if (prefix !== undefined) this.prefix = prefix;
-        if (suffix !== undefined) this.suffix = suffix;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.obscure === undefined) this.obscure = false;

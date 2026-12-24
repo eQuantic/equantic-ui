@@ -67,8 +67,6 @@ export class CodeDiff extends StatefulComponent {
 
     constructor(original: any = '', modified: any = '', language: any = null, props?: any) {
         super();
-        if (original !== undefined) this.original = original;
-        if (modified !== undefined) this.modified = modified;
         this._expanded = $eq.collections.hashSet<number>();
         this.height = SizeValue.hug;
         if (this.inline === undefined) this.inline = false;

@@ -19,12 +19,6 @@ export class ListDetail extends StatelessComponent {
 
     constructor(list?: any, detail: any = null, onBack: any = null, listTitle: any = null, title: any = null, style: any = null, props?: any) {
         super();
-        if (list !== undefined) this.list = list;
-        if (detail !== undefined) this.detail = detail;
-        if (onBack !== undefined) this.onBack = onBack;
-        if (listTitle !== undefined) this.listTitle = listTitle;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
         if (this.listWidth === undefined) this.listWidth = 360;
         if (this.twoPaneFrom === undefined) this.twoPaneFrom = 840;
         this.list = list;

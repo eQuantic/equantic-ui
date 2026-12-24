@@ -21,12 +21,6 @@ export class Button extends StatelessComponent {
 
     constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (variant !== undefined) this.variant = variant;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (leading !== undefined) this.leading = leading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;

@@ -257,9 +257,6 @@ export class TreeView extends StatefulComponent {
 
     constructor(roots?: any, selectedKey: any = null, onPressed: any = null, style: any = null, props?: any) {
         super();
-        if (roots !== undefined) this.roots = roots;
-        if (selectedKey !== undefined) this.selectedKey = selectedKey;
-        if (onPressed !== undefined) this.onPressed = onPressed;
         this.roots = roots;
         this.selectedKey = selectedKey;
         this.onPressed = onPressed;

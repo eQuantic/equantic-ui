@@ -482,6 +482,30 @@ public class ComponentInitializerConformanceTests
             public override int Sides { get; } = 4;
         }
 
+        public class Spoken
+        {
+            public Spoken() { Said = ToString() + $"{GetHashCode()}" + Equals("x"); }
+            public string Said { get; }
+            public override string ToString() => "spoken";
+        }
+
+        public class Named(string name) : Spoken
+        {
+            private readonly string _name = name + "!";
+            public override string ToString() => _name;
+            public override int GetHashCode() => _name.Length;
+            public override bool Equals(object? other) => _name == "me!";
+        }
+
+        public class Hashed { public Hashed() { Hash = GetHashCode(); Same = Equals("x"); } public int Hash { get; } public bool Same { get; } }
+
+        public class Coded(int code) : Hashed
+        {
+            private readonly int _code = code * 2;
+            public override int GetHashCode() => _code;
+            public override bool Equals(object? other) => _code == 4;
+        }
+
         public abstract class Nest : StatelessComponent
         {
             protected Nest(string inside) { Seen = Mark + "(" + inside + ")"; }
@@ -517,6 +541,7 @@ public class ComponentInitializerConformanceTests
         ("a store the property guards", "var t = new Trimmed(); return t.Told + t.Text;"),
         ("a plain class's", "var e = new EmailRules(12); return e.Shown + new Rules().Size;"),
         ("a record's", "var s = new Square(\"x\"); return s.Tag + s.Kind + s.Sides + new Drawn().Tag + (s == new Square(\"x\")) + (s with { Kind = \"k\" }).Tag;"),
+        ("what object declares", "var c = new Coded(2); return new Named(\"me\").Said + new Named(\"ana\").Said + c.Hash + c.Same;"),
         ("one built for another's base call", "return new Twig(\"a\", new Twig(\"b\", new Twig(\"c\"))).Seen;"),
         ("one that throws on the way", "return new Trying(\"\").Seen + new Trying(\"x\").Seen + Failing.Tried(\"\") + new Twig(\"z\").Seen;"),
     ];

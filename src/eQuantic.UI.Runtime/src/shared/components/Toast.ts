@@ -10,11 +10,6 @@ export class Toast extends StatelessComponent {
 
     constructor(content?: any, status: any = 'info', action: any = null, onAction: any = null, style: any = null, props?: any) {
         super();
-        if (content !== undefined) this.content = content;
-        if (status !== undefined) this.status = status;
-        if (action !== undefined) this.action = action;
-        if (onAction !== undefined) this.onAction = onAction;
-        if (style !== undefined) this.style = style;
         if (this.status === undefined) this.status = 'primary';
         this.content = content;
         this.status = status;

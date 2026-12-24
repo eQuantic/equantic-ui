@@ -46,24 +46,6 @@ export class TextInput extends StatefulComponent {
 
     constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, onFocusChanged: any = null, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (helper !== undefined) this.helper = helper;
-        if (error !== undefined) this.error = error;
-        if (leading !== undefined) this.leading = leading;
-        if (size !== undefined) this.size = size;
-        if (trailing !== undefined) this.trailing = trailing;
-        if (kind !== undefined) this.kind = kind;
-        if (prefix !== undefined) this.prefix = prefix;
-        if (suffix !== undefined) this.suffix = suffix;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
-        if (autofocus !== undefined) this.autofocus = autofocus;
-        if (obscure !== undefined) this.obscure = obscure;
-        if (onFocusChanged !== undefined) this.onFocusChanged = onFocusChanged;
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;

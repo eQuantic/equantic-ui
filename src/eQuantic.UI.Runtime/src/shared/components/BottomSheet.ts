@@ -12,11 +12,6 @@ export class BottomSheet extends StatelessComponent {
 
     constructor(content?: any, onDismiss: any = null, dismissible: any = true, label: any = null, style: any = null, props?: any) {
         super();
-        if (content !== undefined) this.content = content;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
-        if (dismissible !== undefined) this.dismissible = dismissible;
-        if (label !== undefined) this.label = label;
-        if (style !== undefined) this.style = style;
         if (this.dismissible === undefined) this.dismissible = false;
         this.content = content;
         this.onDismiss = onDismiss;

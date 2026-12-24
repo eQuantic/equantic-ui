@@ -137,7 +137,6 @@ export class CodeBlock extends StatelessComponent {
 
     constructor(code?: any, language: any = null, props?: any) {
         super();
-        if (language !== undefined) this.language = language;
         this.gutterMarkers = [];
         this.decorations = [];
         this.activeLines = [];

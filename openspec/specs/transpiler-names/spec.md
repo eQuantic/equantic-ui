@@ -470,3 +470,21 @@ place only SHALL be imported from there.
 
 - **WHEN** one file declares `Shop.A.Card` and `Shop.B.Card`
 - **THEN** both are refused with EQ1005, naming `'Shop.A.Card' and 'Shop.B.Card'`
+
+### Requirement: A parameter keeps a value apart from the members its bases declare
+
+A primary constructor's parameter a member reads SHALL be held in a slot of its own, named after its type too
+(`title$Home`), where the type inherits a member of its name, on a component as on a plain class. A record's parameter
+is its property, whose name it keeps. The document SHALL name the slot so, and a page SHALL be hydrated through it. An
+indexer counts as the members its twin carries for it.
+
+#### Scenario: A parameter named like an inherited property
+
+- **WHEN** `class Heading(string title)` declares `public string Title { get; set; } = title.ToUpperInvariant();` and
+  `class Page(string title) : Heading(title)` declares `public string Raw() => title;`
+- **THEN** `new Page("d").Title` answers `D` and `Raw()` answers `d`, as in .NET
+
+#### Scenario: A page that crosses with one
+
+- **WHEN** that page is drawn on the server and hydrated
+- **THEN** the browser reads the property and the parameter as the server wrote each

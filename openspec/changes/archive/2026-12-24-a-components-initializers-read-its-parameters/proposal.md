@@ -23,6 +23,14 @@ plain class's in C#'s order.
   does (#591, #615), and every type of a chain has a store of its own, a class's and a record's too. On one slot, what
   a base's constructor wrote to the property and what the base started its own as could not be told apart, so
   `new Untitled("Ana").Title` answered `Untitled`.
+- A base's constructor that reaches a member a derived type supplies reads that type's first value. The derived
+  constructor evaluates its values where C# does and hands over a function that writes them, and the topmost constructor
+  that can reach one takes it before its body runs. JavaScript gives a derived constructor no `this` until `super()`
+  returns, and #571 had left the difference standing for classes, where `Slug = Title.ToLowerInvariant()` threw. eqc
+  reads the constructors' bodies to tell which chains need it, so the others are written as they were.
+- A parameter a type's members read, beside a member it inherits of the same name, is held in a slot named after the
+  type, in the twin and in the document: `Title` of the base and `title` of the page are two values.
+- A read and write of a property with no setter (`W++` in a constructor) reads the getter and writes the store.
 - **BREAKING** for eqc's own surface, which is a tool's: `WithConstructorParametersInScope` and
   `ConstructorParametersInScope` go. A flag could not say which of the two places an initializer reads.
 
@@ -42,9 +50,10 @@ on the server.
 
 `eQuantic.UI.Compiler`: `ComponentInitializers`, `ConstructorPhase`, `TwinConstructor`, `TypeScriptEmitter`,
 `IdentifierStrategy`, `MemberAccessStrategy`, `InvocationStrategy`, `PropertyStore`, `HydrationManifest`,
-`MembersOnOneName`, `OverloadedMethods`, `ShadowedRuntimeMembers`. `eQuantic.UI.Server` names an override's store in
+`MembersOnOneName`, `OverloadedMethods`, `ShadowedRuntimeMembers`, `HandedStarts`, `HeldParameterExtensions`. `eQuantic.UI.Server` names an override's store in
 the document (`HydrationContract`), and the runtime reads it back (`twin-json.ts`) and adopts a value through an
-accessor of the instance's own (`adopt-member.ts`).
+accessor of the instance's own (`adopt-member.ts`). `handed-starts.ts` holds what a constructor handed over until its
+base takes it, 0.3 KB of the served runtime.
 
 An `HtmlElement` subclass keeps the order it had: that half is
 [#1541](https://github.com/eQuantic/equantic-ui/issues/1541), and is not taken here.

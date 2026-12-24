@@ -43,6 +43,31 @@ constructor for it.
 - **WHEN** `class Card(int width) : Framed(width)` declares a field whose initializer logs, and `Framed`'s constructor logs
 - **THEN** the field logs first, as in .NET
 
+### Requirement: A base's constructor reads what its derived types started
+
+C# starts a derived type's members before its base's constructor runs. Where a base's constructor can reach a member a
+derived type supplies, by naming one that can be overridden, by calling a method that does, or by handing `this` over, a
+component's, a class's and a record's twin SHALL write the derived types' first values on the instance before that
+constructor's body runs, the values evaluated where C# evaluates them. A constructor that reaches none SHALL cost its
+twin and the twins derived from it nothing. What a derived type handed SHALL NOT reach another instance, one built while
+the base's constructor runs and one built after a constructor threw included.
+
+#### Scenario: A property a base's constructor reads
+
+- **WHEN** `Shell`'s constructor runs `Slug = Title.ToLowerInvariant();` over `public virtual string Title { get; } = "None"`,
+  and `class Home() : Shell` declares `public override string Title { get; } = "Home"`
+- **THEN** `new Home().Slug` answers `home`, as in .NET, where the browser threw at the `new`
+
+#### Scenario: A method a base's constructor calls
+
+- **WHEN** a base's constructor calls a virtual method, and the derived type's override reads a field its initializer starts
+- **THEN** the override reads the value the initializer gave the field, as in .NET
+
+#### Scenario: A constructor that reaches nothing a derived type supplies
+
+- **WHEN** a base's constructor writes its own fields alone
+- **THEN** the twins of the types derived from it are written as they were, and hand nothing over
+
 ## MODIFIED Requirements
 
 ### Requirement: A property that can be overridden keeps its value in a store of its own
@@ -77,6 +102,11 @@ read through the property.
 - **WHEN** the property is `public virtual string Fixed { get; } = "fixed"`, overridden by one of the same form starting as `own`,
   and the base's constructor writes `Fixed = title`
 - **THEN** `Fixed` answers `own` and `base.Fixed` answers the title, as in .NET
+
+#### Scenario: A read and a write of a property with no setter
+
+- **WHEN** `class Stepped(int w)` declares `public int W { get => field + 1; } = 3;` and its constructor runs `W = w; W++; W += 2;`
+- **THEN** each step reads the property and writes its store: `new Stepped(10).W` answers 16, as in .NET
 
 #### Scenario: A component's
 

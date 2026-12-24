@@ -10,4 +10,7 @@
   A property a derived type can override keeps a store at each level of the chain, `$title` and `$title$Home`, in a
   component as in a class and a record, so what a base's constructor writes to it stands and `base.Title` answers the
   base's.
+  A base's constructor that reaches a member a derived type supplies reads the value that type starts it with, as in
+  .NET: the derived constructor hands its values over (`$eq.starts`) and the base's takes them before its body runs. A
+  parameter a type captures beside a member it inherits of the same name has a slot of its own, `title$Home`.
   Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`, `openspec/specs/transpiler-names`).
