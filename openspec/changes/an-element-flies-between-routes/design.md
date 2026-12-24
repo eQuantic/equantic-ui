@@ -385,7 +385,7 @@ of the flight and its answer is laid out at the in-flight box's size, at the in-
 - `From` and `To`, the two Heroes' children, each as a node that draws its PICTURE covering the box it is laid out
   in. Pictures and not the children themselves, because a child node belongs to its own tree (decision 6), and
   because the departed child's tree is gone by the time the flight starts. `From` is the departed Hero's last drawing:
-  Photon keeps each live Hero's last paint as `PresenceClock` keeps a presence's (a reference per frame), and the web
+  Photon draws it once more from the tree of the frame before, alive until this one ends (decision 8), and the web
   clones the departed element right BEFORE the write that takes it away, and only when a builder of either Hero may ask
   for it: an element out of the document computes no style, so a clone taken after the write has lost the look its
   place gave it.
@@ -438,14 +438,35 @@ over a header's picture stays over the placeholder too.
   index among its nodes, so an element it did not write may not stand among them while it writes: the placeholder steps
   out of the document right before each write (`before-write.ts`) and is back in the microtask after it
   (`after-write.ts`), before the browser paints.
-- **On Photon** it is painted where the Hero is emitted, in place of the Hero's own paint.
+- **On Photon** its commands stand where the Hero's own stood in the frame (decision 8).
 
 ### 8. Each target's half
 
-**Photon.** A `HeroState` on the Hero's position. The paint walk records each live Hero's window box every frame, so a
-departure carries the box its Hero was last drawn at, and `HeroFlights` runs after the frame's build with the
-departures the engine's disposals reported and the arrivals the walk measured. A live flight keeps the frames
-coming, as a transition does. Proven through a `PhotonHost` stepped in time (`RenderFrame(builder, timeMs)`).
+**Photon.** A `HeroState` on the Hero's position (`eQuantic.UI.Native.Components`, beside a sortable item's lift, since it
+keeps what the paint walk had in hand). A `HeroClock` of the host's holds the flights, as its other clocks hold theirs.
+- The paint walk draws EVERY Hero where it stands, into the frame's own commands, and records where they begin and end
+  and the Hero's window box. The decision cannot be earlier: a Hero in a layer the frame did not show leaves only when
+  the frame's tree ends (`BuildOwner.EndFrame`), after everything is drawn.
+- The commit is then whole, and `HeroFlights` decides. The place of each Hero a flight goes to is drawn OVER AGAIN in the
+  same place of the paint order (`DisplayListBuilder.DrawAgain`): nothing, its placeholder, or its child under a group
+  opacity while Reduce Motion fades it in. What the page draws over a Hero is therefore drawn over its placeholder too,
+  and a scroller that cuts the Hero cuts it. The walk already recorded the Hero's input regions and semantics, which
+  stay.
+- What flies is drawn after the page, its layers and the exits in progress.
+- The two pictures are taken when a flight STARTS, with nothing that remembers and outside every clip, by the walk a
+  carried item's copy is recorded by. The Hero that left is drawn from the state the last frame drew it with, whose
+  layout tree is alive until this frame ends, and only where a builder may show it. A page that holds Heroes and flies
+  none records two numbers for each and draws nothing twice.
+- A builder's answer is a tree of its own, with a `BuildOwner` of the window's boundary: laid out to fill the box, drawn
+  in the theme and the content style in effect where the arriving Hero stands. A component in it keeps its state from one
+  frame to the next. A value in it that a transition would glide is at its value at once, since the answer has no clock
+  of its own: what moves in a flight is read from its progress.
+- A picture drawn at another size is cut at its own clips, scaled with it. `DisplayListBuilder.Replay` moved a baked clip
+  by the offset's translation alone, which a flight's scale shows at once and which the leaning copy of a carried item
+  had been drawing wrong since #1537.
+
+A live flight keeps the frames coming, as a transition does. Proven through a `PhotonHost` stepped in time
+(`RenderFrame(builder, timeMs)`).
 
 **The web.** A `heroes` module in the runtime, the twin of Photon's half:
 - the lowering strategy keeps a `HeroState` on the position, holding the element its child lowered to;
@@ -513,8 +534,8 @@ absence of `Hero` to its presence in the public surface.
   one or two for a list that opens its detail. Measured in the proof on the gallery sample.
 - **The clone is not the element.** Styles inherited from a subtree theme, a canvas, a video: the copied properties
   and pixels cover the first two, and the third is a written limit.
-- **Two pictures on Photon** for the length of a flight: the copy's builder, as a sortable item's, and the departed
-  Hero's last paint, kept for every live Hero as a presence's is.
+- **Two pictures on Photon** for the length of a flight: the arriving Hero's child, and the departed Hero's where a
+  shuttle builder may show it. A Hero that does not fly keeps none.
 - **A developer's shuttle builder rebuilds a subtree every frame** on the web, as `AnimatedBuilder` does; the node's
   documentation says to keep it to the drawing that reads the progress, and the proof measures the gallery's.
 - **The arc's trigonometry** is .NET's `Math` on one side and the browser's on the other, which may differ in a
