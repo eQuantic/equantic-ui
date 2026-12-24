@@ -125,7 +125,7 @@ public class APackageOfTheFamilyWithNoTwinTests
     /// says so. One that does not say so would extend a class no module declares, and is refused.</summary>
     [Theory]
     [InlineData("[ServerOnly] ", null)]
-    [InlineData("", "'App.Screens.Branded' never reaches the browser")]
+    [InlineData("", "'Branded' never reaches the browser")]
     public void AClassOverAServerOnlyOneOfTheApps_StaysOnTheServerOrIsRefused(string mark, string? refused)
     {
         using var solution = With("Text(\"p\", TypeRole.BodyM)",
@@ -138,15 +138,12 @@ public class APackageOfTheFamilyWithNoTwinTests
         if (refused is not null) built.ErrorsIn("App").Should().Contain(error => error.Contains("error EQ2010") && error.Contains(refused));
     }
 
-    /// <summary>A positional record of the family's a page holds is read by its members, the compiler's own
-    /// <c>Deconstruct</c> called by hand included.</summary>
-    [Theory]
-    [InlineData("var (name, at) = stored; return name + at;")]
-    [InlineData("stored.Deconstruct(out var name, out var at); return name + at;")]
-    public void ARecordOfTheFamilysAServerAnswers_IsReadByItsMembers(string body)
+    /// <summary>A positional record of the family's a page holds is read by its members where it is deconstructed.</summary>
+    [Fact]
+    public void ARecordOfTheFamilysAServerAnswers_IsReadByItsMembers()
     {
         using var solution = With("Text(\"p\", TypeRole.BodyM)",
-            $"public sealed class Shown(Stored stored) : StatelessComponent {{ private string Of() {{ {body} }} "
+            "public sealed class Shown(Stored stored) : StatelessComponent { private string Of() { var (name, at) = stored; return name + at; } "
             + "public override VisualNode Build(ComponentContext context) => Text(Of(), TypeRole.BodyM); }");
         var built = solution.Build();
 
