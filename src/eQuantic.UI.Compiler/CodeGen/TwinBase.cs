@@ -31,10 +31,11 @@ internal static class TwinBase
 
     /// <summary>
     /// Whether a component, which crosses whatever it is marked, stays on the server all the same: it says
-    /// <c>[ServerOnly]</c>, and the class it derives from has nothing in the browser, so no module of it could load.
+    /// <c>[ServerOnly]</c>, and the class it derives from has nothing in the browser, a package's or another of the app's
+    /// that stays there for the same reason, so no module of it could load.
     /// </summary>
     internal static bool KeepsOnTheServer(INamedTypeSymbol component) =>
-        component.BaseType is { } of && HasNone(of) && Services.PlainClassModule.IsServerOnly(component);
+        component.BaseType is { } of && Services.PlainClassModule.IsServerOnly(component) && (HasNone(of) || KeepsOnTheServer(of));
 
     /// <summary>Whether the browser has nothing of <paramref name="of"/>, a class read from an assembly.</summary>
     private static bool HasNone(INamedTypeSymbol of) =>

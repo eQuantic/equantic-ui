@@ -201,13 +201,12 @@ public class SemanticModelProvider
                 // Found existing tree in project. We must REPLACE it with our new tree
                 // because the ComponentDefinition holds nodes from the 'tree' instance.
                 // If we used projectTree's model, we'd get "Syntax node not within syntax tree".
-                var updated = _projectCompilation.ReplaceSyntaxTree(projectTree, tree);
-                return updated.GetSemanticModel(tree);
+                return WithTree(_projectCompilation, projectTree, tree).GetSemanticModel(tree);
             }
 
             // A file of a project the app references is replaced in that project's own compilation.
             if (ReferencedTree(tree.FilePath) is { } referenced)
-                return referenced.Compilation.ReplaceSyntaxTree(referenced.Tree, tree).GetSemanticModel(tree);
+                return WithTree(referenced.Compilation, referenced.Tree, tree).GetSemanticModel(tree);
 
             // If tree not found in project compilation, add it
             var updatedCompilation = _projectCompilation.AddSyntaxTrees(tree);
@@ -225,6 +224,15 @@ public class SemanticModelProvider
                 nullableContextOptions: NullableContextOptions.Enable));
 
         return compilation.GetSemanticModel(tree);
+    }
+
+    /// <summary><paramref name="project"/> with <paramref name="tree"/> in place of its own parse of the same file. While
+    /// the text is the same it declares what the project does, and what is read of a whole project is read once.</summary>
+    private static Compilation WithTree(Compilation project, SyntaxTree own, SyntaxTree tree)
+    {
+        var updated = project.ReplaceSyntaxTree(own, tree);
+        if (!ReferenceEquals(updated, project) && own.GetText().ContentEquals(tree.GetText())) ServerContract.AnswerFrom(updated, project);
+        return updated;
     }
 
     /// <summary>

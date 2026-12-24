@@ -494,7 +494,9 @@ NOT be refused.
 
 A type of an assembly of the SDK's marked `[ServerOnly]`, which the runtime has no twin of, and a type declared inside
 one, SHALL fail the build with EQ2010 at the site where client code names it: a static read, a call, a construction, and a
-type test of any form or an `as` that narrows to it. A member such a type declares and a type that crosses inherits SHALL be
+type test of any form or an `as` that narrows to it. A test for a type whose value the browser holds as its data alone, a
+`Color` or a `FrameTick`, over a value held as anything else SHALL fail the build with EQ2004, for no value says it is one.
+A member such a type declares and a type that crosses inherits SHALL be
 read off a value of the one that crosses, and a test for a type the runtime has SHALL be that type's, whatever its base is.
 A member of a type that crosses, marked `[ServerOnly]` itself or, for a property, on its accessors, SHALL be refused the
 same way.
@@ -540,7 +542,8 @@ same way.
 ### Requirement: A method only the server calls stays on the server by its contract
 
 A method that implements an interface's method marked `[ServerOnly]`, implicitly or explicitly, for the type that declares
-it or for one of the same project that inherits it, or as an interface's default, or overrides one that does, SHALL stay
+it or for one of the same project that inherits it, or as an interface's default, or overrides one that does, or has a body
+that one that does overrides, SHALL stay
 out of the twin as if it were marked itself, in a component and in any class that crosses, and client code that names it
 SHALL fail the build with EQ2010. One marked `[ServerAction]` SHALL be the action it says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
 `IComponentAssetProvider.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` SHALL be marked so, and `SeoBuilder` and
@@ -557,6 +560,18 @@ SHALL fail the build with EQ2010. One marked `[ServerAction]` SHALL be the actio
 - **WHEN** `abstract class SeoPage` writes `public void ConfigureMetadata(SeoBuilder seo)` and `class A : SeoPage,
   IHandleMetadata` is the page, or an interface over `IHandleMetadata` implements it by default for the page
 - **THEN** the build succeeds, and no module holds the method
+
+#### Scenario: A base whose method every page overrides
+
+- **WHEN** `abstract class SeoPage : StatelessComponent` writes `public virtual void ConfigureMetadata(SeoBuilder seo)` with
+  a body, and the page that names `IHandleMetadata` overrides it and calls `base.ConfigureMetadata(seo)`
+- **THEN** the build succeeds, and no module holds either
+
+#### Scenario: An override beside the one that fulfils it
+
+- **WHEN** `Report : Line, IReport` fulfils a `[ServerOnly]` `IReport.Text` by its override of the abstract `Line.Text`, and
+  a page calls `new Plain().Text()`, another override of it
+- **THEN** the build succeeds, and `Plain`'s module holds its method
 
 #### Scenario: A method of the page's that takes the builder
 

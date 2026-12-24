@@ -53,6 +53,8 @@ public class AShapeIsNeverWrittenAsAValueTests
     [InlineData("value is HtmlNode", "eQuantic.UI.Web.HtmlNode")]
     [InlineData("value is RenderContext", "eQuantic.UI.Web.RenderContext")]
     [InlineData("value is MouseEventArgs", "eQuantic.UI.Web.MouseEventArgs")]
+    [InlineData("value is FrameTick", "eQuantic.UI.Primitives.FrameTick")]
+    [InlineData("value is Color", "eQuantic.UI.Primitives.Color")]
     [InlineData("value is eQuantic.UI.Server.StoredUpload", "eQuantic.UI.Server.StoredUpload")]
     public void ATestThatNarrowsToOne_IsRefused(string test, string named)
     {

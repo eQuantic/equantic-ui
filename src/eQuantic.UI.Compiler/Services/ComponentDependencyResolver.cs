@@ -245,10 +245,12 @@ public class ComponentDependencyResolver
             else if (!classDecl.Modifiers.Any(SyntaxKind.StaticKeyword) && IsComponentLike(classDecl, SymbolOf(classDecl)))
             {
                 // A nested one crosses where its owner does, by the rule a nested class follows: a
-                // component inside a [ServerOnly] class has no module, as its owner has none.
+                // component inside a [ServerOnly] class has no module, as its owner has none. Nor has one
+                // the parser keeps on the server, over a class the browser has nothing of (#2552).
                 if (classDecl.Parent is not TypeDeclarationSyntax
-                    || PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
-                       && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))
+                        ? !(SymbolOf(classDecl) is { } kept && CodeGen.TwinBase.KeepsOnTheServer(kept))
+                        : PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
+                          && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))
                     _componentLike.Add(classDecl.TwinTypeName());
             }
 
@@ -402,8 +404,8 @@ public class ComponentDependencyResolver
     /// type it is declared in, is [ServerOnly] or an attribute (#584), a top-level one as much as a
     /// nested one (#823). A module that would import it names a twin nothing declares, so the emitters
     /// report it there (EQ2010), the net under the fences a strategy raises where an expression names
-    /// the type. Asked only of a name that is no module, so a component, which crosses whatever it is
-    /// marked, is never answered here.
+    /// the type. Asked only of a name that is no module, so a component is answered here only where none
+    /// could be written for it (<see cref="CodeGen.TwinBase.KeepsOnTheServer"/>).
     /// </summary>
     internal bool IsKeptOut(string name) => _keptOut.Contains(name);
 

@@ -117,7 +117,8 @@ internal static class ServerOnlyContracts
     /// <summary>
     /// The methods, operators, conversions and event accessors of a compilation's source that no twin holds,
     /// found by the rule the emitters leave them out by: a project's every member is not bound to learn which
-    /// few they are, since the rule binds only a member that writes an attribute or is a partial method. An
+    /// few they are, since the rule binds only a member that writes an attribute, is a partial method or can
+    /// implement an interface's, a public one or one that names the interface. An
     /// event's <c>[ServerOnly]</c> accessor fulfils the interface's accessor and overrides the base's as a
     /// method does (#1512).
     /// </summary>

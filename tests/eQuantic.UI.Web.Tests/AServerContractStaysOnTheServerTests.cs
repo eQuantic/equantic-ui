@@ -1,5 +1,8 @@
+using System.Reflection;
 using eQuantic.UI.Compiler;
+using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace eQuantic.UI.Web.Tests;
@@ -36,6 +39,8 @@ public class AServerContractStaysOnTheServerTests
     [InlineData("public class Page : StatefulComponent, IServerPrefetch { public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken) { System.IO.File.ReadAllText(\"kept\"); return System.Threading.Tasks.Task.CompletedTask; }", "IServerPrefetch's")]
     [InlineData("public abstract class Described : StatelessComponent, IHandleMetadata { public abstract void ConfigureMetadata(SeoBuilder seo); } public class Page : Described { public override void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "an override of a base page's")]
     [InlineData("public abstract class Described : StatelessComponent { public void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\"); } public class Page : Described, IHandleMetadata {", "a base's that does not name the contract")]
+    [InlineData("public abstract class Described : StatelessComponent { public virtual void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\"); } public class Page : Described, IHandleMetadata { public override void ConfigureMetadata(SeoBuilder seo) { base.ConfigureMetadata(seo); seo.Description(\"kept\"); }", "a base's that every page overrides")]
+    [InlineData("public partial class Page : StatelessComponent, IHandleMetadata { public partial void ConfigureMetadata(SeoBuilder seo); } public partial class Page { public partial void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "a partial method in two halves")]
     [InlineData("public interface IDescribed : IHandleMetadata { string Title { get; } void IHandleMetadata.ConfigureMetadata(SeoBuilder seo) => seo.Title(Title + \"kept\"); } public class Page : StatelessComponent, IDescribed { public string Title => \"x\";", "an interface's default")]
     public void WhatFulfilsIt_IsLeftOutOfTheTwin(string page, string what)
     {
@@ -43,6 +48,59 @@ public class AServerContractStaysOnTheServerTests
 
         errors.Should().BeEmpty(what);
         string.Concat(modules.Values).Should().NotContain("kept", what).And.NotContainAny("configureMetadata", "configureAssets", "prefetchAsync");
+    }
+
+    /// <summary>The class that writes the method names no base at all, and one that derives from it names the contract. A
+    /// page reads what else the class has.</summary>
+    [Fact]
+    public void APlainClassThatNamesNothing_KeepsWhatItsDerivedOneFulfils()
+    {
+        var (errors, modules) = Compile(Head + "public class SeoText { public string Label => \"l\"; public void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\"); } "
+            + "public class PageSeo : SeoText, IHandleMetadata { } "
+            + "public class Page : StatelessComponent { private string Of() => new PageSeo().Label;"
+            + Built.Replace("\"p\"", "Of()"));
+
+        errors.Should().BeEmpty();
+        modules["SeoText"].Should().Contain("label").And.NotContain("kept").And.NotContain("configureMetadata");
+    }
+
+    /// <summary>An abstract method has no body to keep, so the overrides of the classes that name no contract cross as they
+    /// did, beside the one that fulfils it.</summary>
+    [Fact]
+    public void AnOverrideBesideTheOneThatFulfilsIt_Crosses()
+    {
+        var (errors, modules) = Compile(Head + "public interface IReport { [ServerOnly] string Text(); } "
+            + "public abstract class Line { public abstract string Text(); } "
+            + "public class Plain : Line { public override string Text() => \"crossed\"; } "
+            + "public class Report : Line, IReport { public override string Text() => \"kept\"; } "
+            + "public class Page : StatelessComponent { private string Of() => new Plain().Text();"
+            + Built.Replace("\"p\"", "Of()"));
+
+        errors.Should().BeEmpty();
+        modules["Plain"].Should().Contain("crossed");
+        string.Concat(modules.Values).Should().NotContain("kept");
+    }
+
+    /// <summary>
+    /// What a build reads of the app to answer the question is read once, whatever file asks: eqc makes a compilation for
+    /// each file it converts, and each read every type of the app again. A compilation of the same source answers from the
+    /// build's, and one whose file says something else answers for itself.
+    /// </summary>
+    [Fact]
+    public void TheAppIsReadOnceForABuild()
+    {
+        const string Source = "using eQuantic.UI.Primitives; namespace App; public interface IReport { [ServerOnly] string Text(); } "
+            + "public class Line { public string Text() => \"t\"; } public class Report : Line, IReport { }";
+        var build = ContractAssemblies.Referenced([CSharpSyntaxTree.ParseText(Source, path: "Line.cs")]);
+        var models = new SemanticModelProvider();
+        models.SetProjectCompilation(build);
+
+        var again = CSharpSyntaxTree.ParseText(Source, path: "Line.cs");
+        ReadFor(models.GetSemanticModel(again).Compilation).Should().BeSameAs(build);
+
+        var edited = CSharpSyntaxTree.ParseText(Source.Replace(", IReport", ""), path: "Line.cs");
+        var other = models.GetSemanticModel(edited).Compilation;
+        ReadFor(other).Should().BeSameAs(other);
     }
 
     /// <summary>A method of the app's own that takes a builder is told what keeps it on the server, and kept there it
@@ -91,6 +149,12 @@ public class AServerContractStaysOnTheServerTests
         errors.Should().BeEmpty();
         modules["Frame"].Should().Contain(".render()");
     }
+
+    /// <summary>The compilation the rule reads to answer for one, asked of the compiler's own copy of it: the rule is
+    /// shared source, internal to each assembly that compiles it.</summary>
+    private static object? ReadFor(Compilation compilation) =>
+        typeof(ComponentCompiler).Assembly.GetType("eQuantic.UI.ServerContract", throwOnError: true)!
+            .GetMethod("ReadFor", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [compilation]);
 
     private static (IReadOnlyList<string> Errors, IReadOnlyDictionary<string, string> Modules) Compile(string source)
     {

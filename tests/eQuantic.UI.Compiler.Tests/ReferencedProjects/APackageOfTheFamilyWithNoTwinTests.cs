@@ -35,6 +35,8 @@ public class APackageOfTheFamilyWithNoTwinTests
 
         public record Tint(string Name);
 
+        public sealed record Stored(string Name, int At);
+
         public class Shade { public string Name { get; set; } = ""; }
 
         public class Player : HtmlElement
@@ -117,6 +119,39 @@ public class APackageOfTheFamilyWithNoTwinTests
         built.Failed.Should().Be(refused is not null, built.Errors);
         built.Module("Mine").Should().BeNull();
         if (refused is not null) built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("error EQ2010").And.Contain(refused);
+    }
+
+    /// <summary>A base of the app's own over one of them stays on the server too, and so does what derives from it and
+    /// says so. One that does not say so would extend a class no module declares, and is refused.</summary>
+    [Theory]
+    [InlineData("[ServerOnly] ", null)]
+    [InlineData("", "'App.Screens.Branded' never reaches the browser")]
+    public void AClassOverAServerOnlyOneOfTheApps_StaysOnTheServerOrIsRefused(string mark, string? refused)
+    {
+        using var solution = With("Text(\"p\", TypeRole.BodyM)",
+            $"[ServerOnly] public abstract class Branded : Player {{ }} {mark}public sealed class Mine : Branded {{ }}");
+        var built = solution.Build();
+
+        built.Failed.Should().Be(refused is not null, built.Errors);
+        built.Module("Branded").Should().BeNull();
+        built.Module("Mine").Should().BeNull();
+        if (refused is not null) built.ErrorsIn("App").Should().Contain(error => error.Contains("error EQ2010") && error.Contains(refused));
+    }
+
+    /// <summary>A positional record of the family's a page holds is read by its members, the compiler's own
+    /// <c>Deconstruct</c> called by hand included.</summary>
+    [Theory]
+    [InlineData("var (name, at) = stored; return name + at;")]
+    [InlineData("stored.Deconstruct(out var name, out var at); return name + at;")]
+    public void ARecordOfTheFamilysAServerAnswers_IsReadByItsMembers(string body)
+    {
+        using var solution = With("Text(\"p\", TypeRole.BodyM)",
+            $"public sealed class Shown(Stored stored) : StatelessComponent {{ private string Of() {{ {body} }} "
+            + "public override VisualNode Build(ComponentContext context) => Text(Of(), TypeRole.BodyM); }");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Shown").Should().Contain("name").And.Contain("at").And.NotContain("deconstruct(");
     }
 
     [Fact]

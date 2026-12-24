@@ -717,12 +717,11 @@ public class ComponentParser
     }
 
     /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
-    /// names the interface, in a type that names a base or is declared in parts, one of which may.</summary>
+    /// names the interface. Its type need name none, since one that derives from it may.</summary>
     private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
-        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax type } declared
+        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax } declared
         && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
-        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword)
-        && (type.BaseList is not null || type.Modifiers.Any(SyntaxKind.PartialKeyword));
+        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword);
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)

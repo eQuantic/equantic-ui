@@ -490,11 +490,12 @@ public static class PatternConverter
             return "false";
         }
 
-        // A type the runtime has the shape of alone is an object like any other, and no value of it says it is one.
-        if (!held && type?.IsAShape() == true)
+        // A type the runtime has the shape of alone, or whose value is its data alone, is an object like any other, and no
+        // value of it says it is one.
+        if (!held && (type?.IsAShape() == true || type.TwinIsData()))
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                $"A type test of '{type.ToDisplayString()}' has no JavaScript translation: the browser holds it as the object its "
+                $"A type test of '{type!.ToDisplayString()}' has no JavaScript translation: the browser holds it as the object its "
                 + "members make, with no class to ask. Test for the other types the value may be, or hold it in a member of its own type.");
             return "false";
         }

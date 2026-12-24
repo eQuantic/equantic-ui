@@ -32,33 +32,50 @@ internal static class ServerContract
         symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute");
 
     /// <summary>Whether <paramref name="method"/>, or a method it overrides, implements an interface's method marked
-    /// <c>[ServerOnly]</c>, for the type that declares it or, in source, for one that inherits it.</summary>
+    /// <c>[ServerOnly]</c>, for the type that declares it or, in source, for one that inherits it, or has a body that
+    /// one that does overrides.</summary>
     public static bool IsFulfilledBy(IMethodSymbol method)
     {
         if (method.IsStatic || method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)) return false;
-        if (method.ExplicitInterfaceImplementations.Any(IsMarked)) return true;
         if (method.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerAction" or "ServerActionAttribute")) return false;
+        if (method.ExplicitInterfaceImplementations.Any(IsMarked)) return true;
         for (var at = method.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
             if (at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
-                && Implementations.GetValue(ReadWith(type), ImplementationsIn).Contains(at))
+                && at.GetDocumentationCommentId() is { } id
+                && Implementations.GetValue(ReadWith(type), ImplementationsIn).Contains(id))
                 return true;
         return false;
     }
 
-    /// <summary>What is read to know who implements a method of <paramref name="type"/>: every type its assembly declares,
+    /// <summary>
+    /// Has <paramref name="compilation"/>, the same source as <paramref name="build"/> with one of its trees parsed again,
+    /// answer from what is read of the other. eqc makes one for each file it converts, and each would read every type of
+    /// the app again to learn what its own file's methods are.
+    /// </summary>
+    public static void AnswerFrom(Compilation compilation, Compilation build) => Builds.Add(compilation, build);
+
+    private static readonly ConditionalWeakTable<Compilation, Compilation> Builds = new();
+
+    /// <summary>What is read to know who implements a method of <paramref name="type"/>: every type its project declares,
     /// where it is source, since a page of it may name the contract its base fulfils, and the type itself in a library,
     /// whose own build read the rest.</summary>
-    private static ISymbol ReadWith(INamedTypeSymbol type) => type.ContainingAssembly is ISourceAssemblySymbol source ? source : type;
+    private static object ReadWith(INamedTypeSymbol type) =>
+        type.ContainingAssembly is ISourceAssemblySymbol source ? ReadFor(source.Compilation) : type;
+
+    /// <summary>The compilation whose types answer for <paramref name="compilation"/>'s: its build's
+    /// (<see cref="AnswerFrom"/>), or its own.</summary>
+    internal static Compilation ReadFor(Compilation compilation) => Builds.TryGetValue(compilation, out var build) ? build : compilation;
 
     /// <summary>The methods that implement a <c>[ServerOnly]</c> one of an interface, by what was read
-    /// (<see cref="ReadWith"/>), once each.</summary>
-    private static readonly ConditionalWeakTable<ISymbol, HashSet<ISymbol>> Implementations = new();
+    /// (<see cref="ReadWith"/>), once each. By their documentation ids, which are one in every compilation of the same
+    /// source and for both halves of a partial method, where the symbols are not.</summary>
+    private static readonly ConditionalWeakTable<object, HashSet<string>> Implementations = new();
 
-    private static HashSet<ISymbol> ImplementationsIn(ISymbol read)
+    private static HashSet<string> ImplementationsIn(object read)
     {
-        var implementations = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var implementations = new HashSet<string>(System.StringComparer.Ordinal);
         var marked = new Dictionary<INamedTypeSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
-        foreach (var type in read is IAssemblySymbol assembly ? TypesOf(assembly.GlobalNamespace) : [(INamedTypeSymbol)read])
+        foreach (var type in read is Compilation build ? TypesOf(build.Assembly.GlobalNamespace) : [(INamedTypeSymbol)read])
         {
             if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) continue;
             foreach (var contract in type.AllInterfaces)
@@ -68,11 +85,21 @@ internal static class ServerContract
                         ? []
                         : contract.GetMembers().OfType<IMethodSymbol>().Where(IsMarked).ToList();
                 foreach (var member in members)
-                    if (type.FindImplementationForInterfaceMember(member)?.OriginalDefinition is { } implementation)
-                        implementations.Add(implementation);
+                    if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation)
+                        Add(implementation.OriginalDefinition, implementations);
             }
         }
         return implementations;
+    }
+
+    /// <summary>An implementation, and each method it overrides that has a body: a base's <c>virtual</c> one runs there
+    /// too, by <c>base.</c> from the override, and nothing else calls it. An <c>abstract</c> one has nothing to keep, and
+    /// marking it would take the overrides beside this one, which fulfil no contract.</summary>
+    private static void Add(IMethodSymbol implementation, HashSet<string> implementations)
+    {
+        for (var at = implementation; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
+            if ((!at.IsAbstract || ReferenceEquals(at, implementation)) && at.GetDocumentationCommentId() is { } id)
+                implementations.Add(id);
     }
 
     private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceOrTypeSymbol container)
