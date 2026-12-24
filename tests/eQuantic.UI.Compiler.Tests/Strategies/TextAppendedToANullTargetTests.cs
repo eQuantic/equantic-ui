@@ -28,7 +28,7 @@ public class TextAppendedToANullTargetTests
     [Fact]
     public void TheIndexesBehindAGuard_AreWrittenOnce() =>
         TestHelper.ConvertCodeBlock("{\n#nullable enable\nstring[,]? grid = null; var i = 0; grid?[i++, 0] += \"a\";\n}")
-            .Split("i++").Should().HaveCount(2);
+            .Split("$old + 1").Should().HaveCount(2);
 
     /// <summary>A loop over a field's array: one written with its elements holds what its type says, and a new array's are
     /// null until something writes them.</summary>
