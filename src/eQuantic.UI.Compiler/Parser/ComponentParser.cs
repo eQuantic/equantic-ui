@@ -16,33 +16,6 @@ public class ComponentParser
     private SemanticModelProvider? _semanticModelProvider;
 
     /// <summary>
-    /// Every resource class the parse SAW, by catalog id → Designer path (Track L D2/D14). These
-    /// are skipped as modules, but the catalog emitter needs them: a LIBRARY's resource class is
-    /// read only by components already transpiled into <c>runtime.js</c>, so no reachable use in
-    /// this compilation would ever mention it, and the SDK's own strings would silently miss every
-    /// app's catalogs.
-    /// </summary>
-    public Dictionary<string, string> DiscoveredResources { get; } = new(StringComparer.Ordinal);
-
-    /// <summary>The resource classes the file a recorded compile parses discovers, in order; null
-    /// outside one (#1281).</summary>
-    internal List<KeyValuePair<string, string>>? DiscoveriesSeen { get; set; }
-
-    /// <summary>A resource class found by its catalog id, with its Designer: the first one of an id is kept.</summary>
-    internal void Discover(string id, string designerPath)
-    {
-        DiscoveriesSeen?.Add(new(id, designerPath));
-        DiscoveredResources.TryAdd(id, designerPath);
-    }
-
-    /// <summary>The catalogue ids of the build, where it has more than one compilation; null where a
-    /// class's own compilation answers (<see cref="Services.ResourceCatalogIds"/>).</summary>
-    internal Services.ResourceCatalogIds? ResourceIds { get; set; }
-
-    private string CatalogIdOf(SemanticModel model, INamedTypeSymbol resourceClass) =>
-        ResourceIds?.IdFor(resourceClass) ?? Services.ResourceClasses.IdFor(model.Compilation, resourceClass);
-
-    /// <summary>
     /// Supplies a semantic model provider so component detection can walk the base-type chain (via the
     /// project compilation, which resolves library bases) instead of matching base-type name strings.
     /// </summary>
@@ -71,11 +44,12 @@ public class ComponentParser
     /// </summary>
     public IEnumerable<ComponentDefinition> ParseSource(string sourceCode, string sourcePath = "")
     {
-        // The provider knows which language version the surrounding compilation speaks — a tree
-        // that will JOIN it must speak the same one (mixed versions are an ArgumentException) — and
-        // which symbols the project the file belongs to defined (#828).
-        var options = _semanticModelProvider?.OptionsFor(sourcePath) ?? Services.ParseDefaults.Options;
-        var tree = CSharpSyntaxTree.ParseText(sourceCode, options, path: sourcePath);
+        // The provider holds the build's own tree of the file, which every module of the build is bound with
+        // (#2729). Where it has to parse one, it knows which language version the surrounding compilation
+        // speaks, since a tree that joins it must speak the same one (mixed versions are an
+        // ArgumentException), and which symbols the project the file belongs to defined (#828).
+        var tree = _semanticModelProvider?.TreeOf(sourcePath, sourceCode)
+            ?? CSharpSyntaxTree.ParseText(sourceCode, Services.ParseDefaults.Options, path: sourcePath);
         var root = tree.GetCompilationUnitRoot();
         var results = new List<ComponentDefinition>();
         
@@ -185,16 +159,7 @@ public class ComponentParser
             // variant marked static must not slip through either.
             if (helperModel?.GetDeclaredSymbol(classDecl) is INamedTypeSymbol declared
                 && Services.ResourceClasses.IsResourceClass(declared))
-            {
-                // Skipped as a module, RECORDED as a resource class. A library's resource class is
-                // seen here and used nowhere the app compiles (its components are transpiled into
-                // runtime.js at the SDK's own build), so the catalog emitter has no reachable use
-                // to learn it from — and D14 promises the SDK's strings ride every app's catalogs.
-                Discover(
-                    CatalogIdOf(helperModel, declared),
-                    Services.ResourceClasses.DesignerPathFor(declared));
                 continue;
-            }
             // [ServerOnly] on the class: it never crosses, so no module — the class-level twin of the
             // method rule below, for the Roslyn service or hosted warm-up that lives in the web project.
             if (IsServerOnly(classDecl)) continue;
@@ -316,14 +281,8 @@ public class ComponentParser
             // [ServerOnly] class never crosses, whichever of its declarations says so.
             // Track L D2: a resx Designer is a plain non-static class by shape, and a module of
             // ResourceManager.GetString calls cannot run in a browser — its accessors rewrite to
-            // $eq.str at every use site instead. Recorded on the way past (see the static-helper
-            // loop for why the catalog emitter needs to know it exists), and kept out by the one rule
-            // below, which the resolver reads too (#824).
-            if (helperModel?.GetDeclaredSymbol(classDecl) is INamedTypeSymbol declaredPlain
-                && Services.ResourceClasses.IsResourceClass(declaredPlain))
-                Discover(
-                    CatalogIdOf(helperModel, declaredPlain),
-                    Services.ResourceClasses.DesignerPathFor(declaredPlain));
+            // $eq.str at every use site instead. The one rule below, which the resolver reads too,
+            // keeps it out (#824).
             if (!PlainClassModule.Is(classDecl, ProjectSymbol(classDecl, model), chains)) continue;
 
             results.Add(new ComponentDefinition
