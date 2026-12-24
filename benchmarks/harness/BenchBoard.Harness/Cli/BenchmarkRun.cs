@@ -75,7 +75,7 @@ public sealed class BenchmarkRun(RunOptions options)
                 {
                     { Differences.Count: > 0 } => "The apps do not behave alike. That is a benchmark bug and nothing was measured.",
                     { Failures.Count: > 0 } => "A step of the check could not be read, so nothing was measured.",
-                    _ => "An app's server answers its own page with an error. That is a benchmark bug and nothing was measured.",
+                    _ => "A request of an app's page was answered with an error. That is a benchmark bug and nothing was measured.",
                 });
                 Console.Error.WriteLine($"What each browser said is in {folder.ParityFile}");
                 return 2;

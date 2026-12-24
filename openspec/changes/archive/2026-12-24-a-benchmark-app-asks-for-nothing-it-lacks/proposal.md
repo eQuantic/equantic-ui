@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2759, a Bug.
+Closes #2759, a Bug of the hunt (#2736). No public or developer surface moves.
 
 ## Why
 
@@ -14,9 +14,10 @@ the 404 down in `parity.json` and went on to measure.
 
 - The WebAssembly app links no stylesheet it does not have. The Blazor Server app keeps its link: its reconnect modal has a
   scoped file, and the bundle is there.
-- The parity check fails the run when an app's server answers a request of the app's own page with an error. It names the
-  framework, the step, the request and the status, once for each request, apart from the differences and from the steps that
-  could not be read.
+- The parity check fails the run when a request of an app's page is answered with an error, the handshake of a WebSocket
+  included. It names the framework, the step, the request and the status, once for each request, apart from the differences
+  and from the steps that could not be read.
+- A quick run in CI keeps its `parity.json`: it writes to a folder with a dot, which the workflow's artifact left out.
 
 ## Prior art
 
@@ -28,7 +29,7 @@ benchmark, and a run that has one measures nothing, as with a difference of beha
 
 ### Modified Capabilities
 
-- `benchmarks`: the parity check fails on a request an app's server answers with an error.
+- `benchmarks`: the parity check fails on a request of an app's page that is answered with an error.
 
 ## Impact
 

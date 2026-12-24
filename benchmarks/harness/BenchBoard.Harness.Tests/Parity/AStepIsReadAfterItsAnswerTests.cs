@@ -87,15 +87,29 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
     /// Every step of the two is the same, and one of them asks for what its server does not have (#2759): the benchmark's
     /// WebAssembly app did, on every page, and the run went on to measure it.
     /// </summary>
-    [Fact]
-    public async Task ARequestAnsweredWithAnError_FailsTheRun_ThoughTheFrameworksBehaveAlike()
+    [Theory]
+    [InlineData("prompt.http", "lacking.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
+    [InlineData("lacking.http", "prompt.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
+    [InlineData("prompt.http", "unjoined.http", @"^unjoined\.http at 'form: [^']+': GET wss://unjoined\.http\.localhost:\d+/socket was answered with 403$")]
+    public async Task ARequestAnsweredWithAnError_FailsTheRun_ThoughTheFrameworksBehaveAlike(string first, string second, string refusal)
     {
-        var result = await pages.CheckAsync(limits: null, "prompt.http", "lacking.http");
+        var result = await pages.CheckAsync(limits: null, first, second);
 
         Assert.Empty(result.Differences);
         Assert.Empty(result.Failures);
-        Assert.Matches(@"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$",
-            Assert.Single(result.Refusals));
+        Assert.Matches(refusal, Assert.Single(result.Refusals));
         Assert.False(result.Passed);
+    }
+
+    /// <summary>The step that could not be read and the refusal that kept it from being read are both told.</summary>
+    [Fact]
+    public async Task ARefusedScriptThatKeepsThePageFromStarting_IsNamedBesideTheStep()
+    {
+        var result = await pages.CheckAsync(new ParityLimits { FirstClick = TimeSpan.FromSeconds(5) }, "broken.http", "prompt.http");
+
+        Assert.StartsWith("broken.http at 'form: the first working click': ", Assert.Single(result.Failures));
+        Assert.Matches(@"^broken\.http at 'form: the first working click': GET https://broken\.http\.localhost:\d+/broken\.js was answered with 500$",
+            Assert.Single(result.Refusals));
+        Assert.Empty(result.Differences);
     }
 }

@@ -31,6 +31,9 @@ public sealed class TestPages : IAsyncLifetime
         <html><body>{FirstItem}<button id="submit">Submit</button><p id="error-summary"></p><script src="/silent.js"></script></body></html>
         """;
 
+    /// <summary>The same page, whose script its server answers with an error.</summary>
+    private static string Broken { get; } = Unloaded.Replace("/silent.js", "/broken.js");
+
     private static string Document { get; } = $$"""
         <!DOCTYPE html>
         <html><body>
@@ -44,7 +47,7 @@ public sealed class TestPages : IAsyncLifetime
           if (answer.ok) show('confirmation', await answer.text());
           else console.error('the server refused the form');
         });
-        if (location.host.startsWith('foreign')) {
+        if (/^(foreign|unjoined)/.test(location.host)) {
           const socket = new WebSocket(`wss://${location.host}/socket`);
           socket.onopen = () => socket.send('a word of another protocol');
         }
@@ -63,6 +66,7 @@ public sealed class TestPages : IAsyncLifetime
     private static string Page(string host) => host.Split('.')[0] switch
     {
         "unloaded" => Unloaded,
+        "broken" => Broken,
         "lacking" => Lacking,
         _ => Document,
     };
@@ -90,8 +94,15 @@ public sealed class TestPages : IAsyncLifetime
         _app.MapRazorComponents<CircuitDocument>().AddInteractiveServerRenderMode().RequireHost("*.circuit.localhost");
         _app.MapGet("/form", (HttpContext http) => TypedResults.Content(Page(http.Request.Host.Host), "text/html")).RequireHost("*.http.localhost");
         _app.MapGet("/silent.js", (HttpContext http) => Task.Delay(Timeout.Infinite, http.RequestAborted));
+        _app.MapGet("/broken.js", () => TypedResults.StatusCode(StatusCodes.Status500InternalServerError));
         _app.Map("/socket", async (HttpContext http) =>
         {
+            if (http.Request.Host.Host.StartsWith("unjoined", StringComparison.Ordinal))
+            {
+                http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
             using var socket = await http.WebSockets.AcceptWebSocketAsync();
             await socket.ReceiveAsync(new byte[64], http.RequestAborted);
             await Task.Delay(Timeout.Infinite, http.RequestAborted);

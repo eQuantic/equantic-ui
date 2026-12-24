@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace BenchBoard.Harness.Measurement;
@@ -10,7 +12,7 @@ namespace BenchBoard.Harness.Measurement;
 /// these is open: the parity check read a form before its answer, and reported the missing confirmation as a difference
 /// between the frameworks (#2732).
 /// </summary>
-public sealed class PageCalls(TimeProvider clock)
+public sealed partial class PageCalls(TimeProvider clock)
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, Request> _requests = [];
@@ -28,6 +30,7 @@ public sealed class PageCalls(TimeProvider clock)
         "Network.webSocketCreated",
         "Network.webSocketFrameSent",
         "Network.webSocketFrameReceived",
+        "Network.webSocketFrameError",
         "Network.webSocketClosed",
     ];
 
@@ -101,6 +104,13 @@ public sealed class PageCalls(TimeProvider clock)
             case "Network.webSocketFrameReceived":
                 if (_circuits.TryGetValue(id, out var answering)) answering.Received(Message(e));
                 return null;
+            case "Network.webSocketFrameError":
+                // All the browser says of a handshake the server refused, with the status in the words.
+                if (!_circuits.TryGetValue(id, out var broken)) return null;
+                var error = e.GetProperty("errorMessage").GetString()!;
+                return RefusedHandshake().Match(error) is { Success: true } refused
+                    ? new FailedCall($"GET {broken.Address}", int.Parse(refused.Groups[1].Value, CultureInfo.InvariantCulture), null)
+                    : new FailedCall($"GET {broken.Address}", null, error);
             case "Network.webSocketClosed":
                 return _circuits.Remove(id, out var closed) && closed.Waiting.Any()
                     ? new FailedCall(Over(closed), null, "the WebSocket closed before it answered")
@@ -109,6 +119,9 @@ public sealed class PageCalls(TimeProvider clock)
                 throw new ArgumentException($"This reads no event named {method}.", nameof(method));
         }
     }
+
+    [GeneratedRegex(@"Unexpected response code: (\d{3})")]
+    private static partial Regex RefusedHandshake();
 
     private static string Over(CircuitCalls circuit) => $"a call over {circuit.Address}";
 

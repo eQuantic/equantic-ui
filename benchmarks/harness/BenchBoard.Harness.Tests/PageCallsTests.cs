@@ -119,6 +119,20 @@ public sealed class PageCallsTests
         Assert.Empty(_calls.Waiting());
     }
 
+    /// <summary>The browser gives no status of its own for a socket the server refuses, only a sentence with it.</summary>
+    [Theory]
+    [InlineData("Error during WebSocket handshake: Unexpected response code: 403", 403, null)]
+    [InlineData("Error in connection establishment: net::ERR_CONNECTION_REFUSED", null, "Error in connection establishment: net::ERR_CONNECTION_REFUSED")]
+    public void ASocketTheServerRefuses_IsSaidWithItsStatus(string sentence, int? status, string? error)
+    {
+        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket + "?id=secret" });
+        Feed("Network.webSocketFrameError", new { requestId = "ws", errorMessage = sentence });
+        Feed("Network.webSocketClosed", new { requestId = "ws" });
+
+        Assert.Equal([new FailedCall($"GET {Socket}", status, error)], _failed);
+        _calls.EnsureEveryCircuitIsRead();
+    }
+
     /// <summary>A protocol whose words changed would be waited for never, and nothing else would say so.</summary>
     [Fact]
     public void ASocketThatCarriesNoCallTheHarnessCanRead_FailsTheCheck()
