@@ -26,6 +26,13 @@ public static class HtmlRenderer
     };
 
     /// <summary>
+    /// The elements whose first line break a parser takes for the author's layout and drops: text that starts with one is
+    /// written with one more, so the page holds what the node does. A field of several lines lost its first empty line
+    /// between the server's page and the browser's (#2836).
+    /// </summary>
+    private static readonly HashSet<string> DropsAFirstLineBreak = new(StringComparer.OrdinalIgnoreCase) { "textarea", "pre" };
+
+    /// <summary>
     /// Renders a component to an HTML string.
     /// </summary>
     /// <param name="component">The component to render.</param>
@@ -111,6 +118,7 @@ public static class HtmlRenderer
         }
 
         sb.Append('>');
+        var content = sb.Length;
 
         // Render text content if present
         if (node.TextContent != null)
@@ -123,6 +131,8 @@ public static class HtmlRenderer
         {
             RenderNodeInternal(child, sb);
         }
+
+        if (content < sb.Length && sb[content] is '\n' or '\r' && DropsAFirstLineBreak.Contains(node.Tag)) sb.Insert(content, '\n');
 
         // End tag
         sb.Append("</");

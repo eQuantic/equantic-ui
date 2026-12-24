@@ -791,16 +791,17 @@ public static class UI
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
-    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it.</summary>
+    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it. <paramref name="lines"/> above one is a field
+    /// that many lines tall, where Enter writes a line (#2836).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, int lines = 1, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, lines)
         {
             TitleHidden = titleHidden,
             Formatter = formatter, Key = key,

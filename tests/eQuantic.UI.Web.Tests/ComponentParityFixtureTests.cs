@@ -378,6 +378,10 @@ public class ComponentParityFixtureTests
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
         // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
         ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
+        // A field of several lines (#2836), with something on every side of its text: a leading glyph, both affixes and a
+        // trailing node, each in a cell beside the first line.
+        ("text-input-lines", new TextInput("one\ntwo", _ => { }, "Message", helper: "Typed into", leading: new Icon(Icons.Mail),
+            prefix: "to", suffix: "all", trailing: new Icon(Icons.Info), lines: 4), NoPresses),
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),

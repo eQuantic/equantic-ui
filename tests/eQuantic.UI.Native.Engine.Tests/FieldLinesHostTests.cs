@@ -1,0 +1,110 @@
+using eQuantic.Console;
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The dashboard's <see cref="FieldLinesScreen"/> on Photon (#2836), compiled in from the sample: a field of several lines is
+/// a field of one and the lines below its first. The browser holds the same places on the same screen
+/// (<c>tests/e2e/tests/field-lines.spec.ts</c>). What is typed in one on Photon is #2925's.
+/// </summary>
+public class FieldLinesHostTests
+{
+    private static PhotonHost Screen(Density density = Density.Comfortable, float typeScale = 1)
+    {
+        var host = new PhotonHost(new FieldLinesScreen(), PhotonTheme.Instance, TestSettings.Light with { TypeScale = typeScale }, 900, 1200)
+        {
+            Density = density,
+            SmoothScroll = false,
+        };
+        Settle(host);
+        return host;
+    }
+
+    private static void Settle(PhotonHost host)
+    {
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder());
+    }
+
+    private static IEnumerable<LayoutNode> Walk(LayoutNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var below in Walk(child))
+                yield return below;
+    }
+
+    /// <summary>The field titled <paramref name="title"/>: the box that draws its border, its text's, and how thick the border
+    /// is. The node is the frame's, which the next one writes again.</summary>
+    private static (Rect Box, Rect Text, float Border, LayoutNode Node) Field(PhotonHost host, string title)
+    {
+        var field = Walk(host.LastFrame!.Root).Single(n => n.Source is TextInput { Title: Text { Content: var content } } && content == title);
+        var box = Walk(field).First(n => n.Source is Box { Style.BorderWidth: > 0 });
+        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.BorderWidth, box);
+    }
+
+    /// <summary>How far below the top of <paramref name="box"/> the middle of <paramref name="beside"/> stands.</summary>
+    private static float Middle(Rect box, Rect beside) => beside.Center.Y - box.Y;
+
+    [Theory]
+    [InlineData(Density.Comfortable, 1f)]
+    [InlineData(Density.Compact, 1f)]
+    [InlineData(Density.Comfortable, 1.3f)]
+    public void TheBox_GrowsByItsLinesAndByNothingElse(Density density, float typeScale)
+    {
+        var host = Screen(density, typeScale);
+        var one = Field(host, "Subject");
+        foreach (var (title, lines) in new[] { ("Message", 4), ("Reply", 3), ("Notes", 2) })
+        {
+            var several = Field(host, title);
+            var line = several.Text.Height / lines;
+            line.Should().BeApproximately(one.Text.Height, 0.01f, "{0}'s lines are those of a field of one", title);
+            several.Box.Height.Should().BeApproximately(one.Box.Height + (lines - 1) * line, 0.01f,
+                "{0} is a field of one line and {1} lines more", title, lines - 1);
+        }
+    }
+
+    [Theory]
+    [InlineData(Density.Comfortable, 1f)]
+    [InlineData(Density.Compact, 1f)]
+    [InlineData(Density.Comfortable, 1.3f)]
+    public void TheFirstLine_StandsWhereAFieldOfOneLineHasItsText_WithWhatIsBesideIt(Density density, float typeScale)
+    {
+        var host = Screen(density, typeScale);
+        var one = Field(host, "Subject");
+        var message = Field(host, "Message");
+        var first = Middle(one.Box, one.Text);
+        first.Should().BeApproximately(one.Box.Height / 2, 0.01f, "a field of one line centres its text");
+
+        var line = message.Text.Height / 4;
+        (message.Text.Y - message.Box.Y + line / 2).Should().BeApproximately(first, 0.01f, "the first line of the text");
+
+        var beside = Walk(message.Node).Where(n => n.Source is Icon or IconButton or Text { Content: "To all:" }).ToList();
+        beside.Should().HaveCountGreaterThanOrEqualTo(3, "the leading glyph, the prefix and the trailing button");
+        foreach (var node in beside)
+            Middle(message.Box, node.Bounds).Should().BeApproximately(first, 0.51f, "{0} is centred on the first line", node.Source.GetType().Name);
+    }
+
+    [Fact]
+    public void TheFocus_MovesNothingInAFieldOfSeveralLines()
+    {
+        var host = Screen();
+        var before = Field(host, "Message");
+        var at = before.Text.Center;
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        Settle(host);
+
+        var after = Field(host, "Message");
+        after.Border.Should().BeGreaterThan(before.Border, "the focus is drawn");
+        after.Box.Should().Be(before.Box);
+        after.Text.Should().Be(before.Text, "the thicker border takes its extra from the padding");
+    }
+}

@@ -25,7 +25,7 @@ public sealed class FormInput : StatelessComponent
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
-        FocusNode? focusNode = null, bool autofocus = false)
+        FocusNode? focusNode = null, bool autofocus = false, int lines = 1)
     {
         Form = form;
         Name = name;
@@ -41,6 +41,7 @@ public sealed class FormInput : StatelessComponent
         Style = style;
         FocusNode = focusNode;
         Autofocus = autofocus;
+        Lines = lines;
     }
 
     public FormController Form { get; init; }
@@ -89,6 +90,9 @@ public sealed class FormInput : StatelessComponent
 
     /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
     public bool Autofocus { get; }
+
+    /// <summary>How many lines of text the field shows, a message's or a note's: <see cref="TextInput.Lines"/>.</summary>
+    public int Lines { get; }
     public bool Disabled { get; init; }
 
     public override VisualNode Build(ComponentContext context)
@@ -106,7 +110,8 @@ public sealed class FormInput : StatelessComponent
             disabled: disabled,
             autofocus: Autofocus,
             obscure: Obscure,
-            focusNode: FocusNode)
+            focusNode: FocusNode,
+            lines: Lines)
         {
             Formatter = Formatter,
         };

@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
@@ -113,6 +114,58 @@ public class TextInputRealizerTests
         textarea.Children.Single(c => c.Tag == "#text").TextContent.Should().Be("Tell us about the project");
         textarea.Attributes["style"].Should().Contain("resize: vertical");
     }
+
+    [Fact]
+    public void ATextInputOfSeveralLines_DrawsItsBoxAroundThem_AndCentresOnTheFirstWhatStandsBesideIt()
+    {
+        // The box says no height of its own: the text's rows and the padding around them are as tall as a field of one
+        // line and the lines below its first (#2836). What stands beside the text has a cell as tall as that field's box
+        // is inside its border, which is where the field of one line centres it.
+        var one = Render(new TextInput("a", null, "Subject", prefix: "To all:"));
+        var several = Render(new TextInput("a", null, "Message", prefix: "To all:", lines: 4));
+
+        Find(several, n => n.Tag == "textarea")!.Attributes["rows"].Should().Be("4");
+        Find(one, n => n.Tag == "textarea").Should().BeNull();
+
+        var height = Style(Bordered(one), "height");
+        height.Should().EndWith("px");
+        Style(Bordered(several), "height").Should().BeNull("the lines make the height");
+        Style(Bordered(several), "min-height").Should().Be(height);
+
+        var inside = float.Parse(height![..^2], CultureInfo.InvariantCulture) - 2 * 1;
+        var line = Theme.Type(TypeRole.BodyL).LineHeight;
+        Find(several, n => Style(n, "height") == TokenCss.Px(inside) && Find(n, c => SpanText(c) == "To all:") is not null)
+            .Should().NotBeNull("the prefix is centred in the height a field of one line has inside its border");
+        Find(several, n => Style(n, "padding") == TokenCss.Padding(EdgeInsets.Symmetric(0, (inside - line) / 2)) && Find(n, c => c.Tag == "textarea") is not null)
+            .Should().NotBeNull("the text starts where a field of one line centres its own");
+    }
+
+    [Fact]
+    public void AFormInput_HandsItsLinesDown()
+    {
+        var form = new FormController();
+        form.Add("notes");
+        Find(Render(new FormInput(form, "notes", "Notes", lines: 3)), n => n.Tag == "textarea")!
+            .Attributes["rows"].Should().Be("3");
+    }
+
+    [Fact]
+    public void AFieldOfNoLines_OrOfSeveralThatHideWhatIsTyped_IsRefusedWhereItIsMade()
+    {
+        var none = () => new TextInput("", lines: 0);
+        none.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("lines");
+        var hidden = () => new TextInput("", obscure: true, lines: 2);
+        hidden.Should().Throw<ArgumentException>().WithParameterName("lines");
+        new TextInput("", obscure: true).Lines.Should().Be(1);
+    }
+
+    /// <summary>The box that draws the field's border.</summary>
+    private static HtmlNode Bordered(HtmlNode field) => Find(field, n => Style(n, "border") is { } border && border != "none")!;
+
+    /// <summary>What <paramref name="node"/>'s style says of <paramref name="property"/>, or null.</summary>
+    private static string? Style(HtmlNode node, string property) =>
+        node.Attributes.GetValueOrDefault("style")?.Split("; ")
+            .FirstOrDefault(d => d.StartsWith(property + ": ", StringComparison.Ordinal))?[(property.Length + 2)..];
 
     [Fact]
     public void TextEntry_Obscure_And_Disabled_MapToInputSemantics()

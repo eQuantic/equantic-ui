@@ -4,7 +4,7 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's TextInput (spec B9): single-line entry in a stateful container — title above
+/// The design system's TextInput (spec B9): text entry, of one line or of several, in a stateful container — title above
 /// (Label role, 6dp gap), Radius.Md box with 1dp BorderStrong on Surface (2dp Primary when focused,
 /// padding compensates -1dp; Destructive when errored, focus keeps it), leading icon slot, and the
 /// helper/error line ALWAYS reserved below (5dp gap) so error swaps never shift layout. The FIRST
@@ -23,7 +23,7 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null)
+        bool obscure = false, FocusNode? focusNode = null, int lines = 1)
     {
         Value = value;
         OnChanged = onChanged;
@@ -43,6 +43,7 @@ public sealed class TextInput : StatefulComponent
         Autofocus = autofocus;
         Obscure = obscure;
         FocusNode = focusNode;
+        Lines = LinesOf(lines, obscure);
     }
 
     /// <summary>The size a field of text is drawn at, which has no small one: refused where a field is made, a
@@ -51,6 +52,16 @@ public sealed class TextInput : StatefulComponent
     internal static SizeVariant SizeOf(SizeVariant size) => size != SizeVariant.Small ? size
         : throw new ArgumentOutOfRangeException(nameof(size),
             "A text field has no Small size: text and padding cannot fit 32dp (spec B9).");
+
+    /// <summary>The lines a field is made with, refused where it is made: a field has one at least, and no target hides
+    /// what is typed in several.</summary>
+    private static int LinesOf(int lines, bool obscure)
+    {
+        if (lines < 1) throw new ArgumentOutOfRangeException(nameof(lines), "A text field has one line at least.");
+        if (lines > 1 && obscure)
+            throw new ArgumentException("A field that hides what is typed has one line: no target hides several.", nameof(lines));
+        return lines;
+    }
 
     public string Value { get; private set; }
     public Action<string>? OnChanged { get; private set; }
@@ -92,7 +103,8 @@ public sealed class TextInput : StatefulComponent
     /// <summary>
     /// What leads the row inside the field's box: <c>Icon(Icons.Search)</c>, or a node of the developer's own, a flag
     /// beside a dialling code (#2091). It is drawn in a box that states the slot's icon size and the muted text colour
-    /// (spec B9), so an <see cref="Icon"/> that names neither is drawn as the leading glyph always was.
+    /// (spec B9), so an <see cref="Icon"/> that names neither is drawn as the leading glyph always was. In a field of
+    /// several <see cref="Lines"/> it stands beside the first.
     /// </summary>
     public VisualNode? Leading { get; private set; }
 
@@ -105,6 +117,7 @@ public sealed class TextInput : StatefulComponent
     /// field's opener has to be the ANCHOR of its own popover, and only the caller can hand that
     /// in already wired.
     /// </para>
+    /// <para>In a field of several <see cref="Lines"/> it stands beside the first.</para>
     /// </summary>
     public VisualNode? Trailing { get; private set; }
 
@@ -160,6 +173,18 @@ public sealed class TextInput : StatefulComponent
     /// </summary>
     public FocusNode? FocusNode { get; private set; }
 
+    /// <summary>
+    /// How many lines of text the field shows (<see cref="TextEntry.Lines"/>): one, or several for a message, a note or a
+    /// description (#2836). The box is as tall as they are, whatever is typed, and what goes past them scrolls. The first
+    /// stands where the text of a field of one line does, and <see cref="Leading"/>, <see cref="Prefix"/>,
+    /// <see cref="Suffix"/> and <see cref="Trailing"/> stand beside it, each centred on it.
+    /// <para>
+    /// Enter writes a line in it, where in a field of one line it writes nothing. Photon draws the box and one line of the
+    /// text, and writes no line, until #2925. Flutter's <c>TextField.maxLines</c> and <c>minLines</c>, given the same number.
+    /// </para>
+    /// </summary>
+    public int Lines { get; private set; }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not TextInput fresh) return;
@@ -183,6 +208,7 @@ public sealed class TextInput : StatefulComponent
         Autofocus = fresh.Autofocus;
         Obscure = fresh.Obscure;
         FocusNode = fresh.FocusNode;
+        Lines = fresh.Lines;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -222,19 +248,28 @@ public sealed class TextInput : StatefulComponent
         // read where they stand: a part inside the row would reach the entry there first and claim it, and the
         // title and the line below, one level out, would then name and describe the dialog around the field.
 
+        // A field of several lines is as tall as they are, and its first line is a field of one: the text starts where
+        // that field centres its own, and what stands beside it stands in a cell as tall as that field's box is inside its
+        // border. The thicker focus border takes its extra from both, so nothing moves and the box does not grow.
+        var several = Lines > 1;
+        var line = theme.Type(TypeRole.BodyL).ScaledLineHeight(context.TypeScale);
+        var cell = MathF.Max(height - 2 * borderWidth, line);
+
         // Fill the container's content box so Cross=Center centers within the 48dp frame —
         // a hug-height row would sit at the top of the Box on both targets.
-        var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = several
+            ? new Row(gap: slot?.Gap ?? 10) { Cross = CrossAlign.Start }
+            : new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         if (Leading is { } leading)
         {
             // Spec B9: the 20dp leading glyph in the muted colour, stated for whatever the node is (#2091).
-            row.Add(new Box(new BoxStyle
+            row.Add(Beside(new Box(new BoxStyle
             {
                 Foreground = theme.TextMuted,
                 Content = new ContentStyle { IconSize = slot?.IconSize ?? IconSize.Dense },
-            }, leading));
+            }, leading), several, cell));
         }
-        if (Prefix is { Length: > 0 } prefix) row.Add(Affix(prefix, theme));
+        if (Prefix is { Length: > 0 } prefix) row.Add(Beside(Affix(prefix, theme), several, cell));
         // The field keeps what was typed on its position until the page builds it again (#996), and
         // this component holds the field but not the value: it rebuilds on its own when the focus
         // moves, from the value its parent last handed it. So it keeps the last value the field
@@ -253,22 +288,27 @@ public sealed class TextInput : StatefulComponent
             obscure: Obscure,
             invalid: hasError,
             kind: Kind,
-            formatter: Formatter);
+            formatter: Formatter,
+            lines: Lines);
         // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
         // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own.
-        row.Add(new Flexible(new Focus(entry, FocusNode, Autofocus,
+        var focusable = new Focus(entry, FocusNode, Autofocus,
             onFocusChange: focused => SetState(() => _focused = focused),
-            canRequestFocus: !Disabled), 1));
-        if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
+            canRequestFocus: !Disabled);
+        row.Add(new Flexible(several
+            ? new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.Symmetric(0, (cell - line) / 2) }, focusable)
+            : focusable, 1));
+        if (Suffix is { Length: > 0 } suffix) row.Add(Beside(Affix(suffix, theme), several, cell));
         if (Trailing is { } trailing)
         {
-            row.Add(trailing);
+            row.Add(Beside(trailing, several, cell));
         }
 
         var container = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Height = height,
+            Height = several ? SizeValue.Hug : height,
+            MinHeight = several ? height : 0,
             Background = Disabled ? (slot?.DisabledFill ?? theme.SurfaceSubtle) : (slot?.Fill ?? theme.Surface),
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Medium)),
             BorderWidth = borderWidth,
@@ -311,6 +351,17 @@ public sealed class TextInput : StatefulComponent
     /// text built from runs keeps them there and not in its content.</summary>
     internal static VisualNode? Drawn(VisualNode? node) =>
         node is Text text && string.IsNullOrWhiteSpace(text.PlainContent) ? null : node;
+
+    /// <summary>What stands beside the text of a field: as it is in a field of one line, whose row centres it, and in a
+    /// field of several centred in <paramref name="cell"/>, the height that row has, so it stands beside the first
+    /// line.</summary>
+    private static VisualNode Beside(VisualNode node, bool several, float cell)
+    {
+        if (!several) return node;
+        var beside = new Row { Height = cell, Cross = CrossAlign.Center };
+        beside.Add(node);
+        return beside;
+    }
 
     /// <summary>A prefix or a suffix: the entry's type role, so the two share a baseline, in the muted
     /// colour, and never wrapped.</summary>
