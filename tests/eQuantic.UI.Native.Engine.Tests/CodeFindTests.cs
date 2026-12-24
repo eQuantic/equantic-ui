@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -348,22 +347,33 @@ public class CodeFindTests : IDisposable
     }
 
     /// <summary>
-    /// Every match of a file of 10,000 lines and 5,000 folds is replaced at once. Past a thousand matches the
-    /// replacement is one edit over the whole stretch, and each fold read all of its text again to know where it had
-    /// gone, which took thirteen seconds.
+    /// Past a thousand matches a replacement of them all is one edit over the whole stretch, and each fold read all of its
+    /// text again to know where it had gone: five thousand folds took thirteen seconds. Reading the text makes every line
+    /// of it, so what the replacement allocates, over what one reading does, says how many times it was read.
     /// </summary>
     [Fact]
-    public void ReplacingAllInAFileOfManyFolds_IsDoneAtOnce()
+    public void ReplacingAllInAFileOfManyFolds_ReadsTheTextAFewTimes_AndNotOnceAFold()
     {
-        var editor = Editor(string.Join("\n", Enumerable.Range(0, 10_000).Select(i => i % 2 == 0 ? $"call{i}(total)" : $"    then{i}(total)")));
-        editor.Folding.Regions.Should().HaveCount(5_000);
+        static long Allocated(Action work)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            work();
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+
+        const int lines = 4_000;
+        var editor = Editor(string.Join("\n", Enumerable.Range(0, lines).Select(i => i % 2 == 0 ? $"call{i}(total)" : $"    then{i}(total)")));
+        editor.Folding.Regions.Should().HaveCount(lines / 2);
         editor.Find.Search = new CodeSearch("total");
         editor.Find.Replacement = "sum";
-        var clock = Stopwatch.StartNew();
-        editor.Find.ReplaceAll().Should().BeTrue();
-        clock.Stop();
-        editor.Document.Text.Should().NotContain("total");
-        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+
+        var replaced = Allocated(() => editor.Find.ReplaceAll().Should().BeTrue());
+
+        var text = editor.Document.Text;
+        text.Should().NotContain("total");
+        var one = Allocated(() => _ = CodeDocument.FromText(text).Lines.Count);
+        one.Should().BeGreaterThan(text.Length, "a reading makes every line of the text, or nothing here is counted");
+        (replaced / one).Should().BeLessThan(100, "the text is read for the edit, and not again for each of 2,000 folds");
     }
 
     [Fact]
