@@ -18,9 +18,15 @@ internal static class TypeSyntaxExtensions
         model?.GetSymbolInfo(type).Symbol is INamedTypeSymbol symbol ? symbol.TwinTypeName() : SimpleName(Unaliased(type));
 
     /// <summary>A declared type's twin name (<see cref="TypeSymbolExtensions.TwinTypeName(INamedTypeSymbol)"/>),
-    /// read from the declarations that contain it, for a host with no model to ask.</summary>
+    /// read from the declarations that contain it, for a host with no model to ask. An interface that declares statics
+    /// takes the name of the module that holds them (<see cref="InterfaceStatics.NameOf(InterfaceDeclarationSyntax)"/>).</summary>
     internal static string TwinTypeName(this BaseTypeDeclarationSyntax declaration) =>
-        eQuantic.UI.TwinName.OfNested((declaration.Parent as BaseTypeDeclarationSyntax)?.TwinTypeName(),
+        declaration is InterfaceDeclarationSyntax face && InterfaceStatics.AreWritten(face)
+            ? InterfaceStatics.NameOf(face)
+            : Owned(declaration);
+
+    private static string Owned(BaseTypeDeclarationSyntax declaration) =>
+        eQuantic.UI.TwinName.OfNested(declaration.Parent is BaseTypeDeclarationSyntax owner ? Owned(owner) : null,
             declaration.Identifier.ValueText);
 
     /// <summary>

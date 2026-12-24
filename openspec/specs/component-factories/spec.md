@@ -166,6 +166,15 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
   `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
 
+#### Scenario: A list's row, a list-detail, a table's cell and a tree
+
+- **WHEN** a screen puts an avatar before a row's title and marks it as the one open, keeps five rows built beyond each
+  edge of a list, fills a list-detail's empty pane, or gives a tree a width
+- **THEN** it writes `ListItem(name, address, leading: Avatar(name), selected: isOpen)`,
+  `ListView(count, 44, RowFor, overscan: 5)`, `ListDetail(list, detail, placeholder: nothing)` and
+  `TreeView(roots, width: SizeValue.Fixed(240))`, and so for every knob of `ListItem`, `ListView`, `ListDetail`,
+  `TableViewCell`, `TreeView` and `Navigable`, and an initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their

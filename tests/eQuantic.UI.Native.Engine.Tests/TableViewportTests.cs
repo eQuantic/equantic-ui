@@ -534,10 +534,7 @@ public class TableViewportTests
     public void AMarkAcrossThePinnedRow_IsDrawnInEachBandItReaches()
     {
         var tally = new Tally();
-        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true)
-        {
-            Rows = 6,
-        };
+        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6);
         var host = Host(Table(tally, marks: [outline]), 900, 600, tally);
         host.ScrollBy(450, 300, 0, 84, stepped: false);
         Settle(host);
@@ -557,9 +554,8 @@ public class TableViewportTests
         // A gliding mark keeps the same band's piece from build to build however many bands it crosses, so
         // a piece never glides from another band's rectangle (#984).
         var tally = new Tally();
-        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true)
+        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6)
         {
-            Rows = 6,
             Key = "cursor",
         };
         var host = Host(Table(tally, marks: [cursor]), 900, 600, tally);
