@@ -373,7 +373,8 @@ weight and tracking and the size of the button's ladder, and `BorderColor = Them
 states the box's corners and the box's own width and height (`StyleDiff`, mirrored by `PartDiff`): the box is
 resized about its centre, what it holds is laid out in it, nothing around it moves, and both glide on the geometry
 channel. A box takes its hover, its focus and its press from the nearest control around it, a `Pressable` or a
-`Control`, the node by which a control of several nodes (a field, a slider) says it is one. A part with a look of
+`Control`, the node by which a control of several nodes (a field, a slider) says it is one; a disabled control's
+boxes show no state. A part with a look of
 its own is a member of the slot beside the container (`ButtonTheme.Icon`), drawn in a box of its own. What a
 control IS (selected, disabled, in error) stays a look laid over when the part is built.
 

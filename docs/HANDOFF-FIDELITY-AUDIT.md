@@ -1961,7 +1961,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  if (Loading) content.Add(new Spinner(iconSize, textColor));
+  Button.cs  var leading = Loading ? new Spinner(lead.IconSize ?? iconSize) : Leading;
   ```
 
 ### B16 Skeleton · behaviour · **CONFIRMED**
