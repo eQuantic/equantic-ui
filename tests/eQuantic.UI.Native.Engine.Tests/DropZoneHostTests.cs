@@ -178,6 +178,66 @@ public class DropZoneHostTests
     }
 
     [Fact]
+    public void AnEventHeldAtItsDaysEdge_IsAskedAboutAndReportedAgain_AtEachStepItsPointerGoesOn()
+    {
+        var (host, week) = Open(new Week { Guard = _ => true });
+
+        // Its top held at 432, the last half hour that fits, from the pointer at 444: a step further is another place.
+        Carry(host, [(10, 66), (10, 444), (10, 446), (10, 470), (60, 471)], release: false);
+
+        week.Hovered.Where(h => h.Drop is not null).Select(h => (h.Drop!.Position.Y, h.Drop.Pointer.Y)).Should()
+            .Equal([(48, 60), (432, 444), (432, 470)], "the event stands where it stood, and its pointer is told");
+        week.Asked.Should().Be(3, "once per half hour, and not again for a pointer that goes across the day");
+    }
+
+    /// <summary>A board 800 high with no steps, and a card 420 high on it.</summary>
+    private sealed class Board : StatefulComponent
+    {
+        public List<ZoneDrop> Hovered { get; } = [];
+        public List<ZoneDrop> Asked { get; } = [];
+        public List<ZoneDrop> Dropped { get; } = [];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var card = new DragItem(
+                new Box(new BoxStyle { Width = 200, Height = 420, Background = context.Theme.Surface }), "card");
+            var held = new Stack { Width = 400, Height = 800 };
+            held.Add(new Positioned(card, top: 0, start: 0));
+            return new DropZone(held, "board", Dropped.Add)
+            {
+                Accepts = drop =>
+                {
+                    Asked.Add(drop);
+                    return drop.Pointer.Y < 700;
+                },
+                OnHovered = drop =>
+                {
+                    if (drop is not null) Hovered.Add(drop);
+                },
+            };
+        }
+    }
+
+    [Fact]
+    public void ATallCardHeldAtItsBoardsEdge_IsStillAskedAbout_WhereItsPointerWent()
+    {
+        var board = new Board();
+        var host = new PhotonHost(board, PhotonTheme.Instance, TestSettings.Light, 500, 900);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.PressDown(20, 20);
+        foreach (var y in new[] { 40f, 400f, 520f, 640f }) host.PointerMove(20, y);
+
+        board.Hovered[^1].Should().Be(new ZoneDrop("card", "board", "board", new Point(0, 380)) { Pointer = new Point(20, 640) },
+            "the card is held at 380, the last place it fits, and its pointer went on to 640");
+
+        host.PointerMove(20, 720);
+        host.PressUp(20, 720);
+        board.Asked[^1].Pointer.Y.Should().Be(720);
+        board.Dropped.Should().BeEmpty("the board refuses what is let go below 700");
+    }
+
+    [Fact]
     public void TheZonesGuard_IsAskedOncePerPlace_AndARefusedPlaceIsNeitherReportedNorDroppedOn()
     {
         var (host, week) = Open(new Week { Guard = drop => drop.To != "wed" });

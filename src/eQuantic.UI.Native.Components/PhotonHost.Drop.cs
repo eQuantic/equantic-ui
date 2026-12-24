@@ -74,15 +74,19 @@ public sealed partial class PhotonHost
         NeedsRender = true;
     }
 
-    /// <summary>The targets whose visible part covers <paramref name="point"/>, outer first, as the tree holds
-    /// them.</summary>
+    /// <summary>The targets a press at <paramref name="point"/> would reach (#2834), outer first, as the tree holds them:
+    /// one something else stands over there hears nothing of the files, as the browser sends the drag to what is in
+    /// front.</summary>
     private List<DropRegion> DropTargetsAt(Point point)
     {
         var under = new List<DropRegion>();
-        if (_lastFrame is not { DropRegions: { Count: > 0 } regions }) return under;
-        for (var i = 0; i < regions.Count; i++)
+        if (_lastFrame is not { DropRegions: { Count: > 0 } regions, PointerTargets: var targets }) return under;
+        foreach (var index in HeardAt(targets, point))
         {
-            if (Covers(regions, i, regions[i].Visible, point)) under.Add(regions[i]);
+            if (!targets[index].Holder) continue;
+            for (var i = 0; i < regions.Count; i++)
+                if (ReferenceEquals(regions[i].Element, targets[index].Element)
+                    && Covers(regions, i, regions[i].Visible, point)) under.Insert(0, regions[i]);
         }
         return under;
     }

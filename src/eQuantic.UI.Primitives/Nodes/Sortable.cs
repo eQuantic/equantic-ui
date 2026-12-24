@@ -13,6 +13,10 @@ namespace eQuantic.UI.Primitives;
 /// <see cref="Accepts"/> is asked before a place is offered.
 /// </para>
 /// <para>
+/// A pointer's item lands on what a press there would reach (#2834), as in Flutter: what stands over the list without
+/// being part of it keeps the item from it, and what the list holds does not. So an app draws its indicator INSIDE the list.
+/// </para>
+/// <para>
 /// A mouse picks an item up past a few pixels and a finger after holding it still, on the web and on Photon
 /// (#1537), and the keyboard sorts it too (#1536), each step said to a reader in the list's
 /// <see cref="Announcements"/> (#1564).

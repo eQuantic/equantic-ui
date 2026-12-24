@@ -27,6 +27,7 @@ import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { isSolid } from './solid';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /** What can hold a field the item's own pointer belongs to. */
@@ -52,6 +53,9 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     for (const mark of marks) element.removeAttribute(mark);
   }
   copy.setAttribute('aria-hidden', 'true');
+  // And the pointer goes through all of it: a box that paints takes the pointer by itself (`pointer-events: auto`), so
+  // the copy's own `none` below would leave one inside it standing over whatever the item is carried to (#2834).
+  copy.setAttribute('inert', '');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
   const inherited = getComputedStyle(item);
   Object.assign(copy.style, {
@@ -285,6 +289,40 @@ export interface Pointer {
 export interface Landing<Drop> {
   holder: HTMLElement;
   drop: Drop;
+}
+
+/**
+ * The holder under the pointer that takes the item `carried` from `source`, or null: a list's or a zone's element, found
+ * by `mark`, whose value is its group. It is one of the source's group, or with no group the source alone, and never one
+ * marked `<mark>-off`.
+ *
+ * What takes a drop is what a press there would reach (#2834), as Flutter finds a `DragTarget` on the path of its hit
+ * test. Going down from the topmost element, the holders around it are asked, the innermost first; and once an element
+ * that draws or answers is met, nothing behind it is asked. So what stands over a holder keeps the drop from it, what
+ * the holder itself holds does not, and a layout's box that paints nothing lets the drop through. An open anchored panel
+ * is a layer over the page: what it hangs from is behind it, though the panel lies inside it (#2321). Photon asks the
+ * same of a frame's paint (`PhotonHost.HolderUnder`).
+ */
+export function holderUnder(
+  pointer: Pointer,
+  mark: string,
+  source: HTMLElement,
+  carried: HTMLElement,
+): HTMLElement | null {
+  if (typeof document.elementsFromPoint !== 'function') return null;
+  const group = source.getAttribute(mark) ?? '';
+  for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
+    // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
+    if (carried.contains(element)) continue;
+    const panel = element.closest('.eq-anchor-panel');
+    for (let at = element.closest(`[${mark}]`); at; at = at.parentElement?.closest(`[${mark}]`) ?? null) {
+      if (panel && !panel.contains(at)) break;
+      if (at.hasAttribute(`${mark}-off`)) continue;
+      if (group === '' ? at === source : at.getAttribute(mark) === group) return at as HTMLElement;
+    }
+    if (isSolid(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
+  }
+  return null;
 }
 
 /** What a pointer carry asks of the module that gives it its meaning. */

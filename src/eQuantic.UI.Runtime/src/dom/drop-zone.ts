@@ -26,6 +26,7 @@
  * place is the app's, and the next build shows where the item went.
  */
 import { SortWords$fill } from '../shared/components/SortWords$fill';
+import { ZonePlacement$carried } from '../shared/components/ZonePlacement$carried';
 import { ZonePlacement$keyStep } from '../shared/components/ZonePlacement$keyStep';
 import { ZonePlacement$neighbour } from '../shared/components/ZonePlacement$neighbour';
 import { ZonePlacement$place } from '../shared/components/ZonePlacement$place';
@@ -36,6 +37,7 @@ import {
   CarryController,
   FIELD,
   followItem,
+  holderUnder,
   Instructions,
   keepDimmed,
   KeyboardCarry,
@@ -77,6 +79,13 @@ function stepOf(zone: HTMLElement): Size {
   return new Size(read('data-eq-zone-step-x'), read('data-eq-zone-step-y'));
 }
 
+/** Where a pointer's carry is: the drop its zone would report, and the corner that tells this place from the next one,
+ * which goes on past the zone's edge where the drop's is held (`ZonePlacement.carried`, #2832). */
+interface Carried {
+  drop: ZoneDrop;
+  corner: Point;
+}
+
 /** The drop an item's top-start corner at (`left`, `top`) on the screen means in a zone, the pointer at (`x`, `y`):
  * each measured from the zone's top and reading start, the corner snapped to the zone's steps and kept inside it. */
 function dropIn(
@@ -88,20 +97,19 @@ function dropIn(
   top: number,
   x: number,
   y: number,
-): ZoneDrop {
+): Carried {
   const box = zone.getBoundingClientRect();
   const rtl = readsRightToLeft(zone);
   // Under rtl the reading start is the zone's right edge, and an item's start is its own right edge.
   const start = rtl ? box.right - (left + size.width) : left - box.left;
-  const position = ZonePlacement$place(
-    start,
-    top - box.top,
-    size,
-    new Size(box.width, box.height),
-    stepOf(zone),
-  );
+  const within = new Size(box.width, box.height);
+  const step = stepOf(zone);
+  const position = ZonePlacement$place(start, top - box.top, size, within, step);
   const pointer = new Point(rtl ? box.right - x : x - box.left, y - box.top);
-  return new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position, { pointer });
+  return {
+    drop: new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position, { pointer }),
+    corner: ZonePlacement$carried(start, top - box.top, size, within, step),
+  };
 }
 
 /** The zone's guard, asked through its element: the lowering answers in the event's detail. */
@@ -115,28 +123,8 @@ function report(zone: HTMLElement, drop: ZoneDrop | null): void {
   zone.dispatchEvent(new CustomEvent('eq-zone-hovered', { detail: drop }));
 }
 
-function same(a: ZoneDrop, b: ZoneDrop): boolean {
-  return a.to === b.to && a.position.x === b.position.x && a.position.y === b.position.y;
-}
-
-/**
- * The zone under a point that takes the item: one of its group, or, with no group, its own zone alone, as
- * `DropZone.Group` promises; never a zone inside the carried item, which would put it inside itself.
- */
-function zoneUnder(
-  x: number,
-  y: number,
-  group: string,
-  source: HTMLElement,
-  carried: HTMLElement,
-): HTMLElement | null {
-  if (typeof document.elementsFromPoint !== 'function') return null;
-  for (const element of document.elementsFromPoint(x, y)) {
-    const zone = element.closest('[data-eq-zone]') as HTMLElement | null;
-    if (!zone || zone.hasAttribute('data-eq-zone-off') || carried.contains(zone)) continue;
-    if (group === '' ? zone === source : zone.getAttribute('data-eq-zone') === group) return zone;
-  }
-  return null;
+function same(a: Carried, b: Carried): boolean {
+  return a.corner.x === b.corner.x && a.corner.y === b.corner.y;
 }
 
 function onPointerDown(down: PointerEvent): void {
@@ -147,7 +135,6 @@ function onPointerDown(down: PointerEvent): void {
   const source = zoneOf(item);
   if (!source || source.hasAttribute('data-eq-zone-off')) return;
 
-  const group = source.getAttribute('data-eq-zone') ?? '';
   const id = item.getAttribute('data-eq-zone-item') ?? '';
   const from = source.getAttribute('data-eq-zone-id') ?? '';
   // Where the press took hold of the item, which its corner keeps from the pointer however far it is carried.
@@ -155,10 +142,10 @@ function onPointerDown(down: PointerEvent): void {
   const size = new Size(box.width, box.height);
   const grab = { x: down.clientX - box.left, y: down.clientY - box.top };
 
-  // The guard is asked once per place, not once per move: a place is its zone and its snapped corner.
-  let asked: { zone: HTMLElement; drop: ZoneDrop; accepted: boolean } | null = null;
+  // The guard is asked once per place, not once per move: a place is its zone and the corner it is told apart by.
+  let asked: { zone: HTMLElement; at: Carried; accepted: boolean } | null = null;
 
-  carryByPointer<ZoneDrop>(
+  carryByPointer<Carried>(
     down,
     item,
     {
@@ -170,17 +157,17 @@ function onPointerDown(down: PointerEvent): void {
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the zone's guard. */
       place: (pointer) => {
-        const zone = zoneUnder(pointer.x, pointer.y, group, source, item);
+        const zone = holderUnder(pointer, 'data-eq-zone', source, item);
         if (!zone) return null;
-        const drop = dropIn(zone, id, from, size, pointer.x - grab.x, pointer.y - grab.y, pointer.x, pointer.y);
-        if (!(asked && asked.zone === zone && same(asked.drop, drop)))
-          asked = { zone, drop, accepted: accepts(zone, drop) };
+        const at = dropIn(zone, id, from, size, pointer.x - grab.x, pointer.y - grab.y, pointer.x, pointer.y);
+        if (!(asked && asked.zone === zone && same(asked.at, at)))
+          asked = { zone, at, accepted: accepts(zone, at.drop) };
         // The pointer moves within a place without asking again, and the place carries where it is now.
-        return asked.accepted ? { holder: zone, drop } : null;
+        return asked.accepted ? { holder: zone, drop: at } : null;
       },
       same,
-      hover: report,
-      dropped: (zone, drop) => zone.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: drop })),
+      hover: (zone, at) => report(zone, at?.drop ?? null),
+      dropped: (zone, at) => zone.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: at.drop })),
     },
     controller.guards,
   );

@@ -656,8 +656,10 @@
     "ValueTicks": "ValueTicks",
     "WebFrame": "web-frame-node",
     "XmlLanguage": "eQuantic.UI.Code",
+    "ZonePlacement$carried": "ZonePlacement",
     "ZonePlacement$furthest": "ZonePlacement",
     "ZonePlacement$keyStep": "ZonePlacement",
+    "ZonePlacement$nearest": "ZonePlacement",
     "ZonePlacement$neighbour": "ZonePlacement",
     "ZonePlacement$place": "ZonePlacement",
     "ZonePlacement$snap": "ZonePlacement"

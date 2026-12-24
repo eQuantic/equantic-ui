@@ -24,10 +24,11 @@ internal sealed class ZoneGesture(Element item, DragItem itemNode, Element sourc
     /// however far it is carried.</summary>
     public Point Grab { get; init; }
 
-    /// <summary>Where it would land now: the zone, its node and the drop that zone would report.</summary>
-    public (Element Zone, DropZone Node, ZoneDrop Drop)? Landing { get; set; }
+    /// <summary>Where it would land now: the zone, its node, the drop that zone would report, and the corner that tells the
+    /// place from the next one (<see cref="ZonePlacement.Carried"/>).</summary>
+    public (Element Zone, DropZone Node, ZoneDrop Drop, Point Corner)? Landing { get; set; }
 
     /// <summary>The last place a pointer offered a zone's guard, and whether the guard took it: a guard is asked once per
     /// place.</summary>
-    public (Element Zone, ZoneDrop Drop, bool Accepted)? Asked { get; set; }
+    public (Element Zone, Point Corner, bool Accepted)? Asked { get; set; }
 }

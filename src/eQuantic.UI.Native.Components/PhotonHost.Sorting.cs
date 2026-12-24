@@ -231,20 +231,35 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// The list under the pointer that takes the item: the deepest one shown there of its group, or with no
-    /// group its own list alone, as <see cref="Sortable.Group"/> promises; never one inside the carried item,
-    /// which would put it inside itself. -1 when none.
+    /// The list under the pointer that takes the item (<see cref="HolderUnder"/>): one of its group, or with no
+    /// group its own list alone, as <see cref="Sortable.Group"/> promises. -1 when none.
     /// </summary>
     private int ListUnder(IReadOnlyList<SortRegion> regions, SortGesture sort)
     {
         var group = sort.SourceNode.Group;
-        for (var i = regions.Count - 1; i >= 0; i--)
+        return HolderUnder(regions, sort, region => region.Node is Sortable { Enabled: true } list
+            && (group.Length == 0 ? ReferenceEquals(region.Element, sort.Source) : list.Group == group));
+    }
+
+    /// <summary>
+    /// The list or the zone under the pointer of a carry that <paramref name="takes"/> its item, as an index into
+    /// <paramref name="regions"/>, or -1: what a press there would reach (#2834), by the rule the listeners are found by
+    /// (<see cref="ListenerHits"/>), the deepest and topmost first. What stands over a holder and draws or answers there
+    /// keeps the drop from it, and what the holder itself holds does not. The carried item is dimmed where it stood and
+    /// stands over nothing, nor is a holder inside it one it may be put in: its subtree takes no part.
+    /// </summary>
+    private int HolderUnder(IReadOnlyList<SortRegion> regions, CarryGesture carry, Func<SortRegion, bool> takes)
+    {
+        if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return -1;
+        foreach (var index in HeardAt(targets, carry.Pointer, through: carry.Item))
         {
-            if (regions[i].Node is not Sortable { Enabled: true } list) continue;
-            var at = regions[i].Element;
-            if (ReferenceEquals(at, sort.Item) || IsUnder(at, sort.Item)) continue;
-            if (group.Length == 0 ? !ReferenceEquals(at, sort.Source) : list.Group != group) continue;
-            if (Covers(regions, i, regions[i].Visible, sort.Pointer)) return i;
+            if (!targets[index].Holder) continue;
+            for (var i = regions.Count - 1; i >= 0; i--)
+            {
+                if (!ReferenceEquals(regions[i].Element, targets[index].Element) || !takes(regions[i])) continue;
+                // The hit test reads the box a holder is drawn in; one a transform turned is asked in its own space.
+                if (Covers(regions, i, regions[i].Visible, carry.Pointer)) return i;
+            }
         }
         return -1;
     }

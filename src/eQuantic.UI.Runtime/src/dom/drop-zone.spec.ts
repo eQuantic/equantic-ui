@@ -97,6 +97,22 @@ class Week extends StatefulComponent {
   }
 }
 
+/** A board 400 by 800 with no steps, and a card 200 by 420 on it (#2832). */
+class Board extends StatefulComponent {
+  constructor(private readonly guard: (drop: ZoneDrop) => boolean) {
+    super();
+  }
+
+  build(): never {
+    const held = new Stack();
+    held.add(new Positioned(new DragItem(new Text('Card') as never, 'card') as never, 0, null, null, 0) as never);
+    return new DropZone(held as never, 'board', (drop: ZoneDrop) => dropped.push(drop), null, {
+      accepts: this.guard,
+      onHovered: (drop: ZoneDrop | null) => hovered.push(drop),
+    }) as never;
+  }
+}
+
 const last = <T>(values: T[]): T | undefined => values[values.length - 1];
 
 type Drawn = { left: number; top: number; width: number; height: number };
@@ -344,6 +360,47 @@ describe('items carried over a zone', () => {
       [10, 479],
     ]);
     expect(dropped[0].position.y).toBe(432);
+  });
+
+  it("asks about an event held at its day's edge, and reports it, again at each step its pointer goes on", () => {
+    const asked: ZoneDrop[] = [];
+    const container = mount(new Week((drop) => asked.push(drop) > 0));
+    // Its top held at 432, the last half hour that fits, from the pointer at 444: a step further is another place.
+    carry(
+      container,
+      [
+        [10, 66],
+        [10, 444],
+        [10, 446],
+        [10, 470],
+        [60, 471],
+      ],
+      false,
+    );
+    const places = [
+      [48, 60],
+      [432, 444],
+      [432, 470],
+    ];
+    expect(hovered.map((drop) => [drop?.position.y, drop?.pointer.y])).toEqual(places);
+    // Once per half hour, and not again for a pointer that goes across the day.
+    expect(asked).toHaveLength(3);
+  });
+
+  it('asks about a tall card held at the edge of a board without steps where its pointer went', () => {
+    const container = mount(new Board((drop) => drop.pointer.y < 700));
+    give(container.querySelector('[data-eq-zone]')!, { left: 0, top: 0, width: 400, height: 800 });
+    const card = block(container, 'card');
+    give(card, { left: 0, top: 0, width: 200, height: 420 });
+
+    pointer(card, 'pointerdown', 20, 20);
+    for (const y of [40, 400, 520, 640]) pointer(document, 'pointermove', 20, y);
+    expect(place(last(hovered))).toEqual(['card', 'board', 'board', 0, 380]);
+    expect(last(hovered)?.pointer.y).toBe(640);
+
+    pointer(document, 'pointermove', 20, 720);
+    pointer(document, 'pointerup', 20, 720);
+    expect(dropped).toHaveLength(0);
   });
 
   it("offers no place the zone's guard refuses, and drops nothing there", () => {

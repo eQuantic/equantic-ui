@@ -4,9 +4,9 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// The frame's <see cref="PointerTarget"/>s, collected by the paint walk from the first <see cref="Listener"/> or
-/// <see cref="RawGestureDetector"/> on (#1562, #1563). Before one, nothing a frame draws can be its child or stand
-/// above it, so a frame with neither collects nothing and allocates nothing for it.
+/// The frame's <see cref="PointerTarget"/>s, collected by the paint walk from the first <see cref="Listener"/>,
+/// <see cref="RawGestureDetector"/> or holder of what is carried on (#1562, #1563, #2834). Before one, nothing a frame draws
+/// can be its child or stand above it, so a frame with none collects nothing and allocates nothing for it.
 /// <para>
 /// A node is a solid when it painted something of its OWN: a command written while it was the innermost node
 /// open, before its first child, between two of them or after its last. A command counts as the builder counts
@@ -38,8 +38,8 @@ internal sealed class PointerTargets
     {
         if (_open.Count > 0 && commands > _open[^1].Mark) MarkSolid(_open[^1].Index);
         _open.Add((_entries.Count, commands));
-        _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: false, source as Listener,
-            source as RawGestureDetector, element));
+        _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: false,
+            PointerTarget.IsFor(source) ? source : null, element));
     }
 
     /// <summary>The innermost node's visit ends, at <paramref name="commands"/> written: what it wrote since its
@@ -68,7 +68,7 @@ internal sealed class PointerTargets
 
     private void MarkSolid(int index)
     {
-        // A listener or a detector draws nothing of its own and is never a solid: what it holds is.
+        // What hears draws nothing of its own and is never a solid: what it holds is.
         if (_entries[index] is { Solid: false, Behavior: null } entry) _entries[index] = entry with { Solid = true };
     }
 }

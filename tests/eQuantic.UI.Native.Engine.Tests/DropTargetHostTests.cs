@@ -153,4 +153,83 @@ public class DropTargetHostTests
 
         page.Dropped.Should().BeEmpty();
     }
+
+    /// <summary>A target 300 by 200 with a box of its own at its top, and <paramref name="over"/>, 300 by 100, on its lower
+    /// half.</summary>
+    private sealed class Covered(VisualNode over) : StatefulComponent
+    {
+        public List<string> Dropped { get; } = [];
+        public List<bool> Over { get; } = [];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var held = new Box(new BoxStyle { Width = 300, Height = 200 },
+                new Box(new BoxStyle { Width = 300, Height = 100, Background = context.Theme.Surface }));
+            var page = new Stack { Width = 300, Height = 200 };
+            page.Add(new DropTarget(held, files => Dropped.AddRange(files.Select(file => file.Name))) { OnDragOverChanged = Over.Add });
+            page.Add(new Positioned(over, top: 100, start: 0));
+            return page;
+        }
+    }
+
+    private static Covered DropOn(VisualNode over, float y)
+    {
+        var page = new Covered(over);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.DragFilesOver(new Point(20, y));
+        host.DropFiles(new Point(20, y), [new File("a.txt")]);
+        return page;
+    }
+
+    private static Box Half(ColorToken? fill) => new(new BoxStyle { Width = 300, Height = 100, Background = fill });
+
+    [Fact]
+    public void ATargetUnderSomethingElse_HearsNothingOfTheFiles_AsInABrowser()
+    {
+        // #2834: the browser sends the drag to what is in front.
+        var covered = DropOn(Half(PhotonTheme.Instance.Surface), 150);
+
+        covered.Dropped.Should().BeEmpty();
+        covered.Over.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ATargetUnderABoxThatDrawsNothing_OrBesideWhatStandsOverIt_TakesThem()
+    {
+        DropOn(Half(null), 150).Dropped.Should().Equal("a.txt");
+        DropOn(Half(PhotonTheme.Instance.Surface), 50).Dropped.Should().Equal(["a.txt"], "over the box it holds itself");
+    }
+
+    /// <summary>A target 100 by 100 turned 45° about (150, 150): a diamond that reaches 70 from its centre along each axis,
+    /// in a box that holds its corners.</summary>
+    private sealed class Turned : StatefulComponent
+    {
+        public List<string> Dropped { get; } = [];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Stack { Width = 300, Height = 300 };
+            page.Add(new Positioned(new Box(new BoxStyle { Width = 100, Height = 100, Transform = Transform2D.Rotate(45) },
+                new DropTarget(new Box(new BoxStyle { Width = 100, Height = 100 }),
+                    files => Dropped.AddRange(files.Select(file => file.Name)))), top: 100, start: 100));
+            return page;
+        }
+    }
+
+    [Theory]
+    [InlineData(150f, 90f, true)]
+    [InlineData(90f, 90f, false)]
+    public void ATurnedTarget_TakesTheFilesInItsShape_AndNotInTheCornersOfTheBoxAroundIt(float x, float y, bool takes)
+    {
+        var page = new Turned();
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        host.DropFiles(new Point(x, y), [new File("a.txt")]);
+
+        page.Dropped.Should().Equal(takes ? ["a.txt"] : []);
+    }
 }

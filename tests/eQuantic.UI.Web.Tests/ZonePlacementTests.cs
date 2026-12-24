@@ -39,6 +39,18 @@ public class ZonePlacementTests
         at.Should().Be(new Point(100, 96));
     }
 
+    /// <summary>What tells one place of a pointer's carry from the next (#2832) goes on past the zone's edge, where the
+    /// place itself is held.</summary>
+    [Theory]
+    [InlineData(100, 24, 470, 100, 480)]  // held at 432, and the next half hour past it is another place
+    [InlineData(100, 24, -40, 100, -48)]  // above the zone's top too
+    [InlineData(100, 24, 98, 100, 96)]    // inside, it is the place
+    [InlineData(0, 24, 470, 0, 480)]      // the axis with no step is held in a zone stepped on the other one
+    [InlineData(0, 0, 470.4f, 140, 470)]  // and goes on by the pixel, on both, in a zone with none
+    public void ACarriedCorner_GoesOnPastTheEdge_WhereThePlaceIsHeld(float across, float down, float top, float x, float y) =>
+        ZonePlacement.Carried(140, top, new Size(300, 48), new Size(300, 480), new Size(across, down))
+            .Should().Be(new Point(x, y));
+
     [Theory]
     [InlineData(48, 1, 72f)]
     [InlineData(48, -1, 24f)]

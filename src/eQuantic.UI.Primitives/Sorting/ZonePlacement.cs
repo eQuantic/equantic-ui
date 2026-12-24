@@ -27,11 +27,13 @@ public static class ZonePlacement
     /// snapped to the nearest <paramref name="step"/>, or to a whole pixel on an axis without one, and kept between the
     /// zone's start and <see cref="Furthest"/>.
     /// </summary>
-    public static float Snap(float at, float extent, float size, float step)
-    {
-        var snapped = step > 0 ? MathF.Round(at / step) * step : MathF.Round(at);
-        return Math.Max(0f, Math.Min(snapped, Furthest(extent, size, step)));
-    }
+    public static float Snap(float at, float extent, float size, float step) =>
+        Math.Max(0f, Math.Min(Nearest(at, step), Furthest(extent, size, step)));
+
+    /// <summary>The step an item's start stands nearest, or the whole pixel on an axis without one, inside the zone or
+    /// past its edge.</summary>
+    private static float Nearest(float at, float step) =>
+        step > 0 ? MathF.Round(at / step) * step : MathF.Round(at);
 
     /// <summary>
     /// The place a carried item takes in a zone: its top-start corner, carried to (<paramref name="x"/>,
@@ -44,6 +46,27 @@ public static class ZonePlacement
     /// <param name="step">The zone's steps, across and down; 0 on an axis without one.</param>
     public static Point Place(float x, float y, Size item, Size zone, Size step) =>
         new(Snap(x, zone.Width, item.Width, step.Width), Snap(y, zone.Height, item.Height, step.Height));
+
+    /// <summary>
+    /// The corner one place of a pointer's carry is told from the next by (#2832): <see cref="Place"/>'s before it is kept
+    /// inside the zone. An item held at the zone's edge is still carried, and its pointer with it, so each step it goes
+    /// past the edge is a place of its own: the guard is asked and the hover reported again, with the item's place kept
+    /// where it is and the pointer where it went. An axis without a step goes on so only in a zone that has none at all:
+    /// in a day stepped by the half hour, an event as wide as the day is asked about once per half hour, however the
+    /// pointer goes across.
+    /// </summary>
+    /// <param name="x">The item's start, from the zone's reading start.</param>
+    /// <param name="y">The item's top, from the zone's top.</param>
+    /// <param name="item">The item's size.</param>
+    /// <param name="zone">The zone's size.</param>
+    /// <param name="step">The zone's steps, across and down; 0 on an axis without one.</param>
+    public static Point Carried(float x, float y, Size item, Size zone, Size step)
+    {
+        var free = step.Width <= 0 && step.Height <= 0;
+        return new(
+            free || step.Width > 0 ? Nearest(x, step.Width) : Snap(x, zone.Width, item.Width, step.Width),
+            free || step.Height > 0 ? Nearest(y, step.Height) : Snap(y, zone.Height, item.Height, step.Height));
+    }
 
     /// <summary>
     /// Where a key moves an item along one axis of its zone: from the step its start <paramref name="at"/> stands
