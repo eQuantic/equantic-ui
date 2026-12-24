@@ -83,12 +83,15 @@ export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> =
 }
 
 /**
- * Whether `element` may take the focus as the document stands, Tab reaching it or not: a cell of a roving grid opens a
- * dialog and gets the focus back from it (#1899). One that left, is disabled, hidden, inert, leaving or in an arm the
- * window hides may not.
+ * Whether `element`, which had the focus once, may take it again as the document stands, Tab reaching it or not: a cell of
+ * a roving grid opens a dialog and gets the focus back from it (#1899). One that left, is disabled, hidden, inert, leaving
+ * or in an arm the window hides may not. An element whose attributes say nothing of the keyboard may: Chromium and
+ * Firefox focus a scroller by themselves, and a custom element that delegates its focus to its shadow root. The browser
+ * has the last word: one it refuses is no stop (`commitFocusNodes`).
  */
-export function mayTakeFocus(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
-  return element.isConnected && reach(element) !== 'none' && element.closest(LEFT_OUT) === null && onScreen(element, seen);
+export function mayTakeFocusBack(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
+  const disabled = CONTROLS.includes(element.localName) && reach(element) === 'none';
+  return element.isConnected && !disabled && element.closest(LEFT_OUT) === null && onScreen(element, seen);
 }
 
 /** Every element the BROWSER's own Tab could land on under `scope`, the ones the walk leaves out included. */

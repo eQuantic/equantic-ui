@@ -82,6 +82,12 @@ public sealed class FocusManager
     /// <summary>The nodes the focused position stands under, outermost first.</summary>
     private IReadOnlyList<FocusAttachment> _chain;
 
+    /// <summary>The last position that had the focus and stopped being a stop while it had it, with the chain and the
+    /// place it had: a button that opens a dialog and is disabled by the same change opened it all the same (#1899).</summary>
+    private object? _lost;
+    private IReadOnlyList<FocusAttachment> _lostChain;
+    private int _lostPlace = -1;
+
     /// <summary>The node that owns the focused position.</summary>
     private FocusNode? _primaryNode;
 
@@ -114,6 +120,7 @@ public sealed class FocusManager
         _leavesViewAtRoot = leavesViewAtRoot;
         _boundsOf = boundsOf;
         _chain = _none;
+        _lostChain = _none;
         _steps = _noSteps;
     }
 
@@ -136,11 +143,13 @@ public sealed class FocusManager
     /// frame's order asks; a node asked for before it was shown has its ask kept now, the later of them standing. A
     /// position is compared by identity.
     /// </summary>
-    /// <param name="stops">The frame's stops.</param>
+    /// <param name="stops">The frame's stops. The manager reads them until the frame after it is handed over, so that
+    /// frame's come in another list: what the focused stop was is read from this one when it is gone.</param>
     /// <param name="layers">The modal, open layers of the frame, bottom to top, or null for none. The last one on screen
     /// is the modal scope: the walk keeps inside it and no ask reaches a stop outside it.</param>
     public void Attach(IReadOnlyList<TraversalStop> stops, IReadOnlyList<ModalLayer>? layers = null)
     {
+        KeepWhatLeaves(stops);
         _stops = stops;
         _modal = null;
         _modalPosition = null;
@@ -207,6 +216,11 @@ public sealed class FocusManager
         }
         Settle(ChainOf(_primary));
         CompareLayers(layers);
+        if (layers != null)
+        {
+            foreach (var layer in layers)
+                if (LayerOf(layer.Scope) is { } kept) kept.OnScreen = layer.OnScreen;
+        }
 
         // The ask of a node that was not shown yet, the later of them standing against one made since.
         FocusRequest? pending = null;
@@ -219,10 +233,13 @@ public sealed class FocusManager
         }
         if (pending != null && (_request == null || pending.Ticket > _request.Ticket)) _request = pending;
 
+        if (wanting == null) return;
+        foreach (var node in wanting) KeepForItsLayer(node);
+
         // Autofocus asks only while nothing else has, and the first of the positions shown now takes it, in the frame's
         // order, of those whose ask would land: Flutter's "the first one added to the tree will get focus", and the
         // browser's own autofocus. One that may not take the focus, or stands behind the modal scope, is passed over.
-        if (_request != null || wanting == null) return;
+        if (_request != null) return;
         foreach (var node in wanting)
         {
             if (FocusIsInside(node.EnclosingScope) || Landing(node) < 0) continue;
@@ -246,6 +263,8 @@ public sealed class FocusManager
         if (!ReferenceEquals(position, _stepsEnd)) ForgetSteps();
         var chain = ChainOf(position);
         RecordOpeners(position, chain);
+        // Another stop has the focus: the one that lost it opens nothing more.
+        if (IndexOfStop(position) >= 0) _lost = null;
         // The opener is watched while it has the focus: any other move ends that, and the focus going nowhere does too
         // unless it went because the opener left.
         if (_watched != null && !ReferenceEquals(position, _watched.Opener) && (position != null || IndexOfStop(_watched.Opener) >= 0))
@@ -338,15 +357,19 @@ public sealed class FocusManager
 
     /// <summary>
     /// Where the focus goes into the modal layer on top (#1899), or null when it is inside already or no layer is shown:
-    /// the stop an ask of the app chose as the layer opened, else the scope's focused child, else its first traversable
-    /// stop, else the layer's own position. A realizer asks it again when it lands after the pass that opened the layer,
-    /// and when the focus landed behind the layer by a way the walk does not take.
+    /// the stop an ask of the app chose as the layer opened, else the autofocus another layer stood over when it was
+    /// shown, else the scope's focused child, else its first traversable stop, else the layer's own position. A realizer
+    /// asks it again when it lands after the pass that opened the layer, and when the focus landed behind the layer by a
+    /// way the walk does not take.
     /// </summary>
     public FocusMove? EnterLayer()
     {
         if (_modal == null || FocusIsInside(_modal)) return null;
-        var at = IndexOfStop(LayerOf(_modal)?.Start);
-        if (at < 0 || !InModal(at) || !Requestable(at)) at = Landing(_modal);
+        var layer = LayerOf(_modal);
+        var at = IndexOfStop(layer?.Start);
+        if (at >= 0 && (!InModal(at) || !Requestable(at))) at = -1;
+        if (at < 0 && layer?.Autofocus is { } asked) at = Landing(asked);
+        if (at < 0) at = Landing(_modal);
         if (at >= 0) return new FocusMove(_stops[at].Position, false, true, true);
         return _primary == null && _modalPosition == null ? null : new FocusMove(_modalPosition, false, true, true);
     }
@@ -386,8 +409,9 @@ public sealed class FocusManager
     /// <summary>
     /// The layers of the frame against the ones before it: which opened, which closed, and what the closed ones give back.
     /// Of several that closed together the lowest whose opener can take the focus gives it, or the lowest of all. A layer
-    /// left open over one that closed takes over its opener, which stands beneath both. A frame whose layers are the last
-    /// one's, nearly every frame, changes nothing here.
+    /// whose opener stood in one that closed takes over that one's opener, and so on down to a layer still open or to the
+    /// page, since every opener on the way went with its layer. A frame whose layers are the last one's, nearly every
+    /// frame, changes nothing here.
     /// </summary>
     private void CompareLayers(IReadOnlyList<ModalLayer>? layers)
     {
@@ -413,16 +437,16 @@ public sealed class FocusManager
                 open.Add(known);
             }
         }
+        foreach (var layer in _layers)
+        {
+            while (LeftBy(layer.Beneath, open) is { } closed) layer.TakeOver(closed);
+        }
         LayerFocus? giving = null;
         foreach (var layer in _layers)
         {
             if (open.Contains(layer)) continue;
             _closed.Add(layer.Scope);
             if (giving == null || (!TakesItBack(giving) && TakesItBack(layer))) giving = layer;
-            foreach (var above in open)
-            {
-                if (ReferenceEquals(above.Beneath, layer.Scope)) above.TakeOver(layer);
-            }
         }
         if (giving != null)
         {
@@ -430,6 +454,29 @@ public sealed class FocusManager
             _watched = null;
         }
         _layers = open;
+    }
+
+    /// <summary>What the layer of <paramref name="scope"/> keeps when it is one of the last frame's and none of
+    /// <paramref name="open"/>, or null.</summary>
+    private LayerFocus? LeftBy(FocusScopeNode? scope, IReadOnlyList<LayerFocus> open)
+    {
+        var layer = scope == null ? null : LayerOf(scope);
+        return layer == null || open.Contains(layer) ? null : layer;
+    }
+
+    /// <summary>
+    /// Keeps the autofocus of <paramref name="node"/> for the layer it stands in, when another one stands over that layer
+    /// (#1899): the ask is made once, as the node is shown, and nothing behind the modal scope takes the focus then. The
+    /// layer starts there once it is the one on top, unless the focus has been in it, as a scope with a focused child asks
+    /// for nothing. The first of the layer's asks.
+    /// </summary>
+    private void KeepForItsLayer(FocusNode node)
+    {
+        var scope = node.EnclosingScope;
+        while (scope != null && LayerOf(scope) == null) scope = scope.EnclosingScope;
+        if (scope == null || ReferenceEquals(scope, _modal)) return;
+        var layer = LayerOf(scope);
+        if (layer != null && !layer.Entered) layer.Autofocus ??= node;
     }
 
     /// <summary>Whether the layers handed over are the ones kept, in order.</summary>
@@ -451,27 +498,46 @@ public sealed class FocusManager
 
     /// <summary>
     /// The first report after a layer opened says what had the focus then: the opener, when it is outside the layer, with
-    /// its place among the stops Tab reaches beneath the layers that opened with this one. A focus inside a layer ends
-    /// the ask for where it starts.
+    /// its place among the stops Tab reaches beneath the layers that opened with this one. A focus inside the layer on top
+    /// ends the asks for where it starts.
     /// </summary>
     private void RecordOpeners(object? position, IReadOnlyList<FocusAttachment> chain)
     {
+        foreach (var layer in _layers)
+            if (ReferenceEquals(layer.Scope, _modal) && Contains(chain, layer.Scope)) layer.Enter();
+        // A realizer reports a control that has the focus and may not take it now as a place that is no stop: what it was
+        // while it was one stands for it.
+        var lost = position != null && ReferenceEquals(position, _lost) && IndexOfStop(position) < 0;
+        var from = lost ? _lostChain : chain;
         FocusScopeNode? beneath = null;
         foreach (var layer in _layers)
-            if (layer.Recorded && Contains(chain, layer.Scope)) beneath = layer.Scope;
+            if (layer.Recorded && Contains(from, layer.Scope)) beneath = layer.Scope;
         // A control of a layer that closed in this frame is on its way out: it opened nothing that can go back to it.
-        var opener = IsInAClosedLayer(chain) ? null : position;
+        var opener = IsInAClosedLayer(from) ? null : position;
         foreach (var layer in _layers)
         {
-            var inside = Contains(chain, layer.Scope);
-            if (inside) layer.Start = null;
             if (layer.Recorded) continue;
             layer.Recorded = true;
-            if (opener == null || inside) continue;
+            if (opener == null || Contains(from, layer.Scope)) continue;
             layer.Opener = opener;
             layer.Beneath = beneath;
-            layer.Place = PlaceOf(opener, chain, beneath);
+            layer.Place = lost ? _lostPlace : PlaceOf(opener, from, beneath);
         }
+    }
+
+    /// <summary>Keeps what the focused position was when <paramref name="stops"/>, the frame's, no longer hold it: its
+    /// chain, and its place among the stops of the frame before, which <see cref="Attach"/> is about to forget.</summary>
+    private void KeepWhatLeaves(IReadOnlyList<TraversalStop> stops)
+    {
+        if (_primary == null || IndexOfStop(_primary) < 0) return;
+        foreach (var stop in stops)
+            if (ReferenceEquals(stop.Position, _primary)) return;
+        FocusScopeNode? beneath = null;
+        foreach (var layer in _layers)
+            if (Contains(_chain, layer.Scope)) beneath = layer.Scope;
+        _lost = _primary;
+        _lostChain = _chain;
+        _lostPlace = PlaceOf(_primary, _chain, beneath);
     }
 
     /// <summary>How many stops Tab reaches under <paramref name="beneath"/> come before <paramref name="position"/>, or -1
@@ -505,10 +571,13 @@ public sealed class FocusManager
     }
 
     /// <summary>
-    /// The focus a layer that closed gives back: to its opener, or to the stop now at the opener's place beneath the
-    /// layers still open, the last one when it was the last. None when the focus is on a stop outside every layer that
-    /// closed, where something else put it (#1185). With nothing to give, when nothing had the focus as the layer opened,
-    /// the focus goes into the layer still open beneath, and nowhere when there is none.
+    /// The focus a layer that closed gives back: to its opener, or to the stop now at the opener's place among those of
+    /// the layer it stood in, or of the page, the last one when it was the last. None when the focus is on a stop outside
+    /// every layer that closed, where something else put it (#1185). With nothing to give, when nothing had the focus as
+    /// the layer opened, and when the opener stood behind the layer now on top (a place counted among other stops is some
+    /// control of that layer's, its destructive action as well as any), the focus goes into the layer still open, where
+    /// that one starts, and nowhere when there is none. A layer still open that the window hid since holds nothing a person
+    /// can use: one opened from it gives the focus back where the hidden one would.
     /// </summary>
     private FocusMove? GivenBack(LayerFocus layer)
     {
@@ -519,16 +588,25 @@ public sealed class FocusManager
             _watched = layer;
             return new FocusMove(layer.Opener, false, true, false, layer.Opener);
         }
-        if (layer.Place < 0) return EnterLayer();
+        if (layer.Place < 0 || !ReferenceEquals(layer.Beneath, _modal))
+            return HiddenLayerOf(layer.Beneath) is { } hidden ? GivenBack(hidden) : EnterLayer();
         var last = -1;
         var place = 0;
         for (var i = 0; i < _stops.Count && place <= layer.Place; i++)
         {
-            if (!InModal(i) || !Traversable(i)) continue;
+            // A layer a realizer still draws while it leaves takes no focus back.
+            if (!InModal(i) || !Traversable(i) || IsInAClosedLayer(_stops[i].Chain)) continue;
             last = i;
             place++;
         }
         return last < 0 ? EnterLayer() : new FocusMove(_stops[last].Position, false, true, false, layer.Opener);
+    }
+
+    /// <summary>What is kept of the open layer of <paramref name="scope"/>, when it is not on screen.</summary>
+    private LayerFocus? HiddenLayerOf(FocusScopeNode? scope)
+    {
+        var layer = scope == null ? null : LayerOf(scope);
+        return layer == null || layer.OnScreen ? null : layer;
     }
 
     /// <summary>What a node asked for, as a move on the frame as it stands, or null for none.</summary>

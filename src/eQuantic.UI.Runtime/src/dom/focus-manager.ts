@@ -56,7 +56,7 @@ import { Rect } from '../shared/value-types';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
-import { browserFocusablesUnder, focusablesUnder, mayTakeFocus, onScreen, scrollersUnder } from './focusables';
+import { browserFocusablesUnder, focusablesUnder, mayTakeFocusBack, onScreen, scrollersUnder } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
@@ -207,8 +207,14 @@ export function commitFocusNodes(): void {
   }
   report(snapshot);
   const move = theManager().takeRequest();
+  if (move !== null && !apply(move) && move.to === move.opener) {
+    // The browser refuses what had the focus when the layer opened (a link that lost its address meanwhile): it is no stop
+    // any more, and the control at its place gets the focus.
+    report(attach(new Set([move.to as Element])));
+    const instead = theManager().takeRequest();
+    if (instead !== null) apply(instead);
+  }
   leaving = [];
-  apply(move);
 }
 
 /** Takes the focus off `element` as the driver's own move: nothing is reported from inside it. */
@@ -260,20 +266,25 @@ function askedForFocus(): void {
 /** Reads the stops and hands them to the manager, leaving out the ones the browser refused this key. `opener` is one more
  * element a layer may give the focus back to, which the manager does not know yet. */
 function attach(refused?: ReadonlySet<Element>, scrollers = false, opener?: Element | null): Snapshot {
+  const marked = Array.from(document.querySelectorAll(LAYER));
+  for (const known of open) if (!marked.includes(known)) leaving.push(known);
+  open = marked;
+
   const seen = new Map<Element, boolean>();
   const elements: Element[] = focusablesUnder(document, seen).filter((element) => !refused?.has(element));
   // A Tab walks the scrollers the browser's own Tab stops at; a report or a write never needs them.
   if (scrollers) for (const scroller of scrollersUnder(document, seen)) if (!refused?.has(scroller)) insertInOrder(elements, scroller);
+  // What has the focus is a stop whatever it is, but for a control of a layer that closed: it is on its way out, and
+  // counted with the page's it would be the control at the place of an opener that is gone.
   const active = focusedElement();
-  if (active !== null && !active.matches(LAYER) && !elements.includes(active)) insertInOrder(elements, active);
+  if (active !== null && !active.matches(LAYER) && !elements.includes(active) && !isLeaving(active)) insertInOrder(elements, active);
   // What a layer gives the focus back to need not be a stop of Tab's: a cell of a roving grid.
   const kept = theManager().openers as readonly Element[];
-  for (const element of opener ? [...kept, opener] : kept)
-    if (!element.matches(LAYER) && !elements.includes(element) && mayTakeFocus(element, seen)) insertInOrder(elements, element);
+  for (const element of opener ? [...kept, opener] : kept) {
+    if (element.matches(LAYER) || refused?.has(element) || elements.includes(element)) continue;
+    if (mayTakeFocusBack(element, seen)) insertInOrder(elements, element);
+  }
 
-  const marked = Array.from(document.querySelectorAll(LAYER));
-  for (const known of open) if (!marked.includes(known)) leaving.push(known);
-  open = marked;
   const shown = marked.map((element) => new ModalLayer(scopeOfLayer(element), element, onScreen(element, seen)));
   let layer: Element | null = null;
   for (const one of shown) if (one.onScreen) layer = one.position as Element;
@@ -289,11 +300,13 @@ function attach(refused?: ReadonlySet<Element>, scrollers = false, opener?: Elem
  * that has closed holds it only until the layer is gone, so nothing does. */
 function report(snapshot: Snapshot): void {
   const active = focusedElement();
-  const holds =
-    active !== null &&
-    (active === snapshot.layer || snapshot.elements.includes(active)) &&
-    !leaving.some((layer) => layer.contains(active));
+  const holds = active !== null && (active === snapshot.layer || snapshot.elements.includes(active)) && !isLeaving(active);
   theManager().focused(holds ? active : null);
+}
+
+/** Whether `element` stands in a layer that stopped being one since the last commit. */
+function isLeaving(element: Element): boolean {
+  return leaving.some((layer) => layer.contains(element));
 }
 
 /** The element that holds the focus, or null when it is on nothing (the body). */
@@ -482,9 +495,9 @@ function enterTheLayer(): void {
 }
 
 /** Applies what a layer or a node asked for: its stop focused, brought into view when a walk asked for it, or the focus
- * taken away. The focus goes into a layer that opened in the next frame (see MODAL LAYERS above). */
-function apply(move: FocusMove | null): void {
-  if (move === null) return;
+ * taken away. The focus goes into a layer that opened in the next frame (see MODAL LAYERS above). False when the browser
+ * refused the stop. */
+function apply(move: FocusMove): boolean {
   if (move.enters) {
     const at = generation;
     const enter = () => {
@@ -492,13 +505,10 @@ function apply(move: FocusMove | null): void {
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(enter);
     else enter();
-    return;
+    return true;
   }
   const to = move.to as HTMLElement | null;
-  if (to !== null) {
-    focusOn(to, move.reveals);
-    return;
-  }
+  if (to !== null) return focusOn(to, move.reveals);
   const active = focusedElement() as HTMLElement | null;
   moving = true;
   try {
@@ -507,6 +517,7 @@ function apply(move: FocusMove | null): void {
     moving = false;
   }
   refresh();
+  return true;
 }
 
 /** Reads the stops again and reports where the focus is. */

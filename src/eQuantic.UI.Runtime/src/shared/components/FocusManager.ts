@@ -27,6 +27,9 @@ export class FocusManager {
         this._frame = 0;
         this._primary = null;
         this._chain = null!;
+        this._lost = null;
+        this._lostChain = null!;
+        this._lostPlace = -1;
         this._primaryNode = null;
         this._request = null;
         this._boundsOf = null!;
@@ -38,6 +41,7 @@ export class FocusManager {
         this._leavesViewAtRoot = leavesViewAtRoot;
         this._boundsOf = boundsOf;
         this._chain = this._none;
+        this._lostChain = this._none;
         this._steps = this._noSteps;
     }
 
@@ -56,6 +60,9 @@ export class FocusManager {
     _frame!: number;
     _primary!: any;
     _chain!: FocusAttachment[];
+    _lost!: any;
+    _lostChain!: FocusAttachment[];
+    _lostPlace!: number;
     _primaryNode!: FocusNode | null;
     _request!: FocusRequest | null;
     _boundsOf!: (value: any) => Rect;
@@ -86,6 +93,7 @@ export class FocusManager {
     }
 
     attach(stops: TraversalStop[], layers: ModalLayer[] | null = null) {
+        this.keepWhatLeaves(stops);
         this._stops = stops;
         this._modal = null;
         this._modalPosition = null;
@@ -137,6 +145,9 @@ export class FocusManager {
         }
         this.settle(this.chainOf(this._primary));
         this.compareLayers(layers);
+        if (layers != null) {
+            for (const layer of $eq.collections.sequenceWalk(layers)) { let kept: any; if ((kept = this.layerOf(layer.scope)) != null) kept.onScreen = layer.onScreen; }
+        }
         let pending: FocusRequest | null = null;
         for (const node of $eq.collections.listWalk(shown)) {
             if (node.pendingAsk <= 0) continue;
@@ -144,7 +155,9 @@ export class FocusManager {
             node.pendingAsk = 0;
         }
         if (pending != null && (this._request == null || pending.ticket > this._request.ticket)) this._request = pending;
-        if (this._request != null || wanting == null) return;
+        if (wanting == null) return;
+        for (const node of $eq.collections.listWalk(wanting)) this.keepForItsLayer(node);
+        if (this._request != null) return;
         for (const node of $eq.collections.listWalk(wanting)) {
             if (this.focusIsInside(node.enclosingScope) || this.landing(node) < 0) continue;
             this._request = new FocusRequest('focus', node, 0);
@@ -157,6 +170,7 @@ export class FocusManager {
         if (!(position === this._stepsEnd)) this.forgetSteps();
         let chain = this.chainOf(position);
         this.recordOpeners(position, chain);
+        if (this.indexOfStop(position) >= 0) this._lost = null;
         if (this._watched != null && !(position === this._watched.opener) && (position != null || this.indexOfStop(this._watched.opener) >= 0)) this._watched = null;
         this.settle(chain);
     }
@@ -214,8 +228,12 @@ export class FocusManager {
 
     enterLayer() {
         if (this._modal == null || this.focusIsInside(this._modal)) return null;
-        let at = this.indexOfStop((this.layerOf(this._modal)?.start ?? null));
-        if (at < 0 || !this.inModal(at) || !this.requestable(at)) at = this.landing(this._modal);
+        let layer = this.layerOf(this._modal);
+        let at = this.indexOfStop((layer?.start ?? null));
+        if (at >= 0 && (!this.inModal(at) || !this.requestable(at))) at = -1;
+        let asked: any; 
+        if (at < 0 && (asked = (layer?.autofocus ?? null)) != null) at = this.landing(asked);
+        if (at < 0) at = this.landing(this._modal);
         if (at >= 0) return new FocusMove($eq.collections.item(this._stops, at).position, false, true, true);
         return this._primary == null && this._modalPosition == null ? null : new FocusMove(this._modalPosition, false, true, true);
     }
@@ -243,20 +261,33 @@ export class FocusManager {
                 $eq.collections.listAdd(open, known);
             }
         }
+        for (const layer of $eq.collections.listWalk(this._layers)) {
+            for (let closed: any; (closed = this.leftBy(layer.beneath, open)) != null;) layer.takeOver(closed);
+        }
         let giving: LayerFocus | null = null;
         for (const layer of $eq.collections.listWalk(this._layers)) {
             if ($eq.collections.contains(open, layer, 'item')) continue;
             $eq.collections.listAdd(this._closed, layer.scope);
             if (giving == null || !this.takesItBack(giving) && this.takesItBack(layer)) giving = layer;
-            for (const above of $eq.collections.listWalk(open)) {
-                if ((above.beneath === layer.scope)) above.takeOver(layer);
-            }
         }
         if (giving != null) {
             this._giving = giving;
             this._watched = null;
         }
         this._layers = open;
+    }
+
+    leftBy(scope: FocusScopeNode | null, open: LayerFocus[]) {
+        let layer = scope == null ? null : this.layerOf(scope);
+        return layer == null || $eq.collections.contains(open, layer, 'item') ? null : layer;
+    }
+
+    keepForItsLayer(node: FocusNode) {
+        let scope = node.enclosingScope;
+        while (scope != null && this.layerOf(scope) == null) scope = scope.enclosingScope;
+        if (scope == null || (scope === this._modal)) return;
+        let layer = this.layerOf(scope);
+        if (layer != null && !layer.entered) layer.autofocus ?? (layer.autofocus = node);
     }
 
     sameLayers(layers: ModalLayer[] | null) {
@@ -272,19 +303,30 @@ export class FocusManager {
     }
 
     recordOpeners(position: any, chain: FocusAttachment[]) {
+        for (const layer of $eq.collections.listWalk(this._layers)) if ((layer.scope === this._modal) && FocusManager.contains(chain, layer.scope)) layer.enter();
+        let lost = position != null && (position === this._lost) && this.indexOfStop(position) < 0;
+        let from = lost ? this._lostChain : chain;
         let beneath: FocusScopeNode | null = null;
-        for (const layer of $eq.collections.listWalk(this._layers)) if (layer.recorded && FocusManager.contains(chain, layer.scope)) beneath = layer.scope;
-        let opener = this.isInAClosedLayer(chain) ? null : position;
+        for (const layer of $eq.collections.listWalk(this._layers)) if (layer.recorded && FocusManager.contains(from, layer.scope)) beneath = layer.scope;
+        let opener = this.isInAClosedLayer(from) ? null : position;
         for (const layer of $eq.collections.listWalk(this._layers)) {
-            let inside = FocusManager.contains(chain, layer.scope);
-            if (inside) layer.start = null;
             if (layer.recorded) continue;
             layer.recorded = true;
-            if (opener == null || inside) continue;
+            if (opener == null || FocusManager.contains(from, layer.scope)) continue;
             layer.opener = opener;
             layer.beneath = beneath;
-            layer.place = this.placeOf(opener, chain, beneath);
+            layer.place = lost ? this._lostPlace : this.placeOf(opener, from, beneath);
         }
+    }
+
+    keepWhatLeaves(stops: TraversalStop[]) {
+        if (this._primary == null || this.indexOfStop(this._primary) < 0) return;
+        for (const stop of $eq.collections.sequenceWalk(stops)) if ((stop.position === this._primary)) return;
+        let beneath: FocusScopeNode | null = null;
+        for (const layer of $eq.collections.listWalk(this._layers)) if (FocusManager.contains(this._chain, layer.scope)) beneath = layer.scope;
+        this._lost = this._primary;
+        this._lostChain = this._chain;
+        this._lostPlace = this.placeOf(this._primary, this._chain, beneath);
     }
 
     placeOf(position: any, chain: FocusAttachment[], beneath: FocusScopeNode | null) {
@@ -305,22 +347,30 @@ export class FocusManager {
         return false;
     }
 
-    givenBack(layer: LayerFocus) {
+    givenBack(layer: LayerFocus): FocusMove | null {
         if (this._primary != null && !this.isInAClosedLayer(this._chain)) return null;
         if (layer.opener == null) return this.enterLayer();
         if (this.takesItBack(layer)) {
             this._watched = layer;
             return new FocusMove(layer.opener, false, true, false, layer.opener);
         }
-        if (layer.place < 0) return this.enterLayer();
+        if (layer.place < 0 || !(layer.beneath === this._modal)) {
+            let hidden: any; 
+            return (hidden = this.hiddenLayerOf(layer.beneath)) != null ? this.givenBack(hidden) : this.enterLayer();
+        }
         let last = -1;
         let place = 0;
         for (let i = 0; i < $eq.collections.count(this._stops) && place <= layer.place; i = i + 1 | 0) {
-            if (!this.inModal(i) || !this.traversable(i)) continue;
+            if (!this.inModal(i) || !this.traversable(i) || this.isInAClosedLayer($eq.collections.item(this._stops, i).chain)) continue;
             last = i;
             place = place + 1 | 0;
         }
         return last < 0 ? this.enterLayer() : new FocusMove($eq.collections.item(this._stops, last).position, false, true, false, layer.opener);
+    }
+
+    hiddenLayerOf(scope: FocusScopeNode | null) {
+        let layer = scope == null ? null : this.layerOf(scope);
+        return layer == null || layer.onScreen ? null : layer;
     }
 
     takeAsk() {

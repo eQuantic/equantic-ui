@@ -37,10 +37,11 @@ public class ModalFocusStartTests
         public override VisualNode Build(ComponentContext context) => build(this);
     }
 
-    private static Column Controls(params VisualNode[] controls)
+    private static Column Controls(params VisualNode?[] controls)
     {
         var column = new Column(gap: 4);
-        foreach (var control in controls) column.Add(control);
+        foreach (var control in controls)
+            if (control is not null) column.Add(control);
         return column;
     }
 
@@ -72,6 +73,10 @@ public class ModalFocusStartTests
         (host.Focused?.Label).Should().Be(label);
         return host;
     }
+
+    /// <summary>The words on the dialog's button the focus is on: a button is a box around the row its child is drawn in.</summary>
+    private static string? Said(PhotonHost host) =>
+        host.Focused?.Child is Box { Child: Row row } ? row.Children.OfType<Text>().Single().PlainContent : null;
 
     private static void Press(PhotonHost host, string key)
     {
@@ -152,6 +157,66 @@ public class ModalFocusStartTests
         Press(host, "Enter");
 
         (host.Focused?.Label).Should().Be("Open");
+    }
+
+    [Fact]
+    public void TwoDialogsOpenedByOneChange_EachStartOnTheirSafeAction_TheLowerOnceTheUpperHasClosed()
+    {
+        static Dialog Asking(string title, string safe, Action close) => new(title, "It goes for good.",
+            [new DialogAction("Delete", Variant: Variant.Destructive), new DialogAction(safe, close, Variant.Ghost)]);
+        var host = FocusedOn("Open", page => Layers(
+            Controls(Button("Open", () => page.Change(1)), Button("Beside")),
+            page.Step is 1 or 2 ? Asking("Delete the board?", "Keep the board", () => page.Change(3)) : null,
+            page.Step == 1 ? Asking("Delete the card?", "Keep the card", () => page.Change(2)) : null));
+
+        Press(host, "Enter");
+        Said(host).Should().Be("Keep the card");
+        Press(host, "Enter");
+        Said(host).Should().Be("Keep the board", "the lower one starts where it says, not on its first control");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("Open");
+    }
+
+    [Theory]
+    [InlineData(1, "the change that opens the layer disables it")]
+    [InlineData(2, "a change made while the layer is open disables it")]
+    public void AnOpenerDisabledWhileItsLayerIsOpen_GetsTheFocusBack_WhereverItStandsThen(int disabledFrom, string because)
+    {
+        var host = FocusedOn("Send", page => Layers(
+            Controls(page.Step == 3 ? Button("Sent") : null, Button("Before"),
+                new Pressable(Button("Send").Child, () => page.Change(1))
+                {
+                    Label = "Send", Disabled = page.Step >= disabledFrom && page.Step < 3, Key = "send",
+                },
+                Button("After")),
+            page.Step is 1 or 2
+                ? new Overlay(Button(page.Step == 1 ? "Yes" : "Close", () => page.Change(page.Step + 1)))
+                : null));
+
+        Press(host, "Enter");
+        (host.Focused?.Label).Should().Be("Yes");
+        Press(host, "Enter");
+        Press(host, "Enter");
+
+        host.Semantics().Should().Contain(node => node.Label == "Sent", "the layer closed, with a row added above");
+        (host.Focused?.Label).Should().Be("Send", because);
+        host.FocusVisible.Should().BeTrue("the ring is back as it showed when the layer opened");
+    }
+
+    [Fact]
+    public void AnOpenerTheChangeThatOpensItsLayerDisablesForGood_GivesTheControlAtItsPlace()
+    {
+        var host = FocusedOn("Send", page => Layers(
+            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1)) { Label = "Send", Disabled = page.Step > 0 },
+                Button("After")),
+            page.Step == 1 ? new Overlay(Button("Yes", () => page.Change(2))) : null));
+
+        Press(host, "Enter");
+        (host.Focused?.Label).Should().Be("Yes");
+        Press(host, "Enter");
+
+        (host.Focused?.Label).Should().Be("After");
     }
 
     [Fact]

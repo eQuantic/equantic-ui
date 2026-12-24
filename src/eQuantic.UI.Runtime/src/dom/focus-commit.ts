@@ -78,9 +78,10 @@ function awaitDriver(): void {
   const active = document.activeElement;
   const layer = document.querySelector(LAYER) as Element;
   const held = active !== null && active.closest(LAYER) !== null;
-  // Asked again while the module is on its way, or after a load that failed, the focus may be held on the layer: what had
-  // it before is still the opener.
-  if (!held || early === null) early = { opener: held || active === document.body ? null : active, layer };
+  // Asked again while the module is on its way, or after a load that failed, the focus may be held on the layer, or be
+  // nowhere since a layer that held it was replaced by this one: what had it before is still the opener.
+  const nowhere = active === null || active === document.body;
+  early = { opener: held || nowhere ? (early?.opener ?? null) : active, layer };
   if (loading !== null) return;
   window.addEventListener('focusin', holdOnTheLayer, true);
   loading = import('./focus-manager').then(
