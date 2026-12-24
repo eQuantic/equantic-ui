@@ -6,8 +6,9 @@ A static of a class or a record SHALL be one, whichever derived type the C# name
 spelled: a write, a call, a subscription and an accessor of the app's own that keeps a store reach the one the type that
 declares it holds. A class or a record that can be derived from SHALL therefore write each static C# can write (a field that
 is not `readonly`, a property that has a setter or keeps a store, a field-like event) as an accessor pair over the type's
-own slot, which a derived type inherits to write as well as to read. A static of a type nothing can derive from, and one
-only the initialization writes, SHALL stay a field where nothing else orders the type's statics. A static that a derived
+own slot, which a derived type inherits to write as well as to read. A static of a type nothing can derive from, one only
+the initialization writes, and one whose writes are private and which its own class names as its own, SHALL stay a field
+where nothing else orders the type's statics. A static that a derived
 type declares again with `new` SHALL be that type's own. A static of a generic class that is not static SHALL stay where the
 derived type's name finds it, since .NET keeps one for each closed type and the class has one twin (#2813).
 

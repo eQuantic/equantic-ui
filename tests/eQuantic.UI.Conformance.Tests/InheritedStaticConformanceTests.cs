@@ -27,12 +27,13 @@ public class InheritedStaticConformanceTests
             public static void Ring(int n) => Rang?.Invoke(n);
             public static string Fill(string text) { Shared = text; return "filled " + Shared; }
             public static void Set(out string text) => text = "set";
-            // One whose setter guards its store, one whose getter fills it, and one only the class itself reaches.
+            // One whose setter guards its store, and one whose getter fills it.
             public static int Twice { get; set => field = value * 2; }
             public static List<int> Lazy => field ??= new() { 1 };
-            private static int _hidden;
-            public static string Bump() { Kid._hidden += 2; ++_hidden; return _hidden + "," + Kid._hidden; }
         }
+        // One only the class itself reaches, which it names through the derived one.
+        public class Den { private static int _hidden; public static string Bump() { Cub._hidden += 2; ++_hidden; return _hidden + "," + Cub._hidden; } }
+        public class Cub : Den { }
         // One with an initializer, whose statics initialize in order.
         public class Rack { public static readonly List<int> All = new() { 1 }; public static int Held = 2; }
         public class Shelf : Rack { }
@@ -84,7 +85,7 @@ public class InheritedStaticConformanceTests
     // An accessor of the app's over a store of its own, and a private one, named inside its class.
     [InlineData("Kid.Twice = 3; var a = Bag.Twice; Bag.Twice++; return a + \"|\" + Kid.Twice + \"|\" + Bag.Twice;")]
     [InlineData("Kid.Lazy.Add(2); Bag.Lazy.Add(3); return Kid.Lazy.Count + \"|\" + Bag.Lazy.Count + \"|\" + ReferenceEquals(Kid.Lazy, Bag.Lazy);")]
-    [InlineData("return Bag.Bump() + \"|\" + Kid.Bump();")]
+    [InlineData("return Cub.Bump() + \"|\" + Den.Bump();")]
     // One a derived class hides is its own.
     [InlineData("Grandkid.Count++; Kid.Count++; return Grandkid.Count + \"|\" + Bag.Count;")]
     // Named in the derived class's own code, through a nested class, a namespace and an alias.
