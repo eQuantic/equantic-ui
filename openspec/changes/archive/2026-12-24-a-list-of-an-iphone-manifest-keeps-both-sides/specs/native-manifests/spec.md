@@ -5,8 +5,8 @@
 The iPhone's manifest SHALL hold, under `CFBundleURLTypes`, `LSApplicationQueriesSchemes` and
 `UIRequiredDeviceCapabilities`, every entry the app declares in C# or the SDK writes, and every entry the app's own
 `Info.plist` lists, each scheme and each word once. The entries of the app's file SHALL be as it wrote them. Where a
-package's partial manifest fills a list, its entries SHALL count as .NET for iOS leaves them, which is in place of the ones
-the app's file has in that list. What the device must have, written as a dictionary, SHALL hold each declared word as one
+package's partial manifest fills a list, its entries SHALL count as .NET for iOS leaves them, which by default is in place of
+the ones the app's file has in that list. The two sides SHALL be joined where the build runs on a Mac. What the device must have, written as a dictionary, SHALL hold each declared word as one
 the device must have. The orientations the app's file lists SHALL replace the SDK's, whole. A key that holds a single value
 SHALL have one answer: a fact stated by name wins over the app's file, and the app's file wins over the sentence declared
 for a permission. A list one side alone fills SHALL be that side's. An edit of the app's own `Info.plist` SHALL reach the app on

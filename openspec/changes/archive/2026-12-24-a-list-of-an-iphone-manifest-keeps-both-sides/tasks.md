@@ -20,7 +20,7 @@
 - [x] 3.2 A capability is read by its constant value, and one the build cannot read, or a blank reason, is refused where it
   is declared (#2708). Verify: `CapabilityPermissionTests` and `ACapabilityWithNoApiTests` fail with the member known by its
   spelling, with a declaration the build cannot read dropped, and with an empty reason alone refused
-- [ ] 3.3 An Android app that declares it has the permission in its merged manifest, and has none without the call
+- [x] 3.3 An Android app that declares it has the permission in its merged manifest, and has none without the call
 
 ## 4. Documentation
 

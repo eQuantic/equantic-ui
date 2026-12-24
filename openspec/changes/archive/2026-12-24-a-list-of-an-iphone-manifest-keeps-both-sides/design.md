@@ -17,8 +17,8 @@ This design keeps .NET for iOS's merge, and adds the one thing it has no word fo
 `_CompileAppManifest` writes is the one place that holds what the app's `Info.plist` and every package's partial manifest
 came to. Reading the app's `Info.plist` alone would miss a package's, and joining before the compilation would have to find
 each file Apple finds. Where a package and the app's file fill one list, that merge has already kept the package's alone.
-It is .NET for iOS's own answer, with or without this SDK, and a package that wants the app's too says so on its item. What
-the app states in C# joins what is left.
+It is .NET for iOS's own answer, with or without this SDK, and a package whose item says `Overwrite="false"` keeps the
+app's alone. What the app states in C# joins what is left.
 The joined file holds nothing but the lists both sides fill, so an app with one side alone is merged as it was.
 
 *Handing the declared lists over before the compiled manifest, as today, or after it:* each loses one side, which is the
