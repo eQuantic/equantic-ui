@@ -255,17 +255,26 @@ internal sealed partial class EmitVisitor
                 if (editing && advance > node.Bounds.Width - CaretFollowMargin)
                     shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
+                // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
+                // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
+                var drawn = DrawnScale(builder, motion);
+                var glyphs = raster;
+                if (drawn != motion.RenderScale && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style,
+                        motion.TypeScale, editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                    glyphs = sharp;
+                else
+                    drawn = motion.RenderScale;
                 var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
-                    width, raster.Texture.Height / motion.RenderScale);
+                    glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
                 if (shift > 0 || width > node.Bounds.Width)
                 {
                     builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                     builder.PopClip();
                 }
                 else
                 {
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                 }
             }
         }

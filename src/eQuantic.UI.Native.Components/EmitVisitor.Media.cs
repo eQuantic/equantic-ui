@@ -27,18 +27,12 @@ internal sealed partial class EmitVisitor
     private void EmitIcon(Icon icon, EmitState s)
     {
         // W4: REAL glyph when the platform service is present — one A8 raster per
-        // (glyph, size, scale), drawn as a tinted Texture command. No service → the
+        // (glyph, pixels), drawn as a tinted Texture command. No service → the
         // documented 30% disc placeholder (tests, headless).
-        // At the size it was measured at: its own, else the one the boxes above it state (#1577).
-        var side = icon.SizeUnder(s.Content);
+        // In the box layout gave it, which is as wide as the size it was measured at (#1577).
         if (s.Motion.IconRasterizer is { } icons
-            && (s.Motion.IconCache ?? IconRasterCache.Shared)
-                .Get(icons, icon.Glyph, side, side, s.Motion.RenderScale) is { } raster)
-        {
-            var tint = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast);
-            s.Builder.Texture(s.Node.Bounds, tint, raster);
+            && EmitCurve(icons, icon.Glyph, Paint.Solid(s.Ink(icon.Color).Resolve(s.Mode, s.Contrast)), CurveOf(s), s))
             return;
-        }
         var placeholder = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
@@ -48,21 +42,28 @@ internal sealed partial class EmitVisitor
     private void EmitVector(Vector vector, EmitState s)
     {
         // The vector rides the SAME rasterizer as an icon — one tinted A8 raster per
-        // (glyph, box, scale), the box being whatever aspect the author asked for. No
+        // (glyph, pixels), the box being whatever aspect the author asked for. No
         // service → the icon placeholder disc, same contract.
         if (s.Motion.IconRasterizer is { } vectorIcons
-            && (s.Motion.IconCache ?? IconRasterCache.Shared)
-                .Get(vectorIcons, vector.Glyph, vector.Size, vector.Height, s.Motion.RenderScale)
-                is { } vectorRaster)
-        {
-            var vectorTint = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast);
-            s.Builder.Texture(s.Node.Bounds, vectorTint, vectorRaster);
+            && EmitCurve(vectorIcons, vector.Glyph, Paint.Solid(s.Ink(vector.Color).Resolve(s.Mode, s.Contrast)), CurveOf(s), s))
             return;
-        }
         var vectorPlaceholder = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
             Paint.Solid(vectorPlaceholder));
+    }
+
+    /// <summary>The device pixels the node's box covers under the transform around it, where its curves are rasterized.</summary>
+    private static CurveRaster CurveOf(EmitState s) =>
+        CurveRaster.Of(s.Builder, s.Node.Bounds, s.Motion.RenderScale, DrawnScale(s.Builder, s.Motion));
+
+    /// <summary>Draws <paramref name="glyph"/>'s coverage on the pixels of <paramref name="curve"/>, in
+    /// <paramref name="paint"/>; false when the rasterizer made none.</summary>
+    private static bool EmitCurve(IIconRasterizer rasterizer, IconGlyph glyph, in Paint paint, in CurveRaster curve, EmitState s)
+    {
+        if ((s.Motion.IconCache ?? IconRasterCache.Shared).Get(rasterizer, glyph, curve.Pixels) is not { } raster) return false;
+        s.Builder.Texture(curve.Quad, paint, raster);
+        return true;
     }
 
     // Artwork: the same rasterizer an icon rides, ONCE PER SHAPE, each drawn in its own
@@ -84,7 +85,7 @@ internal sealed partial class EmitVisitor
             return;
         }
 
-        var cache = s.Motion.IconCache ?? IconRasterCache.Shared;
+        var curve = CurveOf(s);
         var inherited = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast);
         // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
         var paints = new ArtworkPaint(drawing.Artwork, s.Node.Bounds);
@@ -116,10 +117,7 @@ internal sealed partial class EmitVisitor
             // The shape's own fill rule travels with its path, as the web's fill-rule does (#1210).
             var glyph = new IconGlyph("", shape.Path, style, drawing.Artwork.ViewBox,
                 shape.StrokeWidth, shape.EvenOdd);
-            // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
-            if (cache.Get(drawingIcons, glyph, s.Node.Bounds.Width, s.Node.Bounds.Height,
-                    s.Motion.RenderScale) is not { } raster) return;
-            s.Builder.Texture(s.Node.Bounds, paints.For(shape, paint, inherited), raster);
+            EmitCurve(drawingIcons, glyph, paints.For(shape, paint, inherited), curve, s);
         }
     }
 
