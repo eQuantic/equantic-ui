@@ -108,7 +108,7 @@ It was measured on a Mac with CoreText measuring the texts, in a Release build, 
 
 A frame twice as long is not a price for a table that has nothing to scroll, so `MeasureScrollView` measures such content once. A box that fills the view and states a `MinWidth` has said both its widths: it is as wide as the wider of the viewport and that minimum, as `width: 100%` and `min-width` are on the web, and both are known before anything is measured.
 
-One case still takes the measure with no bound: something in the box ends past that width, such as an automatic column whose content is wider than the column stated. The table is then as wide as its content, and its last column is reached. Content of any other shape, and a view that scrolls down, are measured as before.
+What ends past that width, such as an automatic column whose content is wider than the column stated, is reached by scrolling further: the range runs to the furthest end of what the box holds, as a browser's scroll area takes in what overflows its content. The box keeps its width. The first version measured everything again with no bound there, and one item past the edge, a badge 4 over it even, put every text beside it on one line and told a `LayoutBuilder` two rooms in every frame, so its component lost what it held. Content of any other shape, and a view that scrolls down, are measured as before.
 
 The rule is the view's and not the table's, so an app's own `Box` in a sideways `ScrollView` has it too.
 
@@ -130,5 +130,5 @@ Shipped before these three are fixed, this change would make a page hard to scro
 
 ## Risks
 
-- **An automatic column wider than it stated is measured twice.** D8's one case. It is the cost a view that fills always had, and only a table whose content runs past its least width pays it.
+- **An automatic column wider than it stated runs past the table's own width.** The last column is reached, and the rows' background ends where the table does, on Photon as in a browser. An app states a `MinWidth` for such a column to have both.
 - **A table in a room under its least width looks different from today.** That is the change. The rows are wider than the room, so what an app measured there moves.

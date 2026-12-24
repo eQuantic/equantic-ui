@@ -232,17 +232,10 @@ internal sealed partial class MeasureVisitor
         // A table that takes this scroller's extent ends where the scroller's visible part ends, from where
         // it starts in the content: measured again, once, when one started elsewhere than assumed (#1006).
         var taking = OpenTaking(horizontal);
-        LayoutNode child;
-        if (StatedWidth() is { } stated)
-        {
-            var once = forChild with { Width = FilledTo(forChild.Width, stated) };
-            child = Content(once);
-            // What runs past the width it stated, an automatic column of a grid say, is reached only when the
-            // content is as wide as that, which the measure with no bound tells.
-            if (RunsPast(child, stated)) child = Content(forChild);
-            else forChild = once;
-        }
-        else child = Content(forChild);
+        var stated = StatedWidth();
+        if (stated is { } known) forChild = forChild with { Width = FilledTo(forChild.Width, known) };
+        var child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
+        if (StartedElsewhere(taking, child)) child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
 
         var width = WidthOver(child.Bounds.Width);
         var height = HeightOver(child);
@@ -256,7 +249,12 @@ internal sealed partial class MeasureVisitor
         result.Adopt(child);
         result.Bounds = new Rect(0, 0, width, height);
 
-        var maxOffset = MathF.Max(0, horizontal ? child.Bounds.Width - width : child.Bounds.Height - height);
+        // Content that stated its width keeps it, and what runs past it, an automatic column of a grid say, is
+        // reached by scrolling further, as a browser's scroll area takes in what overflows its content.
+        var extent = !horizontal ? child.Bounds.Height
+            : stated is null ? child.Bounds.Width
+            : MathF.Max(child.Bounds.Width, FurthestEnd(child));
+        var maxOffset = MathF.Max(0, extent - (horizontal ? width : height));
         // Scroll compositor v1: where the host scrolled the view wins, read off its position; the
         // node's programmatic Offset is the default until the user scrolls. The paint walk registers
         // the region with the range this node carries, the range of the measure the tree KEEPS: a
@@ -290,12 +288,6 @@ internal sealed partial class MeasureVisitor
             PinSticky(child, originY: child.Bounds.Y);
 
         return result;
-
-        LayoutNode Content(LayoutConstraints offered)
-        {
-            var content = Measure(scroll.Child, offered, ctx, at?.ChildAt(0));
-            return StartedElsewhere(taking, content) ? Measure(scroll.Child, offered, ctx, at?.ChildAt(0)) : content;
-        }
 
         // The width of content that fills a sideways view and states its least width: the wider of the two, as the
         // web's `width: 100%` and `min-width` are, and both are known before anything is measured. Measured with no
@@ -331,17 +323,16 @@ internal sealed partial class MeasureVisitor
     private static AxisConstraint FilledTo(AxisConstraint axis, float extent) =>
         axis.WithMax(extent).DecidedByContent(false).Stretched(StretchKind.Flex);
 
-    /// <summary>Whether anything under <paramref name="node"/> ends past <paramref name="end"/>, counted from the node's own
-    /// start. What a box or a view inside cuts does not count: it is not drawn there.</summary>
-    private static bool RunsPast(LayoutNode node, float end)
+    /// <summary>How far what stands under <paramref name="node"/> reaches across, counted from the node's own start. What a
+    /// box, a view or a table's viewport cuts does not count, since it is not drawn there, and neither does what floats
+    /// over the window, which no scroll moves.</summary>
+    private static float FurthestEnd(LayoutNode node)
     {
-        if (node.Source is Box { Style.Clip: true } or ScrollView) return false;
+        var end = node.Bounds.Width;
+        if (node.Source is Box { Style.Clip: true } or ScrollView or TableViewport or Pinned { Float: true }) return end;
         for (var i = 0; i < node.Children.Count; i++)
-        {
-            var child = node.Children[i];
-            if (child.Bounds.Right > end + 0.01f || RunsPast(child, end - child.Bounds.X)) return true;
-        }
-        return false;
+            end = MathF.Max(end, node.Children[i].Bounds.X + FurthestEnd(node.Children[i]));
+        return end;
     }
 
     /// <summary>

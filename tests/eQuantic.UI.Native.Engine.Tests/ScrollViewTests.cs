@@ -118,6 +118,45 @@ public class ScrollViewTests
         view.Bounds.Height.Should().BeGreaterThan(40, "the text takes several lines");
     }
 
+    /// <summary>What runs past the width such a box states is scrolled to, and changes nothing beside it: the box keeps its
+    /// width and a text in it still wraps there, as in a browser. Measured again with no bound, the text took one line of its
+    /// whole length (#2722).</summary>
+    [Fact]
+    public void InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
+        page.Add(new Primitives.Box(new BoxStyle { Width = 900, Height = 20 }));
+
+        var view = Filled(page);
+
+        view.Children[0].Bounds.Width.Should().Be(400);
+        view.Children[0].Children[0].Children[0].Bounds.Height.Should().BeGreaterThan(40, "the text takes several lines");
+        view.ScrollRange.Should().Be(500);
+    }
+
+    public static TheoryData<string, VisualNode> CutOrFloating => new()
+    {
+        { "a box that clips", new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, Wide()) },
+        { "a view that scrolls by itself", new ScrollView(Wide(), ScrollAxis.Horizontal) { Width = SizeValue.Fill } },
+        { "a bar that floats over the window", new Pinned(Wide()) { Float = true } },
+    };
+
+    [Theory]
+    [MemberData(nameof(CutOrFloating))]
+    public void InASidewaysView_WhatIsCutOrFloats_LeavesNothingToScrollTo(string what, VisualNode content) =>
+        Filled(content).ScrollRange.Should().Be(0, what);
+
+    private static Primitives.Box Wide() => new(new BoxStyle { Width = 900, Height = 20 });
+
+    /// <summary>A sideways view 400 wide around a box that fills it and states 300 as its least width.</summary>
+    private static LayoutNode Filled(VisualNode content) => Layout(
+        new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, content), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fill,
+            FillViewport = true,
+        }, 400, 900);
+
     // ---- content that fills its viewport (#1143) -------------------------------------------------
 
     [Fact]

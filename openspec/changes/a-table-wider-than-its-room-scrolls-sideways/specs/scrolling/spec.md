@@ -18,7 +18,7 @@ A `ScrollView` that scrolls sideways and states no height, in a parent that take
 
 ### Requirement: A box that fills a sideways view and states its least width is the wider of the two
 
-In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past it SHALL still be reached by scrolling. Photon SHALL measure such a box once in a frame while nothing in it runs past its width, since it lays the page out in every frame it draws.
+In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past that width SHALL be reached by scrolling, and SHALL change neither the box's width nor what is beside it. What a box or a view inside cuts, and what floats over the window, SHALL leave nothing to scroll to. Photon SHALL know that width before it measures the box, and SHALL NOT measure the box with no bound, since it lays the page out in every frame it draws and a builder in the box would be told two rooms in each.
 
 #### Scenario: A view wider than the least width
 
@@ -34,6 +34,16 @@ In a `ScrollView` that scrolls sideways and whose content fills its viewport (`F
 
 - **WHEN** a table 314 wide has an automatic column whose content is 500 wide, and a last column after it
 - **THEN** the table scrolls until the end of the last column
+
+#### Scenario: A text beside an item wider than the box
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words and an item 900 wide
+- **THEN** the box is 400 wide, the text takes several lines, and the view scrolls by 500
+
+#### Scenario: A builder beside an item that ends past the box
+
+- **WHEN** such a view 980 wide holds a `LayoutBuilder` whose child is a stateful component, beside an item that ends 4 past the box
+- **THEN** the builder is told one room, 980 wide, and its component keeps its state from frame to frame
 
 #### Scenario: The texts of a table
 

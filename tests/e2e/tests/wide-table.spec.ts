@@ -216,13 +216,17 @@ test('columns of weights under 1 fill the table beside one held at its least wid
 test('a box that fills a sideways view is as wide as the view, or as the least width it states (#2722)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  // What Photon answers from one measure (InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth), drawn here.
-  for (const [room, wide] of [[400, 400], [200, 300]]) {
-    const drawn = await page.evaluate(async (room) => {
-      const { StatefulComponent, Text, SizeValue, Box, BoxStyle, ScrollView } = (await import('@equantic/runtime')) as Record<string, any>;
+  // What Photon answers from one measure (InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth), drawn here, and
+  // with an item 900 wide under the text (InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped).
+  for (const [room, wide, item] of [[400, 400, 0], [200, 300, 0], [400, 400, 900]]) {
+    const drawn = await page.evaluate(async ([room, item]) => {
+      const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Column, ScrollView } = (await import('@equantic/runtime')) as Record<string, any>;
       class Probe extends StatefulComponent {
         build() {
-          const words = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), new Text(Array(60).fill('words').join(' ')));
+          const content = new Column(0);
+          content.add(new Text(Array(60).fill('words').join(' ')));
+          content.add(new Box(new BoxStyle({ width: item, height: 20 })));
+          const words = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), content);
           return new ScrollView(words, 'horizontal', { width: SizeValue.fill, fillViewport: true });
         }
       }
@@ -232,11 +236,11 @@ test('a box that fills a sideways view is as wide as the view, or as the least w
       new Probe().mount(host);
       const view = [...host.querySelectorAll('*')].find((it) => /auto|scroll/.test(getComputedStyle(it).overflowX))!;
       const box = view.firstElementChild!.getBoundingClientRect();
-      const read = { wide: box.width, across: view.scrollWidth - view.clientWidth, tall: box.height > 40 };
+      const read = { wide: box.width, across: view.scrollWidth - view.clientWidth, tall: box.height > 60 };
       host.remove();
       return read;
-    }, room);
-    expect(drawn, `a room of ${room}`).toEqual({ wide, across: wide - room, tall: true });
+    }, [room, item]);
+    expect(drawn, `a room of ${room}, an item of ${item}`).toEqual({ wide, across: Math.max(wide, item) - room, tall: true });
   }
 });
 
