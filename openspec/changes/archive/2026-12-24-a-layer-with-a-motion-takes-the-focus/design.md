@@ -29,7 +29,9 @@ true)` in it finds the opener focused in its scope and asks for nothing, which i
 does not ask that way yet and takes the focus. #1900 changes the rule for both: an autofocus yields only to somebody typing.
 
 **A panel's id is its place.** The labels, the descriptions and the cells already name themselves by `LoweringPath.Scope`,
-the same on both sides. The parity net compares the ids now, where it reduced them to a shape before.
+the same on both sides. The place includes which tree of the page it is in, by the count a component's server data is
+named by, because the bridges of an escape-hatch page hold the same places. A page's first tree is hashed as before, so
+no id of an ordinary page moved. The parity net compares the ids now, where it reduced them to a shape before.
 
 **One wait.** The mount hook and the driver each waited a frame, and only the hook had a timer for a tab that draws none.
 Both use `inTheNextFrame` now, so the hook's focus still comes before the layer's own.

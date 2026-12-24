@@ -75,8 +75,7 @@ public class LayerMotionHostTests
         Press(host, "Escape");
 
         Press(host, "k", KeyModifiers.Command);
-        host.EditingValue?.Text.Should().Be("invoices", "the field the keys open is the one that was typed in");
-        host.EditingValue.Should().NotBeNull();
+        (host.EditingValue?.Text).Should().Be("invoices", "the field the keys open is the one that was typed in");
     }
 
     [Fact]
@@ -101,13 +100,13 @@ public class LayerMotionHostTests
 
         Press(host, "Enter");
         Type(host, "one");
-        host.EditingValue?.Text.Should().Be("one");
+        (host.EditingValue?.Text).Should().Be("one");
         Press(host, "Escape");
         host.EditingValue.Should().BeNull("the panel is gone, and its field with it");
 
         for (var press = 0; press < 10 && Held(host) != "Label"; press++) Press(host, "Tab");
         Press(host, "Enter");
         Type(host, "two");
-        host.EditingValue?.Text.Should().Be("onetwo");
+        (host.EditingValue?.Text).Should().Be("onetwo");
     }
 }
