@@ -10,6 +10,7 @@ import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
 import { describeComponentFailure, reportComponentFailure, setFailureRenderer } from '../component-boundary';
+import { forgetShortcutsSince, shortcutMark } from '../../dom/shortcuts';
 import { getActivePass, setRootLowering, setRootRelowering, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
@@ -328,7 +329,8 @@ export interface ApartLowering {
 /**
  * The lowering of a tree the page does not hold (`tree-apart.ts`, #1561), under an owner of its own: its components keep
  * their state from one call to the next, mount and unmount as a page's do, and no render of the page reaches them. It is
- * lowered as the root of a tree is, with the theme and the look `context` has.
+ * lowered as the root of a tree is, with the theme and the look `context` has. Nobody works what is only drawn, so a chord
+ * declared in it is no chord of the page's.
  */
 export function apartLowering(context: LoweringContext, path: string): ApartLowering {
   const owner = liveOwner();
@@ -336,10 +338,15 @@ export function apartLowering(context: LoweringContext, path: string): ApartLowe
     owner,
     lower: (node) =>
       walkUnder(ROOT_AMBIENTS, () => {
-        const frame = new ElementFrame(buildTree(owner, node, context));
-        const lowered = lowerNode(node, { ...context, frame, apart: true }, null, path);
-        owner.endFrame();
-        return lowered;
+        const chords = shortcutMark();
+        try {
+          const frame = new ElementFrame(buildTree(owner, node, context));
+          const lowered = lowerNode(node, { ...context, frame, apart: true }, null, path);
+          owner.endFrame();
+          return lowered;
+        } finally {
+          forgetShortcutsSince(chords);
+        }
       }),
   };
 }

@@ -431,7 +431,10 @@ a builder that wraps the child, through a `GlobalKey` that moves its state, and 
 is a drawing over the place, so no builder can cost the page anything, and a builder that wants the child in it has its
 picture.
 
-The answer is a tree of its own, laid out at the Hero's box, taking no pointer and hidden from assistive technology. It
+The answer is a tree of its own, laid out at the Hero's box, taking no pointer and hidden from assistive technology. What
+it takes from the page is the look in effect where the Hero STANDS (its ink, its type, its custom properties), as the
+Hero's child takes it, and never what the child sets on itself, which only the child's picture wears. Nothing in it
+answers a key either: a `Shortcut` an answer holds binds no chord, for the frames of a flight or after them. It
 is drawn where the Hero is in the page's own paint order, and not in the flight's layer: a back button the page draws
 over a header's picture stays over the placeholder too.
 - **On the web** it is an element right after the Hero's own. The reconciler finds the children of an element by their
@@ -452,7 +455,11 @@ keeps what the paint walk had in hand). A `HeroClock` of the host's holds the fl
   opacity while Reduce Motion fades it in. What the page draws over a Hero is therefore drawn over its placeholder too,
   and a scroller that cuts the Hero cuts it. The walk already recorded the Hero's input regions and semantics, which
   stay.
-- What flies is drawn after the page, its layers and the exits in progress.
+- What flies is drawn after the page, its layers and the exits in progress. A layer that leaves plays its exit from the
+  commands of its last frame, and the Hero that flies out of it is among them, so the exits that start with a flight
+  leave out the commands that Hero drew (`PresenceClock.LeaveOut`). The browser holds it transparent in the layer it
+  moves to the body for the exit. Either way the picture is on the screen once, in flight.
+- `PhotonHost.Unmount` ends the flights with the tree they fly over, since the same host may be drawn again.
 - The two pictures are taken when a flight STARTS, with nothing that remembers and outside every clip, by the walk a
   carried item's copy is recorded by. The Hero that left is drawn from the state the last frame drew it with, whose
   layout tree is alive until this frame ends, and only where a builder may show it. A page that holds Heroes and flies
@@ -482,11 +489,19 @@ A live flight keeps the frames coming, as a transition does. Proven through a `P
   one read of the destination's box and one write of the flight root's box per frame, and, when the flight's shuttle
   is a developer's builder, the builder's subtree lowered and reconciled under that root (decision 7);
 - hydration adopts the server's subtree and starts nothing, since nothing departed;
+- a commit is everything written before the browser paints, as Photon's is everything a frame builds. Two trees may write
+  in one task, and the first of the writes is the one that finds the page the person sees, so each Hero is read once for a
+  commit. A `LayoutBuilder` answers in a write of its own, after the one that gave it a room, so a write that brings one
+  with no room yet decides nothing: what left is kept, and read, for the write of its answer. The next frame decides it
+  as it stands when no such write comes;
 - a layer with a motion stays on the page while it is closed, so the lowering tells what is under one that it is offstage,
   and a `HeroState` there counts as one that left. Photon has nothing of a closed layer, and needs no such mark;
 - `getBoundingClientRect` answers a box with every transform already in it, and a copy of an element carries its own. The
   copy is therefore laid out at the size the element was laid out at and given the element's whole transform once, about
-  the middle of the box, and the placeholder is placed in the space the Hero is laid out in;
+  the middle of the box, and the placeholder is placed in the space the Hero is laid out in. The whole transform is
+  `translate`, `rotate` and `scale` with `transform`, since the runtime moves a dragged surface by the first of them;
+- the copy keeps being the one its positioned children are placed against, when the element was;
+- a curve that starts back or overshoots can empty the box on the way: nothing is drawn in it, and no builder is asked;
 - what an app writes for a flight (the path, the placeholder, the shuttle) is contained by itself and costs that alone,
   since the frames are what lands a flight and shows its Hero again.
 

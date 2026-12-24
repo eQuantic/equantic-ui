@@ -131,17 +131,21 @@ test('nothing flies for a reader who asks for less motion', async ({ page }) => 
  * A picture is drawn as the element it is of: scaled the same both ways by the room it covers, and by its own transform and
  * the ones around it once. Only a browser's layout says so, since the box it answers has them all in it already.
  */
-test('a picture that is turned and scaled flies as it is drawn', async ({ page }) => {
+const shapes = {
+  transform: ['transform: rotate(20deg) scale(0.6)', 'transform: scale(0.8)'],
+  'the properties of its own': ['translate: 30px 10%; rotate: 20deg; scale: 0.6', 'scale: 0.8'],
+};
+for (const [by, declarations] of Object.entries(shapes)) test(`a picture that ${by} turns and scales flies as it is drawn`, async ({ page }) => {
   await page.clock.install();
   await open(page, '/gallery/6');
   await hydration(page);
   // The rules find the page's element and its copy alike, by the classes both carry.
-  const rules = await page.evaluate(() => {
+  const rules = await page.evaluate(([own, around]) => {
     const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
       .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
     const of = (element: Element) => `[class="${element.className}"]`;
-    return `${of(drawn)} { transform: rotate(20deg) scale(0.6); } ${of(drawn.parentElement!)} { transform: scale(0.8); }`;
-  });
+    return `${of(drawn)} { ${own}; } ${of(drawn.parentElement!)} { ${around}; }`;
+  }, declarations);
   await open(page, '/gallery');
   await hydration(page);
   // A sheet the page adopts: its policy takes no style it did not write.
@@ -165,8 +169,10 @@ test('a picture that is turned and scaled flies as it is drawn', async ({ page }
       const { x, y, width, height } = element.getBoundingClientRect();
       let shape = new DOMMatrix();
       for (let at: Element | null = element; at; at = at.parentElement) {
-        const { transform } = getComputedStyle(at);
-        if (transform !== 'none') shape = new DOMMatrix(transform).multiply(shape);
+        const { transform, rotate, scale } = getComputedStyle(at);
+        const [wide, high = wide] = scale === 'none' ? [1] : scale.split(' ').map(Number);
+        const own = new DOMMatrix().rotate(rotate === 'none' ? 0 : parseFloat(rotate)).scale(wide, high);
+        shape = own.multiply(new DOMMatrix(transform === 'none' ? undefined : transform)).multiply(shape);
       }
       return { x, y, width, height, laid: element.offsetWidth, along: shape.a, across: shape.b };
     };

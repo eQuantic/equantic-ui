@@ -5,6 +5,7 @@
 import type { HtmlNode } from '../../core/types';
 import { PICTURE_MARK, type Picture } from '../hero-drawing';
 import { HERO_MARK, HeroState } from '../heroes';
+import { reachedInto } from '../lowered-records';
 import { nodeStateFor, positionOf } from '../node-states';
 import type { HeroNode, HeroPictureNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -27,6 +28,8 @@ export function lowerHero(
   const mark = nodeStateFor(position, HeroState).take(node, position, context);
   const child = lowerNode(node.child, context, horizontalAxis, path + '/0');
   if (child) {
+    // The mark joins the one a Hero inside wrote: the child is not lowered alone.
+    reachedInto(child);
     const inner = child.attributes[HERO_MARK];
     child.attributes[HERO_MARK] = inner === undefined ? mark : `${mark} ${inner}`;
   }

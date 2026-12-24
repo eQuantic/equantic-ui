@@ -22,12 +22,12 @@ jobs:
         shell: bash
         run: |
           set +e
-          dotnet test tests/eQuantic.UI.Native.Engine.Tests --nologo --filter "FullyQualifiedName~Hero" > proof.log 2>&1; a=$?
-          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected" | cut -c1-500 | head -40
-          python3 native-mutants.py 0 1 native path-uncaught,path-asked-again,answer-window-build,answer-window-layout
+          dotnet test tests/eQuantic.UI.Native.Engine.Tests --nologo --filter "FullyQualifiedName~Hero|FullyQualifiedName~Presence" > proof.log 2>&1; a=$?
+          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected|Exception" | sort -u | cut -c1-500 | head -40
+          python3 native-mutants.py 0 1 native exit-keeps,exit-of-a-fade,exit-origin,exit-to-the-end,unmount-in-flight,path-unsaid,host-keeps
           exit $a
   browsers:
-    name: three browsers, two themes
+    name: three browsers
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -52,15 +52,23 @@ jobs:
           CONFIG
           make() { dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; local r=$?; grep -E "error|Elapsed" build.log | sort -u | head -20 | cut -c1-500; return $r; }
           drive() { (cd tests/e2e && npx playwright test -c proof.config.ts "$@" > proof.log 2>&1; r=$?; grep -vE "^\[WebServer\]" proof.log | head -${LINES_KEPT:-220} | cut -c1-300; exit $r); }
-          D=src/eQuantic.UI.Runtime/src/shared/hero-drawing.ts
+          wrong() { echo "=== without $1"; cp $2 keep.ts; sed -i "$3" $2; cmp -s $2 keep.ts && echo "NOT APPLIED"; make && drive heroes --project chromium; echo "exit $? (1 is what it should be)"; cp keep.ts $2; }
+          R=src/eQuantic.UI.Runtime/src; T=samples/DefaultUIDashboard/Screens/Tilework.cs
           echo "=== as it is"; make && drive heroes; a=$?
-          cp $D keep.ts
-          wrong() { echo "=== without $1"; sed -i "$2" $D; cmp -s $D keep.ts && echo "NOT APPLIED"; make && drive heroes --project chromium; echo "exit $? (1 is what it should be)"; cp keep.ts $D; }
           LINES_KEPT=60
-          wrong "the shape" 's/this.shape = laid.width > 0 \&\& laid.height > 0 ? shapeOnScreen(element) : null;/this.shape = null;/'
-          wrong "the transform taken once" 's/^    if (shape)$/    if (shape \&\& !this.moved)/'
-          wrong "the laid out size" 's/this.size = this.shape ? laid : new Size/this.size = new Size/'
-          exit $a
+          wrong "the translation" $R/dom/laid-out.ts "s/if (isSet(translate)) steps/if (false) steps/"
+          wrong "the properties taken off" $R/dom/laid-out.ts "s/translate: 'none', //"
+          echo "=== a page built for its room"
+          python3 - <<'PY'
+          p='samples/DefaultUIDashboard/Screens/Tilework.cs'; s=open(p).read()
+          a="Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640 }, Column(gap: Space.S4, children: ["
+          i=s.index(a); j=s.index("        ]));", i)
+          s=s[:i]+"LayoutBuilder(_ => "+s[i:j]+"        ])));"+s[j+len("        ]));"):]
+          open(p,'w').write(s)
+          PY
+          git diff --stat -- $T; make && drive heroes; b=$?
+          wrong "the wait for the builder, on that page" $R/shared/heroes.ts "s/unfinished = builders.length > 0;/unfinished = false;/"
+          exit $((a + b))
       - uses: actions/upload-artifact@v4
         if: always()
         with:

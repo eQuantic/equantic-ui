@@ -290,7 +290,7 @@ internal sealed partial class EmitVisitor
         if (entering) s.Builder.PopLayer();
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)
-            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start));
+            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start), start);
     }
 
     /// <summary>Centers a panel on the anchor's X WITHOUT measuring it: a symmetric fixed-width

@@ -6,8 +6,8 @@
  * focus, and which a screen reader hears none of.
  */
 
-import { shapeAround, shapeOnScreen, sizeOf, transformOf } from '../dom/laid-out';
-import { inheritedBy, pictureOf, settle, wear } from '../dom/picture';
+import { shapeAround, shapeOnScreen, sizeOf, transformOf, UNMOVED } from '../dom/laid-out';
+import { inheritedBeside, inheritedBy, pictureOf, settle, wear } from '../dom/picture';
 import { reportComponentFailure } from './component-boundary';
 import { HeroPlaceholder } from './components/HeroPlaceholder';
 import { HeroShuttle } from './components/HeroShuttle';
@@ -34,6 +34,8 @@ export class Picture {
   /** What it is scaled and turned by on the screen, its own transform included. */
   private readonly shape: DOMMatrixReadOnly | null;
   private readonly moved: boolean;
+  /** Whether what is placed inside it is placed in its box, which clips it too. */
+  private readonly holds: boolean;
 
   /** @param box Where `element` is on the screen. */
   constructor(
@@ -44,6 +46,7 @@ export class Picture {
     this.shape = laid.width > 0 && laid.height > 0 ? shapeOnScreen(element) : null;
     this.size = this.shape ? laid : new Size(box.width, box.height);
     this.moved = transformOf(element) !== null;
+    this.holds = this.moved || getComputedStyle(element).position !== 'static';
     this.drawn = pictureOf(element);
     this.inherited = inheritedBy(element);
   }
@@ -61,10 +64,10 @@ export class Picture {
       width: '100%',
       height: '100%',
       margin: '0',
-      position: 'static',
+      position: this.holds ? 'relative' : 'static',
+      inset: 'auto',
     });
-    if (this.moved)
-      Object.assign(copy.style, { transform: 'none', animation: 'none', transition: 'none' });
+    if (this.moved) Object.assign(copy.style, UNMOVED, { animation: 'none', transition: 'none' });
     if (shape)
       Object.assign(copy.style, {
         position: 'absolute',
@@ -136,6 +139,15 @@ function room(): HTMLElement {
   return made;
 }
 
+/** Puts what flies in the box it has now. False for a box with nothing in it, which a curve that overshoots passes
+ * through on its way to a small one: nothing is drawn there. */
+function flyIn(made: HTMLElement, box: Rect): boolean {
+  made.style.opacity = box.isEmpty ? '0' : '';
+  if (box.isEmpty) return false;
+  putAt(made, box.x, box.y, box);
+  return true;
+}
+
 function putAt(made: HTMLElement, x: number, y: number, size: Size | Rect): void {
   Object.assign(made.style, {
     width: `${size.width}px`,
@@ -150,13 +162,14 @@ class Answer {
   private readonly tree: TreeApart;
   private readonly covers = new WeakMap<Element, Cover>();
 
-  /** @param stands The arriving Hero's look, which the answer is drawn under. */
+  /** @param hero The arriving Hero's element, in whose place the answer is drawn: under what is around it, and under
+   * nothing its child sets for itself. */
   constructor(
     private readonly pictures: readonly Picture[],
-    stands: Picture,
+    hero: Element,
     context: LoweringContext,
   ) {
-    wear(this.room, stands.inherited);
+    wear(this.room, inheritedBeside(hero));
     // One cell, which what the builder answers fills as it would fill a parent that states both its sizes.
     Object.assign(this.room.style, {
       display: 'grid',
@@ -219,8 +232,7 @@ class PictureShuttle implements Shuttle {
   }
 
   draw(box: Rect): void {
-    putAt(this.room, box.x, box.y, box);
-    this.cover.fit(box.width, box.height);
+    if (flyIn(this.room, box)) this.cover.fit(box.width, box.height);
   }
 
   dispose(): void {
@@ -242,15 +254,16 @@ class BuiltShuttle implements Shuttle {
     private readonly builder: (shuttle: HeroShuttle) => VisualNodeValue,
     private readonly from: Picture,
     private readonly to: Picture,
+    hero: Element,
     context: LoweringContext,
   ) {
-    this.answer = new Answer([from, to], to, context);
+    this.answer = new Answer([from, to], hero, context);
     layer().appendChild(this.answer.room);
   }
 
   draw(box: Rect, progress: number): void {
+    if (!flyIn(this.answer.room, box)) return;
     const { width, height } = box;
-    putAt(this.answer.room, box.x, box.y, box);
     // Asked once for one frame of the flight. What it answered is drawn again when a component in it asks for that.
     if (
       this.last?.progress !== progress ||
@@ -274,15 +287,17 @@ class BuiltShuttle implements Shuttle {
   }
 }
 
-/** What flies to `to`: what its Hero's builder answers, else what the one that left's does, else its picture. */
+/** What flies to `to`, the picture of `hero`: what that Hero's builder answers, else what the one that left's does, else
+ * the picture. */
 export function shuttleOf(
   builder: ((shuttle: HeroShuttle) => VisualNodeValue) | null,
   from: Picture,
   to: Picture,
+  hero: Element,
   context: LoweringContext,
 ): Shuttle {
   return builder
-    ? new Contained(new BuiltShuttle(builder, from, to, context), to)
+    ? new Contained(new BuiltShuttle(builder, from, to, hero, context), to)
     : new PictureShuttle(to);
 }
 
@@ -324,19 +339,24 @@ export class Placeholder {
   private x = 0;
   private y = 0;
 
-  private constructor(node: HeroNode, picture: Picture, context: LoweringContext) {
-    this.answer = new Answer([picture], picture, context);
+  private constructor(node: HeroNode, picture: Picture, hero: Element, context: LoweringContext) {
+    this.answer = new Answer([picture], hero, context);
     this.answered = node.placeholder!(new HeroPlaceholder(picture.size, picture.node));
   }
 
   private readonly answered: VisualNodeValue;
   private built = false;
 
-  /** The placeholder of `node`, or null for one that has none, or whose builder threw. */
-  static of(node: HeroNode, picture: Picture, context: LoweringContext): Placeholder | null {
+  /** The placeholder of `node`, which `hero` is the element of, or null for one that has none, or whose builder threw. */
+  static of(
+    node: HeroNode,
+    picture: Picture,
+    hero: Element,
+    context: LoweringContext,
+  ): Placeholder | null {
     if (!node.placeholder) return null;
     try {
-      return new Placeholder(node, picture, context);
+      return new Placeholder(node, picture, hero, context);
     } catch (error) {
       reportComponentFailure('Hero', error);
       return null;

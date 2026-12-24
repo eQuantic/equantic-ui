@@ -17,7 +17,7 @@ namespace eQuantic.UI.Native.Components;
 public sealed class HeroClock
 {
     private readonly ComponentBoundary _boundary;
-    private readonly HeroFlights _flights;
+    private HeroFlights _flights;
     private readonly Dictionary<HeroFlight, HeroShow> _shows = [];
     private readonly List<HeroState> _left = [];
     private readonly List<HeroState> _arrived = [];
@@ -87,6 +87,7 @@ public sealed class HeroClock
     {
         foreach (var show in _shows.Values) show.Dispose();
         _shows.Clear();
+        _flights = new HeroFlights(PathFailed);
         _left.Clear();
         _arrived.Clear();
     }
@@ -99,12 +100,16 @@ public sealed class HeroClock
     {
         var commit = _flights.Commit([.. _left.Select(LeavingSide)], [.. _arrived.Select(ArrivingSide)], motion.Reduced, nowMs);
         End(commit.Ended);
+        var flown = new List<(int From, int End)>();
         foreach (var flight in commit.Started)
         {
             var from = _left.First(hero => ReferenceEquals(hero.Position, flight.From.Position));
             var to = _arrived.First(hero => ReferenceEquals(hero.Position, flight.To.Position));
             _shows.Add(flight, new HeroShow(flight, from, to, _boundary));
+            if (!flight.Fades) flown.Add((from.Place.Index, from.End));
         }
+        // A layer that plays its exit draws again what it held, and the Hero that flies out of it is in flight.
+        if (flown.Count > 0) motion.Presences?.LeaveOut(flown);
         _left.Clear();
         _arrived.Clear();
     }

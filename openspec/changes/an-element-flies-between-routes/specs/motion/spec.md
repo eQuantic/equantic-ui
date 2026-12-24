@@ -107,6 +107,18 @@ its departures and arrivals, by these rules, on Photon and in the browser alike:
 - **THEN** the next flight starts from the box drawn at 100 ms and ends at the list item's box, with no frame drawing
   the shuttle at the detail's box or at the item's box before its end
 
+#### Scenario: A screen that is built for its room
+
+- **WHEN** a build takes away a list holding `Hero("photo-7", …)` and shows a `LayoutBuilder` that answers
+  `Hero("photo-7", …)`
+- **THEN** the picture flies from the list's box to the box the builder's Hero has, on Photon and in the browser
+
+#### Scenario: Two trees drawn in one frame
+
+- **WHEN** an `AnimatedBuilder` takes away one `Hero("photo-7", …)` and shows another on a frame that draws a second
+  `AnimatedBuilder` of the page too
+- **THEN** the picture flies from the box the first Hero had
+
 #### Scenario: The same rules on both sides
 
 - **WHEN** the conformance suite hands `HeroFlights` each of the commits above, in .NET and in the browser
@@ -121,7 +133,8 @@ what the Hero stands in, SHALL be applied to it once, and it SHALL keep the look
 collapsed header's included. A child that draws no box of its own SHALL be hidden and pictured by what it holds. Where a
 target cannot copy what the child runs (a frame, a video), its picture SHALL be the empty room it takes, and SHALL start
 nothing. Every shuttle SHALL be drawn above the page and above every overlay layer the page shows, and SHALL take no pointer and be hidden from assistive
-technology.
+technology. A layer that plays its exit SHALL be drawn without the Hero that flies out of it, and a frame whose in-flight
+box is empty SHALL draw no shuttle.
 
 #### Scenario: The arriving Hero during the flight
 
@@ -145,6 +158,12 @@ technology.
 
 - **WHEN** the arriving Hero's child is an `InView` around a picture, and a flight to it is at 100 ms
 - **THEN** the picture is drawn once, in flight, and not at its place
+
+#### Scenario: A flight out of a panel that fades away
+
+- **WHEN** a build takes away a sheet with an exit motion that holds `Hero("photo-7", …)` and shows `Hero("photo-7", …)`
+  on the page, and frames are drawn while the sheet fades
+- **THEN** each of them draws the sheet fading without the picture, and the picture once, in flight
 
 #### Scenario: A flight into an open panel
 

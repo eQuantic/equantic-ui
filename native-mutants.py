@@ -3,6 +3,7 @@ import re, subprocess, sys
 from pathlib import Path
 C="src/eQuantic.UI.Native.Components/"; K,S,D,A,B=C+"HeroClock.cs",C+"HeroShow.cs",C+"HeroDrawing.cs",C+"HeroAnswer.cs",C+"HeroBuilt.cs"
 R,H,E,T=C+"PhotonRealizer.cs",C+"PhotonHost.cs","src/eQuantic.UI.Native.Engine/DisplayList.cs","src/eQuantic.UI.Native.Components/HeroState.cs"
+PC="src/eQuantic.UI.Native.Framework/NodeState/PresenceClock.cs"
 FL0="src/eQuantic.UI.Primitives/Motion/HeroFlight.cs"
 COMMIT="        heroes?.Commit(builder, context, motion, timeMs);\n"
 M={
@@ -30,7 +31,12 @@ M={
  "answer-stays":(S,"        _shuttle?.Dispose();\n        _placeholder?.Dispose();\n",""),
  "path-uncaught":(FL0,"                _straight = true;\n                _pathFailed?.Invoke(error);\n","                _straight = true;\n                _pathFailed?.Invoke(error);\n                throw;\n"),
  "path-asked-again":(FL0,"                _straight = true;\n","                _straight = false;\n"),
- "path-unsaid":(K,"new HeroFlights(PathFailed)","new HeroFlights()"),
+ "path-unsaid":(K,"        _boundary = boundary;\n        _flights = new HeroFlights(PathFailed)","        _boundary = boundary;\n        _flights = new HeroFlights()"),
+ "exit-keeps":(K,"        if (flown.Count > 0) motion.Presences?.LeaveOut(flown);\n",""),
+ "exit-of-a-fade":(K,"if (!flight.Fades) flown","flown"),
+ "exit-origin":(PC,"exit.PaintedIn.From + at >= range.From && exit.PaintedIn.From + at < range.End","at >= range.From && at < range.End"),
+ "exit-to-the-end":(PC," && exit.PaintedIn.From + at < range.End",""),
+ "unmount-in-flight":(K,"        _flights = new HeroFlights(PathFailed);\n        _left","        _left"),
  "answer-window-build":(A,"layout.Components, layout.WindowWidth,","layout.Components, box.Width,"),
  "answer-window-layout":("src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs","        if (_apart) return;\n","        if (_apart && width < 0) return;\n"),
  "host-keeps":(H,"        _heroes.Clear();\n",""),

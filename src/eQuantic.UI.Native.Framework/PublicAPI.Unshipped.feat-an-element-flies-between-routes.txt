@@ -3,3 +3,6 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Apart() -> eQuantic.UI.Native.Framework.LayoutContext!
 [EQX0001]static eQuantic.UI.Native.Framework.LayoutEngine.Layout(eQuantic.UI.Primitives.VisualNode! root, float viewportWidth, float viewportHeight, eQuantic.UI.Native.Framework.LayoutContext! context, eQuantic.UI.Native.Framework.StretchKind rootStretch = eQuantic.UI.Native.Framework.StretchKind.None, eQuantic.UI.Primitives.Element? rootElement = null, eQuantic.UI.Primitives.ContentStyle? around = null, eQuantic.UI.Native.Framework.StretchKind rootStretchHeight = eQuantic.UI.Native.Framework.StretchKind.None) -> eQuantic.UI.Native.Framework.LayoutNode!
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.WindowWidth.get -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.DrawCommand[]! commands) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.LeaveOut(System.Collections.Generic.IReadOnlyList<(int From, int End)>! ranges) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.DrawCommand[]! commands, int from) -> void
