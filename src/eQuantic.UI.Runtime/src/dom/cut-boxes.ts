@@ -11,6 +11,7 @@
 
 import { afterWrite } from '../shared/after-write';
 import { LAYOUT_BOX } from '../shared/layout-box';
+import { atomicClass, declarationFor } from '../shared/style-atomizer';
 import { cutEdgeOf, scaleOf } from './box-edges';
 
 /** The boxes that cut and that the browser scrolled for what holds the focus in them. */
@@ -25,19 +26,29 @@ function putBack(focused: Element | null): void {
   }
 }
 
-/** An app's own element that hides its overflow keeps its scroll. */
-const cuts = (box: Element) =>
-  box.classList.contains(LAYOUT_BOX) && getComputedStyle(box).overflowX === 'hidden';
+/** A layout box that cuts, by the class its lowering writes, so finding one reads no style. An app's own element that hides
+ * its overflow keeps its scroll. */
+const CUTS = `.${LAYOUT_BOX}.${atomicClass(declarationFor('overflow', 'hidden'))}`;
 
 /** What the keyboard's ring takes around a control (`--eq-ring`, `ThemeStylesheet`). */
 const RING = 4;
 
-/** How far what stands from `start` to `end` is from showing between `low` and `high`: nothing where all of it does. Where it
- * is larger than that room its own start shows, which is its `end` in a page read from the right. */
-function hidden(start: number, end: number, low: number, high: number, fromEnd = false): number {
-  if (start >= low && end <= high) return 0;
-  const larger = end - start > high - low;
-  return (larger ? fromEnd : start >= low) ? end - high : start - low;
+/** How far a control that stands from `start` to `end` is from showing between `low` and `high`, its ring around it: nothing
+ * where all of it does. A room that holds the control and not its whole ring has the control in its middle, and one the
+ * control is larger than shows the control's own start, which is its `end` in a page read from the right. */
+function hidden(
+  start: number,
+  end: number,
+  low: number,
+  high: number,
+  ring: number,
+  fromEnd = false,
+): number {
+  const spare = high - low - (end - start);
+  const around = spare < 0 ? ring : Math.min(ring, spare / 2);
+  const [first, last] = [start - around, end + around];
+  if (first >= low && last <= high) return 0;
+  return (spare < 0 ? fromEnd : first >= low) ? last - high : first - low;
 }
 
 function show(box: HTMLElement, control: Element): void {
@@ -49,8 +60,8 @@ function show(box: HTMLElement, control: Element): void {
   const scale = scaleOf(box, box.getBoundingClientRect());
   const ring = RING * scale;
   const rightToLeft = style.direction === 'rtl';
-  const across = hidden(rect.left - ring, rect.right + ring, edge.left, edge.right, rightToLeft);
-  const down = hidden(rect.top - ring, rect.bottom + ring, edge.top, edge.bottom);
+  const across = hidden(rect.left, rect.right, edge.left, edge.right, ring, rightToLeft);
+  const down = hidden(rect.top, rect.bottom, edge.top, edge.bottom, ring);
   if (across === 0 && down === 0) return;
   scrolled.add(box);
   box.scrollLeft += across / scale;
@@ -59,17 +70,22 @@ function show(box: HTMLElement, control: Element): void {
 
 function onFocusIn(event: FocusEvent): void {
   const control = event.target;
-  if (!(control instanceof Element) || !control.matches(':focus-visible')) return;
-  for (let box = control.parentElement; box; box = box.parentElement) {
+  if (
+    !(control instanceof Element) ||
+    !control.parentElement?.closest(CUTS) ||
+    !control.matches(':focus-visible')
+  )
+    return;
+  for (let box: HTMLElement | null = control.parentElement; box; box = box.parentElement) {
     // A panel leaves the boxes around it (`anchor-inset.ts`), and so does a dialog's layer.
     if (box.matches('.eq-anchor-panel') || getComputedStyle(box).position === 'fixed') return;
-    if (cuts(box)) show(box, control);
+    if (box.matches(CUTS)) show(box, control);
   }
 }
 
 function onScroll(event: Event): void {
   const box = event.target;
-  if (!(box instanceof Element) || !cuts(box)) return;
+  if (!(box instanceof Element) || !box.matches(CUTS)) return;
   scrolled.add(box);
   putBack(document.activeElement);
 }
@@ -93,8 +109,8 @@ export function scheduleCutBoxReturn(): void {
   if (installed) return;
   installed = true;
   // A page the server wrote may have been scrolled before this listened, and what the focus was in may have lost it since.
-  for (const box of document.getElementsByClassName(LAYOUT_BOX))
-    if ((box.scrollLeft !== 0 || box.scrollTop !== 0) && cuts(box)) scrolled.add(box);
+  for (const box of document.querySelectorAll(CUTS))
+    if (box.scrollLeft !== 0 || box.scrollTop !== 0) scrolled.add(box);
   document.addEventListener('scroll', onScroll, true);
   document.addEventListener('focusin', onFocusIn, true);
   document.addEventListener('focusout', onFocusOut, true);

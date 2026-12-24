@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { atomicClass, declarationFor } from '../shared/style-atomizer';
 import { scheduleCutBoxReturn } from './cut-boxes';
+
+/** The classes the lowering writes on a layout box that cuts what it holds (`BoxStyle.Clip`). */
+const HIDES = atomicClass(declarationFor('overflow', 'hidden'));
+const CUT = `eq-box ${HIDES}`;
 
 /** A box around two buttons, and a button after it. */
 function page(
@@ -39,7 +44,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
       (buttons: HTMLButtonElement[]) => buttons[2].focus(),
       () => (document.activeElement as HTMLElement).blur(),
     ]) {
-      const { box, buttons } = page('eq-box', 'hidden');
+      const { box, buttons } = page(CUT, 'hidden');
       buttons[1].focus();
       scroll(box);
       expect(standsAt(box)).toEqual([40, 12]);
@@ -52,7 +57,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
   });
 
   it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', async () => {
-    const [left, held] = [page('eq-box', 'hidden'), page('eq-box', 'hidden')];
+    const [left, held] = [page(CUT, 'hidden'), page(CUT, 'hidden')];
     for (const { box } of [left, held]) box.scrollLeft = 40;
     held.buttons[1].focus();
     vi.resetModules();
@@ -65,7 +70,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
   });
 
   it('goes back at once when it was not the focus that scrolled it, as a selection past its edge does', () => {
-    const { box, buttons } = page('eq-box', 'hidden');
+    const { box, buttons } = page(CUT, 'hidden');
     scroll(box);
     expect(standsAt(box), 'nothing has the focus').toEqual([0, 0]);
     buttons[2].focus();
@@ -74,7 +79,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
   });
 
   it('goes back once a render has taken the focused control away, which no event says', async () => {
-    const { box, buttons } = page('eq-box', 'hidden');
+    const { box, buttons } = page(CUT, 'hidden');
     buttons[1].focus();
     scroll(box);
     buttons[1].remove();
@@ -91,7 +96,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
 
   /** A box 100 wide at 200, and its two buttons, the second one at `left` and `width` wide. */
   function narrow(left: number, width: number): ReturnType<typeof page> {
-    const made = page('eq-box', 'hidden');
+    const made = page(CUT, 'hidden');
     made.box.getBoundingClientRect = () => new DOMRect(200, 0, 100, 40);
     layAt(made.buttons[0], 212, 40, made.box);
     layAt(made.buttons[1], left, width, made.box);
@@ -102,6 +107,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     ['one past its end', 260, 60, 24],
     ['one that shows whole, and its ring in part', 238, 60, 2],
     ['one wider than the box, from its start', 240, 120, 36],
+    ['one its box has no room for the whole ring of, in the middle of it', 240, 96, 38],
     ['one that shows whole', 230, 60, 0],
   ])('shows a control it cut a part of, once the keyboard is on it: %s', (_, left, width, by) => {
     const { box, buttons } = narrow(left, width);
@@ -145,7 +151,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
 
   it.each([
     ['a scroller', 'eq-box', 'auto'],
-    ["an app's own element", 'gallery', 'hidden'],
+    ["an app's own element", `gallery ${HIDES}`, 'hidden'],
   ])('leaves the scroll of %s to it', (_, className, overflow) => {
     const { box, buttons } = page(className, overflow);
     buttons[1].focus();

@@ -508,7 +508,7 @@ test('a button its cell cuts a part of shows whole while the keyboard is on it, 
     let cell = button.parentElement!;
     while (getComputedStyle(cell).overflowX !== 'hidden') cell = cell.parentElement!;
     const [own, edge] = [button.getBoundingClientRect(), cell.getBoundingClientRect()];
-    return { start: own.left - edge.left, end: edge.right - own.right, width: own.width };
+    return { start: own.left - edge.left, end: edge.right - own.right, width: own.width, spare: edge.width - own.width };
   });
   const refund = await roomOf('Refund');
   expect(refund.end, 'the cell cuts a part of the second button').toBeLessThan(0);
@@ -518,8 +518,10 @@ test('a button its cell cuts a part of shows whole while the keyboard is on it, 
   for (const [key, name] of [['Tab', 'Refund'], ['Tab', 'Archive'], ['Shift+Tab', 'Refund'], ['Shift+Tab', 'Approve']]) {
     await page.keyboard.press(key);
     await expect(probe.getByRole('button', { name })).toBeFocused();
-    const { start, end } = await roomOf(name);
-    expect(Math.min(start, end), `${key} to ${name}: the room its ring of 4 needs`).toBeGreaterThanOrEqual(3.5);
+    const { start, end, spare } = await roomOf(name);
+    expect(spare, `the cell has room for ${name}`).toBeGreaterThan(0);
+    // In a cell with less room than the ring takes, each side has its half of it.
+    expect(Math.min(start, end), `${key} to ${name}: the room its ring of 4 needs`).toBeGreaterThanOrEqual(Math.min(4, spare / 2) - 0.5);
   }
 });
 
