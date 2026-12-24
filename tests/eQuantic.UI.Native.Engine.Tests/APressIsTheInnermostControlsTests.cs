@@ -225,6 +225,20 @@ public class APressIsTheInnermostControlsTests
         _heard.Should().Equal("pin", "around");
     }
 
+    /// <summary>What a panel hangs from is no box that only holds its trigger, whether the panel is open or not.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATriggerThatIsAllAPressableHolds_IsPressedAlone(bool open)
+    {
+        var trigger = new Anchored(Pin(() => _heard.Add("pin")), Filled(100, 40), open: open);
+        var host = Open(new Pressable(trigger, () => _heard.Add("row")));
+
+        Press(host, 30);
+
+        _heard.Should().Equal("pin");
+    }
+
     /// <summary>B2: "an interactive trailing control splits: row activates on the row area, Switch on its own rect".</summary>
     [Fact]
     public void TheSwitchAtTheEndOfAListsRow_AndTheRow_EachAnswerForTheirOwn()
@@ -539,6 +553,21 @@ public class APressIsTheInnermostControlsTests
 
         Press(host, link.X, link.Y);
         _heard.Should().Equal("/orders");
+    }
+
+    [Theory]
+    [InlineData("dialog", true)]
+    [InlineData("dialog", false)]
+    [InlineData("sheet", true)]
+    [InlineData("sheet", false)]
+    public void AScrimPressed_ClosesItsLayer_AndNothingAroundItRuns(string kind, bool inARow)
+    {
+        var declared = Beside(Layer(kind, Filled(80, 40), () => _heard.Add("closed")));
+        var host = Open(inARow ? Card(declared, () => _heard.Add("row")) : declared);
+
+        Press(host, 5, 5);
+
+        _heard.Should().Equal("closed");
     }
 
     /// <summary>What takes a press and does nothing with it is no empty space, a press on which ends the editing.</summary>

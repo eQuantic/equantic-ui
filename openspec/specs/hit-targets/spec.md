@@ -175,6 +175,7 @@ hold for a pointer, a tap, a key on the focused control and a reader's activatio
 with nothing to run, SHALL leave it to the innermost control it stands in. A pressable whose content is one control is that
 control, and both run (`screen-reader-parity`); one whose content is one `Link`, through whatever holds nothing else, SHALL
 run when that link is followed, before the navigation, unless it is disabled. A run of text that links SHALL be followed
+alone. What a panel hangs from is more than one thing, whether the panel is open or not, so a menu's trigger SHALL be pressed
 alone. What is drawn behind a control SHALL have no part in its press. The pointer's shape over a control that takes no
 press SHALL be that of the control that takes it there. A link or a field drawn in front of a control that is not around it, a
 dialog's over the scrim that closes the dialog, SHALL take its own press and that control none. In a browser an element an app
@@ -221,6 +222,17 @@ keep what the browser does with it, though a link holds it.
 
 - **WHEN** a disabled button is drawn over a link by a stack that holds both, and is pressed on Photon
 - **THEN** nothing is followed
+
+#### Scenario: The scrim of a dialog in a row
+
+- **WHEN** a dialog or a bottom sheet that a press on its scrim closes is declared in a pressable row, a link or a column, and
+  its scrim is pressed
+- **THEN** it is told to close, and nothing is run or followed around it, on both targets
+
+#### Scenario: A menu that is all a pressable holds
+
+- **WHEN** a pressable holds a menu and nothing else, and the menu's trigger is pressed
+- **THEN** the menu opens and the pressable does not run, on both targets
 
 #### Scenario: A link in a dialog
 

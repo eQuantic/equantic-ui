@@ -7,10 +7,10 @@ import { hydration } from '../support/pages';
  * control at Enter, and says which elements are pressed while the button is down. The tree is mounted by the runtime the page
  * is served with, in the dashboard's page.
  */
-type Around = 'a row' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
+type Around = 'a row' | 'a column' | 'a box' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
 type Control =
   | 'a button' | 'a disabled button' | 'a disabled button of the library' | 'an open panel' | 'a link in a disabled item' | 'a button with nothing to run'
-  | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field' | 'a dialog that stays' | 'a disabled button with a tooltip'
+  | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field' | 'a dialog that stays' | 'a dialog that closes' | 'a sheet that closes' | 'a disabled button with a tooltip'
   | 'a link with a tooltip' | 'a field in an open panel';
 
 async function mount(page: Page, around: Around, control: Control): Promise<void> {
@@ -20,11 +20,13 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
     const v = (await import('@equantic/runtime' as string)) as Record<string, any>;
     const { Button } = (await import('@equantic/runtime/Button.js' as string)) as Record<string, any>;
     const { Dialog } = (await import('@equantic/runtime/Dialog.js' as string)) as Record<string, any>;
+    const { BottomSheet } = (await import('@equantic/runtime/BottomSheet.js' as string)) as Record<string, any>;
     const { DialogAction } = (await import('@equantic/runtime/DialogAction.js' as string)) as Record<string, any>;
     const { Tooltip } = (await import('@equantic/runtime/Tooltip.js' as string)) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const row = () => void heard.push('row');
     const pin = (run: (() => void) | null, rest: object = {}) => new v.Pressable(new v.Text('Pin'), run, { label: 'Pin', ...rest });
+    const save = () => new DialogAction(new v.Text('Save'), () => heard.push('Pin'));
     const controls: Record<string, () => unknown> = {
       'a button': () => pin(() => heard.push('Pin')),
       'a disabled button': () => pin(() => heard.push('Pin'), { disabled: true }),
@@ -35,7 +37,9 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
         new v.Pressable(new v.Row(8).with(new v.Text('Draft')).with(new v.Link('/board', new v.Text('Pin'))), () => heard.push('Pin'), { disabled: true }),
       'an open panel': () => new v.Anchored(new v.Text('Pin'), new v.Text('Choose one'), 'bottomStart', null, 4, true),
       'a field in an open panel': () => new v.Anchored(new v.Text('Pin'), new v.TextEntry('', () => {}, 'City'), 'bottomStart', null, 4, true),
-      'a dialog that stays': () => new Dialog(new v.Text('Title'), new v.Text('Words'), [new DialogAction(new v.Text('Save'), () => heard.push('Pin'))]),
+      'a dialog that stays': () => new Dialog(new v.Text('Title'), new v.Text('Words'), [save()]),
+      'a dialog that closes': () => new Dialog(new v.Text('Title'), new v.Text('Words'), [save()], true, () => heard.push('closed')),
+      'a sheet that closes': () => new BottomSheet(new v.Text('Words'), () => heard.push('closed')),
       'a disabled button with a tooltip': () => new Tooltip(pin(() => heard.push('Pin'), { disabled: true }), new v.Text('Nothing to pin')),
       'a link with a tooltip': () => new Tooltip(new v.Link('/board', new v.Text('Pin')), new v.Text('Opens the board')),
       'a link': () => new v.Link('/board', new v.Text('Pin')),
@@ -49,6 +53,9 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
     const surface = new v.Box(new v.BoxStyle({ pressed: { opacity: 0.25 } }), content);
     const arounds: Record<string, () => unknown> = {
       'a row': () => new v.Pressable(surface, row),
+      // It paints nothing, so no pointer lands on it.
+      'a column': () => new v.Column(8).with(content),
+      'a box': () => new v.Box(new v.BoxStyle({}), controls[inner]()),
       'only it, a pressable': () => new v.Pressable(new v.Box(new v.BoxStyle({}), controls[inner]()), row),
       'an item that may not take the keyboard': () => new v.Pressable(surface, row, { role: 'menuItem', canRequestFocus: false }),
       'a link': () => new v.Link('/board', surface),
@@ -165,8 +172,26 @@ test('a press in a panel open inside a link follows no link, and one beside it d
   await expect.poll(() => at(page)).toBe('/board');
 });
 
+for (const around of ['a row', 'a link', 'a column', 'a box'] as const) {
+  for (const panel of ['a dialog that closes', 'a sheet that closes'] as const) {
+    test(`${panel}, declared in ${around}, is closed by a press on its scrim, and by none on its words`, async ({ page }) => {
+      await mount(page, around, panel);
+      const words = page.getByText('Words', { exact: true });
+      await expect(words).toBeVisible();
+
+      await words.click({ force: true });
+      await page.waitForTimeout(300);
+      expect(await heard(page), 'on the words').toEqual([]);
+
+      await page.mouse.click(5, 5);
+      await expect.poll(() => heard(page), 'on the scrim').toEqual(['closed']);
+      expect(at(page)).toBe('/');
+    });
+  }
+}
+
 for (const around of ['a row', 'a link'] as const) {
-  test(`a dialog declared in ${around} takes the press on its scrim, whether a press there closes it or not`, async ({ page }) => {
+  test(`a dialog that stays, declared in ${around}, takes the press on its scrim`, async ({ page }) => {
     await mount(page, around, 'a dialog that stays');
     await expect(page.getByText('Words', { exact: true })).toBeVisible();
 

@@ -11,7 +11,7 @@ import { Tooltip } from '../shared/components/Tooltip';
 import { Switch } from '../shared/components/Switch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, TextRun, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
+import { Anchored, Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, TextRun, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
 import { EdgeInsets } from '../shared/value-types';
 import { resetPressKeys } from './press-keys';
 
@@ -139,6 +139,15 @@ describe('a press inside a press', () => {
     click(words('Retry'));
 
     expect(heard).toEqual(['Retry']);
+  });
+
+  it.each([false, true])('is the trigger\'s alone where a panel hangs from it, open or not (%s), and the pressable is a button of its own', (open) => {
+    mount(new Pressable(new Anchored(button('Pin'), new Text('Choose one'), 'bottomStart', null, 4, open), () => heard.push('row')));
+
+    click(words('Pin'));
+
+    expect(heard).toEqual(['Pin']);
+    expect(host.querySelector('.eq-pressable')!.getAttribute('role')).toBe('button');
   });
 
   it('is both\'s where the one link has a tooltip, which hangs from it', () => {

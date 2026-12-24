@@ -10,6 +10,7 @@
   the pointer over its whole box, as on Photon: one that held words and no box, in a row, let a press through to the page under
   it. On Photon a link or a field in a dialog, a bottom sheet or a drawer closed the layer instead of taking its press, since the
   scrim that closes it was asked first ([#2863](https://github.com/eQuantic/equantic-ui/issues/2863)): what is drawn in front takes
-  it. Proposed and archived through
-  OpenSpec (`openspec/specs/hit-targets`, `openspec/specs/interaction-states`, `openspec/specs/gesture-recognizers`,
+  it. In a browser a dialog or a bottom sheet declared in a box, or at a page's root, did not close by its scrim: the layer that
+  centres the card took the press, and it takes none now. Proposed and archived through OpenSpec
+  (`openspec/specs/hit-targets`, `openspec/specs/interaction-states`, `openspec/specs/gesture-recognizers`,
   `openspec/specs/screen-reader-parity`).

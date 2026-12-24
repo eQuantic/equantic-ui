@@ -3,7 +3,7 @@
 ### Requirement: A pressable around one control is that control
 
 A `Pressable` whose content is one other pressable that is not a tree item, through the boxes and the components that
-only hold it, SHALL be read as that control and only that control, on every target: one stop, the control's role,
+only hold it, which what a panel hangs from is not, SHALL be read as that control and only that control, on every target: one stop, the control's role,
 named by the pressable's label when it has words or by the control's own, with the pressable's state (`Expanded`) and
 the popup an anchored panel gives it. On the web that control is the element the inner pressable lowers to, a
 `<button>` or the span of one that yielded to a control of its own, and it also carries the description a tooltip

@@ -731,7 +731,8 @@ export const PRESSABLE_RESET = 'eq-press';
  * carries; never a tree item, nor a link or a drawing's input shape, which are no pressable: a link would navigate as
  * well, and a shape's keyboard runs its own press alone. Only an enabled one: a disabled span swallows no click, so a
  * control a reader hears as disabled would still run the press around it. Null when the content says anything besides
- * that control, text of its own or a name, or holds more than one thing.
+ * that control, text of its own or a name, or holds more than one thing, which what a panel hangs from does once it opens
+ * (#2747).
  */
 export function controlAtRoot(node: HtmlNode): HtmlNode | null {
   let at: HtmlNode | undefined = node;
@@ -739,7 +740,7 @@ export function controlAtRoot(node: HtmlNode): HtmlNode | null {
     if (at.tag === 'button' || yieldedPressable(at)) return enabled(at) ? at : null;
     if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
       return null;
-    if (at.children.length !== 1) return null;
+    if (at.children.length !== 1 || (at.attributes['class'] ?? '').startsWith('eq-anchorhost')) return null;
     at = at.children[0];
   }
   return null;

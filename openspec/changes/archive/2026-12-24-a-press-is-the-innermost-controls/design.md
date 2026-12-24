@@ -43,7 +43,8 @@ It holds for one link too: a pressable whose only content is a link runs, and th
 is asked (a press, a tap, Enter, a reader). A `Link` has no callback, so this is how an app closes a menu with the link a
 person follows in it, and the documentation site does. The press runs first, since the page the link opens may take the
 pressable away. The link lends the pressable no name and no state, as before, and a link beside anything else is followed
-alone. A disabled pressable between the two does not run, and the one around it does. A run of text that links is part of a
+alone. A menu's trigger is not all that a pressable around the menu holds, since the panel hangs from it too: the trigger is
+pressed alone, with the menu closed as with it open, as on Photon. A disabled pressable between the two does not run, and the one around it does. A run of text that links is part of a
 sentence, and is followed alone even where it is all the sentence says.
 
 ### In a browser, the first control the click reaches takes it
@@ -84,7 +85,9 @@ button in a link was a hole in the link. A control inside another one takes no p
 the boxes a `disabled` one draws, which are targets by themselves, so the pointer lands on what is around it, which is what
 the rule says. The pointer's shape is then that one's too, on both targets. The host of a tooltip takes the pointer there, or a
 disabled button in a row could no longer say why it is off, and the layer of a dialog takes it over the window, or the scrim of
-one that no press closes, which is a disabled button, would let a press through to the page.
+one that no press closes, which is a disabled button, would let a press through to the page. What a dialog's layer holds does
+not inherit that: what centres its card stands over the scrim and paints nothing, and would have taken the press that closes
+the dialog.
 
 An open panel takes the pointer over its whole box, as Photon's does (#2321). `pointer-events` inherits, and the row a panel
 hangs in paints nothing and disclaims it, so a panel that held words and no box let the press through to the page under it.

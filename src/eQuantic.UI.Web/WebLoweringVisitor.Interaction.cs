@@ -606,7 +606,8 @@ internal sealed partial class WebLoweringVisitor
     /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
     /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
     /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
-    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing, which
+    /// what a panel hangs from does once it opens (#2747).
     /// </summary>
     internal static RealizedElement? ControlAtRoot(IComponent node)
     {
@@ -617,6 +618,7 @@ internal sealed partial class WebLoweringVisitor
                 return at.Disabled == true || at.AriaDisabled == true ? null : at;
             // A group, a live region or a set of radios says its role and its name in the attributes it writes verbatim.
             if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.AriaLabelledBy is not null || at.Children.Count != 1
+                || (at.ClassName ?? "").StartsWith("eq-anchorhost", StringComparison.Ordinal)
                 || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null
                 || MergedReading.Attribute(at, "aria-labelledby") is not null)
                 return null;
