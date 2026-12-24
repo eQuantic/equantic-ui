@@ -8,6 +8,6 @@
   draws it, or the container, and eqc writes how the container builds a page (`$fromServices`) for the router to call.
   A page a component drew had its argument dropped, and one that `MapPage<T>` routes, which carries no attribute, was
   built with nothing. Thirty-six interfaces of the contract carry the mark, and a test fails on one that no
-  host registers and that does not say so. `TextInput` and `FormInput` take `formatter` in their constructors, as their
-  factories did, and EQ2116 names the mark. Proposed and archived through OpenSpec
+  host registers and that does not say so. `TextInput` and `FormInput` take `formatter` in their constructors, as
+  `TextInput`'s factory did, and EQ2116 names the mark. Proposed and archived through OpenSpec
   (`openspec/specs/component-factories`).

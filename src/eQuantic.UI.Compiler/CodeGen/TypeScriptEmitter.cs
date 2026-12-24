@@ -300,14 +300,15 @@ public class TypeScriptEmitter
     /// <c>static $fromServices() { const mark = …; return new this(undefined, mark); }</c>, which the browser's router
     /// calls where the server calls <c>ActivatorUtilities</c>. The constructor itself stays what the page's author wrote,
     /// so one drawn by another component is built with what that component passes (#2070). A page written as DOM keeps
-    /// every interface in its signature (#1837), so there each one is asked for here.
+    /// every interface in its signature (#1837), so there each one its browser code reads is asked for here: one only a
+    /// prefetch reads is the server's, and the browser may have nothing to build it from.
     /// </summary>
     private void EmitPageConstruction(ComponentDefinition component, TypeScriptCodeBuilder.ClassBuilder c)
     {
         var parameters = component.Constructors.OrderByDescending(ctor => ctor.Parameters.Count).FirstOrDefault()?.Parameters;
         if (component.IsAbstract || parameters is null || !IsPage(component)) return;
         // One nobody registers, on a page that can work without it, is the null its default already is.
-        var asked = parameters.Where(p => p.ServiceKey is not null && (component.IsPrimitive || !p.IsService)
+        var asked = parameters.Where(p => p.ServiceKey is not null && (!p.IsService || component.IsPrimitive && CrossesWith(component, p))
             && (p.IsRequiredService || p.IsService || AppServices.All(p.ServiceKey).Count > 0)).ToList();
         if (asked.Count == 0) return;
 
@@ -318,6 +319,12 @@ public class TypeScriptEmitter
         statements.Add(JsStatement.Raw($"return new this({string.Join(", ", passed)});"));
         c.Member(JsClassMember.Method("static ", "$fromServices", "", "", "", JsStatement.Block(statements)));
     }
+
+    /// <summary>Whether code of <paramref name="component"/> that crosses reads what <paramref name="parameter"/> brings.</summary>
+    private bool CrossesWith(ComponentDefinition component, ParameterDefinition parameter) =>
+        parameter.Node is not { } node || ModelFor(node) is not { } model
+        || model.GetDeclaredSymbol(node) is not IParameterSymbol symbol
+        || PassedValues.CrossingCodeReads(symbol, tree => model.Compilation.ModelOf(tree));
 
     /// <summary>Whether the container builds <paramref name="component"/> as a page, asked of its symbol
     /// (<see cref="Services.ServiceRegistrations.IsPage"/>).</summary>

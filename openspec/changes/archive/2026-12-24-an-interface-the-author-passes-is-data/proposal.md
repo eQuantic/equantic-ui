@@ -31,7 +31,7 @@ by far. So the exception is what says so, and it says so once, on the interface,
   build reads the route from the same `Program.cs` it reads the registrations from.
 - **Every interface of the contract says which it is.** 36 are marked, and a test fails on one that no host registers
   and that does not say so, or that says so while a host registers it.
-- **`TextInput` and `FormInput` take `formatter`** in their constructors, as their factories did. **BREAKING**: the
+- **`TextInput` and `FormInput` take `formatter`** in their constructors, as `TextInput`'s factory did. **BREAKING**: the
   property is read-only.
 - **EQ2116** names the mark where a component that is no page needs an interface nobody registers.
 - **BREAKING**: a component that took one of the 36 from the container is handed it by whoever draws it, on the server

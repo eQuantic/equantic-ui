@@ -408,6 +408,111 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         built.Module("Ruled").Should().Contain("$eq.services.provide('ITextInputFormatter', () => new Kept(), 'singleton')");
     }
 
+    [Fact]
+    public void AClassOfTheSdkRegisteredForAValue_IsBuiltFromTheRuntime()
+    {
+        // Its own source is no part of the build, and its twin is the runtime's: read as a class the browser cannot build,
+        // a page that can do without one was handed none, and one that cannot was told to write the line it had written.
+        using var solution = Marked("[Page(\"/spoken\")]\n"
+            + Takes("Spoken", "eQuantic.UI.Code.ICodeLanguage language", "language.Name"),
+            "services.AddSingleton<eQuantic.UI.Code.ICodeLanguage, eQuantic.UI.Code.JsonLanguage>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Spoken").Should().Contain("$eq.services.provide('ICodeLanguage', () => new JsonLanguage(), 'singleton')")
+            .And.MatchRegex("import \\{[^}]*JsonLanguage[^}]*\\} from [\"']@equantic/runtime");
+    }
+
+    [Theory]
+    [InlineData("app?.MapPage<Marked>(\"/m\");")]
+    [InlineData("Section<Marked>(\"/m\"); void Section<T>(string route) => app.MapPage<T>(route);")]
+    [InlineData("Outer<Marked, Home>(); void Outer<T, U>() => Inner<U, T>(); void Inner<U, T>() => app.MapPage<T>(\"/m\");")]
+    public void APageRoutedThroughAMethodOfTheApps_IsBuiltAsOneRoutedDirectly(string map)
+    {
+        using var solution = Marked(Takes("Marked", "IMark mark", "mark.Of(\"a\")"), "services.AddSingleton<IMark, Stars>();", map);
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked").Should().Contain("static $fromServices()");
+        built.Module("Home").Should().NotContain("$fromServices");
+    }
+
+    [Fact]
+    public void APageWhoseBaseCarriesTheAttribute_IsAPage()
+    {
+        using var solution = Marked("""
+            [Page("/based")]
+            public abstract class Based(IMark mark) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(mark.Of("a"), TypeRole.BodyM);
+            }
+
+            public sealed class Marked(IMark mark) : Based(mark);
+            """, "services.AddSingleton<IMark, Stars>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked").Should().Contain("static $fromServices()");
+        built.Module("Based").Should().NotContain("$fromServices");
+    }
+
+    private const string Posts = """
+        public interface IPosts { string First(); }
+        public sealed class Posts : IPosts { public string First() => System.IO.File.ReadAllText("posts.txt"); }
+        """;
+
+    /// <summary>
+    /// A page written as DOM keeps every interface in its constructor, so its container's call asks for each one its browser
+    /// code reads. One only the prefetch reads was asked for too: its class was compiled for the browser and refused there, or
+    /// the page threw at the boot over a service of another package, where the server had built it (#2070).
+    /// </summary>
+    [Theory]
+    [InlineData("(IPosts posts)", "", "posts", "_first")]
+    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts ?? throw new System.ArgumentNullException(nameof(posts)); }", "_posts", "_first")]
+    [InlineData("(IPosts posts)", "private IPosts Kept { get; } = posts;", "this.Kept", "_first")]
+    public void AServiceOnlyThePrefetchOfADomPageReads_StaysOnTheServer(string primary, string members, string read, string shown)
+    {
+        using var solution = Marked(Posts + Dom(primary, members, read, shown), "services.AddSingleton<IPosts, Posts>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Blog").Should().NotContain("$fromServices");
+    }
+
+    [Theory]
+    [InlineData("(IPosts posts)", "", "posts", "posts.First()")]
+    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts; }", "_posts", "_posts.First()")]
+    [InlineData("(IPosts posts)", "public IPosts Kept { get; } = posts;", "Kept", "_first")]
+    public void AServiceTheBrowserCodeOfADomPageReads_IsAskedFor(string primary, string members, string read, string shown)
+    {
+        using var solution = Marked(Posts.Replace("System.IO.File.ReadAllText(\"posts.txt\")", "\"first\"")
+            + Dom(primary, members, read, shown), "services.AddSingleton<IPosts, Posts>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Blog").Should().Contain("$eq.services.provide('IPosts', () => new Posts(), 'singleton')");
+    }
+
+    private static string Dom(string primary, string members, string read, string shown) =>
+        $$"""
+
+        [Page("/blog")]
+        public sealed class Blog{{primary}} : eQuantic.UI.Web.HtmlElement, IServerPrefetch
+        {
+            {{members}}
+            private string _first = "";
+
+            [ServerOnly]
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken token)
+            {
+                _first = {{read}}.First();
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
+
+            public override eQuantic.UI.Web.HtmlNode Render() { return new eQuantic.UI.Web.HtmlNode { Tag = "p", TextContent = {{shown}} }; }
+        }
+        """;
+
     [Theory]
     [InlineData("", "the app registers none")]
     [InlineData("services.AddSingleton<IMark>(provider => new Stars());", "only the server can run")]

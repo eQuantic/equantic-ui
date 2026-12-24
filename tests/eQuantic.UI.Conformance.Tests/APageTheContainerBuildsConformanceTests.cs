@@ -18,6 +18,7 @@ public class APageTheContainerBuildsConformanceTests
 {
     private const string Pages =
         """
+        using eQuantic.UI.Code;
         using eQuantic.UI.Primitives;
         using eQuantic.UI.Web;
 
@@ -79,6 +80,34 @@ public class APageTheContainerBuildsConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
 
+        [Page("/spoken")]
+        public sealed class Spoken(ICodeLanguage? language = null) : StatelessComponent
+        {
+            public string Says() => language is null ? "none" : language.Name;
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        [Page("/based")]
+        public abstract class Based(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("base");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class Derived(IMark mark) : Based(mark);
+
+        public sealed class Helped(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("h");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class Asked(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("q");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
         [Page("/frame")]
         public sealed class Frame : StatelessComponent
         {
@@ -90,6 +119,7 @@ public class APageTheContainerBuildsConformanceTests
 
     private const string Program =
         """
+        using eQuantic.UI.Code;
         using eQuantic.UI.Primitives;
         using eQuantic.UI.Server;
         using Microsoft.Extensions.DependencyInjection;
@@ -105,6 +135,7 @@ public class APageTheContainerBuildsConformanceTests
                     services.AddSingleton<IMark, Stars>();
                     services.AddSingleton<INamer, Namer>();
                     services.AddSingleton<ITextInputFormatter, Dashes>();
+                    services.AddSingleton<ICodeLanguage, JsonLanguage>();
                 }
 
                 public static void Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app)
@@ -112,12 +143,20 @@ public class APageTheContainerBuildsConformanceTests
                     app.MapPage<Routed>("/routed");
                     app.MapPage<Ruled>("/ruled");
                     app.MapPage<Dom>("/dom");
+                    app?.MapPage<Asked>("/asked");
+                    Section<Helped>(app!, "helped");
                 }
+
+                private static void Section<TPage>(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string name)
+                    where TPage : StatelessComponent => Under<string, TPage>(app, "/section/" + name);
+
+                private static void Under<TGroup, TPage>(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string route)
+                    where TPage : StatelessComponent => app.MapPage<TPage>(route);
             }
         }
         """;
 
-    private static readonly string[] Names = ["Declared", "Extended", "Routed", "Ruled", "Dom", "Paged", "Frame"];
+    private static readonly string[] Names = ["Declared", "Extended", "Routed", "Ruled", "Dom", "Paged", "Spoken", "Derived", "Helped", "Asked", "Frame"];
 
     [SkippableFact]
     public void APage_IsBuiltInTheBrowserAsTheServersContainerBuildsIt()

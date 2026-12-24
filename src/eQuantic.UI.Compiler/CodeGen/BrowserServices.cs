@@ -129,7 +129,7 @@ internal static class BrowserServices
         while (arguments.Count > 0 && arguments[^1] == "undefined") arguments.RemoveAt(arguments.Count - 1);
 
         var twin = implementation.TwinReference();
-        context.UsedAppTypes.Add(twin);
+        (implementation.IsRuntimeProvided() ? context.UsedRuntimeTypes : context.UsedAppTypes).Add(twin);
         return $"new {twin}({string.Join(", ", arguments)})";
     }
 

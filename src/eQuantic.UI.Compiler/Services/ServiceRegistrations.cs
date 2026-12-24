@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.CodeGen;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -22,8 +23,7 @@ namespace eQuantic.UI.Compiler.Services;
 /// interface from a package names nothing the browser could build.
 /// </para>
 /// <para>
-/// And the pages the container builds, routed by <c>app.MapPage&lt;T&gt;(…)</c> in the same sources: nothing on such a class
-/// says it is one, and its constructor is the container's to call as that of a <c>[Page]</c> is (#2070).
+/// And the pages the container builds, routed by <c>app.MapPage&lt;T&gt;(…)</c> in the same sources (<see cref="PageRoutes"/>).
 /// </para>
 /// </summary>
 internal sealed class ServiceRegistrations
@@ -33,8 +33,6 @@ internal sealed class ServiceRegistrations
 
     private const string ServiceCollectionExtensions = "Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
     private const string DescriptorExtensions = "Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions";
-    private const string RouteExtensions = "eQuantic.UI.Server.UIExtensions";
-    private const string MapPage = "MapPage";
 
     private readonly Dictionary<string, List<ServiceRegistration>> _byKey;
     private readonly HashSet<string> _routed;
@@ -56,28 +54,21 @@ internal sealed class ServiceRegistrations
     public static ServiceRegistrations Read(IEnumerable<Compilation> compilations, Func<string, bool> isSourceOfTheBuild)
     {
         var byKey = new Dictionary<string, List<ServiceRegistration>>(StringComparer.Ordinal);
-        var routed = new HashSet<string>(StringComparer.Ordinal);
+        var sources = new List<(Compilation Compilation, SyntaxTree Tree)>();
         var read = new HashSet<SyntaxTree>();
         foreach (var compilation in compilations)
         {
             foreach (var tree in compilation.SyntaxTrees)
             {
                 if (!read.Add(tree) || string.IsNullOrEmpty(tree.FilePath) || !isSourceOfTheBuild(tree.FilePath)) continue;
+                sources.Add((compilation, tree));
                 SemanticModel? model = null;
                 foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
                 {
                     // The name first, which costs nothing: a model is asked only about a call that
-                    // could be a registration or a route.
-                    var name = NameOf(invocation);
-                    if (name != MapPage && LifetimeOf(name) is null) continue;
+                    // could be a registration.
+                    if (LifetimeOf(PageRoutes.NameOf(invocation)) is null) continue;
                     model ??= compilation.GetSemanticModel(tree);
-                    if (name == MapPage)
-                    {
-                        if (model.GetSymbolInfo(invocation).Symbol is IMethodSymbol { TypeArguments: [INamedTypeSymbol page] } route
-                            && (route.ReducedFrom ?? route).ContainingType?.ToDisplayString() == RouteExtensions)
-                            routed.Add(IdentityOf(page));
-                        continue;
-                    }
                     if (Of(invocation, model, isSourceOfTheBuild) is not { } registration) continue;
                     var key = registration.Service.Name;
                     if (!byKey.TryGetValue(key, out var registrations)) byKey[key] = registrations = [];
@@ -85,26 +76,23 @@ internal sealed class ServiceRegistrations
                 }
             }
         }
-        return new ServiceRegistrations(byKey, routed, isSourceOfTheBuild);
+        return new ServiceRegistrations(byKey, PageRoutes.Read(sources), isSourceOfTheBuild);
     }
 
     /// <summary>
     /// Whether the container builds <paramref name="component"/> as a page: it carries <c>[Page]</c>, or an attribute
-    /// that extends it, or the app routes it with <c>MapPage&lt;T&gt;</c>.
+    /// that extends it, itself or through a base, whose attribute it inherits, or the app routes it with
+    /// <c>MapPage&lt;T&gt;</c> (<see cref="PageRoutes"/>).
     /// </summary>
     public bool IsPage(INamedTypeSymbol component)
     {
-        foreach (var mark in component.GetAttributes())
-            for (var type = mark.AttributeClass; type is not null; type = type.BaseType)
-                if (type.Name == "PageAttribute" && type.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives")
-                    return true;
-        return _routed.Contains(IdentityOf(component));
+        for (var holder = component; holder is not null; holder = holder.BaseType)
+            foreach (var mark in holder.GetAttributes())
+                for (var type = mark.AttributeClass; type is not null; type = type.BaseType)
+                    if (type.Name == "PageAttribute" && type.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives")
+                        return true;
+        return _routed.Contains(PageRoutes.IdentityOf(component));
     }
-
-    /// <summary>A type by its assembly and its name: the page a route names and the class compiled may be symbols of
-    /// two compilations, the app's and a referenced project's.</summary>
-    private static string IdentityOf(INamedTypeSymbol type) =>
-        $"{type.ContainingAssembly?.Name}|{type.OriginalDefinition.ToDisplayString()}";
 
     /// <summary>Whether the build read any registration at all, which is what lets a resolution
     /// with none be called a mistake: a build that read nothing knows nothing.</summary>
@@ -120,7 +108,7 @@ internal sealed class ServiceRegistrations
         .OrderBy(pair => pair.Key, StringComparer.Ordinal)
         .SelectMany(pair => pair.Value.Select(registration =>
             $"{pair.Key}|{registration.Service.ToDisplayString()}|{registration.Implementation?.ToDisplayString()}|{registration.Lifetime}|{registration.OnlyIfAbsent}"))
-        .Concat(_routed.Order(StringComparer.Ordinal).Select(page => $"{MapPage}|{page}")));
+        .Concat(_routed.Order(StringComparer.Ordinal).Select(page => $"page|{page}")));
 
     /// <summary>Every registration of the service whose key is <paramref name="key"/>.</summary>
     public IReadOnlyList<ServiceRegistration> All(string key) =>
@@ -171,15 +159,6 @@ internal sealed class ServiceRegistrations
         CapabilityRule.IsAValue(service)
         || service.OriginalDefinition.ReadDeclarations().Any(reference =>
             !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && _isSourceOfTheBuild(reference.SyntaxTree.FilePath));
-
-    /// <summary>The method a call names, as written: <c>AddSingleton</c> in
-    /// <c>services.AddSingleton&lt;I, C&gt;()</c>.</summary>
-    private static string? NameOf(InvocationExpressionSyntax invocation) => invocation.Expression switch
-    {
-        MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
-        SimpleNameSyntax name => name.Identifier.ValueText,
-        _ => null,
-    };
 
     /// <summary>The registry's word for the lifetime a registration method names, or null for a
     /// method that registers nothing.</summary>
@@ -241,10 +220,12 @@ internal sealed class ServiceRegistrations
                      !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath))))
             return null;
 
-        // A class the browser can build: declared in source the build reads, and not abstract.
+        // A class the browser can build: declared in source the build reads, or the SDK's own with a twin the runtime
+        // carries (`AddSingleton<ICodeLanguage, JsonLanguage>()`), and not abstract.
         var buildable = implementation is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsUnboundGenericType: false } type
-            && type.OriginalDefinition.ReadDeclarations().Any(reference =>
-                !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath))
+            && (type.IsRuntimeProvided() && type.HasTwin()
+                || type.OriginalDefinition.ReadDeclarations().Any(reference =>
+                    !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath)))
             ? type
             : null;
 
