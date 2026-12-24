@@ -163,6 +163,12 @@ the control that had the focus before: the menu's trigger, which keeps it while 
   and a dialog opens later and closes
 - **THEN** the focus does not go to the control that stands on the page at the place the disabled one had in the panel
 
+#### Scenario: A dialog that outlives the layer its opener stood in
+
+- **WHEN** a button opens a dialog with no other control and a panel over it, the panel is docked by its one control, which
+  that press disables, a second dialog opens, and the first one closes before it
+- **THEN** closing the second gives the focus back to the button, on the web and on Photon
+
 #### Scenario: A focused scroller
 
 - **WHEN** a shortcut opens a dialog in the browser while a scroller with no `tabindex` has the focus, and the dialog

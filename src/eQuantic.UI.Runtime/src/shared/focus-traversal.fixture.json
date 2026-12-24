@@ -1512,6 +1512,31 @@
         { "focused": null },
         { "apply": true, "move": "none" }
       ]
+    },
+    {
+      "name": "a dialog opened over a layer whose panel was docked gives the focus back where that layer would",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true }, "f": { "scope": true } },
+      "frame": { "stops": [["A"], ["X"]] },
+      "steps": [
+        { "focused": "X", "focus": "X" },
+        { "attach": { "stops": [["A"], ["X"], ["P", "d", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "X" },
+        { "apply": true, "move": "into P", "focus": "P", "heard": ["d.changed", "d.onFocusChange true", "e.changed", "e.onFocusChange true"], "hasFocus": ["d", "e"] },
+        { "attach": { "stops": [["A"], ["X"]], "layers": [["d"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": "P", "focus": "P" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["X"], ["F", "f"]], "layers": [["d"], ["f"]] } },
+        { "focused": "P", "focus": "P" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into F", "focus": "F", "heard": ["f.changed", "f.onFocusChange true"], "hasFocus": ["f"] },
+        { "attach": { "stops": [["A"], ["X"], ["F", "f"]], "layers": [["f"]] } },
+        { "focused": "F" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["X"]] }, "focus": null, "heard": ["f.changed", "f.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to X", "focus": "X" }
+      ]
     }
   ]
 }
