@@ -28,12 +28,12 @@ past 375 device pixels as that one. A `Transition` of `StyleChannels.Filters` SH
 #### Scenario: A box beside the edge of the window
 
 - **WHEN** a box with a blur of 12 or 40 px stands in a corner of the window
-- **THEN** each of its pixels is within 2 of what it is in the middle of the window
+- **THEN** each of its pixels is within 1 of what it is in the middle of the window
 
 #### Scenario: A blurred box inside a box that clips
 
 - **WHEN** a box with a blur stands inside a box that clips it
-- **THEN** the glow inside the clip is what it is with no clip, and there is none outside
+- **THEN** each pixel inside the clip is within 1 of what it is with no clip, and there is no glow outside
 
 #### Scenario: A blurred box that is half transparent
 
