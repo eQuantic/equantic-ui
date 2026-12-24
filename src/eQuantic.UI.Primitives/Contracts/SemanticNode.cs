@@ -250,7 +250,8 @@ public enum SemanticCheck : byte
 /// </param>
 /// <param name="Selected">
 /// This one of a set is PICKED — a tab, a listbox option, a calendar day (the web's
-/// <c>aria-selected</c>). Distinct from <see cref="Checked"/>, which is a two-or-three-state
+/// <c>aria-selected</c>) — or this button that toggles is ON, a filter chip (its <c>aria-pressed</c>,
+/// #2624). Distinct from <see cref="Checked"/>, which is a two-or-three-state
 /// answer to a question, and from <see cref="Current"/>, which says where you ARE; every
 /// bridge reports it with its platform's selected state. Null where the role has no notion of
 /// being picked, so a plain button never announces "not selected".
