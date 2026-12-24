@@ -48,7 +48,7 @@ export class ListDetail extends StatelessComponent {
     }
 
     build(context: BuildContext) {
-        const pane = (title: VisualNode | null, level: number, body: VisualNode, leading?: IconButton | null): VisualNode => {
+        const pane = (body: VisualNode, title: VisualNode | null, level: number, leading?: IconButton | null): VisualNode => {
             let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
             if (!(title == null)) column.add(new AppBar(title, leading, null, null, level));
             column.add(new Flexible(body));
@@ -62,16 +62,17 @@ export class ListDetail extends StatelessComponent {
             return (goBack = this.onBack) != null ? new Shortcut(detail, KeyChord.escape, goBack) : detail;
         };
         let chosen: any; 
-        let compact = (chosen = this.detail) != null ? withBack(pane((this.title?.() ?? null), this.headingLevel, chosen(), back())) : pane((this.listTitle?.() ?? null), this.headingLevel, this.list());
+        let compact = (chosen = this.detail) != null ? withBack(pane(chosen(), (this.title?.() ?? null), this.headingLevel, back())) : pane(this.list(), (this.listTitle?.() ?? null), this.headingLevel);
+        let list = this.list();
         let listTitle = (this.listTitle?.() ?? null);
         let words: any; 
         let listIsNamed = !(listTitle == null) && !((listTitle instanceof Text && (words = listTitle, true)) && (!$eq.text.hasNonWhiteSpace(words.plainContent)));
         let detailLevel = listIsNamed ? Math.min(this.headingLevel + 1 | 0, 6) : this.headingLevel;
         let wide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
-        wide.add(new Box(new BoxStyle({ width: this.listWidth, height: SizeValue.fill }), pane(listTitle, this.headingLevel, this.list())));
+        wide.add(new Box(new BoxStyle({ width: this.listWidth, height: SizeValue.fill }), pane(list, listTitle, this.headingLevel)));
         wide.add(new Divider('none', 'vertical'));
         let open: any; 
-        wide.add(new Flexible(pane((this.title?.() ?? null), detailLevel, (open = this.detail) != null ? open() : this.placeholder ?? ListDetail.nothing())));
+        wide.add(new Flexible(pane((open = this.detail) != null ? open() : this.placeholder ?? ListDetail.nothing(), (this.title?.() ?? null), detailLevel)));
         let adaptive: VisualNode = new AdaptiveNode(compact, null, wide, { expandedFrom: this.twoPaneFrom });
         return this.style == null ? adaptive : new Theme(AppThemeExtensions.with(context.theme, null, null, null, null, null, null, null, null, null, null, null, null, null, ListTheme.merge(context.theme.list, this.style)), adaptive);
     }

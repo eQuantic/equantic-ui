@@ -70,21 +70,23 @@ public class ListDetailTests
             .And.Contain("The message body", "and the detail has its own");
     }
 
-    /// <summary>A title says what its pane's builder just found (#2675): the list counts its rows, and the first frame's
-    /// bar over it reads that count. With the title built first it read none, and a build behind from then on.</summary>
+    /// <summary>A title says what its pane's builder just found (#2675): the bar over the pane on screen names the very
+    /// build of the pane under it, at both widths. With the title built first it named the build before.</summary>
     [Theory]
-    [InlineData(390)]
-    [InlineData(1100)]
-    public void ATitleReadsWhatItsPaneJustCounted(float width)
+    [InlineData(390, false)]
+    [InlineData(1100, false)]
+    [InlineData(390, true)]
+    [InlineData(1100, true)]
+    public void ATitleReadsWhatItsPaneJustFound(float width, bool chosen)
     {
-        var rows = 0;
-        VisualNode Counted()
-        {
-            rows = 2;
-            return Inbox();
-        }
+        var (lists, details) = (0, 0);
+        var texts = TextsAt(new ListDetail(() => new Text($"list {++lists}"),
+            chosen ? () => new Text($"detail {++details}") : null, onBack: () => { },
+            listTitle: () => $"over list {lists}", title: () => $"over detail {details}"), width);
 
-        TextsAt(new ListDetail(Counted, listTitle: () => $"Inbox ({rows})"), width).Should().Contain("Inbox (2)");
+        var panes = texts.Where(text => text.StartsWith("list ") || text.StartsWith("detail ")).ToList();
+        panes.Should().HaveCount(chosen && width > 840 ? 2 : 1);
+        texts.Should().Contain(panes.Select(pane => $"over {pane}"));
     }
 
     /// <summary>Wide with nothing chosen still shows a designed screen rather than a blank half.</summary>
