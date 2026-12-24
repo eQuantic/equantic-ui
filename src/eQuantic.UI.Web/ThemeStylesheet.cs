@@ -327,6 +327,9 @@ public static class ThemeStylesheet
         // as an anchored panel does below: declared in a row that paints nothing and disclaims it, a dialog that may not be
         // dismissed let the press on its scrim through to the page (#2747).
         css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
+        // What it holds does not inherit that: the layer that centres a card over its scrim paints nothing, and took the press
+        // that closes the dialog.
+        css.AppendLine(":where(.eq-overlay) > * { pointer-events: none; }");
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");

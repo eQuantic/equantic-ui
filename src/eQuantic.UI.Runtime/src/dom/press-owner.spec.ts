@@ -114,6 +114,33 @@ describe('a press inside a press', () => {
     expect(heard).toEqual(['close', 'outer']);
   });
 
+  it('is every pressable\'s whose content is the one link, one in a row of another too', () => {
+    const entry = new Pressable(new Link('/help', new Text('Help')), () => heard.push('track'));
+    mount(new Pressable(new Tooltip(entry as never, new Text('The guide')) as never, () => heard.push('close')));
+
+    expect(click(words('Help'))).toBe(true);
+
+    expect(heard).toEqual(['track', 'close']);
+  });
+
+  it('is the control\'s alone that a component in the row draws after the row was drawn', async () => {
+    let fail = () => {};
+    class Status extends StatefulComponent {
+      private failed = false;
+      build() {
+        fail = () => this.setState(() => (this.failed = true));
+        return (this.failed ? button('Retry') : new Text('Loading')) as never;
+      }
+    }
+    mount(new Pressable(new Row(8).with(new Text('Upload')).with(new Status() as never), () => heard.push('row')));
+    fail();
+    await Promise.resolve();
+
+    click(words('Retry'));
+
+    expect(heard).toEqual(['Retry']);
+  });
+
   it('is both\'s where the one link has a tooltip, which hangs from it', () => {
     mount(new Pressable(new Tooltip(new Link('/help', new Text('Help')), new Text('Opens the manual')), () => heard.push('close')));
 

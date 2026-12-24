@@ -43,13 +43,19 @@ export function takesThePress(event: Event): boolean {
   return true;
 }
 
-/** A control and the pressables that lent themselves to it, one around another: one that did took no role, where one that
- * holds a control beside other content says it is a button, and the control it is lent to is the nearest one inside it,
- * whether that one has something to run or not. */
+/** A control and the pressables that are one with it, one around another: those that lent themselves to it, the nearest
+ * control inside them, whether it has something to run or not, and those whose whole content is the same link. */
 function withThoseLentTo(control: Element): Set<Element> {
   const controls = new Set([control]);
-  for (let at = around(control); at && !at.hasAttribute('role'); at = around(at)) controls.add(at);
+  const link = theLinkIn(control);
+  for (let at = around(control); at && (isLent(at) || (link && theLinkIn(at) === link)); at = around(at)) controls.add(at);
   return controls;
+}
+
+/** One that lent itself is a `span` with no role. One that holds a control beside other content says it is a button, and a
+ * `<button>` held none when it was drawn: a component inside it drew the control later, by itself. */
+function isLent(pressable: Element): boolean {
+  return pressable.localName === 'span' && !pressable.hasAttribute('role');
 }
 
 function around(control: Element): Element | null | undefined {

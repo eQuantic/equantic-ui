@@ -291,6 +291,26 @@ public class APressIsTheInnermostControlsTests
         _heard.Should().Equal("pin", "close", "/orders");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EveryPressableWhoseContentIsTheOneLink_Runs_AndTheLinkIsFollowed(bool byEnter)
+    {
+        var entry = new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("track"));
+        var row = new Row();
+        row.Add(entry);
+        var host = Open(new Pressable(row, () => _heard.Add("close")));
+
+        if (byEnter)
+        {
+            host.FocusNext().Should().BeTrue();
+            host.KeyDown("Enter").Should().BeTrue();
+        }
+        else Press(host, 30);
+
+        _heard.Should().Equal("track", "close", "/orders");
+    }
+
     [Fact]
     public void ADisabledPressableAroundOneLink_IsNotRun_AndTheLinkIsFollowed()
     {

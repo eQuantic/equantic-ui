@@ -3547,15 +3547,14 @@ public sealed partial class PhotonHost
     /// (#2747): the page the link opens may take that pressable away. Answers whether either of the two happened.</summary>
     private bool Follow(LinkRegion link)
     {
-        var pressed = false;
+        // Every one of them, from the innermost out, gathered before the first runs, as in Press.
+        var presses = new List<Action?>();
         var regions = _lastFrame!.HitRegions;
-        // The innermost of them, whose press runs those around it.
-        for (var i = regions.Count - 1; i >= 0 && !pressed; i--)
-        {
-            if (regions[i].Node.Disabled || !ReferenceEquals(regions[i].OnlyLink, link.Element)) continue;
-            Press(regions[i], regions, held: null);
-            NeedsRender = pressed = true;
-        }
+        for (var i = regions.Count - 1; i >= 0; i--)
+            if (!regions[i].Node.Disabled && ReferenceEquals(regions[i].OnlyLink, link.Element)) presses.Add(regions[i].Node.OnPressed);
+        foreach (var press in presses) press?.Invoke();
+        var pressed = presses.Count > 0;
+        if (pressed) NeedsRender = true;
         if (OpenedBeside(link)) return true;
         if (_navigationRequested is null) return pressed;
         _navigationRequested(link.Destination);
