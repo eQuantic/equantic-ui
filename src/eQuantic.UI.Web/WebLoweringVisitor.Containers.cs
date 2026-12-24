@@ -752,8 +752,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
-    /// never leaks. The programmatic Offset is a native-side concept (browser scroll state lives in
-    /// the DOM).</summary>
+    /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
+    /// runtime scrolls the element once it is there (scroll-viewports.ts).</summary>
     private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")

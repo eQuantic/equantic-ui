@@ -161,7 +161,7 @@ the pill's 40 down.
           {
               var scrollRegions = _lastFrame.ScrollRegions;
               … var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                      ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
