@@ -22,6 +22,9 @@ internal sealed class PresenceState : IDisposable
     /// <summary>The subtree's draw commands, as the last frame that drew it drew them.</summary>
     public DrawCommand[]? LastPaint;
 
+    /// <summary>The frame that drew <see cref="LastPaint"/>, and where in its commands the subtree's begin.</summary>
+    public (int Frame, int From) LastPaintIn;
+
     /// <summary>When <see cref="LastPaint"/> was painted, counted across every presence of the clock:
     /// the order two exits that start together are drawn in.</summary>
     public long PaintedAt;
@@ -29,7 +32,7 @@ internal sealed class PresenceState : IDisposable
     /// <summary>The position left the tree: its last paint leaves as an exit.</summary>
     public void Dispose()
     {
-        if (Clock is { } clock && LastPaint is { } paint) clock.Depart(Kind, paint, PaintedAt);
+        if (Clock is { } clock && LastPaint is { } paint) clock.Depart(Kind, paint, LastPaintIn, PaintedAt);
         Clock = null;
         LastPaint = null;
     }

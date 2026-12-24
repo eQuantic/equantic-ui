@@ -126,13 +126,14 @@ public class HeroPhotonTests
 
     private static Rect Between(double time) => Rect.Lerp(Item, Header, Curve.Standard.Ease((float)time));
 
-    /// <summary>The list drawn at 0 ms, then the detail shown: the next frame is the flight's first.</summary>
+    /// <summary>The list drawn, with any layer of it settled by 300 ms, then the detail shown: the next frame is the flight's first.</summary>
     private static (PhotonHost Host, Screens Page) Fly(Func<VisualNode> detail, Func<VisualNode>? list = null,
         IAppTheme? theme = null, bool reduced = false)
     {
         var page = new Screens(list ?? (() => List()), detail);
         var host = Open(page, theme, reduced);
         Frame(host, 0);
+        Frame(host, 300);
         page.Show(1);
         return (host, page);
     }
@@ -363,6 +364,55 @@ public class HeroPhotonTests
         page.Again();
 
         ShouldBe(Where(Frame(host, 1000), Picture).Should().ContainSingle().Subject, Item);
+    }
+
+    [Fact]
+    public void ALayerThatPlaysItsExit_FadesWithoutTheHeroesThatFlyOutOfIt()
+    {
+        // The dialog holds a picture in a card that flies too, between its ground and a mark over it: the card and the picture
+        // leave for places of their own, and what is painted before and after them is left to fade.
+        var card = At(Item, new Hero("card", Fill(Cover, 200, 200, new Hero("photo-7", Fill(Thumbnail, 48, 48))), TwoHundred));
+        var dialog = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        dialog.Add(Filling(Mark));
+        dialog.Add(card);
+        dialog.Add(At(new Rect(0, 500, 20, 20), Fill(Mark, 20, 20)));
+        var (host, _) = Fly(() =>
+        {
+            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            stack.Add(Detail());
+            stack.Add(At(new Rect(0, 300, 100, 100), new Hero("card", Fill(Picture, 100, 100), TwoHundred)));
+            return stack;
+        }, () =>
+        {
+            var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            for (var i = 0; i < 9; i++) stack.Add(Fill(Cover, 0, 0));
+            stack.Add(new Overlay(new Presence(dialog)));
+            return stack;
+        });
+
+        var first = Frame(host, 516);
+
+        OpacityOf(first, Mark).Should().Be(1, "the exit starts here");
+        var next = Frame(host, 566);
+        Where(next, Mark).Should().HaveCount(2, "the dialog fades, with what stands over the card");
+        OpacityOf(next, Mark).Should().BeInRange(0.01f, 0.99f);
+        foreach (var frame in new[] { first, next })
+        {
+            Where(frame, Cover).Should().BeEmpty("the card is in flight");
+            Where(frame, Thumbnail).Should().BeEmpty("and so is the picture");
+            Where(frame, Picture).Should().HaveCount(2);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, "photo-8")]
+    [InlineData(true, "photo-7")]
+    public void ALayerThatPlaysItsExit_KeepsAHeroThatFliesNowhere(bool reduced, string tag)
+    {
+        var (host, _) = Fly(() => Detail(), () => new Overlay(new Presence(List(tag))), reduced: reduced);
+        Frame(host, 516);
+
+        Where(Frame(host, 566), Thumbnail).Should().ContainSingle("it fades with the layer it stands in");
     }
 
     // ---- what it takes from the page ------------------------------------------------------------------
@@ -765,6 +815,18 @@ public class HeroPhotonTests
         host.Unmount();
 
         (counter.Mounted, counter.Left).Should().Be((1, 1));
+    }
+
+    [Fact]
+    public void AHostTakenDownInMidFlight_DrawsItsPageAgain_WithNothingInFlight()
+    {
+        var (host, page) = Fly(() => Detail());
+        Frame(host, 1000);
+        host.Unmount();
+        page.Again();
+
+        Where(Frame(host, 1100), Picture).Should().Equal(Header);
+        host.NeedsRender.Should().BeFalse();
     }
 
     [Fact]
