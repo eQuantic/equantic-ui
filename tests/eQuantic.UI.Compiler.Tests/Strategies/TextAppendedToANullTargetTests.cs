@@ -19,9 +19,16 @@ public class TextAppendedToANullTargetTests
     [InlineData("var parts = new System.Collections.Generic.List<string>(); var s = \"\"; foreach (var part in parts) s += part;", "s += part")]
     [InlineData("var s = \"\"; foreach (var word in \"a b\".Split(' ')) s += word;", "s += word")]
     [InlineData("var s = \"\"; var words = new string[2]; foreach (var word in words) s += word;", "s += word ?? ''")]
+    [InlineData("var s = \"\"; foreach (var part in new System.Collections.Generic.List<string?>()) if (part is not null) s += part;", "s += part;")]
     [InlineData("foreach (var part in new System.Collections.Generic.List<string>()) { System.Func<string> path = () => \"/\" + part; }", "'/' + part")]
     public void TheEmptyTextIsWritten_WhereTheTargetMayHoldNone(string statements, string written) =>
         TestHelper.ConvertCodeBlock($"{{\n#nullable enable\n{statements}\n}}").Should().Contain(written);
+
+    /// <summary>The indexes of an entry behind a guard run once, however many there are.</summary>
+    [Fact]
+    public void TheIndexesBehindAGuard_AreWrittenOnce() =>
+        TestHelper.ConvertCodeBlock("{\n#nullable enable\nstring[,]? grid = null; var i = 0; grid?[i++, 0] += \"a\";\n}")
+            .Split("i++").Should().HaveCount(2);
 
     /// <summary>A loop over a field's array: one written with its elements holds what its type says, and a new array's are
     /// null until something writes them.</summary>
@@ -29,6 +36,8 @@ public class TextAppendedToANullTargetTests
     [InlineData("static readonly string[] Words = [\"a\", \"b\"];", "s += word;")]
     [InlineData("static readonly string[] Words = { \"a\", \"b\" };", "s += word;")]
     [InlineData("static readonly string[] Words = new string[2];", "s += word ?? '';")]
+    [InlineData("static readonly string[] Words = { \"a\" }; static Sample() { Words = new string[2]; }", "s += word ?? '';")]
+    [InlineData("static readonly string[] Words = { \"a\" }; static Sample() { System.Console.WriteLine(Words); }", "s += word;")]
     [InlineData("static string[] Words = [\"a\", \"b\"];", "s += word ?? '';")]
     public void ALoopOverAFieldsArray_BelievesTheElementsItWasWrittenWith(string field, string written) =>
         TestHelper.ConvertClass($"#nullable enable\n{field}\nstring Of() {{ var s = \"\"; foreach (var word in Words) s += word; return s; }}")

@@ -61,8 +61,45 @@ public class NullTextAppendedConformanceTests
             public string Assigned() { var t = "x"; t = _none[0]; return t + "a"; }
             public string Spanned() { Span<string> s = new string[2]; s[0] += "a"; ReadOnlySpan<string> r = new string[2]; return s[0] + r[1] + "b"; }
             private static string? Missing() => null;
+            public string Bracketed() { (_none[0]) += "a"; ((_none[1])) += "b"; string[] n = new string[1]; return _none[0] + _none[1] + (n[0]) + n[0]! + $"{(n[0])}"; }
+            public string FromTheEnd() { Span<string> s = new string[2]; s[^1] += "a"; ReadOnlySpan<string> r = new string[2]; return s[^1] + r[^1] + "b"; }
+            public string Apart() { var parts = new string[2]; var (first, n) = (parts[0], 1); first += "a"; string second; (second, n) = (parts[1], 2); second += "b"; return first + second + n; }
+            public string Nested() { var parts = new string[2]; var ((first, n), last) = ((parts[0], 1), parts[1]); return first + n + last + "a"; }
+            public string Listed() { var parts = new string[2]; return parts is [var first, ..] ? first + "a" : "no"; }
+            public string Caught() { var parts = new string[2]; return parts[0] is var t ? t + "a" : "no"; }
+            public string Switched() { var parts = new string[2]; switch (parts[0]) { case var t: return t + "a"; } }
+            public string Chosen() { var parts = new string[2]; return parts[0] switch { "x" => "x", var t => t + "a" }; }
+            public string Both() { var parts = new string[2]; return parts[0] is var t and not "x" ? t + "a" : "no"; }
+            public string Filled() { var parts = new string[2]; string? t = null; var s = "x"; s += t ??= parts[0]; return s; }
+            public string Loop() { var s = ""; foreach (var t in new List<string?> { "a", null, "b" }) s += t; return s; }
         }
+        public class Replaced { private readonly string[] _words = { "a", "b" }; public Replaced(int n) { _words = new string[n]; } public string Of() { var s = "x"; foreach (var word in _words) s += word; return s; } }
         public class Held { public (string? Name, int N) Pair; public decimal Total = 1m; public int Asked; public Held Same { get { Asked++; return this; } } }
+        public record Person { public string? Nick { get; init; } public readonly string? Kept; public Person(string? nick) { Nick = nick; Kept = nick; } }
+        public class Holder
+        {
+            private Person _p = new("ana"); private readonly Person _kept = new("ana");
+            private void Swap() => _p = new Person(null);
+            public string Member() { if (_p.Nick is null) return "no"; Swap(); return _p.Nick + "a"; }
+            public string Field() { if (_p.Kept is null) return "no"; Swap(); return _p.Kept + "a"; }
+            public string Local() { var p = new Person("ana"); Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
+            public string Given(Person p) { Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
+            public string Same() { if (_kept.Nick is null) return "no"; Swap(); return _kept.Nick + "a"; }
+        }
+        public struct Email { public string At; public Email(string at) { At = at; } public static implicit operator string(Email e) => e.At + "!"; public static string operator +(Email a, Email b) => a.At + "&" + b.At; }
+        public readonly struct Phone { private readonly string _n; public Phone(string n) { _n = n; } public static implicit operator string(Phone p) => p._n + "#"; }
+        public struct Point { public int X; public string? Name; }
+        public struct Line { public Point From; public Point To; public (int A, string? B) Pair; }
+        public class Shape
+        {
+            public Point P; public Line L; public (int N, string? Name) Pair = (1, null); public Shape? Next; public int Asked;
+            public Shape Same { get { Asked++; return this; } }
+        }
+        public class Shelf
+        {
+            private readonly Dictionary<string, Bag> _bags = new(); public int Asked;
+            public Bag this[string name] { get { Asked++; if (!_bags.ContainsKey(name)) _bags[name] = new Bag(); return _bags[name]; } }
+        }
         public class Two { public static implicit operator string(Two t) => "two"; }
         public class Nothing { public static implicit operator string?(Nothing n) => null; }
         """;
@@ -153,13 +190,56 @@ public class NullTextAppendedConformanceTests
         ("a cast, a switch and a second choice", "return new Elements().Cast();"),
         ("a variable, and one it was written to", "return new Elements().Kept();"),
         ("a variable written later", "return new Elements().Assigned();"),
-        ("a span's", "return new Elements().Spanned();"));
+        ("a span's", "return new Elements().Spanned();"),
+        ("in parentheses, or with a !", "return new Elements().Bracketed();"),
+        ("a span's, from its end", "return new Elements().FromTheEnd();"),
+        ("a variable taken apart", "return new Elements().Apart() + new Elements().Nested();"),
+        ("a list pattern's variable", "return new Elements().Listed();"),
+        ("a pattern's variable", "return new Elements().Caught() + new Elements().Switched() + new Elements().Chosen() + new Elements().Both();"),
+        ("a variable filled where it was null", "return new Elements().Filled();"),
+        ("a loop over texts that may be null", "return new Elements().Loop();"),
+        ("a readonly array a constructor replaces", "return new Replaced(2).Of();"));
+
+    /// <summary>A member nothing writes again is what flow says of it while the object it is read off is the same one.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AnObjectReplaced_TakesWhatFlowSaidOfItsMembers(bool annotate) => Same(annotate,
+        ("a property of a field's", "return new Holder().Member();"),
+        ("a field of a field's", "return new Holder().Field();"),
+        ("a variable a lambda replaces", "return new Holder().Local();"),
+        ("a parameter a lambda replaces", "return new Holder().Given(new Person(\"g\"));"),
+        ("one nothing replaces", "return new Holder().Same();"));
 
     /// <summary>A type's own conversion to a text is what C# adds, a null one as nothing.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void ATypesOwnConversionToAText_IsAdded(bool annotate) => Same(annotate,
         ("in a sum", "var s = \"a\"; return s + new Two() + new Nothing() + \"b\";"),
-        ("added", "var s = \"a\"; s += new Two(); s += new Nothing(); return s;"));
+        ("added", "var s = \"a\"; s += new Two(); s += new Nothing(); return s;"),
+        ("a struct's", "var e = new Email(\"e\"); var p = new Phone(\"p\"); var s = \"a\" + e + p; s += e; s += p; return s + $\"{e}\".Length;"),
+        ("a struct's, into a text", "string t = new Email(\"e\"); string u = new Phone(\"p\"); return t + u;"),
+        ("a nullable struct's", "Email? e = new Email(\"e\"); Phone? p = new Phone(\"p\"); var s = \"a\" + e + p; s += e; s += p; string? t = e; return s + t;"),
+        ("a null struct's", "Email? e = null; Phone? p = null; var s = \"a\" + e + p; s += e; s += p; string? t = e; return s + (t == null);"),
+        ("a sum of the type's own", "var e = new Email(\"e\"); return e + e;"));
+
+    /// <summary>A write behind <c>?.</c> leaves a copy of the value it writes in as it was, and reads its path once.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AValueWrittenBehindAGuard_IsNoOtherNames(bool annotate) => Same(annotate,
+        ("a pair's text", "var b = new Shape(); var copy = b.Pair; b?.Pair.Name += \"a\"; return copy.Name + \"|\" + b.Pair.Name;"),
+        ("a pair's number", "var b = new Shape(); var copy = b.Pair; b?.Pair.N = 2; b?.Pair.N += 3; return copy.N + \"|\" + b.Pair.N;"),
+        ("a struct's", "var b = new Shape(); var copy = b.P; b?.P.X = 2; b?.P.Name += \"a\"; return copy.X + copy.Name + \"|\" + b.P.X + b.P.Name;"),
+        ("a value inside a value", "var b = new Shape(); var copy = b.L; var from = b.L.From; b?.L.From.X = 2; b?.L.From.Name += \"b\"; b?.L.Pair.B += \"c\"; return copy.From.X + copy.From.Name + copy.Pair.B + from.X + \"|\" + b.L.From.X + b.L.From.Name + b.L.Pair.B;"),
+        ("an array's element", "var ps = new Point[2]; var copy = ps[0]; ps?[0].X = 2; ps?[0].Name += \"a\"; return copy.X + copy.Name + \"|\" + ps[0].X + ps[0].Name;"),
+        ("behind two guards", "var b = new Shape { Next = new Shape() }; var copy = b.Next.P; b?.Next?.P.X = 5; b?.Next.P.X += 1; return copy.X + \"|\" + b.Next.P.X;"),
+        ("a path behind a getter, once", "var b = new Shape(); b?.Same.P.X = 5; b?.Same.P.X += 1; return b.P.X + \"|\" + b.Asked;"),
+        ("the value it answers", "var b = new Shape(); var copy = b.P; var n = b?.P.X = 5; return copy.X + \"|\" + n + b.P.X;"),
+        ("nothing behind it", "Shape? b = null; b?.P.X = 5; b?.Pair.Name += \"a\"; return b == null;"));
+
+    /// <summary>A member of what a dictionary or an indexer holds, behind <c>?.</c>, is written on the object it holds.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AnEntryBehindAGuard_IsWrittenThrough(bool annotate) => Same(annotate,
+        ("a dictionary's", "var d = new Dictionary<string, Bag> { [\"k\"] = new Bag() }; d?[\"k\"].Field = \"x\"; d?[\"k\"].Field += \"a\"; return d[\"k\"].Field;"),
+        ("a list's", "var l = new List<Bag> { new Bag() }; l?[0].Field += \"a\"; l?[0].Next = new Bag(); l?[0].Next.Field += \"b\"; return l[0].Field + l[0].Next.Field;"),
+        ("an indexer's, once", "var s = new Shelf(); s?[\"k\"].Field += \"a\"; return s.Asked + s[\"k\"].Field;"),
+        ("a key that is not there", "var d = new Dictionary<string, Bag>(); try { d?[\"k\"].Field = \"x\"; return \"no\"; } catch (KeyNotFoundException) { return \"threw\"; }"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void ATextIsAddedToAsItWas(bool annotate) => Same(annotate,

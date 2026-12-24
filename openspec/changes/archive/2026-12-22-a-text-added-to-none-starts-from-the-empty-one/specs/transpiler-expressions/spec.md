@@ -8,12 +8,21 @@ added: a null target SHALL count as the empty text, and its receiver and its ind
 parentheses and at the end of a path behind `?.` alike. A target known to hold a text SHALL keep JavaScript's own `+=`.
 
 What C#'s flow analysis says of a text SHALL be believed only where nothing else can write it: a member declared to hold a
-null SHALL count as one that may, unless it is readonly or init-only with no getter of its own, and so SHALL a variable a
-lambda or a local function shares and a null is written to. An array's element and a span's SHALL count as one that may be
-null wherever it is read into a text, through a cast, an arm of a conditional or of a switch, a `foreach` over an array and
-a variable it was written to, since a new array's elements are, whatever their type is annotated. What a call answers SHALL
-be believed, the elements of an array a loop calls for (`text.Split(' ')`) included, and so SHALL those a `readonly` field's
-array is written with.
+null SHALL count as one that may, unless it is readonly or init-only with no getter of its own and is read off an object
+nothing replaces (`this`, such a member of it, a variable no nested function shares and writes again), and so SHALL a variable
+a lambda or a local function shares and a null is written to. An array's element and a span's, from either end, SHALL count as
+one that may be null wherever it is read into a text, through parentheses and a `!`, a cast, an arm of a conditional or of a
+switch, a `??=`, a `foreach` over an array, and a variable it was written to, by an assignment, a deconstruction of a tuple or
+a pattern that takes a null, since a new array's elements are, whatever their type is annotated. What a call answers SHALL be
+believed, the elements of an array a loop calls for (`text.Split(' ')`) included, and so SHALL those a `readonly` field's array
+is written with where no constructor gives the field another.
+
+A type's own conversion to a text SHALL be what is added, a class's and a struct's alike, and a null of a nullable struct
+SHALL be converted to a null, with no call to the operator, which adds nothing.
+
+A write behind `?.` of a member of a value, a tuple or a struct, SHALL leave every other name of that value as it was, as the
+same write with no guard does, and one that reaches its object through a dictionary's entry or an indexer of the app's SHALL
+read it as .NET reads it, a key that is not there throwing.
 
 #### Scenario: A null text
 
@@ -34,6 +43,22 @@ array is written with.
 
 - **WHEN** `_log = "x"; Clear(); _log += "a";` runs over a `string? _log` that `Clear` sets to null
 - **THEN** `_log` is `a`, as in .NET, where C#'s flow analysis still takes it for a text
+
+#### Scenario: A record held in a field that is replaced
+
+- **WHEN** `if (_p.Nick is null) return ""; Swap(); return "x" + _p.Nick;` runs over a record whose `Nick` is a `string?`, and
+  `Swap` puts another record, whose `Nick` is null, in `_p`
+- **THEN** it answers `x`, as in .NET; it was `xnull`
+
+#### Scenario: A null of a struct with a conversion to a text
+
+- **WHEN** `Email? e = null; return "a" + e;` runs over a struct with an implicit conversion to `string`
+- **THEN** it answers `a`, as in .NET, and the operator is not called
+
+#### Scenario: A pair written behind a guard
+
+- **WHEN** `var copy = b.Pair; b?.Pair.Name += "a";` runs
+- **THEN** `copy.Name` is what it was, as in .NET
 
 #### Scenario: A target reached through a call
 

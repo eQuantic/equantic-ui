@@ -34,18 +34,23 @@ by the rule a `+` already follows, so a loop that builds a text it started keeps
 - A text is what it was DECLARED to be wherever something else can write it. C#'s flow analysis forgets nothing at a call, so
   `_log = "x"; Clear(); _log += "a"` wrote `nulla` with no warning in C#: a `string?` member is guarded unless nothing writes
   it again, and so is a variable a lambda or a local function shares that a null is written to.
+- A readonly or init-only member is believed while the object it is read off is the same one: `_p.Nick` of a record is not,
+  since `_p` can hold another record by then.
+- A type's own conversion to a text is applied on its way into one, a struct's too, and a null of a nullable struct stays null.
+- A member of a value written behind `?.` is written on a copy of the value its holder is given, as it is with no guard, and
+  a path that starts at a dictionary's entry or at an indexer of the app's reads it through its own call.
 - A target written behind `?.` is a node at each step of its path, and a tuple's element is one too, so what the path runs
   is run once.
 - A target known to hold a text keeps `s += 'a'`.
 
 What it does not change: a `string` that code with annotations on declares not null and leaves null anyway (`= null!`, a
-struct's field nobody set) is still believed, as a `+` believes it, and so is one a call hands on, a LINQ lambda's parameter
-over an array among them.
+struct's field nobody set) is still believed, as a `+` believes it, and so is an array's element handed on by a member declared
+`string` or by a call, a LINQ lambda's parameter over an array among them.
 
 ## Impact
 
 - `src/eQuantic.UI.Compiler/CodeGen/Strategies`: `StringConversion` and `TextNullness` (the rule),
   `AssignmentExpressionStrategy` (the plain target and the one behind `?.`), `ReadModifyWrite` and
   `TupleMemberAccessStrategy` (a target evaluated once), `ValueFlow` (the value added to an `object`, and a type's own
-  conversion to a text).
+  conversion to a text), `ValueCopies` (a value written behind `?.`, and one its own conversion makes a text).
 - `openspec/specs/transpiler-expressions`: one requirement.

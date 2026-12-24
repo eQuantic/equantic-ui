@@ -339,7 +339,8 @@ internal static class NullConditionalAssignment
         }
 
         if (Bound(assignment.Left, t, context) is not { } target) return null;
-        return Guard(parameter, t, $"({JsExprWriter.Write(Written(assignment, target, context))})", receiver);
+        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, context), context);
+        return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
     }
 
     /// <summary>
@@ -355,10 +356,13 @@ internal static class NullConditionalAssignment
             Types.TupleMemberAccessStrategy.Element(access, context) is { } element
                 ? JsExpr.Index(held, element)
                 : JsExpr.Member(held, access.Name.MemberSlot(context)),
+        // An entry a dictionary or an indexer of the app's holds is read through it, on the way to what is written.
+        ElementBindingExpressionSyntax entry when Place.Of(entry, JsExpr.Identifier(t), context) is { } place => place.Read(),
         ElementBindingExpressionSyntax { ArgumentList.Arguments: [var index] } =>
             JsExpr.Index(JsExpr.Identifier(t), context.Converter.ConvertIr(index.Expression)),
-        ElementBindingExpressionSyntax element => JsExpr.Opaque(
-            $"{t}[{string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))}]"),
+        // One key of its own, which a compound reads and writes by and evaluates once.
+        ElementBindingExpressionSyntax element => JsExpr.Index(JsExpr.Identifier(t), JsExpr.Callish(
+            $"({string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))})")),
         _ => null,
     };
 

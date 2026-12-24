@@ -72,9 +72,10 @@ public static class StringConversion
             ? OrNothing(converted)
             : Of(type, converted, context);
 
-    /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null.</summary>
-    internal static JsExpr OfConverted(IMethodSymbol conversion, JsExpr converted) =>
-        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated ? converted : OrNothing(converted);
+    /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
+    /// nullable value that holds none is converted to one.</summary>
+    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
+        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
 
     private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 

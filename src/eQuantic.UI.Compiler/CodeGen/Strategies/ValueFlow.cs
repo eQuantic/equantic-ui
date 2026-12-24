@@ -69,7 +69,7 @@ public static class ValueFlow
             settled = Convert(conversion, node, settled, context);
         }
         return conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
-            ? StringConversion.OfConverted(toText, settled)
+            ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
             : settled;
     }
 
@@ -108,7 +108,8 @@ public static class ValueFlow
         }
         return parent switch
         {
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } => true,
+            // An operator of the type's own that answers a text takes its operands as they are.
+            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null, Type.SpecialType: SpecialType.System_String } => true,
             ICompoundAssignmentOperation compound => StringConversion.AddsText(compound) && ReferenceEquals(compound.Value, operation),
             IInterpolationOperation { FormatString: null, Alignment: null } hole => ReferenceEquals(hole.Expression, operation),
             IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation } call } argument
@@ -207,7 +208,8 @@ public static class ValueFlow
         if (kind.IsUserDefined)
         {
             if (kind.MethodSymbol is not { Parameters: [var parameter] } method) return translated;
-            var lifted = from.IsNullableValue() && to.IsNullableValue() && !parameter.Type.IsNullableValue();
+            // A text, or any reference type, is lifted to as a nullable value is: a null `Email?` is a null string.
+            var lifted = from.IsNullableValue() && (to.IsNullableValue() || to is { IsReferenceType: true }) && !parameter.Type.IsNullableValue();
             if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context, at) ?? translated;
             // A tuple's element has no bound tree of its own to show the standard conversions beside the
             // operator, as an operator's operand has (Settle), so they are asked of the pair of types.
