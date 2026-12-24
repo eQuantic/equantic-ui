@@ -149,11 +149,11 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             lineHasContent = false;
         }
 
-        // The word the line now holds, broken inside it where it is wider than the room, as every shell's
+        // The word the line now ends with, broken inside it where the line is wider than the room, as every shell's
         // measurer breaks it: false where the line limit cut it there. A room of nothing breaks no word.
         bool BreakWord(int from, int to, float word)
         {
-            if (cap <= 0 || word <= cap + Rounding)
+            if (cap <= 0 || lineWidth <= cap + Rounding)
             {
                 lineWidth = MathF.Min(lineWidth, cap);
                 return true;

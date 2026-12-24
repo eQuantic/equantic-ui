@@ -149,6 +149,39 @@ public class TruncationContractTests
             .And.Contain(line => line.Ellipsized, "{0} cuts the line the limit ends the word on", name);
     }
 
+    /// <summary>On the last line allowed, a word the spaces before it leave no room for is cut after them, though it fits the
+    /// room by itself: by every measurer, as a plain text and as a rich one. The reference measurer said nothing was cut.</summary>
+    [Theory]
+    [MemberData(nameof(Available))]
+    public void AWordTheSpacesBeforeItLeaveNoRoomFor_IsCutOnTheLastLine(string name)
+    {
+        var measurer = Named(name);
+        var room = MathF.Ceiling(measurer.Measure("alphabet", Style, 1f, float.PositiveInfinity, 1).Width) + 1;
+
+        var plain = measurer.Measure("  alphabet", Style, 1f, room, maxLines: 1);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, maxLines: 1, spans: [new TextRun("  alphabet")]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+        plain.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("{0} has no room for the whole of it", name);
+        rich.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("{0} has no room for the whole of it as a run", name);
+        plain.Lines[0].Width.Should().BeLessThanOrEqualTo(room + 0.5f);
+    }
+
+    /// <summary>A line whose letters take the room to a rounding of a sum holds them all, in a plain text and in a rich one:
+    /// 24.599998 is a wide letter, a narrow one and another wide one less one bit, and the run took a letter fewer on every line.</summary>
+    [Fact]
+    public void ALineItsLettersFillExactly_HoldsThemAll()
+    {
+        var room = MathF.BitDecrement(24.6f);
+
+        var plain = ApproximateTextMeasurer.Instance.Measure("- wmwmwm", Style, 1f, room, maxLines: 0);
+        var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun("- wmwmwm")]), room, 1000,
+            new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance)).Text!;
+
+        rich.Lines.Should().HaveCount(plain.Lines.Count);
+        rich.Lines.Should().OnlyContain(line => line.Width <= room);
+    }
+
     /// <summary>A line that was cut says so. The neutral fact, which is all a caller should need.</summary>
     [Theory]
     [MemberData(nameof(Available))]

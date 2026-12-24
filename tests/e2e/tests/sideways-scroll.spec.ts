@@ -9,15 +9,18 @@ import { hydration, nextFrames, open } from '../support/pages';
  * jsdom lays nothing out, so this is the browser's own answer.
  */
 
-type Scene = 'line' | 'box' | 'column' | 'row' | 'word' | 'paragraph' | 'chips' | 'cards' | 'short' | 'stated' | 'gate' | 'nested';
+type Scene = 'line' | 'box' | 'column' | 'row' | 'word' | 'paragraph' | 'chips' | 'cards' | 'short' | 'stated' | 'gate' | 'nested' | 'heading'
+  | 'a run of a line' | 'a run of chips' | 'a run of a box' | 'button' | 'chip' | 'switch' | 'pressable' | 'loop';
 
 /** A view 342 wide: how far it scrolls, where what it holds ends once it is at its end, and each text in it. */
 type Seen = { view: number; scrolls: number; height: number; content: number; page: number; texts: { end: number; cut: boolean; lines: number; past: number }[] };
 
-async function show(page: Page, scene: Scene, dir = 'ltr'): Promise<Seen> {
-  await page.evaluate(async ([scene, dir]) => {
-    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets } =
+async function show(page: Page, scene: Scene, dir = 'ltr', fillViewport = false): Promise<Seen> {
+  await page.evaluate(async ([scene, dir, fillViewport]) => {
+    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion } =
       (await import('@equantic/runtime')) as Record<string, any>;
+    const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
+    const [{ AnimatedBuilder }, { Button }, { Chip }, { Switch }] = await Promise.all(['animated-builder-node', 'Button', 'Chip', 'Switch'].map(part));
     const sentence = 'the words of a sentence that is longer than the line it stands in, and longer again than that';
     const word = 'Datenschutzerklärungsformularübersicht';
     const text = (words: string, maxLines = 0) => Object.assign(new Text(words, 'bodyM'), { maxLines });
@@ -26,7 +29,10 @@ async function show(page: Page, scene: Scene, dir = 'ltr'): Promise<Seen> {
       return made;
     };
     const box = (style: object, child?: any) => new Box(new BoxStyle(style), child);
-    const sideways = (child: any) => new ScrollView(child, 'horizontal');
+    const sideways = (child: any) => Object.assign(new ScrollView(child, 'horizontal'), { fillViewport });
+    // Each frame of the run draws the child again, by itself: what is read is what the last one drew.
+    const run = (draw: (value: number) => any) => sideways(new AnimatedBuilder(1, draw, null, 0));
+    const pressed = () => {};
     const chips = () => into(new Row(8), ...['Personal data', 'Terms of the service', 'Payment methods', 'Your order history'].map(
       (words) => box({ padding: EdgeInsets.all(8) }, text(words))));
     const scenes: Record<string, () => any> = {
@@ -41,6 +47,15 @@ async function show(page: Page, scene: Scene, dir = 'ltr'): Promise<Seen> {
       short: () => sideways(box({}, text('short'))),
       stated: () => sideways(box({ width: SizeValue.fixed(500) }, text(sentence))),
       gate: () => sideways(new AdaptiveNode(text(sentence, 1), null, text(sentence, 1))),
+      heading: () => sideways(new MergeSemantics(text(sentence, 1), 2)),
+      'a run of a line': () => run((value) => text(sentence + value.toFixed(1), 1)),
+      'a run of chips': () => run(chips),
+      'a run of a box': () => run((value) => box({}, text(`short ${value.toFixed(1)}`))),
+      button: () => sideways(new Button(text('Save'), 'primary', 'medium', pressed)),
+      chip: () => sideways(new Chip(text('Save'), 'filter', false, pressed)),
+      switch: () => sideways(new Switch(true, pressed)),
+      pressable: () => sideways(new Pressable(text('Save'), pressed)),
+      loop: () => sideways(new LoopMotion(box({ width: SizeValue.fixed(80), height: SizeValue.fixed(20) }), 'fade', 0, 1, 1000)),
       nested: () => into(new Row(), box({}, sideways(chips()))),
     };
     class Probe extends StatelessComponent {
@@ -55,20 +70,26 @@ async function show(page: Page, scene: Scene, dir = 'ltr'): Promise<Seen> {
     host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 342px; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
-  }, [scene, dir]);
+  }, [scene, dir, fillViewport] as const);
   await nextFrames(page);
+  if (scene.startsWith('a run')) await page.waitForTimeout(400);
   return page.evaluate((dir) => {
     const host = document.getElementById('scene')!;
     const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
     const scrolls = view.scrollWidth - view.clientWidth;
     view.scrollLeft = dir === 'rtl' ? -scrolls : scrolls;
     const around = view.getBoundingClientRect();
+    // What the view holds, inside its room: a wrapper that draws no box (a run's) may stand around it.
+    const drawn = (element: Element): Element => {
+      const first = element.firstElementChild!;
+      return getComputedStyle(first).display === 'contents' ? drawn(first) : first;
+    };
     const texts = [...view.querySelectorAll<HTMLElement>('[class*="eq-type-"]')].filter((text) => text.getClientRects().length > 0);
     return {
       view: around.width,
       scrolls,
       height: around.height,
-      content: view.firstElementChild!.getBoundingClientRect().width,
+      content: drawn(view.firstElementChild!).getBoundingClientRect().width,
       page: host.scrollWidth,
       texts: texts.map((text) => {
         const at = text.getBoundingClientRect();
@@ -91,7 +112,7 @@ test('a horizontal scroll view scrolls to the end of what it holds, on one line 
   await open(page, '/');
   await hydration(page);
   for (const dir of ['ltr', 'rtl'])
-    for (const scene of ['line', 'box', 'column', 'row', 'word', 'paragraph', 'chips', 'gate'] as const) {
+    for (const scene of ['line', 'box', 'column', 'row', 'word', 'paragraph', 'chips', 'gate', 'heading', 'a run of a line', 'a run of chips'] as const) {
       const seen = await show(page, scene, dir);
       const what = `${scene}, ${dir}`;
       expect(seen.view, `${what}: the view is as wide as its room`).toBe(342);
@@ -123,7 +144,33 @@ test('and what it holds keeps the width it states, fills the view, and widens no
   const short = await show(page, 'short');
   expect([short.scrolls, short.content], 'content narrower than the view fills it').toEqual([0, 342]);
 
+  const again = await show(page, 'a run of a box');
+  expect([again.scrolls, again.content], 'and so does content a run draws again').toEqual([0, 342]);
+
   const nested = await show(page, 'nested');
   expect(nested.page, 'the page is no wider for what the view holds').toBe(342);
   expect(nested.scrolls).toBeGreaterThan(100);
+});
+
+test('and a control in it is as wide as its own content, unless the view is filled (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+
+  for (const scene of ['button', 'chip', 'switch', 'pressable', 'loop'] as const) {
+    expect((await show(page, scene)).content, scene).toBeLessThan(120);
+    expect((await show(page, scene, 'ltr', true)).content, `${scene}, in a view it fills`).toBe(342);
+  }
+});
+
+test('and all of it can be scrolled to where it fills the view too (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+
+  for (const scene of ['line', 'heading', 'a run of a line', 'chips'] as const) {
+    const seen = await show(page, scene, 'ltr', true);
+    expect(seen.scrolls, scene).toBeGreaterThan(100);
+    for (const text of seen.texts) expect([text.lines, text.cut, text.end < 1], scene).toEqual([1, false, true]);
+  }
 });

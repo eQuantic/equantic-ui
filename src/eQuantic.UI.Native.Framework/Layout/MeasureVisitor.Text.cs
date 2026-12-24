@@ -359,7 +359,7 @@ internal sealed partial class MeasureVisitor
         for (var step = 1; past - fits > 1; step *= 2)
         {
             var measured = WidthOf(Letters(word, letters, from, take), style, ctx);
-            if (measured <= room) (fits, width) = (take, measured);
+            if (measured <= room + Rounding) (fits, width) = (take, MathF.Min(measured, room));
             else past = take;
             take = past > left ? Math.Min(left, fits + step)
                 : fits == 0 ? Math.Max(1, past - step)

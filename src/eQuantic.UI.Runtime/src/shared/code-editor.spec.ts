@@ -2047,11 +2047,11 @@ describe('a press under the code', () => {
     expect(row, 'and stretches the gutter and the sideways scroll view to it').toContain('align-items: stretch');
     const [sideways] = nodesWhere(lowered, (node) => effectiveStyle(node).includes('overflow-x: auto'));
     expect(effectiveStyle(sideways)).toContain('display: flex');
-    expect(effectiveStyle(sideways)).toContain('flex-direction: row');
-    const surface = sideways.children[0];
+    const room = effectiveStyle(sideways.children[0]);
+    expect(room, 'the code fills the sideways viewport, and is as wide as its widest line').toContain('flex: 1 0 max-content');
+    expect(room).toContain('display: grid');
+    const surface = sideways.children[0].children[0];
     expect(surface.attributes['class']).toContain('eq-code-surface');
-    expect(effectiveStyle(surface), 'the code fills the sideways viewport, and is as wide as its widest line').toContain('flex: 1 0 max-content');
-    expect(effectiveStyle(surface)).toContain('flex-shrink: 0');
   });
 
   it('has the row of gutter and code with no gutter too, so the code fills its viewport the same way', async () => {
