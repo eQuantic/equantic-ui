@@ -35,7 +35,7 @@ public class ACollapsedLookOnPhotonTests
         new(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, content)) { CollapseExtent = Extent };
 
     /// <summary>A page of <paramref name="top"/> and a long body, scrolled to <paramref name="offset"/>.</summary>
-    private static ScrollView Page(VisualNode top, float offset) =>
+    private static ScrollView Page(VisualNode top, float offset, ScrollRequest? request = null) =>
         new(new Column(gap: 0)
         {
             top,
@@ -45,6 +45,7 @@ public class ACollapsedLookOnPhotonTests
             Width = SizeValue.Fill,
             Height = Viewport,
             Offset = offset,
+            Request = request,
         };
 
     private static PhotonHost Host(VisualNode root) =>
@@ -425,11 +426,13 @@ public class ACollapsedLookOnPhotonTests
 
     // ---- the transition --------------------------------------------------------------------------
 
-    /// <summary>A page whose scroll a test moves between frames, the shape a reader's scroll has.</summary>
+    /// <summary>A page whose scroll a test moves between frames, asked for as an app asks.</summary>
     private sealed class Scrolling : StatefulComponent
     {
-        public float Offset;
-        public void ScrollTo(float offset) => SetState(() => Offset = offset);
+        private ScrollRequest? _asked;
+
+        public void ScrollTo(float offset) =>
+            SetState(() => _asked = new ScrollRequest((_asked?.Version ?? 0) + 1) { Offset = offset });
 
         public override VisualNode Build(ComponentContext context) =>
             Page(Header(new Box(new BoxStyle
@@ -439,7 +442,7 @@ public class ACollapsedLookOnPhotonTests
                 Transition = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Colors, 100),
                 Scrolled = new StyleDiff { Background = Scrolled },
                 Collapsed = new StyleDiff { Opacity = 0 },
-            })), Offset);
+            })), 0, _asked);
     }
 
     /// <summary>The collapse follows the scroll exactly, or each frame's value would glide behind the finger. What it does

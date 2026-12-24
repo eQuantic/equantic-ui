@@ -4,8 +4,8 @@ The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
 this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
-[#2451's](2451-the-style-primitives-a-design-system-needs.md). Nothing here is implemented yet:
-section 6 is the order the slices land in. Two slices of those plans merged while this one was
+[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567) and 2 (#2568) are
+implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
 written, and were read on `main` at `b760e2941` (section 1.3).
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
@@ -219,7 +219,8 @@ written ARE the measured start of this feature.
 every member optional: its fill, the ink of what it holds, its border, its shape, its elevation,
 its opacity, the look of its content (the type and the icon's size, which `ContentStyle` already
 is), its transition, and what each interaction state changes (`Hover`, `Focus`, `Pressed`, and
-`Dragged` when #2481 lands), each a `StyleDiff`. It mirrors the paint members of `BoxStyle` by name
+`Dragged` when #2481 lands), each a `PartDiff`: `StyleDiff`'s mirror, whose colours are `ThemeColor`s,
+since a state's colours name roles of the theme as the look at rest does. It mirrors the paint members of `BoxStyle` by name
 and by type, held by a test, so when #2528 makes a fill a brush or #712 a border one value the part
 look follows in the same pull request. `Merge` lays one over another member by member, as every
 slot does. A slot states a part by one member (`TableTheme.Header`) where it has five loose ones
@@ -232,10 +233,11 @@ among them). A language whose scale has other roles hands the style from its own
 M1 (`Type = material.Type.TitleMedium`), and an app hands its own.
 
 **C3. A condition is a look laid over, and disabled is one of them.** What a component IS when it
-builds (selected, checked, in error, disabled, expanded) is a member of its slot whose type is the
-part's own, laid over the part's look by the component: `Selected`, `Error`, `Disabled`. Inside
+builds (selected, checked, in error, expanded) is a member of its slot whose type is the
+part's own, laid over the part's look by the component: `Selected`, `Error`. Inside
 each, the interaction states are the diffs of C1, so "error with focus" is the focus diff of the
-error look. `IAppTheme.DisabledOpacity` stays, as what a recipe that states no disabled look falls
+error look. Disabled is `PartStyle.Disabled`, a `PartDiff`: a disabled control has no state inside it.
+`IAppTheme.DisabledOpacity` stays, as what a recipe that states no disabled look falls
 back to, which is Photon's own rule ("a 38% opacity group").
 
 **C4. A kind is a recipe in the slot.** What a button draws for each `Variant` is a table of part
@@ -293,6 +295,12 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, six places; #1383 | a subtree's mode (C8) | 13 |
 | R12 | The code surfaces, the diagram and the chart have a palette and no slot | `CatalogCustomizationTests`' baselines; 18, 14 and 11 `Space.S*` in `CodeBlock`, `CodeCompletionView` and `CodeGoToView` | the `Code` slot, and a package's record in `Values` (C9) | 14, 15 |
 | R13 | A foundation colour, a type role, a spacing step, a shape and a constant written in a component reach no slot | the source count of section 1 | each family's slice moves its own, and its baseline goes to its kept entries | 6 to 12, 14, 15 |
+| R14 | A hover reaches the hovered box alone, so a part inside a control cannot follow the control's hover | `openspec/specs/interaction-states`; Fluent's `subtle` button recolours its icon apart from its label | a control's hover shows on every box inside it, as its press does, and then `ButtonTheme.Icon` | #2602, under #2451, before 6 |
+| R15 | A fill that is a brush cannot name a role | Apple's prominent glass is tinted with the accent; #2451 types a fill as a brush of tokens | the part look's fill is a brush whose colours are `ThemeColor`s | #2528 |
+| R16 | A focus cannot be drawn as rings inside the box | Fluent's inset `boxShadow` of `colorStrokeFocus2`, two rings for `primary` | the theme's focus indicator and inner shadows, then a member of the part look | #2531, #2482 |
+| R17 | A press cannot spread from the pointer | Material's ripple | the press effect a language states; until then a press is the layer, whole | #2532 |
+| R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff` | 3 |
+| R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
 
 ## 4. The surface that moves
 
@@ -302,11 +310,11 @@ lines; this is the whole feature's.
 | Slice | Arrives | Goes | The line an app meets |
 |---|---|---|---|
 | 1 | nothing public: a suite and a baseline per family | nothing | none |
-| 2 | `PartStyle`; `ButtonTheme`'s part looks, per variant and for the disabled button | `ButtonTheme.LabelWeight`, `.LabelTracking`, `.OutlineWidth`, `.OutlineColor`, `.QuietFill`, `.LinkPaddingX` | `new ButtonTheme { OutlineWidth = 2 }` is the outline kind's border in its part look; an app that set none writes nothing |
+| 2 | `PartStyle`, `PartDiff`, `ThemeColor`, `ColorRole`, `VariantStyles`; `ButtonTheme.Container`, a part look per variant, and `.Default`; `MaterialButtons` | `ButtonTheme.LabelWeight`, `.LabelTracking`, `.OutlineWidth`, `.OutlineColor`, `.QuietFill`, `.LinkPaddingX` | `new ButtonTheme { OutlineWidth = 2 }` is the outline kind's border in its part look; an app that set none writes nothing |
 | 3 | `StyleDiff.CornerRadius`, `.Width`, `.Height` | nothing | none |
 | 4 | `SizeVariant.XSmall` (appended, value 4); the ladder's label style, outline and shapes per size | `ControlsTheme.LabelSize` as a number | `LabelSize = …` is the label's style at that size |
 | 5 | an `Icon` and a `Spinner` of any size | the exception for a size off the four | none: a size that threw is drawn |
-| 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Fill = c }` |
+| 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Background = c }` |
 | 13 | the node that states a subtree's mode | nothing public (`CodeBlock`'s private tokens) | none |
 | 14 | `IAppTheme.Code`'s sibling slot for the code surfaces, `With(…, code:)`; the theme's JSON gains it | nothing | none |
 | 15 | the chart's and the diagram's records, read from `Values` | nothing | none |
@@ -376,7 +384,9 @@ matrix's pins do not move; and `MaterialTheme` states Material's five buttons fr
 `FilledButtonTokens`, `FilledTonalButtonTokens`, `ElevatedButtonTokens`, `OutlinedButtonTokens` and
 `TextButtonTokens` (the elevated one as a named style), with the disabled container at 0.1 and the
 label at 0.38, and the elevated button's hover one level up. Proof: the census's button entries go;
-a golden per kind and state on both targets with an assertion beside each.
+a golden per kind and state on both targets with an assertion beside each. Delivered by #2568
+(`openspec/changes/archive`, `a-part-takes-its-whole-look-from-one-value`), which adds the colour that
+names a role (`ThemeColor`), and the gaps it found are rows R14 to R19 of section 3.
 
 **Slice 3** closes R6. Its first task measures what Compose draws while a switch is pressed and
 while a button morphs, since this plan read the tokens and not the motion.
@@ -445,8 +455,8 @@ the measurement its design rests on.
    which removes them. The slot records are in a contract assembly, and #938 and #1545 are in the
    1.0 milestone. Folded before the tag, the slots ship in the shape a language needs. Folded
    after, each removed member waits a minor as `[Obsolete]` and leaves in 2.0, and two shapes of one
-   look live side by side until then. It is the question #2448 answered for spacing. The owner's
-   call, and the reason slice 2 is ordered first after the census.
+   look live side by side until then. It is the question #2448 answered for spacing. Decided on
+   2026-12-21: the slot slices land before the tag.
 2. **A control's emphasis and its tone as two axes.** `Variant` is one enum of ten: seven tones
    (Primary to Tertiary) and three emphases (Outline, Ghost, Link). A destructive outline cannot be
    asked for. Ant Design split the two in 5.21, and SwiftUI has a style and a role. With C4 every
@@ -459,11 +469,13 @@ the measurement its design rests on.
    language's package. This plan keeps recipes data, for the reasons of section 2.2, and anatomy a
    closed set. If #1045 meets an anatomy no closed set can name, that is where a recipe of code is
    weighed, with the component that needs it as the evidence.
-4. **A condition as a member, or as a set of states.** C3 names each condition as a member of the
-   slot. Flutter's `WidgetStateMapper` is the other shape: one ordered list of state combinations
-   per value. It says "error and hovered" in one line, and costs a resolver in every component and a
-   second shape beside `StyleDiff`. Slice 2's change settles it on the button, and slice 7's field
-   is the test: its tokens have the most combinations of any file read.
+4. **A condition as a member, or as a set of states.** Answered by slice 2: a condition is a member
+   of the slot, a `PartStyle` laid over the part's look, and disabled is `PartStyle.Disabled`, a
+   `PartDiff`. Flutter's `WidgetStateMapper`, one ordered list of state combinations per value, says
+   "error and hovered" in one line and costs a resolver in every component, a rule of precedence, and
+   a value nothing can merge member by member. A combination that is not the two laid over each other
+   is a member the family names. Slice 7's field is the test: its tokens have the most combinations of
+   any file read.
 5. **A state's size on Photon.** C6 resizes a box about its centre without moving its siblings.
    Whether a box whose size changes with a state may hold flexible children is slice 3's to settle,
    against Compose's switch.

@@ -25,7 +25,7 @@ public sealed class RowsScreen : StatelessComponent
             Padding = new EdgeInsets(Space.S4, Space.S4, Space.S3, Space.S4),
         }, new Text($"{Count:N0} rows, one screenful built", TypeRole.Title, theme.TextPrimary, maxLines: 1)));
         page.Add(new Flexible(
-            new ListView(Count, Extent, Row) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+            new ListView(Count, Extent, Row, width: SizeValue.Fill, height: SizeValue.Fill), 1));
 
         return new Box(new BoxStyle
         {

@@ -24,7 +24,7 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
@@ -1002,7 +1002,23 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
 }
 
 /** The elements that take the keyboard's focus of their own. */
-export const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+
+/** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */
+export function writeTabStopWhereUnsaid(child: HtmlNode): void {
+  writeByRule(child, (root) => {
+    if (!FOCUSABLE_TAGS.has(root.tag)) root.attributes['tabindex'] ??= '0';
+  });
+}
+
+/** A named list or zone is a labelled group to a reader, unless what it marks already says what it is (a tree's host). */
+export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
+  writeByRule(child, (root) => {
+    if (root.attributes['role'] !== undefined) return;
+    root.attributes['role'] = 'group';
+    root.attributes['aria-label'] ??= label;
+  });
+}
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.
