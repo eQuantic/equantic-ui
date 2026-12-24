@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 1255,
+  "bought": "A state of a box states its corners and its own size, and a part\u0027s look states them (#2569); a control of several nodes is one control, a disabled one shows no states, and a button\u0027s icon has a look of its own (#2602)."
+}
