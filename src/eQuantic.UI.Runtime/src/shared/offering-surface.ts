@@ -1,8 +1,8 @@
 /**
- * What a surface offers and explains over what it draws, the four members the C# `CodeSurface` and `SheetSurface`
+ * What a surface offers and explains over what it draws, the members the C# `CodeSurface` and `SheetSurface`
  * give one meaning (#989): the node classes of both extend it, and one lowering draws them (`lowering/offers.ts`).
  */
-import { Point } from './value-types';
+import { Point, type SurfaceRoom } from './value-types';
 import { type VisualChild, VisualNode } from './vocabulary';
 
 export abstract class OfferingSurface extends VisualNode {
@@ -15,4 +15,6 @@ export abstract class OfferingSurface extends VisualNode {
   /** What the surface explains (C# `Notes`): each at its start and top, in the surface's coordinates, over what it
    * draws and its carets, taking the pointer. */
   notes: VisualChild[] = [];
+  /** Told the room the surface has for the two above (C# `OnRoomChanged`). */
+  onRoomChanged: ((room: SurfaceRoom) => void) | null = null;
 }

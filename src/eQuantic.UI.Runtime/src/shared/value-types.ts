@@ -1478,6 +1478,18 @@ export class TableOffset {
   static readonly zero = new TableOffset(0, 0);
 }
 
+/** Mirror of the C# `SurfaceRoom`: the window around a surface, and the part of the surface in sight, both in the
+ * surface's own coordinates. */
+export class SurfaceRoom {
+  readonly window: Rect;
+  readonly shown: Rect;
+
+  constructor(window = new Rect(), shown = new Rect()) {
+    this.window = window;
+    this.shown = shown;
+  }
+}
+
 /** Mirror of the C# `TableRange`: a rectangle of cells, from a row and a column, over rows and
  * columns. Given a row and a column it covers that one cell, as the C# parameters' defaults say; built
  * bare it is the struct's default, four zeros, which is what `default(TableRange)` spells here

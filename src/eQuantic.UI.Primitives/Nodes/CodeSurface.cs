@@ -97,6 +97,14 @@ public sealed class CodeSurface : SingleChildNode
     /// </summary>
     public IReadOnlyList<Positioned> Notes { get; init; } = [];
 
+    /// <summary>
+    /// Told how much room the surface has for its options and its notes (<see cref="SurfaceRoom"/>), which come back from
+    /// layout as a scroll view's viewport does: at every frame that draws the surface on Photon, and on the web once a pass
+    /// is written and while something shows. A component places what it offers in it, and builds again only while something
+    /// shows. Null asks for nothing.
+    /// </summary>
+    public Action<SurfaceRoom>? OnRoomChanged { get; init; }
+
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
 }

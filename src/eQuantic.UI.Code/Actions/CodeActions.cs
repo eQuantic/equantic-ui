@@ -74,6 +74,16 @@ public sealed class CodeActions
     /// <summary>Whether the list shows.</summary>
     public bool IsOpen { get; private set; }
 
+    /// <summary>
+    /// Whether the view draws the list, which the view says as it places it: not while the line it belongs to is out of
+    /// sight, nor where it has no room (#1024). A list nobody sees takes no key, and any key closes it. True for a list that just
+    /// opened, and where no view draws anything.
+    /// </summary>
+    public bool IsDrawn { get; set; } = true;
+
+    /// <summary>Whether the list is there to take a key: open, and drawn.</summary>
+    internal bool TakesKeys => IsOpen && IsDrawn;
+
     /// <summary>The action of <see cref="Items"/> the keyboard is on while the list shows, or -1 when none can
     /// run.</summary>
     public int Selected { get; private set; } = -1;
@@ -195,7 +205,7 @@ public sealed class CodeActions
     internal bool Key(string key, KeyModifiers modifiers)
     {
         if (CodeKeymap.IsModifierKey(key)) return false;
-        if (IsOpen && modifiers == KeyModifiers.None)
+        if (TakesKeys && modifiers == KeyModifiers.None)
         {
             switch (key)
             {
@@ -329,6 +339,7 @@ public sealed class CodeActions
         _editor.Completion.Dismiss();
         _editor.Hover.Dismiss();
         IsOpen = true;
+        IsDrawn = true;
         Selected = -1;
         for (var i = 0; i < _items.Count && Selected < 0; i++)
             if (_items[i].DisabledReason is null) Selected = i;

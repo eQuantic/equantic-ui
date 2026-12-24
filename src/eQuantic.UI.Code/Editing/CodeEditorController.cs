@@ -1001,7 +1001,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <remarks>Read in the order <see cref="HandleKey"/> takes Escape: what was said about nothing found, the list of
     /// what can be done, the go-to field, then the keymap.</remarks>
     public bool ClaimsEscape(KeyboardConvention convention) =>
-        GoTo.NotFound is not null || Rename.Refusal is not null || Actions.NothingAt is not null || Actions.IsOpen || GoTo.IsOpen
+        GoTo.NotFound is not null || Rename.Refusal is not null || Actions.NothingAt is not null || Actions.TakesKeys || GoTo.IsOpen
         || CodeKeymap.Claims(this, KeyChord.Escape, convention);
 
     /// <summary>Takes down what the editor said at the caret: that nothing was found, that nothing was renamed, or that
@@ -1155,23 +1155,24 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 _ = PasteFromAsync(clipboard);
                 return true;
             case CodeCommand.CompletionShow: return Completion.Invoke();
-            case CodeCommand.CompletionNext: return Completion.IsOpen && Completion.Move(1);
-            case CodeCommand.CompletionPrevious: return Completion.IsOpen && Completion.Move(-1);
-            case CodeCommand.CompletionNextPage: return Completion.IsOpen && Completion.MovePage(1);
-            case CodeCommand.CompletionPreviousPage: return Completion.IsOpen && Completion.MovePage(-1);
-            case CodeCommand.CompletionAccept: return Completion.IsOpen && Completion.Accept();
+            case CodeCommand.CompletionNext: return Completion.TakesKeys && Completion.Move(1);
+            case CodeCommand.CompletionPrevious: return Completion.TakesKeys && Completion.Move(-1);
+            case CodeCommand.CompletionNextPage: return Completion.TakesKeys && Completion.MovePage(1);
+            case CodeCommand.CompletionPreviousPage: return Completion.TakesKeys && Completion.MovePage(-1);
+            case CodeCommand.CompletionAccept: return Completion.TakesKeys && Completion.Accept();
             case CodeCommand.CompletionAcceptChangingText:
-                return Completion.IsOpen && Completion.AcceptChangesText && Completion.Accept();
-            case CodeCommand.CompletionHide: return Completion.IsOpen && Completion.Dismiss();
+                return Completion.TakesKeys && Completion.AcceptChangesText && Completion.Accept();
+            case CodeCommand.CompletionHide: return Completion.TakesKeys && Completion.Dismiss();
             case CodeCommand.SignatureHelpShow: return SignatureHelp.Invoke();
-            // A card showing hides the panel, and keys of a panel nobody can see would walk it unseen.
-            case CodeCommand.SignatureHelpNext: return !Hover.IsOpen && SignatureHelp.Move(1);
-            case CodeCommand.SignatureHelpPrevious: return !Hover.IsOpen && SignatureHelp.Move(-1);
-            case CodeCommand.SignatureHelpHide: return DroppingAnUnshownList(SignatureHelp.Dismiss());
+            // A card showing hides the panel, and so does a window with no room for it: keys of a panel nobody can see
+            // would walk it unseen.
+            case CodeCommand.SignatureHelpNext: return !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Move(1);
+            case CodeCommand.SignatureHelpPrevious: return !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Move(-1);
+            case CodeCommand.SignatureHelpHide: return DroppingAnUnshownList(SignatureHelp.IsDrawn && SignatureHelp.Dismiss());
             // False when no card could show (a list showing, nothing to explain at the caret), so the next
             // command a chord names runs.
             case CodeCommand.HoverShow: return Hover.ShowAt(Caret);
-            case CodeCommand.HoverHide: return DroppingAnUnshownList(Hover.Dismiss());
+            case CodeCommand.HoverHide: return DroppingAnUnshownList(Hover.IsDrawn && Hover.Dismiss());
             case CodeCommand.ProblemNext: return Diagnostics.Next(backward: false) is not null;
             case CodeCommand.ProblemPrevious: return Diagnostics.Next(backward: true) is not null;
             case CodeCommand.ReleaseKeyboard:
@@ -1221,15 +1222,15 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // A list of one entry has nowhere to walk: Move and MovePage refuse it, and the arrows are the
         // overloads' or the caret's.
         CodeCommand.CompletionNext or CodeCommand.CompletionPrevious or CodeCommand.CompletionNextPage
-            or CodeCommand.CompletionPreviousPage => Completion.IsOpen && Completion.Items.Count > 1,
-        CodeCommand.CompletionAccept or CodeCommand.CompletionHide => Completion.IsOpen,
-        CodeCommand.CompletionAcceptChangingText => Completion.IsOpen && Completion.AcceptChangesText,
+            or CodeCommand.CompletionPreviousPage => Completion.TakesKeys && Completion.Items.Count > 1,
+        CodeCommand.CompletionAccept or CodeCommand.CompletionHide => Completion.TakesKeys,
+        CodeCommand.CompletionAcceptChangingText => Completion.TakesKeys && Completion.AcceptChangesText,
         CodeCommand.SignatureHelpShow => SignatureHelp.Providers.Count > 0,
         CodeCommand.SignatureHelpNext or CodeCommand.SignatureHelpPrevious =>
-            !Hover.IsOpen && SignatureHelp.Help is { } help && help.Signatures.Count > 1,
-        CodeCommand.SignatureHelpHide => SignatureHelp.IsOpen,
+            !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Help is { } help && help.Signatures.Count > 1,
+        CodeCommand.SignatureHelpHide => SignatureHelp.TakesKeys,
         CodeCommand.HoverShow => Hover.CanShowAt(Caret),
-        CodeCommand.HoverHide => Hover.IsOpen,
+        CodeCommand.HoverHide => Hover.TakesKeys,
         CodeCommand.ProblemNext or CodeCommand.ProblemPrevious => Diagnostics.Items.Count > 0,
         // A move needs a line to pass, a delete something to take, a join a line to join, and a sort
         // lines out of order: the primary's, which is all a command with several carets is asked about.

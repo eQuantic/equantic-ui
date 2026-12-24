@@ -190,11 +190,11 @@ public class TransformedSurfaceTests
     }
 
     /// <summary>Types <paramref name="text"/> and settles the frames its list needs.</summary>
-    private static CodeRegion Type(PhotonHost host, string text)
+    private static RealizeResult Type(PhotonHost host, string text)
     {
         foreach (var c in text) host.TextInput(c.ToString());
         host.RenderFrame(new DisplayListBuilder());
-        return host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single();
+        return host.RenderFrame(new DisplayListBuilder());
     }
 
     /// <summary>
@@ -213,14 +213,14 @@ public class TransformedSurfaceTests
         var word = new Point(code.X + grid.Origin.X + 9.5f * grid.Cell.Width,
             code.Y + grid.Origin.Y + 1.5f * grid.Cell.Height);   // past the end of line 1
         Click(plain, word.X, word.Y);
-        var list = Type(plain, "Co").Offered!.Value;
+        var list = Type(plain, "Co").Offered()!.Value;
 
         const float degrees = 30;
         var host = MountList(degrees);
         var surface = host.LastFrame!.CodeRegions.Single().Surface;
         var at = Turned(word, degrees);
         Click(host, at.X, at.Y);
-        var box = Type(host, "Co").Offered!.Value;
+        var box = Type(host, "Co").Offered()!.Value;
         surface.Engine().Caret.Should().Be(new CodePosition(1, 10), "the press put the caret after line 1 and the word followed");
 
         // The corner of the box around the turned list that lies farthest from the list, once taken

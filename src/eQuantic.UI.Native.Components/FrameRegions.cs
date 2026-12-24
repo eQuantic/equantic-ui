@@ -72,7 +72,6 @@ internal sealed class FrameRegions
         _sorts?.Clear();
         _scrollsOffScreen?.Clear();
         _transformed?.Clear();
-        _notes?.Clear();
         // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
         // and that no frame ever let go of; a layer's chain was charged to every frame with that layer open.
         _chains?.Clear();
@@ -206,21 +205,9 @@ internal sealed class FrameRegions
     private List<TransformedRegion>? _transformed;
 
     /// <summary>
-    /// The notes code surfaces drew over their code, and the hit regions inside and under them. LAZY like
-    /// the transformed regions, and for the same ceiling: nearly every frame has no note.
-    /// </summary>
-    public List<CodeNoteLayer> Notes => _notes ??= [];
-
-    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
-    public IReadOnlyList<CodeNoteLayer> NotesOrEmpty =>
-        (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
-
-    private List<CodeNoteLayer>? _notes;
-
-    /// <summary>
     /// The chains of focus nodes the frame's stops stand under (#1897), each kept once and shared by every stop
     /// under the same nodes: the stops and the queued layers name theirs by its place here, from one, and zero is no
-    /// chain. LAZY like the notes, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
+    /// chain. LAZY like the panels, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
     /// </summary>
     public int Keep(IReadOnlyList<FocusAttachment> chain)
     {
@@ -241,13 +228,14 @@ internal sealed class FrameRegions
     private readonly int _chainsLike;
 
     /// <summary>
-    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// The panels the overlay pass drew in the frame, as the hit regions see them. LAZY like the transformed regions:
+    /// most frames show none.
     /// </summary>
-    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+    public List<PanelLayer> Panels => _panels ??= [];
 
     /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
-    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
-        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+    public IReadOnlyList<PanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<PanelLayer>?)_panels ?? Array.Empty<PanelLayer>();
 
-    private List<AnchoredPanelLayer>? _panels;
+    private List<PanelLayer>? _panels;
 }

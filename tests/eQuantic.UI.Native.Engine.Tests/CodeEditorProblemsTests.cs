@@ -432,7 +432,7 @@ public class CodeEditorProblemsTests : IDisposable
 
         var frame = RestOn(host, editor, 10, 6);
 
-        var note = frame.CodeRegions.Single().Notes.Should().ContainSingle("the card is the surface's note").Subject;
+        var note = frame.Notes().Should().ContainSingle("the card is the surface's note").Subject;
         var word = OnScreen(frame, editor, new CodePosition(10, 4));
         note.Bottom.Should().BeApproximately(word.Y, 0.5f, "the card ends at the top of the line it explains");
         note.X.Should().BeApproximately(word.X, 0.5f, "and starts where the word does");
@@ -460,7 +460,7 @@ public class CodeEditorProblemsTests : IDisposable
         var answer = Descendants(frame.Root).Select(node => node.Source).OfType<Text>()
             .Single(text => text.Content == Wordy.Text);
         answer.MaxLines.Should().Be(3, "one long word a line: none of the text is cut");
-        var note = frame.CodeRegions.Single().Notes!.Single();
+        var note = frame.Notes()!.Single();
         note.Bottom.Should().BeApproximately(OnScreen(frame, editor, new CodePosition(12, 4)).Y, 0.5f,
             "and the card is as tall as its wrapped text");
     }
@@ -486,7 +486,7 @@ public class CodeEditorProblemsTests : IDisposable
 
         var frame = RestOn(host, editor, 0, 6);
 
-        var note = frame.CodeRegions.Single().Notes!.Single();
+        var note = frame.Notes()!.Single();
         var word = OnScreen(frame, editor, new CodePosition(0, 4));
         note.Y.Should().BeApproximately(word.Y + word.Height, 0.5f, "with no room above, the card stands below the line");
     }
@@ -515,13 +515,13 @@ public class CodeEditorProblemsTests : IDisposable
         Controller(editor);
         var host = Host(editor);
         Settle(host);
-        RestOn(host, editor, 10, 6).CodeRegions.Single().Notes.Should().NotBeNull();
+        RestOn(host, editor, 10, 6).Notes().Should().NotBeNull();
 
         host.PointerLeave();
         var frame = Settle(host);
 
         editor.Editor.Hover.IsOpen.Should().BeFalse();
-        frame.CodeRegions.Single().Notes.Should().BeNull("the card is gone with the pointer");
+        frame.Notes().Should().BeNull("the card is gone with the pointer");
     }
 
     [Fact]
@@ -532,7 +532,7 @@ public class CodeEditorProblemsTests : IDisposable
         var host = Host(editor);
         Settle(host);
         ClickInto(host, editor);
-        var note = RestOn(host, editor, 10, 6).CodeRegions.Single().Notes!.Single();
+        var note = RestOn(host, editor, 10, 6).Notes()!.Single();
 
         // Up onto the card, over the line it hides.
         var x = note.X + note.Width / 2;
@@ -730,7 +730,7 @@ public class CodeEditorProblemsTests : IDisposable
         var frame = Press(host, "F8");
 
         editor.Editor.Selection.Should().Be(new CodeRange(new CodePosition(8, 4)), "F8 puts the caret on the problem");
-        frame.CodeRegions.Single().Notes.Should().ContainSingle("and shows its card");
+        frame.Notes().Should().ContainSingle("and shows its card");
         Texts(frame).Should().Contain("The name 'name8' is unused.  csharp CS0103");
         host.Semantics().Should().Contain(node => node.Live == LiveRegionUrgency.Polite,
             "a card a key brought up is read out where the person is");
@@ -762,7 +762,7 @@ public class CodeEditorProblemsTests : IDisposable
         var region = frame.CodeRegions.Single();
         var visible = region.Visible ?? region.Bounds;
         OnScreen(frame, editor, editor.Editor.Caret).X.Should().BeLessThan(visible.Right, "the code slid to the caret");
-        var note = region.Notes!.Single();
+        var note = frame.Notes()!.Single();
         note.Right.Should().BeLessThanOrEqualTo(visible.Right + 0.5f, "the card's right edge stays in the view");
         note.Left.Should().BeGreaterThanOrEqualTo(visible.Left - 0.5f, "and so does its left");
     }
@@ -801,11 +801,11 @@ public class CodeEditorProblemsTests : IDisposable
         var host = Host(editor);
         Settle(host);
         ClickInto(host, editor);
-        Press(host, "F8").CodeRegions.Single().Notes.Should().NotBeNull();
+        Press(host, "F8").Notes().Should().NotBeNull();
 
         var frame = Press(host, "Escape");
 
-        frame.CodeRegions.Single().Notes.Should().BeNull("Escape closes the card");
+        frame.Notes().Should().BeNull("Escape closes the card");
         host.CodeTarget.Should().NotBeNull();
     }
 
@@ -818,13 +818,13 @@ public class CodeEditorProblemsTests : IDisposable
         Settle(host);
         ClickInto(host, editor);
         controller.Hover.ShowAt(new CodePosition(0, 4)).Should().BeTrue();
-        Settle(host).CodeRegions.Single().Notes.Should().NotBeNull("the card shows");
+        Settle(host).Notes().Should().NotBeNull("the card shows");
 
         var frame = Press(host, " ", KeyModifiers.Control);
 
         controller.Completion.IsOpen.Should().BeTrue("⌃Space opens the list");
-        frame.CodeRegions.Single().Offered.Should().NotBeNull("which is drawn");
-        frame.CodeRegions.Single().Notes.Should().BeNull("and the card is not: one thing at a time over the caret");
+        frame.Offered().Should().NotBeNull("which is drawn");
+        frame.Notes().Should().BeNull("and the card is not: one thing at a time over the caret");
     }
 
     // ---- a turned surface -----------------------------------------------------------------------
@@ -861,11 +861,11 @@ public class CodeEditorProblemsTests : IDisposable
         // Laid out unturned first, to read where the code and the card stand in the space they keep.
         var (plain, _) = TurnedCard(0);
         var code = plain.LastFrame!.CodeRegions.Single().Bounds;
-        var card = plain.LastFrame!.CodeRegions.Single().Notes!.Single();
+        var card = plain.LastFrame!.Notes()!.Single();
 
         const float degrees = 30;
         var (host, editor) = TurnedCard(degrees);
-        var box = host.LastFrame!.CodeRegions.Single().Notes!.Single();
+        var box = host.LastFrame!.Notes()!.Single();
 
         // The corner of the box around the turned card farthest from the card, once taken back into the
         // surface's space, and inside the code.

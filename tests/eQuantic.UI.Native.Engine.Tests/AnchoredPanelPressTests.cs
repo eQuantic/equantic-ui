@@ -214,7 +214,7 @@ public class AnchoredPanelPressTests
         var at = new Point(own.X + 10, own.Y + 10);
         var pressable = frame.HitRegions.Single().Bounds;
         pressable.Contains(at).Should().BeTrue("the page's pressable lies under the panel's control");
-        frame.CodeRegions.Where(region => region.Notes is not null).Single().Notes!.Single().Contains(at)
+        frame.CodeRegions.Select(frame.NotesOf).Single(notes => notes is not null)!.Single().Contains(at)
             .Should().BeTrue("and the page's note is over the pressable, under the panel too");
 
         Click(host, at);

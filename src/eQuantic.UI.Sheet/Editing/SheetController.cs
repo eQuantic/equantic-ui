@@ -1005,7 +1005,7 @@ public sealed class SheetController : ISheetSurfaceModel
         }
         else
         {
-            if (EditMode != SheetEditMode.Enter || !Assisted || Entry.Completion.IsOpen) return false;
+            if (EditMode != SheetEditMode.Enter || !Assisted || Entry.Completion is { IsOpen: true, IsDrawn: true }) return false;
             if (PointSlot() is not { } slot) return false;
             var edited = ActiveCell;
             var first = Stepped(edited, dRow, dCol, dataEdge);

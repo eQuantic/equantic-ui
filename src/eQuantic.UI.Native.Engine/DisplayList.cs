@@ -614,7 +614,21 @@ public sealed class DisplayListBuilder
         _current = transform * _current;
     }
 
-    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    /// <summary>Where commands are baked now, for <see cref="PushPlace"/> to go back to later in the frame.</summary>
+    public DrawPlace Place => new(_current, _placed);
+
+    /// <summary>
+    /// Goes back to <paramref name="place"/>, recorded earlier in the frame, whatever is pushed now: what a subtree
+    /// kept for the end of the frame is drawn where the walk found it, on the very pixels, and not at a transform
+    /// recomposed from its parts. The clip is not part of a place: what is drawn there answers to the clip pushed now.
+    /// </summary>
+    public void PushPlace(in DrawPlace place)
+    {
+        _stack.Push((_current, _placed));
+        (_current, _placed) = (place.Current, place.Placed);
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/>, <see cref="PushPaintTransform"/> or <see cref="PushPlace"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
     private int _openLayers;

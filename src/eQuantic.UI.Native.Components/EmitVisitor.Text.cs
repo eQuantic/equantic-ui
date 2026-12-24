@@ -342,23 +342,8 @@ internal sealed partial class EmitVisitor
     /// child is emitted, under whatever the child draws on top of it — a button inside the code is
     /// still a button. Nothing is painted here; the child draws the code and every mark under it.
     /// </summary>
-    private static void EmitCodeSurface(LayoutNode node, CodeSurface surface, InputSink input)
-    {
-        var (offered, notes) = OffersOf(node, surface.Options is not null);
-        input.Add(new CodeRegion(node.Bounds, surface, PositionOf(node), offered, Notes: notes));
-    }
-
-    /// <summary>Where a surface's offers landed: its options, its second child when it has some
-    /// (<paramref name="offering"/>), laid where they stand (MeasureVisitor), and its notes, the children after them.
-    /// A code surface's and a sheet's alike (#989).</summary>
-    private static (Rect? Offered, List<Rect>? Notes) OffersOf(LayoutNode node, bool offering)
-    {
-        Rect? offered = offering && node.Children.Count > 1 ? node.Children[1].Bounds : null;
-        List<Rect>? notes = null;
-        for (var i = offering ? 2 : 1; i < node.Children.Count; i++)
-            (notes ??= []).Add(node.Children[i].Bounds);
-        return (offered, notes);
-    }
+    private static void EmitCodeSurface(LayoutNode node, CodeSurface surface, InputSink input) =>
+        input.Add(new CodeRegion(node.Bounds, surface, PositionOf(node)));
 
     /// <summary>
     /// The carets over an editable code surface, painted AFTER its child — on top of the text and of

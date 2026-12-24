@@ -148,7 +148,7 @@ public class CodeEditorCompletionTests
         var frame = Type(host, "    Co");
 
         editor.Editor.Completion.IsOpen.Should().BeTrue("a word started by typing opens the list");
-        var offered = frame.CodeRegions.Single().Offered;
+        var offered = frame.Offered();
         offered.Should().NotBeNull("the surface offers the list it draws");
         var word = WordOnScreen(frame, editor);
         offered!.Value.Y.Should().BeApproximately(word.Y + word.Height, 0.5f,
@@ -170,7 +170,7 @@ public class CodeEditorCompletionTests
 
         var frame = Type(host, "Co");
 
-        var offered = frame.CodeRegions.Single().Offered;
+        var offered = frame.Offered();
         offered.Should().NotBeNull();
         var word = WordOnScreen(frame, editor);
         var rows = Shown(host).Count;
@@ -196,7 +196,7 @@ public class CodeEditorCompletionTests
 
         var region = frame.CodeRegions.Single();
         var visible = region.Visible ?? region.Bounds;
-        var offered = region.Offered!.Value;
+        var offered = frame.Offered()!.Value;
         (WordOnScreen(frame, editor).X - LabelInset(editor) + offered.Width).Should().BeGreaterThan(visible.Right,
             "where its word stands, the list would run past the view's right edge");
         offered.Right.Should().BeLessThanOrEqualTo(visible.Right + 0.5f, "the list's right edge stays in the view");
@@ -222,7 +222,7 @@ public class CodeEditorCompletionTests
         editor.Editor.Completion.IsOpen.Should().BeTrue("a scroll moves no caret");
         var region = frame.CodeRegions.Single();
         var visible = region.Visible ?? region.Bounds;
-        var offered = region.Offered!.Value;
+        var offered = frame.Offered()!.Value;
         offered.Left.Should().BeGreaterThanOrEqualTo(visible.Left - 0.5f,
             "the list stands at the view's left edge, not with its word off the left of it");
         offered.Width.Should().BeGreaterThan(100, "and all of it is in the view");
@@ -260,7 +260,7 @@ public class CodeEditorCompletionTests
         Shown(host).Should().HaveCount(12, "the pane has room for a page under a two-line file");
         frame.HitRegions.Count(region => region.Node.Role == PressableRole.Option).Should().Be(12,
             "and every row of it can be pressed: a surface as short as its code clipped them away");
-        var offered = frame.CodeRegions.Single().Offered!.Value;
+        var offered = frame.Offered()!.Value;
         var word = WordOnScreen(frame, editor);
         offered.Y.Should().BeApproximately(word.Y + word.Height, 0.5f, "below the line, in the room under the code");
     }
@@ -489,7 +489,7 @@ public class CodeEditorCompletionTests
         var frame = Type(host, "Col");
 
         var word = WordOnScreen(frame, editor);
-        frame.CodeRegions.Single().Offered!.Value.Y.Should().BeApproximately(word.Y + word.Height, 0.5f,
+        frame.Offered()!.Value.Y.Should().BeApproximately(word.Y + word.Height, 0.5f,
             "the row fits under its line, and the documentation does not move it");
         Shown(host).Should().Equal(["Column"]);
         FindOrNull(frame.Root, node => node.Source is Text { Content: FourParagraphs })
@@ -595,7 +595,7 @@ public class CodeEditorCompletionTests
         Settle(host);
         ClickAt(host, editor, 1, 0);
         var frame = Type(host, "Co");
-        var offered = frame.CodeRegions.Single().Offered!.Value;
+        var offered = frame.Offered()!.Value;
 
         // The page mark's column, at the list's right edge and beside every row: no row reaches it,
         // even with the touch margin a pointer's target keeps.
@@ -653,8 +653,7 @@ public class CodeEditorCompletionTests
         var visible = region.Visible!.Value;
         WordOnScreen(frame, editor).Bottom.Should().BeLessThan(visible.Top, "the word's line left the view");
         visible.Bottom.Should().BeLessThanOrEqualTo(200.5f, "a press can land on the code only inside the editor");
-        if (region.Offered is { } offered && offered.Width > 0 && offered.Height > 0)
-            offered.Bottom.Should().BeLessThanOrEqualTo(visible.Bottom + 0.5f, "nor on the list, outside it");
+        frame.Offered().Should().BeNull("and the list, which nothing clips any more, left with its line");
     }
 
     // ---- what assistive technology is told ------------------------------------------------------
@@ -715,7 +714,7 @@ public class CodeEditorCompletionTests
 
         var frame = Type(host, "re");
 
-        frame.CodeRegions.Single().Offered.Should().BeNull("no list shows");
+        frame.Offered().Should().BeNull("no list shows");
         Shown(host).Should().BeEmpty();
     }
 
@@ -733,7 +732,7 @@ public class CodeEditorCompletionTests
         ClickAt(host, editor, 1, 2);
 
         editor.Editor.Completion.Invoke().Should().BeFalse("a read-only editor asks nothing");
-        Settle(host).CodeRegions.Single().Offered.Should().BeNull();
+        Settle(host).Offered().Should().BeNull();
     }
 
     /// <summary>
@@ -761,7 +760,7 @@ public class CodeEditorCompletionTests
         var frame = Settle(host);
 
         editor.Editor.Completion.IsOpen.Should().BeFalse("a read-only editor completes nothing");
-        frame.CodeRegions.Single().Offered.Should().BeNull("and draws no list");
+        frame.Offered().Should().BeNull("and draws no list");
     }
 
     /// <summary>

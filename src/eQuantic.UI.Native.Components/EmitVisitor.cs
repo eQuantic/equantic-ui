@@ -451,26 +451,19 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     public Nothing Visit(Text node, EmitState s) { EmitTextNode(node, s); Descend(s); return Nothing.Value; }
     public Nothing Visit(TextEntry node, EmitState s) { EmitTextEntry(node, s); Descend(s); return Nothing.Value; }
-    /// <summary>The code, then its caret, then what the surface offers at the caret (its second
-    /// child, when it has options) and its notes: over the caret, and registered last, so a press on a row
-    /// of the list lands on the row and not on the code under it. The hit regions its notes hold are
-    /// recorded (<see cref="CodeNoteLayer"/>), so a note covers a control painted before it.</summary>
+    /// <summary>The code, then its caret. What the surface offers at the caret and its notes are kept for the overlay
+    /// pass (<see cref="QueueOffers"/>), which draws them over the page and past the edges that clip the code.</summary>
     public Nothing Visit(CodeSurface node, EmitState s)
     {
-        var code = s.Input.CodeCount;
+        TellRoom(node.OnRoomChanged, s);
         EmitCode(node, s);
-        var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
         // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
         // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
         // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
         if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
-        var firstNote = node.Options is not null ? 2 : 1;
-        for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });
-        var firstHit = s.Input.HitCount;
-        for (var i = firstNote; i < children.Count; i++) Emit(s with { Node = children[i] });
-        if (registered && children.Count > firstNote) s.Input.Add(new CodeNoteLayer(code, firstHit, s.Input.HitCount));
+        QueueOffers(s);
         return Nothing.Value;
     }
     public Nothing Visit(Image node, EmitState s) { EmitImageNode(node, s); Descend(s); return Nothing.Value; }

@@ -54,6 +54,16 @@ public sealed class CodeSignatureHelpSession
     /// <summary>Whether the panel shows.</summary>
     public bool IsOpen => _help is not null;
 
+    /// <summary>
+    /// Whether the view draws the panel, which the view says as it places it: not while the line it belongs to is out of
+    /// sight, nor where it has no room (#1024). A panel nobody sees takes no key: the arrows and Escape are the code's. True for
+    /// a panel that just showed, and where no view draws anything.
+    /// </summary>
+    public bool IsDrawn { get; set; } = true;
+
+    /// <summary>Whether the panel is there to take a key: open, and drawn.</summary>
+    internal bool TakesKeys => IsOpen && IsDrawn;
+
     /// <summary>What the panel shows: the answer of the first provider that holds a signature.</summary>
     public CodeSignatureHelp? Help => _help;
 
@@ -96,6 +106,7 @@ public sealed class CodeSignatureHelpSession
         _owed = 0;
         if (_help is null) return false;
         _help = null;
+        IsDrawn = true;
         _signature = 0;
         _chosen = false;
         Changed?.Invoke();

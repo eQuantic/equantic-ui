@@ -319,7 +319,7 @@ public class CodeActionViewTests : IDisposable
         screen.Click(1, 2);
         screen.Ask();
         screen.Rows.Should().NotBeEmpty();
-        var frame = screen.Frame.CodeRegions.Single().Offered!.Value;
+        var frame = screen.Frame.Offered()!.Value;
         frame.Bottom.Should().BeLessThanOrEqualTo(110.5f);
         frame.Right.Should().BeLessThanOrEqualTo(260.5f);
     }

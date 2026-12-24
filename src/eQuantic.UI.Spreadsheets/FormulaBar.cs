@@ -107,11 +107,12 @@ public sealed class FormulaBar : SheetView
             // The caret's rectangles are read on the bar's grid while it holds the caret.
             entry.Grid = bar.Grid;
             // A line of the text stands in the field where it is drawn, the distance the text has slid taken off, and
-            // as tall as the field, which is what the list and the hint stand beside. The view they are placed in is
+            // as tall as the field, which is what the list and the hint stand beside. The room they are placed in is
             // the panels', as tall and as wide as they need: an anchored panel escapes the field.
             var slid = _decorator.Slid;
+            var room = new Rect(0, -100_000f, 0, 200_000f);
             var offers = _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-                -100_000f, 100_000f, 0, 0, notesAbove: false, notesUnderList: true,
+                new SurfaceRoom(room, room), notesAbove: false, notesUnderList: true,
                 around: line => new Rect(line.X - slid, 0, line.Width, fieldHeight),
                 explained: Controller.EntryCallStart, index =>
                 {
