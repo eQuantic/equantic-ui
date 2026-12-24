@@ -24,7 +24,6 @@ internal sealed class PressScope : ControlStates
         Density = density;
         SelectionStart = selectionStart;
         SelectionEnd = selectionEnd;
-        TextAt = textAt;
         EditingAt = textAt;
         CaretIndex = caretIndex;
         CaretVisible = caretVisible;
@@ -47,7 +46,7 @@ internal sealed class PressScope : ControlStates
     public int SelectionEnd { get; }
 
     /// <summary>The field under edit, its caret, and whether the caret is in its ON blink.</summary>
-    public Element? TextAt { get; }
+    public Element? TextAt => EditingAt;
     public int CaretIndex { get; }
     public bool CaretVisible { get; }
 
