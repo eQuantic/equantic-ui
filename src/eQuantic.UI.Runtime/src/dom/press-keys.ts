@@ -65,7 +65,7 @@ function onKeyUp(event: KeyboardEvent): void {
 }
 
 /** The click the browser sends for a key on a `<button>`, which counts none and bubbles: a pressable that lent itself to
- * the control hears it there. Nothing lends itself to a shape, whose keys run its own press alone (`controlAtRoot`). */
+ * the control hears it there. Nothing lends itself to a shape (`controlAtRoot`), whose click no pressable around it hears. */
 function press(control: Element): void {
   const bubbles = !control.classList.contains('eq-shape');
   control.dispatchEvent(new MouseEvent('click', { bubbles, cancelable: true, composed: true, view: window }));
