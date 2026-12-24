@@ -279,6 +279,8 @@ public class TypeScriptEmitter
         var statements = new List<JsStatement>();
         foreach (var param in passed)
         {
+            // A reference to the caller's variable is no value a member holds: the body reads it (ConstructorReference).
+            if (param.Node is { } declared && OutParameters.IsByReference(declared)) continue;
             var camelName = param.Name.ToCamelCase();
             var local = param.Name.ToJsIdentifier();
             var target = component.Properties
@@ -2355,6 +2357,7 @@ public class TypeScriptEmitter
                                 $"extension property '{property.Identifier.ValueText}' has no getter body the compiler can lower — auto-accessors have no store on a receiver.");
                             break;
                         }
+                        ReportWrittenReceiver(property, receiverParameter, (SyntaxNode?)getterBlock ?? body);
                         c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", WithReceiver(""),
                             Annotation(DeclaredType(property.Type)), ExtensionGetter(getterBlock, body)), property);
                         ReportExtensionSetter(property.AccessorList?.Accessors, property.Identifier.ValueText);
@@ -2374,6 +2377,7 @@ public class TypeScriptEmitter
                                 "extension indexer has no getter body the compiler can lower.");
                             break;
                         }
+                        ReportWrittenReceiver(indexer, receiverParameter, (SyntaxNode?)getterBlock ?? body);
                         c.Member(JsClassMember.Method("static ", Strategies.Expressions.Indexer.Get, "", WithReceiver(pars),
                             Annotation(DeclaredType(indexer.Type)), ExtensionGetter(getterBlock, body)), indexer);
                         ReportExtensionSetter(indexer.AccessorList?.Accessors, "this[]");
@@ -2390,7 +2394,7 @@ public class TypeScriptEmitter
                         }
                         // The one method lowering, its receiver in front (#432): it wrote `yield` outside
                         // a generator for an iterator, and asked the return type's name whether it was async.
-                        if (Lowering.Method(method, asStatic: true, DeclaredType, WithReceiver, TupleReturn) is { } lowered)
+                        if (Lowering.Method(method, asStatic: true, DeclaredType, WithReceiver, TupleReturn, receiver: receiverParameter) is { } lowered)
                             c.Member(lowered, method);
                         break;
                     }
@@ -2402,6 +2406,22 @@ public class TypeScriptEmitter
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// A getter that writes the receiver its block takes by <c>ref</c>: its twin answers a value, and has nowhere to hand
+    /// the receiver back, as a method has (<see cref="OutParameters"/>), so what it wrote was lost and nothing said so.
+    /// </summary>
+    private void ReportWrittenReceiver(MemberDeclarationSyntax member, ParameterSyntax? receiver, SyntaxNode? getter)
+    {
+        if (receiver is null || getter is null || !OutParameters.IsByReference(receiver) || ModelFor(getter) is not { } model
+            || model.GetDeclaredSymbol(receiver) is not IParameterSymbol parameter
+            || model.GetOperation(getter is ExpressionSyntax ? getter.Parent! : getter) is not { } body
+            || !ValueCopies.Writes(body, parameter, model.Compilation))
+            return;
+        _converter.Report(member, ConversionSeverity.Error, "EQ2008",
+            $"an extension's getter that writes its receiver '{parameter.Name}' is not lowered: it answers its value alone. "
+            + "Make it a method of the block, which hands the receiver back.");
     }
 
     private void ReportExtensionSetter(IEnumerable<AccessorDeclarationSyntax>? accessors, string name)
@@ -2436,7 +2456,7 @@ public class TypeScriptEmitter
         var super = JsExpr.Identifier("super");
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
-            JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
+            _converter.WithConstructorParametersInScope(() => _converter.ConvertConstructorArgument(argument));
         var called = ModelFor(found.At)?.GetOperation(found.At);
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)

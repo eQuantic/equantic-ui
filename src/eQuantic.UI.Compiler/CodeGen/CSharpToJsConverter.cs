@@ -159,6 +159,11 @@ public class CSharpToJsConverter
         }
     }
 
+    /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
+    /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="ConstructorReference"/>), or its value.</summary>
+    internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
+        ConstructorReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+
     public void SetIteratorBuffer(string? buffer)
     {
         _context.IteratorBuffer = buffer;
@@ -569,6 +574,26 @@ public class CSharpToJsConverter
         return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
     }
 
+    /// <summary>
+    /// The other names a caller knows a parameter by: C# lets an override, and a method that answers for an interface's,
+    /// name its parameters as it likes, and a call takes what is handed back by the name of the method it is bound to.
+    /// </summary>
+    internal IReadOnlyList<string> NamesOfACaller(ParameterSyntax parameter)
+    {
+        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol
+            { ContainingSymbol: IMethodSymbol { ContainingType: { } type } method } declared)
+            return [];
+        var answered = new List<IMethodSymbol>();
+        for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OverriddenMethod)
+            answered.Add(overridden);
+        if (method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !method.IsStatic)
+            answered.AddRange(type.AllInterfaces.SelectMany(contract => contract.GetMembers()).OfType<IMethodSymbol>()
+                .Where(member => member.Parameters.Length == method.Parameters.Length
+                    && SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), method)));
+        return answered.Select(known => known.Parameters[declared.Ordinal].Name)
+            .Where(name => name != declared.Name).Distinct(StringComparer.Ordinal).Select(name => name.ToJsIdentifier()).ToList();
+    }
+
     /// <summary>What an <c>out</c> parameter starts as in its method's body (<see cref="Strategies.ValueCopies.Unassigned"/>),
     /// or null where nothing reads it before it is assigned whole.</summary>
     internal JsExpr? Unassigned(ParameterSyntax parameter) =>
@@ -647,6 +672,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // `this` of a struct leaves the member that writes it in place as a copy (#560).
+                result = ValueCopies.Kept(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);

@@ -380,10 +380,11 @@ internal sealed class BoundArguments
 
     /// <summary>A call's written argument converted as its parameter takes it, where the call is read
     /// from its syntax: spread where it hands a collection whole to a params parameter
-    /// (<see cref="IsHandedWhole"/>), and as it is otherwise.</summary>
+    /// (<see cref="IsHandedWhole"/>), a reference where it hands a constructor a variable
+    /// (<see cref="ConstructorReference"/>), and as it is otherwise.</summary>
     public static JsExpr Convert(ArgumentSyntax argument, ConversionContext context)
     {
-        var value = context.Converter.ConvertIr(argument.Expression);
+        var value = ConstructorReference.Argument(argument.Expression, context);
         return IsHandedWhole(argument, context) ? JsExpr.Spread(value) : value;
     }
 

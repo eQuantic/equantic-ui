@@ -905,7 +905,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context, JsExpr? types = null) =>
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => context.Converter.ConvertIr(argument)) is { } bound
+            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => ConstructorReference.Argument(argument, context)) is { } bound
                 ? bound.New(TwinOf(type, context), types)
                 : types is null
                     ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))

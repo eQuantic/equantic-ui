@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
@@ -74,10 +75,37 @@ public class SwitchStatementStrategy : IStatementStrategy
                 .OfType<CasePatternSwitchLabelSyntax>()
                 .Select(label => label.WhenClause?.Condition));
 
+    /// <summary>
+    /// Whether <paramref name="local"/>, which a section declares, is a variable another section names too: C# scopes it to
+    /// the whole switch block, so <c>case 1: int n = 1; … case 2: n = 5; …</c> is one variable. The switch declares it for
+    /// all of its sections (<see cref="Shared"/>), and the section that wrote the declaration assigns it: declared there,
+    /// it was in its temporal dead zone for the native switch's other sections, and out of the scope of a chain's.
+    /// </summary>
+    internal static bool IsShared(VariableDeclaratorSyntax local, ConversionContext context) =>
+        local.Parent?.Parent is LocalDeclarationStatementSyntax { IsConst: false, Parent: SwitchSectionSyntax { Parent: SwitchStatementSyntax owner } section }
+        && context.SemanticHelper.GetDeclaredSymbol(local) is { } declared
+        && owner.Sections.Where(other => other != section).SelectMany(other => other.DescendantNodes().OfType<IdentifierNameSyntax>())
+            .Any(name => name.Identifier.ValueText == local.Identifier.ValueText
+                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), declared));
+
+    /// <summary>The variables of the switch's block that more than one section names, each as its declaration writes it,
+    /// holding its type's zero until a section assigns it.</summary>
+    private static List<string> Shared(SwitchStatementSyntax switchStmt, ConversionContext context) =>
+        switchStmt.Sections.SelectMany(section => section.Statements).OfType<LocalDeclarationStatementSyntax>()
+            .SelectMany(statement => statement.Declaration.Variables)
+            .Where(local => IsShared(local, context))
+            .Select(local =>
+            {
+                var zero = DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context);
+                return $"{local.Identifier.ValueText.ToJsIdentifier()}{(context.TypeAnnotations && zero == "null" ? ": any" : "")} = {zero}";
+            })
+            .ToList();
+
     private static JsStatement ConvertAsNativeSwitch(SwitchStatementSyntax switchStmt, ConversionContext context, JsExpr expr)
     {
         // The switch block's own declarations, in a block that is the switch's scope and no wider.
         var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), Declaring(switchStmt), context);
+        if (Shared(switchStmt, context) is { Count: > 0 } shared) declared += $"let {string.Join(", ", shared)};";
         // A section's statements sit two levels in, one more inside that block: converted there, so
         // what they lay out (a lambda's block) indents as they do (found in review, #384).
         var cases = Deeper(context, declared.Length == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
@@ -188,6 +216,7 @@ public class SwitchStatementStrategy : IStatementStrategy
             chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = arms[i].Section };
 
         var statements = new List<JsStatement>();
+        if (Shared(switchStmt, context) is { Count: > 0 } shared) statements.Add(JsStatement.Raw($"let {string.Join(", ", shared)};"));
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
         if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, Declaring(switchStmt), context, bound.Concat(held))};"));

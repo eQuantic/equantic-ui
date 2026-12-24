@@ -37,6 +37,14 @@ public static class ReadModifyWrite
     public static JsExpr Assign(JsExpr target, IReadOnlyList<JsExpr> operands,
         Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
     {
+        // `this` of a struct takes the state of the value (`this += by`), as `this = value` does: JavaScript gives it no other.
+        if (target is JsIdentifier { Name: "this" })
+        {
+            var (state, values) = Spelled([], value => $"Object.assign(this, {value})", answerOld ? "this.$clone()" : "this",
+                operands, next, answerOld, context);
+            return JsExpr.Template(state, values);
+        }
+
         var parts = new List<JsExpr>();
         string place;
         switch (target)

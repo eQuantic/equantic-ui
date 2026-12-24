@@ -68,6 +68,7 @@ internal static class OutArgument
     public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole,
         List<ValueCopies.Holder>? holders = null)
     {
+        if (ValueCopies.IsThis(argument.Expression)) return "this";
         var target = Target(argument, context);
         return IsBareName(target) ? target : Place(argument.Expression, context, hole, holders);
     }
@@ -78,6 +79,8 @@ internal static class OutArgument
         List<ValueCopies.Holder>? holders)
     {
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        // Never the copy `this` leaves as where it is handed by ref: it is what the write goes to.
+        if (target is ThisExpressionSyntax) return "this";
 
         // An element counted from the end is computed from its receiver, so what it reads is a template
         // no value can be assigned to: the receiver and the position are one part, held once.
@@ -95,7 +98,7 @@ internal static class OutArgument
             if (element >= 0 || place is JsMember)
             {
                 var holder = Place(variable, context, hole, holders);
-                if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsWrittenInPlace(variable, context))
+                if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsThis(variable))
                     holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
             }
@@ -126,7 +129,7 @@ internal static class OutArgument
         // an out var is declared by its named type (#1858), and the reader answers that type or undefined, which the
         // miss replaces with the default at once. Plain JavaScript has no such assertion.
         var landed = context.TypeAnnotations ? "({0})!" : "{0}";
-        if (IsBareName(target))
+        if (IsBareName(target) && !ValueCopies.IsThis(result.Expression))
             return Answer($"(({target} = {landed}) !== undefined || (({target} = {failed}), false))", [read]);
 
         var parts = new List<JsExpr>();
@@ -139,6 +142,7 @@ internal static class OutArgument
         });
         var found = placeFirst ? $"{{{parts.Count}}}" : "{0}";
         if (placeFirst) parts.Add(read);
-        return Answer($"({found} !== undefined ? (({place} = {found}), true) : (({place} = {failed}), false))", parts);
+        string Assigned(string value) => ValueCopies.Assigned(result.Expression, place, value);
+        return Answer($"({found} !== undefined ? (({Assigned(found)}), true) : (({Assigned(failed)}), false))", parts);
     }
 }

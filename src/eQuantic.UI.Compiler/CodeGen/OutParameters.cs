@@ -37,8 +37,11 @@ internal static class OutParameters
             ? []
             : parameters.Parameters.Where(IsByReference).ToArray();
 
+    /// <summary>Whether a parameter is handed back. A <c>ref readonly</c> one is only read, so it is a value like an
+    /// <c>in</c> one, whichever keyword a call hands it with.</summary>
     public static bool IsByReference(ParameterSyntax parameter) =>
-        parameter.Modifiers.Any(SyntaxKind.OutKeyword) || parameter.Modifiers.Any(SyntaxKind.RefKeyword);
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
 
     /// <summary>An `out` parameter is not passed IN, so it leaves the JS signature; a `ref` one is
     /// read before it is written, so it stays.</summary>
@@ -83,9 +86,15 @@ internal static class OutParameters
     public static JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody,
         IReadOnlyList<ParameterSyntax> byReference, CSharpToJsConverter converter)
     {
-        var owner = byReference[0].Parent?.Parent ?? byReference[0];
+        // The declaration the body belongs to, which an extension block's receiver is no parameter of.
+        var owner = (block?.Parent ?? (expressionBody?.Parent is ArrowExpressionClauseSyntax arrow ? arrow.Parent : expressionBody?.Parent))
+            ?? byReference[0];
         var declared = byReference.Where(IsOut).Select(p => Declared(p, converter)).ToArray();
-        var carried = byReference.Select(p => p.Identifier.ValueText.ToJsIdentifier());
+        var carried = byReference.SelectMany(p =>
+        {
+            var name = p.Identifier.ValueText.ToJsIdentifier();
+            return converter.NamesOfACaller(p).Select(called => $"{called}: {name}").Prepend(name);
+        });
 
         // The wrapper's statements stand one level into the body, the arrow's head among them, and
         // the arrow's block one level further: the body converts there, so what it lays out (a

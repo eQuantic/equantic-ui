@@ -84,6 +84,11 @@ public class IdentifierStrategy : IExpressionIrStrategy
         // Resolve member access prefix (this.) using semantic model
         if (symbol != null)
         {
+            // A constructor's `ref` or `out` parameter is a reference to the caller's variable, which its name stands for
+            // (ConstructorReference). A primary constructor's is bound under the camel-cased name of its parameters.
+            if (ConstructorReference.Is(symbol))
+                return ConstructorReference.Variable((symbol.IsPrimaryConstructorParameter() ? name.ToCamelCase() : name).ToJsIdentifier());
+
             // A LOCAL is a local, whatever it is called. The heuristics at the bottom read a leading
             // underscore as a field — a fair guess with no model, and a WRONG answer with one: a
             // generated `var _password = form.Add(…)` came back as `this._password`, which inside a

@@ -367,6 +367,47 @@ public class CSharpVersionCoverageTests
         Assert.DoesNotContain("[^1]", probe.TypeScript);
     }
 
+    /// <summary>What answers a value alone has nowhere to hand a <c>ref</c> receiver back, so what it wrote was lost
+    /// (#2653): a getter of an extension block's that writes it is refused, one that only reads it is not, and neither is a
+    /// method, which hands it back.</summary>
+    [Theory]
+    [InlineData("public int Next { get { c.Value++; return c.Value; } }", true)]
+    [InlineData("public int Next => ++c.Value;", true)]
+    [InlineData("public int this[int by] { get { c = new Cell { Value = by }; return by; } }", true)]
+    [InlineData("public int Next => c.Value + 1;", false)]
+    [InlineData("public int Next() { c.Value++; return c.Value; }", false)]
+    public void AnExtensionsGetterThatWritesItsRefReceiver_IsRefused(string member, bool refused)
+    {
+        var cells = Compile(Head + $$"""
+            public struct Cell { public int Value; }
+            public static class Cells { extension(ref Cell c) { {{member}} } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Cells");
+
+        Assert.Equal(!refused, cells.Success);
+        Assert.Equal(refused, cells.Errors.Any(error => error.Code == "EQ2008" && error.Message.Contains("'c'")));
+    }
+
+    /// <summary>A constructor is handed a reference to the caller's variable, and <c>this</c> is none (#2653).</summary>
+    [Fact]
+    public void AStructsOwnValue_HandedToAConstructorByRef_IsRefused()
+    {
+        var turn = Compile(Head + """
+            public struct Turn { public int X; public void Fill() { new Filler(ref this); } }
+            public class Filler { public Filler(ref Turn turn) { turn.X = 5; } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Turn");
+
+        Assert.False(turn.Success);
+        Assert.Contains(turn.Errors, error => error.Code == "EQ2008" && error.Message.Contains("'this'"));
+    }
+
     // ---- C# 15 (preview — parsed by the embedded Roslyn under LanguageVersion.Preview) ----------
 
     [Fact]

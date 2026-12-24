@@ -12,8 +12,11 @@
 - [ ] 2.2 A part of the place that has an effect is evaluated once and its value still copied. Verify: the rows with `cells[^1]`, an index that steps and a field of a call's answer, in `ATargetInsideAValue_IsWrittenWhereItsVariableStands` and in `APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt`
 - [ ] 2.3 A field named through `base` is this object's. Verify: the row over `Low`, which fails when `super` is handed to the arrow and when the field is read off it
 
-- [ ] 2.4 A `ref` parameter nothing hands back is written in the caller's value. Verify: `AConstructorsRefParameter_IsWrittenIntoTheCallersValue` and `TheReceiverOfAnExtensionOverRef_IsWrittenIntoTheCallersValue` fail when the parameter is given a copy as a method's is, when it is assigned where it is written whole, and when the answer of a call is assigned to it
-- [ ] 2.5 `this` is a target and an `out`. Verify: `AStructsOwnValue_IsATarget`, whose module does not load on main
+- [ ] 2.4 A constructor's `ref` and `out` are the caller's variable. Verify: `AConstructorsRef_IsTheCallersValue` and `AConstructorsOut_FillsTheCallersVariable` fail when the constructor is handed the value, when the place is read again at each write, and when an `out` starts as what the variable held
+- [ ] 2.5 A method's `ref` is a variable of its own. Verify: `AMethodsRef_IsAVariableOfItsOwn` fails when it is written in place, when a delegate's is read by name, and when an override hands it back by its own name alone
+- [ ] 2.6 The receiver of an extension over `ref` is handed back. Verify: `TheReceiverOfAnExtensionOverRef_IsTheCallersVariable` fails when the call leaves it out, and a block's property that writes it is EQ2008
+- [ ] 2.7 `this` is a target, an `out` and a `ref`, and leaves the member as a copy. Verify: `AStructsOwnValue_IsATarget`, whose module does not load on main, and `AStructsMethodThatWritesItWhole_ChangesNoOtherName`
+- [ ] 2.8 A property the base keeps, a parameter a chain writes and a local two sections of a switch share. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, and the rows over `Rooted` and `Ranked`
 
 ## 3. An empty nullable's default (#408)
 

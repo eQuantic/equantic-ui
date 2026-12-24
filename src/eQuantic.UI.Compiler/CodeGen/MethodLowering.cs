@@ -65,14 +65,18 @@ internal sealed class MethodLowering
     /// array of the union of its elements (#412).</param>
     /// <param name="function">The name to export the method under as a function of its own, where its static class
     /// crosses as functions (<see cref="StaticFunctions"/>): the method is then no member of a class.</param>
+    /// <param name="receiver">The receiver its extension block declares, which one by <c>ref</c> hands back with the
+    /// method's own (<see cref="OutParameters"/>).</param>
     public JsClassMember? Method(MethodDeclarationSyntax method, bool asStatic, Func<TypeSyntax?, string> declaredType,
-        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null, string? function = null)
+        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null, string? function = null,
+        ParameterSyntax? receiver = null)
     {
         if (method.Modifiers.Any(SyntaxKind.AbstractKeyword)) return null;
         if (method.Body == null && method.ExpressionBody == null) return null;
         if (Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, _modelFor(method))) return null;
 
         var byReference = OutParameters.Of(method.ParameterList);
+        if (receiver is not null && OutParameters.IsByReference(receiver)) byReference = [receiver, .. byReference];
         var signature = method.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)).ToList();
         // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
         // interface a tokenizer implements hands over state that a simple language never reads, and the
