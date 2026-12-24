@@ -45,6 +45,14 @@ public sealed record PartDiff
     public float? Height { get; init; }
 
     /// <summary>
+    /// The corners of two layers merged, here and in <see cref="PartStyle.Merge"/>: corners win over a step of the shape
+    /// scale within one layer, so a nearer layer that names a step and no corners drops the corners beneath it, which the
+    /// farther layer would otherwise draw the shape with.
+    /// </summary>
+    internal static CornerRadii? NearerCorners(CornerRadii? under, CornerRadii? over, ShapeScale? step) =>
+        over ?? (step is null ? under : null);
+
+    /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins,
     /// what it leaves null is <paramref name="under"/>'s. A <see cref="Shape"/> named without a
     /// <see cref="CornerRadius"/> drops the corners under it, which would otherwise win over the step. Null when both are.
@@ -58,7 +66,7 @@ public sealed record PartDiff
             BorderWidth = over.BorderWidth ?? under.BorderWidth,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
-            CornerRadius = over.CornerRadius ?? (over.Shape is null ? under.CornerRadius : null),
+            CornerRadius = NearerCorners(under.CornerRadius, over.CornerRadius, over.Shape),
             Shape = over.Shape ?? under.Shape,
             Width = over.Width ?? under.Width,
             Height = over.Height ?? under.Height,

@@ -434,21 +434,23 @@ public class ThemeSlotsTests
                 if (!Equals(member.GetValue(merged), named)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
                 foreach (var other in SlotMembers(record).Where(other => other != member))
                 {
-                    // The first of two rules that are more than member by member: a type rides the role it was written for, so a look
+                    // The first of three rules that are more than member by member: a type rides the role it was written for, so a look
                     // that names a role drops the type under it (ContentStyle.Merge, #1577).
                     if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
+                    // Corners stated outright ride the step of the scale the same way: a look, or a state's diff (#2569), that names
+                    // a step drops the corners under it.
+                    if ((record == typeof(PartStyle) || record == typeof(PartDiff))
+                        && member.Name == nameof(PartStyle.Shape) && other.Name == nameof(PartStyle.CornerRadius))
+                    {
+                        if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
+                        continue;
+                    }
                     // And in a table of kinds the nearest layer wins whole: a look stated for every variant is laid over what the
                     // layer beneath states for one, so that variant's member is the two of them and not the one beneath (#2568).
                     if (record == typeof(VariantStyles) && member.Name == nameof(VariantStyles.All))
                     {
                         if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
                             wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");
-                        continue;
-                    }
-                    // A state's step of the shape scale names its corners, so the corners under a nearer step go (#2569).
-                    if (record == typeof(PartDiff) && member.Name == nameof(PartDiff.Shape) && other.Name == nameof(PartDiff.CornerRadius))
-                    {
-                        if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
                         continue;
                     }
                     if (!Equals(other.GetValue(merged), other.GetValue(under)))

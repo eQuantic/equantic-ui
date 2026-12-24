@@ -221,13 +221,45 @@ export class ThemeColor {
   readonly opacity: number;
   readonly under: ThemeColor | null;
 
-  constructor(parts: ThemeColorParts = {}) {
-    this.token = parts.token ?? null;
-    this.role = parts.role ?? null;
-    this.roleVariant = parts.roleVariant ?? null;
-    this.layer = parts.layer ?? null;
-    this.opacity = parts.opacity ?? 1;
-    this.under = parts.under ?? null;
+  /**
+   * The C# constructor, by position, as a page's own `new ThemeColor(…)` is written: a token, a role or a layer, and
+   * what is laid over it. It refuses what C# does: more than one of the three, or none of them with something said of it.
+   */
+  constructor(
+    token: ColorToken | null = null,
+    role: ColorRoleValue | null = null,
+    roleVariant: VariantValue | null = null,
+    layer: ThemeColor | null = null,
+    opacity = 1,
+    under: ThemeColor | null = null,
+  ) {
+    // A layer or a colour beneath that is none is not stated.
+    const layered = layer === null || layer.isNone ? null : layer;
+    const beneath = under === null || under.isNone ? null : under;
+    const stated = [token, role, layered].filter(part => part !== null).length;
+    if (stated > 1) {
+      throw exception(
+        'System.ArgumentException',
+        "A colour is a token, a role or a layer, not several of them. (Parameter 'token')",
+      );
+    }
+    if (stated === 0 && (opacity !== 1 || beneath !== null || roleVariant !== null)) {
+      throw exception(
+        'System.ArgumentException',
+        "A colour with no token, role or layer has no opacity, variant or colour beneath it. (Parameter 'token')",
+      );
+    }
+    this.token = token;
+    this.role = role;
+    this.roleVariant = roleVariant;
+    this.layer = layered;
+    this.opacity = opacity;
+    this.under = beneath;
+  }
+
+  /** A colour from the members it is made of, by name: what the operations and the bridge's reader build one with. */
+  static from(parts: ThemeColorParts): ThemeColor {
+    return new ThemeColor(parts.token, parts.role, parts.roleVariant, parts.layer, parts.opacity, parts.under);
   }
 
   /** C# `ThemeColor.None`: no colour. */
@@ -251,17 +283,17 @@ export class ThemeColor {
 
   /** C# `ThemeColor.Of(role, variant)`: the role of the variant it names, whichever variant the part is drawn in. */
   static of(role: ColorRoleValue, variant: VariantValue): ThemeColor {
-    return new ThemeColor({ role, roleVariant: variant });
+    return ThemeColor.from({ role, roleVariant: variant });
   }
 
   /** C# `implicit operator ThemeColor(ColorToken)`: a literal. */
   static fromColorToken(token: ColorToken): ThemeColor {
-    return new ThemeColor({ token });
+    return ThemeColor.from({ token });
   }
 
   /** C# `implicit operator ThemeColor(ColorRole)`: a role of the theme, or of the variant the part is drawn in. */
   static fromColorRole(role: ColorRoleValue): ThemeColor {
-    return new ThemeColor({ role });
+    return ThemeColor.from({ role });
   }
 
   /** C# `IsNone`. */
@@ -272,9 +304,9 @@ export class ThemeColor {
   /** C# `WithOpacity`: every leg's alpha scaled. None stays none, and a literal takes the opacity into its legs. */
   withOpacity(opacity: number): ThemeColor {
     if (this.isNone || opacity === 1) return this;
-    if (this.token !== null && this.under === null) return new ThemeColor({ token: this.token.withOpacity(opacity) });
+    if (this.token !== null && this.under === null) return ThemeColor.from({ token: this.token.withOpacity(opacity) });
     if (this.under === null) return this.with({ opacity: Math.fround(this.opacity * opacity) });
-    return new ThemeColor({ layer: this, opacity });
+    return ThemeColor.from({ layer: this, opacity });
   }
 
   /** C# `Over`: source-over of straight alpha in sRGB, leg by leg. Over no colour it is itself. */
@@ -282,10 +314,10 @@ export class ThemeColor {
     if (under.isNone) return this;
     if (this.isNone) return under;
     if (this.token !== null && this.under === null && under.token !== null && under.under === null) {
-      return new ThemeColor({ token: this.token.over(under.token) });
+      return ThemeColor.from({ token: this.token.over(under.token) });
     }
     if (this.under === null) return this.with({ under });
-    return new ThemeColor({ layer: this, under });
+    return ThemeColor.from({ layer: this, under });
   }
 
   /** C# `Resolve(theme, variant)`: the token this colour is under the theme, null for none. */
@@ -312,7 +344,7 @@ export class ThemeColor {
   }
 
   private with(parts: ThemeColorParts): ThemeColor {
-    return new ThemeColor({
+    return ThemeColor.from({
       token: this.token,
       role: this.role,
       roleVariant: this.roleVariant,
@@ -346,6 +378,15 @@ export class ColorRoleExtensions {
   }
 }
 
+/**
+ * C# `PartDiff.NearerCorners`, the corners of two layers merged, a look's and a diff's: corners win over a step of the
+ * shape scale within one layer, so a nearer layer that names a step and no corners drops the corners beneath it.
+ */
+const nearerCorners = (
+  under: { cornerRadius: CornerRadii | null },
+  over: { cornerRadius: CornerRadii | null; shape: ShapeScaleValue | null },
+): CornerRadii | null => over.cornerRadius ?? (over.shape == null ? (under.cornerRadius ?? null) : null);
+
 /** C# `PartDiff`: what a state, or the disabled condition, lays over a part's look. */
 export class PartDiff {
   background: ThemeColor | null = null;
@@ -368,10 +409,9 @@ export class PartDiff {
     return mergeSlot(under, over);
   }
 
-  /** A shape named without corners drops the corners under it, which would otherwise win over the step. */
-  static afterMerge(merged: object, _under: object, over: object): void {
-    const nearer = over as PartDiff;
-    if (nearer.shape != null && nearer.cornerRadius == null) (merged as PartDiff).cornerRadius = null;
+  /** What `mergeSlot` adds to a member-by-member merge: corners the step (`nearerCorners`). */
+  static afterMerge(merged: object, under: object, over: object): void {
+    (merged as PartDiff).cornerRadius = nearerCorners(under as PartDiff, over as PartDiff);
   }
 
   /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
@@ -444,10 +484,11 @@ export class PartStyle {
     return mergeSlot(under, over);
   }
 
-  /** What `mergeSlot` adds to a member-by-member merge: a style rides the role it was written for. */
+  /** What `mergeSlot` adds to a member-by-member merge: a style rides the role it was written for, and corners the step. */
   static afterMerge(merged: object, under: object, over: object): void {
     const above = over as PartStyle;
     (merged as PartStyle).type = above.type ?? (above.role == null ? ((under as PartStyle).type ?? null) : null);
+    (merged as PartStyle).cornerRadius = nearerCorners(under as PartStyle, above);
   }
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
@@ -1332,7 +1373,7 @@ export function slotThemeColor(data: unknown): ThemeColor | null {
   if (data === 'none') return ThemeColor.none;
   if (Array.isArray(data)) return ThemeColor.fromColorToken(wireToken(data as unknown as TokenTuple));
   const parts = data as SlotData;
-  return new ThemeColor({
+  return ThemeColor.from({
     role: slotValue<ColorRoleValue>(parts.role),
     roleVariant: slotValue<VariantValue>(parts.of),
     layer: slotThemeColor(parts.color),
