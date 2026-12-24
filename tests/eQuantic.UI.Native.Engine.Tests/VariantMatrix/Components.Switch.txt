@@ -7,7 +7,7 @@
 </div>
 </div>
 <div class="eq-1c5nux6 eq-1p2uoqo eq-3imi0j eq-mfc69x">
-<div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1afasck eq-1amv73n eq-1eviv88 eq-1pwthtl eq-5hocaj eq-bo3n4y eq-d7k4c7 eq-g7fowl" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="20" data-eq-drag-rest="0">
+<div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eviv88 eq-1nyfhqw eq-1pwthtl eq-5hocaj eq-bo3n4y eq-d7k4c7 eq-g7fowl" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="20" data-eq-drag-rest="0">
 </div>
 </div>
 </div>
@@ -17,12 +17,12 @@
 .eq-17a2pwz{border-radius:999px}
 .eq-1857hro{background-color:var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1amv73n{width:26px}
 .eq-1avhl7d{display:grid}
 .eq-1c5nux6{inset-inline-start:3px}
 .eq-1eviv88{position:relative}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1su9m49{height:32px}
@@ -57,7 +57,7 @@ Switch 0 0 52x32
 </div>
 </div>
 <div class="eq-1c5nux6 eq-1p2uoqo eq-3imi0j eq-mfc69x">
-<div class="eq-box eq-17a2pwz eq-1afasck eq-1eviv88 eq-1pwthtl eq-5hocaj eq-96qelu eq-bo3n4y eq-d7k4c7 eq-g7fowl eq-i95eb9" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="18" data-eq-drag-rest="0">
+<div class="eq-box eq-17a2pwz eq-1eviv88 eq-1nyfhqw eq-1pwthtl eq-5hocaj eq-96qelu eq-bo3n4y eq-d7k4c7 eq-g7fowl eq-i95eb9" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="18" data-eq-drag-rest="0">
 </div>
 </div>
 </div>
@@ -67,12 +67,12 @@ Switch 0 0 52x32
 .eq-17a2pwz{border-radius:999px}
 .eq-1857hro{background-color:var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-19zfii6{grid-area:1 / 1}
-.eq-1afasck{transition:translate 200ms}
 .eq-1avhl7d{display:grid}
 .eq-1c5nux6{inset-inline-start:3px}
 .eq-1efxekf{width:44px}
 .eq-1eviv88{position:relative}
 .eq-1jjc6f6{height:100%}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
