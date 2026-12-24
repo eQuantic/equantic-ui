@@ -33,8 +33,8 @@ public class ListDetailTests
 
     private static VisualNode Inbox() => new ScrollView(new Column(gap: 0)
     {
-        new ListItem("First message", "Someone") { OnPressed = () => { } },
-        new ListItem("Second message", "Someone else") { OnPressed = () => { } },
+        new ListItem("First message", "Someone", onPressed: () => { }),
+        new ListItem("Second message", "Someone else", onPressed: () => { }),
     });
 
     /// <summary>
@@ -44,12 +44,8 @@ public class ListDetailTests
     [Fact]
     public void TheWebEmitsBothShapes()
     {
-        var html = Render(new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        });
+        var html = Render(new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { }));
 
         var texts = TextsIn(html);
         // The detail's title appears in BOTH variants' bars — the compact one beside the back
@@ -63,7 +59,7 @@ public class ListDetailTests
         // browser picks the shape with no JavaScript and no measurement.
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new ListDetail(Inbox, () => new Text("The message body")) { Title = () => "Message detail" },
+            new ListDetail(Inbox, () => new Text("The message body"), title: () => "Message detail"),
             Theme, TypeScale.None, sink);
 
         element.Children.Should().HaveCount(2);
@@ -88,8 +84,7 @@ public class ListDetailTests
         {
             built++;
             return Inbox();
-        })
-        { ListTitle = () => "Inbox" });
+        }, listTitle: () => "Inbox"));
 
         built.Should().Be(2, "one list per shape that shows it");
         var texts = TextsIn(html);
@@ -107,13 +102,9 @@ public class ListDetailTests
     [InlineData(true)]
     public void NoNodeIsReachableByTwoPaths(bool chosen)
     {
-        var built = new ListDetail(Inbox, chosen ? () => new Text("The message body") : null)
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-            Placeholder = new Text("Pick a message"),
-        }.BuildContainedAlone(Context());
+        var built = new ListDetail(Inbox, chosen ? () => new Text("The message body") : null,
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { },
+            placeholder: new Text("Pick a message")).BuildContainedAlone(Context());
 
         NodePlacements.Shared(built).Should().BeEmpty("a node belongs to ONE tree, so each shape builds its own");
     }
@@ -267,12 +258,9 @@ public class ListDetailTests
     [Fact]
     public void WithNothingChosen_TheCompactShapeIsTheListAlone()
     {
-        var compact = ((AdaptiveNode)new ListDetail(Inbox)
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        }.BuildContainedAlone(Context())).Compact;
+        var compact = ((AdaptiveNode)new ListDetail(Inbox,
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { })
+            .BuildContainedAlone(Context())).Compact;
 
         var texts = TextsIn(Render(compact));
         texts.Should().Contain("Inbox");
@@ -284,12 +272,9 @@ public class ListDetailTests
     [Fact]
     public void WithSomethingChosen_TheCompactShapeIsTheDetail()
     {
-        var compact = ((AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        }.BuildContainedAlone(Context())).Compact;
+        var compact = ((AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { })
+            .BuildContainedAlone(Context())).Compact;
 
         var texts = TextsIn(Render(compact));
         texts.Should().Contain("The message body");
@@ -303,10 +288,8 @@ public class ListDetailTests
     [Fact]
     public void TheWideShapeHasNoBackAffordance()
     {
-        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
-        {
-            Title = () => "Message detail",
-        }.BuildContainedAlone(Context());
+        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { },
+            title: () => "Message detail").BuildContainedAlone(Context());
 
         static int BackButtons(HtmlNode html) =>
             Walk(html).Count(node => node.Attributes.GetValueOrDefault("aria-label", "") == SdkStrings.Back);
@@ -327,10 +310,8 @@ public class ListDetailTests
             Walk(html).Count(node => (node.Attributes.GetValueOrDefault("data-eq-shortcut") ?? "")
                 .Split(' ').Contains("escape"));
 
-        var chosen = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
-        {
-            Title = () => "Message detail",
-        }.BuildContainedAlone(Context());
+        var chosen = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { },
+            title: () => "Message detail").BuildContainedAlone(Context());
         var nothingChosen = (AdaptiveNode)new ListDetail(Inbox, onBack: () => { })
             .BuildContainedAlone(Context());
         var noWayBack = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"))
@@ -348,10 +329,8 @@ public class ListDetailTests
     [Fact]
     public void AWideWindowWithNothingChosen_ShowsTheEmptyState()
     {
-        var own = (AdaptiveNode)new ListDetail(Inbox)
-        {
-            Placeholder = new Text("Pick a message"),
-        }.BuildContainedAlone(Context());
+        var own = (AdaptiveNode)new ListDetail(Inbox,
+            placeholder: new Text("Pick a message")).BuildContainedAlone(Context());
         var none = (AdaptiveNode)new ListDetail(Inbox).BuildContainedAlone(Context());
 
         TextsIn(Render(own.Expanded!)).Should().Contain("Pick a message");
@@ -364,7 +343,7 @@ public class ListDetailTests
     [Fact]
     public void TheThresholdIsTheAppsToMove()
     {
-        var shape = (AdaptiveNode)new ListDetail(Inbox) { TwoPaneFrom = 1024 }
+        var shape = (AdaptiveNode)new ListDetail(Inbox, twoPaneFrom: 1024)
             .BuildContainedAlone(Context());
 
         shape.ExpandedFrom.Should().Be(1024);

@@ -57,7 +57,7 @@ public class PointerContractFidelityTests
     [Fact]
     public void ASelectedRowKeepsItsFill()
     {
-        Css(new ListItem("Wi-Fi", onPressed: () => { }) { Selected = true })
+        Css(new ListItem("Wi-Fi", onPressed: () => { }, selected: true))
             .Should().NotContain(":hover");
     }
 

@@ -277,7 +277,7 @@ public class TextDirectionBindingTests
     // ---- a navigable's keydown ----------------------------------------------------------------
 
     private static Navigable Grid(List<NavigableMove> moves) =>
-        new(moves.Add, [new Row { new Text("a", TypeRole.BodyM), new Text("b", TypeRole.BodyM) }]) { Label = "days" };
+        new(moves.Add, [new Row { new Text("a", TypeRole.BodyM), new Text("b", TypeRole.BodyM) }], label: "days");
 
     private static List<NavigableMove> Pressed(HtmlElement lowered, List<NavigableMove> moves, string key)
     {

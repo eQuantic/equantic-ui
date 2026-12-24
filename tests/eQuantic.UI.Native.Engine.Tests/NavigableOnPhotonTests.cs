@@ -133,8 +133,8 @@ public class NavigableOnPhotonTests
         }
 
         var weeks = new Reorder(
-            new Navigable(_ => { }, [Row("b", "second"), Row("a", "first")]) { Label = "Weeks" },
-            new Navigable(_ => { }, [Row("a", "first"), Row("b", "second")]) { Label = "Weeks" });
+            new Navigable(_ => { }, [Row("b", "second"), Row("a", "first")], label: "Weeks"),
+            new Navigable(_ => { }, [Row("a", "first"), Row("b", "second")], label: "Weeks"));
         var host = new PhotonHost(weeks, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var before = RowsOf(host.RenderFrame(new DisplayListBuilder()).Root);
         weeks.Next();

@@ -84,7 +84,7 @@ public class PressedFillPlacementRealizerTests
     public void APressedSelectedRow_KeepsItsSelection()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new ListItem("Wallet", onPressed: () => { }) { Selected = true }, Theme, TypeScale.None, sink);
+        WebRealizer.Lower(new ListItem("Wallet", onPressed: () => { }, selected: true), Theme, TypeScale.None, sink);
 
         sink.Css.Should().NotMatchRegex(@"\.eq-pressable\.eq-pressable:active[^{}]*\{background",
             "a selected row takes no pressed fill");
