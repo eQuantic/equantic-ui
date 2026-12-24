@@ -878,7 +878,7 @@ internal sealed partial class WebLoweringVisitor
             // screen reader says a wall appeared but not which.
             element.Role = overlay.Alert ? "alertdialog" : "dialog";
             element.AriaModal = true;
-            element.AriaLabel = overlay.Label;
+            element.AriaLabel = Name(overlay.Label);
             element.TabIndex = -1;
             element.RawAttributes = new Dictionary<string, string> { ["data-eq-trap"] = "" };
         }

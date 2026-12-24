@@ -758,6 +758,56 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         { label: 'Open' },
       ),
     ),
+    'selected-pressable-around-a-control': still(
+      column(
+        8,
+        new Pressable(new Pressable(new Text('Income'), () => {}), () => {}, { selected: true }),
+        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'checkbox' }), () => {}, { selected: true }),
+        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'switch' }), () => {}, { selected: true }),
+        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, { selected: true }),
+      ),
+    ),
+    'pressable-around-a-field': still(
+      column(
+        8,
+        new Pressable(new TextEntry('Lisbon', () => {}), () => {}),
+        new Pressable(
+          new TextEntry('Lisbon', () => {}, null, null, false, false, null, false, null, null, 'text', null, 'bodyL', false, false, 3),
+          () => {},
+        ),
+        new Pressable(new TextInput('Lisbon', () => {}), () => {}),
+      ),
+    ),
+    'texts-with-no-words': still(
+      column(
+        8,
+        new Text(''),
+        new Text('', null, null, 0, null, false, false, null, 0, false, false, [new TextRun('Lisbon'), new TextRun('')]),
+        new Tooltip(new Text('hover'), new Text('')),
+        new MergeSemantics(new Text(''), 1),
+      ),
+    ),
+    'names-with-no-words': still(
+      column(
+        8,
+        new Pressable(new Text('Income'), () => {}, { label: '' }),
+        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: '' }), () => {}, { label: 'Open' }),
+        new Link('/help', new Text('Help'), { label: '' }),
+        new Icon(IconGlyph.fromIcons('info'), null, null, ''),
+        new Drawing(
+          new VectorDrawing(0, 0, 10, 10, [new VectorShape('M0 0 L10 0 L0 10 Z', VectorPaint.solid({ r: 17, g: 24, b: 39, a: 255 }))]),
+          10, 0, null, '',
+        ),
+        new Drawing(
+          new VectorDrawing(0, 0, 10, 10, [
+            new VectorShape('M0 0 L10 0 L0 10 Z', VectorPaint.solid({ r: 17, g: 24, b: 39, a: 255 }), undefined, undefined, undefined,
+              undefined, { label: '', onPressed: () => {} }),
+          ]),
+          10, 0, null, '',
+        ),
+        new Overlay(new Text('Saved'), true, ''),
+      ),
+    ),
     'tooltip-escaped-message': still(
       new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
     ),
@@ -1656,18 +1706,6 @@ function canonical(node: HtmlNode): unknown {
   return result;
 }
 
-/**
- * Cases whose trees do NOT agree yet, each for a reason worth writing down rather than papering
- * over. They still run: the assertion is inverted, so the day a case starts agreeing the suite
- * fails and the entry comes out — the list can only shrink.
- *
- * - `text-input`: the twin gives the empty helper line a text node and C# gives the span no child
- *   at all, so the client's tree has one node the server's HTML does not. That is the shape the
- *   forms work already met once — an empty SSR text the reconciler never filled — and fixing it
- *   is a hydration decision in TextInput, which is someone else's open work right now.
- */
-const KNOWN_DIVERGENCES = new Set(['text-input']);
-
 describe('component parity: the twin lowers to the tree C# lowers to', () => {
   const pinned = fixture as Record<string, unknown>;
   const built = cases();
@@ -1677,8 +1715,7 @@ describe('component parity: the twin lowers to the tree C# lowers to', () => {
   });
 
   for (const [name, { node, presses }] of Object.entries(built)) {
-    const known = KNOWN_DIVERGENCES.has(name);
-    it(`${name} lowers identically${presses.length > 0 ? ' through its presses' : ''}${known ? ' (known divergence)' : ''}`, () => {
+    it(`${name} lowers identically${presses.length > 0 ? ' through its presses' : ''}`, () => {
       const actual = inLinkLanguage(name, () => frames(node, presses));
       // A structural mismatch reads as "expected {…} to deeply equal {…}" and tells you nothing
       // about WHERE. EQ_PARITY_DIFF=1 prints both trees so the differing attribute is visible.
@@ -1687,15 +1724,6 @@ describe('component parity: the twin lowers to the tree C# lowers to', () => {
           `\n=== ${name}\n--- C#\n${JSON.stringify(pinned[name], null, 1)}` +
             `\n--- twin\n${JSON.stringify(actual, null, 1)}`,
         );
-      }
-      if (known) {
-        // Recorded rather than hidden, and the list may only SHRINK: a case in it still runs, so
-        // the day it starts agreeing the test says so and the entry comes out.
-        expect(
-          JSON.stringify(actual),
-          `${name} now AGREES — remove it from KNOWN_DIVERGENCES`,
-        ).not.toEqual(JSON.stringify(pinned[name]));
-        return;
       }
       expect(actual).toEqual(pinned[name]);
     });
