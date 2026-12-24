@@ -37,4 +37,13 @@ public class JsModuleWriterTests
         var module = new JsModule(new[] { new JsImport(Array.Empty<string>(), "@equantic/runtime") }, "x");
         JsModuleWriter.Write(module).Should().Be("x");
     }
+
+    /// <summary>One that is there for the module to be evaluated is a line, and the body starts below it (#2885).</summary>
+    [Fact]
+    public void AnImportThatOnlyEvaluates_IsALineOfItsOwn()
+    {
+        var module = new JsModule(new[] { JsImport.Evaluate("./Kid"), new JsImport(new[] { "Bag" }, "./Bag") }, "x");
+        JsModuleWriter.Write(module).Should().Be("import \"./Kid\";\nimport { Bag } from \"./Bag\";\n\nx");
+        JsModuleWriter.BodyLine(module).Should().Be(3);
+    }
 }

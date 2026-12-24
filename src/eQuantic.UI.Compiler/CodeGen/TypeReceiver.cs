@@ -1,5 +1,6 @@
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -26,6 +27,10 @@ internal static class TypeReceiver
         if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
         if (DeclaringOf(type, named, context) is { } declaring)
         {
+            // The module the C# names is evaluated first, though the text names the base's alone: a base whose own module
+            // reaches the derived one, entered by the base, evaluates `class Kid extends Bag` before there is a Bag.
+            if (type.TypeKind == TypeKind.Class && type.HasTwin() && !type.IsRuntimeProvided())
+                context.NamedThrough.Add((type.TwinReference(), declaring.TwinReference()));
             type = declaring;
             // One declared inside a type that stays on the server has no module, whatever name reaches it.
             if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
@@ -52,12 +57,21 @@ internal static class TypeReceiver
     /// a base interface's (#2655). There is one, the base's. Two interfaces' modules do not extend each other, and two
     /// classes do, so a read through the derived one found the base's until the first write, which made a static of its
     /// own on the derived class (#2885).
+    /// <para>
+    /// Two bases are left to the derived one's name. A generic class has one twin for all its closed types, whose statics .NET
+    /// keeps apart (#2813): <c>Users : Store&lt;Users&gt;</c> and <c>Orders : Store&lt;Orders&gt;</c> count apart by the static each
+    /// write makes of its own, and would share the one. And one whose name a local, a parameter or a loop's variable
+    /// has there, <c>int Bag = 5; Kid.Count + Bag</c>, is not reached by it.
+    /// </para>
     /// </summary>
     internal static INamedTypeSymbol? DeclaringOf(INamedTypeSymbol type, ExpressionSyntax named, ConversionContext context) =>
         named.Parent is MemberAccessExpressionSyntax access && access.Expression == named
         && context.SemanticHelper.GetSymbol(access.Name) is { IsStatic: true } and not INamedTypeSymbol and var member
         && member.ContainingType is { } declaring && !SymbolEqualityComparer.Default.Equals(declaring, type)
-        && (type.TypeKind == TypeKind.Interface ? declaring.TypeKind == TypeKind.Interface : InheritsFrom(type, declaring))
+        && (type.TypeKind == TypeKind.Interface
+            ? declaring.TypeKind == TypeKind.Interface
+            : InheritsFrom(type, declaring) && !declaring.IsGenericType
+                && !LocalFunctionName.IsBoundAt(named, declaring.TwinReference()))
             ? declaring
             : null;
 

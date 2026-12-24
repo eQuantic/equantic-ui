@@ -33,8 +33,22 @@ public class InheritedStaticConformanceTests
         public class Kid : Bag { public string Own() { Kid.Count += 2; return Count + "," + Bag.Count; } }
         public class Grandkid : Kid { public new static int Count = 40; }
         public class Outer { public class Inner : Bag { } }
+        // A generic base, whose closed types .NET keeps apart.
+        public abstract class Store<T> where T : Store<T> { public static int Hits; public static T? Instance; }
+        public class Users : Store<Users> { }
+        public class Orders : Store<Orders> { }
         public class Keep<T> { public static T? Last; }
         public class Ints : Keep<int> { }
+        public class Strs : Keep<string> { }
+        // Bases whose own module reaches the derived one.
+        public abstract record Shape(int N) { public static int Made = 2; public static Shape Default => new Circle(4); public static Shape Of(int n) => new Circle(n); }
+        public record Circle(int N) : Shape(N);
+        public abstract class Stamp : StatelessComponent { public static int Pressed = 6; public static Stamp Empty() => new Ink(); }
+        public class Ink : Stamp { public override VisualNode Build(ComponentContext context) => new Text("i", TypeRole.BodyM); }
+        public class Tree { public static List<int> Seen = new() { 1 }; public static int Leaves; public virtual string Name() => "tree"; public static Tree Default() => new Leaf(); }
+        public class Leaf : Tree { public override string Name() => "leaf"; }
+        public class Reader { public int Read() => ++Leaf.Leaves + Leaf.Seen.Count; public static string Named() => Leaf.Default().Name(); }
+        public record Row(int N) { public int Sum() => N + ++Circle.Made; }
         public record Mark { public static int Made; }
         public record Star : Mark;
         public class Card : StatelessComponent
@@ -64,10 +78,26 @@ public class InheritedStaticConformanceTests
     // Named in the derived class's own code, through a nested class, a namespace and an alias.
     [InlineData("return new Kid().Own();")]
     [InlineData("Outer.Inner.Shared = \"n\"; var a = Bag.Shared; App.Room.Shared += \"s\"; global::App.Room.Shared += \"g\"; Little.Shared += \"l\"; return a + \"|\" + Bag.Shared;")]
-    // A base that is generic, a component's, a record's, and a constant.
-    [InlineData("Ints.Last = 7; Keep<int>.Last++; return Ints.Last + \"|\" + Keep<int>.Last;")]
+    // A base that is generic keeps a static for each closed type, whose derived ones must not share one.
+    [InlineData("Users.Hits++; Users.Hits++; Orders.Hits++; return Users.Hits + \"|\" + Orders.Hits;")]
+    [InlineData("Users.Instance ??= new Users(); Orders.Instance ??= new Orders(); return (Users.Instance is Users) + \"|\" + (Orders.Instance is Orders);")]
+    [InlineData("Ints.Last = 1; Strs.Last = \"a\"; return Ints.Last + \"|\" + Strs.Last;")]
+    // A base whose module reaches the derived class, which is evaluated first: a read, a write, a call and a property.
+    [InlineData("return Circle.Made + \"|\" + Circle.Of(3).N + \"|\" + Circle.Default.N;")]
+    [InlineData("Ink.Pressed += 1; return Ink.Pressed + \"|\" + Stamp.Pressed;")]
+    [InlineData("Leaf.Leaves++; return Leaf.Default().Name() + Leaf.Seen.Count + Leaf.Leaves;")]
+    [InlineData("return new Reader().Read() + \"|\" + Reader.Named();")]
+    [InlineData("return new Row(1).Sum() + \"|\" + Circle.Made;")]
+    // A local, a lambda's parameter and a loop's variable spelled as the base.
+    [InlineData("int Bag = 5; Kid.Count = 2; return Kid.Count + Bag;")]
+    [InlineData("Kid.Count = 1; Func<int, int> f = Bag => Kid.Count + Bag; return f(3);")]
+    [InlineData("var t = 0; foreach (var Rack in new[] { 1, 2 }) t += Shelf.Held + Rack; return t;")]
+    // A component's, a record's, and a constant.
     [InlineData("Wide.Drawn += 2; Card.Drawn++; return Wide.Drawn + \"|\" + Card.Drawn;")]
     [InlineData("Star.Made++; Mark.Made++; return Star.Made + \"|\" + Mark.Made + \"|\" + Kid.Most;")]
-    public void AStaticIsOne_WhicheverClassItIsNamedThrough(string statements) =>
+    public void AStaticIsOne_WhicheverClassItIsNamedThrough(string statements)
+    {
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));
+        ModuleGraph.AssertSameAsDotNet(Source, true, ("case", statements));
+    }
 }

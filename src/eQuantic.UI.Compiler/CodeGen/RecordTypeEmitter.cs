@@ -238,6 +238,9 @@ public class RecordTypeEmitter
         foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(used,
                      name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
             imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        // A derived class a base's static was named through is evaluated before every sibling the text names.
+        foreach (var derived in _converter.EvaluatedFirst(type.TwinTypeName()))
+            if (_modules is null || _modules.IsModule(derived) || Referenced.IsModule(derived)) imports.Append($"import \"./{derived}\";\n");
         // A base record is emitted as its own module — import it so `extends` resolves.
         var (baseName, _) = BaseInfo(type);
         if (baseName != null) imports.Append($"import {{ {baseName} }} from \"./{baseName}\";\n");

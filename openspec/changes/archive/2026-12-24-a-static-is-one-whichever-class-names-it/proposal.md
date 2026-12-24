@@ -12,12 +12,17 @@ nothing (#2885).
 - A static read, written, called or subscribed to through a derived class's name is named by the class that declares it,
   as a static of a base interface already was (#2655). The same place decides both.
 - One that a derived class declares again with `new` stays its own.
-- A static generic class's closed types are not part of this, and a base that is a generic class that is not static keeps
-  one set for all its closed types (#2813).
+- The module evaluates the derived class's module first, with an import that names nothing (`import "./Circle";`). A base whose
+  own module reaches the derived class, `static Shape Default => new Circle(4)`, cannot be entered by the base: `class Circle
+  extends Shape` would run before there is a `Shape`, and the page would not load.
+- A base that is a generic class is left to the derived class's name. It has one twin for all its closed types (#2813), whose
+  statics .NET keeps apart, and `Users : Store<Users>` and `Orders : Store<Orders>` would count together.
+- So is a base whose name a local, a parameter or a loop's variable has where the static is named.
 
 ## Impact
 
 - Affected specs: `transpiler-classes`.
-- Affected code: `TypeReceiver`, `IdentifierStrategy`, `MemberAccessStrategy`.
-- The module of a page that names a static through a derived class imports the base's module, and the derived one's only
-  where something else of it is used.
+- Affected code: `TypeReceiver`, `IdentifierStrategy`, `MemberAccessStrategy`, and the writers of a module's imports
+  (`TypeScriptEmitter`, `RecordTypeEmitter`, `JsModuleWriter`).
+- The module of a page that names a static through a derived class imports the base's module, and evaluates the derived
+  one's before it, as it did when it named the derived one.
