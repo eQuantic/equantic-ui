@@ -53,14 +53,16 @@ class FilesHost extends StatefulComponent {
         null,
         (node: TreeNode) => pressed.push(node.key),
         null,
-        {
-          label: 'Files',
-          loadChildren: async (node: TreeNode) => {
-            loads++;
-            await held;
-            return [leaf(`${node.key}/intro.md`, 'intro.md')];
-          },
+        // loadChildren, onToggled, expandedKeys, revealPath, label
+        async (node: TreeNode) => {
+          loads++;
+          await held;
+          return [leaf(`${node.key}/intro.md`, 'intro.md')];
         },
+        null,
+        null,
+        null,
+        'Files',
       ) as never,
     );
     return column as never;

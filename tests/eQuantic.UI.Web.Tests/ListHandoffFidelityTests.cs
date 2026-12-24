@@ -36,7 +36,7 @@ public class ListHandoffFidelityTests
     [InlineData("A second sentence of context that needs the room", 2, "88px")]
     public void TheThreeRowHeightsAreTheHandoffs(string? subtitle, int lines, string minHeight)
     {
-        var html = Render(new ListItem("Notifications", subtitle) { SubtitleLines = lines });
+        var html = Render(new ListItem("Notifications", subtitle, subtitleLines: lines));
 
         Walk(html).Select(StyleOf).Should().Contain(style => style.Contains($"min-height: {minHeight}"));
     }
@@ -46,7 +46,7 @@ public class ListHandoffFidelityTests
     [Fact]
     public void TheThreeLineRowLetsItsSubtitleWrap()
     {
-        var two = Render(new ListItem("Notifications", "Long copy") { SubtitleLines = 2 });
+        var two = Render(new ListItem("Notifications", "Long copy", subtitleLines: 2));
         var one = Render(new ListItem("Notifications", "Long copy"));
 
         Walk(two).Select(StyleOf).Should().Contain(style => style.Contains("-webkit-line-clamp: 2"));
@@ -67,7 +67,7 @@ public class ListHandoffFidelityTests
     {
         static string Inset(VisualNode leading) =>
             Walk(Render(new List([
-                new ListItem("Wi-Fi", "Photon-5G") { Leading = leading },
+                new ListItem("Wi-Fi", "Photon-5G", leading: leading),
                 new ListItem("Notifications"),
             ]))).Select(StyleOf).First(style => style.Contains("padding-inline: "));
 
@@ -83,11 +83,7 @@ public class ListHandoffFidelityTests
     public void AHandBuiltSlotIsTakenOnTrust()
     {
         var html = Render(new List([
-            new ListItem("Wi-Fi")
-            {
-                Leading = new Box(new BoxStyle { Width = 56, Height = 56 }),
-                LeadingWidth = 56,
-            },
+            new ListItem("Wi-Fi", leading: new Box(new BoxStyle { Width = 56, Height = 56 }), leadingWidth: 56),
             new ListItem("Notifications"),
         ]));
 
