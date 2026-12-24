@@ -224,7 +224,7 @@ test('what a table shows when it has no rows keeps the room\'s width (#2722)', a
   expect(message, 'the message starts at the room\'s start').toBe(0);
 });
 
-test('the keyboard brings a control of the last column into view, and the first heading back (#2722)', async ({ page }) => {
+test('the keyboard brings a control of the last column into view, the first heading back, and a column\'s handle (#2722)', async ({ page }) => {
   await mount(page, { width: 314 });
   const probe = page.locator(PROBE);
   // How much of a control the view shows, and how wide it is. A browser scrolls to a control the focus reaches when less than 32 of
@@ -250,6 +250,17 @@ test('the keyboard brings a control of the last column into view, and the first 
   await nextFrames(page);
   const heading = await seen(customers);
   expect(heading.shown, `the heading is in view: ${JSON.stringify(heading)}`).toBeGreaterThanOrEqual(32);
+
+  // The edge that resizes the last column is the stop before the row's checkbox, which brings the table back to its start.
+  const handle = probe.getByRole('separator').last();
+  await probe.getByRole('checkbox').nth(1).focus();
+  await nextFrames(page);
+  expect((await seen(handle)).shown, 'the last handle is out of sight').toBe(0);
+  await page.keyboard.press('Shift+Tab');
+  await expect(handle).toBeFocused();
+  await nextFrames(page);
+  const edge = await seen(handle);
+  expect(edge.shown, 'the handle is in view, whole').toBeCloseTo(edge.width, 0);
 });
 
 test('a table on a page that reads right to left starts at its right edge (#2722)', async ({ page }) => {

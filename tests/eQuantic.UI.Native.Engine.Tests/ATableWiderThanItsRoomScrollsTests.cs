@@ -187,6 +187,28 @@ public class ATableWiderThanItsRoomScrollsTests
         Rows(root)[0][1].Bounds.Right.Should().BeLessThanOrEqualTo(314);
     }
 
+    /// <summary>The edge that resizes a column is a stop of the keyboard, and past the table's edge it comes into view as a control does.</summary>
+    [Fact]
+    public void TheFocus_BringsAColumnsHandlePastTheEdgeIntoView()
+    {
+        var resized = new List<int>();
+        var host = Open(PaymentsTable(rows: 1, onResized: (column, _) => resized.Add(column)), 314);
+        static LayoutNode Handle(LayoutNode root) =>
+            Walk(root).First(node => node.Source is Adjustable edge && edge.Label == SdkStrings.ResizeColumn("Amount"));
+
+        // The checkbox of every row, the four headings that sort, the four handles, and the row's checkbox, back at the start.
+        for (var stop = 0; stop < 10; stop++) host.FocusNext().Should().BeTrue();
+        Handle(Draw(host, 32)).Bounds.Left.Should().BeGreaterThan(314, "the last column's handle starts out of sight");
+
+        host.FocusPrevious().Should().BeTrue();
+        var handle = Handle(Draw(host, 48)).Bounds;
+
+        handle.Left.Should().BeGreaterThan(0);
+        handle.Right.Should().BeLessThanOrEqualTo(314);
+        host.KeyDown("ArrowRight").Should().BeTrue();
+        resized.Should().Equal([4], "the focus is on that handle, and an arrow steps its column");
+    }
+
     /// <summary>A finger on a column's handle resizes the column: the handle is the nearer gesture, and the table keeps its place.</summary>
     [Fact]
     public void ADragOnAColumnsHandle_ResizesIt_AndDoesNotScrollTheTable()
