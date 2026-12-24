@@ -189,7 +189,7 @@ function hostShows(host: HTMLElement, at: DOMRect): boolean {
 }
 
 /** Whether an element stands still in the window while the page scrolls. */
-function isPinned(element: HTMLElement): boolean {
+export function isPinned(element: HTMLElement): boolean {
   for (let at: HTMLElement | null = element; at && at !== document.body; at = at.parentElement)
     if (/fixed|sticky/.test(getComputedStyle(at).position)) return true;
   return false;

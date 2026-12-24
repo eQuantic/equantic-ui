@@ -84,9 +84,6 @@ public sealed class Spreadsheet : SheetView
     /// list and hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
-    /// <summary>The room the surface last said it has, or null until it says one.</summary>
-    private SurfaceRoom? _room;
-
     /// <summary>Whether the cell's editor holds the caret with a list or a hint open, drawn or not.</summary>
     private bool Offering => Controller.Editing && Controller.EntryView == SheetEntryView.Cell
         && (Controller.Entry.Completion.IsOpen || Controller.Entry.SignatureHelp.IsOpen);
@@ -192,13 +189,7 @@ public sealed class Spreadsheet : SheetView
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
-            // Kept while nothing shows, so what opens next is placed right in the first frame it is seen in.
-            OnRoomChanged = room =>
-            {
-                if (_room is { } known && known == room) return;
-                if (Offering) SetState(() => _room = room);
-                else _room = room;
-            },
+            OnRoomChanged = room => _offers.Keep(room, Offering, change => SetState(change)),
         });
     }
 
@@ -232,10 +223,10 @@ public sealed class Spreadsheet : SheetView
         var room = new SurfaceRoom(cells, cells);
         if (measured)
         {
-            var shown = _room is { } told ? told.Shown.Intersect(cells) : cells;
+            var shown = _offers.Room is { } told ? told.Shown.Intersect(cells) : cells;
             // A cell scrolled out sideways is out of sight, as one scrolled out down is: nothing of the sheet shows its line.
             if (editor.Right <= shown.Left || editor.Left >= shown.Right) shown = new Rect(shown.X, shown.Y, 0, 0);
-            room = new SurfaceRoom(_room is { } known ? known.Window : cells, shown);
+            room = new SurfaceRoom(_offers.Room is { } known ? known.Window : cells, shown);
         }
         return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
             room, notesAbove: false, notesUnderList: false,

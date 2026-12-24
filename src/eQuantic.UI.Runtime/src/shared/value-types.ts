@@ -1789,6 +1789,7 @@ hashesByValue(
   ScrollRequest,
   FrameMessage,
   FramePost,
+  SurfaceRoom,
   SizeValue,
   WebContent,
   EdgeInsets,

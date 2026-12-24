@@ -36,8 +36,6 @@ public sealed class CodeEditor : StatefulComponent
     // have to stop.
     private float _scrollX;
 
-    /// <summary>The room the surface last said it has, or null until it says one.</summary>
-    private SurfaceRoom? _room;
     // What the editor offers and explains at its caret, with the list's state across builds.
     private readonly CodeOffers _offers = new CodeOffers();
 
@@ -920,7 +918,7 @@ public sealed class CodeEditor : StatefulComponent
         if (!editor.Actions.IsOpen) _fromBulb = false;
         // They stand in the window, past the editor's own edges, once the surface has said how much of it there is (#1024):
         // until then, in a page a server wrote and in the first build, in the editor's view.
-        var offers = _offers.Build(context, editor, metrics, _room ?? new SurfaceRoom(view, view),
+        var offers = _offers.Build(context, editor, metrics, _offers.Room ?? new SurfaceRoom(view, view),
             notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index),
             _fromBulb ? bulb : null);
 
@@ -937,13 +935,7 @@ public sealed class CodeEditor : StatefulComponent
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
-            // Kept while nothing shows, so what opens next is placed right in the first frame it is seen in.
-            OnRoomChanged = room =>
-            {
-                if (_room is { } known && known == room) return;
-                if (Offers(editor)) SetState(() => _room = room);
-                else _room = room;
-            },
+            OnRoomChanged = room => _offers.Keep(room, Offers(editor), change => SetState(change)),
         };
 
         // The viewport lives OUT HERE, around the surface, rather than inside the block. One

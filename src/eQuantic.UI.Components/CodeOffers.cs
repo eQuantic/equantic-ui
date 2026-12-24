@@ -25,6 +25,20 @@ internal sealed class CodeOffers
     private int _listColumns;
     private IReadOnlyList<CodeCompletionMatch>? _measured;
 
+    /// <summary>The room the surface last said it has (<see cref="CodeSurface.OnRoomChanged"/>), or null until it says
+    /// one.</summary>
+    internal SurfaceRoom? Room { get; private set; }
+
+    /// <summary>Keeps the room the surface says it has, in a <paramref name="build"/> of its owner when it is another and
+    /// something <paramref name="shows"/>. Kept with no build while nothing does, so what opens next is placed right in the
+    /// first frame it is seen in.</summary>
+    internal void Keep(SurfaceRoom room, bool shows, Action<Action> build)
+    {
+        if (Room is { } known && known == room) return;
+        if (shows) build(() => Room = room);
+        else Room = room;
+    }
+
     /// <summary>
     /// The list and the notes for <paramref name="editor"/>, read on the grid it holds now and drawn with
     /// <paramref name="metrics"/>, kept inside the window <paramref name="room"/> says is around the surface, past the

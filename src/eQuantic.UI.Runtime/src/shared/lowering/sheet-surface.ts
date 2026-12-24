@@ -116,12 +116,8 @@ export function lowerSheetSurface(
   // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.
   // A press on either stops there, so it never reaches the grid, whose press would commit the entry.
-  lowerOffers(node, view, input, context, path, id);
-  declareSurfaceRoom(
-    `[data-eq-sheet="${id}"]`,
-    node.onRoomChanged,
-    !!node.options || (node.notes?.length ?? 0) > 0,
-  );
+  const places = lowerOffers(node, view, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-sheet="${id}"]`, node.onRoomChanged, places);
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);

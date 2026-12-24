@@ -4,8 +4,8 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import { type EqConfig, type VisualChild } from './vocabulary';
-import { OfferingSurface } from './offering-surface';
+import { type VisualChild } from './vocabulary';
+import { OfferingSurface, type SurfaceConfig } from './offering-surface';
 import './lowering/sheet-surface';
 
 /**
@@ -22,7 +22,7 @@ export class SheetSurface extends OfferingSurface {
   /** What the grid says now, published as a polite announcement (C# `SheetSurface.Announcement`). */
   announcement = '';
 
-  constructor(child: VisualChild, model: unknown, config?: EqConfig) {
+  constructor(child: VisualChild, model: unknown, config?: SurfaceConfig) {
     super();
     this.child = child;
     this.model = model;

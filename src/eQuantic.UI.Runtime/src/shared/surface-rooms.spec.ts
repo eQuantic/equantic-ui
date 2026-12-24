@@ -3,7 +3,7 @@
  * where it is, and the browser's own specs prove the same numbers where they are laid out.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitSurfaceRooms, declareSurfaceRoom, surfaceRoomOf } from './surface-rooms';
 import { Rect, type SurfaceRoom } from './value-types';
 
@@ -52,7 +52,25 @@ function windowOf(width: number, height: number): void {
   });
 }
 
+/** The browser's top layer: the page these specs run in has none, and what is raised is told by this set. */
+const topLayer = new Set<Element>();
+const matches = Element.prototype.matches;
+
+beforeEach(() => {
+  topLayer.clear();
+  HTMLElement.prototype.showPopover = function (this: HTMLElement): void {
+    topLayer.add(this);
+  };
+  Element.prototype.matches = function (this: Element, selector: string): boolean {
+    return selector === ':popover-open'
+      ? topLayer.has(this) && this.hasAttribute('popover')
+      : matches.call(this, selector);
+  };
+});
+
 afterEach(() => {
+  Element.prototype.matches = matches;
+  delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
@@ -110,7 +128,7 @@ describe('telling a surface its room', () => {
   function declaredSurface(told: SurfaceRoom[]): HTMLElement {
     const surface = box(document.body, { at: [100, 60, 200, 28] });
     surface.setAttribute('data-eq-code', 'told');
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), false);
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), []);
     return surface;
   }
 
@@ -132,7 +150,7 @@ describe('telling a surface its room', () => {
     const next: SurfaceRoom[] = [];
     const surface = declaredSurface(first);
     commitSurfaceRooms();
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => next.push(room), false);
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => next.push(room), []);
     commitSurfaceRooms();
     expect(next).toEqual([]);
     surface.getBoundingClientRect = () => new DOMRect(100, 30, 200, 28);
@@ -144,9 +162,9 @@ describe('telling a surface its room', () => {
     windowOf(600, 400);
     const told: SurfaceRoom[] = [];
     const surface = declaredSurface(told);
-    declareSurfaceRoom('[data-eq-code="told"]', null, false);
+    declareSurfaceRoom('[data-eq-code="told"]', null, []);
     commitSurfaceRooms();
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), false);
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), []);
     surface.remove();
     commitSurfaceRooms();
     document.body.appendChild(surface);
@@ -165,7 +183,7 @@ describe('telling a surface its room', () => {
     expect(frames).toHaveLength(0);
 
     const tell = (room: SurfaceRoom) => told.push(room);
-    declareSurfaceRoom('[data-eq-code="told"]', tell, true);
+    declareSurfaceRoom('[data-eq-code="told"]', tell, [{ x: 4, y: 28 }]);
     commitSurfaceRooms();
     commitSurfaceRooms();
     expect(frames).toHaveLength(1);
@@ -173,8 +191,92 @@ describe('telling a surface its room', () => {
     draw();
     expect(told.map((room) => room.window.y)).toEqual([-52, -12]);
 
-    declareSurfaceRoom('[data-eq-code="told"]', tell, false);
+    declareSurfaceRoom('[data-eq-code="told"]', tell, []);
     draw();
     expect(frames).toHaveLength(0);
+  });
+});
+
+describe('drawing what a surface shows over the page', () => {
+  const place = (note: HTMLElement) =>
+    ['position', 'left', 'top', 'transform'].map((property) =>
+      note.style.getPropertyValue(property),
+    );
+
+  /** A surface that shows a note and a list, each a wrapper of its own as the lowering writes them. */
+  function showing(laid: Laid): {
+    surface: HTMLElement;
+    note: HTMLElement;
+    list: HTMLElement;
+    declare: () => void;
+  } {
+    const surface = box(document.body, laid);
+    surface.setAttribute('data-eq-code', 'shows');
+    const note = document.createElement('div');
+    note.className = 'eq-code-note';
+    const list = document.createElement('div');
+    list.setAttribute('role', 'listbox');
+    surface.append(document.createElement('textarea'), note, list);
+    const declare = () =>
+      declareSurfaceRoom('[data-eq-code="shows"]', () => {}, [
+        { x: 10, y: -40 },
+        { x: 4, y: 28 },
+      ]);
+    declare();
+    return { surface, note, list, declare };
+  }
+
+  it('raises each where it stands, inside the surface it belongs to', () => {
+    windowOf(600, 400);
+    const { surface, note, list } = showing({ at: [100, 60, 200, 28] });
+    commitSurfaceRooms();
+    expect([...topLayer]).toEqual([note, list]);
+    expect(place(note)).toEqual(['absolute', '110px', '20px', '']);
+    expect(place(list)).toEqual(['absolute', '104px', '88px', '']);
+    expect([note.parentElement, list.parentElement]).toEqual([surface, surface]);
+  });
+
+  it('draws each at the size the surface is drawn', () => {
+    windowOf(600, 400);
+    const { list } = showing({ at: [100, 60, 100, 14], size: [200, 28] });
+    commitSurfaceRooms();
+    expect(place(list)).toEqual(['absolute', '102px', '74px', 'scale(0.5)']);
+  });
+
+  it('stands in the window itself where the surface does not scroll with the page', () => {
+    windowOf(600, 400);
+    const { surface, list } = showing({ at: [100, 60, 200, 28], position: 'fixed' });
+    vi.stubGlobal('scrollY', 500);
+    commitSurfaceRooms();
+    expect(place(list)[0]).toBe('fixed');
+    expect(place(list)[2]).toBe('88px');
+    surface.style.position = 'static';
+    commitSurfaceRooms();
+    expect(place(list)[2]).toBe('588px');
+  });
+
+  it('puts back an element a render gave to something else', () => {
+    windowOf(600, 400);
+    const { note, list, declare } = showing({ at: [100, 60, 200, 28] });
+    commitSurfaceRooms();
+    note.className = 'eq-code-caret';
+    list.removeAttribute('role');
+    declare();
+    commitSurfaceRooms();
+    for (const element of [note, list]) {
+      expect(element.hasAttribute('popover')).toBe(false);
+      expect(place(element)).toEqual(['', '', '', '']);
+    }
+  });
+
+  it('tells and raises nothing in a browser with no top layer', () => {
+    windowOf(600, 400);
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    const { note } = showing({ at: [100, 60, 200, 28] });
+    const told: SurfaceRoom[] = [];
+    declareSurfaceRoom('[data-eq-code="shows"]', (room) => told.push(room), [{ x: 10, y: -40 }]);
+    commitSurfaceRooms();
+    expect(told).toEqual([]);
+    expect(place(note)).toEqual(['', '', '', '']);
   });
 });

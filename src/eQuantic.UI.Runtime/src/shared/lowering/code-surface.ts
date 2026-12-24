@@ -165,12 +165,8 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
 
   // What the surface EXPLAINS and OFFERS (C# twin: LowerCodeSurface): its notes over the code and the caret, and its
   // completion list as the input's listbox, lowered as the sheet surface lowers its own.
-  lowerOffers(node, surface, input, context, path, id);
-  declareSurfaceRoom(
-    `[data-eq-code="${id}"]`,
-    node.onRoomChanged,
-    !!node.options || (node.notes?.length ?? 0) > 0,
-  );
+  const places = lowerOffers(node, surface, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-code="${id}"]`, node.onRoomChanged, places);
 
   if (typeof document === 'undefined') return surface; // SSR: the marks are enough
 
