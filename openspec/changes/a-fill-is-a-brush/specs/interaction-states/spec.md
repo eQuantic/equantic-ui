@@ -25,8 +25,8 @@ targets. The web SHALL write, under the state, `background-color` and every back
 has, one entry per layer as the base writes them, and SHALL write `background-image: none` when the state's brush
 has no image layer. A fill that changes from a solid to a solid SHALL glide when the box's transition covers
 colours, as it did, and any other change of fill SHALL apply at once on both targets, with one limit on the web: CSS
-takes a transition from the style arrived at, so a box that can show a fill of more than one colour, at rest or in a
-state, SHALL apply every change of fill at once there, a solid to a solid included, and a re-render from such a fill
+takes a transition from the style arrived at, so a box that can show a fill that is not a `SolidBrush` (a gradient,
+a pattern or layers, layers of solids alone included), at rest or in a state, SHALL apply every change of fill at once there, a solid to a solid included, and a re-render from such a fill
 to a solid, which the new style alone decides, still fades the colour under it on the web.
 
 #### Scenario: A hover gradient over a patterned box

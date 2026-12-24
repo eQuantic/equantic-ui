@@ -381,6 +381,15 @@ gradient of five stops on an angle is drawn alike on both targets, its stops mix
 `box-paint` spec already requires of two; layers paint in the author's order; the three patterns
 are kinds of the one set; and the baseline of slice 1 loses the third stop.
 
+Slice 3 as built (#2528, `openspec` change `a-fill-is-a-brush`): the closed set is a solid, linear and radial
+gradients of any number of stops, the three patterns and layers of them, and a theme's part look states it as a
+`ThemeBrush`. A conic turn, a repeating or mirrored gradient, a mix in another space and a stop's midpoint are
+#2611's. The change's design lists the other gaps it found, each a slice of its own: a blend mode per layer, a
+brush that glides to another of its shape (until then only a solid glides, and on the web not in a box that can
+show another kind of fill), a focal point, a line that follows the reading direction, a gradient's own transform,
+a mesh, a region of an image as the tile, a radius on the shortest side, a brush as ink, a border or a shadow
+painted with a brush, and a mask's line. An email's `Area` and `ClipTo` wait on #2556.
+
 **Slice 4** closes H5, H6 and #2450's G13. Done when Windows' acrylic recipe and Apple's regular
 material are each written as a frosted brush from the author's numbers; every shell states the
 setting and follows it; the page follows the media feature; under the setting both targets draw

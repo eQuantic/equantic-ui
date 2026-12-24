@@ -354,7 +354,8 @@ table of premultiplied sRGB stops.
   today. Any other change of fill swaps at once on both: CSS types `background-image` as discrete (Backgrounds 3),
   and Photon does the same so the two agree. "Gaps this found" names the slice that makes a gradient glide.
 - **On the web, finding what glides has one limit.** CSS takes a transition from the style arrived at, so a box
-  that can show a fill of more than one colour, at rest or in a state, leaves `background-color` out of its
+  that can show a fill that is not a `SolidBrush` (a gradient, a pattern or layers, layers of solids alone
+  included), at rest or in a state, leaves `background-color` out of its
   transition: a solid that becomes another solid there applies at once, where Photon glides it. And a re-render
   from such a fill to a solid is read from the new style alone, so the web still fades the colour under it, where
   Photon swaps.

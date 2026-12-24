@@ -36,7 +36,7 @@ and impossible after it.
 - **Photon draws any number of stops**, from a stop table the shader reads on Metal, on Vulkan and in the
   Reference backend, mixed as `openspec/specs/box-paint` already requires of two.
 - **A state's `Background` is the whole fill** while the state is active. A solid glides to a solid, and any other
-  change of fill swaps at once. On the web a box that can show a fill of more than one colour swaps every change of
+  change of fill swaps at once. On the web a box that can show a fill that is not a `SolidBrush`, layered solids included, swaps every change of
   fill at once (the design's D12).
 - **A brush crosses to the browser as its kind**: the wire writes a closed set by the kind it holds, and a Server
   Action's argument reads it back.
