@@ -203,7 +203,9 @@ that recolours the role SHALL recolour the component either way.
 A slot SHALL state a part of a component as a `PartStyle`: its padding, fill, ink, outline, shape, elevation,
 opacity, the type and the icon size of what it holds, its transition, and what a hover, a focus, a press and the
 disabled condition change, each of those four a `PartDiff`. Every member SHALL be optional. `PartStyle.Merge`
-SHALL lay one look over another member by member, a diff merged member by member in turn. `PartStyle.ApplyTo`
+SHALL lay one look over another member by member, a diff merged member by member in turn, and a look that names a
+`Shape` and no `CornerRadius` SHALL drop the corners of the look beneath it, as one that names a role and no type
+drops the type. `PartStyle.ApplyTo`
 SHALL answer the box it is given with every member the look states laid over it and every member it leaves null
 kept, on the web and on Photon alike, since it runs before either realizer. Every member of `PartStyle` and of
 `PartDiff` that names a member of `BoxStyle`, `ContentStyle` or `StyleDiff` SHALL have that member's type, a
@@ -220,6 +222,11 @@ carry SHALL be listed with its reason.
 - **WHEN** `new PartStyle { Hover = new PartDiff { Elevation = 3 } }` is merged over a look whose hover states a
   fill
 - **THEN** the merged look's hover states that fill and an elevation of 3
+
+#### Scenario: A nearer step of the shape scale
+
+- **WHEN** `new PartStyle { Shape = ShapeScale.Full }` is merged over a look whose `CornerRadius` is 4
+- **THEN** the part is drawn with the theme's full corners
 
 #### Scenario: A style member the part look has not heard of
 

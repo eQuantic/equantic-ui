@@ -65,6 +65,10 @@ public class VocabularyValueConformanceTests
     [InlineData("return PhotonTheme.Instance.Button!.MinWidth;")]
     [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).BorderWidth;")]
     [InlineData("ThemeColor none = ThemeColor.None; var box = new PartStyle { Background = none }.ApplyTo(new BoxStyle { Background = new ColorToken(Color.White) }, PhotonTheme.Instance); return box.Background is null;")]
+    // The constructor, by position, as a page writes it: the twin took one object of parts, and the colour was none (#2568's review).
+    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = new ThemeColor(brand, null, null, null) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return box.Background is null ? -1 : box.Background!.Value.Light.G;")]
+    [InlineData("var box = new PartStyle { Background = new ThemeColor(null, ColorRole.OnBase, Variant.Info, null, 0.08f, ColorRole.Base) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return box.Background is null ? -1 : box.Background!.Value.Light.G;")]
+    [InlineData("var look = PartStyle.Merge(new PartStyle { CornerRadius = new CornerRadii(4) }, new PartStyle { Shape = ShapeScale.Large })!; return look.ApplyTo(new BoxStyle(), PhotonTheme.Instance).CornerRadius.TopLeft;")]
     public void AnAppsPartLookAnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
