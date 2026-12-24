@@ -97,7 +97,9 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                      .Where(property => IsSwitch(property.PropertyType) && property.SetMethod is { IsPublic: true }
                          && !carried.Contains(property.Name)))
             foreach (var value in ThrowsOnAProperty(basis, property))
-                yield return Make(basis, $"{from} {Named(property.Name, value)}", true, (control, cell) =>
+                // The disabled condition is a look of every kind (#2568): a recipe states what disabled changes for each variant,
+                // so a control that has a variant is drawn disabled in all of them, where every other switch is read once.
+                yield return Make(basis, $"{from} {Named(property.Name, value)}", property.Name != "Disabled" || basis.Variant is null, (control, cell) =>
                 {
                     var node = ControlMatrix.Build(control, cell);
                     property.SetValue(node, value);

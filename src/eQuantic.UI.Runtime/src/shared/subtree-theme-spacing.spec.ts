@@ -8,7 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atomicClass, declarationFor } from './style-atomizer';
+import { atomicClass, declarationFor, hashState } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { FontFamily, SpaceScale, type AppTheme } from './value-types';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
@@ -22,7 +22,7 @@ const EIGHT = onGrid(8);
 
 /** The atomic class one space variable's declaration is drawn by under `scale`, as both producers hash it. */
 const variable = (rung: (typeof SPACE_STEPS)[number], scale: SpaceScale) =>
-  atomicClass(declarationFor(spaceVariable(rung), px(scale.of(rung))));
+  atomicClass(hashState(declarationFor(spaceVariable(rung), px(scale.of(rung)))), 0);
 
 const scopeOf = (scale: SpaceScale) => [
   'eq-space-scope',
