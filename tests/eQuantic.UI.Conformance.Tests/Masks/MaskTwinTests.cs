@@ -45,21 +45,22 @@ public class MaskTwinTests
         };
         const run = (p, op) => {
           const kind = op.split(':', 1)[0];
-          const r =
-            kind === 'add' ? p.add(text(op, 0)[0]) :
-            kind === 'addS' ? p.addString(text(op, 0)) :
-            kind === 'insertAt' ? p.insertAt(text(op, 1)[0], number(op, 0)) :
-            kind === 'insertAtS' ? p.insertAt(text(op, 1), number(op, 0)) :
-            kind === 'replace' ? p.replace(text(op, 1)[0], number(op, 0)) :
-            kind === 'replaceR' ? p.replaceRange(text(op, 2)[0], number(op, 0), number(op, 1)) :
-            kind === 'replaceS' ? p.replaceString(text(op, 1), number(op, 0)) :
-            kind === 'replaceSR' ? p.replaceStringRange(text(op, 2), number(op, 0), number(op, 1)) :
-            kind === 'removeAt' ? p.removeAt(number(op, 0), number(op, 0)) :
-            kind === 'removeRange' ? p.removeAt(number(op, 0), number(op, 1)) :
-            kind === 'remove' ? p.remove() :
-            kind === 'set' ? p.set(text(op, 0)) :
-            { ...p.clear(), $: true, testPosition: -2 };
-          return { op, ok: r.$, testPosition: r.testPosition, hint: name(r.resultHint), state: snapshot(p) };
+          const at = { v: 0 }, hint = { v: undefined };
+          const ok =
+            kind === 'add' ? p.add(text(op, 0)[0], at, hint) :
+            kind === 'addS' ? p.addString(text(op, 0), at, hint) :
+            kind === 'insertAt' ? p.insertAt(text(op, 1)[0], number(op, 0), at, hint) :
+            kind === 'insertAtS' ? p.insertAt(text(op, 1), number(op, 0), at, hint) :
+            kind === 'replace' ? p.replace(text(op, 1)[0], number(op, 0), at, hint) :
+            kind === 'replaceR' ? p.replaceRange(text(op, 2)[0], number(op, 0), number(op, 1), at, hint) :
+            kind === 'replaceS' ? p.replaceString(text(op, 1), number(op, 0), at, hint) :
+            kind === 'replaceSR' ? p.replaceStringRange(text(op, 2), number(op, 0), number(op, 1), at, hint) :
+            kind === 'removeAt' ? p.removeAt(number(op, 0), number(op, 0), at, hint) :
+            kind === 'removeRange' ? p.removeAt(number(op, 0), number(op, 1), at, hint) :
+            kind === 'remove' ? p.remove(at, hint) :
+            kind === 'set' ? p.set(text(op, 0), at, hint) :
+            (p.clear(hint), at.v = -2, true);
+          return { op, ok, testPosition: at.v, hint: name(hint.v), state: snapshot(p) };
         };
         for (const c of providerCases) {
           install(c.culture);
