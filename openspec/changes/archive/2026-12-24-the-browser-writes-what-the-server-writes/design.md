@@ -41,7 +41,8 @@ nothing.
   another target.
 - **It presses by a click,** as a browser does, so a pressable that lent itself to the control hears it.
 - **A drawing's input shape goes through it too.** It had a handler of its own, which pressed at Space on the way down. Its click does
-  not bubble: nothing lends itself to a shape, and its keys run its own press alone.
+  not bubble: nothing lends itself to a shape, and no pressable around it hears its keys. A link around it is followed, as it is
+  by a pointer on the shape: #2747 decides both.
 - **A chord with Enter is left alone,** as Chromium leaves it on a `button`. Firefox presses.
 
 ## One place for each
@@ -51,6 +52,10 @@ text node goes through it, so the check is not repeated at each. `FOCUSABLE_TAGS
 one asked. `Name` on the server answers what a label names.
 
 ## What this leaves
+
+A script that filled an element the app draws empty before the runtime loaded reads as the server's words, and they leave the
+document. Only a custom element's and an editable one's can be told from those. A script's belong in an element the app does not draw,
+or in a custom one.
 
 A click on the field still presses the row: what a press on a control inside another one runs is #2747, on both targets. On Photon
 such a press does not reach the field either, so the caret goes there by the keyboard alone.

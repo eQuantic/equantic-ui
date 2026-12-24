@@ -713,6 +713,74 @@ describe('Hydration takes the client attributes and text', () => {
     expect(mounted.innerHTML).toBe('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
   });
 
+  it('leaves the element that says its words as the app made it, which may read them again', () => {
+    const kept: HtmlNode = { ...node('h1', {}), textContent: 'About us' };
+    const page = (): HtmlNode => node('main', {}, [kept, node('p', {}, [text(kept.textContent!)])]);
+    const renderer = new RenderManager();
+    const container = document.createElement('div');
+
+    renderer.mount(page(), container);
+    renderer.update(page());
+
+    expect(container.innerHTML).toBe('<main><h1>About us</h1><p>About us</p></main>');
+    expect(kept.children).toEqual([]);
+  });
+
+  it('reads the words of its own and a text that follows as the one text the browser made of them', () => {
+    const container = served('<main><p>Hello world</p></main>');
+    const page = (who: string): HtmlNode => node('main', {}, [{ ...node('p', {}, [text(who)]), textContent: 'Hello ' }]);
+    const line = container.querySelector('p')!;
+    const renderer = new RenderManager();
+
+    const { success, differences } = renderer.hydrate(page('world'), container);
+    expect([success, differences]).toEqual([true, []]);
+    renderer.update(page('Ana'));
+
+    expect(container.querySelector('p')).toBe(line);
+    expect(line.innerHTML).toBe('Hello Ana');
+  });
+
+  it('changes one element beside the words its parent says, and no other', () => {
+    const drawn = node('b', {}, [text('software')]);
+    const page: HtmlNode = { ...node('p', {}, [drawn, node('i', {}, [text('and docs')])]), textContent: 'We write ' };
+    const container = document.createElement('div');
+    const renderer = new RenderManager();
+    renderer.mount(page, container);
+
+    const next = node('b', {}, [text('games')]);
+    expect(renderer.patch(drawn, next)).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <b>games</b><i>and docs</i></p>');
+    expect(renderer.patch(next, null)).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <i>and docs</i></p>');
+    expect(renderer.patch(page.children[1], node('i', {}, [text('and prose')]))).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <i>and prose</i></p>');
+  });
+
+  it('draws the rows that take the place of its words, one with a key before one with none', () => {
+    const list = (rest: Partial<HtmlNode>): HtmlNode => ({ ...node('ul', {}), ...rest });
+    const rows = (more: string) => list({ children: [h('li', 'a', [text('A')]), node('p', {}, [text(more)])] });
+    const container = document.createElement('div');
+    const renderer = new RenderManager();
+    renderer.mount(list({ textContent: 'Loading' }), container);
+
+    renderer.update(rows('more'));
+    expect(container.innerHTML).toBe('<ul><li>A</li><p>more</p></ul>');
+    renderer.update(rows('no more'));
+    expect(container.innerHTML).toBe('<ul><li>A</li><p>no more</p></ul>');
+  });
+
+  it("leaves the words a custom element's script wrote, and those a person typed in an editable one", () => {
+    const container = served('<main><x-clock>10:42</x-clock><div contenteditable="true">Dear Ana</div></main>');
+    const page = () => node('main', {}, [node('x-clock', {}), node('div', { contenteditable: 'true' })]);
+    const renderer = new RenderManager();
+
+    expect(renderer.hydrate(page(), container).success).toBe(true);
+    renderer.update(page());
+
+    expect(container.innerHTML).toBe('<main><x-clock>10:42</x-clock><div contenteditable="true">Dear Ana</div></main>');
+    container.remove();
+  });
+
   it('records nothing where the two agree, nor a framework marker, a field a person used or the classes in another order', () => {
     const container = served(
       '<div class="page" data-eq-island="a1"><input class="typed" value=""><span class="b a">x</span></div>',

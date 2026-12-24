@@ -8,7 +8,7 @@ tree names SHALL have the client's value, and one the client's tree does not nam
 except a framework marker (`data-eq-*`), which SHALL stay, and except a field's `value` or
 `checked` the person already changed before the runtime loaded, which SHALL stay as the person left
 it. A text node SHALL carry the client's text, and one the server wrote in an element the client draws with no words SHALL leave the
-document. Words an element built in C# says itself (`HtmlNode.TextContent`) are words the client draws, before the element's children,
+document, but for one in a custom element, which its script wrote, and one in an editable element, which a person typed. Words an element built in C# says itself (`HtmlNode.TextContent`) are words the client draws, before the element's children,
 as the server writes them. The first render after hydration SHALL then find nothing the DOM does not already say.
 
 #### Scenario: A button the server drew disabled for a capability it does not have
@@ -32,6 +32,11 @@ as the server writes them. The first render after hydration SHALL then find noth
 
 - **WHEN** the server wrote "Last saved 10:42" in a line the client draws empty, and the client then writes "Saved" in it
 - **THEN** the line reads "Saved", and is empty when the client empties it
+
+#### Scenario: What a person typed before the runtime loaded
+
+- **WHEN** an app draws an editable `div` with no words, and a person types "Dear Ana" in it before the runtime loads
+- **THEN** it still reads "Dear Ana" after hydration, and after the next render
 
 #### Scenario: An element of the escape hatch that says its words itself
 

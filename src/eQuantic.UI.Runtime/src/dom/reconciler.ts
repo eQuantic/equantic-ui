@@ -117,17 +117,30 @@ function pathOf(element: Element | null): string {
   return steps.join(' > ');
 }
 
+/** What an element with words of its own holds, once asked. */
+const heldWithItsWords = new WeakMap<HtmlNode, HtmlNode[]>();
+
 /**
- * What an element holds. Words of its own (C# `HtmlNode.TextContent`), which the server writes before its children, become
- * its first child, so the page is drawn with them and every reader of the tree finds what the document holds.
+ * What an element holds in the document. Words of its own (C# `HtmlNode.TextContent`), which the server writes before its
+ * children, are a text before them, and one with a text that follows, as the browser reads the two. The node stays as the
+ * app made it, and the app may read it again.
  */
-function childrenOf(node: HtmlNode): HtmlNode[] {
-  if (node.textContent) {
-    node.children = [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: node.textContent }, ...(node.children ?? [])];
-    node.textContent = undefined;
+export function childrenOf(node: HtmlNode): HtmlNode[] {
+  const children = node.children ?? [];
+  if (!node.textContent || node.tag === '#text') return children;
+  let held = heldWithItsWords.get(node);
+  if (!held) {
+    const next = children[0]?.tag === '#text' ? children[0] : null;
+    const words = node.textContent + (next?.textContent ?? '');
+    held = [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: words }, ...children.slice(next ? 1 : 0)];
+    heldWithItsWords.set(node, held);
   }
-  return node.children ?? [];
+  return held;
 }
+
+/** Whether what `element` holds is its own to say: a custom element's script wrote it, or a person writes in it. */
+const saysItself = (element: Element): boolean =>
+  element.localName.includes('-') || (element as Partial<HTMLElement>).isContentEditable === true;
 
 /**
  * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
@@ -320,7 +333,7 @@ export class Reconciler {
     if (!hasOwn(plainBag(node.events), 'input')) return;
     const held =
       element instanceof HTMLTextAreaElement
-        ? (node.children ?? []).map((child) => child.textContent ?? '').join('')
+        ? childrenOf(node).map((child) => child.textContent ?? '').join('')
         : plainBag(node.attributes)['value'];
     if (held !== undefined && element.value !== held) element.value = held;
   }
@@ -738,10 +751,9 @@ export class Reconciler {
           }
           // Patch using the current DOM index (i)
           // Store DOM node for logic later (i corresponds to childNodes index before removals)
-          const domNode = childNodes[i];
-          newIndexToNodeMap.set(newIndex, domNode);
-
           this.reconcile(parentElement, oldNode, newCh[newIndex], i);
+          // Asked after the patch: a node of another tag took its place, and what stood there anchors nothing.
+          newIndexToNodeMap.set(newIndex, childNodes[i]);
         } else {
           // No match, mark for removal
           const node = childNodes[i];
@@ -1137,7 +1149,7 @@ export class Reconciler {
 
     // What the server wrote past the client's children is recorded (#1775). Words of its own leave the document: a
     // text the client draws with none is no node of its tree, so nothing would ever write over them, and the next words
-    // would stand beside them (#2100).
+    // would stand beside them (#2100). A custom element's and an editable one's are not the server's to begin with.
     for (let i = virtualChildren.length; i < existingChildren.length; i++) {
       const extra = existingChildren[i];
       result.differences.push(
@@ -1145,7 +1157,7 @@ export class Reconciler {
           ? { kind: 'text', where: pathOf(existingElement), server: extra.textContent, client: '' }
           : { kind: 'element', where: pathOf(existingElement), server: (extra as Element).tagName.toLowerCase(), client: null },
       );
-      if (extra.nodeType === Node.TEXT_NODE) extra.parentNode?.removeChild(extra);
+      if (extra.nodeType === Node.TEXT_NODE && !saysItself(existingElement)) existingElement.removeChild(extra);
     }
 
     return result;
