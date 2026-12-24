@@ -61,8 +61,12 @@ public interface ICodeSurfaceModel
     /// the same chord means different things in the two (<see cref="KeyboardConvention"/>).
     /// <paramref name="clipboard"/> is null on a host whose clipboard arrives as events of its own
     /// (a browser's copy, cut and paste): the copy keys are then left unclaimed, for those events.
+    /// <paramref name="unmodified"/> is the key with no modifier held, given where a modifier changed the character
+    /// <paramref name="key"/> names, as Option does on a Mac (⌥⌘C types "ç"): a chord answers to either, the
+    /// character first.
     /// </summary>
-    bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard);
+    bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
+        string? unmodified = null);
 
     /// <summary>
     /// Text the platform decided the user typed — one character, a dead key's result, an input

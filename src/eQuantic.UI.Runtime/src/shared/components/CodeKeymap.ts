@@ -47,24 +47,36 @@ export class CodeKeymap {
         return convention === 'apple' ? CodeKeymap.appleBindings : CodeKeymap.standardBindings;
     }
 
-    static handle(editor: CodeEditorController, key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any = null) {
+    static handle(editor: CodeEditorController, key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any = null, unmodified: string | null = null) {
         if (key !== 'Tab' && key !== 'Escape' && !CodeKeymap.isModifierKey(key)) editor.tabMovesFocus = false;
         if (CodeKeymap.isModifierKey(key)) return false;
         let first = editor.pendingChord;
         editor.pendingChord = null;
-        let chord = new KeyChord(key, modifiers);
         let bindings = CodeKeymap.bindings(editor, convention);
+        let typed = new KeyChord(key, modifiers);
+        let plain = unmodified == null ? null : new KeyChord(unmodified, modifiers);
         let waited: any; 
         if ((waited = first) != null) {
-            let completes = false;
-            for (const binding of $eq.collections.sequenceWalk(bindings)) {
-                let starts: any; 
-                if (!((starts = binding.first) != null) || !CodeKeymap.matches(starts, waited) || !CodeKeymap.matches(binding.chord, chord)) continue;
-                completes = true;
-                if (editor.execute(binding.command, clipboard)) return true;
-            }
-            if (completes) return true;
+            if (CodeKeymap.completes(editor, bindings, waited, typed, clipboard)) return true;
+            let second: any; 
+            if ((second = plain) != null && CodeKeymap.completes(editor, bindings, waited, second, clipboard)) return true;
         }
+        let alone: any; 
+        return CodeKeymap.runs(editor, bindings, typed, clipboard) || (alone = plain) != null && CodeKeymap.runs(editor, bindings, alone, clipboard);
+    }
+
+    static completes(editor: CodeEditorController, bindings: CodeKeyBinding[], waited: KeyChord, chord: KeyChord, clipboard: any) {
+        let completes = false;
+        for (const binding of $eq.collections.sequenceWalk(bindings)) {
+            let starts: any; 
+            if (!((starts = binding.first) != null) || !CodeKeymap.matches(starts, waited) || !CodeKeymap.matches(binding.chord, chord)) continue;
+            completes = true;
+            if (editor.execute(binding.command, clipboard)) return true;
+        }
+        return completes;
+    }
+
+    static runs(editor: CodeEditorController, bindings: CodeKeyBinding[], chord: KeyChord, clipboard: any) {
         for (const binding of $eq.collections.sequenceWalk(bindings)) {
             let starts: any; 
             if ((starts = binding.first) != null) {
@@ -161,9 +173,7 @@ export class CodeKeymap {
             $eq.collections.listAdd(bindings, CodeKeymap.bind('j', control, 'joinLines'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('j', command, 'joinLines'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('[', alt | command, 'fold'));
-            $eq.collections.listAdd(bindings, CodeKeymap.bind('“', alt | command, 'fold'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind(']', alt | command, 'unfold'));
-            $eq.collections.listAdd(bindings, CodeKeymap.bind('‘', alt | command, 'unfold'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('f', alt | command, 'findReplace'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('g', command, 'findNext'));
             $eq.collections.listAdd(bindings, CodeKeymap.bind('g', shift | command, 'findPrevious'));
