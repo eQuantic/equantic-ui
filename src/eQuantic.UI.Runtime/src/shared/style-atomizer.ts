@@ -618,7 +618,7 @@ export function stateSelector(family: string, className: string): string {
     return `.eq-pressable:focus-visible .${className}:not(:where(.eq-pressable:focus-visible .eq-pressable .${className}))`;
   if (family === CONTROL_PRESSED)
     return (
-      `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
+      `.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
     );
   if (family === HEADER_SCROLLED)

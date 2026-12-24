@@ -73,7 +73,7 @@
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-96qelu{height:20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-akjizx{width:100%}
 .eq-bbkmfx{scale:var(--eq-inline, 1) 1}
 .eq-bo3n4y{flex-shrink:0}
@@ -208,7 +208,7 @@ TreeView 0 0 480x128
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-96qelu{height:20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-akjizx{width:100%}
 .eq-bbkmfx{scale:var(--eq-inline, 1) 1}
 .eq-bo3n4y{flex-shrink:0}

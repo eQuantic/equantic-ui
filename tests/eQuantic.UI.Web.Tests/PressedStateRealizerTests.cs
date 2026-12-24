@@ -30,7 +30,7 @@ public class PressedStateRealizerTests
     [InlineData(".eq-x:hover", 0, 2, 0)]
     [InlineData(":where(.eq-pressable:hover) .eq-x.eq-x:not(:where(.eq-pressable:not(:hover) .eq-x))", 0, 2, 0)]
     [InlineData(".eq-pressable:focus-visible .eq-x:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-x))", 0, 3, 0)]
-    [InlineData(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))", 0, 4, 0)]
+    [InlineData(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))", 0, 4, 0)]
     [InlineData("html :where([data-eq-scrolled]) .eq-x:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-x))", 0, 1, 1)]
     [InlineData(".a:not(.b, #c) li", 1, 1, 1)]
     [InlineData(":where(.eq-pressable > :first-child)", 0, 0, 0)]
@@ -52,7 +52,7 @@ public class PressedStateRealizerTests
         // A theme colour is read through its variable, whose fallback is its Standard pair.
         var pressed = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Pressed, ContrastLevel.Standard);
         RuleWriting(css, surface, $@"background-color:[^{{}}]*{Regex.Escape(pressed)}[^{{}}]*")
-            .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .",
+            .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .",
                 "the surface's own Pressed diff, in the pressed family");
     }
 
@@ -166,13 +166,14 @@ public class PressedStateRealizerTests
     /// <summary>
     /// The native dispatch twin: INERT yields to the pressable that wraps it. Without this rule the
     /// browser suppresses the click on a disabled control entirely and a Menu whose trigger is a
-    /// disabled-looking Button never opens — the wrapper never hears a thing.
+    /// disabled-looking Button never opens — the wrapper never hears a thing. A link around it is
+    /// followed the same way (#2747).
     /// </summary>
     [Fact]
     public void GeneratedCss_LetsAWrappedInertControlYieldTheClick()
     {
         var css = ThemeStylesheet.Generate(Theme);
         css.Should().Contain(
-            ".eq-pressable [disabled], .eq-pressable [aria-disabled=\"true\"] { pointer-events: none; }");
+            ":is(.eq-pressable, .eq-link) :is([disabled], [aria-disabled=\"true\"]) { pointer-events: none; }");
     }
 }

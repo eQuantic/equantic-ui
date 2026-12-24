@@ -60,7 +60,7 @@ public class ANestedControlKeepsItsOwnStateRealizerTests
         var cls = Regex.Match(selector, @"^\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) \.(eq-[0-9a-z]+)").Groups[1].Value;
 
         cls.Should().NotBeEmpty("the inner box's fill is in the pressed family: {0}", selector);
-        selector.Should().Be($".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .{cls}:not(:where(.eq-pressable:not(:active) .{cls}))");
+        selector.Should().Be($".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .{cls}:not(:where(.eq-pressable:not(:active) .{cls}))");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class ANestedControlKeepsItsOwnStateRealizerTests
         var css = Css(new Simulated(SimulatedState.Pressed | SimulatedState.Focused, Row()));
 
         SelectorOf(css, OuterPressed).Should().MatchRegex(@"^\.eq-[0-9a-z]+$", "the row's press is drawn");
-        SelectorOf(css, InnerPressed).Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) ",
+        SelectorOf(css, InnerPressed).Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) ",
             "the control in the row keeps its real press, which nobody pictured");
         SelectorOf(css, InnerFocused).Should().StartWith(".eq-pressable:focus-visible ",
             "and its real focus");
@@ -113,7 +113,7 @@ public class ANestedControlKeepsItsOwnStateRealizerTests
         }), () => { }))), () => { }));
 
         SelectorOf(css, InnerPressed).Should().MatchRegex(@"^\.eq-[0-9a-z]+$", "a picture inside a control starts over");
-        SelectorOf(css, OuterPressed).Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) ",
+        SelectorOf(css, OuterPressed).Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) ",
             "and pictures nothing of the control around it");
     }
 }

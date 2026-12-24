@@ -396,27 +396,6 @@ describe('the gesture arena, in the browser', () => {
       expect(log.slice(4)).toEqual(['add 10,10', 'up 10,10', 'reject']);
       expect(followed).toEqual(['a tab']);
     });
-
-    it.each([
-      ['disabled', ''],
-      ['aria-disabled', 'true'],
-    ])('follows nothing from a disabled control inside it, whose tap is the recognizer\'s (%s)', (attribute, value) => {
-      const { words, followed } = linkUnderADetector({});
-      const link = words.parentElement!;
-      const control = document.createElement('button');
-      control.setAttribute(attribute, value);
-      words.replaceWith(control);
-      control.appendChild(words);
-
-      pointer(words, 'pointerdown', 10, 10);
-      pointer(document, 'pointerup', 10, 10);
-      // Chromium and Firefox click an `aria-disabled` control as any other, and the link where the release is beside a
-      // `disabled` one.
-      click(attribute === 'disabled' ? link : words);
-
-      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
-      expect(followed).toEqual([]);
-    });
   });
 
   it("gives a secondary button over a button to the recognizer, since its release presses nothing", () => {

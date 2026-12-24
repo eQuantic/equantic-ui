@@ -31,7 +31,7 @@
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -76,7 +76,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-quo2cj{font-size:11.5px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -121,7 +121,7 @@ Button 0 0 64x26
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -167,7 +167,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -212,7 +212,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -256,7 +256,7 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -301,7 +301,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-tgoca0{font-size:17px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -347,7 +347,7 @@ Button 0 0 64x56
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -386,7 +386,7 @@ Button 0 0 64x48
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -430,7 +430,7 @@ Button 0 0 64x32
 .eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -475,7 +475,7 @@ Button 0 0 64x26
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-jsw0f2{font-size:15px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -522,7 +522,7 @@ Button 0 0 64x40
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -566,7 +566,7 @@ Button 0 0 64x32
 .eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -611,7 +611,7 @@ Button 0 0 64x48
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-gxup24{line-height:18px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -656,7 +656,7 @@ Button 0 0 64x40
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -701,7 +701,7 @@ Button 0 0 64x56
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -744,7 +744,7 @@ Button 0 0 64x48
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-hw1jqi{padding:0 12px 0 12px}
@@ -789,7 +789,7 @@ Button 0 0 64x32
 .eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-kngwsg{pointer-events:none}
@@ -834,7 +834,7 @@ Button 0 0 64x26
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-jsw0f2{font-size:15px}
@@ -880,7 +880,7 @@ Button 0 0 64x40
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-hw1jqi{padding:0 12px 0 12px}
@@ -925,7 +925,7 @@ Button 0 0 64x32
 .eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-kngwsg{pointer-events:none}
@@ -969,7 +969,7 @@ Button 0 0 64x48
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 .eq-gxup24{line-height:18px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
@@ -1015,7 +1015,7 @@ Button 0 0 64x40
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-kngwsg{pointer-events:none}
@@ -1060,7 +1060,7 @@ Button 0 0 64x56
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-kngwsg{pointer-events:none}
@@ -1101,7 +1101,7 @@ Button 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1146,7 +1146,7 @@ Button 0 0 64x32
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1191,7 +1191,7 @@ Button 0 0 64x26
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1237,7 +1237,7 @@ Button 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1282,7 +1282,7 @@ Button 0 0 64x32
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1326,7 +1326,7 @@ Button 0 0 64x48
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1373,7 +1373,7 @@ Button 0 0 64x40
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -1418,7 +1418,7 @@ Button 0 0 64x56
 .eq-1w14u2f{font-size:15.5px}
 .eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -1460,7 +1460,7 @@ Button 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1504,7 +1504,7 @@ Button 0 0 64x32
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1548,7 +1548,7 @@ Button 0 0 64x26
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1593,7 +1593,7 @@ Button 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1637,7 +1637,7 @@ Button 0 0 64x32
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1680,7 +1680,7 @@ Button 0 0 64x48
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -1726,7 +1726,7 @@ Button 0 0 64x40
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -1770,7 +1770,7 @@ Button 0 0 64x56
 .eq-1w14u2f{font-size:15.5px}
 .eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -2142,7 +2142,7 @@ Button 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2187,7 +2187,7 @@ Button 0 0 64x32
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2232,7 +2232,7 @@ Button 0 0 64x26
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2278,7 +2278,7 @@ Button 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1x60j26{line-height:16px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-a53ok4{font-size:13px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2323,7 +2323,7 @@ Button 0 0 64x32
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2367,7 +2367,7 @@ Button 0 0 64x48
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -2414,7 +2414,7 @@ Button 0 0 64x40
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -2459,7 +2459,7 @@ Button 0 0 64x56
 .eq-1w14u2f{font-size:15.5px}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-79lkgi{line-height:19.5px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
@@ -2493,7 +2493,7 @@ Button 0 0 64x48
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
@@ -2539,7 +2539,7 @@ Button 0 0 64x32
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
@@ -2583,7 +2583,7 @@ Button 0 0 64x26
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1cb9own{line-height:19px}
 .eq-1gudvpj{min-height:0}
@@ -2628,7 +2628,7 @@ Button 0 0 64x40
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
@@ -2674,7 +2674,7 @@ Button 0 0 64x32
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
@@ -2719,7 +2719,7 @@ Button 0 0 64x48
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-19dgm5h{gap:8px}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
@@ -2764,7 +2764,7 @@ Button 0 0 64x40
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-18qb60o{padding:0 24px 0 24px}
 .eq-196dx6e{gap:10px}
 .eq-1fdhaeb{height:56px}
@@ -2810,7 +2810,7 @@ Button 0 0 64x56
 }
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-18nlty2:not(:where(.eq-pressable:not(:active) .eq-18nlty2)){background-color:var(--eq-color-warning-pressed, light-dark(#6e4700, #f0c06b))}
 .eq-196dx6e{gap:10px}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
@@ -2871,7 +2871,7 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2916,7 +2916,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-quo2cj{font-size:11.5px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -2961,7 +2961,7 @@ Button 0 0 64x26
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3007,7 +3007,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3052,7 +3052,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3096,7 +3096,7 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3142,7 +3142,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-tgoca0{font-size:17px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3187,7 +3187,7 @@ Button 0 0 64x56
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3231,7 +3231,7 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3276,7 +3276,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-quo2cj{font-size:11.5px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-v9un6z{gap:6px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3321,7 +3321,7 @@ Button 0 0 64x26
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3367,7 +3367,7 @@ Button 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3412,7 +3412,7 @@ Button 0 0 64x32
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3456,7 +3456,7 @@ Button 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3502,7 +3502,7 @@ Button 0 0 64x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-tgoca0{font-size:17px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3547,7 +3547,7 @@ Button 0 0 64x56
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-pz6kj4{padding:0 20px 0 20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"

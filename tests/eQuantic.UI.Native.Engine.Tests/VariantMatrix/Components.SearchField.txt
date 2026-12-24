@@ -35,7 +35,7 @@
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1tjg7qo:not(:where(.eq-pressable:not(:active) .eq-1tjg7qo)){background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-1tjg7qo:not(:where(.eq-pressable:not(:active) .eq-1tjg7qo)){background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
@@ -109,7 +109,7 @@ SearchField 0 0 480x40
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1tjg7qo:not(:where(.eq-pressable:not(:active) .eq-1tjg7qo)){background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-1tjg7qo:not(:where(.eq-pressable:not(:active) .eq-1tjg7qo)){background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}

@@ -63,7 +63,7 @@
 .eq-1gudvpj{min-height:0}
 .eq-1h2zrd3{color:var(--eq-color-primary-on-subtle, light-dark(#003e7e, #a8cdf2))}
 .eq-1hwu9wq{letter-spacing:0.1px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -178,7 +178,7 @@ BottomNavigation 0 0 480x56
 .eq-1gudvpj{min-height:0}
 .eq-1h2zrd3{color:var(--eq-color-primary-on-subtle, light-dark(#003e7e, #a8cdf2))}
 .eq-1hwu9wq{letter-spacing:0.1px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}

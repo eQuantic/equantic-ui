@@ -139,7 +139,8 @@ export class Router {
     if ('scrollRestoration' in this.win.history) {
       this.win.history.scrollRestoration = 'manual';
     }
-    this.win.document.addEventListener('click', this.clickListener, true);
+    // In the bubble phase: a control inside the link takes the press first, and says so by preventing the default (#2747).
+    this.win.document.addEventListener('click', this.clickListener);
     this.win.addEventListener('popstate', this.popListener);
     // Hover/focus prefetch (only when a handler was provided). pointerover/focusin both bubble, so a
     // single delegated listener covers every link, including SSR-rendered ones, with no per-element wiring.
@@ -154,7 +155,7 @@ export class Router {
     if (!this.started) return;
     this.started = false;
     setNavigationHandler(null);
-    this.win.document.removeEventListener('click', this.clickListener, true);
+    this.win.document.removeEventListener('click', this.clickListener);
     this.win.removeEventListener('popstate', this.popListener);
     this.win.document.removeEventListener('pointerover', this.prefetchListener, true);
     this.win.document.removeEventListener('focusin', this.prefetchListener, true);

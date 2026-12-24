@@ -64,9 +64,8 @@ function onKeyUp(event: KeyboardEvent): void {
   if (control && keyed(event) === control) press(control);
 }
 
-/** The click the browser sends for a key on a `<button>`, which counts none and bubbles: a pressable that lent itself to
- * the control hears it there. Nothing lends itself to a shape, whose keys run its own press alone (`controlAtRoot`). */
+/** The click the browser sends for a key on a `<button>`, which counts none and bubbles: what is around the control hears it
+ * as it hears a pointer's, and leaves the press to it (`press-owner.ts`). */
 function press(control: Element): void {
-  const bubbles = !control.classList.contains('eq-shape');
-  control.dispatchEvent(new MouseEvent('click', { bubbles, cancelable: true, composed: true, view: window }));
+  control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window }));
 }

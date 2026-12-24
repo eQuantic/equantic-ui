@@ -269,8 +269,9 @@ public static class ThemeStylesheet
         // INERT yields to its wrapper (the native dispatch twin): a disabled control inside an
         // enabled pressable lets the click reach the pressable that composed it — a Menu whose
         // trigger is a disabled-looking Button still opens. Without this the browser suppresses
-        // the click on the disabled control entirely and the wrapper never hears it.
-        css.AppendLine(".eq-pressable [disabled], .eq-pressable [aria-disabled=\"true\"] { pointer-events: none; }");
+        // the click on the disabled control entirely and the wrapper never hears it. A link around it is
+        // around it the same way (#2747): an aria-disabled one let the click through, and a disabled one did not.
+        css.AppendLine(":is(.eq-pressable, .eq-link) :is([disabled], [aria-disabled=\"true\"]) { pointer-events: none; }");
         // The ring is a slot in the child's OWN shadow list (TokenCss.RingSlot leads every list the
         // realizers write), never a rule of its own: a box-shadow rule here outranked the box's, so
         // keyboard focus took a raised or glowing control's elevation and glow away, where the

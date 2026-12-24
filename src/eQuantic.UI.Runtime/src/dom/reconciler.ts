@@ -11,6 +11,7 @@ import { plainBag } from '../utils/dictionary';
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
 import { claimedByShortcut } from './shortcuts';
+import { takesThePress } from './press-owner';
 
 /**
  * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
@@ -547,6 +548,7 @@ export class Reconciler {
       // own navigate-away submission never runs — the declarative-framework norm. A form that
       // wants native submission simply has no OnSubmit.
       if (eventName === 'click') {
+        if (!takesThePress(e)) return;
         if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e);
         else (handler as () => void)();
         return;

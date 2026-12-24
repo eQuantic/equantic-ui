@@ -338,9 +338,10 @@ public sealed class StyleSink
     /// enabled control carries <c>eq-pressable</c>, so they select every box inside one in that
     /// state, and NOT a box of a control nested in it (#616): a button in a pressed row is not
     /// pressed. A press reaches the ANCESTORS of what is pressed (<c>:active</c> matches them), so the
-    /// pressed control is the active one holding no active control, and a box under a control that
-    /// is not active is under a control nobody pressed; a pressed button leaves its row as it is, as
-    /// on Photon, whose host presses the one control under the pointer. A focus is the one element's,
+    /// pressed control is the active one holding no active control, a link, a field and a drawing's
+    /// shape among them (#2747), and a box under a control that is not active is under a control
+    /// nobody pressed; a pressed button leaves its row as it is, as on Photon, whose host presses the
+    /// one control under the pointer. A focus is the one element's,
     /// so a box under a control inside the focused one is that inner control's. Photon's twin scopes
     /// its press and focus to the nearest control the same way.
     /// <para>
@@ -371,7 +372,7 @@ public sealed class StyleSink
         ControlFocus =>
             $".eq-pressable:focus-visible .{className}:not(:where(.eq-pressable:focus-visible .eq-pressable .{className}))",
         ControlPressed =>
-            $".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .{className}"
+            $".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .{className}"
             + $":not(:where(.eq-pressable:not(:active) .{className}))",
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"
