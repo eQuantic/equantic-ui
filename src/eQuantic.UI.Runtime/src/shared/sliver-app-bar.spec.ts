@@ -153,7 +153,7 @@ describe('a bar with nothing to collapse, transpiled', () => {
     [40, 'parallax'],
     [56, 'parallax'],
   ] as const)(
-    "is drawn fully collapsed at an expanded height of %d (mode %s): the toolbar's title at scale 1, no region, no background",
+    'is drawn fully collapsed at an expanded height of %d (mode %s): the toolbar\'s title at scale 1, no region, no background',
     (expandedHeight, mode) => {
       const pinned = built(
         bar({ expandedHeight, flexibleSpace: new FlexibleSpaceBar(cover(), mode as never) }),
@@ -177,9 +177,9 @@ describe('a bar with nothing to collapse, transpiled', () => {
   it('draws the same tree with a flexible space as without one', () => {
     const kinds = (node: unknown) => walk(node).map((each) => (each as object).constructor.name);
 
-    expect(
-      kinds(built(bar({ expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(cover()) }))),
-    ).toEqual(kinds(built(bar({ expandedHeight: 0 }))));
+    expect(kinds(built(bar({ expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(cover()) })))).toEqual(
+      kinds(built(bar({ expandedHeight: 0 }))),
+    );
   });
 
   it('refuses an expanded height that is not a height, where it is written', () => {
