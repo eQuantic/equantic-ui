@@ -96,12 +96,7 @@ internal sealed class MethodLowering
         var isAsync = IsAsync(method);
         var isIterator = method.Body.IsIteratorBody();
         if (isIterator) ReportIfEndless(method.Body);
-        // A generic method keeps its type parameters in a TypeScript signature (`also<T>(node: T)`):
-        // the constraints drop, since TypeScript needs none of them to bind. Plain JavaScript has no
-        // type parameters, and `<T>` there is a syntax error.
-        var generics = TypeAnnotations && method.TypeParameterList is { Parameters.Count: > 0 } list
-            ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()))}>"
-            : "";
+        var generics = TypeParameters(method);
         var body = Body(method.Body, method.ExpressionBody?.Expression, isIterator, byReference);
         if (function is not null)
             return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
@@ -111,6 +106,18 @@ internal sealed class MethodLowering
         return JsClassMember.Method(modifiers, TwinMethodName.Of(method, _modelFor(method)), generics, parameters,
             Returns(method, declaredType, returns), body);
     }
+
+    /// <summary>
+    /// The type parameters a generic method keeps in a TypeScript signature (<c>also&lt;T&gt;(node: T)</c>): the
+    /// constraints drop, since TypeScript needs none of them to bind. Plain JavaScript has no type parameters, and
+    /// <c>&lt;T&gt;</c> there is a syntax error that keeps the whole module from loading. One rule for a class's, a
+    /// component's, a record's and a struct's methods, and a body-less one's: the component's had its own, which wrote
+    /// them in both (#2661).
+    /// </summary>
+    public string TypeParameters(MethodDeclarationSyntax method) =>
+        TypeAnnotations && method.TypeParameterList is { Parameters.Count: > 0 } list
+            ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()))}>"
+            : "";
 
     /// <summary>
     /// A method's return annotation: what <paramref name="said"/> says of its declared return (a tuple's, which

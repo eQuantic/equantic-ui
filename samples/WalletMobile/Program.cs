@@ -23,6 +23,13 @@ public partial class Program
         // framework should make dependency injection a special case.
         builder.Services.AddSingleton<IWalletLedger, WalletLedger>();
 
+        // Two facts an iPhone reads, stated once: Apple asks every app that ships about its encryption, and
+        // the app's short name would be the assembly's if the app said nothing. The SDK writes both keys
+        // into the bundle, and what the app states wins (scripts/check-ios-launch.sh compares them).
+        builder.Bundle
+            .Flag("ITSAppUsesNonExemptEncryption", false)
+            .Key("CFBundleName", "Wallet");
+
         // What this app asks of the device, said the same way everything else about the app is
         // said. The generator reads these calls at compile time and writes the Info.plist keys and
         // the Android permissions from them — nobody opens a platform file.
