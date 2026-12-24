@@ -22,9 +22,9 @@ systems' own editors are.
 - `ICodeSurfaceModel` gains `ReadWhole()`, the whole text and where the selection stands in it, beside `Reading`. It never
   crosses to the browser.
 - `SemanticNode` gains `Whole`, that reading, when its value is only a part of it.
-- **Android** tells an edit and a move over the whole text, up to the 100,000 code units the system's own field hands a
-  reader. Past that it hands a page of the text, which stands still while the caret moves inside it, and it tells where the
-  caret stood again when the page turns.
+- **Android** tells an edit and a move over the whole text, up to 32,000 code units, which is what lets the events of two
+  keystrokes cross together. Past that it hands a page of the text, which stands still while the caret moves inside it, and
+  it tells where the caret stood again when the page turns.
 - **Windows** reads the document, its spans and the value from the whole text, so a move raises the selection's event alone,
   and a span held keeps its text. The lines around the caret are what the field says it shows.
 - macOS, iOS, the testers and the web keep the lines around the caret, which is what VoiceOver reads aloud on landing.

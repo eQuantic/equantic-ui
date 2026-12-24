@@ -14,10 +14,18 @@ namespace eQuantic.UI.Native.Components;
 public static class FieldReading
 {
     /// <summary>
-    /// The most text Android's own field hands a reader, in UTF-16 code units: <c>TextUtils.trimToParcelableSize</c>, which
-    /// keeps one message to a reader within what the system carries between processes.
+    /// The most of a field's text one event hands a reader on Android, in UTF-16 code units. An event crosses to the system
+    /// in the half of a process's binder buffer kept for calls nobody waits for, about 508 KB that every event on its way
+    /// shares, and one that finds no room is dropped without a word. An edit's event carries the text before it in UTF-8 and
+    /// the text after it in UTF-16, and the event of the caret that moved with it the text after once more: up to seven bytes
+    /// for each code unit. At this length two keystrokes on their way fit, whatever the script.
+    /// <para>
+    /// Android's own field keeps to 100,000 (<c>TextUtils.trimToParcelableSize</c>), a bound on one text of one event, and
+    /// hands over the start of a longer text whole, wherever its caret stands. Here a longer text turns pages
+    /// (<see cref="PartOf(string, int, int)"/>), so a shorter page takes nothing from a reader.
+    /// </para>
     /// </summary>
-    public const int AndroidLimit = 100_000;
+    public const int AndroidLimit = 32_000;
 
     /// <summary>The whole text of a field and where the selection stands in it: what its node carries beside its value, or
     /// the value when that is all there is.</summary>

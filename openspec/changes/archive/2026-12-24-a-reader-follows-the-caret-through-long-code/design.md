@@ -34,6 +34,12 @@ turns one, with the reader told where the caret is counted now, so a caret reads
 - **Android's page is a pure function of the text and the caret.** Pages start half a limit apart, at a line, and the caret is
   an eighth of the limit or more from both ends of its page. So the page needs no memory that could disagree with the
   reader's, and the place the caret came from is on the page it moved to.
+- **A page is 32,000 code units, and not the 100,000 Android's own field keeps to.** An event crosses to the system in the
+  half of a process's binder buffer kept for calls nobody waits for, about 508 KB that every event on its way shares, and one
+  that finds no room is dropped. The text before an edit goes in UTF-8 and the text after it in UTF-16, twice, since the caret
+  that moved has an event of its own. That is up to seven bytes a code unit, so at 100,000 one character typed into a long
+  Chinese text asked for 700 KB. At 32,000 two keystrokes fit together. A shorter page takes nothing from a reader, since the
+  pages turn.
 - **When the page turns, the caret's old place is told first, over a text with nothing at it.** TalkBack speaks what lies
   between the last place and this one out of the event's own text. It is silent when the text does not reach, and remembers
   the place all the same. One event of that kind moves its count to the new page, and the real move is read as any other.

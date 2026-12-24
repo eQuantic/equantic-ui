@@ -51,7 +51,7 @@
 [EQX0001]eQuantic.UI.Native.Components.FieldPart.Start.get -> int
 [EQX0001]eQuantic.UI.Native.Components.FieldPart.Start.init -> void
 [EQX0001]eQuantic.UI.Native.Components.FieldReading
-[EQX0001]const eQuantic.UI.Native.Components.FieldReading.AndroidLimit = 100000 -> int
+[EQX0001]const eQuantic.UI.Native.Components.FieldReading.AndroidLimit = 32000 -> int
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.Of(eQuantic.UI.Primitives.SemanticNode node) -> (string! Text, eQuantic.UI.Primitives.TextSelection? Selection)
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.ValueStart(eQuantic.UI.Primitives.SemanticNode node) -> int
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.PartOf(string! text, int caret, int limit) -> eQuantic.UI.Native.Components.FieldPart

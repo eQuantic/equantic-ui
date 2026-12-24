@@ -198,6 +198,25 @@ public class FieldReadingTests
 
     // ---- The part a platform takes ---------------------------------------------------------------
 
+    /// <summary>
+    /// The events of a keystroke cross to Android in a buffer they share, and one that finds no room in it is dropped: the
+    /// text before an edit goes in UTF-8, and the text of each event in UTF-16 (<c>AccessibilityEvent.writeToParcel</c>).
+    /// </summary>
+    [Fact]
+    public void TwoKeystrokesInALongText_OfAnyScript_FitWhatAndroidCarriesAtOnce()
+    {
+        const int buffer = (1024 * 1024 - 2 * 4096) / 2;   // half of BINDER_VM_SIZE, what calls nobody waits for may take
+        var text = string.Concat(Enumerable.Repeat(new string('\u6F22', 299) + "\n", 400));
+
+        var change = FieldReading.Between(Code(text, 60_000), Code(text.Insert(60_000, "\u5B57"), 60_001),
+            FieldReading.AndroidLimit)!.Value;
+
+        change.Edit!.Value.Added.Should().Be(1);
+        change.Text.Length.Should().BeGreaterThan(20_000, "a page is long enough to read on from");
+        var keystroke = Encoding.UTF8.GetByteCount(change.Edit.Value.Before) + 2 * Encoding.Unicode.GetByteCount(change.Text);
+        (2 * keystroke).Should().BeLessThan(buffer);
+    }
+
     [Fact]
     public void ATextWithinTheLimit_IsHandedWhole() =>
         FieldReading.PartOf("line 1\nline 2", 9, 13).Should().Be(new FieldPart("line 1\nline 2", 0));
