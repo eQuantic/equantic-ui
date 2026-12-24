@@ -34,7 +34,7 @@ export default defineConfig({
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

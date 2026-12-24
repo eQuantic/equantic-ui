@@ -40,6 +40,7 @@ const known: Record<string, Record<string, string>> = {
   '/404': layout,
   '/azulejo': layout,
   '/board': layout,
+  '/brushes': layout,
   '/charts': layout,
   '/clock': layout,
   '/code': layout,
