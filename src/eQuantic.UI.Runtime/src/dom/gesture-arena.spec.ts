@@ -356,6 +356,67 @@ describe('the gesture arena, in the browser', () => {
       expect(log).toEqual(['add 10,10', 'up 10,10', 'reject']);
       expect(followed).toEqual(['the router: /orders', 'the browser']);
     });
+
+    it("leaves a secondary button to the recognizer, since its release clicks no link", () => {
+      const { words } = linkUnderADetector({});
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 2, button: 2 });
+      pointer(document, 'pointerup', 10, 10, { button: 2 });
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+    });
+
+    it.each([
+      ['disabled', ''],
+      ['aria-disabled', 'true'],
+    ])('leaves the tap to the recognizer where a control of the link is disabled (%s)', (attribute, value) => {
+      const { words } = linkUnderADetector({});
+      const control = document.createElement('button');
+      control.setAttribute(attribute, value);
+      words.replaceWith(control);
+      control.appendChild(words);
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+    });
+  });
+
+  // The browser clicks the nearest element that holds the down and the up.
+  it.each([
+    ['a card that is pressed, from a link inside it', 'pressable', 'link'],
+    ['a link, from a button inside it', 'link', 'pressable'],
+  ])("a lost press that comes up beside itself presses nothing of %s", (_what, outer, inner) => {
+    const make = (kind: string): HTMLElement => {
+      if (kind === 'pressable') return button(clicks);
+      const link = document.createElement('a');
+      link.setAttribute('href', '/orders');
+      link.addEventListener('click', (e) => {
+        clicks.push('the link');
+        e.preventDefault();
+      });
+      return link;
+    };
+    const holder = make(outer);
+    const press = make(inner);
+    const beside = document.createElement('span');
+    holder.append(press, beside);
+    const d = detector([factoryOf(() => new Probe(log, { acceptOnMove: true }))], holder);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(press, holder, d);
+
+    pointer(press, 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 60, 10);
+    pointer(document, 'pointerup', 60, 10);
+    click(holder);
+    expect(log).toEqual(['add 10,10', 'move 60,10', 'accept', 'up 60,10']);
+    expect(clicks).toEqual([]);
+
+    // The next one is a person's own.
+    click(beside);
+    expect(clicks).toEqual([outer === 'link' ? 'the link' : 'click']);
   });
 
   it('keeps the browser from panning, selecting and opening a menu only once a recognizer has won the finger', () => {

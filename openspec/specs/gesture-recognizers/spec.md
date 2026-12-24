@@ -103,9 +103,10 @@ hold, a scroll view's pan and a table viewport's pan SHALL each join the arena o
 keep its own arming: a press SHALL never accept before the up and SHALL win only as the first member at the
 sweep; a drag, a sort and a pan SHALL accept when they arm, a context hold when its menu is asked. A built-in
 that is rejected SHALL drop what it armed, and a press that lost SHALL press nothing and follow no link. A link's
-press is the press of a `Link`, or of a run of text that links, that no control inside it took. Where no recognizer
-takes a pointer, every built-in SHALL resolve as it does with no detector on the page. A field, a code surface and a
-sheet surface SHALL NOT join the arena: they keep the press they take.
+press is the press of a `Link`, or of a run of text that links, that no control inside it took, a disabled one
+included. Only the primary button's down SHALL be a press. Where no recognizer takes a pointer, every built-in SHALL
+resolve as it does with no detector on the page. A field, a code surface and a sheet surface SHALL NOT join the arena:
+they keep the press they take.
 
 #### Scenario: A hold takes a button's press
 
@@ -124,6 +125,16 @@ sheet surface SHALL NOT join the arena: they keep the press they take.
 
 - **WHEN** the same link is tapped, and the recognizer has asked for nothing
 - **THEN** the link is the first member, so it is followed and the recognizer hears `RejectGesture`
+
+#### Scenario: A tap on a detector inside a link
+
+- **WHEN** a detector whose recognizer never asks for the pointer stands inside a `Link`, and is tapped
+- **THEN** the recognizer is the first member, so it hears `AcceptGesture` and the link is not followed
+
+#### Scenario: A secondary click on a link inside a detector
+
+- **WHEN** a link inside a detector is clicked with the secondary button, and the recognizer allows it
+- **THEN** the recognizer is the pointer's only member and hears `AcceptGesture`
 
 #### Scenario: A drag that arms first takes the pointer from a recognizer
 
@@ -216,7 +227,7 @@ events' times is the time between them.
 
 ### Requirement: A lost press's click guard leaves with its click or the arena
 
-On the web, the `click` the browser fires after the up of a press that lost its arena SHALL reach nothing inside that press, and neither the app's router, which hears every click of the document first. The guard that stops it SHALL be owned by the arena's controller. The guard SHALL go, timer and listener, when it stops that click, and at once when the controller is reset, an ended arena's guard included. Otherwise it SHALL go 50 ms after the arena ends. No timer of it SHALL be left once the controller was reset.
+On the web, the `click` the browser fires after the up of a press that lost its arena SHALL reach nothing: not that press, not the app's router, and, when the pointer came up beside the press, not what holds both ends of the click. The guard that stops it SHALL be owned by the arena's controller. The guard SHALL go, timer and listener, when it stops that click, and at once when the controller is reset, an ended arena's guard included. Otherwise it SHALL go 50 ms after the arena ends. No timer of it SHALL be left once the controller was reset.
 
 #### Scenario: The click of a press that lost
 
@@ -227,6 +238,12 @@ On the web, the `click` the browser fires after the up of a press that lost its 
 
 - **WHEN** a recognizer takes a pointer from a link to one of the app's own routes, and the pointer lifts on it
 - **THEN** the router opens nothing, and the address stays as it was
+
+#### Scenario: A lost press that comes up beside the link
+
+- **WHEN** a `Pressable` card holds a link, a recognizer around the card takes the pointer that went down on the link, and
+  the pointer lifts on the card beside the link
+- **THEN** the card's `OnPressed` does not run
 
 #### Scenario: The arena is reset after the press ended
 

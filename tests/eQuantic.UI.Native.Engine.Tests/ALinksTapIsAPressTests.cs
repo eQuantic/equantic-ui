@@ -157,6 +157,39 @@ public class ALinksTapIsAPressTests
     }
 
     [Fact]
+    public void ARelease_OnAnotherLinkOfTheSameParagraph_FollowsNeither()
+    {
+        var (host, followed) = Open(new Text("", TypeRole.BodyM, spans:
+        [
+            new TextRun("terms") { Destination = "/terms" },
+            new TextRun(" and "),
+            new TextRun("privacy") { Destination = "/privacy" },
+        ]));
+        var links = host.LastFrame!.LinkRegions;
+        links.Should().HaveCount(2);
+        links[0].Element.Should().BeSameAs(links[1].Element, "the two share their paragraph's position");
+        var (terms, privacy) = (links[0].Bounds.Center, links[1].Bounds.Center);
+
+        Drag(host, PointerKind.Mouse, (terms.X, terms.Y), (privacy.X, privacy.Y));
+        followed.Should().BeEmpty();
+
+        Drag(host, PointerKind.Mouse, (privacy.X, privacy.Y), (privacy.X, privacy.Y));
+        followed.Should().Equal("/privacy");
+    }
+
+    [Fact]
+    public void AFieldInsideTheLink_TakesTheCaret_AndTheLinkIsFollowed()
+    {
+        var (host, followed) = Open(new Link("/orders", new TextInput("", _ => { }, title: "Quantity")));
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+
+        Drag(host, PointerKind.Mouse, (field.X, field.Y), (field.X, field.Y));
+
+        host.HasTextFocus.Should().BeTrue("the caret went into the field");
+        followed.Should().Equal(["/orders"], "Chromium and Firefox follow the link of a field that was clicked");
+    }
+
+    [Fact]
     public void APressThatComesBackToItsLink_FollowsIt()
     {
         var (host, followed) = Open(Stacked(new Link("/orders", Filled(60)), Filled(100)));

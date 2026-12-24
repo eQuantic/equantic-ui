@@ -2903,7 +2903,8 @@ public sealed partial class PhotonHost
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
-        // Nothing inside the link took the press, so it is the link's.
+        // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
+        // followed all the same, as a browser does.
         if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
         var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
         return armed || joined;

@@ -13,7 +13,8 @@
 
 ### On Photon the link is held as the press is
 
-`PressDown` keeps the link under the press when nothing inside it took the press, as it keeps the control. The link then
+`PressDown` keeps the link under the press when no control inside it took the press, as it keeps the control. A field
+inside a link takes the caret and leaves the link its press, which is what Chromium and Firefox do with one. The link then
 joins the arena as a press does, and is dropped where a press is dropped. The release asks which link is under it and
 follows it when it is the one it kept.
 
@@ -26,12 +27,24 @@ the link out of the arena, so a tap goes to a recognizer that waits, where a but
 ### In a browser a press is a `Pressable` or an anchor with an `href`
 
 The arena reads the nearest of the two around the element pressed, so a button inside a link keeps its own press. An
-anchor of the app's own markup is a link too, which is why the selector names the `href` and not the `Link`'s class.
+anchor of the app's own markup is a link too, which is why the selector names the `href` and not the `Link`'s class. A
+disabled control inside a link leaves the arena with no press, as on Photon: the browser clicks nothing there, so the
+link as first member would have won a tap that then did nothing. And a down of another button is no press, since its
+release is no click: the link would have taken a secondary tap from the recognizer and done nothing with it.
+
+The browser fires the click of a release beside the press on the nearest element that holds both ends. With a link as
+the press, that can be a card with a press of its own, so the guard stops a click on what holds the press as well as one
+inside it.
 
 ### The guard listens on the window
 
 The router listens on the document, in the capture phase, from the page's boot. A listener added later to the same
 target hears the event after it. The window comes before the document in the capture phase, whatever was added first.
 The change is in `clickGuards`, the one place that arms a guard, so a drag's and a hold's have it too.
+
+### The browser's own drag of a link is not this change's
+
+A browser starts a drag of its own when a mouse travels on a link, and cancels the pointer with it. Keeping it from
+starting while a recognizer competes for the pointer is #2757, which holds it for a picture and a link alike.
 
 *Considered:* the router asking whether the click was stopped. It hears the click first, so nothing had stopped it yet.

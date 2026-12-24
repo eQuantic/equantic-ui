@@ -117,7 +117,7 @@ describe('an owned click guard', () => {
     const owner = clickGuards();
     owner.arm(document, 600);
     click();
-    const removed = vi.spyOn(document, 'removeEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
     owner.release();
 
     expect(removed, 'the guard already went with its click').not.toHaveBeenCalled();

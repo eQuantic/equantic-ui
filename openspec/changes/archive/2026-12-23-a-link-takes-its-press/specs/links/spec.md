@@ -13,7 +13,7 @@ links nowhere, or whose destination no `href` carries, SHALL take none of its ow
 
 ### Requirement: On Photon, a release follows the link its press began on
 
-On Photon a release SHALL follow a link only when the press began on that same link, with nothing inside it taking the
+On Photon a release SHALL follow a link only when the press began on that same link, with no control inside it taking the
 press, and is on it still. A press that left the link and came back SHALL follow it. A press that began elsewhere, on
 another link included, SHALL follow none.
 

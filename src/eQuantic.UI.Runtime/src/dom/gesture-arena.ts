@@ -4,8 +4,9 @@
  *
  * - A pointer that goes down where a detector is hit (the browser's hit test, read by the `HitTestBehavior` rule the
  *   listeners use, `heardAt`) opens an arena. Its members, innermost first: each detector's recognizers, the SDK's
- *   own gestures under the point (the innermost `Pressable`, and each built-in that joins while the down is
- *   dispatched: a drag, a sort, a context hold, a table's pan), and, for a finger or a pen, the browser's own scroll.
+ *   own gestures under the point (the innermost press, a `Pressable`'s or a link's, and each built-in that joins while
+ *   the down is dispatched: a drag, a sort, a context hold, a table's pan), and, for a finger or a pen, the browser's
+ *   own scroll.
  * - The arena opens in a capture-phase `pointerdown` on the document, before every controller's own delegate, and
  *   closes in a bubble-phase `pointerdown` on the window, which runs after every listener of the document, so the
  *   built-ins join an open arena. Not a microtask: one is run after each listener of a user's event.
@@ -37,7 +38,9 @@ import { heardAt } from './pointer-listener';
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
 /** What takes a press: an enabled `Pressable`, and a link, a `Link`'s anchor or a run's (#2756). */
-const PRESSABLE = '.eq-pressable, a[href]';
+const PRESS = '.eq-pressable, a[href]';
+/** A control that takes none. One inside a link keeps the tap from it, as on Photon. */
+const DISABLED = '[disabled], [aria-disabled="true"]';
 /** How long after the up the click of a press that lost is still swallowed (`followPointer`'s window). */
 const CLICK_AFTER_UP_MS = 50;
 
@@ -201,7 +204,7 @@ function onDown(event: PointerEvent): void {
     down: event,
     kind,
     detectors,
-    press: target?.closest(PRESSABLE) ?? null,
+    press: pressAt(event, target),
     scroll: kind === 'mouse' ? null : pannedBy(target),
     builtIns: [],
     closed: false,
@@ -219,6 +222,14 @@ function onDown(event: PointerEvent): void {
   }
   // A listener that stopped the down's propagation keeps it from the window: the arena closes after the task.
   setTimeout(() => close(arena), 0);
+}
+
+/** The press `down` is: the innermost under it, and none for a button that is not the primary one, whose release clicks
+ * nothing (a link would otherwise take a secondary tap from the app's recognizer). */
+function pressAt(down: PointerEvent, target: Element | null): Element | null {
+  const press = down.button === 0 ? target?.closest(PRESS) ?? null : null;
+  const inert = press?.matches('a[href]') ? target?.closest(DISABLED) : null;
+  return inert && press?.contains(inert) ? null : press;
 }
 
 /** The down reached the window: every listener of the document has heard it, and the arena closes. */
@@ -427,13 +438,16 @@ function end(arena: Arena): void {
   }
 }
 
-/** The press lost: the click its release ends in presses nothing. */
+/** The press lost: the click its release ends in presses nothing. A release somewhere else is a click on what holds both
+ * ends, so a card's own press is stopped too when the pointer went down on a link inside it, or came up beside a button
+ * inside a link. */
 function swallowClick(arena: Arena): void {
   const press = arena.press;
   const host = press?.ownerDocument;
   if (!press || !host || arena.unswallow) return;
   // The guard's time starts at the arena's end (`end`): the press can lose before its up.
-  arena.unswallow = guards.arm(host, undefined, (event) => event.target instanceof Node && press.contains(event.target));
+  arena.unswallow = guards.arm(host, undefined, ({ target }) =>
+    target instanceof Node && (press.contains(target) || target.contains(press)));
   // Lost after the pointer ended is not possible: the arena is decided at the latest at the up.
 }
 

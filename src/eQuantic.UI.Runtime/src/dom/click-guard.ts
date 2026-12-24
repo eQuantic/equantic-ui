@@ -33,8 +33,8 @@ export interface ClickGuards {
   /**
    * Stops the next click on `host` that `accepts` takes (every click when it is left out), in the capture phase,
    * before the router and anything under the pointer hear it, and lets go after `ms` if no such click came, or, with
-   * no `ms`, once its time is started ({@link ClickGuard.expireAfter}). The host is the one the caller holds rather
-   * than the global read when the guard goes: by then a torn-down page may have lost it.
+   * no `ms`, once its time is started ({@link ClickGuard.expireAfter}). An owner that goes with its page lets go of its
+   * guards first: a page torn down under a running time has lost what the time would call.
    */
   arm(host: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard;
   /** Lets go, at once, of every guard this owner armed and still holds, timer and listener. */
