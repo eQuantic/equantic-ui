@@ -10,7 +10,7 @@
   fail over the old engine, in both keyboard traditions
 - [ ] 2.2 `WhileTyping_TheCodeEnginesGoToChords_OpenNothingUnseen`, a cell and the name box, fails over the old engine
 - [ ] 2.3 `WhereNoFieldIsDrawn_TheFirstOfSeveralPlaces_IsGoneTo_AndF4WalksTheOthers`,
-  `WhereNoFieldIsDrawn_ReferencesAreWalkedFromTheFirst` and `NothingFound_HoldsEscape_OnlyWhereItIsSaid` fail over the old
+  `WhereNoFieldIsDrawn_ReferencesAreWalkedFromTheFirst`, `WhereNoFieldIsDrawn_ADeclarationGoesToItsFirstUse` and `NothingFound_HoldsEscape_OnlyWhereItIsSaid` fail over the old
   engine
 - [ ] 2.4 The twin's sessions run one in four with no field, on both sides
 - [ ] 2.5 A diff in a browser: the chord, then what is typed

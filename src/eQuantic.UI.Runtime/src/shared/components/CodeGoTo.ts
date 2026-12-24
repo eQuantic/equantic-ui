@@ -576,8 +576,7 @@ export class CodeGoTo {
         }
         if ($eq.collections.count(places) === 1) {
             let only = $eq.collections.item(places, 0);
-            let here = only.document == null && CodePosition.opLessOrEqual(only.range.start, at) && CodePosition.opLessOrEqual(at, only.range.end);
-            if (here && mode === 'definitions' && kind !== 'implementation' && $eq.collections.count(this._editor.references.providers) > 0) {
+            if (CodeGoTo.holds(only, at) && mode === 'definitions' && kind !== 'implementation' && $eq.collections.count(this._editor.references.providers) > 0) {
                 this.requestPlaces('references', kind, muted);
                 return;
             }
@@ -591,9 +590,18 @@ export class CodeGoTo {
         }
         $eq.collections.listClear(this._places);
         $eq.collections.addRange(this._places, places);
-        this._placeAt = 0;
-        this.goToPlace(this._places[0], null);
+        this._placeAt = this.firstElsewhere(at);
+        this.goToPlace(this._places[this._placeAt], null);
         this.changed?.();
+    }
+
+    static holds(place: CodeLocation, at: CodePosition) {
+        return place.document == null && CodePosition.opLessOrEqual(place.range.start, at) && CodePosition.opLessOrEqual(at, place.range.end);
+    }
+
+    firstElsewhere(at: CodePosition) {
+        for (let i = 0; i < this._places.length; i = i + 1 | 0) if (!CodeGoTo.holds(this._places[i], at)) return i;
+        return 0;
     }
 
     openPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, places: CodeLocation[], at: CodePosition) {
@@ -655,8 +663,8 @@ export class CodeGoTo {
         let where = $eq.text.format(start.line + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(start.column + 1 | 0, null, undefined, undefined, 'int32');
         let other: any; 
         if ((other = place.document) != null) {
-            let $n12: CodeGoToEntry; 
-            return ($n12 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n12.container = where, $n12.document = other, $n12);
+            let $n13: CodeGoToEntry; 
+            return ($n13 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n13.container = where, $n13.document = other, $n13);
         }
         let at = document.clamp(start);
         let text = document.line(at.line);
@@ -667,8 +675,8 @@ export class CodeGoTo {
         let to = (end.line === at.line ? end.column : text.length) - lead | 0;
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq.collections.listAdd(marked, column);
-        let $n13: CodeGoToEntry; 
-        return ($n13 = new CodeGoToEntry(name, null, place.range, start), $n13.container = where, $n13.matches = marked, $n13);
+        let $n14: CodeGoToEntry; 
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
     }
 
     static nameOf(document: string) {

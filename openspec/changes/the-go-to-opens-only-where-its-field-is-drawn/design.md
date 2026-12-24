@@ -21,7 +21,9 @@ alternative, a property a diff and a sheet set to turn the field off, leaves the
 app may open the field before it says it draws one. Only the commands, which a key reaches on its own, ask first.
 
 **Several answers go to the first, rather than doing nothing.** F12 in a review is asked to show where a name is
-defined, and an answer came. The order is the document's, as the list's is, and F4 walks from there.
+defined, and an answer came. The order is the document's, as the list's is, and F4 walks from there. The first the caret
+does not stand in, where VS Code takes the first whatever it is: F12 on a declaration finds its references, whose first is
+the declaration itself, and a key that moves nothing reads as a dead one.
 
 **The message follows the same property.** It is drawn beside the field by the same host. A second property would be one
 more thing to forget, and no host draws one and not the other.

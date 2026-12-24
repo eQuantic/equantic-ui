@@ -14,7 +14,7 @@ test('what is typed after a go-to chord is written in the diff', async ({ page }
   const edited = page.getByText(/^Edited: the modified side has \d+ characters\.$/);
   const length = async () => Number(/\d+/.exec((await edited.textContent())!)![0]);
 
-  await side.click({ position: { x: 80, y: 12 } });
+  await side.focus();
   await page.keyboard.type('q');
   await expect(edited).toBeVisible();
   const before = await length();

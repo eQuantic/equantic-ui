@@ -17,7 +17,8 @@ dialog around a diff took two of them to close.
   bar. `CodeEditor` sets it, and an app that draws a field of its own over a controller sets it too.
 - **With no field, `GoToLine` and `GoToSymbol` do nothing**, and `CanExecute` says so: the chord goes on to the app or
   the browser, and what is typed next is the code's.
-- **With no field, several places are not listed**: the first is gone to, and F4 and ⇧F4 walk the others.
+- **With no field, several places are not listed**: the first the caret does not stand in is gone to, and F4 and
+  ⇧F4 walk the others.
 - **With no field, nothing found is not said**, and Escape goes on to whatever is around the editor.
 
 For an app that draws a `CodeEditor`, a `CodeDiff` or a `Spreadsheet`: nothing to write. One that draws a go-to field of

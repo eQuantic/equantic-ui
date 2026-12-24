@@ -4,9 +4,9 @@
 
 A host SHALL say whether it draws the go-to field and the message that nothing was found (`CodeGoTo.HasField`), and the
 ready-made `CodeEditor` SHALL say that it does. Where the host draws none, `GoToLine` and `GoToSymbol` SHALL do nothing
-and their keys SHALL be left to the host, several places answered SHALL NOT be listed, the first of them being gone to as
-a single answer is and the others held for `NextReference` and `PreviousReference`, and with none found nothing SHALL be
-held for Escape to clear.
+and their keys SHALL be left to the host. Several places answered SHALL NOT be listed there: the first the caret does not
+stand in SHALL be gone to as a single answer is, all of them held for `NextReference` and `PreviousReference`. With none
+found, nothing SHALL be held for Escape to clear.
 
 #### Scenario: The chord in a diff
 
@@ -22,6 +22,11 @@ held for Escape to clear.
 
 - **WHEN** a diff's editor has a definition provider that answers two implementations and ⌘F12 is pressed
 - **THEN** the caret stands at the first, and F4 goes to the second
+
+#### Scenario: A declaration in a diff
+
+- **WHEN** the caret stands on the declaration of `total`, the first of its four references, and F12 is pressed
+- **THEN** the caret stands at the second, the first use, and F4 goes to the third
 
 #### Scenario: Nothing found in a diff inside a dialog
 

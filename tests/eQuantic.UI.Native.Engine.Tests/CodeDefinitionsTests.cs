@@ -403,6 +403,27 @@ public class CodeDefinitionsTests : IDisposable
     }
 
     /// <summary>
+    /// F12 on a declaration finds its references, and the first of them is the declaration the caret stands on: going there
+    /// moved nothing, and the key looked dead.
+    /// </summary>
+    [Fact]
+    public void WhereNoFieldIsDrawn_ADeclarationGoesToItsFirstUse()
+    {
+        var editor = WithProviders(At(9, 9), out _, out _);
+        editor.GoTo.HasField = false;
+
+        Press(editor, "F12").Should().BeTrue();
+
+        editor.Selection.Focus.Should().Be(At(19, 8));
+        editor.GoTo.Places.Should().HaveCount(4);
+        Press(editor, "F4").Should().BeTrue();
+        editor.Selection.Focus.Line.Should().Be(29);
+        Press(editor, "F4", Shift).Should().BeTrue();
+        Press(editor, "F4", Shift).Should().BeTrue();
+        editor.Selection.Focus.Line.Should().Be(9, "the declaration is still one of the places");
+    }
+
+    /// <summary>
     /// Nothing found is not said where nobody draws the message, and Escape is not spent on it: a dialog around a diff
     /// took two of them to close.
     /// </summary>

@@ -84,8 +84,8 @@ public sealed class CodeGoTo
     /// Whether the host draws the field, and says when nothing was found (<see cref="NotFound"/>). The ready-made
     /// <c>CodeEditor</c> does both, and an app that draws them itself over a controller says so too. Off, as in a diff's
     /// sides and in a cell being edited, no key opens a field nobody would see, and the chord goes on to the app or the
-    /// browser. Several places answered then are not listed: the first is gone to, as VS Code does in an editor inside
-    /// another view, and F4 walks the others.
+    /// browser. Several places answered then are not listed: the first the caret does not stand in is gone to, and F4
+    /// walks the others.
     /// </summary>
     public bool HasField { get; set; }
 
@@ -754,8 +754,7 @@ public sealed class CodeGoTo
             var only = places[0];
             // Already at the only definition: its references instead (alternativeDefinitionCommand), which an
             // implementation has none of (alternativeImplementationCommand is empty).
-            var here = only.Document is null && only.Range.Start <= at && at <= only.Range.End;
-            if (here && mode == CodeGoToMode.Definitions && kind != CodeDefinitionKind.Implementation
+            if (Holds(only, at) && mode == CodeGoToMode.Definitions && kind != CodeDefinitionKind.Implementation
                 && _editor.References.Providers.Count > 0)
             {
                 RequestPlaces(CodeGoToMode.References, kind, muted);
@@ -773,9 +772,22 @@ public sealed class CodeGoTo
         }
         _places.Clear();
         _places.AddRange(places);
-        _placeAt = 0;
-        GoToPlace(_places[0], null);
+        _placeAt = FirstElsewhere(at);
+        GoToPlace(_places[_placeAt], null);
         Changed?.Invoke();
+    }
+
+    /// <summary>Whether <paramref name="at"/> stands in <paramref name="place"/>, in the editor's document.</summary>
+    private static bool Holds(CodeLocation place, CodePosition at) =>
+        place.Document is null && place.Range.Start <= at && at <= place.Range.End;
+
+    /// <summary>The first of the places that <paramref name="at"/> does not stand in: the references of a name start with
+    /// its declaration, and going to where the caret already is shows nothing. With no other, the first.</summary>
+    private int FirstElsewhere(CodePosition at)
+    {
+        for (var i = 0; i < _places.Count; i++)
+            if (!Holds(_places[i], at)) return i;
+        return 0;
     }
 
     /// <summary>Lists <paramref name="places"/> in the field, the one nearest <paramref name="at"/> selected and
