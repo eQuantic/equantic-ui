@@ -62,82 +62,6 @@ other name that holds the value, the source of the deconstruction and the value 
 - **WHEN** a derived type runs `(base.At.X, base.At.Y) = (3, 4)` over a field `At` its base declares
 - **THEN** the module loads, and `At` holds 3 and 4, read as `At` or as `base.At`
 
-### Requirement: A constructor's ref and out are the caller's variable
-
-A constructor answers the object it made, so nothing it is given by reference can be handed back with it. A `ref` and an
-`out` parameter of a constructor, of any type, SHALL be the caller's variable: what the constructor writes, a member or the
-whole, SHALL be in that variable at once, and what it reads SHALL be what the variable holds then. The receiver and the
-index the variable is reached through SHALL be evaluated once, before the call. No other name that held the variable's value
-SHALL change. A constructor that hands the parameter on, to its base's, to another of its type or to a method, SHALL hand on
-the same variable. An `out` of a mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. A
-`ref readonly` parameter is only read, and SHALL take the value. A struct that hands a constructor `ref this` SHALL be a
-build error, since `this` is no variable the browser can give another value.
-
-#### Scenario: A number and a text
-
-- **WHEN** `public Stepper(ref int n, int by) { n += by; n++; }` runs as `new Stepper(ref at, 4)` over an `at` of 1
-- **THEN** `at` is 6, as in .NET, where the browser left it at 1
-
-#### Scenario: A member written, with another name that held the value
-
-- **WHEN** `var old = cell; new Filler(ref cell);` runs a constructor that writes `c.Value = 5` over a `cell` whose `Value`
-  is 1
-- **THEN** `cell.Value` is 5 and `old.Value` is 1
-
-#### Scenario: The whole and then a member of it
-
-- **WHEN** a constructor runs `(c, c.Value) = (put.At, 5)` over its `ref Cell c` and a `put.At` whose `Value` is 1
-- **THEN** the caller's `Value` is 5 and `put.At.Value` is 1
-
-#### Scenario: Handed on
-
-- **WHEN** a constructor hands its `ref Cell c` on to a method that swaps two of them, and another hands its own to its
-  base's constructor, which writes `c.Value = 5`
-- **THEN** the callers' variables hold what the method and the base's constructor wrote
-
-#### Scenario: One variable by two names
-
-- **WHEN** `public Mirror(ref int a, ref int b) { a = 3; b += 1; }` runs as `new Mirror(ref at, ref at)`
-- **THEN** `at` is 4
-
-#### Scenario: A value's parameter handed to another constructor of the type
-
-- **WHEN** `public Rooted(Cell c) : this(ref c, 5) { Seen = Seen * 10 + c.Value; }` runs over a constructor that writes
-  `c.Value = to` and sets `Seen` to it
-- **THEN** `Seen` is 55, and the variable the caller passed by value keeps its own
-
-### Requirement: What a method is handed by ref is a variable of its own, handed back
-
-A `ref` parameter of a method, a local function or a lambda, and the receiver of an extension over `ref`, a classic one's or
-an extension block's, SHALL be a variable of the body's own, which holds the caller's value and is handed back when the body
-ends. Writing it, a member or the whole, SHALL change no other name that holds the value. A receiver's place SHALL be
-evaluated once, before the call's arguments. A call SHALL take what is handed back whatever names the body gives its
-parameters, through a delegate, an override or an interface, and an override that gives one such parameter the name its base
-gives another SHALL be a build error. An extension property or indexer whose getter writes its `ref`
-receiver SHALL be a build error, since it answers its value alone.
-
-#### Scenario: Another name that holds the value
-
-- **WHEN** `var old = cell; Refs.Bump(ref cell);` runs a method that adds 5 to `c.Value`, over a `cell` whose `Value` is 1
-- **THEN** `cell.Value` is 6 and `old.Value` is 1
-
-#### Scenario: The receiver of an extension
-
-- **WHEN** `var cell = put.At; cell.Add(4);` runs `static void Add(this ref Cell c, int by) { c.Value += by; }`, and
-  `cells[i++].Add(4)` runs over an array's element
-- **THEN** `cell` and the element hold 5, `put.At.Value` is 1, and `i` stepped once
-
-#### Scenario: A number's
-
-- **WHEN** `var before = n.Step();` runs `static int Step(this ref int n) => n++;` over an `n` of 1
-- **THEN** `before` is 1 and `n` is 2, where the browser left `n` at 1
-
-#### Scenario: Parameters named otherwise
-
-- **WHEN** `delegate void Handed(ref Cell cell, out int before)` holds the lambda `(ref Cell x, out int seen) => …`, and an
-  interface's `Move(ref Cell c, out int n)` is answered by `Move(ref Cell cell, out int seen)`
-- **THEN** both calls fill the caller's two variables
-
 ### Requirement: A struct's own value is written in place
 
 `this`, which a member of a struct can assign, SHALL be written as a deconstruction's target, as an `out`, as a `ref` and by
@@ -166,10 +90,73 @@ field named through `base` is.
 
 ### Requirement: A local a switch's section declares belongs to the switch
 
-A local a section of a `switch` declares SHALL be one variable for every section of it, as C# scopes it: another section may
-assign it and read it.
+A local a section of a `switch` declares, by a declaration or by a deconstruction, SHALL be one variable for every section of
+it, as C# scopes it: another section may assign it and read it, and so may a local function a section declares, which every
+section may call. A constant a section declares SHALL be read by every section.
 
 #### Scenario: Assigned by another section
 
 - **WHEN** `switch (n) { case 1: int c = 1; return c; case 2: c = 5; return c; default: return 0; }` runs with `n` at 2
 - **THEN** it answers 5, where the browser threw
+
+#### Scenario: Two variables a deconstruction declares
+
+- **WHEN** `switch (n) { case 1: var (a, b) = (3, 4); return a * 10 + b; case 2: a = 5; b = 6; return a * 10 + b; default: return 0; }`
+  runs with `n` at 2
+- **THEN** it answers 56
+
+### Requirement: A chained constructor and its body have one variable
+
+A parameter of a constructor its `: this(…)` writes, or holds in a lambda, and a variable the chain declares SHALL be the
+variables the constructor's own body reads and writes.
+
+#### Scenario: A value's parameter handed to another constructor of the type
+
+- **WHEN** `public Rooted(Cell c) : this(ref c, 5) { Seen = Seen * 10 + c.Value; }` runs over a constructor that writes
+  `c.Value = to` and sets `Seen` to it
+- **THEN** `Seen` is 55, and the variable the caller passed by value keeps its own
+
+#### Scenario: A lambda of the chain
+
+- **WHEN** `public Held(int n) : this(() => n, n++) { n = 9; Seen = Seen * 10 + Read(); }` runs over 1, the constructor it
+  chains to keeping the lambda in `Read` and 1 in `Seen`
+- **THEN** `Seen` is 19, where the browser answered 12
+
+#### Scenario: A variable the chain declares
+
+- **WHEN** `public Outs(string text) : this(out var q, 5) { Seen += q; }` runs over a constructor that writes 5 to its `out`
+  and 100 to `Seen`
+- **THEN** `Seen` ends in 105, where the browser threw
+
+## MODIFIED Requirements
+
+### Requirement: A record's and a struct's members lower as a class's do
+
+A record's and a struct's method, operator, conversion and computed property SHALL be lowered
+through the same lowering as a class's members, their own and a default an interface supplies: an
+async method SHALL run as an async function, an iterator SHALL return its sequence, an `out` or
+`ref` parameter SHALL be the caller's variable, and a variable an expression body's pattern binds SHALL
+be declared before its use. A parameter SHALL be declared by the name every reference to it uses.
+Whether a method is async SHALL be decided by its `async` modifier or its return type's symbol, never
+by the type's name, and a getter that yields SHALL return its sequence.
+
+#### Scenario: An async method and an iterator
+
+- **WHEN** `record R(int V)` declares `async Task<int> Own() => await Task.FromResult(V);` and
+  `IEnumerable<int> Mine() { yield return V; yield return V + 1; }`
+- **THEN** `await new R(3).Own()` answers 3 and `string.Join(",", new R(3).Mine())` answers `3,4`, as in .NET
+
+#### Scenario: A pattern variable in an expression body
+
+- **WHEN** `struct SE` declares `public override bool Equals(object o) => o is SE m && m.V == V;`
+- **THEN** `new SE(1).Equals(new SE(1))` answers true, and `List<SE>.Remove(new SE(1))` removes it
+
+#### Scenario: A return type named like a task
+
+- **WHEN** `record R(int V)` declares `TaskItem First() => new TaskItem(V);` with `record TaskItem(int N)`
+- **THEN** `new R(4).First().N` answers 4, the method not being async
+
+#### Scenario: A reserved parameter name
+
+- **WHEN** a record's method takes `int package` or `int @class`
+- **THEN** it runs, the parameter declared as `package$` or `class$`, the name every use of it has

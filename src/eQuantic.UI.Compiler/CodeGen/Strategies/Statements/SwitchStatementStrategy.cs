@@ -51,72 +51,22 @@ public class SwitchStatementStrategy : IStatementStrategy
             : ConvertAsNativeSwitch(switchStmt, context, expr));
     }
 
-    /// <summary>
-    /// What the statements of the sections declare into their block (<c>case 1: Parse(s, out var
-    /// n);</c>): C# scopes it to the whole switch block, so another section can assign and read it,
-    /// and those statements leave it to the switch (ExpressionVariableScanner.InFrontOf). Declared
-    /// in the section that wrote it, it was in its temporal dead zone for every other section.
-    /// </summary>
-    private static IReadOnlyList<string> SectionNames(SwitchStatementSyntax switchStmt) =>
-        switchStmt.Sections
-            .SelectMany(section => section.Statements)
-            .SelectMany(ExpressionVariableScanner.BlockNames)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-    /// <summary>The expressions the sections' names come from, and the guards' conditions: what an <c>out var</c> among
-    /// the switch's declarations is typed from (#1865).</summary>
-    private static IEnumerable<ExpressionSyntax?> Declaring(SwitchStatementSyntax switchStmt) =>
-        switchStmt.Sections
-            .SelectMany(section => section.Statements)
-            .SelectMany(ExpressionVariableScanner.BlockExpressions)
-            .Concat(switchStmt.Sections
-                .SelectMany(section => section.Labels)
-                .OfType<CasePatternSwitchLabelSyntax>()
-                .Select(label => label.WhenClause?.Condition));
-
-    /// <summary>
-    /// Whether <paramref name="local"/>, which a section declares, is a variable another section names too: C# scopes it to
-    /// the whole switch block, so <c>case 1: int n = 1; … case 2: n = 5; …</c> is one variable. The switch declares it for
-    /// all of its sections (<see cref="Shared"/>), and the section that wrote the declaration assigns it: declared there,
-    /// it was in its temporal dead zone for the native switch's other sections, and out of the scope of a chain's.
-    /// </summary>
-    internal static bool IsShared(VariableDeclaratorSyntax local, ConversionContext context) =>
-        local.Parent?.Parent is LocalDeclarationStatementSyntax { IsConst: false, Parent: SwitchSectionSyntax { Parent: SwitchStatementSyntax owner } section }
-        && context.SemanticHelper.GetDeclaredSymbol(local) is { } declared
-        && owner.Sections.Where(other => other != section).SelectMany(other => other.DescendantNodes().OfType<IdentifierNameSyntax>())
-            .Any(name => name.Identifier.ValueText == local.Identifier.ValueText
-                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), declared));
-
-    /// <summary>The variables of the switch's block that more than one section names, each as its declaration writes it,
-    /// holding its type's zero until a section assigns it.</summary>
-    private static List<string> Shared(SwitchStatementSyntax switchStmt, ConversionContext context) =>
-        switchStmt.Sections.SelectMany(section => section.Statements).OfType<LocalDeclarationStatementSyntax>()
-            .SelectMany(statement => statement.Declaration.Variables)
-            .Where(local => IsShared(local, context))
-            .Select(local =>
-            {
-                var zero = DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context);
-                return $"{local.Identifier.ValueText.ToJsIdentifier()}{(context.TypeAnnotations && zero == "null" ? ": any" : "")} = {zero}";
-            })
-            .ToList();
-
     private static JsStatement ConvertAsNativeSwitch(SwitchStatementSyntax switchStmt, ConversionContext context, JsExpr expr)
     {
         // The switch block's own declarations, in a block that is the switch's scope and no wider.
-        var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), Declaring(switchStmt), context);
-        if (Shared(switchStmt, context) is { Count: > 0 } shared) declared += $"let {string.Join(", ", shared)};";
+        var declarations = SwitchBlock.Declarations(switchStmt,
+            ExpressionVariableScanner.Declarations(SwitchBlock.Names(switchStmt), SwitchBlock.Declaring(switchStmt), context).TrimEnd(), context);
         // A section's statements sit two levels in, one more inside that block: converted there, so
         // what they lay out (a lambda's block) indents as they do (found in review, #384).
-        var cases = Deeper(context, declared.Length == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
+        var cases = Deeper(context, declarations.Count == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
             section.Labels.Select(label => label switch
             {
                 CaseSwitchLabelSyntax caseLabel => $"case {context.Converter.ConvertExpression(caseLabel.Value)}",
                 _ => "default",
             }).ToList(),
-            section.Statements.Select(context.Converter.ConvertStatementIr).ToList())).ToList());
+            SwitchBlock.Written(section).Select(context.Converter.ConvertStatementIr).ToList())).ToList());
         var switchStatement = JsStatement.Switch(expr, cases);
-        return declared.Length == 0 ? switchStatement : JsStatement.Block([JsStatement.Raw(declared.TrimEnd()), switchStatement]);
+        return declarations.Count == 0 ? switchStatement : JsStatement.Block([.. declarations, switchStatement]);
     }
 
     /// <summary><paramref name="convert"/> run <paramref name="levels"/> levels deeper than the switch.</summary>
@@ -139,8 +89,8 @@ public class SwitchStatementStrategy : IStatementStrategy
         var hoist = new List<string>();   // distinct bound names, hoisted once for the whole chain
         var seen = new HashSet<string>();
         var bound = new HashSet<string>(StringComparer.Ordinal);   // what a pattern binds, which no out var types
-        // What the sections' statements declare belongs to the switch block too (see SectionNames).
-        foreach (var name in SectionNames(switchStmt))
+        // What the sections' statements declare belongs to the switch block too (SwitchBlock).
+        foreach (var name in SwitchBlock.Names(switchStmt))
             if (seen.Add(name)) hoist.Add(name);
         SwitchSectionSyntax? defaultSection = null;
 
@@ -215,11 +165,10 @@ public class SwitchStatementStrategy : IStatementStrategy
         for (var i = arms.Count - 1; i >= 0; i--)
             chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = arms[i].Section };
 
-        var statements = new List<JsStatement>();
-        if (Shared(switchStmt, context) is { Count: > 0 } shared) statements.Add(JsStatement.Raw($"let {string.Join(", ", shared)};"));
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
-        if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, Declaring(switchStmt), context, bound.Concat(held))};"));
+        var statements = SwitchBlock.Declarations(switchStmt, hoist.Count == 0 ? ""
+            : $"let {ExpressionVariableScanner.List(hoist, SwitchBlock.Declaring(switchStmt), context, bound.Concat(held))};", context);
         statements.Add(JsStatement.Const(Subject, expr));
         if (chain is not null) statements.Add(chain);
         return JsStatement.Block(statements);
@@ -228,7 +177,7 @@ public class SwitchStatementStrategy : IStatementStrategy
     /// <summary>A section's statements as a block — minus the `break` that only C# needs — converted
     /// where they sit, two levels in: the block of the chain, then the branch's own.</summary>
     private static JsStatement ConvertSectionBody(SwitchSectionSyntax section, ConversionContext context) =>
-        JsStatement.Block(Deeper(context, 2, () => section.Statements
+        JsStatement.Block(Deeper(context, 2, () => SwitchBlock.Written(section)
             .Where(stmt => stmt is not BreakStatementSyntax)
             .Select(context.Converter.ConvertStatementIr)
             .ToList()));

@@ -264,7 +264,7 @@ public class CSharpVersionCoverageTests
     }
 
     [Fact]
-    public void OutLambda_HonoursTheCalleeContract()
+    public void OutLambda_WritesTheVariableItIsHanded()
     {
         var probe = One(Head + """
             public sealed class Probe : StatelessComponent
@@ -280,10 +280,9 @@ public class CSharpVersionCoverageTests
             """, "Probe");
 
         Assert.True(probe.Success);
-        // The callee returns the {$, outs} object the call reads. A lambda names its own parameters, so the call reads each
-        // by its place (#2653).
-        Assert.Contains("return { $: $r, result }", probe.TypeScript);
-        Assert.Contains("Object.values($o)[1]", probe.TypeScript);
+        // The lambda's out is a reference, whatever it is named, which its body writes and the call makes (#2653).
+        Assert.Contains("let parse = (text: string, result: { v: number }) => ", probe.TypeScript);
+        Assert.Contains("parse('42', { get v() { return n; }, set v($v) { n = $v; } })", probe.TypeScript);
     }
 
     [Fact]
@@ -368,16 +367,14 @@ public class CSharpVersionCoverageTests
         Assert.DoesNotContain("[^1]", probe.TypeScript);
     }
 
-    /// <summary>What answers a value alone has nowhere to hand a <c>ref</c> receiver back, so what it wrote was lost
-    /// (#2653): a getter of an extension block's that writes it is refused, one that only reads it is not, and neither is a
-    /// method, which hands it back.</summary>
+    /// <summary>What an extension block's member writes to its <c>ref</c> receiver is the caller's variable, a getter's and
+    /// an indexer's too, which answer a value alone and lost it (#2653).</summary>
     [Theory]
-    [InlineData("public int Next { get { c.Value++; return c.Value; } }", true)]
-    [InlineData("public int Next => ++c.Value;", true)]
-    [InlineData("public int this[int by] { get { c = new Cell { Value = by }; return by; } }", true)]
-    [InlineData("public int Next => c.Value + 1;", false)]
-    [InlineData("public int Next() { c.Value++; return c.Value; }", false)]
-    public void AnExtensionsGetterThatWritesItsRefReceiver_IsRefused(string member, bool refused)
+    [InlineData("public int Next { get { c.Value++; return c.Value; } }")]
+    [InlineData("public int Next => ++c.Value;")]
+    [InlineData("public int this[int by] { get { c = new Cell { Value = by }; return by; } }")]
+    [InlineData("public int Next() { c.Value++; return c.Value; }")]
+    public void AnExtensionsMemberThatWritesItsRefReceiver_IsHandedTheCallersVariable(string member)
     {
         var cells = Compile(Head + $$"""
             public struct Cell { public int Value; }
@@ -388,17 +385,16 @@ public class CSharpVersionCoverageTests
             }
             """).Single(result => result.ComponentName == "Cells");
 
-        Assert.Equal(!refused, cells.Success);
-        Assert.Equal(refused, cells.Errors.Any(error => error.Code == "EQ2008" && error.Message.Contains("'c'")));
+        Assert.True(cells.Success);
+        Assert.Contains("c: { v: Cell }", cells.TypeScript);
     }
 
-    /// <summary>A call takes each reference back by the name the method it is bound to gives it, so an override that names
-    /// one parameter as the base names another has no answer that fits both, and is refused (#2653).</summary>
+    /// <summary>A reference is handed by its place, so an override may name one parameter as the base names another
+    /// (#2653).</summary>
     [Theory]
-    [InlineData("out int second, out int first", true)]
-    [InlineData("out int one, out int two", false)]
-    [InlineData("out int first, out int second", false)]
-    public void AnOverrideThatSwapsTheNamesOfItsOuts_IsRefused(string parameters, bool refused)
+    [InlineData("out int second, out int first")]
+    [InlineData("out int one, out int two")]
+    public void AnOverride_NamesItsOutsAsItWants(string parameters)
     {
         var names = parameters.Split(", ").Select(parameter => parameter.Split(' ')[^1]).ToArray();
         var over = Compile(Head + $$"""
@@ -410,13 +406,13 @@ public class CSharpVersionCoverageTests
             }
             """).Single(result => result.ComponentName == "Over");
 
-        Assert.Equal(!refused, over.Success);
-        Assert.Equal(refused, over.Errors.Any(error => error.Code == "EQ2008" && error.Message.Contains("name them as the declaration does")));
+        Assert.True(over.Success);
+        Assert.Contains($"read({names[0]}: {{ v: number }}, {names[1]}: {{ v: number }})", over.TypeScript);
     }
 
-    /// <summary>A constructor is handed a reference to the caller's variable, and <c>this</c> is none (#2653).</summary>
+    /// <summary>A struct hands itself by <c>ref</c>: what the other writes is written into it (#2653).</summary>
     [Fact]
-    public void AStructsOwnValue_HandedToAConstructorByRef_IsRefused()
+    public void AStructsOwnValue_IsHandedToAConstructorByRef()
     {
         var turn = Compile(Head + """
             public struct Turn { public int X; public void Fill() { new Filler(ref this); } }
@@ -427,8 +423,8 @@ public class CSharpVersionCoverageTests
             }
             """).Single(result => result.ComponentName == "Turn");
 
-        Assert.False(turn.Success);
-        Assert.Contains(turn.Errors, error => error.Code == "EQ2008" && error.Message.Contains("'this'"));
+        Assert.True(turn.Success);
+        Assert.Contains("new Filler(", turn.TypeScript);
     }
 
     // ---- C# 15 (preview — parsed by the embedded Roslyn under LanguageVersion.Preview) ----------

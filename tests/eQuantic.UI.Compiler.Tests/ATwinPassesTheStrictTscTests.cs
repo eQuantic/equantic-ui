@@ -86,11 +86,11 @@ public sealed class ATwinPassesTheStrictTscTests
         twin.Should().Contain("mark(depth: number) {").And.Contain("visit(node: Node): void {");
     }
 
-    /// <summary>What the twin returns, said where it is not the C# return: a method with an <c>out</c> answers the object
-    /// that carries it back, which no annotation here names, and one that returns its task, unmarked, a promise.</summary>
+    /// <summary>What the twin returns: a method with an <c>out</c> what its C# returns, since the <c>out</c> is a reference it
+    /// is handed (#2653), and one that returns its task, unmarked, a promise.</summary>
     [Theory]
     [InlineData("public bool TryDepth(int n, out int depth) { if (n <= 0) { depth = 0; return true; } var ok = TryDepth(n - 1, out var d); depth = d + 1; return ok; }",
-        "tryDepth(n: number): any {")]
+        "tryDepth(n: number, depth: { v: number }): boolean {")]
     [InlineData("public Task Walk(Node? n) => n is null ? Task.CompletedTask : Walk(null);", "): Promise<void> {")]
     // The task itself may be the null, which the promise of its argument does not say.
     [InlineData("public Task<int>? TryFetch(bool ok) => ok ? TryFetch(false) : null;", "tryFetch(ok: boolean): Promise<number> | null {")]
@@ -110,14 +110,14 @@ public sealed class ATwinPassesTheStrictTscTests
             """);
 
         twin.Should().Contain("constructor(depth: { v: number }, name: { v: string }, next: { v: Node | null }) {")
-            .And.Contain("new Node({ get v() { return at; }, set v($v) { at = $v; } }, { v: undefined! }, { get v() { return next; }, set v($v) { next = $v; } })");
+            .And.Contain("new Node({ get v() { return at; }, set v($v) { at = $v; } }, { v: undefined! as any }, { get v() { return next; }, set v($v) { next = $v; } })");
     }
 
     /// <summary>A local two sections of a <c>switch</c> share is declared once, with the zero that says its type (#2653).</summary>
     [Fact]
     public void ALocalTheSectionsOfASwitchShare_IsDeclaredOnceAheadOfIt() =>
         Compile("public int Pick(int n) { switch (n) { case 1: int c = 1; return c; case 2: c = 5; return c; default: return 0; } }")
-            .Should().Contain("let c = 0;").And.NotContain("let c = 1").And.Contain("c = 1;");
+            .Should().Contain("let c: any = 0;").And.NotContain("let c = 1").And.Contain("c = 1;");
 
     /// <summary>A null C# lets through only where it is returned, a cast of one included: one handed to a call is not, and a value type's
     /// default is never one.</summary>
@@ -154,12 +154,12 @@ public sealed class ATwinPassesTheStrictTscTests
         Compile(members).Should().Contain(head);
 
     /// <summary>A read is a name that binds to the parameter: a named argument and an initialized member of the same
-    /// name are not one, and a <c>ref</c> parameter is always read, since the object its function answers carries it
-    /// back.</summary>
+    /// name are not one, and a <c>ref</c> parameter is read where the body names it, as any other (#2653).</summary>
     [Theory]
     [InlineData("static void Rewind(int count) { } public Action<int> Reset() => count => Rewind(count: 0);", "(_count: number) =>")]
     [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth: number) =>")]
-    [InlineData("public int Peek(ref int state) => 1;", "peek(state: number)")]
+    [InlineData("public int Peek(ref int state) => 1;", "peek(_state: { v: number })")]
+    [InlineData("public void Fill(out int state) { state = 1; }", "fill(state: { v: number })")]
     // A named argument's label is no read, even in a call the method makes to itself.
     [InlineData("public void Reset(int count, bool again) { if (again) Reset(count: 0, again: false); }", "reset(_count: number, again: boolean)")]
     public void AReadIsWhatBindsToTheParameter(string members, string head) =>

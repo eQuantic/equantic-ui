@@ -50,6 +50,10 @@ internal static class ValueCopies
         var operation = context.SemanticHelper.GetOperation(node);
         if (operation is null or IInstanceReferenceOperation) return translated;
 
+        // `var kept = this = next;` keeps a value of its own: an assignment to `this` answers `this`, which JavaScript
+        // writes in place and nothing can replace.
+        if (AssignsThis(operation) && IsMutableValue(operation.Type) && FlowsAway(operation)) return Copy(operation.Type!, translated);
+
         // A boxing makes a box of its own: `object a = p; object b = p;` are two boxes in C#, which
         // ReferenceEquals tells apart, where the twin handed both the one object (found by Copilot's
         // review of #697). A tuple boxed on its way into TEXT is not kept: ValueFlow has already written
@@ -70,12 +74,13 @@ internal static class ValueCopies
 
         // A deconstruction into members of values (`(a.X, a.Y) = (1, 2)`) copies each one where it writes it, after
         // the values are read and the targets before it are written (DeconstructionPattern, #2653).
-        // An out or a ref that names a member of a value (`p.Deconstruct(out next.X, out next.Y)`) writes it
+        // An out that names a member of a value (`p.Deconstruct(out next.X, out next.Y)`) writes it
         // when the call answers, as an assignment does (#2561). What an earlier out of the call replaces first
-        // is copied where it is written (CopiedAtTheWrite).
+        // is copied where it is written (CopiedAtTheWrite). Where the call takes a reference, that is what copies it
+        // (VariableReference).
         var holders = new List<Holder>();
-        if (operation is IInvocationOperation handing)
-            // The receiver of an extension over `ref` is no argument the call writes: InvocationStrategy copies what holds it.
+        if (operation is IInvocationOperation handing
+            && (DeconstructionPattern.IsTheCompilers(handing.TargetMethod) || !VariableReference.TakenBy(handing.TargetMethod)))
             foreach (var argument in handing.Arguments.Where(argument => handing.Syntax is InvocationExpressionSyntax call
                          && call.ArgumentList.Span.Contains(argument.Syntax.Span)))
             {
@@ -243,6 +248,15 @@ internal static class ValueCopies
             ? JsExpr.Array([JsExpr.Spread(value)])
             : JsExpr.Call(JsExpr.Member(value, "$clone"));
 
+    /// <summary>Whether <paramref name="operation"/> assigns <c>this</c> and answers what it assigned: an assignment, a
+    /// compound one, and a step written in front.</summary>
+    private static bool AssignsThis(IOperation operation) => operation switch
+    {
+        ISimpleAssignmentOperation { Target: IInstanceReferenceOperation } or ICompoundAssignmentOperation { Target: IInstanceReferenceOperation }
+            or IIncrementOrDecrementOperation { Target: IInstanceReferenceOperation, IsPostfix: false } => true,
+        _ => false,
+    };
+
     /// <summary>The value whose own state <paramref name="operation"/> writes, or null.</summary>
     private static IOperation? Written(IOperation operation, ConversionContext context) => operation switch
     {
@@ -280,8 +294,7 @@ internal static class ValueCopies
             case IInstanceReferenceOperation:
                 return true;
             case ILocalReferenceOperation { Local: { RefKind: RefKind.None, IsForEach: false, IsUsing: false } }:
-            // An out or a ref parameter is a variable of the body's own, handed back when it returns (OutParameters), and a
-            // constructor's is the caller's variable, reached through its reference (ConstructorReference).
+            // An out or a ref parameter is the caller's variable, reached through its reference (VariableReference).
             case IParameterReferenceOperation { Parameter.RefKind: RefKind.None or RefKind.Out or RefKind.Ref }:
                 break;
             case IFieldReferenceOperation field when field.Field.IsStatic ? !field.Field.IsReadOnly : Writable(field, at, context):
@@ -338,8 +351,8 @@ internal static class ValueCopies
     /// <summary>
     /// Whether <c>this</c> leaves the member for somewhere that keeps it: a variable, an argument, a return, a tuple, an
     /// array, a collection or a boxing, each of which C# copies it into, through whatever chooses it. An argument by
-    /// <c>ref</c> is one of them, since the method called holds it as a variable of its own and hands it back
-    /// (<see cref="OutParameters"/>). A text reads it at once and keeps nothing.
+    /// <c>in</c> is one of them, since the method called may keep what it reads through it, and one by <c>ref</c> is a
+    /// reference to a copy already (<see cref="VariableReference"/>). A text reads it at once and keeps nothing.
     /// </summary>
     private static bool FlowsAway(IOperation value)
     {
@@ -348,13 +361,15 @@ internal static class ValueCopies
             IConversionOperation conversion => ReferenceEquals(conversion.Operand, value) && !ValueFlow.FlowsIntoText(value),
             IVariableInitializerOperation => true,
             ISimpleAssignmentOperation assignment => ReferenceEquals(assignment.Value, value),
-            IArgumentOperation { Parameter.RefKind: RefKind.None or RefKind.Ref } => true,
+            IArgumentOperation { Parameter.RefKind: RefKind.None or RefKind.In or RefKind.RefReadOnlyParameter } => true,
             IReturnOperation or IArrayInitializerOperation or ICollectionExpressionOperation => true,
             // A delegate made from one of its methods is made over a box of it.
             IMethodReferenceOperation { Method.IsStatic: false } => true,
             ITupleOperation tuple => !IsAssigned(tuple),
             // What a choice answers goes where the choice does.
             IConditionalOperation choice => !ReferenceEquals(choice.Condition, value) && FlowsAway(choice),
+            ICoalesceOperation choice => ReferenceEquals(choice.WhenNull, value) && FlowsAway(choice),
+            ICoalesceAssignmentOperation assignment => ReferenceEquals(assignment.Value, value),
             ISwitchExpressionArmOperation { Parent: { } chosen } arm => ReferenceEquals(arm.Value, value) && FlowsAway(chosen),
             // A pattern names what it matches: `this is var held`.
             IIsPatternOperation match => Names(match.Pattern),
@@ -419,8 +434,7 @@ internal static class ValueCopies
     }
 
     /// <summary>
-    /// Whether <paramref name="body"/> writes the parameter named, whole or a member of the value it holds: an extension
-    /// property over a <c>ref</c> receiver, whose twin answers its value and has nowhere to hand the receiver back.
+    /// Whether <paramref name="body"/> writes the parameter named, whole or a member of the value it holds.
     /// </summary>
     internal static bool Writes(IOperation body, IParameterSymbol parameter, Compilation compilation) =>
         Writes(body, storage => storage is IParameterReferenceOperation named

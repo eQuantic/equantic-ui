@@ -37,7 +37,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A constructor only .NET's serialization calls is no branch of a twin, so a `new` of it would run
         // another (TwinConstructor.IsSerializationConstructor).
         TwinConstructor.RefuseSerializationNew(node, context);
-        var built = Build(node, context);
+        var built = VariableReference.Returned(context, () => Build(node, context));
         // A generic type built as the closed type C# names carries its type arguments: one twin class
         // serves every one of them, and `Box<int>` equalled `Box<double>` holding the same 1 (#651). A
         // record's or a struct's `equals` compares the mark (Eq.SameClosure), and so does a comparison of
@@ -109,17 +109,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 || context.SemanticHelper.GetType(made.Expression) is not { TypeKind: TypeKind.Delegate }
                 || delegateType.DelegateInvokeMethod is not { } invoke)
                 return context.Converter.ConvertIr(made.Expression);
-            // One whose parameters hand a value back has no function that can call its source and hand the
-            // values on: it was the source itself, a null one accepted and the same delegate answered
-            // (Copilot's review of #958).
-            if (invoke.Parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out))
-            {
-                context.Report(delegateCreation, ConversionSeverity.Error, "EQ2004",
-                    $"'{delegateType.ToDisplayString()}' has no JavaScript translation as a delegate built from another: "
-                    + "its parameters hand a value back through an out or a ref, and no function the browser calls can "
-                    + "call its source and hand them on. Build it from the method or the lambda itself.");
-                return Undefined;
-            }
             return OverDelegate(invoke, context.Converter.ConvertIr(made.Expression), context);
         }
 
@@ -430,7 +419,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         const string Target = "$target";
         var names = invoke.Parameters.Select(parameter => parameter.Name.ToJsIdentifier()).ToList();
         var parameters = string.Join(", ", invoke.Parameters.Select((parameter, i) =>
-            LambdaExpressionStrategy.Typed(names[i], parameter.Type, context)));
+            LambdaExpressionStrategy.Typed(names[i], parameter, context)));
         var call = JsExpr.Call(JsExpr.Identifier(Target), names.Select(JsExpr.Identifier).ToArray());
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOver), JsExpr.Call(JsExpr.Identifier(Eq.DelegateTarget), source),
@@ -905,7 +894,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context, JsExpr? types = null) =>
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => ConstructorReference.Argument(argument, context)) is { } bound
+            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
                 ? bound.New(TwinOf(type, context), types)
                 : types is null
                     ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))

@@ -25,99 +25,28 @@ public class InvocationStrategy : IExpressionIrStrategy
         return node is InvocationExpressionSyntax;
     }
 
-    /// <summary>
-    /// The call itself, plus the unwrapping a call with `out`/`ref` arguments needs — see
-    /// <see cref="OutParameters"/> for the shape and why it exists.
-    /// </summary>
+    /// <summary>The call, what it hands by reference as a reference (<see cref="VariableReference"/>).</summary>
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
         // conditional access rebuilds.
-        if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
-            return Deconstructed(invocation, symbol, context);
-        var byReference = ByReferenceArguments(invocation, context);
-        // A method the compiler EMITS returns the object this unwraps, one of this build's and one of the SDK's own,
-        // whose twins are emitted with the runtime: left out, `SheetReference.TryParse(text, …, out var range)` was
-        // the object itself, which is always true, and `range` was never assigned (#2561). The platform's either has
-        // a strategy of its own (higher priority, never reaching here) or is reported as untranslatable. A delegate is
-        // a body of the app's whoever declares its type: `var bump = (ref Cell c) => …` has one the compiler makes.
-        var receiver = ReceiverByReference(invocation, symbol, context);
-        var unwraps = (byReference.Count > 0 || receiver is not null) && symbol is { ContainingType: { } declaring }
-            && (symbol.MethodKind == MethodKind.DelegateInvoke || symbol.Locations.Any(location => location.IsInSource) || declaring.IsFramework());
+        return symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional()
+            ? Deconstructed(invocation, symbol, context)
+            : VariableReference.Returned(context, () => Closed(ConvertCall(invocation, symbol, context), symbol, context));
+    }
 
-        // A `ref` target counted from the end is read by the call and written back after it, through
-        // ONE receiver and ONE position, as C# evaluates them: held in a temporary the enclosing
-        // function declares, before the call, and read through it in the argument. Read again in its
-        // own place, `Twice(ref Get()[^1])` ran `Get` twice (#1190). A temporary, not a function
-        // around the call, so an `await` among the arguments stays the enclosing function's own.
-        var throughTemporary = new Dictionary<ArgumentSyntax, (string Name, JsExpr Held)>();
-        if (unwraps && context.Temporaries.CanBind)
-        {
-            foreach (var entry in byReference)
-            {
-                if (entry.IsOut || entry.Held is null) continue;
-                var name = context.Temporaries.Fresh();
-                context.Temporaries.Bind(name);
-                throughTemporary[entry.Argument] = (name, entry.Held);
-            }
-        }
-        var call = ConvertCall(invocation, context,
-            throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name))),
-            unwraps ? receiver?.Passed : null);
-
-        // A generic method builds its record where the type arguments are only known at run time, and the value
-        // comes back unmarked to the code that knows them: the call's own type closes it (#687).
-        if (symbol is { OriginalDefinition.ReturnType: var open } bound
-            && ObjectCreationStrategy.ContainsTypeParameter(open)
-            && ObjectCreationStrategy.ClosureOf(bound.ReturnType) is { } typeArguments)
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            call = JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
-        }
-
-        if (!unwraps) return call;
-
-        // A delegate's parameters have names of their own, which the lambda or the method it was made from does not give
-        // what it hands back: it is read by its place there, after the value under `$`.
-        string Read(string field) => symbol!.MethodKind == MethodKind.DelegateInvoke
-            ? $"Object.values($o)[{symbol.Parameters.Where(parameter => parameter.RefKind is RefKind.Out or RefKind.Ref)
-                .Select(parameter => parameter.Name.ToJsIdentifier()).ToList().IndexOf(field) + 1}]"
-            : $"$o.{field}";
-
-        // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
-        // is a template no value can be assigned to, and the receiver would run again after the call.
-        var parts = new List<JsExpr>();
-        // The value an out writes a member of is given its copy here where an earlier out of the call replaces it.
-        string Copied(ArgumentSyntax argument) => context.SemanticHelper.GetArgument(argument) is { } handed
-            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context), context)
-            : "";
-        var assignments = byReference
-            .Where(entry => entry.Target.Length > 0)
-            .Select(entry =>
-            {
-                if (throughTemporary.TryGetValue(entry.Argument, out var held))
-                    return $"{Place.ThroughHeld(held.Name)} = {Read(entry.Field)}, ";
-                if (entry.Held is null)
-                    return $"{Copied(entry.Argument)}{ValueCopies.Assigned(entry.Argument.Expression, entry.Target, Read(entry.Field))}, ";
-                parts.Add(entry.Held);
-                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = {Read(entry.Field)}, ";
-            })
-            .ToList();
-        // The receiver is the first of what the call writes, as it is the first C# takes.
-        if (receiver is { Written: var writtenBack }) assignments.Insert(0, writtenBack);
-        string Unwrapped(string result) => $"($o => ({string.Concat(assignments)}$o.$))({result})";
-        // Each temporary takes its receiver and position first, in the order the arguments are written.
-        var holds = (receiver?.Held ?? []).Concat(throughTemporary.Values).Select(held =>
-        {
-            parts.Add(held.Held);
-            return $"{held.Name} = {{{parts.Count - 1}}}, ";
-        }).ToList();
-        if (parts.Count == 0) return JsExpr.Callish(Unwrapped(JsExprWriter.Write(call)));
-        parts.Add(call);
-        var unwrapped = Unwrapped("{" + (parts.Count - 1) + "}");
-        return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", parts);
+    /// <summary>A generic method builds its record where the type arguments are only known at run time, and the value comes
+    /// back unmarked to the code that knows them: the call's own type closes it (#687).</summary>
+    private static JsExpr Closed(JsExpr call, IMethodSymbol? symbol, ConversionContext context)
+    {
+        if (symbol is not { OriginalDefinition.ReturnType: var open }
+            || !ObjectCreationStrategy.ContainsTypeParameter(open)
+            || ObjectCreationStrategy.ClosureOf(symbol.ReturnType) is not { } typeArguments)
+            return call;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
     }
 
     /// <summary>
@@ -174,149 +103,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             ? deconstruct.Parameters.First(part => part.Name == name)
             : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
 
-    /// <summary>
-    /// The receiver of an extension over <c>ref</c>, a classic one's or an extension block's: a variable the method is handed
-    /// before its arguments, and hands back with them (<see cref="OutParameters"/>), so <c>cell.Add(4)</c> is
-    /// <c>($o => (cell = $o.c, $o.$))(Cells.add(cell, 4))</c>. What the variable is reached through (an element's array and
-    /// index, a member's object) is read once, before the call, into temporaries. Null for any other call.
-    /// </summary>
-    /// <returns>What the call is made on, the write that takes the answer, with the comma it stands before and the copies of
-    /// the values the variable is a member of, and the temporaries both read.</returns>
-    private static (JsExpr Passed, string Written, List<(string Name, JsExpr Held)> Held)? ReceiverByReference(
-        InvocationExpressionSyntax invocation, IMethodSymbol? symbol, ConversionContext context)
-    {
-        var parameter = symbol?.ReducedFrom?.Parameters.FirstOrDefault() ?? symbol?.ExtensionBlockReceiver();
-        if (parameter is not { RefKind: RefKind.Ref } || !context.Temporaries.CanBind
-            || invocation.Expression is not MemberAccessExpressionSyntax { Expression: var receiver })
-            return null;
-        var held = new List<(string Name, JsExpr Held)>();
-        string Read(JsExpr part)
-        {
-            if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
-            var name = context.Temporaries.Fresh();
-            context.Temporaries.Bind(name);
-            held.Add((name, part));
-            return name;
-        }
-        var holders = new List<ValueCopies.Holder>();
-        var place = OutArgument.Place(receiver, context, Read, holders);
-        var copies = ValueCopies.WritesACopy(receiver, context)
-            ? string.Concat(holders.Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "))
-            : "";
-        var written = ValueCopies.Assigned(receiver, place, $"$o.{parameter.Name.ToJsIdentifier()}");
-        return (ValueCopies.IsThis(receiver) ? context.Converter.ConvertIr(receiver) : JsExpr.Callish(place),
-            $"{copies}{written}, ", held);
-    }
-
-    /// <summary>Each `out`/`ref` argument: what it assigns to, and the field of the result object it
-    /// takes that from (the callee's parameter name). `out _` discards, so it has no target.</summary>
-    private static List<(ArgumentSyntax Argument, string Target, string Field, bool IsOut, JsExpr? Held)> ByReferenceArguments(
-        InvocationExpressionSyntax invocation, ConversionContext context)
-    {
-        var result = new List<(ArgumentSyntax, string, string, bool, JsExpr?)>();
-        // The arguments held before the call, which are taken there in the order they are written.
-        var heldBefore = new HashSet<int>();
-        var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
-        var arguments = invocation.ArgumentList.Arguments;
-        for (var index = 0; index < arguments.Count; index++)
-        {
-            var argument = arguments[index];
-            var isOut = argument.RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword);
-            if (!isOut && !argument.RefOrOutKeyword.IsKind(SyntaxKind.RefKeyword)) continue;
-            // A `ref readonly` parameter takes the value and hands nothing back.
-            if (context.SemanticHelper.GetArgument(argument)?.Parameter?.RefKind == RefKind.RefReadOnlyParameter) continue;
-
-            var target = argument.Expression switch
-            {
-                DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax single }
-                    => single.Identifier.ValueText.ToJsIdentifier(),
-                // A discard, written either way: `out int _` carries a type, plain `out _` does not.
-                DeclarationExpressionSyntax => "",
-                IdentifierNameSyntax { Identifier.ValueText: "_" } => "",
-                // What the method is handed is a copy of `this`, and what takes the answer is `this` itself.
-                var expression when ValueCopies.IsThis(expression) => "this",
-                var expression => context.Converter.ConvertExpression(expression),
-            };
-            var field = argument.NameColon is { } named
-                ? named.Name.Identifier.ValueText.ToJsIdentifier()
-                : symbol is not null && index < symbol.Parameters.Length
-                    ? symbol.Parameters[index].Name.ToJsIdentifier()
-                    : $"$out{index}";
-            var held = Place.HeldFor(argument.Expression, context);
-            if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
-            {
-                context.Unhandled(argument, "out or ref argument counted from the end, after an argument or a receiver that "
-                    + "runs code: its element is taken before the call. Assign the element after the call");
-            }
-            // An array's element counted from the start whose receiver or position runs code is held the same
-            // way where holding it keeps C#'s order: read again for the write-back, `ref Get()[0]` ran `Get`
-            // twice and `ref a[i++]` stepped twice and wrote the next element (#1190).
-            held ??= HeldInItsPlace(invocation, index, heldBefore, context) ? HeldElement(argument.Expression, context) : null;
-            if (held is not null) heldBefore.Add(index);
-            result.Add((argument, target, field, isOut, held));
-        }
-        return result;
-    }
-
-    /// <summary>
-    /// Whether holding the element of the argument at <paramref name="index"/> before the call takes it
-    /// where C# takes it, after the call's receiver and the arguments written before it. It does when
-    /// those run no code, or are held before the call themselves (<paramref name="heldBefore"/>), and when
-    /// the element's own receiver and offset run none either or nothing they run can reach them: a name
-    /// read ahead of a call could be changed by it. A property runs code.
-    /// </summary>
-    private static bool HeldInItsPlace(InvocationExpressionSyntax invocation, int index, IReadOnlySet<int> heldBefore,
-        ConversionContext context)
-    {
-        bool Reads(ExpressionSyntax expression) => InvocationStrategy.Reads(expression, context);
-        static bool Fixed(ExpressionSyntax expression) => expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax;
-
-        // An argument held before the call is taken there, before this one, as C# takes it: it reorders nothing.
-        var before = invocation.ArgumentList.Arguments.Take(index)
-            .Where((_, position) => !heldBefore.Contains(position))
-            .Select(argument => argument.Expression).ToList();
-        if (invocation.Expression is MemberAccessExpressionSyntax call) before.Insert(0, call.Expression);
-        return before.All(Reads) && (Reads(invocation.ArgumentList.Arguments[index].Expression) || before.All(Fixed));
-    }
-
-    /// <summary>Whether reading <paramref name="expression"/> runs no code: a local, a field, <c>this</c>, a
-    /// literal, and an element or a position made of those. A property runs code.</summary>
-    private static bool Reads(ExpressionSyntax expression, ConversionContext context) => expression switch
-    {
-        ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax => true,
-        IdentifierNameSyntax name => context.SemanticHelper.GetSymbol(name) is not IPropertySymbol,
-        MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && Reads(member.Expression, context),
-        PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => Reads(hat.Operand, context),
-        ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access => Reads(access.Expression, context) && Reads(key.Expression, context),
-        ParenthesizedExpressionSyntax parenthesized => Reads(parenthesized.Expression, context),
-        _ => false,
-    };
-
-    /// <summary>
-    /// The receiver and the position of an array's element counted from the start, as one value taken before
-    /// the call (<c>[receiver, position]</c>, which <see cref="Place.ThroughHeld"/> reads and writes through),
-    /// where either runs code; null where both are plain reads, which read again name the same element.
-    /// </summary>
-    private static JsExpr? HeldElement(ExpressionSyntax target, ConversionContext context)
-    {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
-        if (target is not ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access
-            || key.Expression is PrefixUnaryExpressionSyntax hat && hat.IsKind(SyntaxKind.IndexExpression)
-            || context.SemanticHelper.GetType(access.Expression) is not IArrayTypeSymbol { Rank: 1 }
-            || context.SemanticHelper.GetType(key.Expression)?.SpecialType != SpecialType.System_Int32
-            || Reads(access.Expression, context) && Reads(key.Expression, context))
-            return null;
-        return JsExpr.Array([context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(key.Expression)]);
-    }
-
-    /// <param name="invocation">The call.</param>
-    /// <param name="context">The conversion's context.</param>
-    /// <param name="replaced">An argument whose value is already held, by what reads it instead of its
-    /// own conversion: a `ref` place read through its temporary.</param>
-    /// <param name="receiver">What the call is made on, where it is a variable the call writes
-    /// (<see cref="ReceiverByReference"/>), and null where it is its own conversion.</param>
-    private JsExpr ConvertCall(InvocationExpressionSyntax invocation, ConversionContext context,
-        IReadOnlyDictionary<ArgumentSyntax, JsExpr> replaced, JsExpr? receiver = null)
+    private JsExpr ConvertCall(InvocationExpressionSyntax invocation, IMethodSymbol? symbol, ConversionContext context)
     {
         var methodExpression = invocation.Expression;
         var methodName = methodExpression.ToString();
@@ -333,29 +120,14 @@ public class InvocationStrategy : IExpressionIrStrategy
             methodName = methodBinding.Name.Identifier.ValueText;
         }
 
-        // 2. Semantic Resolution (needed BEFORE argument conversion — named arguments reorder
-        // against the resolved signature).
-        var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
-
-        // 1. Resolve Arguments — as IR, so the writer fences each for argument position and the
-        // author's redundant parentheses around one go the way they go everywhere else.
-        // Each written argument by its index in the list written, an `out` one as nothing: `out` is not
-        // passed IN, it comes back in the result object. `ref` is read before it is written, so it stays
-        // an argument as well as a field of the result.
-        var written = new List<JsExpr>();
-        foreach (var arg in invocation.ArgumentList.Arguments)
-        {
-            // A `params` parameter that is a REST parameter on the other side makes the two C# call forms
-            // diverge: `Count("a", "b")` already lines up, and a collection handed whole,
-            // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert). One that
-            // is the array it is takes the first form packed, below (BoundArguments.Packed).
-            written.Add(arg.RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword) ? JsExpr.Identifier("undefined")
-                : replaced.TryGetValue(arg, out var held) ? held
-                : arg.Expression is DeclarationExpressionSyntax declaration
-                    ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
-                    : BoundArguments.Convert(arg, context));
-        }
-        var argsList = written.Where((_, index) => !invocation.ArgumentList.Arguments[index].RefOrOutKeyword.IsKind(SyntaxKind.OutKeyword)).ToList();
+        // Each written argument by its index in the list written, as IR, so the writer fences each for argument position
+        // and the author's redundant parentheses around one go the way they go everywhere else.
+        // A `params` parameter that is a REST parameter on the other side makes the two C# call forms
+        // diverge: `Count("a", "b")` already lines up, and a collection handed whole,
+        // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert). One that
+        // is the array it is takes the first form packed, below (BoundArguments.Packed).
+        var written = invocation.ArgumentList.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
+        var argsList = written;
 
         // NAMED arguments bind by NAME in C# but JS only has positions: reorder into the
         // signature's slots, filling skipped parameters from their defaults — otherwise
@@ -363,8 +135,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         // icon and the wrong size, found on the header CTA).
         // A positional argument's place is its LIST position (`Column(gap: Space.S3, [children])`),
         // and the elements a call lists for a params parameter all go to that one (BoundArguments.InPlaces).
-        // An `out` parameter takes no place: the twin's signature has none for it. Each argument is
-        // evaluated in the order it is written, as C# evaluates it (#1071).
+        // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
         if (symbol != null && invocation.ArgumentList.Arguments.Any(a => a.NameColon != null))
         {
             var places = BoundArguments.InPlaces(invocation.ArgumentList.Arguments, symbol);
@@ -372,11 +143,10 @@ public class InvocationStrategy : IExpressionIrStrategy
             var slots = new List<(int Written, JsExpr? Own)>();
             for (var i = 0; i <= lastSet; i++)
             {
-                if (symbol.Parameters[i].RefKind == RefKind.Out) continue;
                 if (places[i] is { } supplied) slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
                 else slots.Add((-1, JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(symbol.Parameters[i], context))));
             }
-            argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, replaced.Keys.ToHashSet(), context);
+            argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, context);
         }
         var argIrs = BoundArguments.Packed(invocation, argsList, symbol, context);
         // The same arguments as text, for the template branches that splice them.
@@ -392,7 +162,8 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ReportIfUntranslatable(symbol, methodName, invocation, context);
                 return JsExpr.Call(symbol.Reach(context), argIrs);
             }
-            var callerIr = receiver ?? context.Converter.ConvertIr(genAccess.Expression);
+            var callerIr = VariableReference.Receiver(genAccess.Expression, symbol, context)
+                ?? context.Converter.ConvertIr(genAccess.Expression);
             var caller = JsExprWriter.WriteIn(callerIr, JsPrecedence.Call);
 
             // `handler.Invoke(x)` CALLS the delegate, which is `handler(x)` on the other side. Only a

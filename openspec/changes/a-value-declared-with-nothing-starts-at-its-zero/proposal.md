@@ -13,10 +13,12 @@ Four spellings of C# gave the browser a value .NET does not have, and the build 
   value `cell` held was taken as one of them, where a member of a value is a piece of the variable. The second write went
   to a value `cell` no longer held, and was lost. The copy a write takes was taken before the values were read, so
   `(a.X, b) = (5, a)` handed `b` the very value that is written next.
-- **`new Stepper(ref at, 4)`** and **`cell.Add(4)`** over `this ref Cell c` (#2653, found by its review). A method hands its
-  `ref` back with its answer. A constructor answers the object it made, and an extension's receiver is no argument, so
-  neither was handed back: a number, a text and a whole struct were lost, and a member of a struct was written into the
-  object every other name of the value held.
+- **`new Stepper(ref at, 4)`** and **`cell.Add(4)`** over `this ref Cell c` (#2653, found by its review). A method took a
+  `ref`'s value and handed it back with its answer. A constructor answers the object it made, and an extension's receiver
+  is no argument, so neither was handed back: a number, a text and a whole struct were lost, and a member of a struct was
+  written into the object every other name of the value held. And a value handed back at the end is no reference: one
+  variable by two names (`Mirror(ref n, ref n)`), a static the body also reads by its own name, a body that throws after it
+  wrote and an argument that calls again over the same variable each answered another value than .NET's.
 - **`day.GetValueOrDefault()`** (#408). The call with no argument kept a table of defaults of its own, which knew the
   numbers, the bool and the enums, and answered `null` for a date, a `Guid`, a `char`, a struct and a tuple.
 
@@ -33,25 +35,39 @@ takes the row that was left.
   write is copied once, unless a write between them can have replaced it.
 - The copy asks only whether the storage can be replaced, since each part of the place is evaluated once by then, so an
   element counted from the end and a field of a call's answer get theirs, in a record's own `Deconstruct` too.
-- A constructor's `ref` and `out` are a reference to the caller's variable, `{ get v() { return at; }, set v($v) { at = $v; } }`,
-  and the parameter's name in the constructor stands for its `v`. One rule for every type, for `: this(…)`, `: base(…)` and a
-  primary constructor's base clause, in place of a parameter written in the object the caller's variable happened to hold.
-- A method's `ref` is a variable of its own in every body, and the receiver of an extension over `ref` is handed back with
-  the others. A call through a delegate, an override or an interface takes what is handed back whatever names the body
-  gives its parameters. A property of an extension block that writes its `ref` receiver is EQ2008.
-- `this` as a target, an `out`, a `ref` or the target of the struct's own operator is written in place, and leaves the member
-  as a copy wherever it is kept.
+- Every `ref` and `out` parameter is a reference to the caller's variable, `{ get v() { return at; }, set v($v) { at = $v; } }`,
+  and the parameter's name in the body stands for its `v`: a method's, a constructor's, a local function's, a lambda's, a
+  delegate's and an extension's receiver over `ref`, of every type. One rule in place of two: the object a method handed its
+  answer and its outs back in, `{ $: answer, name }`, is gone, and with it the function every such body ran in and the one
+  every call was read through. C#'s own model of it, so what C# allows a reference works: two names for one variable, a
+  body that throws, a call inside the arguments of another, a method group of a platform method with an `out`
+  (`Reading read = int.TryParse`), a delegate built from another, an extension block's property that writes its receiver, and
+  an `out` counted from the end after an argument that runs code. The last four were build errors.
+- `this` as a target or the target of the struct's own operator is written in place, and leaves the member as a copy wherever
+  it is kept. Handed by reference, it is a copy the call writes, which `this` takes when the call returns.
 - A field, and a property its twin keeps, named through `base` are this object's.
-- A chained constructor's body reads what its `: this(…)` left in a parameter, and a local a switch's section declares is one
-  variable for every section. Both were found while the rows above were written, and each threw or answered the old value.
+- A chained constructor's body has the variables its `: this(…)` writes, holds in a lambda or declares, and what a switch's
+  section declares, a deconstruction's names, a constant and a local function included, is every section's. Both were found
+  while the rows above were written, and each threw or answered the old value.
 - `GetValueOrDefault()` with no argument asks `DefaultValue.Of`. A type parameter's stays null.
 
 No public surface moves.
+
+## Prior art
+
+.NET passes the variable's address, and every read and write of the parameter goes through it. JavaScript has no address, so
+a program that keeps the semantics boxes the variable's accessors. Blazor and MAUI run .NET's own, and Dart has no `ref` or
+`out` to translate, so none of the three has an answer to compare: Dart's idiom, a record as the answer, is the shape this
+change removes, since C# lets a body be observed before it ends.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `transpiler-records`: a value declared with no value, a deconstruction's target inside a value, and what a call, a
-  constructor's included, is handed by reference.
-- `transpiler-expressions`: an empty nullable's default.
+- `transpiler-expressions`: what a call hands by reference, a method group and a delegate built from another whose parameters
+  are references, an `out` counted from the end after code, and an empty nullable's default.
+- `transpiler-records`: a value declared with no value, a deconstruction's target inside a value, a struct's own value, what
+  a switch's section declares and what a constructor's chain and its body share.
+- `transpiler-interfaces`: an explicit implementation that hands an `out` or a `ref` on answers as the member it calls.
+- `transpiler-statements`, `transpiler-expression-variables`, `transpiler-source-maps`: a local function's `out`, the type of
+  an `out` parameter, and a body with one, which nothing wraps now.

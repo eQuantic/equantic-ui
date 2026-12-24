@@ -1,0 +1,284 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Ir;
+
+namespace eQuantic.UI.Compiler.CodeGen.Strategies;
+
+/// <summary>
+/// A <c>ref</c> or an <c>out</c>, which JavaScript does not have. What a call hands by reference is a REFERENCE to the
+/// caller's variable, as C# hands it one: an object whose one property reads and writes that variable. The body reads and
+/// writes the parameter through it, wherever its name stands (<see cref="Expressions.IdentifierStrategy"/>):
+/// <code>
+/// // C#:  var next = document.Replace(range, text, out var caret);
+/// let caret;
+/// let next = document.replace(range, text, { get v() { return caret; }, set v($v) { caret = $v; } });
+/// // C#:  CodeDocument Replace(CodeRange range, string text, out CodePosition caret) { caret = At(range); … }
+/// replace(range, text, caret) { caret.v = this.at(range); … }
+/// </code>
+/// <para>
+/// One rule for every body the transpiler writes and every call of one: a method, a constructor, a local function, a
+/// lambda, a delegate, and the receiver of an extension over <c>ref</c>. A write is the caller's variable's when it is made,
+/// so two parameters handed one variable, a variable the body reaches by another name and a second call among the
+/// arguments see what C# shows them. Handed back in the object a method answered, under each parameter's name, they did
+/// not, and a constructor, whose <c>new</c> gives the object it made, had no answer to hand them back in (#2652).
+/// </para>
+/// <para>
+/// A method the platform declares has no body here: the strategy that lowers it writes its <c>out</c> itself
+/// (<see cref="OutArgument"/>).
+/// </para>
+/// </summary>
+internal static class VariableReference
+{
+    /// <summary>The one property of a reference.</summary>
+    private const string Value = "v";
+
+    /// <summary>Whether <paramref name="symbol"/> is a parameter whose body holds a reference: an <c>out</c> or a <c>ref</c>
+    /// one. A <c>ref readonly</c> one is only read, so it is a value like an <c>in</c> one, whichever keyword a call hands it
+    /// with.</summary>
+    public static bool Is(ISymbol? symbol) => symbol is IParameterSymbol { RefKind: RefKind.Ref or RefKind.Out };
+
+    /// <summary>The same, of a parameter as it is written.</summary>
+    public static bool Is(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+
+    /// <summary>What the parameter named <paramref name="parameter"/> stands for: the variable it refers to.</summary>
+    public static JsExpr Variable(string parameter) => JsExpr.Member(JsExpr.Identifier(parameter), Value);
+
+    /// <summary>The TypeScript of <paramref name="parameter"/>, whose C# type is written <paramref name="type"/>: a reference
+    /// to a variable of it where the parameter is one.</summary>
+    public static string Type(ParameterSyntax? parameter, string type) =>
+        parameter is null || !Is(parameter) ? type : TypeOf(type);
+
+    /// <summary>The TypeScript of a reference to a variable of <paramref name="type"/>.</summary>
+    public static string TypeOf(string type) => $"{{ {Value}: {type} }}";
+
+    /// <summary>Whether a call of <paramref name="method"/> hands its variables as references: one whose body the transpiler
+    /// writes, this build's or the SDK's own, whose twins are written with the runtime. A delegate is a body of the app's
+    /// whoever declares its type.</summary>
+    public static bool TakenBy(IMethodSymbol method) =>
+        method.MethodKind is MethodKind.DelegateInvoke or MethodKind.Constructor
+        || method.Locations.Any(location => location.IsInSource) || method.ContainingType.IsFramework();
+
+    /// <summary>
+    /// The reference <paramref name="argument"/> hands, or null where it hands a value. What the variable is reached through
+    /// (an element's array and index, a member's object) is evaluated here, once, as C# takes the address: in its place among
+    /// the arguments. The values the variable is a member of are given their copy when it is written
+    /// (<see cref="ValueCopies"/>). An <c>out</c> of a value the body may fill a member at a time reads as its zero until its
+    /// first write.
+    /// </summary>
+    public static JsExpr? To(ExpressionSyntax argument, ConversionContext context)
+    {
+        // The bound tree has no parentheses, so what it hands is the expression inside the argument's.
+        SyntaxNode written = argument;
+        while (written.Parent is ParenthesizedExpressionSyntax around) written = around;
+        if (written.Parent is not ArgumentSyntax handed
+            || !handed.RefKindKeyword.IsKind(SyntaxKind.RefKeyword) && !handed.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)
+            || context.SemanticHelper.GetArgument(handed)?.Parameter is not { ContainingSymbol: IMethodSymbol taker } parameter
+            || !Is(parameter) || !TakenBy(taker))
+            return null;
+
+        var zero = parameter.RefKind == RefKind.Out
+            ? ValueCopies.Unassigned(context.SemanticHelper.GetType(argument), context)
+            : null;
+        return OutArgument.IsDiscard(handed, context)
+            ? Fresh(zero, "any", context)
+            : Of(argument, parameter, zero, context);
+    }
+
+    /// <summary>What a call hands for <paramref name="argument"/>: the reference it is (<see cref="To"/>), or its
+    /// value.</summary>
+    public static JsExpr Argument(ExpressionSyntax argument, ConversionContext context) =>
+        To(argument, context) ?? (argument is DeclarationExpressionSyntax declaration
+            ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
+            : context.Converter.ConvertIr(argument));
+
+    /// <summary>What an extension over <c>ref</c>, a classic one or an extension block's member, is called on: a reference to
+    /// the variable <paramref name="receiver"/> names. Null for any other member, which takes the value.</summary>
+    public static JsExpr? Receiver(ExpressionSyntax receiver, ISymbol? member, ConversionContext context) =>
+        ((member as IMethodSymbol)?.ReducedFrom?.Parameters.FirstOrDefault() ?? member?.ExtensionBlockReceiver())
+            is { RefKind: RefKind.Ref } parameter
+            ? Of(receiver, parameter, zero: null, context)
+            : null;
+
+    /// <summary>A reference to a variable of its own, which nothing else reads: a discard, and a part a deconstruction
+    /// takes (<see cref="DeconstructionPattern"/>). It starts as <paramref name="zero"/> where the body may fill it a member
+    /// at a time.</summary>
+    public static JsExpr Fresh(JsExpr? zero, string type, ConversionContext context) =>
+        JsExpr.Opaque($"{{ {Value}: {(zero is not null ? JsExprWriter.Write(zero) : context.TypeAnnotations ? $"undefined! as {type}" : "undefined")} }}");
+
+    /// <summary>
+    /// The method group or the lambda <paramref name="function"/> is, made a delegate whose parameters are references where
+    /// its own are values, or the other way round, which C# lets a <c>ref readonly</c> parameter be: an arrow that takes
+    /// what the delegate is handed and hands the function what it takes.
+    /// </summary>
+    public static JsExpr Adapted(ExpressionSyntax function, JsExpr translated, ConversionContext context)
+    {
+        var operation = context.SemanticHelper.GetOperation(function);
+        if (operation?.Parent is not IDelegateCreationOperation { Type: INamedTypeSymbol { DelegateInvokeMethod: { } invoke } }
+            || operation switch
+            {
+                IMethodReferenceOperation group => group.Method,
+                IAnonymousFunctionOperation lambda => lambda.Symbol,
+                _ => null,
+            } is not { } method
+            || !invoke.Parameters.Zip(method.Parameters).Any(pair => Is(pair.First) != Is(pair.Second)))
+            return translated;
+        var names = invoke.Parameters.Select((_, at) => $"$a{at}").ToList();
+        var handed = invoke.Parameters.Zip(method.Parameters, (given, taken) => (Given: Is(given), Taken: Is(taken)))
+            .Select((pair, at) => (pair.Given, pair.Taken) switch
+            {
+                (true, false) => Variable(names[at]),
+                (false, true) => JsExpr.Opaque($"{{ {Value}: {names[at]} }}"),
+                _ => JsExpr.Identifier(names[at]),
+            });
+        var any = context.TypeAnnotations ? ": any" : "";
+        return JsExpr.Call(JsExpr.Arrow($"$f{any}", JsExpr.Arrow(string.Join(", ", names.Select(name => name + any)),
+            JsExpr.Call(JsExpr.Identifier("$f"), [.. handed]))), translated);
+    }
+
+    private static JsExpr Of(ExpressionSyntax variable, IParameterSymbol parameter, JsExpr? zero, ConversionContext context)
+    {
+        var target = variable;
+        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        if (target is ThisExpressionSyntax) return Self(target, context);
+        // `ref (first ? ref a : ref b)` hands the variable it chooses.
+        if (target is ConditionalExpressionSyntax { WhenTrue: RefExpressionSyntax whenTrue, WhenFalse: RefExpressionSyntax whenFalse } choice)
+            return JsExpr.Conditional(context.Converter.ConvertIr(choice.Condition), Of(whenTrue.Expression, parameter, zero, context),
+                Of(whenFalse.Expression, parameter, zero, context));
+        // A parameter that is a reference is handed on as it is.
+        if (Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+            return Widened(target, parameter, reference, context);
+
+        var names = new List<string>();
+        var taken = new List<JsExpr>();
+        string Taken(JsExpr part)
+        {
+            if (part is JsLiteral) return JsExprWriter.Write(part);
+            names.Add($"$r{names.Count}");
+            taken.Add(part);
+            return names[^1];
+        }
+        var holders = new List<ValueCopies.Holder>();
+        // The accessors have a `this` of their own.
+        var place = OutArgument.Place(target, context, Taken, holders, self: () => Taken(JsExpr.This));
+        var copies = ValueCopies.WritesACopy(target, context)
+            ? string.Concat(holders.Select(holder => $"{JsExprWriter.Write(holder.Copied)}; "))
+            : "";
+        // The receiver and the position of an element counted from the end are one value, a pair TypeScript would type by both.
+        if (context.TypeAnnotations && names.Count > 0 && place.StartsWith(Place.ThroughHeld(names[0]), StringComparison.Ordinal))
+            names[0] += ": any";
+        var (read, write) = (place, $"{copies}{place} = $v;");
+        if (zero is not null)
+        {
+            (read, write) = ($"$z ?? {place}", $"$z = null; {write}");
+            names.Add(context.TypeAnnotations ? "$z: any" : "$z");
+            taken.Add(zero);
+        }
+        var text = $"{{ get {Value}() {{ return {read}; }}, set {Value}($v) {{ {write} }} }}";
+        return Widened(target, parameter, taken.Count == 0
+            ? JsExpr.Opaque(text)
+            : JsExpr.Call(JsExpr.Arrow(string.Join(", ", names), JsExpr.Opaque($"({text})")), taken), context);
+    }
+
+    /// <summary>
+    /// <paramref name="reference"/>, and in TypeScript what the call leaves the variable as. TypeScript narrows a variable to
+    /// what it was last assigned and does not see a write made through an accessor, so <c>Token? found = null;
+    /// Read(ref found);</c> left it a <c>null</c> to the checker and every read of it was refused. Assigned here as what the
+    /// parameter's type says of it, it is that after the call. A variable the call itself declares was never assigned, one
+    /// whose type is no union has nothing to narrow, and one its member only hands on is read nowhere the checker would
+    /// refuse.
+    /// </summary>
+    private static JsExpr Widened(ExpressionSyntax target, IParameterSymbol parameter, JsExpr reference, ConversionContext context)
+    {
+        if (!context.TypeAnnotations || target is DeclarationExpressionSyntax || !Narrows(parameter.Type)
+            || context.SemanticHelper.GetSymbol(target) is not (ILocalSymbol or IParameterSymbol or IFieldSymbol { IsStatic: false })
+            || target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax })
+            || !IsRead(target, context))
+            return reference;
+        var name = context.Converter.ConvertExpression(target);
+        return JsExpr.Group(JsExpr.Binary(JsExpr.Opaque($"{name} = {name}! as {TypeOf(parameter.Type, context)}"), ",", reference));
+    }
+
+    /// <summary>Whether the member <paramref name="variable"/> stands in reads it: names it anywhere but as what an assignment
+    /// writes or a call is handed by reference.</summary>
+    private static bool IsRead(ExpressionSyntax variable, ConversionContext context)
+    {
+        var symbol = context.SemanticHelper.GetSymbol(variable);
+        var name = symbol!.Name;
+        return variable.FirstAncestorOrSelf<MemberDeclarationSyntax>() is not { } member
+            || member.DescendantNodes().OfType<IdentifierNameSyntax>().Any(other => other.Identifier.ValueText == name
+                && Reads(other.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access ? access : other)
+                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(other), symbol));
+
+        static bool Reads(ExpressionSyntax named) => named.Parent switch
+        {
+            ArgumentSyntax { RefKindKeyword.RawKind: not 0 } handed => handed.RefKindKeyword.IsKind(SyntaxKind.InKeyword),
+            AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } assigned => assigned.Left != named,
+            _ => true,
+        };
+    }
+
+    /// <summary>Whether a variable of <paramref name="type"/> is a union to TypeScript, which an assignment narrows.</summary>
+    private static bool Narrows(ITypeSymbol type) =>
+        type.IsReferenceType || type.IsNullableValue() || type.SpecialType == SpecialType.System_Boolean || type.TypeKind == TypeKind.Enum;
+
+    /// <summary>The TypeScript of a variable of <paramref name="type"/>, where its type has one to say, with the null it
+    /// admits, and <c>any</c> where it has none.</summary>
+    internal static string TypeOf(ITypeSymbol type, ConversionContext context)
+    {
+        var declared = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        var named = TsNamedType.For(declared, context) ?? Statements.LocalDeclarationStrategy.ListType(declared, context);
+        return named is null or "any" ? "any"
+            : type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(named)
+            : named;
+    }
+
+    /// <summary>
+    /// <c>this</c> of a struct by reference. JavaScript gives <c>this</c> no other value, so the reference is to a copy of
+    /// it, whose value <c>this</c> takes when the call returns (<see cref="Returned"/>): what the body keeps of it is then a
+    /// value of its own, which the struct's later writes, made in place, do not reach.
+    /// </summary>
+    private static JsExpr Self(ExpressionSyntax self, ConversionContext context)
+    {
+        if (!context.Temporaries.CanBind || context.SelfReferences is not { } references)
+        {
+            context.Report(self, ConversionSeverity.Error, "EQ2008",
+                "'this' handed by reference is not lowered here: JavaScript has no variable for it. Hand a local, and assign "
+                + "the local to 'this' after.");
+            return JsExpr.Identifier("undefined");
+        }
+        var name = context.Temporaries.Fresh();
+        context.Temporaries.Bind(name);
+        references.Add(name);
+        return JsExpr.Group(JsExpr.Binary(JsExpr.Identifier(name), "=", JsExpr.Opaque($"{{ {Value}: this.$clone() }}")));
+    }
+
+    /// <summary>
+    /// A call, or a <c>new</c>, as <paramref name="convert"/> writes it, and where it was handed <c>this</c> by reference, what
+    /// the body left there given to <c>this</c> once it returns: <c>($n1 = Cells.grow($n0 = { v: this.$clone() }),
+    /// Object.assign(this, $n0.v), $n1)</c>.
+    /// </summary>
+    public static JsExpr Returned(ConversionContext context, Func<JsExpr> convert)
+    {
+        var around = context.SelfReferences;
+        var references = context.SelfReferences = [];
+        try
+        {
+            var call = convert();
+            if (references.Count == 0) return call;
+            var answer = context.Temporaries.Fresh();
+            context.Temporaries.Bind(answer);
+            var sequence = references.Aggregate(JsExpr.Binary(JsExpr.Identifier(answer), "=", call), (before, name) =>
+                JsExpr.Binary(before, ",", JsExpr.Opaque($"Object.assign(this, {name}.{Value})")));
+            return JsExpr.Group(JsExpr.Binary(sequence, ",", JsExpr.Identifier(answer)));
+        }
+        finally
+        {
+            context.SelfReferences = around;
+        }
+    }
+}
