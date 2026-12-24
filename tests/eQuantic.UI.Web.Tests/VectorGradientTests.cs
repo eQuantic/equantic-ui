@@ -86,7 +86,7 @@ public class VectorGradientTests
         var page = new Drawing(DrawnWith(first, second), 100, 100);
         var rendered = channels is null
             ? WebRealizer.Lower(page, Theme).Render()
-            : MarkupHost.DrawOnce(page, Theme, 1f, channels).Render();
+            : MarkupHost.DrawOnce(page, Theme, TypeScale.None, channels).Render();
 
         var declaring = withASink ? channels!.Gradients.Container().Render() : rendered;
         var definitions = Walk(declaring).Where(node => node.Tag == "linearGradient").ToList();
