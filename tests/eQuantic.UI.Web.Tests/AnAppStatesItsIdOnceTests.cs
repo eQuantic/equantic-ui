@@ -76,6 +76,47 @@ public class AnAppStatesItsIdOnceTests
         Ids(app)["_EqBundleId"].Should().Be("com.acme.cash");
     }
 
+    /// <summary>MSBuild reads these after the project's body, inside .NET's own targets. The phones' builds read an id stated
+    /// there, so the Mac's bundle has to as well.</summary>
+    [Theory]
+    [InlineData("Directory.Build.targets", "EqBundleId")]
+    [InlineData("Directory.Build.targets", "ApplicationId")]
+    [InlineData("App.csproj.user", "EqBundleId")]
+    [InlineData("App.csproj.user", "ApplicationId")]
+    public void AnIdStatedInAFileMSBuildReadsAfterTheProject_IsTheAppsToo(string file, string name)
+    {
+        using var app = new SdkConsumer(Native, $"<OutputType>Exe</OutputType>{NoApplicationId}",
+            beside: [(file, $"<Project><PropertyGroup><{name}>com.acme.cash</{name}></PropertyGroup></Project>")]);
+
+        var ids = Ids(app);
+
+        ids["_EqBundleId"].Should().Be("com.acme.cash");
+        ids["ApplicationId"].Should().Be("com.acme.cash");
+        ids["_EqDefaultBundleId"].Should().BeEmpty("the app stated it");
+    }
+
+    [Fact]
+    public void AnAppMadeExecutableInAFileMSBuildReadsAfterTheProject_HasAnIdToo()
+    {
+        using var app = new SdkConsumer(Native, $"{NoApplicationId}<AssemblyName>Cash</AssemblyName>",
+            beside: [("Directory.Build.targets", "<Project><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>")]);
+
+        Ids(app)["_EqBundleId"].Should().Be("com.equantic.cash");
+    }
+
+    /// <summary>.NET for Android's next version takes an executable with no id and no manifest for a console program, and asks
+    /// before the SDK has given the app its id.</summary>
+    [Fact]
+    public void AnAndroidApp_IsNoConsoleProgram()
+    {
+        using var app = new SdkConsumer(Native, $"<TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}");
+
+        var (exitCode, output) = app.Msbuild(null, "-getProperty:AndroidConsoleApplication");
+
+        exitCode.Should().Be(0, output);
+        output.Trim().Should().Be("false");
+    }
+
     /// <summary>A library is in no store.</summary>
     [Fact]
     public void ALibrary_IsGivenNone()
@@ -132,6 +173,7 @@ public class AnAppStatesItsIdOnceTests
 
     [Theory]
     [InlineData("com.acme.cash", "com.acme.other", true)]
+    [InlineData("com.acme.cash", "com.acme.Cash", true)] // two apps to Android
     [InlineData("com.acme.cash", "com.acme.cash", false)]
     [InlineData("com.acme.cash", "", false)]
     [InlineData("", "com.acme.cash", false)]
@@ -155,18 +197,45 @@ public class AnAppStatesItsIdOnceTests
         }
     }
 
+    /// <summary>A build that may reach a store or a customer says the id is the SDK's choice. <c>_EqMacHead</c> is given, so
+    /// that a Linux and a Windows machine ask what a Mac does.</summary>
     [Theory]
-    [InlineData("", true)]
-    [InlineData("<EqBundleId>com.acme.cash</EqBundleId>", false)]
-    public void AnIdTheSdkChose_IsSaid(string stated, bool said)
+    [InlineData("Release", "", true)]
+    [InlineData("Debug", "", false)]
+    [InlineData("Release", "<EqBundleId>com.acme.cash</EqBundleId>", false)]
+    public void AnIdTheSdkChose_IsAWarningInABuildThatMayBeShipped(string configuration, string stated, bool warned)
     {
         using var app = new SdkConsumer(Native,
             $"<OutputType>Exe</OutputType><AssemblyName>Cash</AssemblyName>{NoApplicationId}{stated}");
 
-        var (exitCode, output) = app.Msbuild(null, "-t:PrepareForBuild");
+        var (exitCode, output) = app.Msbuild(null, "-t:PrepareForBuild", $"-p:Configuration={configuration}", "-p:_EqMacHead=true");
 
         exitCode.Should().Be(0, output);
-        if (said) output.Should().Contain("com.equantic.cash").And.Contain("EqBundleId");
-        else output.Should().NotContain("states no id");
+        if (warned) output.Should().Contain("warning EQ4015").And.Contain("'com.equantic.cash'").And.Contain("EqBundleId");
+        else output.Should().NotContain("EQ4015");
+    }
+
+    /// <summary>What each platform reads the id from: a desktop that is no Mac has none, and a phone's own manifest that names
+    /// one wins over the properties, so there the default is nobody's id.</summary>
+    [Theory]
+    [InlineData("net10.0", "", "", false)]
+    [InlineData("net10.0-ios", "", "", true)]
+    [InlineData("net10.0-ios", "Info.plist", "<plist><dict><key>CFBundleIdentifier</key><string>com.acme.own</string></dict></plist>", false)]
+    [InlineData("net10.0-ios", "Info.plist", "<plist><dict><key>UIFileSharingEnabled</key><true/></dict></plist>", true)]
+    [InlineData("net10.0-android", "", "", true)]
+    [InlineData("net10.0-android", "AndroidManifest.xml", """<manifest package="com.acme.own" />""", false)]
+    [InlineData("net10.0-android", "AndroidManifest.xml", """<manifest><uses-permission android:name="com.acme.package" /></manifest>""", true)]
+    public void ADefaultId_IsWarnedOfWhereItIsTheAppsId(string framework, string file, string text, bool warned)
+    {
+        using var app = new SdkConsumer(Native, $"""
+            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}
+            <AndroidManifest Condition="'{file}' == 'AndroidManifest.xml'">{file}</AndroidManifest>
+            """, beside: file.Length > 0 ? [(file, text)] : []);
+
+        // The target alone: a machine without the phones' workloads builds nothing for them.
+        var (exitCode, output) = app.Msbuild(null, "-t:_EqSayDefaultBundleId", "-p:Configuration=Release", "-p:EqMacAppBundle=false");
+
+        exitCode.Should().Be(0, output);
+        output.Contains("EQ4015").Should().Be(warned, output);
     }
 }

@@ -1339,7 +1339,6 @@ jobs:
       # whose bundle has no identifier (#2798). So that app is built for the iPhone too, against this source tree,
       # and the id the SDK gave it is read from the bundle. Android's half is check-android-app.sh's.
       - name: The native template's app builds for the iPhone
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-iphone-app.sh
 

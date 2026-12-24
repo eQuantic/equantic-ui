@@ -378,9 +378,17 @@
         <ValidateXcodeVersion>false</ValidateXcodeVersion>
     </PropertyGroup>
 
-    <Import Project="EqAppId.targets" />
+    <!--
+        A Photon app is never a console program. .NET for Android's next version takes an executable with no ApplicationId
+        and no manifest of its own for one, while the project is read, which is before EqAppId.targets gives it its id.
+    -->
+    <PropertyGroup Condition="'$(_EqPlatform)' == 'android' AND '$(AndroidConsoleApplication)' == ''">
+        <AndroidConsoleApplication>false</AndroidConsoleApplication>
+    </PropertyGroup>
 
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+    <Import Project="EqAppId.targets" />
 
     <!--
         The folder this SDK generates C# in, for the resource accessors, the vector catalog and the font

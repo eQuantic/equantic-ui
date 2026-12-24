@@ -278,10 +278,12 @@ if (args.Length > 0 && args[0] == "bundle")
 
     var bundle = Arg("--app");
     var executable = Arg("--exec");
-    if (bundle is null || executable is null)
+    // The id is the SDK's to choose (EqAppId.targets): one made here would be a second default.
+    var id = Arg("--id");
+    if (bundle is null || executable is null || string.IsNullOrEmpty(id))
     {
-        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> "
-            + "[--name <display>] [--id <bundle id>] [--version <x.y.z>] [--icns <file>] "
+        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> --id <bundle id> "
+            + "[--name <display>] [--version <x.y.z>] [--icns <file>] "
             + "[--payload <dir> [--exclude <dir>]]");
         return 1;
     }
@@ -289,7 +291,7 @@ if (args.Length > 0 && args[0] == "bundle")
     var declaredVersion = Arg("--version") ?? "1.0.0";
     MacAppBundle.Write(bundle, executable,
         Arg("--name") ?? executable,
-        Arg("--id") ?? $"com.equantic.{executable.ToLowerInvariant()}",
+        id,
         declaredVersion,
         Arg("--icns"),
         Arg("--capabilities"));

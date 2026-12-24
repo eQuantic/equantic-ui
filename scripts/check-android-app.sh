@@ -107,7 +107,10 @@ identified() {
 
 build first "from clean"
 identified first com.equantic.gate
-grep -q "states no id, so it is 'com.equantic.gate'" "$work/first.log" || said "the build chose the app's id and did not say so" first
+# A Debug build says nothing of an id nobody chose. One that may reach a store does.
+if grep -q EQ4015 "$work/first.log"; then said "a Debug build warned of the default id" first; fi
+dotnet msbuild -t:_EqSayDefaultBundleId -p:Configuration=Release > "$work/release.log" 2>&1 || said "the app was not read in Release" release
+grep -q "warning EQ4015.*'com.equantic.gate'" "$work/release.log" || said "a Release build under the default id did not say so" release
 touch "$work/after-first"
 build second "again, with nothing changed"
 for file in $(find "$obj" \( -name '*.Designer.cs' -o -name 'Vectors.g.cs' \) -newer "$work/after-first"); do
@@ -119,6 +122,14 @@ sed 's|</TargetFramework>|</TargetFramework><EqBundleId>com.acme.gate</EqBundleI
 grep -q com.acme.gate Gate.csproj || said "the template's project did not take an id" second
 build changed "after the project stated its id" -p:ApplicationVersion=7
 identified changed com.acme.gate
+
+# A package the app's own manifest names is the app's, whatever the project states.
+cat > AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.acme.own"><application /></manifest>
+XML
+build own "with a manifest of its own that names the package"
+identified own com.acme.own
+rm AndroidManifest.xml
 
 cat > Greeter.java <<'JAVA'
 package tech.equantic.bound;

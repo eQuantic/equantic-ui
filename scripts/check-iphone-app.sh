@@ -33,7 +33,11 @@ if ! dotnet build > "$work/build.log" 2>&1; then
   exit 1
 fi
 app="$(find bin -name '*.app' -print | head -1)"
+[ -n "$app" ] || { echo "::error::the build for the iPhone passed and left no .app under bin"; exit 1; }
 id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 [ "$id" = com.equantic.gate ] || { echo "::error::the app states no id and its bundle says '$id', where com.equantic.gate was expected"; exit 1; }
-grep -q "states no id, so it is '$id'" "$work/build.log" || { echo "::error::the build chose the id $id and did not say so"; exit 1; }
-echo "The native template's app builds for the iPhone as $id, and the build says it."
+# A Debug build says nothing of an id nobody chose. One that may reach a store does.
+if grep -q EQ4015 "$work/build.log"; then echo "::error::a Debug build warned of the default id"; exit 1; fi
+dotnet msbuild -t:_EqSayDefaultBundleId -p:Configuration=Release > "$work/release.log" 2>&1 || { cat "$work/release.log"; exit 1; }
+grep -q "warning EQ4015.*'$id'" "$work/release.log" || { echo "::error::a Release build under the default id did not say so"; exit 1; }
+echo "The native template's app builds for the iPhone as $id, and a Release build says the SDK chose it."
