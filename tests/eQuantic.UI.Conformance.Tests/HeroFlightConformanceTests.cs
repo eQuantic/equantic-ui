@@ -128,6 +128,9 @@ public class HeroFlightConformanceTests
             + " var landed = flights.Advance(true, 100).Count; var flight = flights.Live[0]; flights.Advance(true, 150);"
             + " var faded = flight.Fades + \"|\" + flight.OpacityAt(160) + \"|\" + flight.IsDone(219) + \"|\" + flight.IsDone(220);"
             + " return landed + \"|\" + faded + \"|\" + Flights.Say(flights.Commit([Flights.Side(\"a\", \"2\", Flights.Header)], [Flights.Side(\"a\", \"3\", Flights.Item)], false, 160));"),
+        ("a fade turned back flies from where its Hero stands",
+            "var flights = new HeroFlights(); flights.Commit([Flights.Side(\"a\", \"1\", Flights.Item)], [Flights.Side(\"a\", \"2\", Flights.Header)], true, 0);"
+            + " return Flights.Say(flights.Commit([Flights.Side(\"a\", \"2\", Flights.Header)], [Flights.Side(\"a\", \"3\", Flights.Item)], false, 50));"),
         ("a motion of no duration arrives at once",
             "var flights = new HeroFlights(); return Flights.Say(flights.Commit([Flights.Side(\"a\", \"1\", Flights.Item)], [Flights.Side(\"a\", \"2\", Flights.Header, ms: 0)], false, 0))"
             + " + \"|\" + flights.Live.Count;"),

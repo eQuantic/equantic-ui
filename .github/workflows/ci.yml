@@ -7,43 +7,25 @@ on:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  EQ_REQUIRE_JS: "1"
 
 jobs:
-  web:
-    name: web and wiki
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - name: Prove
-        shell: bash
-        run: |
-          set +e
-          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
-          git clone -q --branch feat/an-element-flies-between-routes https://github.com/eQuantic/equantic-ui.wiki.git ../equantic-ui.wiki
-          dotnet test tests/eQuantic.UI.Web.Tests --nologo --filter "FullyQualifiedName~DocsIndexTests|FullyQualifiedName~LedgerTests|FullyQualifiedName~WorkflowSectionTests|FullyQualifiedName~Wiki|FullyQualifiedName~Repeat|FullyQualifiedName~ReadmeCaptures|FullyQualifiedName~DeveloperSurface" > proof.log 2>&1; r=$?
-          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected|wiki|\.md|^   " | cut -c1-600 | head -150
-          exit $r
-  budget:
-    name: budget
+  runtime:
+    name: the browser half's wrong changes
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - name: Prove
         shell: bash
         run: |
           set +e
-          git checkout -q -B feat/an-element-flies-between-routes
-          export EQ_UPDATE_RUNTIME_BUDGET=1 EQ_RUNTIME_BOUGHT="Hero: an element that flies between two screens, on a path, with a shuttle and a placeholder of the developer's (#1561)"
-          dotnet test tests/eQuantic.UI.Server.Tests --nologo --filter "FullyQualifiedName~ServedRuntimeBudgetTests" --logger "console;verbosity=detailed" > proof.log 2>&1; r=$?
-          grep -E "recording|grown by|gzipped, and|Failed|Passed:|error" proof.log | cut -c1-300 | head -30
-          git add -N tests/eQuantic.UI.Server.Tests/Budgets; git diff -- tests/eQuantic.UI.Server.Tests/Budgets
+          export HERO_RT=$PWD/src/eQuantic.UI.Runtime HERO_COPIES=$RUNNER_TEMP/copies
+          export HERO_BUN=$(dotnet msbuild -restore src/eQuantic.UI.Runtime -t:ResolveEmbeddedBun -getProperty:_BunPath | tail -1)
+          mkdir -p $HERO_COPIES/c0 $HERO_COPIES/c1 $HERO_COPIES/c2
+          (cd $HERO_RT && $HERO_BUN install --frozen-lockfile | tail -1)
+          python3 runtime-mutants.py > proof.log 2>&1; r=$?
+          grep -E "^[a-z-]+: " proof.log | sort
+          echo "--- survived"; grep -E "^[a-z-]+: Tests +[0-9]+ passed" proof.log
           exit $r

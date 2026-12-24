@@ -72,6 +72,7 @@ public class APictureKeepsItsClipWhereItIsDrawnTests
         var builder = new DisplayListBuilder();
         builder.PushClip(new RRect(new Rect(2, 2, 4, 4)));
         builder.DrawPicture(uncut.PictureFrom(0), Matrix2D.Translation(1, 0));
+        builder.PopClip();
         builder.Build().Commands[0].Clip!.Value.Rect.Should().Be(new Rect(2, 2, 4, 4));
     }
 

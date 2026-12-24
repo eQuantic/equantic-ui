@@ -68,8 +68,9 @@ public static class Tilework
             ]),
         ]));
 
+    /// <summary>One panel on the wall, as wide as its column: the width its picture fills.</summary>
     private static VisualNode Card(IAppTheme theme, TilePiece piece) =>
-        Column(gap: Space.S2, children: [
+        Column(gap: Space.S2, width: SizeValue.Fill, children: [
             Hero(PictureTag(piece), Picture(piece)),
             Column(gap: 0, cross: CrossAlign.Start, children: [
                 Hero(NameTag(piece), Text(piece.Name, TypeRole.Label, theme.TextPrimary)),

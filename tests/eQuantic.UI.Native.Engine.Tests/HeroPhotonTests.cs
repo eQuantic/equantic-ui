@@ -606,6 +606,30 @@ public class HeroPhotonTests
         Frame(host, 1000).Should().Contain(command => command.Paint.Color == ink);
     }
 
+    [Fact]
+    public void AnAnswer_IsMeasuredInTheLookWhereTheHeroStands()
+    {
+        // A text that names no role takes the one around the Hero, so the box that hugs it is as tall as that role's line.
+        float HeightIn(TypeRole role)
+        {
+            var (host, _) = Fly(() => new Box(new BoxStyle { Content = new ContentStyle { Role = role } },
+                Detail(shuttle: _ => At(new Rect(0, 0, 0, 0), new Box(new BoxStyle { Background = Mark }, new Text("Seven"))))));
+            Frame(host, 1000);
+            return Where(Frame(host, 1100), Mark).Should().ContainSingle().Subject.Height;
+        }
+
+        HeightIn(TypeRole.Display).Should().BeGreaterThan(HeightIn(TypeRole.BodyM) * 1.3f);
+    }
+
+    [Fact]
+    public void AnAnswerThatStatesNoSize_FillsTheBoxInFlight()
+    {
+        var (host, _) = Fly(() => Detail(shuttle: _ => new Box(new BoxStyle { Background = Mark })));
+        Frame(host, 1000);
+
+        ShouldBe(Where(Frame(host, 1100), Mark).Should().ContainSingle().Subject, Between(0.5));
+    }
+
     /// <summary>A component that fills its room with the color of the theme it is built under.</summary>
     private sealed class Themed : StatelessComponent
     {

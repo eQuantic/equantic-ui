@@ -30,15 +30,50 @@ M={
  "host-keeps":(H,"        _heroes.Clear();\n",""),
  "over-at-landing":(K,"        if (AnyActive) End(_flights.Advance(reduced, nowMs));\n",""),
  "no-frames":(R,"heroes is { AnyActive: true } || ",""),
- "around":(K,"            if (above.Configuration is Hero) heroes.Add(above);\n",""),
+ "around":(K,"above.Configuration is Hero)","above.Configuration is Text)"),
  "clip-translated":(E,"        if (offset is { M11: 1, M12: 0, M21: 0, M22: 1 })\n","        if (offset.M11 < 99)\n"),
  "clip-corners":(E,"new CornerRadii(radii.TopLeft * scale, radii.TopRight * scale,\n            radii.BottomRight * scale, radii.BottomLeft * scale)","radii"),
  "clip-around":(E,"Within(Moved(baked, offset, scale))","Moved(baked, offset, scale)"),
- "clip-of-uncut":(E,"Within(Moved(baked, offset, scale)) : _clip;","Within(Moved(baked, offset, scale)) : null;"),
+ "clip-of-uncut":(E,"Within(Moved(baked, offset, scale)) : _clip;","Within(Moved(baked, offset, scale)) : (RRect?)null;"),
  "blur":(E,"DrawCommandKind.BackdropBlur ? command.StrokeWidth * scale","DrawCommandKind.BackdropBlur ? command.StrokeWidth"),
  "place-clip":(E,"(_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);","(_current, _placed) = (place.Transform, place.Placed);"),
  "place-transform":(E,"(_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);","(_placed, _clip) = (place.Placed, place.Clip);"),
 }
+P="src/eQuantic.UI.Primitives/Motion/"; FS,FL,AR=P+"HeroFlights.cs",P+"HeroFlight.cs",P+"ArcFlight.cs"; TH="src/eQuantic.UI.Primitives/Theme/"
+RULES={
+ "turned-from-the-box":(FS,"turned is null ? from.Box : turned.BoxAt(from.Box, nowMs)","from.Box"),
+ "turned-from-a-fade":(FS," && !flight.Fades",""),
+ "empty-destination":(FS,"to.Box.IsEmpty || ",""),
+ "empty-sides":(FS," && !side.Box.IsEmpty",""),
+ "twice":(FS,"left.Count > 1 || arrived.Count > 1","left.Count > 9"),
+ "twice-told":(FS,"if (ReferenceEquals(arrived[0], to)) Tell","Tell"),
+ "nested-too":(FS,"            if (to.Within.Any(IsDestination)) continue;\n",""),
+ "inner-first":(FS,"arrivals.OrderBy(side => side.Within.Count)","arrivals.OrderByDescending(side => side.Within.Count)"),
+ "no-duration":(FS,"            if (next.IsDone(nowMs)) continue;\n",""),
+ "ended-stays":(FS,"        foreach (var flight in ended) _live.Remove(flight);\n",""),
+ "not-reduced-later":(FS,"        if (reduced)\n            foreach (var flight in _live) flight.Reduce(nowMs);\n",""),
+ "from-shuttle-first":(FL,"To.Node.Shuttle ?? From.Node.Shuttle","From.Node.Shuttle ?? To.Node.Shuttle"),
+ "to-shuttle-only":(FL,"To.Node.Shuttle ?? From.Node.Shuttle","To.Node.Shuttle"),
+ "raw-time":(FL,"public double ProgressAt(double nowMs) => _run.X(Seconds(_startMs, nowMs));","public double ProgressAt(double nowMs) => Math.Min(1, Seconds(_startMs, nowMs) * 1000 / To.Motion.DurationMs);"),
+ "departed-path":(FL,"To.Node.Path ??","From.Node.Path ??"),
+ "fade-restarts":(FL,"_fadeStartMs ??= nowMs","_fadeStartMs = nowMs"),
+ "arc-other-diagonal":(AR,"across * down >= 0","across * down < 0"),
+ "arc-off-axis":(AR,"OnAxis = 2","OnAxis = 0"),
+ "arc-steep":(AR,"across < down;","across > down;"),
+ "theme-forward":(TH+"OverriddenTheme.cs","motion ?? inner.MotionRoles","motion ?? MotionRoles.Default"),
+ "theme-own":(TH+"OverriddenTheme.cs","motion ?? inner.MotionRoles","motion is null ? inner.MotionRoles : inner.MotionRoles"),
+ "token-moves":(TH+"Tokens.cs","MotionSpec Flight = new(SlowMs, Curve.Standard)","MotionSpec Flight = new(BaseMs, Curve.Standard)"),
+ "handoff-moves":("docs/design/tokens.json",'"flight": { "ms": 300','"flight": { "ms": 350'),
+ "handoff-forgets":("docs/design/tokens.json",'"flight": {','"fly": {'),
+ "material-moves":("src/eQuantic.UI.Material/MaterialTheme.cs","new MotionSpec(500, Curve.Standard)","new MotionSpec(300, Curve.Standard)"),
+ "bridge-drops":("src/eQuantic.UI.Web/ThemeBridge.cs","if (theme.MotionRoles != MotionRoles.Default)","if (theme.MotionRoles.Flight.DurationMs < 0)"),
+}
+FN="FullyQualifiedName~HeroPhotonTests|FullyQualifiedName~APictureKeepsItsClip"
+FR="FullyQualifiedName~Hero|FullyQualifiedName~FlightPath|FullyQualifiedName~Handoff|FullyQualifiedName~MotionRoles|FullyQualifiedName~ThemeSlots"
+group=sys.argv[3] if len(sys.argv)>3 else "native"
+PROJECTS=[("Native.Engine",FN)] if group=="native" else [("Native.Engine",FR),("Web",FR)]
+if group!="native": M=RULES
+if len(sys.argv)>4: M={n:M[n] for n in sys.argv[4].split(",")}
 lane,lanes=int(sys.argv[1]),int(sys.argv[2])
 for name in list(M)[lane::lanes]:
     f,old,new=M[name]; p=Path(f); src=p.read_text(encoding="utf-8")
@@ -46,10 +81,15 @@ for name in list(M)[lane::lanes]:
     text=src.replace(old,new)
     if name=="commit-early": text=text.replace("builds.EndFrame();\n\n        // The commit is whole","builds.EndFrame();\n\n        // was").replace("(#1561).\n"+COMMIT,"(#1561).\n")
     p.write_text(text,encoding="utf-8")
-    b=subprocess.run(["dotnet","build","tests/eQuantic.UI.Native.Engine.Tests","-v","q","--nologo"],capture_output=True,text=True)
-    if b.returncode: print(f"{name}: DID NOT BUILD "+" ".join(sorted(set(re.findall(r"error \w+: [^\[]+",b.stdout)))[:2]),flush=True)
+    failed,broke=set(),""
+    for project,only in PROJECTS:
+        d=f"tests/eQuantic.UI.{project}.Tests"
+        b=subprocess.run(["dotnet","build",d,"-v","q","--nologo"],capture_output=True,text=True)
+        if b.returncode: broke=" ".join(sorted(set(re.findall(r"error \w+: [^\[]+",b.stdout)))[:2]); break
+        r=subprocess.run(["dotnet","test",d,"--no-build","--nologo","--filter",only],capture_output=True,text=True)
+        failed|=set(re.findall(r"^\s+Failed \S+\.(\w+)",r.stdout,re.M))
+    if broke: print(f"{name}: DID NOT BUILD {broke}",flush=True)
     else:
-        r=subprocess.run(["dotnet","test","tests/eQuantic.UI.Native.Engine.Tests","--no-build","--nologo","--filter","FullyQualifiedName~HeroPhotonTests|FullyQualifiedName~APictureKeepsItsClip"],capture_output=True,text=True)
-        failed=sorted(set(re.findall(r"^\s+Failed \S+\.(\w+)",r.stdout,re.M)))
+        failed=sorted(failed)
         print(f"{name}: {'KILLED' if failed else 'SURVIVED'} ({len(failed)}) {', '.join(failed)[:400]}",flush=True)
     p.write_text(src,encoding="utf-8")
