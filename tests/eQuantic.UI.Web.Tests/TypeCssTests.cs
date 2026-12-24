@@ -48,7 +48,7 @@ public class TypeCssTests
         var sink = new StyleSink();
         var root = WebRealizer.Lower(new Text("body"), PhotonTheme.Instance, TypeScale.Proportional(1.3f), sink).Render();
 
-        var unit = StyleAtomizer.AtomicClass("--eq-rem:20.8px");
+        var unit = StyleAtomizer.AtomicClass(StyleAtomizer.HashState("--eq-rem:20.8px"), probe: 0);
         root.Attributes["class"]!.Split(' ').Should().Contain(unit);
         root.Attributes.GetValueOrDefault("style").Should().BeNull("a style attribute is replayed whole");
         sink.Css.Should().Contain($".{unit}{{--eq-rem:20.8px}}");
