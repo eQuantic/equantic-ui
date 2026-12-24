@@ -154,6 +154,17 @@ public static class HydrationSpec
         // and a map that described it would put its name, or its members', in the emitted module.
         if (named.IsHostOnly()) return null;
 
+        // A vocabulary type that HOLDS ITSELF (a ThemeColor laid over a ThemeColor, #2568) cannot be described member by member:
+        // the spec that reached its own type again would be cut where it began, and the colour it held arrived as the plain
+        // object the wire wrote, its token and its opacity as the text of one. Its twin is named instead, and the twin's own
+        // `static $hydration` says which members coerce, as an in-source record's does, down as many levels as the value nests.
+        if (named.IsRuntimeProvided() && !named.TwinIsData() && named.TypeKind != TypeKind.Interface && !named.IsAbstract
+            && DataMembers(named, named).Any(member => SymbolEqualityComparer.Default.Equals(member.Type.UnwrapNullable(), named)))
+        {
+            referenced.Runtime.Add(named.Name);
+            return named.Name;
+        }
+
         // A vocabulary twin that revives what it receives of a type argument (ServerTopic<T>, #291)
         // is rebuilt on its prototype WITH the arguments' specs, which eqc hands its constructor where
         // the browser builds it. One that crossed the wire instead, a Server Action's result or a

@@ -153,6 +153,10 @@ internal sealed class NamedSourceTypes
     /// shape is written in.</summary>
     private void Symbol(ISymbol? symbol)
     {
+        // An interface's module is taken for a static of it that the code reaches, never for a mention of it (#2655).
+        if (symbol is { IsStatic: true, ContainingType: { TypeKind: TypeKind.Interface } face }
+            && InterfaceStatics.AreWritten(face.OriginalDefinition))
+            _written.TryAdd(face.OriginalDefinition.TwinReference(), face.OriginalDefinition);
         switch (symbol)
         {
             case null:

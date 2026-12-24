@@ -173,6 +173,42 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// A vocabulary type that holds ITSELF names its twin (#2568's review): a <see cref="eQuantic.UI.Primitives.ThemeColor"/> laid
+    /// over another carries the other as its <c>Under</c>, which a spec described member by member would cut where it began,
+    /// handing the browser the plain object the wire wrote. The twin's own <c>$hydration</c> revives it, nested as deep as it
+    /// goes, and a part look that holds colours names that twin for each of them.
+    /// </summary>
+    [Fact]
+    public void AVocabularyTypeThatHoldsItself_NamesItsTwin()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            [Page("/ink")]
+            public sealed class Ink : StatefulComponent, IServerPrefetch
+            {
+                private ThemeColor? _ink;
+                private PartStyle _look = new();
+
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Ink.cs"));
+        var page = compiler.CompileSource(source, "Ink.cs").Single(r => r.ComponentName == "Ink");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+
+        page.TypeScript.Should().Contain("_ink: ThemeColor", "the colour is its twin's own to revive, nested colours included");
+        page.TypeScript.Should().Contain("background: ThemeColor", "a part look's colours are revived on that twin");
+        page.TypeScript.Should().NotContain("of: ThemeColor", "described member by member the colour was cut where it nested");
+    }
+
+    /// <summary>
     /// A CLOSED vocabulary hierarchy held by its base, as C# writes it, crosses as the kind it is (#1938): the base's
     /// twin reads the kind the payload carries (<c>$kindOf</c>), and each kind is described on its own twin. Described
     /// by the base alone, a mask in a page's state was rebuilt on the abstract twin with no kind, and its CSS threw.
