@@ -105,7 +105,7 @@ public class AnchoredRealizerTests
             motion: new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300)));
 
         element.Children.Should().HaveCount(2, "motion keeps the panel MOUNTED across open/close");
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().Be("0");
         panel.Style.Visibility.Should().Be("hidden", "a closed panel leaves hit-testing and the Tab order");
         panel.Style.PointerEvents.Should().Be("none");
@@ -123,7 +123,7 @@ public class AnchoredRealizerTests
             open: true,
             motion: new TransitionSpec(StyleChannels.Opacity, 200)));
 
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().BeNull();
         panel.Style.Visibility.Should().BeNull();
         (panel.RawAttributes ?? []).Should().NotContainKey("inert");
