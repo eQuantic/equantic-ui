@@ -107,4 +107,30 @@ public class FieldLinesHostTests
         after.Box.Should().Be(before.Box);
         after.Text.Should().Be(before.Text, "the thicker border takes its extra from the padding");
     }
+
+    /// <summary>A page that asks for more lines of a field it already shows.</summary>
+    private sealed class Growing : StatefulComponent
+    {
+        private int _lines = 1;
+
+        public void Grow() => SetState(() => _lines = 4);
+
+        public override VisualNode Build(ComponentContext context) =>
+            UI.Column(children: [new TextInput("held", _ => { }, "Note", lines: _lines)]);
+    }
+
+    [Fact]
+    public void AFieldThatIsGivenMoreLines_TakesThem_AndKeepsWhatItHolds()
+    {
+        var page = new Growing();
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 900, 600);
+        Settle(host);
+        var one = Field(host, "Note");
+        page.Grow();
+        Settle(host);
+
+        var four = Field(host, "Note");
+        four.Text.Height.Should().BeApproximately(4 * one.Text.Height, 0.01f);
+        host.Semantics().Single(node => node.Role == SemanticRole.TextField).Value.Should().Be("held");
+    }
 }
