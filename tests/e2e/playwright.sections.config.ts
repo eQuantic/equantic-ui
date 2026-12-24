@@ -1,17 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The spacing scale's case (#2448) runs against the hydration site, which holds the page it reads, not the dashboard:
-// `E2E_SPACE_PORT=5231 npx playwright test -c playwright.space.config.ts`.
-const port = process.env.E2E_SPACE_PORT ?? '5231';
+// What a section's theme changes, read by a browser: the spacing scale (#2448) and the colours (#2310, #2311). Both cases
+// run against the hydration site, which holds the pages they read, not the dashboard:
+// `E2E_SECTIONS_PORT=5231 npx playwright test -c playwright.sections.config.ts`.
+const port = process.env.E2E_SECTIONS_PORT ?? '5231';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: /space-scope\.spec\.ts/,
+  testMatch: /(space|colour)-scope\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
   use: { baseURL: `http://localhost:${port}` },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // The colours rest on claims each engine decides: a variable that holds `currentcolor`, `::selection` in a scope.
+    { name: 'firefox', testMatch: /colour-scope\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
+  ],
   webServer: {
     command: `dotnet run --project ../HydrationSite --no-launch-profile --urls http://localhost:${port}`,
     env: { ASPNETCORE_ENVIRONMENT: 'Production' },

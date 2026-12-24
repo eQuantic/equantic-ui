@@ -78,7 +78,7 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
 
 The spacing scale a theme states (#2448), read on the hydration site's `/spacing` page, which holds a section under
 a theme on a 6dp grid, a section nested in it that goes back to the default grid, and text outside both. It runs
-with its own config, `npm run test:space` (`playwright.space.config.ts`, `E2E_SPACE_PORT` for another port), since
+with its own config, `npm run test:sections` (`playwright.sections.config.ts`, `E2E_SECTIONS_PORT` for another port), since
 the dashboard config's server does not hold the page. Each case reads COMPUTED values, once on the markup the server
 drew (scripts off) and once after the runtime has adopted the page:
 
@@ -90,6 +90,20 @@ drew (scripts off) and once after the runtime has adopted the page:
 
 CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
 the same page in-process and holds its hydration and its two scopes.
+
+### `colour-scope.spec.ts`
+
+The colours of a section (#2310, #2311), read on the hydration site's `/colours` page with the same config, in Chromium
+and Firefox, in both modes and at Standard and More. Each case reads what the browser PAINTS, once on the markup the
+server drew (scripts off) and once after the runtime has adopted the page:
+
+1. **What names no colour is the nearest theme's**: a text in the section, in the page's theme nested in it and outside
+   both, a field's text and hint, and the scrollbars.
+2. **A foreground a box states above a section wins**, at rest, and under the pointer when only its hover states one.
+3. **A component of the section drawn again alone keeps the section's ink** after a press.
+4. **A selected glyph is the section's `OnSelection`**, and keeps its own colour where the nearest theme states none.
+
+CI does not run it; `HydrationAssertTests` serves the same page in-process and holds its hydration and its scopes.
 
 ### `contrast.spec.ts`
 
@@ -265,7 +279,7 @@ window would, and each case waits for the plates the table names to be built:
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── playwright.sections.config.ts # A section's spacing and colours, served by tests/HydrationSite
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -279,7 +293,8 @@ tests/e2e/
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
-│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
+│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.sections.config.ts)
+│   ├── colour-scope.spec.ts   # A section's colours, nearest wins (#2310, #2311; playwright.sections.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
 └── package.json

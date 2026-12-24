@@ -174,6 +174,29 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A page with sections of other colours hydrates as the server drew it (#2310, #2311): each section carries its colour
+    /// scope on both sides, the one that goes back to the page's theme included, and what stands outside carries none. What
+    /// a browser paints is <c>tests/e2e/tests/colour-scope.spec.ts</c>'s, which no CI job runs.
+    /// </summary>
+    [Fact]
+    public async Task APageWithSectionsOfOtherColours_Hydrates_WithTheirScopes()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/colours");
+            System.Text.RegularExpressions.Regex.Matches(page, "class=\"[^\"]*eq-color-scope").Should().HaveCount(4,
+                "the section, the one nested in it and the two under a box each declare their colours on their own element");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/colours");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("ColoursPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
     /// <summary>A link escaped in a component with <c>Uri.EscapeDataString</c> is the same on both sides (#1805).</summary>
     [Fact]
     public async Task ALinkEscapedInAComponent_IsTheSameOnBothSides()
