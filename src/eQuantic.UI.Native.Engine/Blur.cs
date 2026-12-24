@@ -27,14 +27,15 @@ public sealed class BlurImage
 /// <summary>
 /// The NORMATIVE dual-Kawase blur (plan W3, decision D6b) — the CPU implementation the shader
 /// entry points <c>blur_down</c>/<c>blur_up</c> transliterate tap for tap. Downsampling averages
-/// 5 bilinear taps /8; upsampling 8 taps /12; offsets are half a DESTINATION texel. Sampling is
+/// 5 bilinear taps /8; upsampling 8 taps /12; offsets are half a DESTINATION texel, times the
+/// kernel's reach (<see cref="BlurKernel"/>). Sampling is
 /// bilinear with clamp-to-edge over the ENCODED texels the targets store, the space the engine blends
 /// in and the browser blurs in (#1953), accumulation is float, and each level stores 8 bits again.
 /// </summary>
 public static class Blur
 {
     /// <summary>
-    /// The pyramid depth for a blur radius (dp): each level roughly doubles the spread, so depth
+    /// The pyramid depth for a BACKDROP's blur radius (dp): each level roughly doubles the spread, so depth
     /// grows with log₂ of the radius, clamped to 1–4 (beyond four levels a UI blur reads as fog).
     /// This mapping is NORMATIVE — CSS equivalence is approximate by nature; what must be exact is
     /// that every rasterizer uses this same function.
@@ -43,11 +44,11 @@ public static class Blur
         Math.Clamp((int)MathF.Ceiling(MathF.Log2(MathF.Max(2f, radius) / 2f)), 1, 4);
 
     /// <summary>One downsample step: destination is half the source (floor, min 1).</summary>
-    public static BlurImage Downsample(BlurImage source)
+    public static BlurImage Downsample(BlurImage source, float reachX = 1, float reachY = 1)
     {
         var destination = new BlurImage(Math.Max(1, source.Width / 2), Math.Max(1, source.Height / 2));
-        var halfX = 0.5f / destination.Width;
-        var halfY = 0.5f / destination.Height;
+        var halfX = 0.5f * reachX / destination.Width;
+        var halfY = 0.5f * reachY / destination.Height;
 
         ForEachPixel(destination, (u, v) =>
         {
@@ -62,11 +63,12 @@ public static class Blur
     }
 
     /// <summary>One upsample step into an explicit destination size (the matching down level's).</summary>
-    public static BlurImage Upsample(BlurImage source, int destinationWidth, int destinationHeight)
+    public static BlurImage Upsample(BlurImage source, int destinationWidth, int destinationHeight,
+        float reachX = 1, float reachY = 1)
     {
         var destination = new BlurImage(destinationWidth, destinationHeight);
-        var halfX = 0.5f / destinationWidth;
-        var halfY = 0.5f / destinationHeight;
+        var halfX = 0.5f * reachX / destinationWidth;
+        var halfY = 0.5f * reachY / destinationHeight;
 
         ForEachPixel(destination, (u, v) =>
         {
@@ -83,19 +85,23 @@ public static class Blur
         return destination;
     }
 
-    /// <summary>The full pyramid for <paramref name="radius"/>: down N levels, back up to full size.</summary>
-    public static BlurImage Apply(BlurImage source, float radius)
+    /// <summary>The full pyramid for <paramref name="kernel"/>: down N levels, back up to full size. A kernel with no
+    /// level is two upsampling passes at the source's own size.</summary>
+    public static BlurImage Apply(BlurImage source, in BlurKernel kernel)
     {
-        var levels = Levels(radius);
+        var (levels, reachX, reachY) = kernel;
+        if (levels == 0)
+            return Upsample(Upsample(source, source.Width, source.Height, reachX, reachY),
+                source.Width, source.Height, reachX, reachY);
         var sizes = new (int W, int H)[levels];
         var current = source;
         for (var i = 0; i < levels; i++)
         {
             sizes[i] = (current.Width, current.Height);
-            current = Downsample(current);
+            current = Downsample(current, reachX, reachY);
         }
         for (var i = levels - 1; i >= 0; i--)
-            current = Upsample(current, sizes[i].W, sizes[i].H);
+            current = Upsample(current, sizes[i].W, sizes[i].H, reachX, reachY);
         return current;
     }
 
