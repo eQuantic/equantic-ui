@@ -1,6 +1,4 @@
-using System.Reflection;
 using eQuantic.UI.Compiler;
-using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -81,28 +79,6 @@ public class AServerContractStaysOnTheServerTests
         string.Concat(modules.Values).Should().NotContain("kept");
     }
 
-    /// <summary>
-    /// What a build reads of the app to answer the question is read once, whatever file asks: eqc makes a compilation for
-    /// each file it converts, and each read every type of the app again. A compilation of the same source answers from the
-    /// build's, and one whose file says something else answers for itself.
-    /// </summary>
-    [Fact]
-    public void TheAppIsReadOnceForABuild()
-    {
-        const string Source = "using eQuantic.UI.Primitives; namespace App; public interface IReport { [ServerOnly] string Text(); } "
-            + "public class Line { public string Text() => \"t\"; } public class Report : Line, IReport { }";
-        var build = ContractAssemblies.Referenced([CSharpSyntaxTree.ParseText(Source, path: "Line.cs")]);
-        var models = new SemanticModelProvider();
-        models.SetProjectCompilation(build);
-
-        var again = CSharpSyntaxTree.ParseText(Source, path: "Line.cs");
-        ReadFor(models.GetSemanticModel(again).Compilation).Should().BeSameAs(build);
-
-        var edited = CSharpSyntaxTree.ParseText(Source.Replace(", IReport", ""), path: "Line.cs");
-        var other = models.GetSemanticModel(edited).Compilation;
-        ReadFor(other).Should().BeSameAs(other);
-    }
-
     /// <summary>A method of the app's own that takes a builder is told what keeps it on the server, and kept there it
     /// builds.</summary>
     [Fact]
@@ -149,12 +125,6 @@ public class AServerContractStaysOnTheServerTests
         errors.Should().BeEmpty();
         modules["Frame"].Should().Contain(".render()");
     }
-
-    /// <summary>The compilation the rule reads to answer for one, asked of the compiler's own copy of it: the rule is
-    /// shared source, internal to each assembly that compiles it.</summary>
-    private static object? ReadFor(Compilation compilation) =>
-        typeof(ComponentCompiler).Assembly.GetType("eQuantic.UI.ServerContract", throwOnError: true)!
-            .GetMethod("ReadFor", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [compilation]);
 
     private static (IReadOnlyList<string> Errors, IReadOnlyDictionary<string, string> Modules) Compile(string source)
     {

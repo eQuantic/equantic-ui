@@ -47,24 +47,11 @@ internal static class ServerContract
         return false;
     }
 
-    /// <summary>
-    /// Has <paramref name="compilation"/>, the same source as <paramref name="build"/> with one of its trees parsed again,
-    /// answer from what is read of the other. eqc makes one for each file it converts, and each would read every type of
-    /// the app again to learn what its own file's methods are.
-    /// </summary>
-    public static void AnswerFrom(Compilation compilation, Compilation build) => Builds.Add(compilation, build);
-
-    private static readonly ConditionalWeakTable<Compilation, Compilation> Builds = new();
-
     /// <summary>What is read to know who implements a method of <paramref name="type"/>: every type its project declares,
     /// where it is source, since a page of it may name the contract its base fulfils, and the type itself in a library,
     /// whose own build read the rest.</summary>
     private static object ReadWith(INamedTypeSymbol type) =>
-        type.ContainingAssembly is ISourceAssemblySymbol source ? ReadFor(source.Compilation) : type;
-
-    /// <summary>The compilation whose types answer for <paramref name="compilation"/>'s: its build's
-    /// (<see cref="AnswerFrom"/>), or its own.</summary>
-    internal static Compilation ReadFor(Compilation compilation) => Builds.TryGetValue(compilation, out var build) ? build : compilation;
+        type.ContainingAssembly is ISourceAssemblySymbol source ? source.Compilation : type;
 
     /// <summary>The methods that implement a <c>[ServerOnly]</c> one of an interface, by what was read
     /// (<see cref="ReadWith"/>), once each. By their documentation ids, which are one in every compilation of the same

@@ -38,8 +38,6 @@ public class SyntaxReadsTests
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/Shared/ServerContract.cs:Implementations"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
-        ["src/Shared/ServerContract.cs:Builds"] =
-            "holds no answer: it names the project's compilation beside the one a file was put into, and only while the two hold the same text",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Descendants"] =
             "reads declarations alone (each type's members and base), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Slots"] =

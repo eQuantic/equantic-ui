@@ -40,8 +40,73 @@ public class SemanticModelProvider
     /// </summary>
     private Dictionary<string, (Compilation Compilation, SyntaxTree Tree)>? _referencedTrees;
 
-    /// <summary>The app's trees by their full paths, built once, for <see cref="OptionsFor"/>.</summary>
+    /// <summary>The app's trees by their full paths, built once, for <see cref="Held"/>.</summary>
     private Dictionary<string, SyntaxTree>? _appTrees;
+
+    /// <summary>
+    /// The tree the build's compilations hold for the file at <paramref name="path"/>, and the compilation
+    /// that holds it: the app's, or the one of the referenced project the file belongs to. Null for a file
+    /// neither holds, and for a host with no project compilation.
+    /// </summary>
+    private (Compilation Compilation, SyntaxTree Tree)? Held(string? path)
+    {
+        if (_projectCompilation is null || string.IsNullOrEmpty(path)) return null;
+        if (_appTrees is null)
+        {
+            _appTrees = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var tree in _projectCompilation.SyntaxTrees)
+                if (!string.IsNullOrEmpty(tree.FilePath)) _appTrees.TryAdd(FullPath(tree.FilePath), tree);
+        }
+        return _appTrees.TryGetValue(FullPath(path), out var own) ? (_projectCompilation, own) : ReferencedTree(path);
+    }
+
+    /// <summary>
+    /// The tree of the file at <paramref name="path"/> with the text <paramref name="source"/>: the one the
+    /// build's compilation holds, where it holds that text under that very path, which is the name a
+    /// diagnostic and a source map say, and a tree of its own otherwise: an editor's buffer, a file the
+    /// build does not hold, or a host with no project compilation.
+    /// <para>
+    /// The build's own tree is what lets every module of a build be bound in ONE compilation. A tree parsed
+    /// again takes the place of the one the compilation holds, and a compilation with a tree replaced is
+    /// another one, whose symbols and answers begin empty: each module of a build bound again every body the
+    /// modules before it had bound, and 310 of them took ten seconds where one compilation takes two (#2729).
+    /// </para>
+    /// </summary>
+    internal SyntaxTree TreeOf(string? path, string source) =>
+        Held(path) is { Tree: var held } && held.FilePath == path && held.GetText().ToString() == source
+            ? held
+            : CSharpSyntaxTree.ParseText(source, OptionsFor(path), path: path ?? "");
+
+    /// <summary>
+    /// How many compilations this provider had to make for ONE tree, which the build does not hold as it is, one
+    /// a question: none in a build whose files are read as its compilations read them. A count and never a time,
+    /// so a test holds a build to it on any machine (#2729).
+    /// </summary>
+    internal int CompilationsMade { get; private set; }
+
+    /// <summary>The compilation <paramref name="tree"/> is bound in: the build's own where it holds that very
+    /// tree, and otherwise one made for it, with the tree in the place of the file's own.</summary>
+    private Compilation CompilationWith(SyntaxTree tree)
+    {
+        var held = Held(tree.FilePath);
+        if (held is { } own && ReferenceEquals(own.Tree, tree)) return own.Compilation;
+
+        CompilationsMade++;
+        // Replaced and never added beside it: the definitions a module is written from hold nodes of THIS tree,
+        // which a model of the other one does not know ("Syntax node is not within syntax tree"). A file of a
+        // project the app references is replaced in that project's own compilation.
+        if (held is { } other) return other.Compilation.ReplaceSyntaxTree(other.Tree, tree);
+        if (_projectCompilation is not null) return _projectCompilation.AddSyntaxTrees(tree);
+
+        // No project compilation: the file alone. Nullable enabled, as ProjectCompilationHelper says: disabled
+        // annotations turn `Action?` into Nullable<Action> and silently break overload binding.
+        return CSharpCompilation.Create(
+            "eQuantic.UI.DynamicAssembly",
+            [tree],
+            _references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable));
+    }
 
     private (Compilation Compilation, SyntaxTree Tree)? ReferencedTree(string? path)
     {
@@ -80,8 +145,8 @@ public class SemanticModelProvider
     /// </summary>
     public bool HasProjectCompilation => _projectCompilation != null;
 
-    /// <summary>The compilation a host handed over, the one every file's model replaces its own tree
-    /// in; null for a host that handed none.</summary>
+    /// <summary>The compilation a host handed over, the one every file it holds is bound in; null for a
+    /// host that handed none.</summary>
     internal Compilation? ProjectCompilation => _projectCompilation;
 
     /// <summary>
@@ -100,19 +165,8 @@ public class SemanticModelProvider
     /// neither holds. A project's symbols are its own, so a file of a library under
     /// <c>#if NET8_0_OR_GREATER</c> takes the branch its project built, not the app's (#828).
     /// </summary>
-    public CSharpParseOptions OptionsFor(string? path)
-    {
-        if (string.IsNullOrEmpty(path) || _projectCompilation is null) return JoinOptions;
-        if (_appTrees is null)
-        {
-            _appTrees = new(StringComparer.OrdinalIgnoreCase);
-            foreach (var tree in _projectCompilation.SyntaxTrees)
-                if (!string.IsNullOrEmpty(tree.FilePath)) _appTrees.TryAdd(FullPath(tree.FilePath), tree);
-        }
-        return (_appTrees.TryGetValue(FullPath(path), out var own) ? own.Options
-                : ReferencedTree(path)?.Tree.Options) as CSharpParseOptions
-            ?? JoinOptions;
-    }
+    public CSharpParseOptions OptionsFor(string? path) =>
+        Held(path)?.Tree.Options as CSharpParseOptions ?? JoinOptions;
 
     /// <summary>
     /// The BCL, and — when the host happens to have them loaded — the framework assemblies a
@@ -183,57 +237,11 @@ public class SemanticModelProvider
     }
 
     /// <summary>
-    /// Gets a semantic model for the given syntax tree.
-    /// If a project compilation is set, uses that (includes all project types).
-    /// Otherwise, creates a minimal compilation (isolated file only).
+    /// The semantic model of <paramref name="tree"/>, from the build's compilation, the app's or the one of the
+    /// referenced project its file belongs to, when a host handed one over, and otherwise from a minimal
+    /// compilation of that file alone.
     /// </summary>
-    public SemanticModel GetSemanticModel(SyntaxTree tree)
-    {
-        // If we have a project compilation, try to find the tree in it
-        if (_projectCompilation != null)
-        {
-            // Find the matching syntax tree in the project compilation
-            var projectTree = _projectCompilation.SyntaxTrees
-                .FirstOrDefault(t => AreSameFile(t.FilePath, tree.FilePath));
-
-            if (projectTree != null)
-            {
-                // Found existing tree in project. We must REPLACE it with our new tree
-                // because the ComponentDefinition holds nodes from the 'tree' instance.
-                // If we used projectTree's model, we'd get "Syntax node not within syntax tree".
-                return WithTree(_projectCompilation, projectTree, tree).GetSemanticModel(tree);
-            }
-
-            // A file of a project the app references is replaced in that project's own compilation.
-            if (ReferencedTree(tree.FilePath) is { } referenced)
-                return WithTree(referenced.Compilation, referenced.Tree, tree).GetSemanticModel(tree);
-
-            // If tree not found in project compilation, add it
-            var updatedCompilation = _projectCompilation.AddSyntaxTrees(tree);
-            return updatedCompilation.GetSemanticModel(tree);
-        }
-
-        // Fallback: Create minimal compilation (old behavior). Nullable enabled — see
-        // ProjectCompilationHelper: disabled annotations turn `Action?` into Nullable<Action> and
-        // silently break overload binding.
-        var compilation = CSharpCompilation.Create(
-            "eQuantic.UI.DynamicAssembly",
-            new[] { tree },
-            _references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
-
-        return compilation.GetSemanticModel(tree);
-    }
-
-    /// <summary><paramref name="project"/> with <paramref name="tree"/> in place of its own parse of the same file. While
-    /// the text is the same it declares what the project does, and what is read of a whole project is read once.</summary>
-    private static Compilation WithTree(Compilation project, SyntaxTree own, SyntaxTree tree)
-    {
-        var updated = project.ReplaceSyntaxTree(own, tree);
-        if (!ReferenceEquals(updated, project) && own.GetText().ContentEquals(tree.GetText())) ServerContract.AnswerFrom(updated, project);
-        return updated;
-    }
+    public SemanticModel GetSemanticModel(SyntaxTree tree) => CompilationWith(tree).GetSemanticModel(tree);
 
     /// <summary>
     /// What the C# LANGUAGE says about this file — the CS#### errors, before eqc translates a
@@ -247,46 +255,9 @@ public class SemanticModelProvider
     /// compiles. A host with no csc of its own — the playground — is the one that must gate,
     /// because there nothing else ever will.
     /// </summary>
-    public IReadOnlyList<Diagnostic> GetLanguageDiagnostics(SyntaxTree tree)
-    {
-        var compilation = _projectCompilation is null
-            ? CSharpCompilation.Create(
-                "eQuantic.UI.DynamicAssembly",
-                new[] { tree },
-                _references,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
-                    nullableContextOptions: NullableContextOptions.Enable))
-            : _projectCompilation.SyntaxTrees.FirstOrDefault(t => AreSameFile(t.FilePath, tree.FilePath)) is { } existing
-                ? _projectCompilation.ReplaceSyntaxTree(existing, tree)
-                : ReferencedTree(tree.FilePath) is { } referenced
-                    ? referenced.Compilation.ReplaceSyntaxTree(referenced.Tree, tree)
-                    : _projectCompilation.AddSyntaxTrees(tree);
-
-        return compilation.GetSemanticModel(tree)
+    public IReadOnlyList<Diagnostic> GetLanguageDiagnostics(SyntaxTree tree) =>
+        GetSemanticModel(tree)
             .GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .ToArray();
-    }
-
-    /// <summary>
-    /// Compares two file paths to see if they reference the same file.
-    /// Handles relative vs absolute paths, different separators, etc.
-    /// </summary>
-    private bool AreSameFile(string? path1, string? path2)
-    {
-        if (string.IsNullOrEmpty(path1) || string.IsNullOrEmpty(path2))
-            return false;
-
-        try
-        {
-            var fullPath1 = Path.GetFullPath(path1);
-            var fullPath2 = Path.GetFullPath(path2);
-            return string.Equals(fullPath1, fullPath2, StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            // If Path.GetFullPath fails, fall back to string comparison
-            return string.Equals(path1, path2, StringComparison.OrdinalIgnoreCase);
-        }
-    }
 }

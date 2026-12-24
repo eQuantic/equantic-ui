@@ -9,7 +9,7 @@ import { replaceAtomicDeclaration } from '../style-atomizer';
 import type { SortDropValue, SortableItemNode, SortableNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { lowerNode } from './walk';
-import { FOCUSABLE_TAGS } from './interaction';
+import { writeGroupWhereUnsaid, writeTabStopWhereUnsaid } from './interaction';
 
 /**
  * A list a pointer sorts (#1535, C# twin: LowerSortable): no element of its own, its CHILD marked as the
@@ -30,10 +30,7 @@ export function lowerSortable(
     child.attributes['data-eq-sort-label'] = node.label;
     // A named list is a labelled group to a reader, unless what it marks already says what it is (a
     // tree's host). C# twin: LowerSortable.
-    if (child.attributes['role'] === undefined) {
-      child.attributes['role'] = 'group';
-      if (child.attributes['aria-label'] === undefined) child.attributes['aria-label'] = node.label;
-    }
+    writeGroupWhereUnsaid(child, node.label);
   }
   if (node.nests) child.attributes['data-eq-sort-nests'] = '1';
   // A list whose items have depths (#1594): how far across the axis one depth is indented. C# twin: LowerSortable.
@@ -103,8 +100,7 @@ export function lowerSortableItem(
   if (node.enabled === false) child.attributes['data-eq-sort-off'] = '1';
   // The keyboard sorts an item from its focus (#1536): one that takes none of its own becomes a Tab stop
   // (the C# twin decides by the same tags).
-  else if (child.attributes['tabindex'] === undefined && !FOCUSABLE_TAGS.has(child.tag))
-    child.attributes['tabindex'] = '0';
+  else writeTabStopWhereUnsaid(child);
   installSortableController();
   return child;
 }
