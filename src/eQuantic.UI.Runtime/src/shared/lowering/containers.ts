@@ -374,11 +374,11 @@ function lowerResolvedLayer(
 function layerCore(node: VisualNodeValue): VisualNodeValue {
   switch (node.nodeKind) {
     case 'pressable':
+    case 'control':
     case 'adjustable':
     case 'progress':
     case 'liveRegion':
     case 'group':
-    case 'control':
     case 'mergeSemantics':
     case 'excludeSemantics':
     case 'labelPart':
@@ -865,6 +865,7 @@ export function capsAt(node: unknown): SizeValueValue | undefined {
     case 'box':
       return asSize(value.style?.maxWidth);
     case 'pressable':
+    case 'control':
     case 'hoverable':
     case 'dropTarget':
     case 'contextTarget':
@@ -880,7 +881,6 @@ export function capsAt(node: unknown): SizeValueValue | undefined {
     case 'progress':
     case 'liveRegion':
     case 'group':
-    case 'control':
     case 'mergeSemantics':
     case 'excludeSemantics':
     case 'labelPart':
