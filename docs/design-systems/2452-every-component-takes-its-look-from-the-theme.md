@@ -4,9 +4,8 @@ The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
 this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
-[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567) and 2 (#2568) are
-implemented, slice 3 (#2569) is designed (2026-12-22, `openspec/changes/a-state-changes-a-boxs-shape-and-its-own-size`,
-together with #2602), and section 6 is the order the slices land in. Two slices of those plans merged while this one was
+[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567), 2 (#2568) and
+3 (#2569, together with #2602) are implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
 written, and were read on `main` at `b760e2941` (section 1.3).
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
@@ -257,10 +256,11 @@ and the shapes. `SizeVariant` gains `XSmall`, appended.
 box's width and height. The shape glides (Material's button morphs to its pressed shape), and the
 size changes the box about its centre without moving its siblings (Material's switch handle). As
 designed in #2569's change, against Compose's and Flutter's source: a state's size is legal on a box
-that states the size it replaces, and is refused on any other; both glide on the geometry channel
+that states both of its sides as numbers, and is refused on any other; both glide on the geometry channel
 (`StyleChannels.Size`, which now covers the corners, since `All` is a pinned number); a corner glides
 as it is DRAWN, held to half the box's shorter side first, as Compose's `lerp` of two corner sizes
-does; the part's look mirrors all three (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and
+does (on the web, for a box that states its width or its height, and on Photon for a box that states a
+side and names corners in a state); the part's look mirrors all three (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and
 states the size a state replaces (`PartStyle.Width`, `.Height`); and a thumb that widens from an
 edge (Flutter's Cupertino switch) is the same member beside a `Transform`.
 
@@ -404,8 +404,12 @@ switch's thumb is a layout node that takes the pressed handle's size while press
 measures its content again at each size and places itself at its centre less half its size, on
 `FastSpatial` (0.9 and 1400; 0.6 and 800 in the expressive scheme). Flutter paints the thumb, with
 the radii 8, 12 and 14, and Material Web centres the handle in a container and transitions `height,
-width`. Its change is `openspec/changes/a-state-changes-a-boxs-shape-and-its-own-size`, and it lands
-before #2602, which teaches the same single type of Photon's one more node.
+width`. It is delivered by the change `a-state-changes-a-boxs-shape-and-its-own-size`, in one pull request
+with #2602 (`a-part-takes-its-look-for-its-controls-state`), which teaches the same single type of
+Photon's one more node and closes R14. A switch's handle is drawn from its tokens by a sample composed of
+the vocabulary, and the catalog's `Switch` takes it in slice 6 (#2572). `MaterialTheme`'s buttons take the
+theme's small step while pressed at every size; the pressed shapes the larger sizes' tokens state are
+slice 4's (#2570).
 
 **Slice 4** closes R7: Material's five button sizes from `ButtonXSmallTokens` to
 `ButtonXLargeTokens`, each with its label's role, its outline and its three shapes.

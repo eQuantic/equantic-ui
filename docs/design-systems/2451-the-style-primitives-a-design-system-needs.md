@@ -4,8 +4,8 @@ The plan of feature [#2451](https://github.com/eQuantic/equantic-ui/issues/2451)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-19 against the tree
 this branch was cut from (`70ac89f83`, the branch of #2450's plan). The epic's frame is
 [README.md](README.md), and the plan before this one is
-[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Nothing here is implemented
-yet: section 6 is the order the slices land in.
+[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Section 6 is the order the
+slices land in, and slice 19 (#2602) is implemented, with #2452's slice 3.
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
 system, a framework, a platform or a browser names the page it was read on, in section 9, with the

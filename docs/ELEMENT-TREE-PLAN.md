@@ -369,14 +369,15 @@ one, its `All` included: the button's own style (its variant's member, then its 
 same two), then `ButtonTheme.Default` (the same two). A recipe that names a `Role` and no `Type` takes the role's
 weight and tracking and the size of the button's ladder, and `BorderColor = ThemeColor.None` erases the outline.
 
-**A state's shape and size, and the control a part follows (#2569, #2602, designed 2026-12-22).** A state's diff
-states the box's corners and the box's own width and height (`StyleDiff`, mirrored by `PartDiff`): the box is
-resized about its centre, what it holds is laid out in it, nothing around it moves, and both glide on the geometry
-channel. A box takes its hover, its focus and its press from the nearest control around it, a `Pressable` or a
-`Control`, the node by which a control of several nodes (a field, a slider) says it is one; a disabled control's
-boxes show no state. A part with a look of
-its own is a member of the slot beside the container (`ButtonTheme.Icon`), drawn in a box of its own. What a
-control IS (selected, disabled, in error) stays a look laid over when the part is built.
+**A state's shape and size, and the control a part follows (#2569, #2602).** A state's diff states the box's
+corners (`StyleDiff.CornerRadius`) and the box's own width and height, on a box that states both of its sides as
+numbers. A part's look mirrors them (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and states the size a
+state replaces (`PartStyle.Width`, `.Height`). The box is resized about its centre, what it holds is laid out in it,
+nothing around it moves, and both glide on the geometry channel (`StyleChannels.Size`). A box takes its hover, its
+focus and its press from the nearest control around it, a `Pressable` or a `Control`, the node by which a control of
+several nodes (a field, a slider) says it is one; a disabled control's boxes show no state. A part with a look of its
+own is a member of the slot beside the container (`ButtonTheme.Icon`), drawn in a box of its own. What a control IS
+(selected, disabled, in error) stays a look laid over when the part is built.
 
 **The order.** A component resolves each value, and the first that answers wins:
 
