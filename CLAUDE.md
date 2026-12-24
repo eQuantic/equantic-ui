@@ -311,9 +311,10 @@ is not the owner's.
    request waits for the owner's: the owner's own pull requests, every session's included, are
    approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
    `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
-   every commit are the owner's account. A pull request's own run skips the three macOS jobs, which hold the scarcest
-   runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
-   (#1385), and a pull request that changes the Apple track asks for them on its branch first with
+   every commit are the owner's account. A pull request's own run skips `test (macos-latest)` and `samples`, which need
+   a Mac, the scarcest runner, and `build-packages`; they report as skipped, satisfying their checks: the queue's run is
+   the one that runs them (#1385), asking again inside the run for a Mac GitHub did not give, never for a test that failed
+   (#2678), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
    pull request first (CI runs again, and it costs no Copilot round), then `gh pr merge <n> --squash`.
    Either way the squash takes the repository's default, the pull request's title and its commits'
