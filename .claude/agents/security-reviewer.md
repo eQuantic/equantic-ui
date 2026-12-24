@@ -21,10 +21,16 @@ exactly as given, with the `EQ_WIKI_DIR` you were given; it may wait for another
 so run it in the background or with the longest timeout, and never read a wait as a failure. When you answer, nothing of yours is left running: no wait loop, no watch, no
 server.
 
+Read a long file by range: `grep -n` for the member, then `sed -n a,b` around it, and a long
+document by its heading, never whole. Everything you read stays in your context and is paid again
+on each call after it.
+
 ## Read first
 
 `docs/SECURITY-REVIEW.md`: what was already reviewed, what is open, and how a finding is reported.
-`CLAUDE.md`, "Server Actions" and "Compiler Boundaries". Then `git diff origin/main...HEAD`.
+`CLAUDE.md`, "Server Actions" and "Compiler Boundaries". Then the diff: the review packet the gate
+gives you (`review-packet.md`) names the merge-base and the files, and you read it file by file
+(`git diff <merge-base> -- <file>`); without one, `git diff origin/main...HEAD`.
 
 ## Ask of the diff
 

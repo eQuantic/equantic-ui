@@ -10,7 +10,8 @@ so that adopting it is decided on numbers. Until then a delivery nobody asked to
 Workflow says, without it.
 
 You are the ORCHESTRATOR of a delivery. You decide, delegate and keep the state; the agents under
-`.claude/agents/` read the code and write it. This skill is the order of the work and who does each
+`.claude/agents/` read the code and write it, and section 4's "Context and cache" says what that
+leaves you to do. This skill is the order of the work and who does each
 part. It restates no rule: what a delivery must satisfy is the Workflow section of `CLAUDE.md`,
 `docs/PRINCIPLES.md` and `docs/PROVING.md`, and where this file and those differ, those win.
 
@@ -53,7 +54,9 @@ One folder per delivery, `.claude/pipelines/<issue>-<slug>/` inside the delivery
   status `pending|in_progress|completed|failed|not_applicable`, the agent's id for a resume, the
   report's path), the gate's round, Copilot's round, the last CI run and the commit it saw, and
   `session`: this session's id, `${CLAUDE_SESSION_ID}`, written again by a session that resumes the
-  delivery, which links the delivery to its agents before the first agent's id is written.
+  delivery, which links the delivery to its agents before the first agent's id is written; and
+  `sessions`, every session that has orchestrated it, each added once by the session itself
+  (`state.py … add sessions ${CLAUDE_SESSION_ID}`), which `usage.py` reads.
 - in the same file, what the pilot MEASURES, written as it happens and never reconstructed: when
   each stage started and ended, the tokens each agent's answer reports, how many times the session
   was compacted, every defect found after the pull request opened (the round, or the queue's exit,
@@ -62,17 +65,28 @@ One folder per delivery, `.claude/pipelines/<issue>-<slug>/` inside the delivery
   merged (section 7, step 6). Every stop for the person, with what they decided. Every queue exit,
   with its cause. An agent's reported duration counts its wall clock, so it is only a measure when
   the agent left nothing running behind it.
-- `<stage>.md`: each stage's report, written by its agent.
+- `<stage>.md`: each stage's report, written by its agent; `slice-returns.md`, the implementation's
+  slices one after the other (section 4); `review-packet.md` and `fix-round<N>.diff`, the gate's
+  (section 6); `usage.txt`, the delivery's tokens at close (section 7).
 
-Write the state before the first stage and at every transition, and only through its own file:
-another delivery's state is never touched. It exists so a compacted or a new
+Write the state before the first stage, as one file, and after that only through
+`python3 .claude/skills/pipeline/state.py <folder> …`: `stage` at every transition (it stamps the
+times), `step` under the agent's own name with the tokens, tool uses and duration its answer
+reports, `set` and `add` for
+the rest, `show` to read it back. Never a script of your own, and never the whole file into your
+context. Another delivery's state is never touched. It exists so a compacted or a new
 session resumes without rereading anything: read it first when one is there. It is a convenience of
 one worktree. The truth is what was pushed: the issue and the board, the commits, the checkboxes of
 the OpenSpec change's `tasks.md`, the pull request.
 
+After a compaction, or when you resume a delivery, `board.py --in-flight` lists the deliveries in
+flight and where their states are: read the state with `state.py … show` and go on from it, unless
+it is named as another running session's, which is that session's to continue: two orchestrators of
+one worktree would write it at once. A hook can run it for you ("Your own settings", section 4).
+
 `python3 .claude/skills/pipeline/board/board.py` serves a read-only board of every delivery of every
 worktree on `127.0.0.1:8765` (`--port` for another): its stages, the agents working now and what
-each is doing, the tokens and the time of every step. It reads this state and Claude Code's own
+each is doing, the idle ones apart, the tokens and the time of every step. It reads this state and Claude Code's own
 files and writes nothing.
 
 ## 3. Intake, by you
@@ -132,18 +146,90 @@ For each stage of the pipeline: mark it `in_progress`, spawn its agent, end your
 read the few lines it answers, mark it `completed` or `failed`. A failed stage stops the pipeline:
 report it with the report's path.
 
-**What an agent is given**, and nothing else: the issue number; the delivery's worktree, as an
+**What an agent is given**, and nothing else, in this order, the same for every agent of a kind so
+its prompt reads the same: the stage's goal in two sentences; the issue number; the delivery's worktree, as an
 absolute path, where it runs every command (`cd <tree> && …`) and reads and writes every file, and
 the `EQ_WIKI_DIR` its commands run with (section 3);
 the OpenSpec change's name, when there is one; what it may write (its write boundary); the report's
 path; the proof commands of its area, wrapped in the host's lock; and, for a large change, the files
 the design names as the starting points, so it does not spend its turns finding them. It answers in fifteen lines at most, with the report's path. Never paste a file, a test log
-or a diff into a prompt or ask for one back: name the path.
+or a diff into a prompt or ask for one back: name the path. Name each agent `<issue>-<role>`
+(`2423-engineer-2`), and record its id in the state when it starts (`state.py … stage … --agent-id`).
+
+### Context and cache
+
+What a delivery costs is set by how long each agent lives, not by how many are spawned: every call
+reads the agent's whole context again, from the prompt cache while it is warm. The pilot's
+transcripts measured it (#2423): 31 to 52% of the subagents' tokens went to calls above 150k of
+context, and 18 to 59% to caches rebuilt after the agent waited ten minutes for a build, because a
+subagent's cache lived five minutes. So:
+
+- **The shared agents stay as every session needs them.** Sessions outside the pipeline use the same
+  `.claude/agents/`, so nothing that only the pipeline wants goes in their frontmatter or in
+  `.claude/settings.json`: a longer cache is the person's own choice ("Your own settings", below).
+- **A resumed agent keeps its model and effort.** Never pass it a `model` or an `effort` that
+  differs from its first run: either one empties its cache.
+- **Implementation in slices.** Cut `tasks.md` into slices that build on their own and carry about
+  the same work, a group or two each, so an engineer ends under about 100 calls: one that needed
+  more had too big a slice, and the next ones are cut smaller. One fresh engineer per slice, in
+  order, each given its groups and the path of `slice-returns.md`; you append each slice's return
+  (the first paragraph of its answer) to that file and hand it to the next. A change of one group
+  is one slice.
+- **Resume or start fresh, by measure.** Before a fix or a question goes to an agent that already
+  answered, `python3 .claude/skills/pipeline/usage.py <sessions> --agent <name>`, with the state's `sessions`
+joined by commas, says
+  which: it resumes an agent whose context is under 150k and whose cache is still warm (five
+  minutes, or the hour its last write bought), and otherwise a fresh agent of the same type, given
+  the report's path and the finding's `file:line`, costs a fraction of the old context read again.
+- **An agent stopped by the usage limit has not failed.** Resume it after the reset with
+  "continue where you stopped": it keeps what it read.
+- **You orchestrate, and only that.** You read the state, the agents' answers and the paths they
+  name; never source code, a diff, a test log or a long report, which stay in a file or in the agent
+  that wrote them. You build nothing, review nothing yourself, and never fork: a fork carries your
+  whole context (the pilot's gate forks ran at 272k and 280k). A wait for CI, the queue or Copilot runs
+  in the background and wakes you; it never polls in your turns.
+- **One session's context stays small too.** Deliveries in parallel share it, so once one merges
+  and the session is past about 250k, finish the turn and tell the person: a `/compact` or a new
+  session loses nothing, since the states and `board.py --in-flight` carry every delivery on.
+- **Lessons go into the agent.** When a stage shows that an agent's definition is wrong or lacks a
+  rule, propose the edit to `.claude/agents/<agent>.md` in the same delivery. The agents carry no
+  `memory` of their own: what one learns is reviewed in a pull request like any rule, and a memory
+  file would grow every agent's prompt unread.
+
+**Your own settings.** Two things help whoever runs the pipeline and would cost everyone else, so
+they go in that person's own `settings.local.json`, beside the project's `.claude/settings.json`,
+which git ignores, and never in the project's. You propose them; the person adds them.
+
+```json
+{
+  "subagentPromptCacheTtl": "1h",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/pipeline/board/board.py\" --in-flight",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The hour covers every subagent, the readers too, and a one-hour write costs 2× where a five-minute
+one costs 1.25×. It pays only where agents stop between five and sixty minutes: it saved the
+pilot's builders 27 to 71% and cost its readers 23 to 50% more, and on another machine's transcripts
+it changed the engineer by -2%, the prover by +6% and the docs writer by +10%. Read `usage.py` on
+your own sessions first: many rebuilds say it may pay.
 
 **The engineer** is one agent, and the area's row gives its rules, model and effort, passed as the
-Agent call's `model` and `effort`. It runs once per area, unless the design says the areas compile
-together (a visitor's new member breaks every realizer until each handles it): then one engineer,
-on the strongest of their rows, does them in order.
+Agent call's `model` and `effort`. It runs a slice at a time, area by area, unless the design says the areas compile
+together (a visitor's new member breaks every realizer until each handles it): then each slice's
+engineer, on the strongest of their rows, takes those areas together.
 
 | Area | Rules it reads first | Model, effort | Proves with |
 |---|---|---|---|
@@ -184,10 +270,9 @@ pull request exists, so the backup is free.
 **Whoever wrote it does not verify it.** The prover is never the engineer, and it runs alone: its
 A/B takes the fix out of the tree for a while.
 
-**A fix goes back to its author**, a message to its id from the state, since a new agent would
-read everything again, UNLESS the author's context is already large (above about 200 k tokens by
-its reports) and the fix is small and located: then a fresh engineer, given the finding's exact
-`file:line`, costs a fraction of resuming it (60 k against 400 k in the pilot).
+**A fix goes back to its author** when `usage.py --agent` says to resume it (above); otherwise to a
+fresh engineer given the finding's report and its exact `file:line`, which costs a fraction of the
+author's context read again (60 k against 400 k in the pilot).
 
 ## 5. Duties the diff brings
 
@@ -207,9 +292,14 @@ The docs stage and the gate both read this table against `git diff origin/main..
 
 ## 6. Gate
 
-After the stages, before the pull request. In one message, in parallel, all reading:
+After the stages, before the pull request. First write `review-packet.md`, once for every reviewer:
+the merge-base, `git diff --stat` of `origin/main...HEAD`, the OpenSpec change's path and the rows
+of section 5 the diff meets. Then, in one message, in parallel, all reading, each given the
+packet's path and a report path:
 
-- the `code-review` skill at `high`, which the Workflow's "Pull requests", step 1, asks for;
+- the `code-review` skill at `high`, which the Workflow's "Pull requests", step 1, asks for, run by
+  a fresh `general-purpose` agent that invokes it and writes its findings to `code-review.md`, so
+  its reviewers' output never lands in your context;
 - `preship-reviewer`;
 - `security-reviewer`, when the diff reaches the server, the client boundary of the compiler
   (`CLAUDE.md`, "Compiler Boundaries"), the SDKs, packaging, a workflow or a hook.
@@ -225,8 +315,9 @@ round's defect, and on a component the gate did not converge: each round's fixes
 change. So a fix changes only what its finding names. A hardening or a nit that would change
 behaviour, add a public member or reach a file the change did not touch becomes an issue under the
 delivery's parent, never a commit of the round. Every round after the first reviews only the
-previous round's delta (`<commit before the round>..HEAD`), and says first whether that delta did
-more than its findings asked.
+previous round's delta: write it to `fix-round<N>.diff` (`git diff <commit before the round>..HEAD`)
+and hand its path, unread, to a FRESH reviewer of the lens that raised the finding, with the
+findings; it says first whether that delta did more than its findings asked.
 
 Then `prover`, alone, over the final tree. A test it finds a plausible wrong version passing is a
 defect of the proof: a fresh engineer strengthens the TEST only, and the prover runs again the
@@ -268,7 +359,10 @@ The steps are the Workflow's "Pull requests"; this is their order here.
    diff does not reach, failing for a reason of its own), or a DEFECT. The first two are queued
    again with the evidence in the state; a flake seen twice gets an issue; a defect goes back to
    its author.
-6. Only once the pull request is MERGED: record the moment in `merged` under the state's measures,
+6. Only once the pull request is MERGED: record the moment in `merged` under the state's measures
+   (`state.py … set measures.merged now`), write the delivery's tokens with
+   `python3 .claude/skills/pipeline/usage.py <sessions> > <folder>/usage.txt` and post its
+   `TOTAL` line with the measures,
    merge the wiki branch into the wiki's master, move the issue to Done, run the `roadmap` skill,
    and remove the delivery's worktrees (section 3). Being queued is not being merged: a queue
    discards.

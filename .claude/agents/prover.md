@@ -20,10 +20,15 @@ exactly as given, with the `EQ_WIKI_DIR` you were given; it may wait for another
 so run it in the background or with the longest timeout, and never read a wait as a failure. When you answer, nothing of yours is left running: no wait loop, no watch, no
 server.
 
+Read a long file by range: `grep -n` for the member, then `sed -n a,b` around it, and a long
+document by its heading, never whole. Everything you read stays in your context and is paid again
+on each call after it.
+
 ## Read first
 
-`docs/PROVING.md`, all thirteen sections. Then the diff (`git diff origin/main...HEAD`) and the
-engineer's report you were given.
+`docs/PROVING.md`, all thirteen sections. Then the diff, file by file (`git diff origin/main...HEAD
+--stat` first), and the engineer's report you were given. When you are given the
+variants you listed and a fix diff's path, run those again, nothing else.
 
 ## What you establish, each with a command you ran
 
