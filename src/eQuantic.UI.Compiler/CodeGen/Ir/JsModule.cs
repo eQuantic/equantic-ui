@@ -6,13 +6,13 @@ public sealed record JsImport(IReadOnlyList<string> Names, string From)
 {
     /// <summary>One that names nothing and is written all the same, <c>import "./Kid";</c>: the module is evaluated where the
     /// line stands, before the ones below it.</summary>
-    internal static JsImport Evaluate(string from) => new([], from) { Evaluates = true };
+    public static JsImport Evaluate(string from) => new([], from) { Evaluates = true };
 
     /// <summary>Whether the line is there for the module to be evaluated, whatever it names.</summary>
-    internal bool Evaluates { get; private init; }
+    public bool Evaluates { get; private init; }
 
     /// <summary>Whether the import is a line of the module: one that names nothing is noise, unless it is there to evaluate.</summary>
-    internal bool IsWritten => Evaluates || Names.Count > 0;
+    public bool IsWritten => Evaluates || Names.Count > 0;
 }
 
 /// <summary>
