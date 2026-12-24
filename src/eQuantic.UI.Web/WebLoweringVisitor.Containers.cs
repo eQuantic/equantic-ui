@@ -408,15 +408,15 @@ internal sealed partial class WebLoweringVisitor
             if (anchored.Motion is { } scrimMotion)
             {
                 // The scrim cross-fades with the panel; closed it is hidden — invisible, out of
-                // hit-testing AND the focus order (visibility rides the same transition, flipping
-                // at the fade's end on exit / start on enter, the CSS-native contract).
+                // hit-testing AND the focus order (visibility rides the transition on the way out).
                 scrim.Style ??= new HtmlStyle();
-                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false);
+                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false, anchored.Open);
                 if (!anchored.Open)
                 {
                     scrim.Style.Opacity = "0";
                     scrim.Style.Visibility = "hidden";
                     scrim.Style.PointerEvents = "none";
+                    (scrim.RawAttributes ??= [])["inert"] = "";
                 }
             }
             host.Children.Add(scrim);
@@ -529,14 +529,17 @@ internal sealed partial class WebLoweringVisitor
         {
             // Open/close glide: fade + a MotionLiftDp nudge toward the anchor (up for bottom
             // placements, down for top). Closed ends visibility:hidden — gone from hit-testing
-            // and the Tab order once the exit completes.
-            panel.Style.Transition = MotionTransition(motion, withTransform: true);
+            // and the Tab order once the exit completes. It is inert too, as a closed overlay is: its controls are no
+            // stops of the focus manager's, so an autofocus in it asks each time the panel opens, as on Photon, which
+            // draws no closed panel (#2913).
+            panel.Style.Transition = MotionTransition(motion, withTransform: true, anchored.Open);
             if (!anchored.Open)
             {
                 panel.Style.Opacity = "0";
                 panel.Style.Transform = $"translateY({TokenCss.Px(top ? Anchored.MotionLiftDp : -Anchored.MotionLiftDp)})";
                 panel.Style.Visibility = "hidden";
                 panel.Style.PointerEvents = "none";
+                panel.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         // A layer of a live tree is SHOWN before it lowers, so its components build in the slot
@@ -553,17 +556,18 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// The Anchored open/close transition list: opacity (+ transform for the panel) riding the
-    /// spec's duration/easing, and ALWAYS visibility — it flips at the fade's end on exit and its
-    /// start on enter (the CSS discrete-interpolation rule), which is what parks a closed panel
-    /// outside hit-testing and the focus order without JS.
+    /// The transition list of a layer kept mounted while it is closed (an overlay, an anchored panel, its scrim): opacity
+    /// (+ transform for the panel) riding the spec's duration/easing, and visibility on the way OUT alone, where it flips
+    /// at the fade's end, which is what parks a closed layer outside hit-testing and the focus order without JS. A browser
+    /// takes the transition of the style it changes to, so an opening layer is visible at once. With visibility in that
+    /// list too it was still hidden in the frame it opened in, at the transition's start, and the browser refused the
+    /// focus of everything in it (#2913).
     /// </summary>
-    private string MotionTransition(TransitionSpec motion, bool withTransform)
+    private string MotionTransition(TransitionSpec motion, bool withTransform, bool open)
     {
         var timing = $"{TokenCss.MotionTime(motion.DurationMs)} {TokenCss.Bezier(motion.Easing)}";
-        return withTransform
-            ? $"opacity {timing}, transform {timing}, visibility {timing}"
-            : $"opacity {timing}, visibility {timing}";
+        var list = withTransform ? $"opacity {timing}, transform {timing}" : $"opacity {timing}";
+        return open ? list : $"{list}, visibility {timing}";
     }
 
     private string PlacementClass(AnchorPlacement placement) => placement switch
@@ -887,7 +891,7 @@ internal sealed partial class WebLoweringVisitor
             // Keep-mounted open/close (the Anchored.Motion twin): the layer fades both ways, and a
             // closed one is hidden — gone from hit-testing and the focus order. It is inert too, which is how the focus
             // manager's driver knows its controls are no stops: visibility is a style, and reading one costs a layout.
-            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false) };
+            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false, overlay.Open) };
             if (!overlay.Open)
             {
                 element.Style.Opacity = "0";

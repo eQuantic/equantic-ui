@@ -1140,9 +1140,10 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
       if (node.motion) {
         // C# twin: the scrim cross-fades with the panel and, closed, is hidden — out of
-        // hit-testing and the focus order.
+        // hit-testing and the focus order — and inert.
+        if (node.open !== true) scrim.attributes['inert'] = '';
         appendDeclarations(scrim, {
-          transition: motionTransition(node.motion, false),
+          transition: motionTransition(node.motion, false, node.open === true),
           ...(node.open === true
             ? {}
             : { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }),
@@ -1243,7 +1244,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     left: at ? px(at.x) : undefined,
     'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
     ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
-    transition: motion ? motionTransition(motion, true) : undefined,
+    transition: motion ? motionTransition(motion, true, node.open === true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
       ? `translateY(${px(top ? ANCHOR_MOTION_LIFT : -ANCHOR_MOTION_LIFT)})`
@@ -1253,6 +1254,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     visibility: closed || node.openOnHover === true ? 'hidden' : undefined,
     'pointer-events': closed ? 'none' : undefined,
   });
+  // C# twin: a closed panel kept mounted is inert, as a closed overlay is, so an autofocus in it asks each time the
+  // panel opens (#2913).
+  if (closed) panel.attributes['inert'] = '';
   // A press on an open panel that lands on no control of it is the panel's, as on Photon, and moves no keyboard (C# twin:
   // the declared OnMouseDown). The browser would move it to nothing, ending the editing of the field behind the panel: a
   // formula bar holding `=SUM(` loses its caret, and with it the hint standing under it, to a press on the hint's text.
