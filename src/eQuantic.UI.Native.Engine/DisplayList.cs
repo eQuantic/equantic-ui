@@ -301,6 +301,36 @@ public sealed class DisplayList
     }
 
     /// <summary>
+    /// The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that <paramref name="command"/>
+    /// can paint (#2608): <see cref="Reach"/> rounded outward to whole pixels and cut to the surface, so a GPU draw of
+    /// the command shades nothing else. A command that reaches no pixel of the surface answers an empty rectangle,
+    /// which no renderer draws, and one whose reach is not a number answers the whole surface, as
+    /// <see cref="LayerMeetsSurface"/> reads it.
+    /// </summary>
+    internal static RhiScissor ScissorOf(in DrawCommand command, int width, int height) =>
+        Scissor(Reach(in command), width, height);
+
+    /// <summary>The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that a region
+    /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
+    /// pixel its edge's anti-aliasing and the rounding of the rect add, as <see cref="Reach"/> widens a clip.</summary>
+    internal static RhiScissor ScissorOfRegion(RRect region, int width, int height) =>
+        Scissor(new Bounds(region.Rect.Left - 1, region.Rect.Top - 1, region.Rect.Right + 1, region.Rect.Bottom + 1),
+            width, height);
+
+    private static RhiScissor Scissor(Bounds reach, int width, int height)
+    {
+        if (float.IsNaN(reach.Left) || float.IsNaN(reach.Top) || float.IsNaN(reach.Right) || float.IsNaN(reach.Bottom))
+            return RhiScissor.Surface(width, height);
+
+        // Cut to the surface in floats first, so an infinite edge never meets the cast to an int.
+        var left = (int)MathF.Floor(Math.Clamp(reach.Left, 0, width));
+        var top = (int)MathF.Floor(Math.Clamp(reach.Top, 0, height));
+        var right = (int)MathF.Ceiling(Math.Clamp(reach.Right, 0, width));
+        var bottom = (int)MathF.Ceiling(Math.Clamp(reach.Bottom, 0, height));
+        return right <= left || bottom <= top ? default : new RhiScissor(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>
     /// A device-space box by its edges. Empty only when all four edges are numbers and the box has none of the area
     /// between them: a box with a NaN edge, on either axis, is never empty, so a command whose transform or clip
     /// made one reaches everything rather than nothing. A transform carries a NaN into both axes, but a clip, baked
