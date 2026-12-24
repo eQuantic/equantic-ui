@@ -12,6 +12,7 @@
 - [x] 2.4 A field's text is measured at the device's scale and drawn at the scale around it
 - [x] 2.5 A shape's raster is the part of the artwork it reaches, and a scale is bounded by a longest side and a budget
 - [x] 2.6 Ink past the viewBox ends with the box, and a pulse keeps the centre the box has at rest
+- [x] 2.7 A field's words rise by the ink above the line box, as a text's do
 
 ## 3. Held
 

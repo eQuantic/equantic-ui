@@ -132,6 +132,43 @@ public class CurveRasterTests
         builder.Build().Textures.Max(texture => texture.Width).Should().Be(expected);
     }
 
+    /// <summary>
+    /// The ink a rasterizer draws above the line box rises above a field's box, as it does above a <see cref="Text"/>'s: the
+    /// words stand on the line the caret is on, whether the field is read, edited, or edited past its width, where it is a
+    /// window along the line and cuts nothing of the ink above it.
+    /// </summary>
+    [Theory]
+    [InlineData(4, false, 1f)]
+    [InlineData(4, true, 1f)]
+    [InlineData(200, true, 1f)]
+    [InlineData(4, false, 2f)]
+    [InlineData(200, true, 2f)]
+    public void AFieldsInkAboveTheLine_RisesAboveItsBox(int letters, bool edited, float scale)
+    {
+        var page = new Box(new BoxStyle { Padding = EdgeInsets.All(60) },
+            new Box(new BoxStyle { Width = 120, Transform = scale == 1 ? null : Transform2D.Scale(scale) },
+                new TextEntry(new string('m', letters), _ => { })));
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200)
+        {
+            TextRasterizer = new EightWide { Above = 3 },
+            RenderScale = 2,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+        var field = host.LastFrame!.TextRegions.Single().Bounds;
+        if (edited)
+        {
+            host.PressDown(field.X + field.Width / 2, field.Y + field.Height / 2);
+            host.PressUp(field.X + field.Width / 2, field.Y + field.Height / 2);
+        }
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        var words = builder.Build().Commands.ToArray().Last(command => command.Kind == DrawCommandKind.Texture);
+        words.Shape.Rect.Y.Should().BeApproximately(60 - 3, 0.01f);
+        if (letters > 100) words.Clip!.Value.Rect.Y.Should().BeLessThanOrEqualTo(60 - 3);
+        else words.Clip.Should().BeNull();
+    }
+
     private sealed class BlankRasterizer : IIconRasterizer
     {
         public TextRaster? Rasterize(IconGlyph glyph, float widthDp, float heightDp, float scale)
@@ -141,13 +178,15 @@ public class CurveRasterTests
         }
     }
 
-    /// <summary>Every letter eight dp wide, on one line.</summary>
+    /// <summary>Every letter eight dp wide, on one line, with <see cref="Above"/> dp of ink over the line box.</summary>
     private sealed class EightWide : ITextRasterizer
     {
+        public int Above { get; init; }
+
         public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, TextAlignment align)
         {
-            var (width, height) = ((int)MathF.Ceiling(MathF.Min(content.Length * 8, maxWidth) * scale), (int)MathF.Ceiling(style.LineHeight * scale));
-            return new TextRaster(width, height, new byte[width * height]);
+            var (width, height) = ((int)MathF.Ceiling(MathF.Min(content.Length * 8, maxWidth) * scale), (int)MathF.Ceiling((Above + style.LineHeight) * scale));
+            return new TextRaster(width, height, new byte[width * height], (int)(Above * scale));
         }
     }
 }

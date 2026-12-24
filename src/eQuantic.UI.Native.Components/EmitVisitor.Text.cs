@@ -266,11 +266,13 @@ internal sealed partial class EmitVisitor
                     glyphs = sharp;
                 else
                     drawn = motion.RenderScale;
-                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
+                // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
+                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
                     glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
                 if (shift > 0 || width > node.Bounds.Width)
                 {
-                    builder.PushClip(new RRect(node.Bounds, default));
+                    // The field is a window along the line, not across it: the ink above and below the line box stays.
+                    builder.PushClip(new RRect(new Rect(node.Bounds.X, rect.Y, node.Bounds.Width, rect.Height), default));
                     builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                     builder.PopClip();
                 }

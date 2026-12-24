@@ -12,7 +12,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A field's text under a scale is as sharp as a <see cref="Text"/> under the same scale (#2430), which is rasterized at
 /// the scale it is drawn at (#2342), and its caret stands where it stands with no scale: the text is measured at the
-/// device's scale and only drawn at the other.
+/// device's scale and only drawn at the other. With or without a scale, the words are on the line a <see cref="Text"/>'s
+/// are: Core Text draws ink above the line box, and a field that left it out drew its words 1dp too low.
 /// </summary>
 public class AScaledFieldIsDrawnAsAScaledTextTests(ITestOutputHelper output)
 {
@@ -36,10 +37,10 @@ public class AScaledFieldIsDrawnAsAScaledTextTests(ITestOutputHelper output)
         return host;
     }
 
-    private static byte[] Pixels(Target target, VisualNode shown)
+    private static byte[] Pixels(Target target, VisualNode shown, float scale)
     {
         var builder = new DisplayListBuilder();
-        Host(shown, 1.5f).RenderFrame(builder);
+        Host(shown, scale).RenderFrame(builder);
         using IRenderBackend backend = target == Target.Metal ? new MetalBackend() : new ReferenceBackend();
         using var surface = backend.CreateSurface(Width, Height);
         backend.Render(builder.Build(), surface);
@@ -49,15 +50,17 @@ public class AScaledFieldIsDrawnAsAScaledTextTests(ITestOutputHelper output)
     }
 
     [SkippableTheory]
-    [InlineData(Target.Reference)]
-    [InlineData(Target.Metal)]
-    public void AFieldsText_IsTheTextsPixels(Target target)
+    [InlineData(Target.Reference, 1f)]
+    [InlineData(Target.Reference, 1.5f)]
+    [InlineData(Target.Metal, 1f)]
+    [InlineData(Target.Metal, 1.5f)]
+    public void AFieldsText_IsTheTextsPixels(Target target, float scale)
     {
         Skip.IfNot(OperatingSystem.IsMacOS(), "Core Text sets the words.");
         if (target == Target.Metal) Skip.IfNot(MetalBackend.IsSupported, "No Metal device on this host.");
 
-        var field = Pixels(target, new TextEntry(Words, _ => { }));
-        var text = Pixels(target, new Text(Words, TypeRole.BodyL));
+        var field = Pixels(target, new TextEntry(Words, _ => { }), scale);
+        var text = Pixels(target, new Text(Words, TypeRole.BodyL), scale);
 
         var ground = text[1];
         var (ink, off) = (0, 0);
@@ -66,7 +69,7 @@ public class AScaledFieldIsDrawnAsAScaledTextTests(ITestOutputHelper output)
             if (Math.Abs(text[i] - ground) > 8) ink++;
             if (Math.Abs(text[i] - field[i]) > 8) off++;
         }
-        output.WriteLine($"{target}: {off} pixels differ of {ink} with ink");
+        output.WriteLine($"{target} at {scale}: {off} pixels differ of {ink} with ink");
         ink.Should().BeGreaterThan(500, "the words are drawn");
         off.Should().Be(0, "a field's glyphs are rasterized as a text's are");
     }

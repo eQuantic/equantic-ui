@@ -7,4 +7,6 @@
   curve where the transform puts it, a fraction of a pixel included, and each axis at its own scale. It is placed there
   through the glyph's viewBox, so no platform's rasterizer changed. The rasters kept are bounded by their bytes, since a
   scale that animates asks for another at every frame. A shape of a drawing is rasterized where it is and no larger, and
-  no raster passes 4096 pixels a side because of a scale (`openspec/specs/transformed-surfaces`).
+  no raster passes 4096 pixels a side because of a scale (`openspec/specs/transformed-surfaces`). Drawing the two side by
+  side on a Mac found that a field drew its words 1dp below a text's at every scale, because it left out the ink above the
+  line box that Core Text's raster holds: both stand on the same line now.

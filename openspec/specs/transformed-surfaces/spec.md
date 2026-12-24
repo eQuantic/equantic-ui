@@ -218,16 +218,23 @@ together pass a frame's budget of bytes, MAY be sampled from a raster made at an
 - **WHEN** a curve is drawn at another scale at every frame
 - **THEN** the rasters of frames gone by are dropped past a budget of bytes, and those of the frame being drawn are kept
 
-### Requirement: A field's text under a scale is as sharp as a text's
+### Requirement: A field's text is drawn as a text is
 
-On Photon, the text a field shows under a scale `Transform` SHALL be the pixels of a `Text` of the same words and style
-under the same scale, and the field's caret SHALL stand where it stands with no scale around the field.
+On Photon, the text a field shows SHALL be the pixels of a `Text` of the same words and style in the same place, with a
+scale `Transform` around the two and with none, and the field's caret SHALL stand where it stands with no scale around the
+field. The ink a glyph has above its line box SHALL rise above the field's box as it does above a text's, and a field that
+is narrower than what it holds SHALL cut it along the line only.
 
 #### Scenario: A field scaled 1.5
 
 - **WHEN** a field holding words set in `BodyL` is drawn under a 1.5 scale at a device scale of 2, beside a `Text` of the
   same words under the same scale
 - **THEN** the two pictures cover the same pixels alike
+
+#### Scenario: Ink above the line
+
+- **WHEN** a field shows words whose raster holds 3dp of ink above the line box, read, edited, and edited past its width
+- **THEN** the raster is drawn from 3dp above the field's box, and nothing cuts it there
 
 #### Scenario: The caret in the middle of the text
 
