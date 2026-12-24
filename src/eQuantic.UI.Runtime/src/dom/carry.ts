@@ -156,13 +156,16 @@ export function holdSpaceRelease(host: Document): { pressed(): void; end(): void
 
 /** The nearest element at or above a list that scrolls. */
 export function scrollerOf(list: HTMLElement): HTMLElement | null {
-  for (let at: HTMLElement | null = list; at; at = at.parentElement) {
-    const style = getComputedStyle(at);
-    const scrollsDown = /(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight;
-    const scrollsAcross = /(auto|scroll)/.test(style.overflowX) && at.scrollWidth > at.clientWidth;
-    if (scrollsDown || scrollsAcross) return at;
-  }
+  for (let at: HTMLElement | null = list; at; at = at.parentElement) if (scrolls(at)) return at;
   return null;
+}
+
+function scrolls(element: Element): boolean {
+  const style = getComputedStyle(element);
+  return (
+    (/(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight) ||
+    (/(auto|scroll)/.test(style.overflowX) && element.scrollWidth > element.clientWidth)
+  );
 }
 
 
@@ -299,9 +302,11 @@ export interface Landing<Drop> {
  * What takes a drop is what a press there would reach (#2834), as Flutter finds a `DragTarget` on the path of its hit
  * test. Going down from the topmost element, the holders around it are asked, the innermost first; and once an element
  * that draws or answers is met, nothing behind it is asked. So what stands over a holder keeps the drop from it, what
- * the holder itself holds does not, and a layout's box that paints nothing lets the drop through. An open anchored panel
- * is a layer over the page: what it hangs from is behind it, though the panel lies inside it (#2321). Photon asks the
- * same of a frame's paint (`PhotonHost.HolderUnder`).
+ * the holder itself holds does not, and a layout's box that paints nothing lets the drop through. A layer over the page,
+ * an open anchored panel, a dialog or a toast, stands over what it is declared in, though its element lies inside it
+ * (#2321). The scrim that closes a panel is there to hear a press outside it, and the item was picked up already: one that
+ * paints nothing lets the drop through, so what a panel lists is carried out of it onto the page. Photon asks the same of a
+ * frame's paint (`PhotonHost.HolderUnder`).
  */
 export function holderUnder(
   pointer: Pointer,
@@ -314,15 +319,45 @@ export function holderUnder(
   for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
     // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
     if (carried.contains(element)) continue;
-    const panel = element.closest('.eq-anchor-panel');
+    const layer = element.closest(LAYERS);
     for (let at = element.closest(`[${mark}]`); at; at = at.parentElement?.closest(`[${mark}]`) ?? null) {
-      if (panel && !panel.contains(at)) break;
+      if (layer && !layer.contains(at)) break;
       if (at.hasAttribute(`${mark}-off`)) continue;
       if (group === '' ? at === source : at.getAttribute(mark) === group) return at as HTMLElement;
     }
-    if (isSolid(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
+    if (covers(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
   }
   return null;
+}
+
+/** On the document while a pointer carries an item. A column or a box that paints nothing disclaims the pointer, so the page
+ * behind it is pressed, and a zone written on one was found nowhere but over what it holds: the theme's stylesheet gives the
+ * holders the pointer while this is there (`ThemeStylesheet`), which the carry has captured. */
+const CARRYING = 'data-eq-carrying';
+
+/** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
+const LAYERS = '.eq-anchor-panel, .eq-anchor-scrim, .eq-overlay';
+
+/** The topmost scroller under the pointer in the layer the person sees there: one under a header drawn over its edge is,
+ * and one behind a dialog is not. What the carried item holds is aside. */
+function scrollerUnder(pointer: Pointer, carried: HTMLElement): HTMLElement | null {
+  const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter((element) => !carried.contains(element));
+  const layer = under.find(covers)?.closest(LAYERS) ?? null;
+  return (under.find((element) => element.closest(LAYERS) === layer && scrolls(element)) as HTMLElement | undefined) ?? null;
+}
+
+/** Whether a carried item is stopped by `element` itself: it draws or answers, and is not only there to close a panel. */
+function covers(element: Element): boolean {
+  return !element.matches('.eq-anchor-scrim') && isSolid(element);
+}
+
+/** Captures the pointer on `copy`. One that ended already, whose release is on its way, is not there to be held. */
+function hold(copy: HTMLElement, pointerId: number): void {
+  try {
+    copy.setPointerCapture?.(pointerId);
+  } catch {
+    // The release puts the item down.
+  }
 }
 
 /** What a pointer carry asks of the module that gives it its meaning. */
@@ -381,16 +416,28 @@ export function carryByPointer<Drop>(
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
     if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
-    const over = landing ? landing.holder : rules.source;
-    if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
-    const scroller = scrollers.get(over) ?? null;
-    if (!scroller) return;
+    // Where it lands nowhere, over a header drawn at the edge included, it is found under the pointer; and past the edge of
+    // the list the item came from, over what does not scroll, it is that list's.
+    const scrolled = landing
+      ? scrollNear(scrollerAround(landing.holder))
+      : scrollNear(scrollerUnder(pointer, item)) || scrollNear(scrollerAround(rules.source));
+    if (scrolled) place();
+  };
+
+  const scrollerAround = (holder: HTMLElement): HTMLElement | null => {
+    if (!scrollers.has(holder)) scrollers.set(holder, scrollerOf(holder));
+    return scrollers.get(holder) ?? null;
+  };
+
+  /** Scrolls `scroller` where the pointer is near its edge, and answers whether it is. */
+  const scrollNear = (scroller: HTMLElement | null): boolean => {
+    if (!scroller) return false;
     const box = scroller.getBoundingClientRect();
     const downward = SortPlacement$edgeScroll(pointer.y, box.top, box.bottom);
     const across = SortPlacement$edgeScroll(pointer.x, box.left, box.right);
-    if (downward === 0 && across === 0) return;
+    if (downward === 0 && across === 0) return false;
     scroller.scrollBy(across, downward);
-    place();
+    return true;
   };
 
   const escape = (ev: KeyboardEvent): void => {
@@ -408,6 +455,7 @@ export function carryByPointer<Drop>(
   const end = (): void => {
     cancelAnimationFrame(frame);
     host.removeEventListener('keydown', escape, true);
+    host.documentElement.removeAttribute(CARRYING);
     releaseShortcuts();
     copy?.remove();
     copy = null;
@@ -427,9 +475,14 @@ export function carryByPointer<Drop>(
       holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
         copy = lift(item, rules.look, rules.marks);
+        // The copy holds the pointer while it is carried, though no pointer finds it: over a frame the page heard no move
+        // and no release, and what the pointer passes over would take its hover, opening its tooltip in the item's way. A
+        // finger's is the browser's to hold, on what it pressed.
+        if (down.pointerType !== 'touch') hold(copy, down.pointerId);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
         releaseShortcuts = holdShortcuts();
         host.addEventListener('keydown', escape, true);
+        host.documentElement.setAttribute(CARRYING, '');
         frame = requestAnimationFrame(scroll);
         place();
       },

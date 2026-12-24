@@ -32,6 +32,8 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="FocusChain">The chain of <see cref="Focus"/> and <see cref="FocusScope"/> nodes the node that queued the
 /// layer stands under (<see cref="InputSink.FocusChain"/>, #1897), zero for none: the layer stands in the focus tree where
 /// its node does, as it stands in the element tree, so a menu opened from inside a modal layer is in the layer's walk.</param>
+/// <param name="Scrim">What the layer holds to hear a press outside its anchored panel, or null: a carried item goes through
+/// it (<see cref="PointerTargets.Scrim"/>, #2834).</param>
 internal readonly record struct QueuedLayer(Overlay Layer, NodeElement? Holder, bool InScrolledHeader,
     float? CollapseFraction, ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null,
-    int FocusChain = 0);
+    int FocusChain = 0, VisualNode? Scrim = null);

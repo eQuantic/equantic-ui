@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Anchored, Box, BoxStyle, Positioned, Pressable, Stack } from '../shared/vocabulary';
+import { Anchored, Box, BoxStyle, Overlay, Pinned, Positioned, Pressable, ScrollView, Stack } from '../shared/vocabulary';
 import { Listener } from '../shared/listener-node';
 import { Sortable, SortableItem } from '../shared/sortable-nodes';
 import { DragItem, DropZone } from '../shared/zone-nodes';
@@ -32,6 +32,7 @@ type Over =
   | 'an opaque listener'
   | 'a holder that is off'
   | 'its own panel'
+  | 'its own dialog'
   | 'its own holder of another group';
 
 let heard: string[] = [];
@@ -48,6 +49,14 @@ function holding(holder: Holder, child: unknown, id: string, group: string, enab
   return holder === 'zone'
     ? new DropZone(child as never, id, took, null, { group, onHovered, enabled })
     : Object.assign(new Sortable(child as never, id, took), { group, onHovered, enabled });
+}
+
+/** An item 100 by 48, in a box a holder can hold it in. */
+function itemIn(holder: Holder): unknown {
+  const card = filled(100, 48) as never;
+  const held = new Stack();
+  held.add(holder === 'zone' ? new DragItem(card, 'dentist') : new SortableItem(card, 'dentist'));
+  return held;
 }
 
 /** A holder 400 by 400 with an item 100 by 48 at its top, and `over` on it from 200 down and 100 across, 200 by 100. */
@@ -68,6 +77,7 @@ class Page extends StatefulComponent {
     if (this.over === 'its own box') held.add(lower(filled(200, 100)));
     if (this.over === 'its own listener') held.add(lower(new Listener(filled(200, 100) as never)));
     if (this.over === 'its own panel') held.add(lower(panel()));
+    if (this.over === 'its own dialog') held.add(lower(new Overlay(filled(200, 100) as never)));
     if (this.over === 'its own holder of another group') held.add(lower(holding(this.holder, filled(200, 100), 'inner', 'else')));
     const page = new Stack();
     page.add(holding(this.holder, held, 'page', 'week') as never);
@@ -119,6 +129,60 @@ class Neighbours extends StatefulComponent {
     const page = new Stack();
     page.add(new Positioned(holding(this.holder, new Stack(), 'second', 'week') as never, 0, null, null, 100) as never);
     page.add(new Positioned(holding(this.holder, held, 'first', 'week') as never, 0, null, null, 0) as never);
+    return page as never;
+  }
+}
+
+/** A holder whose item stands in a panel open over it, which a press outside closes: `veil` draws what is outside it. */
+class Tray extends StatefulComponent {
+  constructor(
+    private readonly holder: Holder,
+    private readonly veil: boolean,
+  ) {
+    super();
+  }
+
+  build(): never {
+    const item = itemIn(this.holder);
+    const tray = holding(this.holder, item, 'panel', 'week') as never;
+    const style = this.veil ? new BoxStyle({ background: photonTheme.surface }) : null;
+    const page = new Stack();
+    page.add(holding(this.holder, new Stack(), 'page', 'week') as never);
+    page.add(
+      new Anchored(empty(100, 1) as never, tray, 'bottomStart', null, 0, true, () => undefined, false, false, 'none', -1, false, style) as never,
+    );
+    return page as never;
+  }
+}
+
+type Edge = 'a pinned header' | 'a header drawn over it' | 'a dialog' | 'its own end';
+
+/** Two holders of one group, and what scrolls: the second with a header at the top of its scroller, pinned in it or drawn
+ * over it, or with a dialog there, or the first, the item's own, beside a bar the page draws under it. */
+class Scrolled extends StatefulComponent {
+  constructor(
+    private readonly holder: Holder,
+    private readonly edge: Edge,
+  ) {
+    super();
+  }
+
+  build(): never {
+    const item = itemIn(this.holder);
+    const from = holding(this.holder, item, 'from', 'week') as never;
+    const page = new Stack();
+    if (this.edge === 'its own end') {
+      page.add(new ScrollView(from) as never);
+      page.add(filled(400, 100) as never);
+      return page as never;
+    }
+    const column = new Stack();
+    column.add(holding(this.holder, new Stack(), 'tall', 'week') as never);
+    if (this.edge === 'a pinned header') column.add(new Pinned(filled(200, 40) as never) as never);
+    page.add(from);
+    page.add(new ScrollView(column as never) as never);
+    if (this.edge === 'a header drawn over it') page.add(filled(200, 40) as never);
+    if (this.edge === 'a dialog') page.add(new Overlay(filled(200, 40) as never) as never);
     return page as never;
   }
 }
@@ -176,9 +240,9 @@ function open(holder: Holder, over: Over): HTMLElement {
   const lower = { left: 100, top: 200, width: 200, height: 100 };
   const layers = (stack: Element) => Array.from(stack.children);
   const on = over.startsWith('its own') ? layers(held)[1] : layers(container.firstElementChild!)[1];
-  const drawn = over.endsWith('panel') ? on.querySelector('.eq-anchor-panel') : on;
+  const drawn = over.endsWith('panel') ? on.querySelector('.eq-anchor-panel') : over.endsWith('dialog') ? on.querySelector('.eq-overlay') : on;
   if (drawn) for (const element of [drawn, ...Array.from(drawn.querySelectorAll('*'))]) give(element, lower);
-  if (['a box', 'its own box', 'its own listener', 'a holder of another group', 'its own holder of another group'].includes(over)) fill(drawn!);
+  if (['a box', 'its own box', 'its own listener', 'its own dialog', 'a holder of another group', 'its own holder of another group'].includes(over)) fill(drawn!);
   return container;
 }
 
@@ -207,7 +271,7 @@ describe('what stands over a zone or a sortable list, while an item is carried (
   });
 
   describe.each(['zone', 'list'] as Holder[])('a %s', (holder) => {
-    it.each(['a box', 'a button that draws nothing', 'an anchored panel', 'a holder of another group', 'an opaque listener', 'its own panel'] as Over[])(
+    it.each(['a box', 'a button that draws nothing', 'an anchored panel', 'a holder of another group', 'an opaque listener', 'its own panel', 'its own dialog'] as Over[])(
       'takes nothing under %s, and is not hovered there',
       (over) => {
         carry(open(holder, over), holder, 200, 250);
@@ -253,6 +317,120 @@ describe('what stands over a zone or a sortable list, while an item is carried (
       send(document, 'pointerup', 131, 20);
 
       expect(heard.filter((said) => said.includes('took'))).toEqual(['second took dentist']);
+    });
+
+    it.each([false, true])('takes what is carried out of an open panel, unless what is outside it is drawn (%s)', (veil) => {
+      const container = mount(new Tray(holder, veil));
+      give(container.querySelector(`[${MARK[holder]}-id="page"]`), { left: 0, top: 0, width: 400, height: 400 });
+      const scrim = container.querySelector('.eq-anchor-scrim')!;
+      for (const element of [scrim, ...Array.from(scrim.querySelectorAll('*'))]) give(element, { left: 0, top: 0, width: 400, height: 400 });
+      if (veil) fill(scrim);
+      const panel = container.querySelector('.eq-anchor-panel')!;
+      for (const element of [panel, ...Array.from(panel.querySelectorAll('*'))]) give(element, { left: 0, top: 0, width: 100, height: 48 });
+
+      carry(container, holder, 200, 250);
+
+      expect(heard.filter((said) => said.includes('took'))).toEqual(veil ? [] : ['page took dentist']);
+    });
+
+    it('holds a pointer that carries the item, on the copy, and leaves a finger to the browser', () => {
+      const held: [Element, number][] = [];
+      vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(function (this: Element, id: number) {
+        held.push([this, id]);
+      });
+      const container = open(holder, 'nothing');
+      const item = container.querySelector(`[${MARK[holder]}-item]`)!;
+
+      send(item, 'pointerdown', 10, 10);
+      expect(held, 'a press that carries nothing is not held').toEqual([]);
+      send(document, 'pointermove', 40, 40);
+      expect(held.map(([element]) => element)).toEqual([document.querySelector('[aria-hidden="true"][inert]')]);
+      send(document, 'pointerup', 40, 40);
+      vi.mocked(Element.prototype.setPointerCapture).mockRestore();
+    });
+
+    it('marks the document while the item is carried, for the stylesheet to give what takes it the pointer', () => {
+      const container = mount(new Scrolled(holder, 'its own end'));
+      const item = container.querySelector(`[${MARK[holder]}-item]`)!;
+      const carrying = (): boolean => document.documentElement.hasAttribute('data-eq-carrying');
+
+      for (const end of [() => send(document, 'pointerup', 20, 20), () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))]) {
+        send(item, 'pointerdown', 10, 10);
+        expect(carrying(), 'a press carries nothing yet').toBe(false);
+        send(document, 'pointermove', 20, 20);
+        expect(carrying()).toBe(true);
+        end();
+        expect(carrying()).toBe(false);
+      }
+    });
+
+    describe('near the edge of what scrolls', () => {
+      let frame: FrameRequestCallback = () => undefined;
+      let scrolled: number[] = [];
+
+      const scroller = (element: Element | null, box: Drawn): void => {
+        give(element, box);
+        const view = element as HTMLElement;
+        view.style.overflowY = 'auto';
+        Object.defineProperty(view, 'scrollHeight', { value: 640 });
+        Object.defineProperty(view, 'clientHeight', { value: box.height });
+        view.scrollBy = ((_: number, down: number) => void scrolled.push(Math.sign(down))) as never;
+      };
+
+      const near = (container: HTMLElement, x: number, y: number): number[] => {
+        send(container.querySelector(`[${MARK[holder]}-item]`)!, 'pointerdown', 10, 10);
+        send(document, 'pointermove', 20, 20);
+        send(document, 'pointermove', x, y);
+        scrolled = [];
+        frame(0);
+        const now = scrolled;
+        send(document, 'pointerup', x, y);
+        return now;
+      };
+
+      beforeEach(() => {
+        vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => {
+          frame = next;
+          return 0;
+        });
+      });
+
+      const drawn = (edge: Edge): HTMLElement => {
+        const own = edge === 'its own end';
+        const container = mount(new Scrolled(holder, edge));
+        const at = own ? 0 : 150;
+        give(container.querySelector(`[${MARK[holder]}-id="from"]`), { left: 0, top: 0, width: 100, height: own ? 640 : 48 });
+        give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 0, width: 100, height: 48 });
+        const held = container.querySelector(`[${MARK[holder]}-id="${own ? 'from' : 'tall'}"]`)!;
+        const view = container.firstElementChild!.children[own ? 0 : 1];
+        const element = [view, ...Array.from(view.querySelectorAll('*'))].find((one) => one.contains(held) && one.className.includes('scroll')) ?? view;
+        scroller(element, { left: at, top: 0, width: 200, height: 200 });
+        if (own) {
+          const bar = container.firstElementChild!.children[1];
+          for (const one of [bar, ...Array.from(bar.querySelectorAll('*'))]) give(one, { left: 0, top: 200, width: 400, height: 100 });
+          fill(bar);
+        } else {
+          give(held, { left: 150, top: -100, width: 200, height: 640 });
+          const header = edge === 'a pinned header' ? held.closest('[class]')!.parentElement!.lastElementChild! : container.firstElementChild!.children[2];
+          for (const one of [header, ...Array.from(header.querySelectorAll('*'))]) give(one, { left: 150, top: 0, width: 200, height: 40 });
+          fill(header);
+        }
+        return container;
+      };
+
+      it.each([
+        ['a pinned header', [-1]],
+        ['a header drawn over it', [-1]],
+        ['a dialog', []],
+      ] as const)('scrolls what the pointer is over, on at the bottom and back at the top under %s: %j', (edge, back) => {
+        expect(near(drawn(edge), 200, 190)).toEqual([1]);
+        document.body.innerHTML = '';
+        expect(near(drawn(edge), 200, 10)).toEqual(back);
+      });
+
+      it("goes on with the item's own, past its edge over what does not scroll", () => {
+        expect(near(drawn('its own end'), 50, 210)).toEqual([1]);
+      });
     });
   });
 });

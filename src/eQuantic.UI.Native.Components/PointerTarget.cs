@@ -17,8 +17,10 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="Solid">Whether the node painted something of its own or registered input.</param>
 /// <param name="Hears">The listener, the gesture detector or the holder this entry is, or null for any other node.</param>
 /// <param name="Element">Its position, by which a pointer followed from its down finds it in a later frame.</param>
+/// <param name="Scrim">Whether it is what an open anchored panel puts under itself to hear a press outside it, which is no
+/// part of a carry: the item was picked up already (<see cref="PointerTargets.Scrim"/>).</param>
 internal readonly record struct PointerTarget(
-    Rect Bounds, Rect Visible, int End, bool Solid, VisualNode? Hears, Element? Element)
+    Rect Bounds, Rect Visible, int End, bool Solid, VisualNode? Hears, Element? Element, bool Scrim = false)
 {
     /// <summary>The listener this entry is, or null.</summary>
     public Listener? Listener => Hears as Listener;

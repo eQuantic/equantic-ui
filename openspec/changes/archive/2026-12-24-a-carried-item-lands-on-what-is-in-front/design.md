@@ -46,14 +46,20 @@ the listeners' hit test answers, and it would miss what only paints, a card over
 
 A block of the zone, painted over the point, does not keep the drop from its own zone: it is in the zone's subtree, which
 is on the path. An anchored panel is drawn over the page though it hangs from an element inside the zone, so it covers the
-zone, as it covers a listener (#2321). The carried item is dimmed where it stood and stands over nothing.
+zone, as it covers a listener (#2321), and so does a dialog or a toast declared inside it. The carried item is dimmed where
+it stood and stands over nothing.
+
+The scrim that closes a panel is there to hear a press outside it, and a carry is no press: the item was picked up already.
+One that paints nothing lets a carried item through, so what a panel lists, a tray of blocks, is taken out of it onto the
+page the person sees. A scrim an app paints (`Anchored.ScrimStyle`) covers the page, as it looks.
 
 ### 3. A place is told apart by the corner before it is kept inside
 
 `ZonePlacement.Carried` is the snapped corner without the bounds. The app is still handed `Position` kept inside the zone,
-so nothing it stores changes; what changes is how often it is asked. An axis without a step goes on past the edge only in a
-zone with no steps at all: in a day stepped by the half hour, an event as wide as the day would otherwise be a new place at
-every pixel the pointer goes across.
+so nothing it stores changes; what changes is how often it is asked. An axis without a step goes on as any other, by the pixel,
+but for one the item fills in a zone stepped on the other axis: in a day stepped by the half hour, an event as wide as the
+day has one place across it, and would otherwise be a new one at every pixel the pointer goes across. An event narrower than
+the zone does move across it, and a week in one zone reads the day by where it is.
 
 Rejected: Flutter's split, a report on every move beside the guard on entry. `OnHovered` builds the component again, so it
 would build a week on every pixel, which is what a report per place is for. Rejected too: comparing `Pointer`, which would
@@ -63,10 +69,36 @@ do the same.
 
 A key moves an item inside the zones alone, so a place is told apart by where it is.
 
+### 5. The pointer is the carry's while it carries
+
+The copy under the pointer is `inert` in a browser, so nothing finds it, and it was also what kept the pointer over the page:
+without it the pointer went into an embedded page, whose document took the release, and hovered whatever it crossed, whose
+tooltip then stood in the item's way. The copy captures the pointer instead, as a canvas and a surface do. On Photon the host
+lets its hover go as the item is lifted, for the same tooltip.
+
+### 6. The scroll view near whose edge the pointer is
+
+It was the one around the holder the item is offered to, and a header over that edge now keeps the item from the holder, so
+the view would stop scrolling back. With no holder, the view is the topmost one under the pointer in the layer the person
+sees there: one whose header is pinned in it or drawn over it by the page is found, and one behind a dialog is not. Then it is
+the item's own, which goes on past its edge as before. Rejected: the view around the topmost thing seen, which finds a header
+pinned inside the view and not one drawn beside it.
+
+### 7. What takes an item takes the pointer while one is carried
+
+In a browser a column or a box that paints nothing disclaims the pointer (#2283), so a press beside what it holds reaches the
+page behind it, and `elementsFromPoint` leaves it out: a board's column took a card over another card and not under the last
+one, nor with none in it. The document says it is carrying (`data-eq-carrying`) from the pick up to the release, and the
+theme's stylesheet gives the zones and the lists the pointer while it does, so the browser's own order still says which is in
+front. The carry holds the pointer then, so nothing else hears it. Rejected: the zones' boxes compared with the point, which is
+what let an item through a dialog, and `auto` on every zone, which would take the press of what is behind an empty one.
+
 ## Risks / Trade-offs
 
 - [An app that paints its sign over the zone from outside it] → the sign covers the zone. Upgrading says to paint it
   inside, as the wiki's example does.
+- [Words or a drawing with nothing painted around them, drawn over a zone, cover it on Photon and not in a browser, where they
+  disclaim the pointer] → the listeners' hit test has the same two answers. It is #2871.
 - [In a browser the layer a `Stack` puts around an empty box takes a dropped file, so a target under it hears nothing] →
   it is #2865, a press meets it too, and the browser test names it.
 - [A frame with a holder records every node after it] → the same record a listener starts, one entry a node.

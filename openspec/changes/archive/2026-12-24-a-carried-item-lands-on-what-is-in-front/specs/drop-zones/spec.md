@@ -5,8 +5,11 @@
 The zone an item carried by a pointer is offered to SHALL be found on the path a press at the pointer would take: going
 down from what is painted last, the innermost zone of the item's group around each thing under the pointer, until something
 that draws or answers there is met. What stands over a zone and draws or answers there SHALL keep the item from it: a box
-that paints, a control, an open anchored panel, an opaque listener. What the zone itself holds SHALL NOT, and neither SHALL
-a box that paints nothing, the carried item where it stood, nor the copy that follows the pointer.
+that paints, a control, an open anchored panel, an opaque listener, and a dialog or another layer over the page though it is
+declared inside the zone. What the zone itself holds SHALL NOT, and neither SHALL a box that paints nothing, the scrim that
+closes an open panel when it paints nothing, the carried item where it stood, its tooltip, nor the copy that follows the
+pointer. The pointer that carries an item SHALL be the carry's until its release, over an embedded page too. A zone that paints
+nothing SHALL be found over the whole of its box while an item is carried, and SHALL take no press from the page behind it.
 
 #### Scenario: A card drawn over the day
 
@@ -19,10 +22,22 @@ a box that paints nothing, the carried item where it stood, nor the copy that fo
 - **WHEN** the dentist's block is released with the pointer over another block of Monday's zone
 - **THEN** Monday's `OnDropped` receives the drop
 
+#### Scenario: A day with nothing in it
+
+- **WHEN** Tuesday's zone is a column that paints nothing and holds no block, and the dentist's block is released with the
+  pointer over it
+- **THEN** Tuesday's `OnDropped` receives the drop
+
 #### Scenario: A panel that hangs from the day
 
 - **WHEN** an anchored panel of a control inside Monday's zone is open, and the block is released with the pointer over it
 - **THEN** no `OnDropped` runs
+
+#### Scenario: A block taken out of an open panel
+
+- **WHEN** a panel closed by a press outside it lists a block, its scrim draws nothing, and the block is released with the
+  pointer over Monday's zone beside the panel
+- **THEN** Monday's `OnDropped` receives the drop, and the panel's `OnDismiss` does not run
 
 ## MODIFIED Requirements
 
@@ -32,8 +47,8 @@ While an item is carried over a zone, the zone's `OnHovered` SHALL receive the `
 its place or its zone changes and not otherwise, and `null` when the item leaves the zone or the carry ends. A place of a
 pointer's carry SHALL be told from the next by the item's corner snapped to the zone's steps BEFORE it is kept inside the
 zone, so each step the item is carried past the zone's edge is a place of its own, whose `Position` is the one kept inside
-and whose `Pointer` is where the pointer is; an axis without a step SHALL go on past the edge so only in a zone with no step
-on either axis. Before a place is offered, the zone's `Accepts` SHALL be asked, once per place; a place it refuses SHALL be
+and whose `Pointer` is where the pointer is; an axis without a step that the item fills SHALL tell no place from another
+where the zone has a step on the other axis. Before a place is offered, the zone's `Accepts` SHALL be asked, once per place; a place it refuses SHALL be
 neither reported nor dropped on.
 
 #### Scenario: A report a half hour, not a pixel

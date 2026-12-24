@@ -115,7 +115,8 @@ The Photon host SHALL carry a `SortableItem` by the same rules the web does: pic
 that travels more than 5 px and by a finger held still for 250 ms, dimmed in place under a copy that follows
 the pointer and leans with its speed (upright when the person asked for less motion), placed by the same
 arithmetic, with the same guard, hover reports, drop and Escape; the scroll view of the list under the
-pointer SHALL scroll near its edge, and the place SHALL count the items scrolled out of sight. The keyboard
+pointer SHALL scroll near its edge, under a header pinned or drawn over it too, which takes no drop, and not behind a
+dialog, and the place SHALL count the items scrolled out of sight. The keyboard
 SHALL carry an item as on the web, and the focus SHALL follow the dropped item. Each step of a keyboard's carry
 SHALL be said through the polite live region of the list the item was picked up from, in that list's words, which
 the macOS and iOS shells post as an announcement and the Android shell reads from the list's node, marked live while

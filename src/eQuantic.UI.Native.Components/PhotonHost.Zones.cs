@@ -221,7 +221,7 @@ public sealed partial class PhotonHost
             PlaceZone(zone);
         }
         var elapsed = EaseLean(zone, timeMs);
-        return ScrollUnder(zone.Landing?.Zone ?? zone.Source, zone.Pointer, elapsed);
+        return ScrollUnder(zone, zone.Landing?.Zone, elapsed);
     }
 
     /// <summary>After a frame is realized: the place again when the scroll moved the zones, the copy over everything

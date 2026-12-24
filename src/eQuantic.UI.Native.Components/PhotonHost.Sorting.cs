@@ -159,7 +159,12 @@ public sealed partial class PhotonHost
         // press armed beside it: a finger's hold that lifted the item asks for no menu (#1531), and the table it stands in
         // does not pan under it (#2755). An item the keyboard lifts takes no pointer, and ends what a press armed as well.
         if (sort.ByKeyboard) EndArmedPress(sort.Kind);
-        else TakePress(BuiltInGestureKind.Sort, sort.Kind);
+        else
+        {
+            TakePress(BuiltInGestureKind.Sort, sort.Kind);
+            // The pointer carries the item and hovers nothing: the tooltip its hover had opened stood in the item's way (#2834).
+            PointerLeave();
+        }
         return true;
     }
 
@@ -420,7 +425,7 @@ public sealed partial class PhotonHost
         }
 
         var elapsed = EaseLean(sort, timeMs);
-        return ScrollUnder(sort.Landing?.List ?? sort.Source, sort.Pointer, elapsed);
+        return ScrollUnder(sort, sort.Landing?.List, elapsed);
     }
 
     /// <summary>The copy's lean eased toward what the pointer asks, and stood up again once the pointer stopped. Answers
@@ -436,28 +441,69 @@ public sealed partial class PhotonHost
         return elapsed;
     }
 
-    /// <summary>The scroll view nearest the list or the zone the item is <paramref name="over"/> scrolls when the
-    /// pointer is near its edge, by <see cref="SortPlacement.EdgeScroll"/> a frame, counted in frames of a sixtieth of a
-    /// second so a faster display does not scroll faster.</summary>
-    private bool ScrollUnder(Element over, Point pointer, float elapsedMs)
+    /// <summary>The scroll view under the pointer of a carry scrolls near its edge, by <see cref="SortPlacement.EdgeScroll"/>
+    /// a frame, counted in frames of a sixtieth of a second so a faster display does not scroll faster: the one nearest the
+    /// list or the zone the item would land in (<paramref name="landing"/>). Where it lands nowhere, over a header drawn at the
+    /// edge included, the one under the pointer; and past the edge of the list the item came from, over what does not
+    /// scroll, that list's.</summary>
+    private bool ScrollUnder(CarryGesture carry, Element? landing, float elapsedMs)
     {
-        if (_lastFrame is not { } frame) return false;
-        var scrolls = frame.ScrollRegions;
+        var near = landing is not null
+            ? NearEdge(ViewOf(landing), carry.Pointer)
+            : NearEdge(ViewUnder(carry), carry.Pointer) ?? NearEdge(ViewOf(carry.Source), carry.Pointer);
+        if (near is not var (region, step)) return false;
+        var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
+        var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+        return _scrolls.ScrollTo(region.Element, offset + step * frames, region.MaxOffset);
+    }
+
+    /// <summary>How far <paramref name="view"/> goes a frame, or null where the pointer is not near its edge.</summary>
+    private static (ScrollRegion Region, float Step)? NearEdge(ScrollRegion? view, Point pointer)
+    {
+        if (view is not { } region) return null;
+        var box = region.Bounds;
+        var step = region.Axis == ScrollAxis.Horizontal
+            ? SortPlacement.EdgeScroll(pointer.X, box.Left, box.Right)
+            : SortPlacement.EdgeScroll(pointer.Y, box.Top, box.Bottom);
+        return step == 0 ? null : (region, step);
+    }
+
+    /// <summary>The scroll view nearest a list or a zone, of those with more than they show.</summary>
+    private ScrollRegion? ViewOf(Element over)
+    {
+        var scrolls = _lastFrame?.ScrollRegions ?? [];
         for (var i = scrolls.Count - 1; i >= 0; i--)
+            if (scrolls[i].MaxOffset > 0 && Scrolls(scrolls[i].Element, over)) return scrolls[i];
+        return null;
+    }
+
+    /// <summary>The topmost scroll view under the pointer in the layer the person sees there: one under a header drawn over
+    /// its edge is, and one behind a dialog is not. What the carried item holds is aside (web twin:
+    /// <c>scrollerUnder</c>).</summary>
+    private ScrollRegion? ViewUnder(CarryGesture carry)
+    {
+        var targets = _lastFrame?.PointerTargets ?? [];
+        Element? front = null;
+        for (var i = 0; i < targets.Count; i++)
         {
-            var region = scrolls[i];
-            if (region.MaxOffset <= 0 || !Scrolls(region.Element, over)) continue;
-            var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var box = region.Bounds;
-            var step = horizontal
-                ? SortPlacement.EdgeScroll(pointer.X, box.Left, box.Right)
-                : SortPlacement.EdgeScroll(pointer.Y, box.Top, box.Bottom);
-            if (step == 0) return false;
-            var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
-            var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
-            return _scrolls.ScrollTo(region.Element, offset + step * frames, region.MaxOffset);
+            if (ReferenceEquals(targets[i].Element, carry.Item)) i = targets[i].End - 1;
+            else if (targets[i] is { Solid: true, Scrim: false, Element: { } at } && targets[i].Visible.Contains(carry.Pointer)
+                && !UnderAPanel(targets, i, carry.Pointer))
+                front = at;
         }
-        return false;
+        var scrolls = _lastFrame?.ScrollRegions ?? [];
+        for (var i = scrolls.Count - 1; i >= 0; i--)
+            if (scrolls[i].MaxOffset > 0 && Covers(scrolls, i, scrolls[i].Bounds, carry.Pointer)
+                && ReferenceEquals(LayerOf(scrolls[i].Element), LayerOf(front)) && !IsUnder(scrolls[i].Element, carry.Item))
+                return scrolls[i];
+        return null;
+    }
+
+    /// <summary>The overlay an element is drawn in, or null for one of the page.</summary>
+    private static Element? LayerOf(Element? element)
+    {
+        while (element is not (null or NodeElement { Configuration: Overlay })) element = element.Parent;
+        return element;
     }
 
     /// <summary>Whether a scroll view scrolls a list: one around it, or the list's own child, the element the

@@ -25,11 +25,15 @@ internal sealed class PointerTargets
 
     public IReadOnlyList<PointerTarget> Entries => _entries;
 
+    /// <summary>The node that closes the anchored panel the walk is in when pressed, or null (<see cref="QueuedLayer.Scrim"/>).</summary>
+    public VisualNode? Scrim { get; set; }
+
     /// <summary>Empties the collector for a frame that reuses it (<see cref="FrameRegions.Reuse"/>).</summary>
     public void Clear()
     {
         _entries.Clear();
         _open.Clear();
+        Scrim = null;
     }
 
     /// <summary>A node's visit begins, at <paramref name="commands"/> written. What the node around it wrote since
@@ -39,7 +43,7 @@ internal sealed class PointerTargets
         if (_open.Count > 0 && commands > _open[^1].Mark) MarkSolid(_open[^1].Index);
         _open.Add((_entries.Count, commands));
         _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: false,
-            PointerTarget.IsFor(source) ? source : null, element));
+            PointerTarget.IsFor(source) ? source : null, element, Scrim is { } scrim && ReferenceEquals(scrim, source)));
     }
 
     /// <summary>The innermost node's visit ends, at <paramref name="commands"/> written: what it wrote since its

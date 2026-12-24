@@ -43,6 +43,17 @@ public class DropZoneRealizerTests
     }
 
     [Fact]
+    public void WhatTakesAnItemTakesThePointer_WhileOneIsCarried_ThoughItPaintsNothing()
+    {
+        var column = Render(new DropZone(new Column(), "tuesday", _ => { }));
+
+        column.Attributes["style"].Should().Contain("pointer-events: none", "a press on an empty day is the page's behind it");
+        ThemeStylesheet.Generate(Theme).Should().Contain(
+            "[data-eq-carrying] :is([data-eq-zone], [data-eq-sort]) { pointer-events: auto; }",
+            "and an item carried over it is the day's (#2834)");
+    }
+
+    [Fact]
     public void AnItemMarksItsChild_TakesThePointer_AndIsATabStopWhenItHasNoFocusOfItsOwn()
     {
         var zone = Render(new DropZone(Blocks("dentist"), "tuesday", _ => { }));

@@ -327,6 +327,10 @@ public static class ThemeStylesheet
         // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
+        // What takes a carried item is found by the browser's own hit test, and a column or a box that paints nothing
+        // disclaims the pointer, so the page behind it is pressed. While an item is carried (`dom/carry.ts` marks the
+        // document, and holds the pointer) a zone or a list written on one is found wherever nothing stands over it (#2834).
+        css.AppendLine("[data-eq-carrying] :is([data-eq-zone], [data-eq-sort]) { pointer-events: auto; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("

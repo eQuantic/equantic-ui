@@ -45,10 +45,21 @@ public class ZonePlacementTests
     [InlineData(100, 24, 470, 100, 480)]  // held at 432, and the next half hour past it is another place
     [InlineData(100, 24, -40, 100, -48)]  // above the zone's top too
     [InlineData(100, 24, 98, 100, 96)]    // inside, it is the place
-    [InlineData(0, 24, 470, 0, 480)]      // the axis with no step is held in a zone stepped on the other one
+    [InlineData(0, 24, 470, 0, 480)]      // an item that fills the axis with no step has one place across it
     [InlineData(0, 0, 470.4f, 140, 470)]  // and goes on by the pixel, on both, in a zone with none
     public void ACarriedCorner_GoesOnPastTheEdge_WhereThePlaceIsHeld(float across, float down, float top, float x, float y) =>
         ZonePlacement.Carried(140, top, new Size(300, 48), new Size(300, 480), new Size(across, down))
+            .Should().Be(new Point(x, y));
+
+    /// <summary>A narrow item in a zone stepped on one axis alone goes on by the pixel along the other, inside the zone and
+    /// past its edge: a zone of several days reads which one the pointer is over.</summary>
+    [Theory]
+    [InlineData(0, 24, 140.4f, 98, 140, 96)]
+    [InlineData(0, 24, 280.4f, 98, 280, 96)]
+    [InlineData(24, 0, 98, 470.4f, 96, 470)]
+    public void ACarriedCorner_GoesOnAlongTheAxisWithNoStep_WhereTheItemHasRoom(
+        float across, float down, float left, float top, float x, float y) =>
+        ZonePlacement.Carried(left, top, new Size(100, 48), new Size(300, 480), new Size(across, down))
             .Should().Be(new Point(x, y));
 
     [Theory]

@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
@@ -18,7 +19,7 @@ public class WhatStandsOverADropZoneTests
     public enum Over
     {
         Nothing, ABox, ABoxThatDrawsNothing, AButtonThatDrawsNothing, AnAnchoredPanel, AHolderOfAnotherGroup, AHolderThatIsOff,
-        AnOpaqueListener, ItsOwnBox, ItsOwnListener, ItsOwnPanel, ItsOwnHolderOfAnotherGroup,
+        AnOpaqueListener, AFadeOverNothing, AnArrivalOfNothing, ItsOwnBox, ItsOwnListener, ItsOwnPanel, ItsOwnDialog, ItsOwnHolderOfAnotherGroup,
     }
 
     /// <summary>A holder 400 by 400 with an item 100 by 48 at its top, and <paramref name="over"/> on it.</summary>
@@ -34,6 +35,14 @@ public class WhatStandsOverADropZoneTests
         /// <summary>An open panel of 200 by 100 that draws nothing of its own.</summary>
         private static Anchored Panel() => new(new Box(new BoxStyle { Width = 200, Height = 1 }),
             new Box(new BoxStyle { Width = 200, Height = 100 }), AnchorPlacement.BottomStart, gap: 0, open: true);
+
+        /// <summary>A layer over the page which draws in the same place, laid out against the window.</summary>
+        private static Overlay Dialog()
+        {
+            var layer = new Stack();
+            layer.Add(Lower(Filled(200, 100)));
+            return new Overlay(layer, modal: false);
+        }
 
         private VisualNode Holding(VisualNode child, string id, string group, bool enabled = true) => holder == Holder.Zone
             ? new DropZone(child, id, drop => Heard.Add($"{id} took {drop.Item}"))
@@ -68,6 +77,7 @@ public class WhatStandsOverADropZoneTests
             Over.ItsOwnBox => Filled(200, 100),
             Over.ItsOwnListener => new Listener(Filled(200, 100)),
             Over.ItsOwnPanel => Panel(),
+            Over.ItsOwnDialog => Dialog(),
             Over.ItsOwnHolderOfAnotherGroup => Holding(Filled(200, 100), "inner", "else"),
             _ => null,
         };
@@ -84,6 +94,8 @@ public class WhatStandsOverADropZoneTests
             {
                 Behavior = HitTestBehavior.Opaque,
             },
+            Over.AFadeOverNothing => new LoopMotion(new Box(new BoxStyle { Width = 200, Height = 100 }), LoopEffect.Fade, 1f, 0.4f, 1000),
+            Over.AnArrivalOfNothing => new Presence(new Box(new BoxStyle { Width = 200, Height = 100 })),
             _ => null,
         };
     }
@@ -111,12 +123,14 @@ public class WhatStandsOverADropZoneTests
     [InlineData(Holder.Zone, Over.AHolderOfAnotherGroup)]
     [InlineData(Holder.Zone, Over.AnOpaqueListener)]
     [InlineData(Holder.Zone, Over.ItsOwnPanel)]
+    [InlineData(Holder.Zone, Over.ItsOwnDialog)]
     [InlineData(Holder.List, Over.ABox)]
     [InlineData(Holder.List, Over.AButtonThatDrawsNothing)]
     [InlineData(Holder.List, Over.AnAnchoredPanel)]
     [InlineData(Holder.List, Over.AHolderOfAnotherGroup)]
     [InlineData(Holder.List, Over.AnOpaqueListener)]
     [InlineData(Holder.List, Over.ItsOwnPanel)]
+    [InlineData(Holder.List, Over.ItsOwnDialog)]
     public void WhatStandsOverIt_KeepsTheDropFromIt(Holder holder, Over over)
     {
         var heard = Carry(new Page(holder, over), 200, 250);
@@ -128,12 +142,16 @@ public class WhatStandsOverADropZoneTests
     [Theory]
     [InlineData(Holder.Zone, Over.Nothing)]
     [InlineData(Holder.Zone, Over.ABoxThatDrawsNothing)]
+    [InlineData(Holder.Zone, Over.AFadeOverNothing)]
+    [InlineData(Holder.Zone, Over.AnArrivalOfNothing)]
     [InlineData(Holder.Zone, Over.ItsOwnBox)]
     [InlineData(Holder.Zone, Over.ItsOwnListener)]
     [InlineData(Holder.Zone, Over.ItsOwnHolderOfAnotherGroup)]
     [InlineData(Holder.Zone, Over.AHolderThatIsOff)]
     [InlineData(Holder.List, Over.Nothing)]
     [InlineData(Holder.List, Over.ABoxThatDrawsNothing)]
+    [InlineData(Holder.List, Over.AFadeOverNothing)]
+    [InlineData(Holder.List, Over.AnArrivalOfNothing)]
     [InlineData(Holder.List, Over.ItsOwnBox)]
     [InlineData(Holder.List, Over.ItsOwnListener)]
     [InlineData(Holder.List, Over.ItsOwnHolderOfAnotherGroup)]
@@ -231,5 +249,193 @@ public class WhatStandsOverADropZoneTests
         host.PressUp(x, y);
 
         page.Heard.Should().Equal(expected);
+    }
+
+    /// <summary>What an item is carried out of: a tooltip hangs from it, or it stands in an open panel closed by a press outside.</summary>
+    public enum From { ATooltip, AnOpenPanel, AnOpenPanelOverAVeil }
+
+    /// <summary>A holder 400 by 400 whose item, 100 by 48 at its top, has a tooltip 200 by 100 under it, or stands in a panel
+    /// open over the holder.</summary>
+    private sealed class Carrying(Holder holder, From from) : StatefulComponent
+    {
+        public List<string> Heard { get; } = [];
+
+        public int Dismissed { get; private set; }
+
+        private static Box Filled(float width, float height) =>
+            new(new BoxStyle { Width = width, Height = height, Background = PhotonTheme.Instance.Surface });
+
+        private VisualNode Item(VisualNode child) => holder == Holder.Zone ? new DragItem(child, "dentist") : new SortableItem(child, "dentist");
+
+        private VisualNode Holding(VisualNode child, string id) => holder == Holder.Zone
+            ? new DropZone(child, id, drop => Heard.Add($"{id} took {drop.Item}")) { Group = "week" }
+            : new Sortable(child, id, drop => Heard.Add($"{id} took {drop.Item}")) { Group = "week" };
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var held = new Stack { Width = 400, Height = 400 };
+            if (from == From.ATooltip)
+                held.Add(new Positioned(Item(new Tooltip(Filled(100, 48), Filled(200, 100), placement: AnchorPlacement.BottomStart)),
+                    top: 0, start: 0));
+            var page = new Stack { Width = 400, Height = 400 };
+            page.Add(Holding(held, "page"));
+            if (from != From.ATooltip)
+                page.Add(new Positioned(new Anchored(new Box(new BoxStyle { Width = 100, Height = 1 }),
+                    Holding(Item(Filled(100, 48)), "panel"), gap: 0, open: true, onDismiss: () => Dismissed++,
+                    scrimStyle: from == From.AnOpenPanelOverAVeil ? new BoxStyle { Background = PhotonTheme.Instance.Surface } : null),
+                    top: 0, start: 0));
+            return page;
+        }
+    }
+
+    private static Carrying CarryOut(Holder holder, From from, float x, float y)
+    {
+        var page = new Carrying(holder, from);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.PointerMove(10, 20);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.RenderFrame(new DisplayListBuilder(), 2000);
+        host.PressDown(10, 20);
+        host.PointerMove(20, 30);
+        host.RenderFrame(new DisplayListBuilder(), 2016);
+        host.PointerMove(x, y);
+        host.RenderFrame(new DisplayListBuilder(), 2032);
+        host.PressUp(x, y);
+        return page;
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void TheTooltipOfTheCarriedItem_IsGone_WhileItIsCarried(Holder holder) =>
+        CarryOut(holder, From.ATooltip, 60, 90).Heard.Should().Equal("page took dentist");
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void AnItemOfAnOpenPanel_IsCarriedOutOfIt_OntoWhatIsInSight(Holder holder)
+    {
+        var page = CarryOut(holder, From.AnOpenPanel, 200, 250);
+
+        page.Heard.Should().Equal("page took dentist");
+        page.Dismissed.Should().Be(0, "the release puts the item down, and presses nothing");
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void AVeilThatIsDrawn_KeepsTheDropFromWhatIsBehindIt(Holder holder) =>
+        CarryOut(holder, From.AnOpenPanelOverAVeil, 200, 250).Heard.Should().NotContain("page took dentist");
+
+    public enum Edge { APinnedHeader, AHeaderDrawnOverIt, ADialog }
+
+    /// <summary>A holder of 600 in a scroll view 200 high, with a header 40 high at its top, pinned in it or drawn over it, or
+    /// a dialog there, beside another of its group with the item, which nothing scrolls.</summary>
+    private sealed class Headed(Holder holder, Edge edge) : StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var card = new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface });
+            var column = new Column();
+            var header = new Box(new BoxStyle { Width = 200, Height = 40, Background = PhotonTheme.Instance.Surface });
+            if (edge == Edge.APinnedHeader) column.Add(new Pinned(header));
+            column.Add(Holding(new Stack { Width = 200, Height = 600 }, "tall"));
+            var page = new Stack { Width = 400, Height = 400 };
+            page.Add(new Positioned(Holding(holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist"), "from"),
+                top: 0, start: 0));
+            page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 200 }, new ScrollView(column)), top: 0, start: 150));
+            if (edge == Edge.APinnedHeader) return page;
+            var over = new Stack { Width = 400, Height = 400 };
+            over.Add(new Positioned(header, top: 0, start: 150));
+            page.Add(edge == Edge.ADialog ? new Overlay(over, modal: false) : over);
+            return page;
+        }
+
+        private VisualNode Holding(VisualNode child, string id) => holder == Holder.Zone
+            ? new DropZone(child, id, _ => { }) { Group = "week" }
+            : new Sortable(child, id, _ => { }) { Group = "week" };
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone, Edge.APinnedHeader)]
+    [InlineData(Holder.List, Edge.APinnedHeader)]
+    [InlineData(Holder.Zone, Edge.AHeaderDrawnOverIt)]
+    [InlineData(Holder.List, Edge.AHeaderDrawnOverIt)]
+    [InlineData(Holder.Zone, Edge.ADialog)]
+    [InlineData(Holder.List, Edge.ADialog)]
+    public void AScrollView_ScrollsBackNearItsTop_UnderAHeaderThere_AndNotBehindADialog(Holder holder, Edge edge)
+    {
+        var host = new PhotonHost(new Headed(holder, edge), PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        var time = 0;
+        void Frames(int count)
+        {
+            for (var frame = 0; frame < count; frame++) host.RenderFrame(new DisplayListBuilder(), time += 16);
+        }
+        float Offset() => host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!);
+        Frames(2);
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.PointerMove(200, 190);
+        Frames(20);
+        var down = Offset();
+        host.PointerMove(200, 10);
+        Frames(10);
+
+        down.Should().BeGreaterThan(0, "the bottom edge scrolls on");
+        if (edge == Edge.ADialog) Offset().Should().Be(down, "the dialog is what the person is over");
+        else Offset().Should().BeLessThan(down, "and the top edge back, though the header over it takes no drop");
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void AScrollView_IsLeftWhereItIs_WhileThePointerIsBesideIt(Holder holder)
+    {
+        var host = new PhotonHost(new Headed(holder, Edge.APinnedHeader), PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.PointerMove(120, 190);
+        for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+
+        host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().Be(0, "level with its edge is not over it");
+    }
+
+    /// <summary>A holder of 600 in a scroll view 200 high, with the item at its top, over a bar the page draws under the
+    /// scroll view.</summary>
+    private sealed class Barred(Holder holder) : StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var card = new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface });
+            var held = new Stack { Width = 200, Height = 600 };
+            held.Add(new Positioned(holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist"), top: 0, start: 0));
+            VisualNode list = holder == Holder.Zone ? new DropZone(held, "own", _ => { }) : new Sortable(held, "own", _ => { });
+            var page = new Stack { Width = 400, Height = 400 };
+            page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 200 }, new ScrollView(list)), top: 0, start: 0));
+            page.Add(new Positioned(new Box(new BoxStyle { Width = 400, Height = 100, Background = PhotonTheme.Instance.Surface }), top: 200, start: 0));
+            return page;
+        }
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void TheItemsOwnScrollView_GoesOn_PastItsEdgeOverWhatDoesNotScroll(Holder holder)
+    {
+        var host = new PhotonHost(new Barred(holder), PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.PointerMove(50, 210);
+        for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+
+        host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().BeGreaterThan(0);
     }
 }

@@ -187,8 +187,8 @@ public sealed partial class PhotonHost
     /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
     /// <paramref name="point"/>, as indices, the latest painted first: one hit test for both, as Flutter's is one
     /// for every render object, so an opaque detector hides a listener behind it and the other way round. What takes a
-    /// carried item or files is found by it too (#2834). The subtree of <paramref name="through"/> takes no part: the
-    /// pointer goes through it.</summary>
+    /// carried item or files is found by it too (#2834). A carry goes <paramref name="through"/> its item's subtree, and
+    /// through the scrim that hears a press outside an open panel: one that paints is covered by what it paints.</summary>
     private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
     {
         var under = new List<ListenerHits.Under>();
@@ -202,7 +202,8 @@ public sealed partial class PhotonHost
             }
             // What an anchored panel stands over hears none of the pointer where the panel is (#2321).
             if (!targets[i].Visible.Contains(point) || UnderAPanel(targets, i, point)) continue;
-            under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid, targets[i].Behavior));
+            under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid && !(targets[i].Scrim && through is not null),
+                targets[i].Behavior));
             indices.Add(i);
         }
         var heard = ListenerHits.Hear(under);
