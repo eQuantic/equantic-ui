@@ -14,7 +14,8 @@
  * its offset, and a request of the same version as the one before it was never honoured. Now an element
  * handed from one position to another starts at the new one's offset, a position whose element is replaced
  * stands in the new one where it stood, and one that leaves the tree lets go of its observer
- * (docs/ELEMENT-TREE-PLAN.md 3.7, #1454, #2641). For that every scroll view's position adopts its element,
+ * (docs/ELEMENT-TREE-PLAN.md 3.7, #1454, #2641). A page's positions are its own, so the scroll views of the page a
+ * navigation brings start at their own offsets in the elements they take over, and a layout's stay where they stand. For that every scroll view's position adopts its element,
  * one that asks for nothing included: its element was known to nobody, and the view that took it next, or
  * the same view the day it asked for something, read it as new.
  *
@@ -81,9 +82,11 @@ export class ScrollViewportState implements NodeState {
   held = false;
   observer: ResizeObserver | undefined = undefined;
 
-  /** The element was scrolled: read there and then, since an element about to be replaced has nothing left to read. */
+  /** The element was scrolled: read there and then, since an element about to be replaced has nothing left to read.
+   * One with no box, in an arm the window does not show, says 0 wherever it stood, and is not read. */
   private readonly follow = (): void => {
-    if (this.view) this.standing = scrollOffsetOf(this.view, this.horizontal === true);
+    const view = this.view;
+    if (view && (view.clientWidth || view.clientHeight)) this.standing = scrollOffsetOf(view, this.horizontal === true);
   };
 
   /** Adopts `view` and scrolls it to where this position stands. An element another position held before, or this one on
@@ -102,13 +105,13 @@ export class ScrollViewportState implements NodeState {
   }
 
   /** Scrolls the adopted element to `offset`, and stands where the browser put it: at the end of what it holds, for one
-   * past it. An element with no box, in an arm the window does not show, takes no scroll and says 0. */
+   * past it. One with no box takes no scroll, and the next element is scrolled there instead. */
   moveTo(offset: number): void {
     const view = this.view;
     if (!view) return;
     scrollTo(view, this.horizontal === true, offset);
     this.standing = offset;
-    if (view.clientWidth || view.clientHeight) this.follow();
+    this.follow();
   }
 
   /** Stops watching the element's size: it left the document, or nothing asks for its viewport. What was reported is

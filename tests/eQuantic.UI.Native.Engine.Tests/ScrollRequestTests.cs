@@ -203,6 +203,21 @@ public class ScrollRequestTests
             };
     }
 
+    /// <summary>A window resized across a threshold draws the view in the other arm, at the place it stood in the first
+    /// one: both arms are at the node's position, as on the web, whose arms are two elements.</summary>
+    [Fact]
+    public void AViewDrawnInTheOtherArm_StandsWhereItStood()
+    {
+        var host = new PhotonHost(new AdaptiveNode(View(offset: 80), expanded: View(offset: 80)),
+            PhotonTheme.Instance, TestSettings.Light, 400, Height) { SmoothScroll = false };
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(80);
+        host.ScrollBy(200, Height / 2, 0, 220).Should().BeTrue();
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(300);
+
+        host.Resize(1000, Height);
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(300);
+    }
+
     /// <summary>
     /// A frame can measure a view more than once, and only the measure it keeps says what the view is. A box whose
     /// minimum bites measures what a <see cref="LayoutBuilder"/> builds in two rooms: a view built down one and across

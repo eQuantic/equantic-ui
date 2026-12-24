@@ -33,8 +33,12 @@ Here the telling stays data in the tree, as everything a component says to a rea
 - On the web every scroll view's position adopts its element, one that asks for nothing too, and keeps where the view
   stands. An element handed from another view is scrolled to its own start, and one that replaces the view's own to where it
   stood.
+- On the web a page's own scroll views start at their own offsets when a navigation brings it. A sidebar each page builds
+  kept its place from page to page, because the reconciler handed the next page the same element, and so did the page's
+  body, which opened where the last one was left. A sidebar that keeps its place is the layout's (`UseLayout`).
 - On both, a view that turns to the other axis starts at the offset it is built with then, and a request it honoured stays
-  honoured. On Photon an `Offset` that is no finite number, a fraction of a range that is still 0, is 0, as a browser reads it.
+  honoured. On Photon an `Offset`, or a request's, that is no finite number, a fraction of a range that is still 0, is 0, as
+  a browser reads it.
 - **BREAKING** (experimental track): `ScrollRegion.Fallback` and the `fallback` of `ScrollClock.ScrollBy` go. They carried
   the node's offset to the host for a view nothing had moved, and no view is without its own now. `ScrollClock.Settle`
   takes the view's `LayoutNode`, which says where it stands in the new `LayoutNode.ScrollOffset`.
@@ -55,5 +59,6 @@ None.
 
 - **Public surface**: the removals above, in `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`.
 - **Developer surface**: none.
-- **An app that moved its view with `Offset`** on desktop or mobile asks with `Request`, which moves it on the web too.
+- **An app that moved its view with `Offset`** asks with `Request`, which moves it on every target.
+- **A web app without a layout** whose pages each build the same sidebar in a scroll view puts it in the layout.
 - **Tests**: `ScrollRequestTests` on the Photon host with no window, `node-states.spec.ts` for the web.

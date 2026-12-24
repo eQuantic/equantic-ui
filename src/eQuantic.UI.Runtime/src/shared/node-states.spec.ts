@@ -230,6 +230,21 @@ describe('a scroll view keeps its state on its position', () => {
     expect(second.scrollTop).toBe(300);
   });
 
+  // Scrolled and hidden in one frame, an element answers the scroll event with no box and an offset of 0.
+  it('stands where it was scrolled to when its element is hidden before it hears of it', () => {
+    const [position] = positionsOf(new ScrollView(new Text('hidden', 'bodyM')));
+    const hidden = aScrollElement();
+    pass(hidden, position);
+    read(hidden, 300);
+    Object.defineProperty(hidden, 'clientHeight', { value: 0, configurable: true });
+    read(hidden, 0);
+    hidden.remove();
+
+    const shown = aScrollElement();
+    pass(shown, position);
+    expect(shown.scrollTop).toBe(300);
+  });
+
   it('opens where it is told in the element that is shown, past one that had no box', () => {
     const [position] = positionsOf(new ScrollView(new Text('hidden', 'bodyM')));
     const hidden = aScrollElement();
