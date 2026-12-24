@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Build.Framework;
@@ -77,34 +76,8 @@ public sealed class RunProgram : ToolTask
         return base.Execute();
     }
 
-    /// <summary>
-    /// Starts the program, once more while Linux answers that its file is open for writing ("Text file busy"). A build
-    /// starts programs it has just written, the embedded bun among them, and a process another thread forked at that
-    /// moment holds the file open until it execs: the start was refused, and the step failed with MSB6003 (#2680).
-    /// </summary>
-    protected override Process StartToolProcess(Process proc)
-    {
-        var refused = Stopwatch.StartNew();
-        while (true)
-        {
-            try
-            {
-                return base.StartToolProcess(proc);
-            }
-            catch (Win32Exception busy) when (busy.NativeErrorCode == TextFileBusy
-                && RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && refused.Elapsed < BusyDeadline)
-            {
-                Thread.Sleep(10);
-            }
-        }
-    }
-
-    /// <summary>The <c>errno</c> Linux answers a start with while the program is open for writing somewhere.</summary>
-    private const int TextFileBusy = 26;
-
-    /// <summary>How long a start waits for the program to be let go of. A forked process lets go when it execs, which
-    /// takes milliseconds, so after ten seconds it is a file something keeps writing, and the step says so.</summary>
-    private static readonly TimeSpan BusyDeadline = TimeSpan.FromSeconds(10);
+    /// <summary>Starts the program, which a step of the same build may have just written: see <see cref="BusyProgram"/>.</summary>
+    protected override Process StartToolProcess(Process proc) => BusyProgram.StartedOnceLetGo(() => base.StartToolProcess(proc));
 
     /// <inheritdoc />
     protected override string GenerateFullPathToTool() => Program;

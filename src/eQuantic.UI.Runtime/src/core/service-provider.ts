@@ -35,6 +35,18 @@ interface ServiceDescriptor<T = unknown> {
 export type ServiceKey<T = unknown> = (new (...args: unknown[]) => T) | string;
 
 /**
+ * A page as the container builds it: with the interfaces its constructor takes, where its twin says how
+ * (`$fromServices`, which eqc writes for a page that takes one), and with nothing otherwise. The browser's
+ * `ActivatorUtilities.CreateInstance`, which only the router calls: a component that draws a page passes it
+ * what it takes. The class's own alone, since a page that extends another is not built by its base's.
+ */
+export function buildPage<T extends object>(Page: new () => T): T {
+  return Object.prototype.hasOwnProperty.call(Page, '$fromServices')
+    ? (Page as unknown as { $fromServices(): T }).$fromServices()
+    : new Page();
+}
+
+/**
  * Service Provider - Manages service registration and resolution
  */
 export class ServiceProvider {
