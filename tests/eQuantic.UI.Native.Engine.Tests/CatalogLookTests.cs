@@ -257,7 +257,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -467,6 +467,16 @@ public class CatalogLookTests(ITestOutputHelper output)
     {
         Probe.Value.Unmoved.Where(entry => entry.StartsWith("ChangesShapeWithItsSlot  ", StringComparison.Ordinal))
             .Should().Contain(["ChangesShapeWithItsSlot  Box.Opacity  0.5", "ChangesShapeWithItsSlot  Box.Opacity  0.7"]);
+    }
+
+    /// <summary>A slot that draws a node in a box of its own leaves the node the same node: what the slot sets on it is
+    /// moved by the slot (a button's spinner, in the box of its icon's look, #2602). (A/B: aligning a node with nothing when the
+    /// other tree holds it in a box of its own lists the height as a look no slot moves.)</summary>
+    [Fact]
+    public void ASlotThatWrapsANode_StillMovesWhatItSetsOnIt()
+    {
+        Probe.Value.Unmoved.Where(entry => entry.StartsWith("WrapsWithItsSlot  ", StringComparison.Ordinal))
+            .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, in a box or not");
     }
 
     // ---- the baseline files ----------------------------------------------------------------------
