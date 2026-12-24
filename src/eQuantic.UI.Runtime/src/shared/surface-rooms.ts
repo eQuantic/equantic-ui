@@ -6,7 +6,8 @@
  *
  * Told only when it changed: a list placed in a room that stayed as it was asks for no build. While a surface shows
  * something it is measured in every frame as well: a scroller around it, a window made smaller or an animation moves it
- * with no pass. What it shows is drawn over the page then (`raised-notes.ts`), and follows it. In a browser with no top
+ * with no pass. While it shows nothing a scroll and a resize measure it, since what stopped showing as its line left the
+ * view comes back with the line, and nothing else would say so. What it shows is drawn over the page then (`raised-notes.ts`), and follows it. In a browser with no top
  * layer nothing is told and nothing is raised: the list and the notes stay in the surface, placed in its own view.
  */
 
@@ -26,8 +27,11 @@ type Places = readonly { x: number; y: number }[];
  */
 const asked = new Map<string, { told: Told; places: Places; room: SurfaceRoom | null }>();
 
-/** The frame that measures next, while a surface shows something. */
+/** The frame that measures next. */
 let frame: number | null = null;
+
+/** Whether scrolls and resizes are heard, which they are while a surface asks. */
+let heard = false;
 
 /**
  * Declares who is told the room of the surface drawn as the element `selector` finds, or nobody, and where each note and
@@ -49,6 +53,7 @@ export function releaseDetachedSurfaceRooms(): void {
   for (const selector of [...asked.keys()])
     if (!document.querySelector(selector)) asked.delete(selector);
   if (asked.size === 0) lowerNotesBut(new Set());
+  hearWhatMoves();
 }
 
 interface Edges {
@@ -148,13 +153,27 @@ export function commitSurfaceRooms(): void {
     surface.told(room);
   }
   lowerNotesBut(raised);
-  followNext();
+  hearWhatMoves();
+  if ([...asked.values()].some((surface) => surface.places.length > 0)) measureNext();
 }
 
-/** Asks for the next frame's measure, while a surface shows something. */
-function followNext(): void {
+/** Hears every scroll of the page and the window's resizes while a surface asks, and none after the last one left. */
+function hearWhatMoves(): void {
+  if (heard === asked.size > 0) return;
+  heard = !heard;
+  if (heard) {
+    document.addEventListener('scroll', measureNext, { capture: true, passive: true });
+    window.addEventListener('resize', measureNext);
+  } else {
+    document.removeEventListener('scroll', measureNext, { capture: true });
+    window.removeEventListener('resize', measureNext);
+  }
+}
+
+/** Measures in the next frame, once however often it is asked: a browser scrolls before a frame's callbacks run, so what a
+ * scroll moved is placed in the frame that shows it moved. */
+function measureNext(): void {
   if (frame !== null || typeof requestAnimationFrame !== 'function') return;
-  if (![...asked.values()].some((surface) => surface.places.length > 0)) return;
   frame = requestAnimationFrame(() => {
     frame = null;
     commitSurfaceRooms();

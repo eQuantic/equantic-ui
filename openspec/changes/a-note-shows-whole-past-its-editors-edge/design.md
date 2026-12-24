@@ -88,9 +88,20 @@ A report arrives after the build it is for, which would draw a list on the wrong
   does with how far the code has slid. What it costs is one comparison a frame.
 - **On the web** the surface is measured once the pass is written. A change asks for a build, which runs at the end of the
   same task (`render-scheduler.ts`), before the browser paints. So the frame a person sees is right even for the first note
-  of an editor, and nothing is measured between passes while nothing shows.
+  of an editor.
 
 While something shows, both targets go on telling: a page that scrolls under an open list changes the room and nothing else.
+The web measures in every frame then. While nothing shows it measures after a scroll and after a resize, once a frame: a
+list whose line left the view shows nothing, and only the scroll that brings the line back can say so. A room told while
+nothing is offered asks for no build.
+
+### A press is read in the size the surface is laid out at
+
+A surface drawn scaled is told its room in its own size, and in a browser it read the pointer in the screen's: the press on
+the word a note explains fell on another line, and no card opened in an editor drawn at half its size (#2924). The two
+surfaces take a point through one function (`pointIn`, `dom/box-edges.ts`), which divides by the scale `scaleOf` reads, as
+the room and the notes do. Photon takes the point back through the whole transform since #658. A turned surface stays
+Photon's alone: a browser's box does not say the angle.
 
 ### The list and the notes are drawn in the window's layer, and stay where they are in the tree
 

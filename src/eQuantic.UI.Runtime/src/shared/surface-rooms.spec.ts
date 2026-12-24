@@ -195,6 +195,33 @@ describe('telling a surface its room', () => {
     draw();
     expect(frames).toHaveLength(0);
   });
+
+  it('is measured after a scroll and a resize while it shows nothing, so what left with its line comes back', () => {
+    windowOf(600, 400);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => frames.push(next));
+    const draw = () => frames.splice(0).forEach((next) => next(0));
+    const told: SurfaceRoom[] = [];
+    const surface = declaredSurface(told);
+    commitSurfaceRooms();
+
+    // A scroll of any box reaches the page on its way down, and bubbles from none.
+    surface.getBoundingClientRect = () => new DOMRect(100, 20, 200, 28);
+    surface.dispatchEvent(new Event('scroll'));
+    surface.dispatchEvent(new Event('scroll'));
+    expect(frames).toHaveLength(1);
+    draw();
+    surface.getBoundingClientRect = () => new DOMRect(100, 30, 200, 28);
+    window.dispatchEvent(new Event('resize'));
+    draw();
+    expect(told.map((room) => room.window.y)).toEqual([-52, -12, -22]);
+
+    declareSurfaceRoom('[data-eq-code="told"]', null, []);
+    commitSurfaceRooms();
+    surface.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new Event('resize'));
+    expect(frames).toHaveLength(0);
+  });
 });
 
 describe('drawing what a surface shows over the page', () => {
