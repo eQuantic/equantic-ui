@@ -157,6 +157,21 @@ public class StateShapeNativeTests
     }
 
     [Fact]
+    public void APressedHandle_LeavesItsControlsHitRegionWhereItWas()
+    {
+        var host = Host(Control(Track()));
+        List<Rect> Regions(float timeMs) =>
+            host.RenderFrame(new DisplayListBuilder(), timeMs).HitRegions.Select(region => region.Bounds).ToList();
+        var rest = Regions(0);
+
+        host.PressDown(26, 16);
+
+        // The 48 high touch target about the 32 high track, which the pressed handle leaves alone.
+        rest.Should().Equal(new Rect(0, -8, 52, 48));
+        Regions(1000).Should().Equal(rest);
+    }
+
+    [Fact]
     public void AHandleHalfWay_Is22_AndGlidesBackFromWhereItIs()
     {
         var host = Host(Control(Track(Linear(StyleChannels.Size))));

@@ -1,0 +1,59 @@
+### web
+<div class="eq-box eq-11yg588 eq-19dgm5h eq-1dkbzcc eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-19fn805 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button class="eq-pressable eq-press">
+<div class="eq-box eq-1lh2gt5 eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1axncxn eq-1u5fcab eq-rxng53 eq-ux2jz3">
+<div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-a0chzp eq-yz3sz2">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M4 4h16v16H4z">
+</path>
+</svg>
+</div>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-y9mhin">Subtle</span>
+</div>
+</div>
+</button>
+</div>
+</div>
+### css
+.eq-11yg588{align-items:stretch}
+.eq-1566de{white-space:pre}
+.eq-16x7aca{display:block}
+.eq-18mx06j{justify-content:safe center}
+.eq-19dgm5h{gap:8px}
+.eq-19fn805{height:36px}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-1axncxn.eq-1axncxn:not(:where(.eq-pressable:not(:hover) .eq-1axncxn)){background-color:#f5f5f5}
+}
+.eq-1cb9own{line-height:19px}
+.eq-1dkbzcc{padding:8px 8px 8px 8px}
+.eq-1gudvpj{min-height:0}
+.eq-1hwu9wq{letter-spacing:0.1px}
+.eq-1jjc6f6{height:100%}
+.eq-1lh2gt5{color:#424242}
+.eq-1o1uad7{border-radius:10px}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1u5fcab:not(:where(.eq-pressable:not(:active) .eq-1u5fcab)){background-color:#e0e0e0}
+.eq-1uhnwvg{flex-direction:row}
+.eq-1vzw3dm{min-width:64px}
+.eq-5ew4ww{min-width:0}
+.eq-96qelu{height:20px}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0chzp:not(:where(.eq-pressable:not(:active) .eq-a0chzp)){color:#115ea3}
+.eq-aexooi{flex-direction:column}
+.eq-akjizx{width:100%}
+.eq-bo3n4y{flex-shrink:0}
+.eq-cl6mtg{height:40px}
+.eq-epaxs4{text-overflow:ellipsis}
+.eq-ewlixa{align-items:center}
+.eq-i95eb9{width:20px}
+.eq-jsw0f2{font-size:15px}
+.eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
+.eq-mbtjfn{overflow:hidden}
+.eq-mc2xdp{justify-content:flex-start}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-rxng53.eq-rxng53:not(:where(.eq-pressable:not(:hover) .eq-rxng53)){color:#242424}
+}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-ux2jz3:not(:where(.eq-pressable:not(:active) .eq-ux2jz3)){color:#242424}
+.eq-xhcqoy{padding:0 16px 0 16px}
+.eq-y9mhin{font-weight:600}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-yz3sz2.eq-yz3sz2:not(:where(.eq-pressable:not(:hover) .eq-yz3sz2)){color:#0f6cbd}
+}
