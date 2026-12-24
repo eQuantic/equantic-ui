@@ -167,9 +167,6 @@ internal static class VariableReference
         var holders = new List<ValueCopies.Holder>();
         // The accessors have a `this` of their own.
         var place = OutArgument.Place(target, context, Taken, holders, self: () => Taken(JsExpr.This));
-        // The receiver and the position of an element counted from the end are one value, a pair TypeScript would type by both.
-        if (context.TypeAnnotations && names.Count > 0 && place.StartsWith(Place.ThroughHeld(names[0]), StringComparison.Ordinal))
-            names[0] += ": any";
         // The object the body holds, taken before it runs, where the variable is asked whether it holds it still.
         var objects = new Dictionary<IOperation, string>();
         string Object(IOperation value) => objects.TryGetValue(value, out var name) ? name

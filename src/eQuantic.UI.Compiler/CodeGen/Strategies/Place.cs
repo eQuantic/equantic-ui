@@ -131,11 +131,14 @@ internal sealed class Place
     /// arguments) evaluates, in C#'s order, and writes the place over (<see cref="Over"/>): the receiver,
     /// then each key C# evaluates. Where the keys are computed from them, it is ONE value, the receiver
     /// and the keys as C# computes them, before anything after the place runs: <c>[ring, ring.count -
-    /// 1]</c>, a template the writer binds the receiver of where it is read twice.
+    /// 1]</c>, a template the writer binds the receiver of where it is read twice. TypeScript is told that it is the two
+    /// of them in that order, since it types an array of both by either.
     /// </summary>
     public IReadOnlyList<JsExpr> Evaluated => _computed
-        ? [Template($"[{string.Join(", ", _keys.Prepend("{0}"))}]", _parts)]
+        ? [Template(_context.TypeAnnotations ? $"([{Held}] as const)" : $"[{Held}]", _parts)]
         : _parts.Take(_evaluated).ToList();
+
+    private string Held => string.Join(", ", _keys.Prepend("{0}"));
 
     /// <summary>The same place over what its <see cref="Evaluated"/> parts were bound to, the constants
     /// kept: where the keys were computed, the receiver and the keys are read back from the one value.</summary>

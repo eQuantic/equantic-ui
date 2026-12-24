@@ -35,6 +35,7 @@ public class HeldValueConformanceTests
             public int KeptAsAny() { Refs.HoldAny(ref this); Value = 90; return ((Cell)Refs.Any!).Value * 100 + Value; }
             public int ReadAsIn() => Refs.RefIn(ref this, in this);
             public void OfAStatic() { Value++; Refs.Add(ref Refs.At); Value++; }
+            public int Replaced(ref Cell o) { var k = new Cell(5); Refs.At = k; o = new Cell(8); return k.Value; }
             public void ByALocalFunction() { void Add(ref Cell o) { o.Value += 10; } Value++; Add(ref this); Value++; }
         }
         public struct Box { public Cell In; public void Deep(ref Cell c) { In.Value++; c.Value += 10; In.Value++; } }
@@ -74,6 +75,7 @@ public class HeldValueConformanceTests
     [InlineData("var c = new Cell(1); c.Pass(ref c); return c.Value;")] // 14: handed on
     [InlineData("var c = new Cell(1); c.Out(out c); return c.Value;")] // 10
     [InlineData("Refs.At = new Cell(1); Refs.At.Both(ref Refs.At); return Refs.At.Value;")] // 13: a static
+    [InlineData("Refs.At = new Cell(1); var k = Refs.At.Replaced(ref Refs.At); return Refs.At.Value * 10 + k;")] // 85: one the body gave another value by its own name
     [InlineData("var h = new Holder { Mine = new Cell(1) }; h.Go(h); return h.Mine.Value;")] // 13: a field, of one object by two names
     [InlineData("var h = new Holder { Mine = new Cell(1) }; var g = new Holder { Mine = h.Mine }; h.Go(g); return h.Mine.Value * 100 + g.Mine.Value;")] // 311: and of two
     [InlineData("var a = new[] { new Cell(1), new Cell(2) }; int i = 1, j = 1; a[i].Take(ref a[j]); return a[1].Value;")] // 1: an element by two indexes
