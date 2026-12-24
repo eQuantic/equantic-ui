@@ -269,6 +269,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
         using var state = JsonDocument.Parse(navigation);
 
-        return (html, twins.Draw(page, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
+        return (html, twins.Draw(page, path, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
     }
 }
