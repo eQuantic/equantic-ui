@@ -186,6 +186,102 @@ public class ASaveCompilesWhatItTouchedTests
         modules.Should().Equal(coldAgain);
     }
 
+    /// <summary>
+    /// Two files call a method that stands beside an explicit implementation of its name, and whether that one hands
+    /// back what the method answers, which its body says, decides the name both calls are written with. Every module
+    /// of a build is bound in one compilation, so the second compile takes what the first one settled (#2729).
+    /// </summary>
+    [Fact]
+    public void AnExplicitImplementationsBody_CompilesEveryFileThatCallsTheMethodBesideIt()
+    {
+        const string basket =
+            """
+            namespace Shop;
+
+            public interface ICounted { int Count(); }
+
+            public sealed class Basket : ICounted
+            {
+                public int Count() => 1;
+
+                int ICounted.Count() => Count();
+            }
+            """;
+        const string stock =
+            "namespace Shop;\n\npublic static class Stock\n{\n    public static Basket Take() => new();\n}\n";
+        using var solution = Shop(("Basket.cs", basket), ("Stock.cs", stock),
+            ("Components/Total.cs", Counting("Total", "Taken", "private int Taken => Stock.Take().Count();")),
+            ("Components/Again.cs", Counting("Again", "Taken", "private int Taken => Stock.Take().Count();")));
+        ABodyBothRead(solution, "Basket.cs", basket.Replace("ICounted.Count() => Count();", "ICounted.Count() => 2;"), "Total", "Again");
+    }
+
+    /// <summary>
+    /// Two components reach themselves through a function of a file neither names, once its body calls them, and a
+    /// function that reaches itself declares its return. That function's calls are read once for the build (#2729).
+    /// </summary>
+    [Fact]
+    public void ABodyThatClosesALoop_CompilesEveryFileOnIt()
+    {
+        const string steps =
+            "namespace Shop;\n\npublic static class Steps\n{\n    public static int Next(int n) => Stairs.Climb(n);\n}\n";
+        const string stairs =
+            "namespace Shop;\n\npublic static class Stairs\n{\n    public static int Climb(int n) { return n; }\n}\n";
+        using var solution = Shop(("Steps.cs", steps), ("Stairs.cs", stairs),
+            ("Components/Walk.cs", Counting("Walk", "From(3)", "public static int From(int n) => Steps.Next(n);")),
+            ("Components/Ride.cs", Counting("Ride", "From(4)", "public static int From(int n) => Steps.Next(n);")));
+        ABodyBothRead(solution, "Stairs.cs", stairs.Replace("return n;", "return n > 0 ? Walk.From(n - 1) + Ride.From(n - 1) : n;"), "Walk", "Ride");
+    }
+
+    /// <summary>
+    /// Two components call a method that writes its value only through the method of a value it holds, declared in a file
+    /// neither names. Whether it writes is read once for the build (#2729). The call stands in a property here too.
+    /// </summary>
+    [Fact]
+    public void AStructMethodsBodyReachedThroughAnother_CompilesEveryFileThatCallsTheFirst()
+    {
+        const string dial =
+            "namespace Shop;\n\npublic struct Dial\n{\n    public int At;\n\n    public void Step() { At++; }\n}\n";
+        const string meter =
+            "namespace Shop;\n\npublic struct Meter\n{\n    public Dial Dial;\n\n    public void Bump() { Dial.Step(); }\n\n    public int Read() => Dial.At;\n}\n";
+        string Reading(string name) => Counting(name, "Taken",
+            "private readonly Meter _meter = new();\n\n    private int Taken { get { _meter.Bump(); return _meter.Read(); } }");
+        using var solution = Shop(("Dial.cs", dial), ("Meter.cs", meter),
+            ("Components/First.cs", Reading("First")), ("Components/Second.cs", Reading("Second")));
+        ABodyBothRead(solution, "Dial.cs", dial.Replace("{ At++; }", "{ }"), "First", "Second");
+    }
+
+    private static string Counting(string name, string value, string member = "") =>
+        $$"""
+        using eQuantic.UI.Primitives;
+
+        namespace Shop;
+
+        public sealed class {{name}} : StatelessComponent
+        {
+            {{member}}
+
+            public override VisualNode Build(ComponentContext context) => Text($"{{{value}}}", TypeRole.BodyM);
+        }
+        """;
+
+    /// <summary>Saves <paramref name="file"/> with a body changed that two components' modules were written from, one of
+    /// them through an answer the other's compile kept.</summary>
+    private static void ABodyBothRead(Solution solution, string file, string edited, string one, string other)
+    {
+        var cold = solution.Build();
+        CompilerErrors(cold).Should().BeEmpty();
+        var before = ModulesOf(cold);
+
+        var (warm, modules, coldAgain) = Save(solution, cold, () => solution.Write("Shop", file, edited));
+
+        coldAgain[one].Should().NotBe(before[one], "the module is written from what that body says");
+        coldAgain[other].Should().NotBe(before[other]);
+        Names(warm.AppBuild.CompiledFiles).Should().Contain([one + ".cs", other + ".cs"],
+            "each compile read the body, the second through the answer the first one kept");
+        Names(warm.AppBuild.CompiledFiles).Should().NotContain("Banner.cs");
+        modules.Should().Equal(coldAgain);
+    }
+
     [Fact]
     public void AConstant_CompilesEveryFile()
     {

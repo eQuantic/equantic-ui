@@ -300,6 +300,11 @@ read through the property.
 - **WHEN** a component overrides `public virtual string Title => "App"` with `public override string Title { get; } = "Home"`
 - **THEN** it is built and `Title` answers `Home`, as in .NET, where writing it threw
 
+#### Scenario: An override of a narrower type, on the wire
+
+- **WHEN** `class Home : Shell` declares `public override string Label { get; } = "narrow"` over `public virtual object Label { get; } = "plain"`
+- **THEN** the server sends `plain` under `$label` and `narrow` under `$label$Home`, the stores the twin reads
+
 #### Scenario: A computed override over an auto-property
 
 - **WHEN** `class LDerived : LBase { public override string Kind => "derived"; }` over

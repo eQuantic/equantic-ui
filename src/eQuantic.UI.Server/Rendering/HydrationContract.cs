@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Rendering;
@@ -90,9 +91,16 @@ internal sealed class HydrationContract
                     : null);
         var property = declaring?.GetProperty(entry.Member, Declared);
         var accessor = property?.GetMethod ?? property?.SetMethod;
-        return TwinName.BackingSlot(entry.Member,
-            accessor is not null && accessor.GetBaseDefinition() != accessor ? TwinName.OfType(declaring!) : null);
+        return TwinName.BackingSlot(entry.Member, accessor is not null && Overrides(accessor) ? TwinName.OfType(declaring!) : null);
     }
+
+    /// <summary>
+    /// Whether an accessor is an override's, as C# declared it. One whose type is narrower than the property's it
+    /// overrides (a covariant return) takes a slot of its own in the CLR, so its base definition is itself, and the
+    /// C# compiler marks it for the runtime to join the two.
+    /// </summary>
+    private static bool Overrides(MethodInfo accessor) =>
+        accessor.GetBaseDefinition() != accessor || accessor.IsDefined(typeof(PreserveBaseOverridesAttribute), inherit: false);
 
     /// <summary>
     /// Whether a base of <paramref name="type"/> has an instance member of the twin name <paramref name="name"/>, as

@@ -54,13 +54,9 @@ try
     var probeDir = Path.Combine(Path.GetTempPath(), "authoring-probe-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(probeDir);
     File.Copy(path, Path.Combine(probeDir, Path.GetFileName(path)), overwrite: true);
-    // Scan the isolated snippet copy AND the standard component sources, exactly like the SDK build, so
-    // built-ins (Box/Text/…) and the snippet's own records/components are all known to the import gate.
-    var scanDirs = new List<string> { probeDir };
-    var stdComponents = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "eQuantic.UI.Components");
-    if (Directory.Exists(stdComponents)) scanDirs.Add(Path.GetFullPath(stdComponents));
+    // Exactly like the SDK build, which scans the app's folder: the built-ins (Box/Text/…) are types of an assembly.
     var resolver = new ComponentDependencyResolver();
-    resolver.ScanSourceDirectories(scanDirs.ToArray());
+    resolver.ScanSourceDirectories([probeDir]);
     compiler.SetDependencyResolver(resolver);
 }
 catch (Exception ex)

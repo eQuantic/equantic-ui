@@ -428,7 +428,7 @@ export class Spreadsheet extends SheetView {
     }
 
     static mark(range: SheetRange, child: VisualNode, key: any = null, glide: any = null) {
-        return new TableViewCell(range.topRow + 1 | 0, range.leftCol + 1 | 0, child, true, { rows: (range.bottomRow - range.topRow | 0) + 1 | 0, columns: (range.rightCol - range.leftCol | 0) + 1 | 0, key: key, glide: glide });
+        return new TableViewCell(range.topRow + 1 | 0, range.leftCol + 1 | 0, child, true, (range.bottomRow - range.topRow | 0) + 1 | 0, (range.rightCol - range.leftCol | 0) + 1 | 0, 'cell', false, false, glide, { key: key });
     }
 }
 

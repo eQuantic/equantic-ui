@@ -108,7 +108,7 @@ export class TableView extends StatefulComponent {
         let child = config.cellBuilder(row, column);
         if (child == null && config.role === 'group') return;
         let current: any; 
-        viewport.add(new TableViewCell(row, column, child ?? new Box(), false, { role: config.cellRole?.(row, column) ?? 'cell', selected: config.selected?.(row, column) ?? false, current: (current = config.current) != null && current.row === row && current.column === column }));
+        viewport.add(new TableViewCell(row, column, child ?? new Box(), false, 1, 1, config.cellRole?.(row, column) ?? 'cell', config.selected?.(row, column) ?? false, (current = config.current) != null && current.row === row && current.column === column));
     }
 
     static addMark(viewport: TableViewport, mark: TableViewCell, index: number, pinnedRows: number, pinnedColumns: number) {
@@ -118,7 +118,7 @@ export class TableView extends StatefulComponent {
         for (const [rowFrom, rowTo] of $eq.collections.listWalk(TableView.cut(mark.row, lastRow, pinnedRows))) {
             for (const [columnFrom, columnTo] of $eq.collections.listWalk(TableView.cut(mark.column, lastColumn, pinnedColumns))) {
                 let key: any; 
-                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, { rows: rowTo - rowFrom | 0, columns: columnTo - columnFrom | 0, key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.format(index, null, undefined, undefined, 'int32') + '/' + $eq.text.format(piece, null, undefined, undefined, 'int32'), glide: mark.glide }));
+                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.format(index, null, undefined, undefined, 'int32') + '/' + $eq.text.format(piece, null, undefined, undefined, 'int32') }));
                 piece = piece + 1 | 0;
             }
         }

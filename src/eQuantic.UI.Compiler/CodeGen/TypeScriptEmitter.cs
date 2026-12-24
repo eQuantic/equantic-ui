@@ -196,6 +196,25 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
+    /// Which members the parent hands a component the server carries values to:
+    /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
+    /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
+    /// <c>$loads</c> names the ones among them the server's own code writes, or may.
+    /// </summary>
+    private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<HandedMember> handed)
+    {
+        Names("$handed", handed);
+        Names("$loads", handed.Where(member => member.IsLoaded));
+
+        void Names(string getter, IEnumerable<HandedMember> members)
+        {
+            var names = string.Join(", ", members.Select(member => $"'{member.Name}'"));
+            if (names.Length > 0)
+                c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
+        }
+    }
+
+    /// <summary>
     /// A server value's spec: the projection it crosses as, which is plain data and never the twin of
     /// its class. A twin's getters compute from members, and a projection holds only the members the
     /// browser reads, so rebuilt on the twin it would answer from members that never crossed. Each leaf
@@ -273,6 +292,82 @@ public class TypeScriptEmitter
     /// <c>int Width</c> was a parameter <c>Width</c> beside a base call that read <c>width</c>.</summary>
     private static string ParameterName(ParameterDefinition parameter, bool primary) =>
         (primary ? parameter.Name.ToCamelCase() : parameter.Name).ToJsIdentifier();
+
+    /// <summary>
+    /// A constructor parameter resolved from the browser's container, into a local.
+    /// </summary>
+    /// <param name="service">The parameter.</param>
+    /// <param name="component">The component whose constructor takes it.</param>
+    /// <param name="local">The local's name, the one the code after it reads the parameter by.</param>
+    /// <param name="mayBePassed">Whether someone else could pass it (<see cref="BrowserServices.Key"/>).</param>
+    /// <param name="leavesTheMissingToItsReads">Whether one the browser has not is handed over as missing, rather than
+    /// refused here.</param>
+    private IEnumerable<JsStatement> Resolution(ParameterDefinition service, ComponentDefinition component, string local, bool mayBePassed,
+        bool leavesTheMissingToItsReads = false)
+    {
+        // Emitting any `$eq.*` REQUIRES the module to import `$eq` — the strategies signal that through
+        // UsedHelpers, and this one did not: the resolve line shipped, the import did not, and the page
+        // died on "$eq is not defined" the moment it constructed.
+        component.UsedHelpers.Add(Eq.Import);
+        // The key is written by the one writer of it: an app's own service carries the implementation its
+        // registration names, so the browser builds the class the server's container hands out (#1335).
+        var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
+            service.IsRequiredService ? component.Name : null,
+            (SyntaxNode?)service.Node ?? component.ClassSyntax!, mayBePassed);
+        yield return JsStatement.Raw($"const {local} = {Eq.ResolveService}({key});");
+
+        // The twin of CapabilityScope.Require: a component that declared it cannot work without this one says
+        // so HERE, where the capability is missing, rather than letting undefined travel into its own code and
+        // fail at a member access that never mentions capabilities. The two targets have to agree about this,
+        // or the browser is the lenient one and the bug only exists there.
+        if (service.IsRequiredService && !leavesTheMissingToItsReads)
+            yield return JsStatement.Raw($"if ({local} === undefined || {local} === null) throw new Error("
+                + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
+                + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
+                + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');");
+    }
+
+    /// <summary>
+    /// How the container builds a page whose twin takes an interface in its constructor:
+    /// <c>static $fromServices() { const mark = …; return new this(undefined, mark); }</c>, which the browser's router
+    /// calls where the server calls <c>ActivatorUtilities</c>. The constructor itself stays what the page's author wrote,
+    /// so one drawn by another component is built with what that component passes (#2070). A page written as DOM keeps
+    /// every interface in its signature (#1837), so there each one its browser code reads is asked for here: one only a
+    /// prefetch reads is the server's, and the browser may have nothing to build it from.
+    /// </summary>
+    private void EmitPageConstruction(ComponentDefinition component, TypeScriptCodeBuilder.ClassBuilder c)
+    {
+        var parameters = component.Constructors.OrderByDescending(ctor => ctor.Parameters.Count).FirstOrDefault()?.Parameters;
+        if (component.IsAbstract || parameters is null || !IsPage(component)) return;
+        // One nobody registers, on a page that can work without it, is the null its default already is.
+        var asked = parameters.Where(p => p.ServiceKey is not null && (!p.IsService || component.IsPrimitive && CrossesWith(component, p))
+            && (p.IsRequiredService || p.IsService || AppServices.All(p.ServiceKey).Count > 0)).ToList();
+        if (asked.Count == 0) return;
+
+        // A package's service (`IConfiguration`) is the server's, and no line of the app's could bring it here. A DOM page may
+        // name one in code only its prefetch runs, which the build cannot tell from the rest, so the page is built without it.
+        var statements = asked.SelectMany(p => Resolution(p, component, p.Name.ToJsIdentifier(), mayBePassed: false,
+            leavesTheMissingToItsReads: component.IsPrimitive && p.ServiceType is { } service
+                && !AppServices.IsTheAppsToRegister(service) && service.ContainingAssembly?.IsSdk() != true)).ToList();
+        var passed = parameters.Where(p => component.IsPrimitive || !p.IsService)
+            .Select(p => asked.Contains(p) ? p.Name.ToJsIdentifier() : "undefined").ToList();
+        while (passed[^1] == "undefined") passed.RemoveAt(passed.Count - 1);
+        statements.Add(JsStatement.Raw($"return new this({string.Join(", ", passed)});"));
+        c.Member(JsClassMember.Method("static ", "$fromServices", "", "", "", JsStatement.Block(statements)));
+    }
+
+    /// <summary>Whether code of <paramref name="component"/> that crosses reads what <paramref name="parameter"/> brings.</summary>
+    private bool CrossesWith(ComponentDefinition component, ParameterDefinition parameter) =>
+        parameter.Node is not { } node || ModelFor(node) is not { } model
+        || model.GetDeclaredSymbol(node) is not IParameterSymbol symbol
+        || PassedValues.CrossingCodeReads(symbol, tree => model.Compilation.ModelOf(tree));
+
+    /// <summary>Whether the container builds <paramref name="component"/> as a page, asked of its symbol
+    /// (<see cref="Services.ServiceRegistrations.IsPage"/>).</summary>
+    private bool IsPage(ComponentDefinition component) =>
+        component.ClassSyntax is { } declaration
+        && ModelFor(declaration)?.GetDeclaredSymbol(declaration) is INamedTypeSymbol symbol
+        && AppServices.IsPage(symbol);
 
     /// <summary>
     /// What a constructor's parameters store before its body runs. A PRIMARY constructor's parameter is stored where a
@@ -643,7 +738,11 @@ public class TypeScriptEmitter
                     && ModelFor(declaration) is { } classModel
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
-                    EmitHydrationMap(c, HydrationManifest.Of(componentSymbol, classModel.Compilation));
+                    var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
+                    EmitHydrationMap(c, carried);
+                    if (carried.Count > 0)
+                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
+                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order and the
@@ -664,6 +763,8 @@ public class TypeScriptEmitter
                     foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
                         EmitIndexer(indexer, c);
                 }
+
+                EmitPageConstruction(component, c);
 
                 if (component.IsPrimitive)
                 {
@@ -856,38 +957,11 @@ public class TypeScriptEmitter
                             // whole point of taking a dependency through a constructor.
                             foreach (var service in services)
                             {
-                                // Emitting any `$eq.*` REQUIRES the module to import `$eq` — the
-                                // strategies signal that through UsedHelpers, and this one did not:
-                                // the resolve line shipped, the import did not, and the page died on
-                                // "$eq is not defined" the moment it constructed.
-                                component.UsedHelpers.Add(Eq.Import);
                                 // Into a local, before the base's constructor (below). An explicit ctor's body
                                 // does its own wiring (`_clock = clock`), so the local is what it reads. A
                                 // PRIMARY constructor's is held once the base has run (Rooted).
-                                var local = ParameterName(service, primary);
-                                var target = $"const {local}";
-                                // The key is written by the one writer of it: an app's own service carries
-                                // the implementation its registration names, so the browser builds the class
-                                // the server's container hands out (#1335).
-                                var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
-                                    service.IsRequiredService ? component.Name : null,
-                                    (SyntaxNode?)service.Node ?? component.ClassSyntax!);
-                                resolutions.Add(JsStatement.Raw($"{target} = {Eq.ResolveService}({key});"));
-
-                                // The twin of CapabilityScope.Require: a component that declared it
-                                // cannot work without this one says so HERE, where the capability is
-                                // missing, rather than letting undefined travel into its own code and
-                                // fail at a member access that never mentions capabilities. The two
-                                // targets have to agree about this, or the browser is the lenient one
-                                // and the bug only exists there.
-                                if (service.IsRequiredService)
-                                {
-                                    var read = local;
-                                    resolutions.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
-                                        + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
-                                        + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
-                                        + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');"));
-                                }
+                                resolutions.AddRange(Resolution(service, component, ParameterName(service, primary),
+                                    mayBePassed: !IsPage(component)));
                             }
                             // Every dependency is resolved BEFORE the base's constructor, which resolving reads no `this`
                             // for, since a base clause may read it (`: base(clock.Now)`, or a primary constructor's
@@ -2548,7 +2622,7 @@ public class TypeScriptEmitter
         // and passed in their places. A dependency's is never read: the base resolves its own.
         if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
             && baseConstructor.ContainingType.IsUiComponent()
-            && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter.Type)).Select(parameter => parameter.Ordinal)
+            && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter)).Select(parameter => parameter.Ordinal)
                 .ToHashSet() is { Count: > 0 } dependencies)
         {
             var kept = Enumerable.Range(0, bound.ByParameter.Count).Where(ordinal => !dependencies.Contains(ordinal)).ToList();

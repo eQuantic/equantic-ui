@@ -116,6 +116,22 @@ public class HydrationNamesTests
         public override VisualNode Build(ComponentContext context) => new Text($"{base.Half} {Half}", TypeRole.BodyM);
     }
 
+    public abstract class Labelled : StatelessComponent
+    {
+        public virtual object Label { get; } = "plain";
+    }
+
+    /// <summary>An override whose type is narrower than the property's it overrides.</summary>
+    [Page("/hydration-narrower")]
+    public sealed class NarrowerPage : Labelled, IServerPrefetch
+    {
+        public override string Label { get; } = "narrow";
+
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public override VisualNode Build(ComponentContext context) => new Text($"{base.Label} {Label}", TypeRole.BodyM);
+    }
+
     public abstract class Heading(string title, string mark) : StatefulComponent
     {
         public string Title { get; } = title.ToUpperInvariant();
@@ -236,6 +252,19 @@ public class HydrationNamesTests
         Names(page).Should().Equal(["$half", "$half$HydrationNamesTests$ScaledPage"]);
         page.GetProperty("$half").GetInt32().Should().Be(10);
         page.GetProperty("$half$HydrationNamesTests$ScaledPage").GetInt32().Should().Be(21);
+    }
+
+    [Fact]
+    public async Task AnOverrideOfANarrowerType_CrossesIntoASlotOfItsOwn()
+    {
+        // The CLR gives its accessor a slot of its own, so its base definition is itself: read as no override, it
+        // crossed into the slot of the property it overrides, and the twin's own store never got a value.
+        var state = await PayloadOf("/hydration-narrower");
+        var page = state.GetProperty(eQuantic.UI.Web.ComponentIdentity.Key(typeof(NarrowerPage), 0));
+
+        Names(page).Should().Equal(["$label", "$label$HydrationNamesTests$NarrowerPage"]);
+        page.GetProperty("$label").GetString().Should().Be("plain");
+        page.GetProperty("$label$HydrationNamesTests$NarrowerPage").GetString().Should().Be("narrow");
     }
 
     [Fact]

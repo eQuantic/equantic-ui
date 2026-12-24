@@ -102,6 +102,18 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task AValueHeldInASlotOfItsOwn_IsTheParents_WhenItHandsAnother()
+    {
+        // What the parent hands wins over what the server sent (#2677), and only the member the build names as handed
+        // is the parent's. Named as C# names them, these three were the server's for good: the page changed, and the
+        // component drew "ada 1 2" still.
+        var (html, served, _) = await ServedAsync("/crossing-item");
+
+        html.Should().Contain("shelf ada 1 2 10");
+        twins.DrawChanged(nameof(CrossingItemPage), served).Should().Equal("shelf ada 1 2 10", "shelf bob 3 4 10");
+    }
+
+    [Fact]
     public async Task AParameterOfTheNameOfOneTheBaseDoesNotKeep_CrossesUnderIt()
     {
         var (html, drawn) = await CrossAsync("/crossing-guest", nameof(CrossingGuestPage));
@@ -237,6 +249,14 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     /// </summary>
     private async Task<(string Html, string[] Drawn)> CrossAsync(string path, string page)
     {
+        var (html, served, navigated) = await ServedAsync(path);
+        return (html, twins.Draw(page, served, navigated));
+    }
+
+    /// <summary>The page the server writes, the payload it writes into the document, and the one a client navigation
+    /// is answered with.</summary>
+    private static async Task<(string Html, string Served, string Navigated)> ServedAsync(string path)
+    {
         JsExecutor.RequireBun().Should().NotBeNullOrEmpty();
 
         var builder = WebApplication.CreateBuilder();
@@ -275,6 +295,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
         using var state = JsonDocument.Parse(navigation);
 
-        return (html, twins.Draw(page, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
+        return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
     }
 }

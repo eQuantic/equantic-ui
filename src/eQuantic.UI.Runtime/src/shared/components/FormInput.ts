@@ -21,7 +21,7 @@ export class FormInput extends StatelessComponent {
     declare autofocus: boolean;
     declare disabled: boolean;
 
-    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
+    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, formatter: any = null, props?: any) {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
@@ -40,6 +40,7 @@ export class FormInput extends StatelessComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
+        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -48,7 +49,7 @@ export class FormInput extends StatelessComponent {
         if (field == null) return new Box();
         return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, this.disabled || this.form.submitting, this.autofocus, this.obscure, (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
-        }, { formatter: this.formatter });
+        }, this.formatter);
     }
 }
 
