@@ -115,6 +115,43 @@ test('A Pressable whose child draws no box shows its ring around what is in it, 
   expect(ring.focus).toBeGreaterThan(2000);
 });
 
+test('A ring around what a Pressable holds makes nothing scroll', async ({ page }) => {
+  // At the end of a strip with room at its start, the ring stays around it, cut at the two sides that meet.
+  await focus(page, `<div id="strip" tabindex="-1" style="box-sizing:border-box;width:300px;height:200px;padding:20px 0 0 20px;overflow:auto">`
+    + `${CONTROLS['A Pressable'](FOLLOWING).replace('style="', 'style="display:block;')}</div>`, '');
+  expect(await page.locator('#control').getAttribute('data-eq-ring')).toBe('around');
+  expect(await page.locator('#strip').evaluate((strip) => [strip.scrollWidth, strip.scrollHeight])).toEqual([300, 200]);
+});
+
+for (const border of [0, 1, 2]) {
+  test(`A stop that clips itself, with a border of ${border}, shows its whole ring`, async ({ page }) => {
+    // An item sorted by the keyboard, whose child is a box that clips what it holds.
+    await focus(page, `<div tabindex="0" id="control" style="box-sizing:border-box;width:100%;height:100%;overflow:hidden;`
+      + `border-radius:12px;border:${border}px solid #333">${CONTENTS['a filled box']}</div>`, 'overflow:hidden');
+
+    const ring = await ringOf(page);
+    expect(ring.focus).toBeGreaterThan(1744);
+    expect(ring.surface).toBeGreaterThan(1700);
+  });
+}
+
+for (const [holding, inside] of Object.entries({
+  'nothing more': '',
+  'a tooltip at rest': '<div class="eq-anchorhost eq-hoverreveal"><i>i</i><div class="eq-anchor-panel" style="visibility:hidden">Help</div></div>',
+})) {
+  test(`A row that holds ${holding}, half under a pinned header, has its ring under it too`, async ({ page }) => {
+    await focus(page, `<div id="list" tabindex="-1" style="width:300px;height:200px;overflow:auto"><div id="header" style="position:sticky;top:0;`
+      + `z-index:100;height:56px;background:#88f"></div><button class="eq-press eq-pressable" id="control" style="display:block;width:100%;height:60px">`
+      + `<div style="width:100%;height:100%;background:#888">${inside}</div></button><div style="height:600px"></div></div>`, '');
+    await page.locator('#list').evaluate((list) => (list.scrollTop = 30));
+
+    // The two ends of the row that are seen, and its lower edge: the upper one is under the header.
+    const { focus: seen } = await ringOf(page);
+    expect(seen).toBeGreaterThan(2 * 300);
+    expect(seen).toBeLessThan(2 * (300 + 2 * 34));
+  });
+}
+
 test('A picture that is a stop of its own shows its ring', async ({ page }) => {
   // An item sorted by the keyboard, whose child is an image.
   await focus(page, CONTENTS['a picture'].replace('<img ', '<img tabindex="0" id="control" '), 'overflow:hidden;border-radius:16px');

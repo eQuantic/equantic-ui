@@ -182,9 +182,11 @@ internal sealed partial class EmitVisitor
             s.Builder.PushTransform((ring.Under ?? Matrix2D.Identity) * toControl);
         }
         var (bounds, radii) = inside;
-        StrokeRing(s, bounds.Inflate(-1), Grown(radii, -1), s.Theme.FocusRing);
+        // The middle of a line two wide: of a sliver thinner than that, its own middle.
+        var least = MathF.Min(bounds.Width, bounds.Height);
+        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Theme.FocusRing);
         // What is left of a sliver has no middle for the second line.
-        if (MathF.Min(bounds.Width, bounds.Height) > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
         if (moved) s.Builder.Pop();
     }
 

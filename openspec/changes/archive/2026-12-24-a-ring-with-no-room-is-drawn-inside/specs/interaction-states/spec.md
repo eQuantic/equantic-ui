@@ -8,6 +8,7 @@ over what the control holds, with the rounder of the control's corner and the cl
 what it holds SHALL have the focus colour's line alone, and a box whose own styles say how its focus looks SHALL keep what
 they say. A side is cut when less than the ring's 4dp, less the half unit that layout rounds, stands between the control and
 the clip. On an axis its content scrolls, a scroll view SHALL cut nothing, and neither SHALL what clips the scroll view.
+The ring SHALL be under a pinned header the control is scrolled beneath, and SHALL make nothing around the control scroll.
 Every other control SHALL keep its ring outside. A pictured focus and a run of
 text that links SHALL keep it outside.
 
@@ -20,6 +21,16 @@ text that links SHALL keep it outside.
 
 - **WHEN** a row goes from one side of a scrolling list to the other, and Tab reaches it
 - **THEN** its ring is inside the row, whole, wherever the list stands
+
+#### Scenario: A row with a tooltip, half under a pinned header
+
+- **WHEN** a row that holds a tooltip has the focus and the list scrolls it half under its pinned header
+- **THEN** the header covers the part of the ring that is under it
+
+#### Scenario: An item that clips itself and has a border
+
+- **WHEN** an item sorted by the keyboard is a box that clips, with a border of 2, as wide as the window
+- **THEN** both lines of its ring are seen, inside the border
 
 #### Scenario: A list that fills the window
 

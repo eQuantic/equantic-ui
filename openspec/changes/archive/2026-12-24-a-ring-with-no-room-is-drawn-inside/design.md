@@ -63,7 +63,8 @@ under a layer placed over it:
 it has the focus, so no layer in it is over the ring. One that holds a panel or an overlay is none: a tree's menu opens
 over the page from inside the tree, and a stacking context keeps in whatever is placed in it, so the rows below the tree
 were over the menu and a press outside never reached the scrim that closes it. The ring is under those, whose layers start
-at 1000. The focus colour is the border of that layer and Surface its shadow,
+at 1000, and under a pinned header, whose layer is 100: a tooltip at rest is such a panel, and the ring of a row that holds one
+was over the header the row scrolled under. The focus colour is the border of that layer and Surface its shadow,
 since a high contrast mode of the system keeps borders and drops shadows.
 
 A row of tabs, a table and a list are boxes the browser rings itself. In a box that clips, with the same measure, Firefox
@@ -115,11 +116,15 @@ again, and what the clips leave is worked out in the control's own units, from t
 browser what is measured is on screen, so it is divided by how much larger than its layout the control is drawn, and the
 border and the scrollbar of a box that clips are multiplied by how much larger that box is.
 
+A stop that clips itself, an item of a `Sortable` whose box clips and has a border, cuts what is on its border. Its ring is
+inside the border, with the corner the clip has there. Any other has it over its border, on its own edge.
+
 ### A pressable whose child draws no box
 
 A picture that follows the theme's mode, or what watches whether it is in view, is a `display: contents` wrapper in a
 browser, and the theme's ring, a shadow of the pressable's child, is a shadow of nothing: there was no ring with room for
-one either. The first box in the wrapper is measured, and the control draws the ring itself, outside when there is room.
+one either. The first box in the wrapper is measured, and the control draws the ring itself, outside when there is room. It
+is the theme's shadow there too: a box placed 4dp out of the control made the list or the page it ends scroll by as much.
 
 ### What is left
 

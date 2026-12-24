@@ -51,9 +51,10 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
-        // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had.
+        // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had. One that
+        // scrolls both ways is as wide as its content here, and moves down alone.
         var moves = s.Node.ScrollRange > 0;
-        var outerRing = EnterClip(s, s.Node.Bounds, default, across: moves && scrollView.Axis != ScrollAxis.Vertical,
+        var outerRing = EnterClip(s, s.Node.Bounds, default, across: moves && scrollView.Axis == ScrollAxis.Horizontal,
             down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
         EmitChildren(s with { Input = scrolled });

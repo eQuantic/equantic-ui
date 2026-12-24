@@ -342,13 +342,29 @@ public class ARingStaysOnItsControlTests
         Scrolled(wide, 100, 0)[0].Color.Should().Be(Gap, "outside");
     }
 
-    /// <summary>What the clips leave of a control can be less high than the two lines of its ring.</summary>
+    /// <summary>A list that scrolls both ways is as wide as its content on Photon, and moves down alone: its sides cut the
+    /// row, as they do in a browser.</summary>
     [Fact]
-    public void ASliverOfAControl_HasTheLineOfTheFocusAlone()
+    public void ARowOfAListThatScrollsBothWays_IsRungInside()
     {
-        var ring = Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill)), 300, 5));
+        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        for (var i = 0; i < 20; i++) rows.Add(Press(Filled(SizeValue.Fill, 40)));
 
-        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should().Equal((new Rect(21, 21, 298, 3), Focus));
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(rows, ScrollAxis.Both) });
+
+        RingsInside(ring, new Rect(20, 20, 300, 40));
+    }
+
+    /// <summary>What the clips leave of a control can be less high than the two lines of its ring, or than one.</summary>
+    [Theory]
+    [InlineData(5, 21, 3)]
+    [InlineData(1, 20.5, 0)]
+    public void ASliverOfAControl_HasTheLineOfTheFocusAlone(float height, float top, float middle)
+    {
+        var ring = Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill)), 300, height));
+
+        ring.Should().ContainSingle();
+        (ring[0].Color, ring[0].Rect.Y, ring[0].Rect.Height).Should().Be((Focus, top, middle));
     }
 
     [Fact]
