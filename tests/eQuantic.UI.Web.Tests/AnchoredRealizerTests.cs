@@ -109,6 +109,7 @@ public class AnchoredRealizerTests
         panel.Style!.Opacity.Should().Be("0");
         panel.Style.Visibility.Should().Be("hidden", "a closed panel leaves hit-testing and the Tab order");
         panel.Style.PointerEvents.Should().Be("none");
+        panel.RawAttributes.Should().ContainKey("inert", "a panel still fading out is visible, and takes no Tab all the same");
         panel.Style.Transform.Should().Be("translateY(-8px)", "bottom placements lift TOWARD the anchor");
         panel.Style.Transition.Should()
             .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
@@ -125,6 +126,7 @@ public class AnchoredRealizerTests
         var panel = (HtmlElement)element.Children[^1];
         panel.Style!.Opacity.Should().BeNull();
         panel.Style.Visibility.Should().BeNull();
+        (panel.RawAttributes ?? []).Should().NotContainKey("inert");
         panel.Style.Transform.Should().BeNull();
         panel.Style.Transition.Should()
             .Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)",

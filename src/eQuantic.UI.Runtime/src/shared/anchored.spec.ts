@@ -207,6 +207,16 @@ describe('anchored dismissal by keyboard', () => {
     expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
   });
 
+  // Fading out it is still visible, and its controls take no Tab (C# cross-pin: AnchoredRealizerTests.Motion_…, #2913).
+  it('a panel with motion is inert while it is closed, and only then', () => {
+    const inert = (open: boolean) =>
+      lowerVisualNode(anchored({ open, motion: { channels: StyleChannels.opacity, durationMs: 200 } }), ctx)!.children.find(
+        (child) => child.attributes['class']?.includes('eq-anchor-panel'),
+      )!.attributes['inert'];
+
+    expect({ closed: inert(false), open: inert(true) }).toEqual({ closed: '', open: undefined });
+  });
+
   it('an open panel closes on Escape beside a closed motion panel after it', () => {
     let first = 0;
     let second = 0;

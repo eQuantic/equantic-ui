@@ -91,6 +91,22 @@ test('an anchored panel gives its field the focus each time it opens', async ({ 
   expect((await faded(page))[0]).toBeLessThan(0.5);
 });
 
+test('a panel still fading out takes no Tab', async ({ page }) => {
+  await open(page, ROUTE);
+  await page.evaluate(() => document.documentElement.style.setProperty('--eq-motion', '100'));
+  await button(page, 'Label').focus();
+  await page.keyboard.press('Enter');
+  await expect(labelText(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(labelText(page)).not.toBeFocused();
+
+  await button(page, 'Label').focus();
+  await watchTheFade(page);
+  await page.keyboard.press('Tab');
+  expect(await faded(page), 'the panel stands after its button, and gives the Tab no stop').toEqual([]);
+  await expect(labelText(page), 'and it is on screen all this while').toBeVisible();
+});
+
 test('a layer closed before the frame it would take the focus in asks for nothing', async ({ page }) => {
   await open(page, ROUTE);
   await button(page, 'Filter').focus();
