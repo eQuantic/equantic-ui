@@ -299,9 +299,10 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         return entries;
     }
 
-    /// <summary>A delegate never crosses, and neither does a dependency the browser resolves itself.</summary>
+    /// <summary>A delegate never crosses, and neither does the value of an interface, which is behaviour: a service the
+    /// browser resolves itself, or a rule the page's own code makes there again.</summary>
     private static bool Excluded(ITypeSymbol type) =>
-        type.TypeKind == TypeKind.Delegate || CapabilityRule.IsDependency(type);
+        type.TypeKind == TypeKind.Delegate || CapabilityRule.IsCapability(type);
 
     /// <summary>
     /// The primary-constructor parameters the class captures, which is what makes the C# compiler give

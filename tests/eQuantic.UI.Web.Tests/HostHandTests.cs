@@ -580,7 +580,7 @@ public class HostHandTests
     /// <summary>Every assembly an app compiles against, as its project built it, with the framework's.</summary>
     private static readonly Lazy<IReadOnlyList<MetadataReference>> ContractReferences = new(() =>
     {
-        var (built, missing) = ContractAssemblies.Built();
+        var (built, missing) = ContractAssemblies.BuiltApiAssemblies();
         missing.Should().BeEmpty("a class of an assembly this cannot read would pass over the rule without a word");
         var own = built.GroupBy(Path.GetFileName).Select(one => one.OrderBy(path => path, StringComparer.Ordinal).First()).ToList();
         return ContractAssemblies.Framework(own).Concat(own.Select(path => TestReferences.Of(path))).ToList();

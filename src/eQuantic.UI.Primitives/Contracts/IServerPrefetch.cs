@@ -105,6 +105,7 @@ namespace eQuantic.UI.Primitives;
 /// its data before constructing the tree (the same data, an explicit call).
 /// </para>
 /// </summary>
+[NotAService]
 public interface IServerPrefetch
 {
     /// <summary>Loads this component's server data. Runs once per request, before the first build.</summary>

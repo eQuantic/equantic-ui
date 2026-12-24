@@ -15,13 +15,8 @@ namespace eQuantic.UI.Web.Tests;
 /// symbol's own <c>IsUnion</c> and <c>IsClosed</c>.
 /// </para>
 /// <para>
-/// EVERY contract assembly is read, never only the ones this run happens to reference: each project of
-/// <c>src/</c> that declares a public API is built before this suite (its project file references them all,
-/// derived from the tree), and its own assembly is read from its <c>bin/</c>. Which of them are the contract
-/// is what each assembly says of itself (<c>eQuantic.Surface</c>, read from its metadata), and one that is not
-/// there fails the guard by name: a guard that silently read fewer assemblies would pass over the one it missed.
-/// The native track is experimental by the build's own rule (<see cref="SurfaceClass.ForProject"/>), its shells
-/// need workloads a host may not have, and it is not read.
+/// EVERY contract assembly is read (<see cref="ContractAssemblies"/>), never only the ones this run happens to
+/// reference.
 /// </para>
 /// </summary>
 public class ContractSurfaceLanguageTests
@@ -29,21 +24,7 @@ public class ContractSurfaceLanguageTests
     [Fact]
     public void NoTypeAnAppSeesInTheContract_IsAUnionOrAClosedType()
     {
-        var (built, missing) = ContractAssemblies.Built();
-        string.Join(", ", missing).Should().BeEmpty(
-            "every project of src/ that declares a public API is built before this suite, and an assembly the guard "
-            + "cannot read is a contract it would pass over without a word: build the solution, or the project named");
-
-        var references = built.Select(path => TestReferences.Of(path)).ToList();
-        var compilation = Compilation(references, built);
-        var contract = references
-            .Select(compilation.GetAssemblyOrModuleSymbol)
-            .OfType<IAssemblySymbol>()
-            .Where(assembly => ContractAssemblies.SurfaceOf(assembly) == SurfaceClass.Contract)
-            .ToList();
-        contract.Select(assembly => assembly.Name).Should().Contain(
-            SurfaceClass.ContractProjects().Select(ContractAssemblies.NameOf),
-            "every project the build makes the contract says so in its assembly, and is read");
+        var contract = ContractAssemblies.Read();
 
         var shapes = CSharp15Shapes(contract);
 
@@ -95,7 +76,7 @@ public class ContractSurfaceLanguageTests
         emitted.Success.Should().BeTrue(string.Join(Environment.NewLine, emitted.Diagnostics));
 
         var reference = MetadataReference.CreateFromImage(image.ToArray());
-        var read = (IAssemblySymbol)Compilation([reference], []).GetAssemblyOrModuleSymbol(reference)!;
+        var read = (IAssemblySymbol)ContractAssemblies.Compilation([reference], []).GetAssemblyOrModuleSymbol(reference)!;
         CSharp15Shapes([read]).Should().Equal(
             "eQuantic.UI.Scratch: Scratch.Holder.Seen is a union",
             "eQuantic.UI.Scratch: Scratch.Pet is a union",
@@ -111,29 +92,10 @@ public class ContractSurfaceLanguageTests
 #pragma warning disable RSEXPERIMENTAL006
     private static List<string> CSharp15Shapes(IEnumerable<IAssemblySymbol> assemblies) =>
         assemblies
-            .SelectMany(assembly => TypesOf(assembly.GlobalNamespace))
-            .Where(SeenByAnApp)
+            .SelectMany(ContractAssemblies.TypesAnAppSees)
             .Where(type => type.IsUnion || type.IsClosed)
             .Select(type => $"{type.ContainingAssembly.Name}: {type.ToDisplayString()} is {(type.IsUnion ? "a union" : "a closed type")}")
             .OrderBy(line => line, StringComparer.Ordinal)
             .ToList();
 #pragma warning restore RSEXPERIMENTAL006
-
-    /// <summary>A compilation that reads <paramref name="assemblies"/> over what this run executes on, without the
-    /// run's own copies of the assemblies at <paramref name="paths"/>: each is read once, from where it was built.</summary>
-    private static CSharpCompilation Compilation(IEnumerable<MetadataReference> assemblies, IReadOnlyCollection<string> paths) =>
-        CSharpCompilation.Create("eq-contract-surface", references: ContractAssemblies.Framework(paths).Concat(assemblies),
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-    private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceSymbol space) =>
-        space.GetTypeMembers().SelectMany(Nested).Concat(space.GetNamespaceMembers().SelectMany(TypesOf));
-
-    private static IEnumerable<INamedTypeSymbol> Nested(INamedTypeSymbol type) =>
-        type.GetTypeMembers().SelectMany(Nested).Prepend(type);
-
-    /// <summary>Whether an app sees <paramref name="type"/>: it is public, or protected and so seen by a class
-    /// that derives from the one holding it, and so is every type around it.</summary>
-    private static bool SeenByAnApp(INamedTypeSymbol type) =>
-        type.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal
-        && (type.ContainingType is null || SeenByAnApp(type.ContainingType));
 }

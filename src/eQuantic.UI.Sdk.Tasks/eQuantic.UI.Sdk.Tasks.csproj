@@ -22,6 +22,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- The start that waits for a program just written, one source with the compiler's and the testing package's (#2805). -->
+        <Compile Include="../Shared/BusyProgram.cs" Link="Shared/BusyProgram.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- MSBuild brings its own copy of these when it loads a task: compile against them, ship none. -->
         <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.14.28" PrivateAssets="all" ExcludeAssets="runtime" />
     </ItemGroup>
