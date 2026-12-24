@@ -66,6 +66,11 @@ public class AFieldsAutofocusOnTheServersPageTests
             "the first stop is the button, which the client focuses");
 
     [Fact]
+    public void ASlider_IsNotAskedFor() =>
+        Asking(new Adjustable(Marker(), _ => { }, new RangeValue(5, 0, 10), label: "Volume")).Should().BeEmpty(
+            "it is a stop nobody types into, which the client focuses");
+
+    [Fact]
     public void ADisabledField_IsPassedOver_ForTheNextOne() =>
         Asking(Both(Field(disabled: true), Field(obscure: true))).Should().Equal("input password");
 
