@@ -114,7 +114,7 @@ internal sealed class WrittenList
             if (from == _open.Span.End && !element.TakesLines) return (new TextChange(new TextSpan(from, 0), body), 0);
 
             var opened = Break + LineIndentationAt(0);
-            return Written(TextSpan.FromBounds(from, OnThisLine(from)), opened + above, body, tail + Closing(from));
+            return Written(TextSpan.FromBounds(from, OnThisLine(from)), opened + above, body, tail + LineBreakAt(from, 0));
         }
 
         // A list written on ONE line stays on one line. `columns: [Flex(), Fixed(120)]` is how a Grid is written and how
@@ -140,7 +140,7 @@ internal sealed class WrittenList
         // After the last, and after whatever ends its line. A list whose last element has a comma keeps that habit.
         var last = _elements.Length - 1;
         var end = LastOnTheLine(last);
-        var closing = tail.Length > 0 || OneLine ? Closing(end) : "";
+        var closing = tail.Length > 0 || OneLine ? LineBreakAt(end, gap) : "";
         if (last < _separators.Length)
         {
             var span = closing.Length > 0 ? TextSpan.FromBounds(end, OnThisLine(end)) : new TextSpan(end, 0);
@@ -200,11 +200,13 @@ internal sealed class WrittenList
                     : after, 0);
             var arrives = TailOf(element) is { } tail ? _source.ToString(tail) : "";
 
-            written.Append(_source.ToString(TextSpan.FromBounds(after, leaves.Start)))
-                .Append(arrives)
-                .Append(_source.ToString(TextSpan.FromBounds(leaves.End, next)));
+            written.Append(_source.ToString(TextSpan.FromBounds(after, leaves.Start))).Append(arrives);
 
-            if (slot == last && arrives.Length > 0) written.Append(Closing(end));
+            // A comment that ends its line has to end this one too, whatever the place had after it.
+            var breaks = arrives.Length > 0 ? LineBreakAt(leaves.End, slot + 1) : "";
+            var rest = _source.ToString(TextSpan.FromBounds(leaves.End, next));
+            written.Append(breaks).Append(breaks.Length > 0 ? rest.TrimStart() : rest);
+            if (slot == last && breaks.Length > 0) end = OnThisLine(end);
         }
 
         return (new TextChange(TextSpan.FromBounds(start, end), written.ToString()), offset);
@@ -219,7 +221,7 @@ internal sealed class WrittenList
     /// </summary>
     private int Start(int index, bool all = false)
     {
-        var token = _elements[index].GetFirstToken();
+        var token = First(_elements[index]);
         var start = token.SpanStart;
         var before = SharesLineWithSeparator(index)
             ? _separators[index - 1].TrailingTrivia.Concat(token.LeadingTrivia)
@@ -242,7 +244,7 @@ internal sealed class WrittenList
     /// <summary>Where an element ends, a comment written between it and its comma included.</summary>
     private int BodyEnd(int index)
     {
-        var token = _elements[index].GetLastToken();
+        var token = Last(_elements[index]);
         return EndsItsLine(token) || !token.TrailingTrivia.Any(IsComment)
             ? token.Span.End
             : token.TrailingTrivia.Last(IsComment).Span.End;
@@ -256,8 +258,8 @@ internal sealed class WrittenList
     private TextSpan? Tail(int index)
     {
         SyntaxToken[] tokens = index < _separators.Length
-            ? [_elements[index].GetLastToken(), _separators[index]]
-            : [_elements[index].GetLastToken()];
+            ? [Last(_elements[index]), _separators[index]]
+            : [Last(_elements[index])];
 
         foreach (var token in tokens)
         {
@@ -345,9 +347,14 @@ internal sealed class WrittenList
         return end < _source.Length && _source[end] is '\r' or '\n' ? position : end;
     }
 
-    /// <summary>The line break the closing bracket needs before it, when it follows a position on the same line.</summary>
-    private string Closing(int position) =>
-        OnThisLine(position) == _close.SpanStart ? Break + Indentation(_open.SpanStart) : "";
+    /// <summary>The line break to write after a comment that ends its line, when something follows the position on the same
+    /// one: at the depth of the element that comes next, or of the list where none does.</summary>
+    private string LineBreakAt(int position, int next)
+    {
+        var rest = _source.ToString(TextSpan.FromBounds(position, _source.Lines.GetLineFromPosition(position).End));
+        if (string.IsNullOrWhiteSpace(rest)) return "";
+        return Break + (next < _elements.Length ? LineIndentationAt(next) : Indentation(_open.SpanStart));
+    }
 
     private bool IsFirstOnItsLine(int position) =>
         string.IsNullOrWhiteSpace(_source.ToString(TextSpan.FromBounds(_source.Lines.GetLineFromPosition(position).Start, position)));
@@ -397,6 +404,13 @@ internal sealed class WrittenList
         (new TextChange(span, before + body + after), before.Length);
 
     // ---- trivia ------------------------------------------------------------------------------------------------------
+
+    /// <summary>An element's first token. A place nobody has written yet, as between two commas, has only an empty one.</summary>
+    private static SyntaxToken First(SyntaxNode element) =>
+        element.GetFirstToken() is { RawKind: not 0 } token ? token : element.GetFirstToken(includeZeroWidth: true);
+
+    private static SyntaxToken Last(SyntaxNode element) =>
+        element.GetLastToken() is { RawKind: not 0 } token ? token : element.GetLastToken(includeZeroWidth: true);
 
     private static bool EndsItsLine(SyntaxToken token) => token.TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia);
 

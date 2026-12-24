@@ -349,6 +349,37 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
             """
         },
         {
+            "where the next one's comment begins on the line", "b", 0,
+            """
+            [
+                Text("a"), /* About b,
+                on two lines. */ Text("b"), // b's own end
+            ]
+            """,
+            """
+            [
+                /* About b,
+                on two lines. */ Text("b"), // b's own end
+                Text("a"),
+            ]
+            """
+        },
+        {
+            "past a place nobody has written yet", "a", 3,
+            """
+            [
+                Text("a"),,
+                Text("b"),
+            ]
+            """,
+            """
+            [
+                ,Text("b"),
+                Text("a"),
+            ]
+            """
+        },
+        {
             "within a line", "a", 3,
             """[Text("a"), /* second */ Text("b"), Text("c")]""",
             """[Text("b"), /* second */ Text("c"), Text("a")]"""
@@ -535,6 +566,38 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
             """
         },
         {
+            "to a list that holds a comment alone", 0,
+            """
+            [
+                Text("x"), // x's own end
+                Column(gap: Space.S1, children: [/* none yet */]),
+            ]
+            """,
+            """
+            [
+                Column(gap: Space.S1, children: [
+                    Text("x") // x's own end
+                /* none yet */]),
+            ]
+            """
+        },
+        {
+            "before a comment that closes the list's line", 1,
+            """
+            [
+                Text("x"), // x's own end
+                Column(gap: Space.S1, children: [Text("a"), /* room for more */]),
+            ]
+            """,
+            """
+            [
+                Column(gap: Space.S1, children: [Text("a"),
+                    Text("x"), // x's own end
+                /* room for more */]),
+            ]
+            """
+        },
+        {
             "out of the list it is alone in", 0,
             """
             [
@@ -597,6 +660,29 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
         {
             var edit = _project.Session.InsertChild(
                 _project.Probe, source, _project.Origin(source, "Column(gap: Space.S4"), 1, "Divider()");
+
+            edit.Applied.Should().BeTrue(edit.Reason);
+            Project.Apply(source, edit).Should().Be(expected);
+        });
+
+    [Fact]
+    public void ACopyBeforeAPlaceNobodyHasWrittenYet_StaysInTheList() => Project.InBothLineEndings(
+        """
+        [
+            Text("a"),,
+            Text("b"),
+        ]
+        """,
+        """
+        [
+            Text("a"),Text("a"),
+            ,
+            Text("b"),
+        ]
+        """,
+        (source, expected) =>
+        {
+            var edit = _project.Session.DuplicateChild(_project.Probe, source, _project.Text(source, "a"));
 
             edit.Applied.Should().BeTrue(edit.Reason);
             Project.Apply(source, edit).Should().Be(expected);
