@@ -516,3 +516,27 @@ value of the one that crosses, and a test for a type the runtime has SHALL be th
 
 - **WHEN** a page reads `pressable.Child`, which `SingleChildNode` declares
 - **THEN** the build succeeds, and the browser reads the child
+
+#### Scenario: The zero of one
+
+- **WHEN** a page writes `default(VectorSegment)` or `new VectorSegment[2]`
+- **THEN** the build fails with EQ2010 naming the type, where each was written `undefined`
+
+### Requirement: A method only the server calls stays on the server by its contract
+
+A method that implements an interface's method marked `[ServerOnly]`, implicitly or explicitly, or overrides one that does,
+SHALL stay out of the twin as if it were marked itself, in a component and in any class that crosses, and client code that
+names it SHALL fail the build with EQ2010. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
+`IComponentAssetProvider.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` SHALL be marked so, and `SeoBuilder` and
+`AssetBuilder` SHALL be host-only types.
+
+#### Scenario: A page that states its metadata
+
+- **WHEN** a page implements `IHandleMetadata` with `public void ConfigureMetadata(SeoBuilder seo) => seo.Title("a");`, with
+  a block or an expression, and carries no mark
+- **THEN** the build succeeds, the server writes the title, and the page's module holds no `configureMetadata`
+
+#### Scenario: A method of the page's that takes the builder
+
+- **WHEN** a page declares `static void Share(SeoBuilder seo) => seo.Title("a");`
+- **THEN** the build fails with EQ2010, and succeeds once the method is `[ServerOnly]`

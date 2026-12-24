@@ -60,6 +60,24 @@ it, never because of the assembly's name.
 - **THEN** the build fails with EQ2004 naming the member or the type and `eQuantic.UI.Something`, where
   the page built and its module named a class nothing defines
 
+#### Scenario: A class of the app's over a package's
+
+- **WHEN** a page is declared `class Mine : Player`, where `Player` is of the package `eQuantic.UI.Something`
+- **THEN** the build fails with EQ2004 at the base list, naming `Player` and the package, where the module extended a class
+  nothing defines
+
+#### Scenario: An element that draws its children
+
+- **WHEN** a class over `HtmlElement` answers a node whose children are `Children.Select(child => child.Render())`
+- **THEN** the build succeeds, and the browser's element answers the nodes .NET's does
+
+#### Scenario: A type the runtime has the shape of alone
+
+- **WHEN** a Server Action answers an `HtmlNode`, a record holds one, a page constructs one by its target's type,
+  `HtmlNode node = new() { Tag = "li" }`, or hands `HtmlNode.Text` over as a delegate
+- **THEN** each is the plain object the runtime reads, and no module names `HtmlNode` or `RenderContext` as a value, which
+  the runtime exports neither of
+
 #### Scenario: A web type the runtime has
 
 - **WHEN** a page constructs a `DynamicElement`, an `HtmlStyle` or a class that derives from `HtmlElement`,

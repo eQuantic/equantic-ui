@@ -183,7 +183,8 @@ public class HostOnlyFrameworkTypeTests
     /// <summary>
     /// A type TEST, which the fence did not count either (#2552): <c>node is FlexNode</c> was written
     /// <c>node instanceof FlexNode</c>, a class the runtime does not export, and the page stopped at a
-    /// ReferenceError. And a type declared inside a host-only one, which is host-only with it.
+    /// ReferenceError. And a type declared inside a host-only one, which is host-only with it, a struct's zero, which was
+    /// written undefined, and the host's own scope of capabilities, of which a page reads <c>GetService</c>.
     /// </summary>
     [Theory]
     [InlineData("var flex = (object)new Text(\"a\") is FlexNode;", "FlexNode")]
@@ -194,6 +195,13 @@ public class HostOnlyFrameworkTypeTests
     [InlineData("var walk = new ComponentBoundary.Expansion();", "ComponentBoundary.Expansion")]
     [InlineData("var walk = (object)1 is ComponentBoundary.Expansion;", "ComponentBoundary.Expansion")]
     [InlineData("var stamped = VisualNode.DesignOrigin.Stamp(new Text(\"a\"), \"here\");", "VisualNode.DesignOrigin")]
+    [InlineData("var none = default(VectorSegment);", "VectorSegment")]
+    [InlineData("VectorSegment none = default;", "VectorSegment")]
+    [InlineData("var none = new VectorSegment[2];", "VectorSegment")]
+    [InlineData("var none = default(ComponentBoundary.Expansion);", "ComponentBoundary.Expansion")]
+    [InlineData("var scope = CapabilityScope.Current;", "CapabilityScope")]
+    [InlineData("using var held = CapabilityScope.With<IClock>(null!);", "CapabilityScope")]
+    [InlineData("var clock = CapabilityScope.Require<IClock>(\"Card\");", "CapabilityScope")]
     public void TestingForAHostOnlyType_IsNamingItToo(string statement, string named)
     {
         Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010" && d.Message.Contains("HOST ONLY")

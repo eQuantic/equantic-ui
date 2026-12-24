@@ -85,7 +85,8 @@ internal static class HostOnlySymbolExtensions
         for (var current = symbol; current is not null; current = Overridden(current))
             if (current.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute"))
                 return true;
-        return false;
+        // An interface's mark holds for whoever implements it, as an override inherits its base's.
+        return symbol is IMethodSymbol method && PlainClassModule.ImplementsAServerOnlyContract(method);
 
         // ORIGINAL DEFINITION first. At a call site a generic method is the CONSTRUCTED symbol
         // (`Accept<int, int>`), and a constructed method overrides nothing — `OverriddenMethod` is

@@ -33,6 +33,10 @@ public class APackageOfTheFamilyWithNoTwinTests
 
         public sealed record Palette(string Name);
 
+        public record Tint(string Name);
+
+        public class Shade { public string Name { get; set; } = ""; }
+
         public class Player : HtmlElement
         {
             public string Source { get; set; } = "";
@@ -42,7 +46,7 @@ public class APackageOfTheFamilyWithNoTwinTests
 
     private const string Package = "eQuantic.UI.Something";
 
-    private static Solution With(string body) =>
+    private static Solution With(string body, string beside = "") =>
         new Solution()
             .Package(Package, ("Family.cs", Family))
             .App("App", references: [Package], globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs",
@@ -57,6 +61,8 @@ public class APackageOfTheFamilyWithNoTwinTests
                     public override VisualNode Build(ComponentContext context) => {{body}};
                     private static string Said(object value) => value?.ToString() ?? "";
                 }
+
+                {{beside}}
                 """)]);
 
     /// <summary>The issue's component, a theme of the package's over a subtree, and each other way a page names a type
@@ -81,6 +87,30 @@ public class APackageOfTheFamilyWithNoTwinTests
         built.ErrorsIn("App").Should().ContainSingle()
             .Which.Should().Contain("error EQ2004").And.Contain(named).And.Contain($"'{Package}'");
         built.Module("Home").Should().BeNull("a refused page writes no module");
+    }
+
+    /// <summary>A class of the app's over one of the package's, a component and a plain one, and the ones it may derive from.</summary>
+    [Theory]
+    [InlineData("public sealed class Mine : Player { }", "new Mine()", "'eQuantic.UI.Something.Player'")]
+    [InlineData("public sealed class Mine : Shade { public string Of() => \"m\"; }", "new Mine().Of()", "'eQuantic.UI.Something.Shade'")]
+    [InlineData("public sealed record Mine(int At) : Tint(\"t\");", "new Mine(1)", "'eQuantic.UI.Something.Tint'")]
+    public void AClassOfTheAppsOverOneOfThem_FailsTheBuildWhereItSaysSo(string declared, string used, string named)
+    {
+        using var solution = With($"Text(Said({used}), TypeRole.BodyM)", declared);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue("the class would extend one nothing in the browser defines");
+        built.ErrorsIn("App").Should().Contain(error => error.Contains("error EQ2004") && error.Contains(named)
+            && error.Contains("`Mine` would extend a class nothing defines"));
+    }
+
+    [Fact]
+    public void AClassOfTheAppsOverTheRuntimesElement_Builds()
+    {
+        using var solution = With("Text(\"p\", TypeRole.BodyM)", "public sealed class Mine : HtmlElement { public override HtmlNode Render() => new() { Tag = \"m\" }; }");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
     }
 
     /// <summary>What names no class builds as it did: a constant and an enum's member are their values, and a

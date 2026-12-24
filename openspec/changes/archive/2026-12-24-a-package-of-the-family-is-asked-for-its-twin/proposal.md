@@ -20,8 +20,15 @@ the policy a shell opens a link by, was on a list of excuses in a test of the ru
   runtime carries or when it says so (`[RuntimeProvided]`), which is what a module's imports are written from. Every
   other type of a package is refused where a page's code names it (EQ2004), the SDK's packages included, and the message
   names the package. **BREAKING** for a page that names one: it built, and its page did not work in the browser.
-- **The web types the runtime does have say it**: `HtmlElement`, `HtmlStyle`, `HtmlNode`, `RenderContext` and
-  `ClassBuilder`.
+- **The web types the runtime does have say it**: `HtmlElement`, `HtmlStyle`, `HtmlNode`, `RenderContext`, `IComponent` and
+  `ClassBuilder`. A node and a render's context are shapes, objects the runtime reads and exports no class of, and say that
+  too (`[RuntimeProvided(IsShape = true)]`), so no module writes one as a value.
+- **A method only the server calls stays there by its contract.** `IHandleMetadata.ConfigureMetadata`,
+  `IRequireAssets.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` are marked `[ServerOnly]`, and what implements one is
+  left out of the twin with nothing written on it. Refusing the server's builders where a page names them would have
+  refused every page that states its metadata.
+- **A class of the app's over a package's type is refused** where it says so. **BREAKING** as above.
+- **`CapabilityScope` is the host's** (EQ2010), and a page asks `GetService<T>()`.
 - **`ClassBuilderExtensions.JoinClasses` and `WhenClass` work in a page.** They were written as calls of an object the
   runtime does not have, and threw.
 - **The vocabulary's host-only types are refused in a page's code** (EQ2010): `AbsentMotionSensor`, `DeepLinkRelay`,
@@ -36,7 +43,8 @@ the policy a shell opens a link by, was on a list of excuses in a test of the ru
 ## Impact
 
 - `src/eQuantic.UI.Compiler`: the predicate behind the four refusals, the extension's message, the class builder's lowering
-- `src/eQuantic.UI.Primitives`, `src/eQuantic.UI.Web`: attributes alone, and no signature changes
+- `src/eQuantic.UI.Primitives`, `src/eQuantic.UI.Web`, `src/eQuantic.UI.Server`: attributes, and one property more on
+  `[RuntimeProvided]`
 - `openspec/specs/transpiler-bcl` and `openspec/specs/client-boundary`
 - The wiki's pages of the chart adapters and of Lottie, which show their components in a page: they are drawn by the
   server alone until #2378 and #2379 give them their part in the browser

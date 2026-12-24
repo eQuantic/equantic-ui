@@ -8,6 +8,7 @@ namespace eQuantic.UI.Web;
 /// implement it; they are <see cref="Primitives.UiComponent"/>s, realized per target. An app reaches
 /// for this only for markup the vocabulary does not express, with a stated reason.
 /// </summary>
+[Primitives.RuntimeProvided]
 public interface IComponent
 {
     /// <summary>
