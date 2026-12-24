@@ -1971,11 +1971,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: All shapes share one 1.4s phase (single global clock — no sparkle chaos).
-- **Code**: Native does share a global clock (EmitVisitor.Containers.cs:242, `motion.TimeMs % loop.DurationMs / loop.DurationMs`). Web does not: LowerLoopMotion emits a plain CSS animation with no animation-delay, so each element's phase starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
+- **Code**: Native does share a global clock (`LoopValue` in EmitVisitor.Containers.cs reads every loop at the frame's `motion.TimeMs`). Web does not: LowerLoopMotion emits a CSS animation whose only delay is the loop's own phase, 0 for a skeleton, so each element's period starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs  Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
+  WebLoweringVisitor.Interaction.cs  return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
   ```
 
 ### B16 Skeleton · missing-feature · **CONFIRMED**

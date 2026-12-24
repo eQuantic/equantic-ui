@@ -657,6 +657,8 @@ eQuantic.UI.Web.JustifyContent.FlexEnd = 1 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.FlexStart = 0 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.Left = 8 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.Right = 9 -> eQuantic.UI.Web.JustifyContent
+eQuantic.UI.Web.JustifyContent.SafeCenter = 10 -> eQuantic.UI.Web.JustifyContent
+eQuantic.UI.Web.JustifyContent.SafeFlexEnd = 11 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.SpaceAround = 4 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.SpaceBetween = 3 -> eQuantic.UI.Web.JustifyContent
 eQuantic.UI.Web.JustifyContent.SpaceEvenly = 5 -> eQuantic.UI.Web.JustifyContent
@@ -693,7 +695,7 @@ eQuantic.UI.Web.MarkupHost.Boundary.get -> eQuantic.UI.Primitives.ComponentBound
 eQuantic.UI.Web.MarkupHost.Build(eQuantic.UI.Primitives.VisualNode! root, bool rebuildAll = false) -> eQuantic.UI.Primitives.Element!
 eQuantic.UI.Web.MarkupHost.EndFrame() -> void
 eQuantic.UI.Web.MarkupHost.Lower(eQuantic.UI.Web.RenderChannels? channels = null) -> eQuantic.UI.Web.HtmlElement!
-eQuantic.UI.Web.MarkupHost.MarkupHost(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+eQuantic.UI.Web.MarkupHost.MarkupHost(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null, bool reducedMotion = false) -> void
 eQuantic.UI.Web.MarkupHost.Owner.get -> eQuantic.UI.Primitives.BuildOwner!
 eQuantic.UI.Web.MarkupHost.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
 eQuantic.UI.Web.MouseEventArgs
@@ -729,10 +731,12 @@ eQuantic.UI.Web.RenderChannels.Expansion.get -> eQuantic.UI.Web.ComponentExpansi
 eQuantic.UI.Web.RenderChannels.Faces.get -> eQuantic.UI.Web.FaceSink!
 eQuantic.UI.Web.RenderChannels.Gradients.get -> eQuantic.UI.Web.GradientSink!
 eQuantic.UI.Web.RenderChannels.LinkPolicy.get -> System.Func<string!, string!>?
-eQuantic.UI.Web.RenderChannels.RenderChannels(eQuantic.UI.Web.ComponentExpansionScope? expansion = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, string!>? linkPolicy = null, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+eQuantic.UI.Web.RenderChannels.ReducedMotion.get -> bool
+eQuantic.UI.Web.RenderChannels.RenderChannels(eQuantic.UI.Primitives.IAppTheme? theme, eQuantic.UI.Web.ComponentExpansionScope? expansion = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, string!>? linkPolicy = null, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null, bool reducedMotion = false) -> void
 eQuantic.UI.Web.RenderChannels.ResolveDestination(string! destination) -> string?
 eQuantic.UI.Web.RenderChannels.Route.get -> eQuantic.UI.Primitives.RouteValues!
 eQuantic.UI.Web.RenderChannels.Styles.get -> eQuantic.UI.Web.StyleSink!
+eQuantic.UI.Web.RenderChannels.Theme.get -> eQuantic.UI.Primitives.IAppTheme?
 eQuantic.UI.Web.RenderContext
 eQuantic.UI.Web.RenderContext.GetService<T>() -> T?
 eQuantic.UI.Web.RenderContext.RenderContext(eQuantic.UI.Primitives.RouteValues? route = null) -> void
@@ -836,7 +840,7 @@ static eQuantic.UI.Web.Styling.ClassBuilder.Create(params string?[]! initialClas
 static eQuantic.UI.Web.Styling.ClassBuilder.implicit operator string!(eQuantic.UI.Web.Styling.ClassBuilder! builder) -> string!
 static eQuantic.UI.Web.Styling.ClassBuilderExtensions.JoinClasses(params string?[]! classes) -> string!
 static eQuantic.UI.Web.Styling.ClassBuilderExtensions.WhenClass(bool condition, string? className, string? fallback = null) -> string?
-static eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Primitives.IAppTheme! theme) -> string!
+static eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Primitives.IAppTheme! theme, System.Func<object!, string!>? writeRecord = null) -> string!
 static eQuantic.UI.Web.ThemeStylesheet.Generate(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? mode = null) -> string!
 static eQuantic.UI.Web.ThemeVarMap.For(eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Web.ThemeVarMap!
 static eQuantic.UI.Web.TokenCss.Bezier(eQuantic.UI.Primitives.Curve curve) -> string!
@@ -858,6 +862,7 @@ static eQuantic.UI.Web.TokenCss.Px(float dp) -> string!
 static eQuantic.UI.Web.TokenCss.Radius(eQuantic.UI.Primitives.CornerRadii radii) -> string!
 static eQuantic.UI.Web.TokenCss.Shadow(eQuantic.UI.Primitives.ShadowSpec spec) -> string!
 static eQuantic.UI.Web.TokenCss.Shift(float x, float y) -> string?
+static eQuantic.UI.Web.TokenCss.Space(eQuantic.UI.Primitives.Space space) -> string!
 static eQuantic.UI.Web.TokenCss.Transform(eQuantic.UI.Primitives.Transform2D transform) -> string?
 static eQuantic.UI.Web.TokenCss.Transition(eQuantic.UI.Primitives.TransitionSpec spec) -> string!
 static eQuantic.UI.Web.TokenCss.Value(eQuantic.UI.Primitives.ColorToken token) -> string!
