@@ -54,6 +54,7 @@ const bar = (
     leading?: unknown;
     actions?: unknown;
     style?: NavigationTheme | null;
+    headingLevel?: number;
   } = {},
 ) =>
   new SliverAppBar(
@@ -64,6 +65,7 @@ const bar = (
     options.expandedHeight ?? 200,
     options.pinned ?? true,
     options.style ?? null,
+    options.headingLevel,
   );
 
 const built = (appBar: SliverAppBar, overlap = 0) =>
@@ -117,6 +119,30 @@ describe('a pinned bar, transpiled', () => {
   });
 });
 
+describe('the level of the title, transpiled', () => {
+  // With a cover the title is the region's, without one it is the toolbar's: two trees, one heading each (#2675).
+  it.each([
+    [undefined, 1, true],
+    [undefined, 1, false],
+    [2, 2, true],
+    [2, 2, false],
+  ])(
+    'a bar told %s has one heading, of level %d (with a cover: %s)',
+    (headingLevel, level, withCover) => {
+      const flexibleSpace = withCover ? new FlexibleSpaceBar(cover()) : null;
+      const headings = walk(built(bar({ headingLevel, flexibleSpace }))).filter(
+        (node) => node instanceof MergeSemantics,
+      ) as MergeSemantics[];
+
+      expect(headings.map((heading) => heading.headingLevel)).toEqual([level]);
+    },
+  );
+
+  it.each([0, 7])('refuses %d where it is written', (headingLevel) => {
+    expect(() => bar({ headingLevel })).toThrow(/headingLevel/);
+  });
+});
+
 describe('a bar with nothing to collapse, transpiled', () => {
   // Flutter's FlexibleSpaceBar takes clampDouble(1 - (current - min) / delta, 0, 1), which answers the maximum for the NaN a
   // delta of zero makes of the quotient: the bar is drawn fully collapsed.
@@ -127,7 +153,7 @@ describe('a bar with nothing to collapse, transpiled', () => {
     [40, 'parallax'],
     [56, 'parallax'],
   ] as const)(
-    'is drawn fully collapsed at an expanded height of %d (mode %s): the toolbar\'s title at scale 1, no region, no background',
+    "is drawn fully collapsed at an expanded height of %d (mode %s): the toolbar's title at scale 1, no region, no background",
     (expandedHeight, mode) => {
       const pinned = built(
         bar({ expandedHeight, flexibleSpace: new FlexibleSpaceBar(cover(), mode as never) }),
@@ -151,9 +177,9 @@ describe('a bar with nothing to collapse, transpiled', () => {
   it('draws the same tree with a flexible space as without one', () => {
     const kinds = (node: unknown) => walk(node).map((each) => (each as object).constructor.name);
 
-    expect(kinds(built(bar({ expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(cover()) })))).toEqual(
-      kinds(built(bar({ expandedHeight: 0 }))),
-    );
+    expect(
+      kinds(built(bar({ expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(cover()) }))),
+    ).toEqual(kinds(built(bar({ expandedHeight: 0 }))));
   });
 
   it('refuses an expanded height that is not a height, where it is written', () => {
