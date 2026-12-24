@@ -320,9 +320,10 @@ internal static class DeconstructionPattern
                 _own.Add(JsExprWriter.Write(holder.Place));
                 _copied.Add(holder);
             }
-            // What this target takes next replaces the value of every place that may be the same variable, a setter is the
-            // app's code, which may replace any, and `this`, written in place, takes each value inside the one it is given.
-            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol || ValueCopies.IsThis(target);
+            // What this target takes next replaces the value of every place that may be the same variable, and a setter is
+            // the app's code, which may replace any. A place inside `this` is its own target's: each target names the struct
+            // by a name of its own, so a copy one took is never counted as another's.
+            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol;
             foreach (var replaced in _copied.Where(holder => anything || ValueCopies.Replaces(type, holder.Type)))
                 _own.Remove(JsExprWriter.Write(replaced.Place));
             return string.Concat(copies.Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));

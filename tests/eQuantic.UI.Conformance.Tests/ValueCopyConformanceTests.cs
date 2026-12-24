@@ -61,4 +61,38 @@ public class ValueCopyConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
     }
+
+    /// <summary>A struct's own value is copied wherever it is named, through whatever chooses it: a choice, a pattern's
+    /// variable, a switch. Each member then writes the struct, and the copy keeps what it was.</summary>
+    [SkippableTheory]
+    [InlineData("Picked(true)")]
+    [InlineData("Either(false)")]
+    [InlineData("Or(null)")]
+    [InlineData("Armed(1)")]
+    [InlineData("Named()")]
+    [InlineData("Matched()")]
+    [InlineData("Cased()")]
+    [InlineData("Answered()")]
+    [InlineData("Given(true)")]
+    public void AStructsOwnValue_ChosenOrNamed_IsACopy(string call)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet($"var own = new Own {{ V = 1 }}; return own.{call} * 10 + own.V;", """
+            public struct Own
+            {
+                public int V;
+                public int Picked(bool own) { var held = own ? this : new Own { V = 7 }; V = 5; return held.V; }
+                public int Either(bool other) { var held = other ? new Own { V = 7 } : this; V = 5; return held.V; }
+                public int Or(Own? other) { var held = other ?? this; V = 5; return held.V; }
+                public int Armed(int arm) { var held = arm switch { 1 => this, _ => new Own { V = 7 } }; V = 5; return held.V; }
+                public int Named() { if (this is var held) { V = 5; return held.V; } return 0; }
+                public int Matched() { if (this is { V: 1 } held) { V = 5; return held.V; } return 0; }
+                public int Cased() { switch (this) { case { V: 1 } held: V = 5; return held.V; default: return 0; } }
+                public int Answered() => this switch { { V: 1 } held => Written() + held.V, _ => 0 };
+                public int Given(bool own) { var held = Kept(own ? this : new Own { V = 7 }); V = 5; return held.V; }
+                private int Written() { V = 5; return 0; }
+                private static Own Kept(Own given) => given;
+            }
+            """);
+    }
 }

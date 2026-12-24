@@ -113,6 +113,20 @@ public sealed class ATwinPassesTheStrictTscTests
             .And.Contain("new Node({ get v() { return at; }, set v($v) { at = $v; } }, { v: undefined! as any }, { get v() { return next; }, set v($v) { next = $v; } })");
     }
 
+    /// <summary>A variable a call is handed by reference is written through an accessor, which TypeScript does not see: one
+    /// declared with no value says its type, and one it narrowed to its last value is that type again, where the member reads
+    /// it (#2653).</summary>
+    [Theory]
+    [InlineData("Node made; Make(out made); return made.Depth;", "let made: Node = null!;")]
+    [InlineData("Node? found = null; Swap(ref found); return found is null ? 0 : found.Depth;", "Node.swap((found = found! as Node | null, { get v() {")]
+    [InlineData("Node? found = null; Swap(ref found); return 0;", "Node.swap({ get v() {")]
+    public void AVariableACallWrites_IsOfItsOwnTypeAfterIt(string statements, string written) =>
+        Compile($$"""
+            public static void Make(out Node next) => next = new Node();
+            public static void Swap(ref Node? next) => next = next is null ? new Node() : null;
+            public int Find() { {{statements}} }
+            """).Should().Contain(written);
+
     /// <summary>A local two sections of a <c>switch</c> share is declared once, with the zero that says its type (#2653).</summary>
     [Fact]
     public void ALocalTheSectionsOfASwitchShare_IsDeclaredOnceAheadOfIt() =>

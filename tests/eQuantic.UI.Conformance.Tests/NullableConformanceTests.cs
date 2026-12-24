@@ -58,6 +58,9 @@ public class NullableConformanceTests
     [InlineData("int? a = null; return a.HasValue ? a.Value : -1;")]                                    // -1
     [InlineData("decimal? d = null; return d.GetValueOrDefault(2.5m).ToString();")]                     // "2.5"
     [InlineData("long? n = null; return n.GetValueOrDefault().ToString();")]                            // "0"
+    // Of a type parameter, alone and inside a tuple: the method is not told its argument, and its nothing counts as 0.
+    [InlineData("T Added<T>(T? held, T by) where T : struct, System.Numerics.INumber<T> => held.GetValueOrDefault() + by; return Added<int>(null, 5);")] // 5
+    [InlineData("T Within<T>(T by) where T : struct, System.Numerics.INumber<T> { (T A, int N)? held = null; return held.GetValueOrDefault().A + by; } return Within(5);")] // 5
     public void NullableStatements_MatchesDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
