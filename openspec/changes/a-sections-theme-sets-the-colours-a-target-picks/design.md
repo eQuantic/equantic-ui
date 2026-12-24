@@ -112,5 +112,7 @@ selected characters are drawn once, in `OnSelection` where it is answered. Eleva
 
 - **A raw element between.** `HtmlElement` markup that says `color` in CSS is not read by the walk, so a section inside it
   writes its own ink. That is the escape hatch: whoever writes the CSS states the text's colour as well.
-- **Size.** A page with a branded section carries one more rule of some two to four kilobytes before compression, which is
-  mostly repeated text. Measured in task 4.4, with the runtime's own growth.
+- **Size.** A theme's block is one rule of some five kilobytes before compression, mostly repeated text. Measured on ten
+  sections of a heading, a paragraph, a button and a field, markup and rules together: 690 bytes compressed with no
+  section, the same with ten whose colours are the page's, 1,773 with ten of one theme, and 2,740 with ten of ten themes.
+  Lowering that page takes 0.10 ms with no section, 0.13 with ten of one theme and 0.15 with ten of ten.

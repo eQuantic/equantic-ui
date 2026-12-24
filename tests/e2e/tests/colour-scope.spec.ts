@@ -13,6 +13,15 @@ const rgb = (hex: string): string => {
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 };
 
+/** How far apart two colours are, in the channel where they differ most. */
+const apart = (one: string, other: string): number => {
+  const [a, b] = [one, other].map((colour) => colour.match(/\d+/g)!.slice(0, 3).map(Number));
+  return Math.max(...a.map((channel, at) => Math.abs(channel - b[at])));
+};
+
+/** What a glyph's smoothing lets the band behind it add to its middle: Chromium on Linux answers 238 for 240. */
+const BLEND = 8;
+
 /** `SectionTheme`'s and Photon's colours, [Standard, More] in each mode. */
 const INK = { light: ['#7A1020', '#4A000C'], dark: ['#FFB0B8', '#FFDDE0'] };
 const HINT = { light: ['#105A7A', '#003046'], dark: ['#A0D8F0', '#D8F2FF'] };
@@ -109,8 +118,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(labelled(page, 'pressed 1')).toBeVisible();
         expect(await colourOf(page, 'pressed 1'), 'a component drawn again alone').toBe(rgb(INK[scheme][level]));
 
-        expect(await selectedGlyph(page, 'inside'), 'a selected glyph in the section').toBe(SELECTED);
-        expect(await selectedGlyph(page, 'back on the page'), 'and in the one that states no colour for it').not.toBe(SELECTED);
+        expect(apart(await selectedGlyph(page, 'inside'), SELECTED), 'a selected glyph in the section').toBeLessThanOrEqual(BLEND);
+        expect(apart(await selectedGlyph(page, 'back on the page'), SELECTED), 'and in the one that states no colour for it').toBeGreaterThan(BLEND);
       });
     });
   }
