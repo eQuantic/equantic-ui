@@ -221,6 +221,35 @@ public class WrapperLayoutTransparencyTests
         InARow(new Focus(new Text("x"))).Should().NotContain("width: 100%").And.NotContain("height: 100%");
     }
 
+    /// <summary>
+    /// A field's shell is as tall as its container, which centres the field in a row, and that is no fill: in a corner of a
+    /// stack a field stands in its corner, with a Focus around it or without, as Photon draws it. The Focus hands the shell
+    /// the row's height and keeps the field's own as its least. TypeScript twin: <c>wrapper-width-contract.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldInACornerOfAStack_StandsInItsCorner(bool focused)
+    {
+        VisualNode Field()
+        {
+            var entry = new TextEntry("", null, "Name");
+            return focused ? new Focus(entry) : entry;
+        }
+
+        var stack = new Primitives.Stack { Width = SizeValue.Fixed(300), Height = SizeValue.Fixed(400) };
+        stack.Add(new Positioned(Field(), top: 8, start: 8));
+        var corner = Render(stack).Children.Should().ContainSingle().Which.Attributes["style"];
+        corner.Should().Contain("top: 8px").And.NotContain("bottom");
+
+        var row = new Row(gap: 0) { Height = SizeValue.Fixed(80) };
+        row.Add(Field());
+        var held = Render(row).Children.Should().ContainSingle().Which;
+        if (focused)
+            held.Attributes["style"].Should().Contain("height: 100%").And.NotContain("min-height", "a column never shrinks it under its field");
+        else held.Attributes["class"].Should().Be("eq-field");
+    }
+
     private sealed class TallStrip : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>

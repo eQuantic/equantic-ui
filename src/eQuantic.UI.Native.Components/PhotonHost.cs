@@ -762,6 +762,14 @@ public sealed partial class PhotonHost
             ? stop
             : null;
 
+    /// <summary>A surface Tab arrived at takes the keys its model claims, and is entered by them. Not Tab, which goes on, nor
+    /// Escape and Enter, which let it go and enter it writing nothing.</summary>
+    private bool ReachedTakes(string key, KeyModifiers modifiers) =>
+        key is not ("Tab" or "Escape" or "Enter") && ReachedSurface() is { } reached
+            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard)
+                ?? reached.Sheet!.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
+            && EnterTyped(reached);
+
     /// <summary>The reached surface took what was typed: it is entered, and its component hears it.</summary>
     private bool EnterTyped(FocusStop surface)
     {
@@ -1457,8 +1465,8 @@ public sealed partial class PhotonHost
     {
         if (string.IsNullOrEmpty(text)) return false;
         // A surface Tab arrived at takes what is typed there, and is entered by it. A chord's text is none (see the
-        // search below).
-        if (ReachedSurface() is { } reached && !Chorded)
+        // search below), but Option and AltGr are how a layout writes "@": Alt alone, or with the Ctrl AltGr holds.
+        if (ReachedSurface() is { } reached && (!Chorded || _keyModifiers.HasFlag(KeyModifiers.Alt)))
             return (reached.Code?.Model.HandleText(text) ?? reached.Sheet!.Model.HandleText(text)) && EnterTyped(reached);
         // A focused SHEET types Excel's way: the first character REPLACES the cell (a fresh entry
         // takes it); the rest go in at the entry's caret. The document only changes on commit.
@@ -1516,6 +1524,13 @@ public sealed partial class PhotonHost
     /// events to the platform's input context instead of interpreting them itself.</summary>
     public bool HasTextFocus => _textAt is not null;
 
+    /// <summary>
+    /// Whether what is typed now is text: a field or a surface holds the caret (<see cref="HasTextFocus"/>), or Tab arrived
+    /// at a code surface or a sheet, which the first character enters (#1900). A desktop shell hands the platform's input
+    /// method the keyboard while it is, or a dead key and a candidate typed first there would be lost.
+    /// </summary>
+    public bool TakesText => HasTextFocus || ReachedSurface() is not null;
+
     /// <summary>The last realized frame — the shells' read-only window onto regions and semantics
     /// (probes, bridges). Null before the first render.</summary>
     public RealizeResult? LastFrame => _lastFrame;
@@ -1532,7 +1547,14 @@ public sealed partial class PhotonHost
     /// </summary>
     public bool SetMarkedText(string text)
     {
-        if (_textAt is null) return false;
+        if (_textAt is null)
+        {
+            // A composition that begins where Tab arrived enters the surface, as text does. One the model refuses does not.
+            if (text.Length == 0 || ReachedSurface() is not { } reached
+                || !(reached.Code?.Model.SetComposition(text) ?? reached.Sheet!.Model.SetComposition(text))) return false;
+            _marked = text;
+            return EnterTyped(reached);
+        }
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1874,14 +1896,16 @@ public sealed partial class PhotonHost
     /// from the sheet's own stop, which a dropped keyboard had forgotten (#732).
     /// </summary>
     /// <summary>
-    /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
-    /// being composed (the macOS shell, #984): only a spreadsheet under the selection may claim it, since its
-    /// keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
+    /// A key a shell offers BEFORE the platform's text input, while what is typed is text (<see cref="TakesText"/>) and
+    /// nothing is being composed (the macOS shell, #984): only a spreadsheet under the selection, or one Tab arrived at,
+    /// may claim it, since its keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
     /// key the input context leaves, so a character typed into a field or a code editor is never a binding's.
     /// </summary>
     public bool KeyBeforeText(string key, KeyModifiers modifiers)
     {
-        if (SheetTarget is not { } sheetSurface || !SheetKey(sheetSurface, key, modifiers)) return false;
+        _keyModifiers = modifiers;
+        if (SheetTarget is { } sheetSurface ? !SheetKey(sheetSurface, key, modifiers)
+            : ReachedSurface()?.Sheet is null || !ReachedTakes(key, modifiers)) return false;
         NeedsRender = true;
         return true;
     }
@@ -3987,12 +4011,7 @@ public sealed partial class PhotonHost
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
 
-        // A surface Tab arrived at takes the keys its model claims, and is entered by them. Not Tab, which goes on, nor
-        // Escape and Enter, which let it go and enter it writing nothing.
-        if (key is not ("Tab" or "Escape" or "Enter") && ReachedSurface() is { } reached
-            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard)
-                ?? reached.Sheet!.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard)))
-            return EnterTyped(reached);
+        if (ReachedTakes(key, modifiers)) return true;
 
         // A SPREADSHEET under the selection speaks Excel: arrows move (⌘ jumps to the data edge,
         // ⇧ extends), Tab/Enter walk, Delete clears, ⌘C/⌘V are TSV through the platform clipboard.
@@ -4108,6 +4127,10 @@ public sealed partial class PhotonHost
         {
             case "Tab":
                 return modifiers.HasFlag(KeyModifiers.Shift) ? FocusPrevious() : FocusNext();
+
+            // Space is text where Tab arrived at a surface, as any character is, so it is left to TextInput.
+            case " " or "Space" when ReachedSurface() is not null:
+                return false;
 
             case "Enter" or " " or "Space" when modifiers == KeyModifiers.None:
                 return ActivateFocused();

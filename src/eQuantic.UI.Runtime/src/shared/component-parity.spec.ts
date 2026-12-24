@@ -1449,6 +1449,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           ),
         ),
     ),
+    'fields-in-the-corners-of-a-stack': still(
+      new Stack()
+        .with(new Box(new BoxStyle({ width: 300, height: 400 })))
+        .with(new Positioned(new TextEntry('', null, 'Bare'), 8, null, null, 8))
+        .with(new Positioned(new Focus(new TextEntry('', null, 'Focused')), 80, null, null, 8)),
+    ),
   };
 }
 

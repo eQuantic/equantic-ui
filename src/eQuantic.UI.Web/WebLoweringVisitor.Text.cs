@@ -12,6 +12,9 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
+    /// <summary>The class of a field's shell, which <c>ThemeStylesheet</c> makes as tall as its container.</summary>
+    private const string FieldShell = "eq-field";
+
     /// <summary>
     /// Spec B9/B10 primitive: a REAL chrome-less &lt;input&gt; — the browser owns caret/selection/
     /// IME. The type role rides the generated .eq-type-* class; color/reset styles are inline;
@@ -82,7 +85,7 @@ internal sealed partial class WebLoweringVisitor
             element.RawAttributes["aria-describedby"] = descriptionId;
         }
 
-        var host = new RealizedElement("div") { ClassName = "eq-field" };
+        var host = new RealizedElement("div") { ClassName = FieldShell };
         host.Children.Add(element);
         host.Children.Add(description);
         return host;

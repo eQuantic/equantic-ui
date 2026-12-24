@@ -2,6 +2,8 @@ using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
+using eQuantic.UI.Spreadsheets;
 using FluentAssertions;
 using Xunit;
 
@@ -75,9 +77,10 @@ public class TextFocusHostTests
     }
 
     /// <summary>A page whose editor Tab arrived at, and nothing entered.</summary>
-    private static (PhotonHost Host, Page Page) Arrived()
+    private static (PhotonHost Host, Page Page) Arrived(bool readOnly = false)
     {
         var page = new Page();
+        page.Editor.ReadOnly = readOnly;
         var host = Host(page);
         Press(host, "Tab");
         Press(host, "Tab");
@@ -170,6 +173,107 @@ public class TextFocusHostTests
         Press(host, "Tab");
         page.Heard.Should().Equal("after");
         page.Editor.Editor.Document.Text.Should().Be(Code);
+    }
+
+    /// <summary>A character as a desktop shell hands it over: its key, and its text when nothing claimed the key.</summary>
+    private static void Character(PhotonHost host, string key, string text, KeyModifiers modifiers = KeyModifiers.None)
+    {
+        if (!host.KeyDown(key, modifiers)) host.TextInput(text);
+        Settle(host);
+    }
+
+    [Fact]
+    public void AnEditorTabArrivedAt_TakesASpaceAsTheCharacterItIs()
+    {
+        var (host, page) = Arrived();
+
+        Character(host, " ", " ");
+        Character(host, "x", "x");
+
+        page.Editor.Editor.Document.Text.Should().Be(" xabc");
+    }
+
+    [Theory]
+    [InlineData(KeyModifiers.Alt)]
+    [InlineData(KeyModifiers.Command | KeyModifiers.Alt)]
+    public void AnEditorTabArrivedAt_TakesACharacterItsLayoutWritesWithOptionOrAltGr(KeyModifiers modifiers)
+    {
+        var (host, page) = Arrived();
+
+        Character(host, "@", "@", modifiers);
+
+        page.Editor.Editor.Document.Text.Should().Be("@abc");
+    }
+
+    [Fact]
+    public void AnEditorTabArrivedAt_IsEnteredByWhatAnInputMethodComposes()
+    {
+        var page = new Page();
+        var host = Host(page);
+        Press(host, "Tab");
+        host.TakesText.Should().BeFalse("a letter pressed over a button composes nothing");
+        Press(host, "Tab");
+        host.TakesText.Should().BeTrue("the shell gives the input method the key typed first");
+
+        host.SetMarkedText("´").Should().BeTrue();
+        Settle(host);
+        host.MarkedText.Should().Be("´");
+        host.CommitText("á");
+        Settle(host);
+        Type(host, "x");
+
+        page.Editor.Editor.Document.Text.Should().Be("áxabc");
+    }
+
+    [Fact]
+    public void AnEditorTabArrivedAt_ThatRefusesAComposition_IsNotEnteredByIt()
+    {
+        var (host, page) = Arrived(readOnly: true);
+
+        host.SetMarkedText("´").Should().BeFalse();
+        host.HasMarkedText.Should().BeFalse();
+
+        Press(host, "Tab");
+        page.Heard.Should().Equal("after");
+        page.Editor.Editor.Document.Text.Should().Be(Code);
+    }
+
+    [Fact]
+    public void WhatIsCommittedAfterAChord_IsTheTextOfTheKeyTheShellOfferedSince()
+    {
+        var (host, page) = Arrived();
+        host.KeyDown("j", KeyModifiers.Command);
+
+        // The macOS shell's route while what is typed is text: the key first, then what the input context makes of it.
+        host.KeyBeforeText("x", KeyModifiers.None).Should().BeFalse("only a sheet claims a key before its text");
+        host.CommitText("x");
+        Settle(host);
+
+        page.Editor.Editor.Document.Text.Should().Be("xabc");
+    }
+
+    [Fact]
+    public void ASheetTabArrivedAt_HearsItsKeysBeforeTheInputMethod_AndIsEnteredByACompositionInItsCell()
+    {
+        var sheet = new SheetController(rows: 20, cols: 5);
+        var column = new Column(gap: 8);
+        column.Add(new Button("Before", onPressed: () => { }));
+        column.Add(new Spreadsheet(sheet) { Width = SizeValue.Fixed(400), Height = SizeValue.Fixed(300) });
+        var host = Host(column);
+        Press(host, "Tab");
+        Press(host, "Tab");
+        sheet.FocusNode.HasFocus.Should().BeTrue();
+
+        host.KeyBeforeText("Tab", KeyModifiers.None).Should().BeFalse("Tab goes on from a sheet nothing entered");
+        host.KeyBeforeText("ArrowDown", KeyModifiers.None).Should().BeTrue();
+        Settle(host);
+        sheet.ActiveCell.ToA1().Should().Be("A2");
+
+        host.SetMarkedText("´").Should().BeTrue();
+        host.CommitText("á");
+        Settle(host);
+        sheet.Editing.Should().BeTrue();
+        sheet.Entry.Document.Text.Should().Be("á");
     }
 
     [Theory]

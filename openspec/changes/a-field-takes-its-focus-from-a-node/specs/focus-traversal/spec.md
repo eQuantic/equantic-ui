@@ -91,7 +91,9 @@ When the window of a desktop shell, or the browser's, stops receiving the keys, 
 answer `HasFocus` and `HasPrimaryFocus` false and tell so, and when it receives them again the nodes of the stop that has
 the focus then SHALL answer true and tell so: the same stop, unless a request, a layer or an `Unfocus()` moved it
 meanwhile. A layer that opens meanwhile SHALL record the stop that had the focus as its opener. A frame of the page that
-takes the focus SHALL NOT count as the window losing the keys: the frame is the stop that has it. On Android and iOS the
+takes the focus SHALL NOT count as the window losing the keys: the frame is the stop that has it. A page that starts
+where the keyboard is not, in a tab behind another or a window behind another, SHALL start with no node that has the
+focus, until its window receives the keys. On Android and iOS the
 nodes SHALL keep the focus while the app is in the background, as Flutter's do.
 
 #### Scenario: Another window and back
@@ -99,6 +101,11 @@ nodes SHALL keep the focus while the app is in the background, as Flutter's do.
 - **WHEN** a `TextInput` with a node has the focus and the window loses the keyboard and gets it again, in Chromium and
   on the macOS and Windows shells
 - **THEN** the node tells that it lost the focus and then that it has it, and what is typed next goes to the field
+
+#### Scenario: A page opened in a tab behind another
+
+- **WHEN** a page whose field takes the focus as it appears is opened in a background tab, and the person turns to it
+- **THEN** the field's node has no focus until they do, and it tells that it has it then
 
 #### Scenario: A dialog opened by a timer while another window has the keys
 

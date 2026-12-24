@@ -67,8 +67,18 @@ internal sealed partial class WebLoweringVisitor
         if (child is not null)
         {
             TakeAllItAsksFor(style, child);
+            // A field's shell is as tall as its container and centres the field in it by its class (.eq-field), so its host
+            // hands it that height and keeps the field's own as its least. A field does not FILL for that: one in a corner
+            // of a stack stands in its corner (Fills).
+            if (IsAFieldsShell(child)) style.Height = "100%";
             element.Children.Add(child);
         }
         return (element, child);
     }
+
+    /// <summary>Whether what a child lowered to is a field's shell, read through the elements that draw no box. The
+    /// TypeScript twin is <c>isAFieldsShell</c>.</summary>
+    private static bool IsAFieldsShell(HtmlElement element) => DrawsNoBox(element)
+        ? element.Children.OfType<HtmlElement>().ToList() is [var only] && IsAFieldsShell(only)
+        : element.ClassName?.Split(' ').Contains(FieldShell) == true;
 }

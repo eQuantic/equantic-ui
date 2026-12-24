@@ -879,10 +879,6 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const width = (node as DrawingNode).width as unknown;
       return { width: typeof width === 'object' && (width as { kind?: string } | null)?.kind === 'fill', height: false };
     }
-    // A field's shell is as tall as its container and centres the field in it, so what wraps the field hands it that
-    // height (C# twin, #1900).
-    case 'textEntry':
-      return { width: false, height: true };
     case 'pressable':
       return fills((node as PressableNode).child);
     case 'adjustable':

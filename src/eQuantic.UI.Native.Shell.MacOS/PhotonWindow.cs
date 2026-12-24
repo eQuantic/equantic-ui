@@ -339,7 +339,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // The IME doors: while a field holds the caret the input context interprets keys, and
         // what it decides comes back through these — composed text, the composition in flight,
         // the ranges it asks about, and the caret rect its candidate window anchors to.
-        PhotonContentView.HasTextFocus = () => host.HasTextFocus;
+        PhotonContentView.TakesText = () => host.TakesText;
         PhotonContentView.OnInsertText = text => { if (host.CommitText(text)) Present(); };
         PhotonContentView.OnMarkedText = text => { if (host.SetMarkedText(text)) Present(); };
         PhotonContentView.HasMarked = () => host.HasMarkedText;

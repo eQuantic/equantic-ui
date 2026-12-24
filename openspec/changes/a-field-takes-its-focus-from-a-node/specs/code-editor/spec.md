@@ -36,8 +36,9 @@ give it back to the code. The find chord SHALL give the keyboard to a find bar t
 ### Requirement: A surface the walk reached takes what is typed on Photon
 
 On Photon, Tab SHALL land on a code surface or a sheet with its focus ring and the next Tab SHALL go on. Any key the
-surface's model claims, but Tab and Escape, and any text SHALL enter it and be taken by it. Enter SHALL enter it and
-write nothing.
+surface's model claims, but Tab and Escape, and any text SHALL enter it and be taken by it: a space, a character its
+layout writes with Option or AltGr, and what the platform's input method composes included. The text of a chord is none.
+Enter SHALL enter it and write nothing.
 
 #### Scenario: Tab through an editor
 
@@ -48,3 +49,9 @@ write nothing.
 
 - **WHEN** Tab lands on an editor and `x` is typed
 - **THEN** `x` is in the document, and the next Tab is the editor's
+
+#### Scenario: A space, an at sign and an accent where Tab landed
+
+- **WHEN** Tab lands on an editor and the first thing typed is a space, `@` written with Option on a Mac or with AltGr on
+  Windows, or `á` composed from a dead key
+- **THEN** it is in the document, and what is typed next goes after it

@@ -75,11 +75,11 @@ internal static class PhotonContentView
     internal static Func<string, Primitives.KeyModifiers, bool>? OnKeyBeforeText { get; set; }
 
     // ---- NSTextInputClient doors ---------------------------------------------------------------
-    // While a field holds the caret, key events go to the PLATFORM'S input context and come back
+    // While what is typed is text, key events go to the PLATFORM'S input context and come back
     // through these: composed text, the composition in flight, and editing keys as selectors.
 
-    /// <summary>Whether a field or code surface holds the caret — decides who interprets a key.</summary>
-    internal static Func<bool>? HasTextFocus { get; set; }
+    /// <summary>Whether what is typed now is text (<c>PhotonHost.TakesText</c>): decides who interprets a key.</summary>
+    internal static Func<bool>? TakesText { get; set; }
 
     /// <summary>The platform finished composing: committed text enters the field.</summary>
     internal static Action<string>? OnInsertText { get; set; }
@@ -251,13 +251,13 @@ internal static class PhotonContentView
         var keyCode = SendUShort(@event, Sel("keyCode"));
         var name = MacKeys.NameOf(keyCode, text);
 
-        // While a field holds the caret, the PLATFORM interprets the key: a dead key marks, "´"
+        // While what is typed is text, the PLATFORM interprets the key: a dead key marks, "´"
         // then "a" arrives as one committed "á", and a CJK method composes over many keystrokes.
         // Command/Control chords keep the direct route — ⌘A/⌘C/⌘Z belong to the app, and handing
         // them to the input context would type them.
         // A function key composes nothing either: F7 is a command, and the input context would take
         // it and answer for it, so the app's own chord never heard it.
-        var composing = HasTextFocus?.Invoke() == true
+        var composing = TakesText?.Invoke() == true
             && (modifiers & (Primitives.KeyModifiers.Command | Primitives.KeyModifiers.Control)) == 0
             && !MacKeys.IsFunctionKey(keyCode);
         if (composing)
