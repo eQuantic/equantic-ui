@@ -1761,7 +1761,7 @@ A `T[]` converted to `ICollection<T>` or `IList<T>` SHALL refuse `Add`, `Remove`
 
 ### Requirement: A params parameter is the array it is
 
-A `params` parameter of a method, a local function, a delegate or a constructor on a twin the build writes SHALL be one array: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A constructor's overloads SHALL count it as one argument, always passed.
+A `params` parameter of a method, a local function, a delegate or a constructor SHALL be one array on every twin, the ones a build writes and the ones the runtime writes by hand: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A null handed whole SHALL be null there, a literal or a variable that holds one. A constructor's overloads SHALL count it as one argument, always passed.
 
 #### Scenario: A large array
 
@@ -1782,6 +1782,30 @@ A `params` parameter of a method, a local function, a delegate or a constructor 
 
 - **WHEN** a class declares `Chained(params int[] xs)` and `Chained(string s, int n) : this(1, 2, n)`
 - **THEN** the build completes, `new Chained("s", 7)` holds three elements and `new Chained(5, 6)` two, as in .NET; the build refused it with EQ1009
+
+#### Scenario: A null handed whole
+
+- **WHEN** a page calls `ThemeValues.Of(null)`, and `int Count(params string[] xs) => xs is null ? -1 : xs.Length` with a variable that holds null
+- **THEN** the first throws `ArgumentNullException` naming `records` and the second answers -1, as in .NET; JavaScript refused to spread the null, before the method ran
+
+#### Scenario: A twin the runtime writes by hand
+
+- **WHEN** a page builds `new FileFilter("Images", kept)` over an array it holds, and writes `kept[0]` after it
+- **THEN** the filter's `Extensions` is the page's array, as in .NET; it was a copy
+
+### Requirement: A null handed to .NET's own params parameter is refused by its name
+
+`string.Concat`, `string.Format`, `string.Join` and `StringBuilder.AppendFormat` SHALL refuse a null array or sequence with `ArgumentNullException`, by the parameter's name and in .NET's words, a null template of `Format` before a null array. `string.Concat` of one argument SHALL follow the overload C# binds: a value handed as `object` is its text, a null one no text, and a sequence's values are each written as `string.Join` writes them.
+
+#### Scenario: A null array
+
+- **WHEN** a page runs `string.Concat(none)` over a null `string[]`, and `string.Format("a{0}", none)` over a null `object[]`
+- **THEN** each throws `ArgumentNullException`, naming `values` and `args`, as in .NET; both threw JavaScript's TypeError
+
+#### Scenario: One value handed to Concat
+
+- **WHEN** `string.Concat(o)` runs over an `object` that holds null, 5 or true, and `string.Concat(new[] { true, false })`
+- **THEN** they answer an empty text, `5`, `True` and `TrueFalse`, as in .NET
 
 ### Requirement: A primitive's Equals answers by its own type
 

@@ -396,10 +396,10 @@ internal sealed class TwinConstructor
     }
 
     /// <summary>
-    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one of the SDK's own,
-    /// which a hand-written twin may spell, or one no model can say whose it is. Any other is the array it is,
-    /// which a call packs the elements it lists into and hands an array whole as it is, so it meets no
-    /// argument cap and the constructor holds the caller's array, as a method's does (#1159, #1192).
+    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one a compile with no model
+    /// reads. Any other is the array it is, which a call packs the elements it lists into and hands an array whole
+    /// as it is, so it meets no argument cap and the constructor holds the caller's array, as a method's does
+    /// (#1159, #1192, #2852).
     /// </summary>
     private bool IsRest(ParameterSyntax parameter) => BoundArguments.IsRest(parameter, _modelFor(parameter)?.Compilation);
 

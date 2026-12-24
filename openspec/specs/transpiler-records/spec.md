@@ -52,8 +52,8 @@ constructor's body. A derived record's initializers SHALL run before its base's 
 A construction SHALL call the twin's constructor with the arguments of the C# constructor the call
 binds, as the bound tree binds them: each in its parameter's place and evaluated in the order it is
 written, a skipped optional parameter left to the constructor's default, an array passed whole to a
-`params` parameter spread, named or not, and an element packed into one passed as it is. It SHALL apply an object initializer to what the
-constructor built, once the constructor has returned, element by element in source order: an
+`params` parameter as it is, named or not, and the elements a call lists for one packed into its array. It SHALL
+apply an object initializer to what the constructor built, once the constructor has returned, element by element in source order: an
 assignment sets the member, a nested collection initializer adds each element to the collection the
 member holds through the `Add` the bound tree binds (an extension's through its home, a collection's
 own as every call to it lowers, a dictionary's pair and an `ICollection<T>` member's included), a nested

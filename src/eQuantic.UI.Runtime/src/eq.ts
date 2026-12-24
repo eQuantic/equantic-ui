@@ -154,6 +154,7 @@ import {
   recordTextGroup,
   stringFormat,
   stringFormatInvariant,
+  stringFormatArray,
   textGroup,
   tupleText,
   tupleTextGroup,
@@ -546,6 +547,7 @@ export const $eq = {
     group: textGroup,
     stringFormat,
     stringFormatInvariant,
+    stringFormatArray,
     /** A number boxed with its .NET type for `string.Format`, whose arguments are objects. */
     asNumber,
     stringBuilder,

@@ -3,6 +3,7 @@ import {
   format,
   stringFormat,
   stringFormatInvariant,
+  stringFormatArray,
   asNumber,
   recordText,
   recordTextGroup,
@@ -119,6 +120,18 @@ describe('a number in .NET notation, a float with its own digits (#378)', () => 
   it('aligns a null as the empty text it writes', () => {
     expect(format(null, null, 4)).toBe('    ');
     expect(format(undefined, null, -3)).toBe('   ');
+  });
+});
+
+describe('stringFormatArray (string.Format over an array handed whole)', () => {
+  it('should read the values from the array, in the culture it is told', () => {
+    expect(stringFormatArray('{1}-{0}', ['a', 'b'])).toBe('b-a');
+    expect(stringFormatArray('{0:F2}', [1234.5], true)).toBe('1234.50');
+  });
+
+  it('should refuse a null array by its name, after a null template', () => {
+    expect(() => stringFormatArray('{0}', null)).toThrow("Value cannot be null. (Parameter 'args')");
+    expect(() => stringFormatArray(null as unknown as string, null)).toThrow("Value cannot be null. (Parameter 'format')");
   });
 });
 

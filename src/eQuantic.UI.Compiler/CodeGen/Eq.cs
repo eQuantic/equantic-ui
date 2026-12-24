@@ -287,6 +287,9 @@ public static class Eq
     /// <summary><c>string.Format(CultureInfo.InvariantCulture, …)</c>: every placeholder in the
     /// invariant culture.</summary>
     public const string StringFormatInvariant = "$eq.text.stringFormatInvariant";
+    /// <summary><c>string.Format</c> over an array handed whole, refused by its name when it is null, with
+    /// <c>true</c> third for the invariant culture.</summary>
+    public const string StringFormatArray = "$eq.text.stringFormatArray";
     /// <summary>A number on its way into <c>string.Format</c>, boxed with its .NET type
     /// (<see cref="Strategies.FormatKind"/>): a float writes its own digits, not those of the double
     /// underneath (#378), an integer rounds a formatted half away from zero (#393) and writes a

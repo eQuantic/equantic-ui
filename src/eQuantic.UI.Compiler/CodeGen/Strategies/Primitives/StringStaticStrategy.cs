@@ -113,6 +113,8 @@ public class StringStaticStrategy : IConversionStrategy
         if (methodName == "Concat")
         {
             if (args.Count == 0) return "''";
+            if (args.Count == 1 && context.SemanticHelper.GetOperation(invocation) is IInvocationOperation { Arguments: [var only] } concat)
+                return ConcatOfOne(invocation, concat.TargetMethod, only, context);
             // string.Concat(a, b, c) -> a + b + c
             // But if it's an array, use join
             if (args.Count == 1)
@@ -197,6 +199,9 @@ public class StringStaticStrategy : IConversionStrategy
         // A value can be a SPREAD, `..xs` in a collection expression, or the params array passed
         // whole, whose elements the call receives.
         var values = new List<(int Slot, ExpressionSyntax Value, bool Spread)>();
+        // The params array handed whole, which the formatter takes as the array it is: spread, a null one was
+        // JavaScript's TypeError where .NET refuses it by name (#2852).
+        var handed = false;
         var written = new List<ExpressionSyntax>();
         if (context.SemanticHelper.GetSymbol(node) is IMethodSymbol { Parameters.Length: > 0 } method)
         {
@@ -227,7 +232,7 @@ public class StringStaticStrategy : IConversionStrategy
             // An array WRITTEN IN PLACE is its elements: they are the values, each boxed as C#
             // boxes it into the array, so a float in `new object[] { 0.1f }` keeps its own digits,
             // and a collection's spread element stays a spread. They take the array's place in the
-            // written order, where the array ran them. Any other array is spread as it is.
+            // written order, where the array ran them. Any other array is handed as it is.
             if (whole && ElementsOf(values[0].Value) is { } elements)
             {
                 var at = written.IndexOf(values[0].Value);
@@ -236,9 +241,9 @@ public class StringStaticStrategy : IConversionStrategy
                 var slot = values[0].Slot;
                 values = elements.Select(element => (slot, element.Value, element.Spread)).ToList();
             }
-            else if (whole)
+            else
             {
-                values[0] = values[0] with { Spread = true };
+                handed = whole;
             }
             if (template is null || context.SemanticHelper.GetType(template) is not { SpecialType: SpecialType.System_String })
                 return context.Unhandled(node, "string.Format over a CompositeFormat");
@@ -288,10 +293,10 @@ public class StringStaticStrategy : IConversionStrategy
             }
         }
 
-        var function = Eq.StringFormat;
+        var invariant = false;
         if (provider is not null)
         {
-            if (NamedCulture.IsInvariant(provider, context)) function = Eq.StringFormatInvariant;
+            if (NamedCulture.IsInvariant(provider, context)) invariant = true;
             else if (!NamedCulture.IsCurrent(provider, context))
             {
                 context.Report(node, ConversionSeverity.Error, "EQ2108",
@@ -307,7 +312,7 @@ public class StringStaticStrategy : IConversionStrategy
         if (context.SemanticHelper.GetSymbol(template) is IPropertySymbol templateProperty
             && Services.ResourceClasses.IsResourceAccessor(templateProperty))
         {
-            ValidateResourceTemplate(node, values.Any(value => value.Spread) ? int.MaxValue : values.Count, templateProperty, context);
+            ValidateResourceTemplate(node, handed || values.Any(value => value.Spread) ? int.MaxValue : values.Count, templateProperty, context);
         }
 
         // Route to the runtime helper, which substitutes {i}/{i,width}/{i:spec} (the spec through the
@@ -329,7 +334,8 @@ public class StringStaticStrategy : IConversionStrategy
                 ? text => $"{Eq.AsNumber}({text}, '{kind}')"
                 : null;
         string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text) =>
-            value.Spread
+            handed ? text
+            : value.Spread
                 ? BoxOf(ElementTypeOf(context.SemanticHelper.GetType(value.Value))) is { } spreadBox
                     ? $"...Array.from({text}, ($value) => {spreadBox("$value")})"
                     : $"...{text}"
@@ -343,6 +349,10 @@ public class StringStaticStrategy : IConversionStrategy
                     ? box(text)
                     : text;
 
+        string Call(IEnumerable<string> arguments) => handed
+            ? $"{Eq.StringFormatArray}({string.Join(", ", invariant ? arguments.Append("true") : arguments)})"
+            : $"{(invariant ? Eq.StringFormatInvariant : Eq.StringFormat)}({string.Join(", ", arguments)})";
+
         // In the written order, the call is text as it always was. Out of it, the parts are the
         // arguments in the order C# evaluates them and the call names them where it passes them:
         // the template writer binds every part that could be observed, so each runs where C# runs it.
@@ -350,16 +360,14 @@ public class StringStaticStrategy : IConversionStrategy
         if (passedOrder.SequenceEqual(written))
         {
             var rest = passed.Select(value => Passed(value, context.Converter.ConvertExpression(value.Value))).ToList();
-            var fmt = context.Converter.ConvertExpression(template);
-            return rest.Count > 0 ? $"{function}({fmt}, {string.Join(", ", rest)})" : $"{function}({fmt})";
+            return Call(rest.Prepend(context.Converter.ConvertExpression(template)));
         }
         if (written.Count > 10)
             return context.Unhandled(node, "string.Format whose named arguments reorder more than ten values");
         var parts = written.Select(argument => context.Converter.ConvertIr(argument)).ToList();
         string Hole(ExpressionSyntax argument) => "{" + written.IndexOf(argument) + "}";
         var holes = passed.Select(value => Passed(value, Hole(value.Value)));
-        var call = $"{function}({string.Join(", ", holes.Prepend(Hole(template)))})";
-        return JsExprWriter.Write(JsExpr.Template(call, parts));
+        return JsExprWriter.Write(JsExpr.Template(Call(holes.Prepend(Hole(template))), parts));
     }
 
     /// <summary>Whether the spelling alone proves an array written in place binds as the params
@@ -641,20 +649,43 @@ public class StringStaticStrategy : IConversionStrategy
             return JsExprWriter.Write(JsExpr.Template(template, parts));
         }
 
+        return JoinedSequence("{0}", "{1}", node, method, bound, context);
+    }
+
+    /// <summary>
+    /// <c>string.Concat</c> of one argument, by the overload C# bound: the text of a value handed as an
+    /// <c>object</c>, a null one as nothing, and a sequence's values as <c>string.Join</c> writes them with nothing
+    /// between, a null one refused by the parameter's name. The argument was spread into an array for all of them,
+    /// which JavaScript refuses for a null and for a number, and which wrote a bool in its own words (#2852).
+    /// </summary>
+    private static string ConcatOfOne(InvocationExpressionSyntax node, IMethodSymbol method, IArgumentOperation bound, ConversionContext context)
+    {
+        if (bound.ArgumentKind != ArgumentKind.Explicit || bound.Parameter?.Type is { SpecialType: SpecialType.System_Object })
+            return ConcatCall(node, context);
+        context.UsedHelpers.Add(Eq.Import);
+        return JoinedSequence("''", "{0}", node, method, bound, context);
+    }
+
+    /// <summary>The runtime's join over the sequence <paramref name="bound"/> hands, each value written by its own type
+    /// and a null sequence refused by its parameter's name, which is <c>values</c> where the call says none.</summary>
+    private static string JoinedSequence(string separator, string values, InvocationExpressionSyntax node, IMethodSymbol method,
+        IArgumentOperation bound, ConversionContext context)
+    {
+        var valuesParameter = bound.Parameter!;
         var valuesType = context.SemanticHelper.GetType((ExpressionSyntax)bound.Value.Syntax) ?? valuesParameter.Type;
         // The runtime asks the conversion of a value that is not null, so a nullable element type is
         // its value type, and a string needs none.
         var element = valuesType.GetEnumerableElementType()?.UnwrapNullable()?.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
         var probe = element is null ? null : StringConversion.Of(element, JsExpr.Identifier("$value"), context);
         var text = probe is null or JsIdentifier { Name: "$value" } ? null : JsExpr.Arrow("$value", probe);
-        var parameter = valuesParameter.Name == "value" ? "'value'" : null;
+        var parameter = valuesParameter.Name == "values" ? null : $"'{valuesParameter.Name}'";
 
         var call = (text, parameter) switch
         {
-            (null, null) => $"{Eq.StringJoin}({{0}}, {{1}})",
-            (null, _) => $"{Eq.StringJoin}({{0}}, {{1}}, undefined, {parameter})",
-            (_, null) => $"{Eq.StringJoin}({{0}}, {{1}}, {JsExprWriter.Write(text)})",
-            _ => $"{Eq.StringJoin}({{0}}, {{1}}, {JsExprWriter.Write(text)}, {parameter})",
+            (null, null) => $"{Eq.StringJoin}({separator}, {values})",
+            (null, _) => $"{Eq.StringJoin}({separator}, {values}, undefined, {parameter})",
+            (_, null) => $"{Eq.StringJoin}({separator}, {values}, {JsExprWriter.Write(text)})",
+            _ => $"{Eq.StringJoin}({separator}, {values}, {JsExprWriter.Write(text)}, {parameter})",
         };
         return JsExprWriter.Write(ParameterTemplate.Call(call, null, node, method, context));
     }

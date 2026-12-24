@@ -43,6 +43,7 @@ public class ParamsArrayConformanceTests
     [InlineData("return Bag.Sum(1) + \"|\" + Bag.Sum(1, 2) + \"|\" + Bag.Sum(1, 2, 3) + \"|\" + Bag.Sum(1, new[] { 2, 3, 4 }) + \"|\" + Bag.Sum(xs: new[] { 2 }, seed: 1);")]
     [InlineData("var b = new Bag(); return b.Names() + \"|\" + b.Names(\"a\", \"b\") + \"|\" + b.Names(new[] { \"c\" });")]
     [InlineData("var b = new Bag(); return b.IsNull(null).ToString();")]
+    [InlineData("int[] none = null; var b = new Bag(); return b.IsNull(none) + \"|\" + b.IsNull(xs: none) + \"|\" + b.IsNull();")]
     // An array of ints is ONE element of a params object[].
     [InlineData("var b = new Bag(); int[] one = { 1, 2 }; object[] two = { 1, 2 }; return b.Objects(one) + \"|\" + b.Objects(two) + \"|\" + b.Objects(1, \"a\");")]
     // Through a base, an interface, an extension, a delegate and a method group.
@@ -92,6 +93,27 @@ public class ParamsArrayConformanceTests
     [InlineData("var a = new[] { 5 }; var r = new RecP(1, 2); var s = new RecP(a); return r.Xs.Length + \"|\" + object.ReferenceEquals(a, s.Xs);")] // 2|True
     public void AConstructorsParamsParameter_IsTheArrayItIs(string statements) =>
         ModuleGraph.AssertSameAsDotNet(Constructors, false, ("case", statements));
+
+    /// <summary>
+    /// A null handed to a <c>params</c> parameter of .NET's own, which each refuses by the parameter's name, and what each
+    /// answers for an array handed whole. The page spread the null, and threw a TypeError instead (#2852).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("string[] none = null; try { return string.Concat(none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; try { return string.Concat(none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("IEnumerable<int> none = null; try { return string.Concat(none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; try { return string.Format(\"a{0}\", none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; string text = null; try { return string.Format(text, none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; try { return string.Format(System.Globalization.CultureInfo.InvariantCulture, \"a{0}\", none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; try { return new System.Text.StringBuilder().AppendFormat(\"a{0}\", none).ToString(); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("string[] none = null; try { return string.Join(\",\", none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[] none = null; try { return string.Join(\",\", none); } catch (ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("char[] none = null; return \" a \".Trim(none) + \"|\" + \"a b\".Split(none).Length;")]
+    [InlineData("object none = null; object five = 5; object yes = true; return \"[\" + string.Concat(none) + \"]\" + string.Concat(five) + string.Concat(yes) + string.Concat((object)1.5);")]
+    [InlineData("var texts = new[] { \"a\", null, \"b\" }; var held = new object[] { 1, null, true }; return string.Concat(texts) + \"|\" + string.Concat(held) + \"|\" + string.Concat(new[] { true, false }) + \"|\" + string.Concat(new List<double> { 1.5, 2 }) + \"|\" + string.Concat(\"abc\") + \"|\" + string.Concat(texts.Where(t => t != null));")]
+    [InlineData("var held = new object[] { \"a\", 1 }; var texts = new[] { \"b\", null }; return string.Format(\"{1}-{0}\", held) + \"|\" + string.Format(\"{1}-{0}\", texts) + \"|\" + string.Format(args: held, format: \"{0}{1}\") + \"|\" + string.Format(System.Globalization.CultureInfo.InvariantCulture, \"{0}\", held);")]
+    public void ANullForAParamsOfDotNets_IsRefusedByItsName(string statements) =>
+        ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));
 
     /// <summary>
     /// A <c>params</c> parameter of the SDK's own types. It stayed a rest parameter in a twin written by hand, and

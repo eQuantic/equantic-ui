@@ -1572,9 +1572,30 @@ const FORMAT_INDEX =
  * the interpolation path (`$"{x:F2}"`), which already uses `format`.
  */
 export function stringFormat(template: string, ...args: unknown[]): string {
+  return stringFormatArray(template, args);
+}
+
+/** `string.Format(CultureInfo.InvariantCulture, template, …)`: every placeholder written in the
+ * invariant culture, whoever reads the page (#377). */
+export function stringFormatInvariant(template: string, ...args: unknown[]): string {
+  return stringFormatArray(template, args, true);
+}
+
+/** `string.Format(template, args)` over an array handed whole, a null one refused by its name (#2852), in the
+ * invariant culture where `invariant` says so. */
+export function stringFormatArray(template: string, args: readonly unknown[] | null, invariant = false): string {
+  if (invariant) {
+    invariantDepth++;
+    try {
+      return stringFormatArray(template, args);
+    } finally {
+      invariantDepth--;
+    }
+  }
   // A null template is .NET's ArgumentNullException, by its parameter's name: read through null, it
   // was a NullReferenceException.
   if (template == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'format')");
+  if (args == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'args')");
   return template.replace(
     /\{\{|\}\}|\{(\d+)(?:,(-?\d+))?(?::([^}]*))?\}/g,
     (m, idx, width, spec) => {
@@ -1589,17 +1610,6 @@ export function stringFormat(template: string, ...args: unknown[]): string {
       return pad(general(v), alignment);
     },
   );
-}
-
-/** `string.Format(CultureInfo.InvariantCulture, template, …)`: every placeholder written in the
- * invariant culture, whoever reads the page (#377). */
-export function stringFormatInvariant(template: string, ...args: unknown[]): string {
-  invariantDepth++;
-  try {
-    return stringFormat(template, ...args);
-  } finally {
-    invariantDepth--;
-  }
 }
 
 /**
