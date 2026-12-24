@@ -134,6 +134,28 @@ public class HeroFlightsTests
     }
 
     [Fact]
+    public void AFadeTurnedBack_FliesFromWhereItsHeroStands()
+    {
+        // A Hero that fades in is drawn at its own place and nowhere on the way to it, whatever the path says.
+        var flights = new HeroFlights();
+        flights.Commit([Side("a", "item", Item)], [Side("a", "header", Header)], reduced: true, 0);
+
+        flights.Commit([Side("a", "header", Header)], [Side("a", "item again", Item)], reduced: false, 50);
+
+        flights.Live.Should().ContainSingle().Which.BoxAt(Item, 50).Should().Be(Header);
+    }
+
+    [Fact]
+    public void AMotionOfNoDuration_ArrivesAtOnce()
+    {
+        var flights = new HeroFlights();
+
+        flights.Commit([Side("a", "item", Item)], [Side("a", "header", Header, ms: 0)], reduced: false, 0)
+            .Started.Should().BeEmpty();
+        flights.Live.Should().BeEmpty();
+    }
+
+    [Fact]
     public void AFlightWhoseDestinationLeaves_EndsWithTheCommit()
     {
         var flights = new HeroFlights();
