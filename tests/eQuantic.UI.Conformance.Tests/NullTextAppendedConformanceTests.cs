@@ -25,7 +25,46 @@ public class NullTextAppendedConformanceTests
             public string Own() { Field += "a"; Prop += 1; Texts[0] += 'c'; return Field + Prop + Texts[0]; }
             public string Read() => Texts[0] + "a" + $"{Texts[1]}";
             public string Annotated() { string? s = null; s += 1; s += 2; return s; }
+            public (string? Name, int N)[] Pairs = { ("x", 1), ("y", 2) }; public Bag Current { get { Asked++; return Next!; } }
+            public Bag Fresh { get { Asked++; return new Bag { Field = "x" + Asked }; } }
         }
+        public class Page
+        {
+            private string? _log; private string? _named; private readonly string? _kept = "k"; public string? Set { get; init; } = "i";
+            private string? Named { get => _named; set => _named = string.IsNullOrEmpty(value) ? null : value; }
+            private string? Auto { get; set; }
+            [System.Diagnostics.CodeAnalysis.AllowNull] public string Allowed = "";
+            private void Clear() { _log = null; Auto = null; }
+            public string Field() { _log = "x"; Clear(); _log += "a"; return _log; }
+            public string Read() { _log = "x"; Clear(); return _log + "a" + $"{_log}"; }
+            public string Checked() { if (_log is null) _log = "s"; Clear(); _log += "a"; return _log; }
+            public string Prop() { Auto = "x"; Clear(); Auto += "a"; return Auto; }
+            public string Normal() { Named = ""; Named += "a"; return Named; }
+            public string Two() { var other = this; _log = "x"; other._log = null; _log += "a"; return _log; }
+            public string Allow() { Allowed = null; Allowed += "a"; return Allowed; }
+            public string Lambda() { string? s = "x"; Action add = () => s += "a"; s = null; add(); return s; }
+            public string Inferred() { var s = "x"; Action add = () => s += "a"; s = null; add(); return s; }
+            public string Local() { string? s = "x"; void Clear() { s = null; } Clear(); s += "a"; return s; }
+            public string Lent() { string? s = "x"; void Take(out string? t) { t = null; } Action clear = () => Take(out s); clear(); s += "a"; return s; }
+            public string Taken() { string? s = "x"; Action clear = () => (s, _) = (null, 1); clear(); s += "a"; return s; }
+            public string Given(string? s) { s = "x"; Action clear = () => s = null; clear(); s += "a"; return s; }
+            public string Kept() => _kept + Set;
+        }
+        public class Primary(string? text) { public void Clear() => text = null; public string Add() { text = "x"; Clear(); text += "a"; return text; } }
+        public class Elements
+        {
+            private readonly string[] _none = new string[2];
+            public string Each() { var s = ""; foreach (var t in _none) s += t; return s; }
+            public string Arm(bool first) { var s = "x"; s += first ? _none[0] : ""; return s; }
+            public string Cast() => (string)_none[0] + "a" + (1 switch { 1 => _none[1], _ => "" }) + (Missing() ?? _none[0]);
+            public string Kept() { var t = _none[0]; var u = t; t += "a"; return t + u + "b"; }
+            public string Assigned() { var t = "x"; t = _none[0]; return t + "a"; }
+            public string Spanned() { Span<string> s = new string[2]; s[0] += "a"; ReadOnlySpan<string> r = new string[2]; return s[0] + r[1] + "b"; }
+            private static string? Missing() => null;
+        }
+        public class Held { public (string? Name, int N) Pair; public decimal Total = 1m; public int Asked; public Held Same { get { Asked++; return this; } } }
+        public class Two { public static implicit operator string(Two t) => "two"; }
+        public class Nothing { public static implicit operator string?(Nothing n) => null; }
         """;
 
     private static void Same(bool annotate, params (string Name, string Statements)[] cases) =>
@@ -63,6 +102,14 @@ public class NullTextAppendedConformanceTests
         ("a sum", "string s = null; s += 1 + 2; return s;"),
         ("the value it answers", "string s = null; var t = (s += \"a\") + \"b\"; return t + s;"),
         ("a target of a call, once", "var b = new Bag(); b.Get().Field += \"a\"; b.Get().Items[b.Asked - 2] += \"b\"; return b.Field + b.Items[0] + b.Asked;"),
+        ("an element of a pair, once", "var p = new Bag().Pairs; var i = 0; p[i++].Name += \"a\"; return p[0].Name + p[1].Name + i;"),
+        ("in parentheses, once", "var p = new[] { \"x\", \"y\" }; var i = 0; (p[i++]) += \"a\"; return p[0] + p[1] + i;"),
+        ("a call in parentheses, once", "var b = new Bag { Field = \"x\" }; (b.Get().Field) += \"a\"; return b.Field + b.Asked;"),
+        ("a number in a pair, once", "var p = new Bag().Pairs; var i = 0; p[i++].N += 5; return p[0].N + \"|\" + p[1].N + i;"),
+        ("a getter behind a guard, once", "var b = new Bag { Next = new Bag { Field = \"x\" } }; b?.Current.Field += \"a\"; return b.Next.Field + b.Asked;"),
+        ("a new object behind a guard, once", "var b = new Bag(); b?.Fresh.Field += \"a\"; return b.Asked;"),
+        ("a pair's element behind a guard", "var h = new Held(); h?.Pair.Name += \"a\"; h?.Pair.N = 4; return h.Pair.Name + h.Pair.N;"),
+        ("a decimal behind a guard, once", "var h = new Held(); h?.Same.Total += 1.5m; h?.Same.Total *= 2m; return h.Total + \"|\" + h.Asked;"),
         ("a value that writes the target", "string s = null; string Next() { s = \"x\"; return \"a\"; } s += Next(); return s;"));
 
     [SkippableFact]
@@ -77,6 +124,42 @@ public class NullTextAppendedConformanceTests
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void AnElementNothingWasWrittenTo_ReadsAsNoText(bool annotate) => Same(annotate,
         ("a concatenation and a hole", "return new Bag().Read();"));
+
+    /// <summary>A target C#'s flow analysis takes for a text and that holds none: a method, a setter, another name of the
+    /// object, a lambda or a local function wrote the null, and C# warns of none of them.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ANullWrittenWhereFlowDoesNotLook_IsNoText(bool annotate) => Same(annotate,
+        ("a field", "return new Page().Field();"),
+        ("a field, read", "return new Page().Read();"),
+        ("a field it checked", "return new Page().Checked();"),
+        ("a property", "return new Page().Prop();"),
+        ("a setter that makes an empty text null", "return new Page().Normal();"),
+        ("another name of the object", "return new Page().Two();"),
+        ("a member that allows null", "return new Page().Allow();"),
+        ("a variable a lambda shares", "return new Page().Lambda();"),
+        ("one whose type is inferred", "return new Page().Inferred();"),
+        ("a variable a local function shares", "return new Page().Local();"),
+        ("one lent by a lambda", "return new Page().Lent();"),
+        ("one a lambda takes apart", "return new Page().Taken();"),
+        ("a parameter", "return new Page().Given(\"g\");"),
+        ("a primary constructor's parameter", "return new Primary(\"g\").Add();"),
+        ("what nothing writes again", "return new Page().Kept();"));
+
+    /// <summary>An array's element is null until it is written, and is read through an arm, a cast, a loop or a variable.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AnElementHandedOn_ReadsAsNoText(bool annotate) => Same(annotate,
+        ("in a loop", "return new Elements().Each();"),
+        ("an arm", "return new Elements().Arm(true) + new Elements().Arm(false);"),
+        ("a cast, a switch and a second choice", "return new Elements().Cast();"),
+        ("a variable, and one it was written to", "return new Elements().Kept();"),
+        ("a variable written later", "return new Elements().Assigned();"),
+        ("a span's", "return new Elements().Spanned();"));
+
+    /// <summary>A type's own conversion to a text is what C# adds, a null one as nothing.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ATypesOwnConversionToAText_IsAdded(bool annotate) => Same(annotate,
+        ("in a sum", "var s = \"a\"; return s + new Two() + new Nothing() + \"b\";"),
+        ("added", "var s = \"a\"; s += new Two(); s += new Nothing(); return s;"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void ATextIsAddedToAsItWas(bool annotate) => Same(annotate,

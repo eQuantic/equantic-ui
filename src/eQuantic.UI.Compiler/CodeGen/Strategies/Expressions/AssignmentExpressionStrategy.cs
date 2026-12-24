@@ -338,34 +338,27 @@ internal static class NullConditionalAssignment
             return Guard(parameter, t, $"({subscription})", receiver);
         }
 
-        // A text added to a member or an element that may hold none (#2665), the element's index read once.
-        if (StringConversion.Appending(assignment, context) is { } appended && Bound(assignment.Left, t, context) is { } held)
-            return Guard(parameter, t, $"({JsExprWriter.Write(ReadModifyWrite.Assign(held, [context.Converter.ConvertIr(assignment.Right)],
-                (current, operands) => appended(current, operands[0]), answerOld: false, context))})", receiver);
-
-        var target = assignment.Left switch
-        {
-            MemberBindingExpressionSyntax binding => $"{t}.{binding.Name.MemberSlot(context)}",
-            MemberAccessExpressionSyntax access when PathFromBinding(access, context) is { } path => $"{t}{path}",
-            ElementBindingExpressionSyntax element =>
-                $"{t}[{string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))}]",
-            _ => null,
-        };
-        if (target is null) return null;
-
-        var op = assignment.OperatorToken.Text;
-        var right = context.Converter.ConvertExpression(assignment.Right);
-        var targetType = context.SemanticHelper.GetType(assignment.Left);
-        return Guard(parameter, t, $"({AssignBody(target, op, right, targetType, context)})", receiver);
+        if (Bound(assignment.Left, t, context) is not { } target) return null;
+        return Guard(parameter, t, $"({JsExprWriter.Write(Written(assignment, target, context))})", receiver);
     }
 
-    /// <summary>The member or the element of one index an assignment behind the guard writes, over the guarded value.</summary>
+    /// <summary>
+    /// What an assignment behind the guard writes, over the guarded value: the member at the end of a path, or an element.
+    /// Null where the path roots anywhere else (a call, say, which is no assignable target). It is a node at each step, so
+    /// a compound that reads its target before it writes it runs the path once: written as text, <c>b?.Current.Field += "a"</c>
+    /// read <c>Current</c> twice, one object's text written to another's.
+    /// </summary>
     private static JsExpr? Bound(ExpressionSyntax target, string t, ConversionContext context) => target switch
     {
         MemberBindingExpressionSyntax binding => JsExpr.Member(JsExpr.Identifier(t), binding.Name.MemberSlot(context)),
-        MemberAccessExpressionSyntax access when PathFromBinding(access, context) is { } path => JsExpr.Opaque(t + path),
+        MemberAccessExpressionSyntax { Expression: var owner } access when Bound(owner, t, context) is { } held =>
+            Types.TupleMemberAccessStrategy.Element(access, context) is { } element
+                ? JsExpr.Index(held, element)
+                : JsExpr.Member(held, access.Name.MemberSlot(context)),
         ElementBindingExpressionSyntax { ArgumentList.Arguments: [var index] } =>
             JsExpr.Index(JsExpr.Identifier(t), context.Converter.ConvertIr(index.Expression)),
+        ElementBindingExpressionSyntax element => JsExpr.Opaque(
+            $"{t}[{string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))}]"),
         _ => null,
     };
 
@@ -418,31 +411,23 @@ internal static class NullConditionalAssignment
         return inner is null ? null : Guard(parameter, t, inner, receiver);
     }
 
-    /// <summary>The member path of a <c>?.</c> tail (<c>a?.B.C</c> → <c>.b.c</c>), rooted at the
-    /// binding; null when the chain roots anywhere else (a call, say — not an assignable target).</summary>
-    private static string? PathFromBinding(MemberAccessExpressionSyntax access, ConversionContext context)
+    /// <summary>The assignment itself: a text added to a target that may hold none (#2665) starts from the empty one, and a
+    /// guarded <c>total += amount</c> on a decimal member computes as the plain path's does, never as string glue.</summary>
+    private static JsExpr Written(AssignmentExpressionSyntax assignment, JsExpr target, ConversionContext context)
     {
-        var name = "." + access.Name.MemberSlot(context);
-        return access.Expression switch
-        {
-            MemberBindingExpressionSyntax binding => "." + binding.Name.MemberSlot(context) + name,
-            MemberAccessExpressionSyntax nested when PathFromBinding(nested, context) is { } inner => inner + name,
-            _ => null,
-        };
-    }
+        var right = context.Converter.ConvertIr(assignment.Right);
+        if (StringConversion.Appending(assignment, context) is { } appended)
+            return ReadModifyWrite.Assign(target, [right], (current, operands) => appended(current, operands[0]), answerOld: false, context);
 
-    /// <summary>The assignment itself, with the same decimal-compound routing the plain path has —
-    /// a guarded `total += amount` on a decimal member must not become string glue.</summary>
-    private static string AssignBody(string target, string op, string right, ITypeSymbol? targetType,
-        ConversionContext context)
-    {
-        if (op.Length == 2 && op[1] == '=' && "+-*/".Contains(op[0]) && targetType.IsDecimal())
+        var op = assignment.OperatorToken.Text;
+        if (op.Length == 2 && op[1] == '=' && "+-*/".Contains(op[0]) && context.SemanticHelper.GetType(assignment.Left).IsDecimal())
         {
             context.UsedHelpers.Add(Eq.Import);
             var method = op[0] switch { '+' => "add", '-' => "sub", '*' => "mul", _ => "div" };
-            return $"{target} = {Eq.Dec}({target}).{method}({Eq.Dec}({right}))";
+            return ReadModifyWrite.Assign(target, [right], (current, operands) => JsExpr.Callish(
+                $"{Eq.Dec}({JsExprWriter.Write(current)}).{method}({Eq.Dec}({JsExprWriter.Write(operands[0])}))"), answerOld: false, context);
         }
 
-        return $"{target} {op} {right}";
+        return JsExpr.Binary(target, op, right);
     }
 }

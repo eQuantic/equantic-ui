@@ -29,14 +29,23 @@ by the rule a `+` already follows, so a loop that builds a text it started keeps
 
 - A `+=` of text over a target that may be null writes `target = (target ?? '') + value`, the target's receiver and its
   index evaluated once. One over an `object` writes what the object holds as its text, as `o + "a"` does.
-- An array's element read into a text is guarded whatever its type is annotated.
+- An array's element, or a span's, read into a text is guarded whatever its type is annotated, where it is read and where it
+  is handed on: a cast, an arm, a `foreach` over the array, a variable it was written to.
+- A text is what it was DECLARED to be wherever something else can write it. C#'s flow analysis forgets nothing at a call, so
+  `_log = "x"; Clear(); _log += "a"` wrote `nulla` with no warning in C#: a `string?` member is guarded unless nothing writes
+  it again, and so is a variable a lambda or a local function shares that a null is written to.
+- A target written behind `?.` is a node at each step of its path, and a tuple's element is one too, so what the path runs
+  is run once.
 - A target known to hold a text keeps `s += 'a'`.
 
 What it does not change: a `string` that code with annotations on declares not null and leaves null anyway (`= null!`, a
-struct's field nobody set) is still believed, as a `+` believes it.
+struct's field nobody set) is still believed, as a `+` believes it, and so is one a call hands on, a LINQ lambda's parameter
+over an array among them.
 
 ## Impact
 
-- `src/eQuantic.UI.Compiler/CodeGen/Strategies`: `StringConversion` (the rule), `AssignmentExpressionStrategy` (the plain
-  target and the one behind `?.`), `ValueFlow` (the value added to an `object`).
+- `src/eQuantic.UI.Compiler/CodeGen/Strategies`: `StringConversion` and `TextNullness` (the rule),
+  `AssignmentExpressionStrategy` (the plain target and the one behind `?.`), `ReadModifyWrite` and
+  `TupleMemberAccessStrategy` (a target evaluated once), `ValueFlow` (the value added to an `object`, and a type's own
+  conversion to a text).
 - `openspec/specs/transpiler-expressions`: one requirement.

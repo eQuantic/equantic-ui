@@ -68,7 +68,9 @@ public static class ValueFlow
             conversion = outer;
             settled = Convert(conversion, node, settled, context);
         }
-        return settled;
+        return conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
+            ? StringConversion.OfConverted(toText, settled)
+            : settled;
     }
 
     /// <summary>Whether this conversion is one side of a comparison whose BOTH sides are chars.</summary>
@@ -98,7 +100,8 @@ public static class ValueFlow
     internal static bool FlowsIntoText(IOperation operation)
     {
         var parent = operation.Parent;
-        if (parent is IConversionOperation { IsImplicit: true } boxing && ReferenceEquals(boxing.Operand, operation))
+        // An operator of the type's own to a text is what C# adds, so it is applied and never read through.
+        if (parent is IConversionOperation { IsImplicit: true, OperatorMethod: null } boxing && ReferenceEquals(boxing.Operand, operation))
         {
             operation = boxing;
             parent = boxing.Parent;

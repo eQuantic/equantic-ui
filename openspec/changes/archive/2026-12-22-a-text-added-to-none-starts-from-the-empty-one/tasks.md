@@ -4,7 +4,9 @@
 
 - [x] 1.1 A `+=` of text starts from the empty text where the target may hold none
 - [x] 1.2 The same behind `?.`, and over an `object`
-- [x] 1.3 An array's element read into a text is guarded whatever its type is annotated
+- [x] 1.3 An array's element read into a text is guarded whatever its type is annotated, and where it is handed on
+- [x] 1.4 A text something else can write is what it was declared to be, whatever flow says of it
+- [x] 1.5 A target in a tuple, in parentheses or behind a guard is evaluated once
 
 ## 2. Proof
 

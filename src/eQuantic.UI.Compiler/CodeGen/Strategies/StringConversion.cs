@@ -65,16 +65,16 @@ public static class StringConversion
         compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null,
             Type.SpecialType: SpecialType.System_String or SpecialType.System_Object };
 
-    /// <summary>A value read from <paramref name="read"/> as text. An array's element says nothing of the null it starts as:
-    /// <c>new string[2]</c> holds two, whatever its element's type is annotated.</summary>
-    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context)
-    {
-        while (read is ParenthesizedExpressionSyntax parenthesized) read = parenthesized.Expression;
-        return type.SpecialType == SpecialType.System_String
-            && context.SemanticHelper.GetOperation(read) is IArrayElementReferenceOperation
-                ? OrNothing(converted)
-                : Of(type, converted, context);
-    }
+    /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
+    /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>
+    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context) =>
+        type.SpecialType == SpecialType.System_String && TextNullness.Outlives(read, context)
+            ? OrNothing(converted)
+            : Of(type, converted, context);
+
+    /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null.</summary>
+    internal static JsExpr OfConverted(IMethodSymbol conversion, JsExpr converted) =>
+        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated ? converted : OrNothing(converted);
 
     private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 

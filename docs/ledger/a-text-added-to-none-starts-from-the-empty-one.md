@@ -3,5 +3,7 @@
   was converted as C# converts it and the target crossed as it was, so `s += "a"` over a null text left `nulla`, and
   `n += 1` the number 1. A target that may be null is written from the empty text now, `s = (s ?? '') + 'a'`, whatever it
   is, a member behind `?.` and an `object` included, by the rule a `+` already followed. An array's element is one of them
-  whatever its type is annotated, since `new string[2]` holds two nulls, and a `+` or a hole reads it so too. A target
-  known to hold a text keeps `s += 'a'`. Proposed and archived through OpenSpec (`openspec/specs/transpiler-expressions`).
+  whatever its type is annotated, since `new string[2]` holds two nulls, and a `+` or a hole reads it so too. C#'s flow
+  analysis is believed only where nothing else can write the text: it forgets nothing at a call, so
+  `_log = "x"; Clear(); _log += "a"` was `nulla` too. A target in a tuple, in parentheses or behind `?.` runs its path
+  once. A target known to hold a text keeps `s += 'a'`. Proposed and archived through OpenSpec (`openspec/specs/transpiler-expressions`).
