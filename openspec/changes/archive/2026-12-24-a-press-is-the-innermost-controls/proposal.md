@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2747, a Bug.
+Closes #2747 and #2863, two Bugs.
 
 ## Why
 
@@ -12,6 +12,8 @@ Flutter does.
   the caret in the field and left the page. Nothing an app writes could stop it.
 - On Photon a button in a row kept its press, but a link or a field drawn in a pressable gave its own to the pressable: a card
   with a link in it opened the card, and the link was never followed.
+- On Photon a link or a field in a dialog, a bottom sheet or a drawer gave its press to the scrim behind the layer, which closed
+  it (#2863).
 - A disabled button in a link kept the press from it on Photon and in a browser, where it leaves the press of a row to the
   row.
 - On Photon a press on what stands in a menu's item brought the keyboard there, off the trigger the menu's keys are walked

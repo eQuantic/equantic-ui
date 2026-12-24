@@ -323,8 +323,10 @@ public static class ThemeStylesheet
         // grid cell hands the child the VIEWPORT'S size: a layer lays out against the viewport
         // by contract, and without this a child that hugs (Drawer's bare Stack) collapses to its
         // content while its Fill-sized descendants resolve against zero. Anchored and Positioned
-        // children are absolute, so the stretch changes nothing they do.
-        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; }");
+        // children are absolute, so the stretch changes nothing they do. The layer takes the pointer over the whole of it,
+        // as an anchored panel does below: declared in a row that paints nothing and disclaims it, a dialog that may not be
+        // dismissed let the press on its scrim through to the page (#2747).
+        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
@@ -375,6 +377,9 @@ public static class ThemeStylesheet
         // start on the way in and at its end on the way out.
         css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
         css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        // A disabled control in a pressable or a link lets the pointer through to it (above), and its tooltip, which says why it
+        // is disabled, opened no more: the host takes the pointer in its place, and the click on it is still theirs (#2747).
+        css.AppendLine($"{around} .eq-hoverreveal {{ pointer-events: auto; }}");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.

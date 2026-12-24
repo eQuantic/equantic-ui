@@ -447,4 +447,107 @@ public class APressIsTheInnermostControlsTests
         _heard.Should().Equal("/orders");
         TookTheKeyboard(host).Should().BeFalse();
     }
+
+    /// <summary>With no control under the point, the link in front still takes the press alone: a press on it moved the
+    /// caret into the field behind it too, and the pointer over it was a beam.</summary>
+    [Theory]
+    [InlineData("field")]
+    [InlineData("code")]
+    [InlineData("cells")]
+    public void ALinkOverThePage_TakesThePress_AndWhatLiesBehindItDoesNot(string behind)
+    {
+        var host = Over(behind, new Link("/orders", Filled(200, 60)));
+
+        host.CursorAt(120, 37).Should().Be(CursorShape.Pointer);
+        Press(host, 120, 37);
+
+        _heard.Should().Equal("/orders");
+        TookTheKeyboard(host).Should().BeFalse($"the page's {behind} is behind the link");
+    }
+
+    /// <summary>And the other way about: a pinned header's search over a list of links.</summary>
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("in a row that runs")]
+    [InlineData("in a row that runs nothing")]
+    public void AFieldOverThePagesLink_TakesTheCaret_AndTheLinkIsNotFollowed(string field)
+    {
+        var page = new Stack();
+        page.Add(new Link("/orders", Filled(300, 100)));
+        var search = new Box(new BoxStyle { Width = 200 }, new TextInput("", _ => { }, "Search"));
+        page.Add(field == "alone" ? search : Card(search, field == "in a row that runs" ? () => _heard.Add("row") : null));
+        var host = Open(page);
+        var at = host.LastFrame!.TextRegions[0].Bounds.Center;
+
+        host.CursorAt(at.X, at.Y).Should().Be(CursorShape.Text);
+        Press(host, at.X, at.Y);
+
+        host.HasTextFocus.Should().BeTrue();
+        _heard.Should().BeEmpty();
+    }
+
+    private VisualNode Layer(string kind, VisualNode content, Action? onDismiss) => kind switch
+    {
+        "dialog" => new Dialog("Edit", content, [new DialogAction("Save", () => _heard.Add("saved"))], onDismiss is not null, onDismiss),
+        "sheet" => new BottomSheet(content, onDismiss, onDismiss is not null),
+        _ => new Drawer(content, true, onDismiss),
+    };
+
+    /// <summary>What a dialog, a sheet or a drawer holds is drawn over its scrim and is not in it: a press on a link or a
+    /// field there was the scrim's, which closed the layer or let the press die (#2863).</summary>
+    [Theory]
+    [InlineData("dialog", true)]
+    [InlineData("dialog", false)]
+    [InlineData("sheet", true)]
+    [InlineData("sheet", false)]
+    [InlineData("drawer", true)]
+    [InlineData("drawer", false)]
+    public void ALinkOrAFieldOverAScrim_TakesItsOwnPress_AndTheLayerStaysOpen(string kind, bool dismisses)
+    {
+        var content = new Column(gap: 0);
+        content.Add(new Link("/orders", Filled(80, 40)));
+        content.Add(new TextInput("", _ => { }, "Name"));
+        var host = Open(Layer(kind, content, dismisses ? () => _heard.Add("closed") : null));
+        var link = host.LastFrame!.LinkRegions[0].Bounds.Center;
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+
+        host.CursorAt(link.X, link.Y).Should().Be(CursorShape.Pointer);
+        host.CursorAt(field.X, field.Y).Should().Be(CursorShape.Text);
+        Press(host, field.X, field.Y);
+        host.HasTextFocus.Should().BeTrue();
+        _heard.Should().BeEmpty();
+
+        Press(host, link.X, link.Y);
+        _heard.Should().Equal("/orders");
+    }
+
+    /// <summary>What takes a press and does nothing with it is no empty space, a press on which ends the editing.</summary>
+    [Theory]
+    [InlineData("a disabled button")]
+    [InlineData("a panel's own box")]
+    public void APressThatDoesNothing_LeavesTheFieldItsKeyboard(string on)
+    {
+        var page = new Column(gap: 0);
+        page.Add(new Box(new BoxStyle { Width = 300, Height = 100 }, new TextInput("", _ => { }, "Name")));
+        page.Add(on == "a disabled button" ? Inert(disabled: true) : new Anchored(Filled(60, 1), Filled(60, 80), open: true));
+        var host = Open(page);
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+        Press(host, field.X, field.Y);
+
+        Press(host, 30, 120);
+        host.HasTextFocus.Should().BeTrue($"{on} is what the pointer is on");
+
+        Press(host, 350, 280);
+        host.HasTextFocus.Should().BeFalse("nothing is there");
+    }
+
+    /// <summary>A tap asks whose the press is as a press and its release do.</summary>
+    [Fact]
+    public void ATapOnAButtonThatTakesNone_IsTheCards_OrTheLinks()
+    {
+        Open(Card(Beside(Inert(disabled: true)), () => _heard.Add("card"))).Tap(120, 20).Should().BeTrue();
+        Open(new Link("/orders", Beside(Inert(disabled: true)))).Tap(120, 20).Should().BeTrue();
+
+        _heard.Should().Equal("card", "/orders");
+    }
 }

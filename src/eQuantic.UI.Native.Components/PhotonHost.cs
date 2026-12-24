@@ -2759,7 +2759,6 @@ public sealed partial class PhotonHost
 
         var fields = _lastFrame.TextRegions;
         var hits = _lastFrame.HitRegions;
-        var links = _lastFrame.LinkRegions;
 
         // A disabled control says so: the pointer is the only warning before the click that does
         // nothing. In a pressable or a link the click does something, theirs (Arm), and the pointer is theirs.
@@ -2767,13 +2766,13 @@ public sealed partial class PhotonHost
         // What an anchored panel shows is what the pointer is over, where no control of it is, and what is in the panel
         // takes it: the page's regions under the panel are not asked, and its own are (#989).
         var covered = CoveredByPanel(hit, point, out var above);
-        // So is a field or a link drawn inside the control, and not one behind it.
-        var taker = !covered && hit >= 0 ? TakerIn(hits[hit].Element, point, above) : null;
+        // So is a field or a link drawn in front of the control, inside it or over it, and not one behind it.
+        var taker = TakerOver(!covered && hit >= 0 ? hits[hit].Order : -1, point);
         if (!covered && hit >= 0 && taker is null)
         {
             // A note painted over the control is what the pointer is over.
             if (CoveredByNote(hit, point, out _)) return CursorShape.Default;
-            return hits[hit].Node.Disabled && !IsTakenAround(hits[hit].Element, point, above) ? CursorShape.NotAllowed : CursorShape.Pointer;
+            return hits[hit].Node.Disabled && !IsTakenAround(hits[hit].Element, point) ? CursorShape.NotAllowed : CursorShape.Pointer;
         }
         // Over a sheet the sheet answers, as it answers a press there: a crosshair where a press would
         // grab the fill handle. Over what it offers or explains over its grid, where no row is, the pointer is the
@@ -2783,11 +2782,11 @@ public sealed partial class PhotonHost
         {
             if (OnOffered(sheets, i, sheets[i].Offered, point) || OnNote(sheets, i, sheets[i].Notes, point))
                 return CursorShape.Default;
-            if (IsTheTakers(sheets[i].Element, taker) && Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
+            if (IsTheTakers(sheets[i].Order, taker) && Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
                 return ShapeOf(sheets[i].Surface.Model.CursorAt(ToLocal(sheets, i, sheets[i].Bounds, point)));
         }
         for (var i = fields.Count - 1; i >= above.Texts; i--)
-            if (IsTheTakers(fields[i].Element, taker) && Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point))
+            if (IsTheTakers(fields[i].Order, taker) && Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point))
                 return fields[i].Entry.Disabled ? CursorShape.NotAllowed : CursorShape.Text;
         // Code you place a caret in is a field too, and was the one kind this list forgot: the
         // pointer stayed an arrow over an editor, where every editor shows the beam. A read-only
@@ -2800,13 +2799,10 @@ public sealed partial class PhotonHost
             if (OnOffered(code, i, point) || OnNote(code, i, point)) return CursorShape.Default;
             // The engine answers, as a sheet's does: the beam over the code, and the hand over the word ⌘ links
             // to its definition (#1084).
-            if (IsTheTakers(code[i].Element, taker) && Covers(code, i, code[i].Visible ?? code[i].Bounds, point))
+            if (IsTheTakers(code[i].Order, taker) && Covers(code, i, code[i].Visible ?? code[i].Bounds, point))
                 return ShapeOf(code[i].Surface.Model.CursorAt(ToLocal(code, i, code[i].Bounds, point)));
         }
-        for (var i = links.Count - 1; i >= above.Links; i--)
-            if (Covers(links, i, links[i].Bounds, point)) return CursorShape.Pointer;
-
-        return CursorShape.Default;
+        return taker is { Link: not null } ? CursorShape.Pointer : CursorShape.Default;
     }
 
     private static CursorShape ShapeOf(PointerCursor cursor) => cursor switch
@@ -2911,20 +2907,19 @@ public sealed partial class PhotonHost
         EndArmedPress(kind);
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
-        var armed = Arm(x, y, clickCount, modifiers, kind);
-        // No control took the press, so it is the link's, unless a field in the link did.
-        if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link
-            && TakerIn(link.Element, point, MarkOver(point)) is null)
-            _pressedLink = (link.Element, link.Id);
+        var armed = Arm(x, y, clickCount, modifiers, kind, out var link);
+        if (link is { } begun && !_pressSwallowed) _pressedLink = (begun.Element, begun.Id);
         var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
         return armed || joined;
     }
 
     /// <summary>What a press at (<paramref name="x"/>, <paramref name="y"/>), already lifted, arms: the host's own
     /// gestures, in the fixed order they have always been armed in. Nothing of an earlier press is armed by then
-    /// (<see cref="EndArmedPress"/>). Returns whether a region captured the press.</summary>
-    private bool Arm(float x, float y, int clickCount, KeyModifiers modifiers, PointerKind kind)
+    /// (<see cref="EndArmedPress"/>). Returns whether a region captured the press, and <paramref name="link"/> is the link
+    /// it is on where it is a link's, which the release follows.</summary>
+    private bool Arm(float x, float y, int clickCount, KeyModifiers modifiers, PointerKind kind, out LinkRegion? link)
     {
+        link = null;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
 
@@ -3020,52 +3015,12 @@ public sealed partial class PhotonHost
         }
 
         var regions = _lastFrame.HitRegions;
-        _pressSwallowed = false;
-        Element? swallowedBy = null;
-        HitRegion? inert = null;
-        var landed = HitAt(regions, point);
-        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
-        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
-        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
-        // panel takes no part, a page's note among it: a note under the panel is as hidden as the control it covers.
-        var covered = CoveredByPanel(landed, point, out var above);
-        // A note a code surface painted over the control under the point covers it: the press is the note's, which moves
-        // no caret, as a press on a card over a button is the card's on the web.
-        if (!covered && CoveredByNote(landed, point, out _))
+        var target = TargetAt(point);
+        _pressSwallowed = target.Swallowed;
+        if (_pressSwallowed) return true;
+        if (target.Pressable >= 0)
         {
-            _pressSwallowed = true;
-            return true;
-        }
-        // A link or a field drawn inside a pressable is the innermost there, and the press is its own (#2747). It is asked of
-        // each control: what is behind that one, a page's field under a sheet's row, is in none of what it holds.
-        Element? taker = null;
-        // From the region the point lands on (HitAt), down: a slop above it that lost the point to a
-        // box drawn beside it takes no part, inert or not.
-        for (var i = covered ? -1 : landed; i >= 0; i--)
-        {
-            var region = regions[i];
-            if (!Covers(regions, i, region.Bounds, point)) continue;
-            if (TakerIn(region.Element, point, above) is { } inside && (swallowedBy is null || IsUnder(swallowedBy, inside)))
-            {
-                taker = inside;
-                break;
-            }
-            if (region.Node.Disabled || region.Node.OnPressed is null)
-            {
-                // INERT — disabled, or enabled with nothing to run (a Button used as a Menu's
-                // trigger visual has no handler of its own). Inert swallows against what is BEHIND
-                // it, but not against the pressable that WRAPS it: the Menu's own press was being
-                // eaten by its topmost inert trigger. An ancestor (the inert one lies under its
-                // position) is the owner of the gesture; a stranger underneath stays protected.
-                swallowedBy ??= region.Element;
-                if (!region.Node.Disabled) inert ??= region;
-                continue;
-            }
-            if (swallowedBy is not null && !IsUnder(swallowedBy, region.Element))
-            {
-                _pressSwallowed = true;
-                return true;
-            }
+            var region = regions[target.Pressable];
             _pressed = region.Node;
             _pressedAt = region.Element;
             _pressedId = region.Id;
@@ -3076,7 +3031,7 @@ public sealed partial class PhotonHost
             // is on answers, though its press is the wrapper's: a button with no press of its own, in a
             // pressable that may not take the keyboard, still takes it, as on the web (#2646).
             var stop = StopOf(region, regions);
-            var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
+            var under = target.Inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
             if (BringsTheKeyboard(under, regions))
             {
                 EndEditing();
@@ -3090,24 +3045,16 @@ public sealed partial class PhotonHost
             return true;
         }
 
-        if (swallowedBy is not null)
-        {
-            // An inert control was topmost and nothing around it claimed the gesture: the press dies here, and so does
-            // the link of a stranger underneath. The link it stands IN is around it, and is followed.
-            taker ??= TakerUnder(point, above, at => IsUnder(swallowedBy, at));
-            if (taker is null)
-            {
-                _pressSwallowed = true;
-                return true;
-            }
-        }
+        var taker = target.Taker;
+        link = taker?.Link;
+        var above = target.Above;
 
         // No pressable claimed it: a field might. Fields register UNDER the buttons on purpose — a
         // button drawn over a search box is still a button.
         var fields = _lastFrame.TextRegions;
         for (var i = fields.Count - 1; i >= above.Texts; i--)
         {
-            if (!IsTheTakers(fields[i].Element, taker)
+            if (!IsTheTakers(fields[i].Order, taker)
                 || !Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point)) continue;
             BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point).X);
             // Double-click: the word under the point. Triple: everything. The platform counts the
@@ -3132,7 +3079,7 @@ public sealed partial class PhotonHost
                 _pressSwallowed = true;
                 return true;
             }
-            if (!IsTheTakers(surfaces[i].Element, taker)
+            if (!IsTheTakers(surfaces[i].Order, taker)
                 || !Covers(surfaces, i, surfaces[i].Visible ?? surfaces[i].Bounds, point)) continue;
             BeginCodeEditing(surfaces[i]);
             // What the press MEANS — a caret, a word, a line, a shift-extended selection — is the
@@ -3159,7 +3106,7 @@ public sealed partial class PhotonHost
                 _pressSwallowed = true;
                 return true;
             }
-            if (!IsTheTakers(sheetRegions[i].Element, taker)
+            if (!IsTheTakers(sheetRegions[i].Order, taker)
                 || !Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
             sheetRegions[i].Surface.Model.PressBegins();
@@ -3195,13 +3142,13 @@ public sealed partial class PhotonHost
         // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
         // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
         // own follows on the release (FollowLink), as a link of the page does.
-        if (covered && LinkAt(point, above) < 0)
+        if (target.Covered && taker is null)
         {
             _pressSwallowed = true;
             return true;
         }
         // A link in a pressable that may not take the keyboard leaves it where it is, as what else stands there does.
-        if (taker is not null && KeepsTheKeyboard(taker, regions)) return true;
+        if (taker is { At: var at } && KeepsTheKeyboard(at, regions)) return true;
         // A press on empty space ends editing, which is how every form on every platform behaves —
         // and is the only way to leave a field without Tab.
         EndEditing();
@@ -3590,8 +3537,10 @@ public sealed partial class PhotonHost
     /// release is on it still (a Pressable INSIDE a link wins — checked before this).</summary>
     private bool FollowLink(Point point)
     {
-        if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
-        return Follow(link);
+        if (_pressedLink is not { } pressed || _lastFrame is not { LinkRegions: var links }) return false;
+        for (var i = links.Count - 1; i >= 0; i--)
+            if (links[i].Id == pressed.Id && Covers(links, i, links[i].Bounds, point)) return Follow(links[i]);
+        return false;
     }
 
     /// <summary>Follows a link, whichever route asked for it, once the press of the pressable whose content it is ran
@@ -3622,76 +3571,109 @@ public sealed partial class PhotonHost
         return false;
     }
 
-    /// <summary>The TOPMOST link at <paramref name="point"/>, or null. Under an anchored panel the page's links are not
-    /// the ones a press there is on (#989).</summary>
-    private LinkRegion? LinkUnder(Point point)
+    /// <summary>What a press lands on (<see cref="TargetAt"/>).</summary>
+    /// <param name="Pressable">The pressable that takes it, an index into the frame's hit regions, or -1.</param>
+    /// <param name="Inert">The control in that pressable the pointer is on, enabled and with nothing to run of its own.</param>
+    /// <param name="Taker">What takes it where no pressable does.</param>
+    /// <param name="Swallowed">Whether it dies there: a control that takes no press is in front, and nothing around it takes one.</param>
+    /// <param name="Covered">Whether an anchored panel stands over the page there.</param>
+    /// <param name="Above">Where the panel's own regions begin, when one does (#989).</param>
+    private readonly record struct PressTarget(int Pressable, HitRegion? Inert, PressTaker? Taker, bool Swallowed, bool Covered, RegionMark Above);
+
+    /// <summary>What takes a press and is no pressable: a field, a code or a sheet surface, or a <paramref name="Link"/>.
+    /// <paramref name="Order"/> is its region's, which no other region of the frame has.</summary>
+    private readonly record struct PressTaker(Element At, int Order, LinkRegion? Link = null);
+
+    /// <summary>
+    /// Whose a press at <paramref name="point"/> is (#2747): the innermost control's under it, of whatever kind, and where that
+    /// one takes no press, what is around it's. What is drawn behind the control the point lands on has no part in it.
+    /// </summary>
+    private PressTarget TargetAt(Point point)
     {
-        if (_lastFrame is not { } frame) return null;
-        return LinkAt(point, MarkOver(point)) is var i and >= 0 ? frame.LinkRegions[i] : null;
+        var regions = _lastFrame!.HitRegions;
+        var landed = HitAt(regions, point);
+        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
+        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
+        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
+        // panel takes no part, a page's note among it: a note under the panel is as hidden as the control it covers.
+        var covered = CoveredByPanel(landed, point, out var above);
+        // A note a code surface painted over the control under the point covers it: the press is the note's, which moves
+        // no caret, as a press on a card over a button is the card's on the web.
+        if (!covered && CoveredByNote(landed, point, out _)) return new(-1, null, null, Swallowed: true, covered, above);
+        Element? swallowedBy = null;
+        HitRegion? inert = null;
+        // From the region the point lands on (HitAt), down: a slop above it that lost the point to a
+        // box drawn beside it takes no part, inert or not.
+        for (var i = covered ? -1 : landed; i >= 0; i--)
+        {
+            var region = regions[i];
+            if (!Covers(regions, i, region.Bounds, point)) continue;
+            // A field or a link drawn in front of the control, inside it or over it, is the innermost there. Once a control
+            // that takes no press is in front, only what is around that one is asked.
+            if (TakerOver(region.Order, point, around: swallowedBy) is { } front) return new(-1, inert, front, false, covered, above);
+            if (region.Node.Disabled || region.Node.OnPressed is null)
+            {
+                // INERT — disabled, or enabled with nothing to run (a Button used as a Menu's
+                // trigger visual has no handler of its own). Inert swallows against what is BEHIND
+                // it, but not against the pressable that WRAPS it: the Menu's own press was being
+                // eaten by its topmost inert trigger. An ancestor (the inert one lies under its
+                // position) is the owner of the gesture; a stranger underneath stays protected.
+                swallowedBy ??= region.Element;
+                if (!region.Node.Disabled) inert ??= region;
+                continue;
+            }
+            var stranger = swallowedBy is not null && !IsUnder(swallowedBy, region.Element);
+            return new(stranger ? -1 : i, inert, null, stranger, covered, above);
+        }
+        // No pressable takes it. An inert control in front of all the rest leaves it to the link it stands in, and to
+        // nothing else: the link of a stranger underneath is not followed.
+        var taker = TakerOver(-1, point, around: swallowedBy);
+        return new(-1, inert, taker, Swallowed: swallowedBy is not null && taker is null, covered, above);
     }
 
-    /// <summary>The topmost link region at <paramref name="point"/> registered from <paramref name="above"/> on (the
-    /// ones an anchored panel stands under are left out), as an index into the frame's, or -1.</summary>
-    private int LinkAt(Point point, RegionMark above)
-    {
-        var regions = _lastFrame?.LinkRegions;
-        if (regions is null) return -1;
-        for (var i = regions.Count - 1; i >= above.Links; i--)
-            if (Covers(regions, i, regions[i].Bounds, point)) return i;
-        return -1;
-    }
-
-    /// <summary>Where the regions that take part in a press at <paramref name="point"/> begin: an anchored panel's own, when
-    /// one stands over the page there (#989).</summary>
-    private RegionMark MarkOver(Point point)
-    {
-        CoveredByPanel(HitAt(_lastFrame!.HitRegions, point), point, out var above);
-        return above;
-    }
-
-    /// <summary>What takes a press at <paramref name="point"/> inside the control at <paramref name="control"/>, or null: the
-    /// innermost under a press takes it (#2747), and what the page holds behind the control is not in it.</summary>
-    private Element? TakerIn(Element control, Point point, RegionMark above) =>
-        TakerUnder(point, above, at => IsUnder(at, control));
-
-    /// <summary>What takes a press at <paramref name="point"/>, is no pressable and stands where <paramref name="of"/> says: a
-    /// field, a code or a sheet surface, in the order a press asks them, or the link, which a field in it keeps the press
-    /// from.</summary>
-    private Element? TakerUnder(Point point, RegionMark above, Func<Element, bool> of)
+    /// <summary>What takes a press at <paramref name="point"/>, is no pressable and is drawn in front of
+    /// <paramref name="under"/> (a <see cref="HitRegion.Order"/>, or -1 for the page itself), the frontmost of them: a field, a
+    /// code or a sheet surface, or a link, which a field in it is in front of. Of the ones around <paramref name="around"/>
+    /// alone, where one is given.</summary>
+    private PressTaker? TakerOver(int under, Point point, Element? around = null)
     {
         var frame = _lastFrame!;
-        for (var i = frame.TextRegions.Count - 1; i >= above.Texts; i--)
-            if (Covers(frame.TextRegions, i, frame.TextRegions[i].Visible ?? frame.TextRegions[i].Bounds, point)
-                && of(frame.TextRegions[i].Element))
-                return frame.TextRegions[i].Element;
-        for (var i = frame.CodeRegions.Count - 1; i >= above.Codes; i--)
-            if (Covers(frame.CodeRegions, i, frame.CodeRegions[i].Visible ?? frame.CodeRegions[i].Bounds, point)
-                && of(frame.CodeRegions[i].Element))
-                return frame.CodeRegions[i].Element;
-        for (var i = frame.SheetRegions.Count - 1; i >= above.Sheets; i--)
-            if (Covers(frame.SheetRegions, i, frame.SheetRegions[i].Visible ?? frame.SheetRegions[i].Bounds, point)
-                && of(frame.SheetRegions[i].Element))
-                return frame.SheetRegions[i].Element;
-        for (var i = frame.LinkRegions.Count - 1; i >= above.Links; i--)
-            if (Covers(frame.LinkRegions, i, frame.LinkRegions[i].Bounds, point) && of(frame.LinkRegions[i].Element))
-                return frame.LinkRegions[i].Element;
-        return null;
+        PressTaker? front = null;
+        var texts = frame.TextRegions;
+        for (var i = texts.Count - 1; i >= 0 && texts[i].Order > under; i--)
+            if (Stands(texts, i, texts[i].Element, texts[i].Visible ?? texts[i].Bounds))
+                front = new(texts[i].Element, under = texts[i].Order);
+        var codes = frame.CodeRegions;
+        for (var i = codes.Count - 1; i >= 0 && codes[i].Order > under; i--)
+            if (Stands(codes, i, codes[i].Element, codes[i].Visible ?? codes[i].Bounds))
+                front = new(codes[i].Element, under = codes[i].Order);
+        var sheets = frame.SheetRegions;
+        for (var i = sheets.Count - 1; i >= 0 && sheets[i].Order > under; i--)
+            if (Stands(sheets, i, sheets[i].Element, sheets[i].Visible ?? sheets[i].Bounds))
+                front = new(sheets[i].Element, under = sheets[i].Order);
+        var links = frame.LinkRegions;
+        for (var i = links.Count - 1; i >= 0 && links[i].Order > under; i--)
+            if (Stands(links, i, links[i].Element, links[i].Bounds))
+                front = new(links[i].Element, under = links[i].Order, links[i]);
+        return front;
+
+        bool Stands(object regions, int index, Element at, Rect bounds) =>
+            Covers(regions, index, bounds, point) && (around is null || IsUnder(around, at));
     }
 
     /// <summary>Whether what stands around <paramref name="control"/>, which takes no press, takes the one at the point: a
     /// pressable with something to run, or a link.</summary>
-    private bool IsTakenAround(Element control, Point point, RegionMark above)
+    private bool IsTakenAround(Element control, Point point)
     {
         var hits = _lastFrame!.HitRegions;
         for (var i = hits.Count - 1; i >= 0; i--)
             if (hits[i].Node is { Disabled: false, OnPressed: not null } && IsUnder(control, hits[i].Element) && Covers(hits, i, hits[i].Bounds, point))
                 return true;
-        return TakerUnder(point, above, at => IsUnder(control, at)) is not null;
+        return TakerOver(-1, point, around: control) is not null;
     }
 
-    /// <summary>Whether a region may take a press that <paramref name="taker"/> has taken inside a control: it alone, and any
-    /// where the press is in no control.</summary>
-    private static bool IsTheTakers(Element at, Element? taker) => taker is null || ReferenceEquals(at, taker);
+    /// <summary>Whether the region drawn at <paramref name="order"/> is what <paramref name="taker"/> says takes the press.</summary>
+    private static bool IsTheTakers(int order, PressTaker? taker) => taker?.Order == order;
 
     /// <summary>
     /// A link that opens beside the page (<see cref="Link.OpensBeside"/>, #941), handed to the system
@@ -3763,13 +3745,13 @@ public sealed partial class PhotonHost
 
         var point = new Point(x, y);
         var regions = _lastFrame.HitRegions;
-        var hit = HitAt(regions, point);
-        if (hit < 0) return false;
-        // A panel standing over the control takes the tap, as it takes the press (#2321).
-        if (CoveredByPanel(hit, point, out _)) return true;
-        // A link inside the control is followed, and a field there leaves the control alone.
-        if (TakerIn(regions[hit].Element, point, MarkOver(point)) is { } taker) Follow(taker);
-        else if (!regions[hit].Node.Disabled) Press(regions[hit], regions, held: null);
+        if (HitAt(regions, point) < 0) return false;
+        // Whose a press there is (TargetAt), a panel's that stands over the control among them (#2321): a link in front of
+        // the control is followed, a field there leaves it alone, and a control that takes no press leaves it to what is
+        // around it.
+        var target = TargetAt(point);
+        if (target.Taker is { Link: { } link }) Follow(link);
+        else if (target.Pressable >= 0) Press(regions[target.Pressable], regions, held: null);
         return true;
     }
 

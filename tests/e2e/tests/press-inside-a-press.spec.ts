@@ -10,7 +10,8 @@ import { hydration } from '../support/pages';
 type Around = 'a row' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
 type Control =
   | 'a button' | 'a disabled button' | 'a disabled button of the library' | 'an open panel' | 'a link in a disabled item' | 'a button with nothing to run'
-  | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field';
+  | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field' | 'a dialog that stays' | 'a disabled button with a tooltip'
+  | 'a link with a tooltip' | 'a field in an open panel';
 
 async function mount(page: Page, around: Around, control: Control): Promise<void> {
   await page.goto('/');
@@ -18,6 +19,9 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
   await page.evaluate(async ([outer, inner]) => {
     const v = (await import('@equantic/runtime' as string)) as Record<string, any>;
     const { Button } = (await import('@equantic/runtime/Button.js' as string)) as Record<string, any>;
+    const { Dialog } = (await import('@equantic/runtime/Dialog.js' as string)) as Record<string, any>;
+    const { DialogAction } = (await import('@equantic/runtime/DialogAction.js' as string)) as Record<string, any>;
+    const { Tooltip } = (await import('@equantic/runtime/Tooltip.js' as string)) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const row = () => void heard.push('row');
     const pin = (run: (() => void) | null, rest: object = {}) => new v.Pressable(new v.Text('Pin'), run, { label: 'Pin', ...rest });
@@ -30,6 +34,10 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a link in a disabled item': () =>
         new v.Pressable(new v.Row(8).with(new v.Text('Draft')).with(new v.Link('/board', new v.Text('Pin'))), () => heard.push('Pin'), { disabled: true }),
       'an open panel': () => new v.Anchored(new v.Text('Pin'), new v.Text('Choose one'), 'bottomStart', null, 4, true),
+      'a field in an open panel': () => new v.Anchored(new v.Text('Pin'), new v.TextEntry('', () => {}, 'City'), 'bottomStart', null, 4, true),
+      'a dialog that stays': () => new Dialog(new v.Text('Title'), new v.Text('Words'), [new DialogAction(new v.Text('Save'), () => heard.push('Pin'))]),
+      'a disabled button with a tooltip': () => new Tooltip(pin(() => heard.push('Pin'), { disabled: true }), new v.Text('Nothing to pin')),
+      'a link with a tooltip': () => new Tooltip(new v.Link('/board', new v.Text('Pin')), new v.Text('Opens the board')),
       'a link': () => new v.Link('/board', new v.Text('Pin')),
       'a link in a sentence': () =>
         Object.assign(new v.Text(''), { spans: [new v.TextRun('See the '), new v.TextRun('Pin', null, false, { destination: '/board' })] }),
@@ -155,6 +163,95 @@ test('a press in a panel open inside a link follows no link, and one beside it d
 
   await press(page, 'Report.pdf');
   await expect.poll(() => at(page)).toBe('/board');
+});
+
+for (const around of ['a row', 'a link'] as const) {
+  test(`a dialog declared in ${around} takes the press on its scrim, whether a press there closes it or not`, async ({ page }) => {
+    await mount(page, around, 'a dialog that stays');
+    await expect(page.getByText('Words', { exact: true })).toBeVisible();
+
+    // Over the page, and over the words of what declares it, which the scrim covers.
+    const covered = (await page.locator('#probe').getByText('Report.pdf', { exact: true }).boundingBox())!;
+    await page.mouse.click(5, 5);
+    await page.mouse.click(covered.x + 4, covered.y + covered.height / 2);
+    await page.waitForTimeout(300);
+    expect(await heard(page)).toEqual([]);
+    expect(at(page)).toBe('/');
+  });
+
+  test(`a disabled button in ${around} still shows the tooltip that says why, and its press is what is around it's`, async ({ page }) => {
+    await mount(page, around, 'a disabled button with a tooltip');
+    const box = (await page.locator('#probe [disabled], #probe [aria-disabled="true"]').first().boundingBox())!;
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator('#probe').getByText('Nothing to pin', { exact: true })).toHaveCSS('visibility', 'visible');
+    await page.mouse.down();
+    await page.mouse.up();
+    if (around === 'a row') expect(await heard(page)).toEqual(['row']);
+    else await expect.poll(() => at(page)).toBe('/board');
+  });
+}
+
+test('a link with a tooltip that is all a pressable holds is followed, and the pressable is pressed', async ({ page }) => {
+  await mount(page, 'only it, a pressable', 'a link with a tooltip');
+
+  await press(page, 'Pin');
+  await expect.poll(() => at(page)).toBe('/board');
+  expect(await heard(page)).toEqual(['row']);
+});
+
+test('the link that was pressed is the one followed, though the press around it draws another in its place', async ({ page }) => {
+  await page.goto('/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const v = (await import('@equantic/runtime' as string)) as Record<string, any>;
+    (window as any).stays = true;
+    class Page extends v.StatefulComponent {
+      destination = '/board';
+      build() {
+        // The words change too, so what the click landed on is out of the page by the time the router hears it.
+        const words = this.destination === '/board' ? new v.Text('Pin') : new v.Box(new v.BoxStyle({}), new v.Text('Another'));
+        return new v.Pressable(new v.Box(new v.BoxStyle({}), new v.Link(this.destination, words)), () => this.setState(() => (this.destination = '/nowhere')));
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white; padding: 8px;';
+    document.body.appendChild(host);
+    new Page().mount(host);
+  });
+
+  await press(page, 'Pin');
+  await expect.poll(() => at(page)).toBe('/board');
+  expect(await page.evaluate(() => (window as any).stays), 'the page was not loaded again').toBe(true);
+});
+
+test('the middle button on a field in a panel open inside a link opens no tab', async ({ page, context }) => {
+  await mount(page, 'a link', 'a field in an open panel');
+  const pages = context.pages().length;
+
+  await page.locator('#probe input').click({ button: 'middle' });
+  await page.waitForTimeout(500);
+  expect(context.pages().length).toBe(pages);
+
+  const opened = context.waitForEvent('page');
+  await page.locator('#probe').getByText('Report.pdf', { exact: true }).click({ button: 'middle' });
+  await expect(await opened, 'the link itself does').toHaveURL(/\/board$/);
+});
+
+test('a box a page puts in a link is ticked, a file asked for, and the link is not followed', async ({ page, browserName }) => {
+  await mount(page, 'a link', 'a button');
+  await page.locator('#probe a').evaluate((link) => link.insertAdjacentHTML('beforeend', '<input type="checkbox"><input type="file">'));
+
+  await page.locator('#probe input[type="checkbox"]').click();
+  await expect(page.locator('#probe input[type="checkbox"]')).toBeChecked();
+  expect(at(page)).toBe('/');
+  // Firefox opens the chooser and follows the link around it as well, by itself: preventing the one would prevent both.
+  test.skip(browserName === 'firefox', 'the browser follows the link around a chooser by itself');
+  const asked = page.waitForEvent('filechooser');
+  await page.locator('#probe input[type="file"]').click();
+  await asked;
+  expect(at(page)).toBe('/');
 });
 
 test('a disabled field leaves the press to what is around it, the row or the link', async ({ page }) => {

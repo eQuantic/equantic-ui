@@ -208,6 +208,29 @@ describe('Router (happy-dom)', () => {
     expect(window.location.pathname).not.toBe('/counter');
   });
 
+  it('follows the link that was clicked, whatever the press around it draws in its place (#2747)', () => {
+    const row = document.body.appendChild(document.createElement('div'));
+    const link = anchor({ href: '/users/2', 'data-eq-keep-position': '' });
+    row.appendChild(link);
+    row.addEventListener('click', () => link.setAttribute('href', '/users/3'), { once: true });
+    expect(click(link).defaultPrevented).toBe(true);
+    expect(window.location.pathname).toBe('/users/2');
+  });
+
+  it('leaves a link alone whose click is on a box the browser ticks, and follows it from any other field (#2747)', () => {
+    const link = anchor({ href: '/users/5' });
+    // The tests' DOM opens a link as the click passes it, before the router hears the click: here it only passes.
+    link.dispatchEvent = HTMLElement.prototype.dispatchEvent;
+    link.innerHTML = '<input type="checkbox"><input type="file"><input type="text">';
+    const [box, file, text] = link.querySelectorAll('input');
+
+    expect(click(box).defaultPrevented).toBe(false);
+    expect(click(file).defaultPrevented).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(click(text).defaultPrevented).toBe(true);
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
   it('passes captured params to the navigation handler', () => {
     click(anchor({ href: '/users/7' }));
     const [match] = onNavigate.mock.calls[0];

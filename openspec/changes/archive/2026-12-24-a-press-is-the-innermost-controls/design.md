@@ -54,8 +54,10 @@ stands between the click and it. It is worked out once, since a press may draw t
 next element. Nothing is stopped: what an app writes with the escape hatch hears every click, as the DOM sends it.
 
 A key and a reader ask an element, not a point. A pressable whose content is one link is a stop of its own, the first one Tab
-reaches, so Enter on it clicks the link, and so does a reader's click, which counts none (`detail` is 0): the pressable runs as
-that click reaches it, and the link is followed.
+reaches. Enter on it makes a click there, as a reader does, and either counts none (`detail` is 0): one listener on the window
+turns it into the click on the link, before anything hears it, so the pressable runs as that click reaches it, and the link is
+followed. A pressable with nothing to run hears no click and follows its link all the same. The click keeps Shift, which opens
+the link in a window of its own. What hangs from the link, a tooltip's words or a menu, is no part of what the pressable holds.
 
 *Considered:* `stopPropagation` in the control that took the press. A person's analytics, the click that closes a menu and an
 app's own element around the card would have stopped hearing clicks that nothing else says happened.
@@ -70,22 +72,30 @@ default. A field, a surface or a panel in a link runs nothing, so one listener o
 the click: what a link holds may be drawn again without the link. It is one listener, and not one of each link, since the
 server writes a link with none and both sides write the same tree. The app's router listened on the document in the capture phase, before anything in the page
 could say so, and it listens as the click comes up now, where it reads the default as any handler does. The guard of a press
-that lost still hears the click before both, on the window (#2756).
+that lost still hears the click before both, on the window (#2756). The router notes the link as the click goes down, since a
+press may draw another in its place before the click comes up. The middle button's click opens a link too, and is asked the same.
+
+A box a browser ticks and a field that opens a chooser act by that same default, so it is left to them. Chromium then follows no
+link around one, and Firefox only for a chooser's, beside opening it: both are a page's own HTML, since no field of the SDK shows
+one, and the router follows neither.
 
 A click reaches no `disabled` element, and Chromium and Firefox send it to none of the ones around it either: a disabled
 button in a link was a hole in the link. A control inside another one takes no pointer while it is disabled, and neither do
 the boxes a `disabled` one draws, which are targets by themselves, so the pointer lands on what is around it, which is what
-the rule says. The pointer's shape is then that one's too, on both targets.
+the rule says. The pointer's shape is then that one's too, on both targets. The host of a tooltip takes the pointer there, or a
+disabled button in a row could no longer say why it is off, and the layer of a dialog takes it over the window, or the scrim of
+one that no press closes, which is a disabled button, would let a press through to the page.
 
 An open panel takes the pointer over its whole box, as Photon's does (#2321). `pointer-events` inherits, and the row a panel
 hangs in paints nothing and disclaims it, so a panel that held words and no box let the press through to the page under it.
 
 ### On Photon, what is behind a control is nobody
 
-The regions of the page are kept by kind, in the order they are drawn, and a press asks the pressables first. A link or a field
-takes the press from a pressable when it stands IN it, and one that is drawn behind it, a page's field under a sheet's row, has
-no part in it. So each pressable under the point is asked what it holds there, and the caret, the pointer's shape and a tap go
-by the same answer.
+The regions of the page are kept by kind, each kind in the order it is drawn, which does not say which of a link and a pressable
+is in front. So each region says its order among all of them, and one question answers for the press, the caret, the pointer's
+shape and a tap: the frontmost thing under the point that takes a press. A link or a field in front of a pressable takes the
+press from it, whether the pressable is around it, a card, or behind it, the scrim that closes a dialog: a press on a dialog's
+link closed the dialog and went nowhere (#2863). One drawn behind the control, a page's field under a sheet's row, has no part.
 
 ### The keyboard stays where a pressable says it stays
 

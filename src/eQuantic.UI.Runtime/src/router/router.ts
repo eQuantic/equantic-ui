@@ -1,3 +1,4 @@
+import { linkAt } from '../dom/press-owner';
 import { setNavigationHandler } from './navigator';
 import { bookmarkTarget } from '../shared/bookmark-target';
 import { type RouteEntry, type RouteMatch, matchRoute } from './route-table';
@@ -105,6 +106,7 @@ export class Router {
   private readonly onNavigate: NavigateHandler;
   private readonly onPrefetch?: PrefetchHandler;
   private readonly win: Window;
+  private readonly linkListener: (e: MouseEvent) => void;
   private readonly clickListener: (e: MouseEvent) => void;
   private readonly popListener: (e: PopStateEvent) => void;
   private readonly prefetchListener: (e: Event) => void;
@@ -113,6 +115,8 @@ export class Router {
   private navToken = 0;
   /** Hrefs already handed to the prefetch handler, so repeated hovers don't reload the same bundle. */
   private readonly prefetched = new Set<string>();
+  /** Where the link of each click leads, read before a press of that click redraws the page (#2747). */
+  private readonly led = new WeakMap<Event, { url: URL; keepsPosition: boolean }>();
   /** Guards consulted before each forward navigation commits. */
   private readonly guards: NavigationGuard[];
 
@@ -122,6 +126,7 @@ export class Router {
     this.onPrefetch = options.onPrefetch;
     this.guards = options.guards ? [...options.guards] : [];
     this.win = options.win ?? window;
+    this.linkListener = (e) => this.noteLink(e);
     this.clickListener = (e) => this.onClick(e);
     this.popListener = (e) => void this.dispatch(this.win.location.href, e.state);
     this.prefetchListener = (e) => this.onPrefetchEvent(e);
@@ -139,7 +144,10 @@ export class Router {
     if ('scrollRestoration' in this.win.history) {
       this.win.history.scrollRestoration = 'manual';
     }
-    // In the bubble phase: a control inside the link takes the press first, and says so by preventing the default (#2747).
+    // Followed in the bubble phase: a control inside the link takes the press first, and says so by preventing the default
+    // (#2747). A pressable around one link runs first too, and may draw another link in its place, so the one that was
+    // clicked is read on the way down.
+    this.win.document.addEventListener('click', this.linkListener, true);
     this.win.document.addEventListener('click', this.clickListener);
     this.win.addEventListener('popstate', this.popListener);
     // Hover/focus prefetch (only when a handler was provided). pointerover/focusin both bubble, so a
@@ -155,6 +163,7 @@ export class Router {
     if (!this.started) return;
     this.started = false;
     setNavigationHandler(null);
+    this.win.document.removeEventListener('click', this.linkListener, true);
     this.win.document.removeEventListener('click', this.clickListener);
     this.win.removeEventListener('popstate', this.popListener);
     this.win.document.removeEventListener('pointerover', this.prefetchListener, true);
@@ -355,14 +364,23 @@ export class Router {
     this.win.scrollTo(scroll.x, scroll.y);
   }
 
+  private noteLink(e: MouseEvent): void {
+    const anchor = linkAt(e.target as Element | null);
+    if (!anchor || !this.isEligible(anchor)) return;
+    this.led.set(e, {
+      url: new URL(anchor.href, this.win.location.href),
+      keepsPosition: anchor.hasAttribute('data-eq-keep-position'),
+    });
+  }
+
   private onClick(e: MouseEvent): void {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       return;
     }
-    const anchor = (e.target as Element | null)?.closest?.('a') as HTMLAnchorElement | null;
-    if (!anchor || !this.isEligible(anchor)) return;
+    const link = this.led.get(e);
+    if (!link) return;
 
-    const url = new URL(anchor.href, this.win.location.href);
+    const { url } = link;
     if (url.origin !== this.win.location.origin) return; // external
 
     // Hash-only / same-path link (e.g. "#section", "/here#top" while already on /here): let the browser
@@ -375,7 +393,7 @@ export class Router {
 
     e.preventDefault();
     // The LINK decides where the new page starts (Link.KeepsPosition → data-eq-keep-position).
-    void this.goForward(match, url, anchor.hasAttribute('data-eq-keep-position'));
+    void this.goForward(match, url, link.keepsPosition);
   }
 
   /** Whether an anchor opts into (rather than out of) SPA interception. */

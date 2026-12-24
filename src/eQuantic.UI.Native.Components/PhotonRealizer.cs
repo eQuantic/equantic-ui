@@ -21,6 +21,10 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// (<see cref="NodeElement.PartId"/>), since every shape of one drawing stands at one position.</summary>
     public int Id { get; init; } = Element.Id;
 
+    /// <summary>Where it was drawn among all a press may land on, the pressables, the fields, the code and sheet surfaces and the links (<see cref="InputSink"/>): of two
+    /// under one point the greater is in front, whatever their kinds (#2747).</summary>
+    internal int Order { get; init; }
+
     /// <summary>The path a press must land inside, for an input shape: its box holds its neighbours'
     /// corners, so the box alone would take their presses (#674). Null for a control, whose box is its
     /// shape.</summary>
@@ -101,7 +105,11 @@ public readonly record struct DragRegion(Rect Bounds, Element Element, VisualNod
 /// among the gestures of the nodes around it and inside it (#2756).
 /// </para>
 /// </summary>
-public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, Element Element, bool OpensBeside = false);
+public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, Element Element, bool OpensBeside = false)
+{
+    /// <inheritdoc cref="HitRegion.Order"/>
+    internal int Order { get; init; }
+}
 
 /// <summary>Spec S8: a keyboard binding that is live because its subtree is on screen — the host
 /// dispatches a key press to the LAST registered match (the dialog on top wins the chord). A
@@ -115,7 +123,11 @@ public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, 
 /// rebuilt on every keystroke. <paramref name="Visible"/> is the part of <paramref name="Bounds"/> the clips
 /// around the field leave on screen, which is all a press can land on, as a code surface's. Null where
 /// nothing clips it.</summary>
-public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null);
+public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null)
+{
+    /// <inheritdoc cref="HitRegion.Order"/>
+    internal int Order { get; init; }
+}
 
 /// <summary>An editable SPREADSHEET surface: a click takes the selection (a cell resolved by
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
@@ -126,7 +138,11 @@ public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element E
 /// region's: a press there that no row took is theirs, and never reaches the grid, whose press would commit the
 /// entry.</summary>
 public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null,
-    Rect? Offered = null, IReadOnlyList<Rect>? Notes = null);
+    Rect? Offered = null, IReadOnlyList<Rect>? Notes = null)
+{
+    /// <inheritdoc cref="HitRegion.Order"/>
+    internal int Order { get; init; }
+}
 
 /// <summary>A surface that changes what the mouse pointer looks like (BoxStyle.Cursor — the CSS
 /// cursor mirror). The host answers CursorAt from these, topmost first.</summary>
@@ -143,7 +159,11 @@ public readonly record struct CursorRegion(Rect Bounds, PointerCursor Cursor);
 /// (<see cref="CodeSurface.Notes"/>), on screen: the pointer over one is the note's, a press there moves
 /// no caret and the model hears no hover.</summary>
 public readonly record struct CodeRegion(Rect Bounds, CodeSurface Surface, Element Element, Rect? Offered = null,
-    Rect? Visible = null, IReadOnlyList<Rect>? Notes = null);
+    Rect? Visible = null, IReadOnlyList<Rect>? Notes = null)
+{
+    /// <inheritdoc cref="HitRegion.Order"/>
+    internal int Order { get; init; }
+}
 
 /// <summary>
 /// One stop on the Tab route. Buttons and fields are different kinds of region and are dispatched

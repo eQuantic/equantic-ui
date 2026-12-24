@@ -116,6 +116,11 @@ describe('Enter and Space on a pressable that yielded its element', () => {
       key(yielded(), 'keydown', 'Enter');
 
       expect(heard).toEqual(runs ? ['close', 'a'] : ['a']);
+
+      // Shift opens the link in a window of its own, as on the link itself.
+      host.addEventListener('click', (event) => heard.push(event.shiftKey ? 'a window' : 'the page'));
+      yielded().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+      expect(heard.pop()).toBe('a window');
       host.remove();
     }
   });

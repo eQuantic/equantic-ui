@@ -189,9 +189,6 @@ public class AnchoredRealizerTests
         ((HtmlElement)element.Children[0]).AriaDescribedBy.Should().BeNull();
     }
 
-    /// <summary>The web's panel is an element standing over the page and over its scrim: a press on what is in it, or on
-    /// its padding, is the panel's, whether or not an <see cref="Anchored.OnDismiss"/> put a scrim behind it. Photon
-    /// answers the same from the regions of its frame (<c>AnchoredPanelPressTests</c>) (#989).</summary>
     [Fact]
     public void AnOpenPanel_TakesThePointer_WhateverTheRowItHangsInSays_AndOneShownByAHoverTakesNone()
     {
@@ -203,6 +200,9 @@ public class AnchoredRealizerTests
         css.Should().MatchRegex(@"\n\.eq-hoverreveal > \.eq-anchor-panel \{[^}]*pointer-events: none;");
     }
 
+    /// <summary>The web's panel is an element standing over the page and over its scrim: a press on what is in it, or on
+    /// its padding, is the panel's, whether or not an <see cref="Anchored.OnDismiss"/> put a scrim behind it. Photon
+    /// answers the same from the regions of its frame (<c>AnchoredPanelPressTests</c>) (#989).</summary>
     [Fact]
     public void ThePanel_StandsOverItsScrim_OnTheWeb()
     {

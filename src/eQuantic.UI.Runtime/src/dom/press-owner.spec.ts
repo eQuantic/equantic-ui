@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { DynamicElement } from '../core/dynamic-element';
 import { ListItem } from '../shared/components/ListItem';
+import { Tooltip } from '../shared/components/Tooltip';
 import { Switch } from '../shared/components/Switch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
@@ -111,6 +112,13 @@ describe('a press inside a press', () => {
 
     expect(click(words('Help')), 'the link is followed').toBe(true);
     expect(heard).toEqual(['close', 'outer']);
+  });
+
+  it('is both\'s where the one link has a tooltip, which hangs from it', () => {
+    mount(new Pressable(new Tooltip(new Link('/help', new Text('Help')), new Text('Opens the manual')), () => heard.push('close')));
+
+    expect(click(words('Help'))).toBe(true);
+    expect(heard).toEqual(['close']);
   });
 
   it('is the control\'s alone that stands in the one link a pressable holds', () => {
@@ -225,6 +233,13 @@ describe('a press inside a press', () => {
     click(around);
     expect([heard, followed]).toEqual([['close', 'close'], [true]]);
 
+    // One with nothing to run hears no click, and follows its link as well.
+    host.remove();
+    mount(new Pressable(new Row(8).with(new Link('/help', new Text('Help'))), null as never));
+    host.addEventListener('click', (event) => heard.push((event.target as Element).localName));
+    host.querySelector('.eq-pressable')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    expect(heard).toEqual(['a']);
+
     // Of a row that begins with a link, a reader asks for the row.
     host.remove();
     mount(new Pressable(new Row(8).with(new Link('/help', new Text('Help'))).with(new Text('Report.pdf')), () => heard.push('row')));
@@ -268,7 +283,10 @@ describe('a press inside a press', () => {
     expect(held('<div class="eq-anchor-panel"><i></i></div>'), 'a panel').toBe(false);
     expect(held('<div class="eq-overlay"><i></i></div>'), 'a dialog').toBe(false);
     expect(held('<div class="eq-anchor-panel"><a href="/other"><i></i></a></div>'), 'a link in the panel').toBe(true);
-    expect(held('<input type="checkbox">'), 'a box the browser ticks').toBe(true);
+    for (const type of ['checkbox', 'radio', 'file', 'color'])
+      expect(held(`<input type="${type}">`), `a ${type}, which acts by itself`).toBe(true);
+    const middle = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    expect(link.querySelector('.eq-anchor-panel i')!.dispatchEvent(middle), 'the middle button, which opens a tab').toBe(false);
     expect(click(words('Report.pdf')), 'the link').toBe(true);
 
     // The app's router reads the default on the document, whichever of the two began to listen first.
