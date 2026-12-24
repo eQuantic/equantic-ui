@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Tests;
 
@@ -21,11 +22,17 @@ public class StyleCoverageTests : StyleCoverageSuite
 
     protected override string BaselinePath => PathOf("style-coverage.email.baseline.txt");
 
+    /// <summary>The mean colour a message writes behind a gradient's image, for a client that draws none
+    /// (#2528). It moves with the gradient's stops, so left in the comparison it would pass a message with no image at
+    /// all: a gradient's members are asked of the image.</summary>
+    private static readonly Regex MeanColour = new("(?<=vertical-align: top); background-color: [^;\"]+");
+
     protected override string? Draw(VisualNode part)
     {
         try
         {
-            return EmailRealizer.Lower(part, Theme);
+            var message = EmailRealizer.Lower(part, Theme);
+            return part is Box { Style.Background: Gradient } ? MeanColour.Replace(message, "", 1) : message;
         }
         catch (NotSupportedException)
         {

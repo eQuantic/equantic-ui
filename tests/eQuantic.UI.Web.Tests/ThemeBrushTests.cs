@@ -1,4 +1,6 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -71,5 +73,31 @@ public class ThemeBrushTests
 
         look.ApplyTo(default, Theme).Background.Should()
             .Be(Brush.Linear(GradientDirection.ToBottom, Theme.Surface, Theme.SurfaceSubtle));
+    }
+
+    /// <summary>A slot's gradient of two roles is resolved in the theme the component is built in, so a theme that wraps
+    /// the one filling the slot draws its own colours. Photon's half is <c>AThemesGradientFollowsTheThemeAroundItTests</c>.
+    /// </summary>
+    [Fact]
+    public void AThemesGradient_FollowsTheThemeAroundIt()
+    {
+        var red = new ColorToken(Color.FromRgb(255, 0, 0));
+        var blue = new ColorToken(Color.FromRgb(0, 0, 255));
+        var gradients = Theme.With(button: new ButtonTheme
+        {
+            Container = new VariantStyles
+            {
+                All = new PartStyle
+                {
+                    Background = ThemeBrush.Of(Brush.Linear(GradientDirection.ToRight, Black, Black),
+                        ColorRole.Surface, ColorRole.SurfaceSubtle),
+                },
+            },
+        });
+        var sink = new StyleSink();
+
+        WebRealizer.Lower(new Button(" "), RecolouredSurfaces.Over(gradients, red, blue), 1f, sink).Render();
+
+        sink.Css.Should().Contain($"linear-gradient(to right, {TokenCss.Value(red)}, {TokenCss.Value(blue)})");
     }
 }
