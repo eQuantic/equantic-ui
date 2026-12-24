@@ -65,6 +65,22 @@ public class HeroFlightsTests
     }
 
     [Fact]
+    public void APathThatThrows_IsSaidOnce_AndTheFlightGoesOnStraight()
+    {
+        var asked = 0;
+        var failures = new List<string>();
+        var lost = new FlightPath((begin, _, t) => ++asked > 1 ? throw new InvalidOperationException("no way") : begin);
+        var flights = new HeroFlights(error => failures.Add(error.Message));
+        flights.Commit([Side("a", "item", Item)], [Side("a", "header", Header, path: lost)], reduced: false, 0);
+
+        flights.Live[0].BoxAt(Header, 0).Should().Be(Item, "the path still answers");
+        foreach (var ms in (int[])[60, 100, 200])
+            flights.Live[0].BoxAt(Header, ms).Should().Be(FlightPath.Straight.At(Item, Header, flights.Live[0].ProgressAt(ms)));
+        failures.Should().Equal("no way");
+        asked.Should().Be(2, "one that failed is asked no more");
+    }
+
+    [Fact]
     public void ATagOnOneSideOnly_DoesNotFly()
     {
         var commit = new HeroFlights().Commit([Side("photo-7", "item", Item)], [Side("photo-8", "header", Header)], reduced: false, 0);

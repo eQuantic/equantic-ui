@@ -131,6 +131,11 @@ public class HeroFlightConformanceTests
         ("a fade turned back flies from where its Hero stands",
             "var flights = new HeroFlights(); flights.Commit([Flights.Side(\"a\", \"1\", Flights.Item)], [Flights.Side(\"a\", \"2\", Flights.Header)], true, 0);"
             + " return Flights.Say(flights.Commit([Flights.Side(\"a\", \"2\", Flights.Header)], [Flights.Side(\"a\", \"3\", Flights.Item)], false, 50));"),
+        ("a path that throws, and the flight that goes on straight",
+            "var said = \"\"; var flights = new HeroFlights(error => said += error.Message);"
+            + " var lost = new FlightPath((begin, end, t) => throw new System.InvalidOperationException(\"no way\"));"
+            + " flights.Commit([Flights.Side(\"a\", \"1\", Flights.Item)], [Flights.Side(\"a\", \"2\", Flights.Header, path: lost)], false, 0);"
+            + " return Flights.Of(flights.Live[0].BoxAt(Flights.Header, 60)) + \"|\" + Flights.Of(flights.Live[0].BoxAt(Flights.Header, 120)) + \"|\" + said;"),
         ("a motion of no duration arrives at once",
             "var flights = new HeroFlights(); return Flights.Say(flights.Commit([Flights.Side(\"a\", \"1\", Flights.Item)], [Flights.Side(\"a\", \"2\", Flights.Header, ms: 0)], false, 0))"
             + " + \"|\" + flights.Live.Count;"),

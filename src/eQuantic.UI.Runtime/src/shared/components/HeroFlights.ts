@@ -4,10 +4,12 @@ import { HeroFlight } from "./HeroFlight";
 import { HeroSide } from "./HeroSide";
 
 export class HeroFlights {
-    constructor() {
+    constructor(pathFailed: ((exception: Error) => void) | null = null) {
+        this.pathFailed = pathFailed;
         this._live = [];
     }
 
+    pathFailed!: ((exception: Error) => void) | null;
     _live!: HeroFlight[];
 
     get live(): HeroFlight[] {
@@ -32,7 +34,7 @@ export class HeroFlights {
             let from = left[0];
             let turned = (ended.find((flight) => (flight.to.position === from.position) && !flight.fades) ?? null);
             let start = turned == null ? from.box : turned.boxAt(from.box, nowMs);
-            let next = new HeroFlight(from, to, start, reduced, nowMs);
+            let next = new HeroFlight(from, to, start, reduced, nowMs, this.pathFailed);
             if (next.isDone(nowMs)) continue;
             $eq.collections.listAdd(this._live, next);
             $eq.collections.listAdd(started, next);

@@ -481,7 +481,14 @@ A live flight keeps the frames coming, as a transition does. Proven through a `P
 - after the write it reads the arrivals' boxes, asks `HeroFlights`, and flies each flight on the `WebFrameTicker`:
   one read of the destination's box and one write of the flight root's box per frame, and, when the flight's shuttle
   is a developer's builder, the builder's subtree lowered and reconciled under that root (decision 7);
-- hydration adopts the server's subtree and starts nothing, since nothing departed.
+- hydration adopts the server's subtree and starts nothing, since nothing departed;
+- a layer with a motion stays on the page while it is closed, so the lowering tells what is under one that it is offstage,
+  and a `HeroState` there counts as one that left. Photon has nothing of a closed layer, and needs no such mark;
+- `getBoundingClientRect` answers a box with every transform already in it, and a copy of an element carries its own. The
+  copy is therefore laid out at the size the element was laid out at and given the element's whole transform once, about
+  the middle of the box, and the placeholder is placed in the space the Hero is laid out in;
+- the frames are asked for before the first one is drawn, since they are what lands a flight and shows its Hero again:
+  what an app writes for a flight (the path, the placeholder, the shuttle) is contained by itself, and costs that alone.
 
 #### Why the runtime's frame ticker, and not View Transitions
 

@@ -126,3 +126,52 @@ test('nothing flies for a reader who asks for less motion', async ({ page }) => 
   await page.clock.runFor(400);
   expect((await picture(page, 'body')).opacity).toBe(1);
 });
+
+/**
+ * A picture is drawn as the element it is of: scaled the same both ways by the room it covers, and by its own transform and
+ * the ones around it once. Only a browser's layout says so, since the box it answers has them all in it already.
+ */
+test('a picture that is turned and scaled flies as it is drawn', async ({ page }) => {
+  await page.clock.install();
+  await open(page, '/gallery/6');
+  await hydration(page);
+  // The rules find the page's element and its copy alike, by the classes both carry.
+  const rules = await page.evaluate(() => {
+    const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
+      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
+    const of = (element: Element) => `[class="${element.className}"]`;
+    return `${of(drawn)} { transform: rotate(20deg) scale(0.6); } ${of(drawn.parentElement!)} { transform: scale(0.8); }`;
+  });
+  await open(page, '/gallery');
+  await hydration(page);
+  await page.addStyleTag({ content: rules });
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await page.locator(wall).scrollIntoViewIfNeeded();
+  await page.locator(wall).click();
+  await until(page, 'the flight', async () => (await flying(page)).length > 0);
+  await page.clock.runFor(150);
+
+  const { room, copy, inside, original, within } = await page.evaluate(() => {
+    const largest = (selector: string): Element =>
+      [...document.querySelectorAll(selector)].sort(
+        (a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    const box = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const flies = largest('body > [popover="manual"][inert] > *');
+    const drawn = largest('[data-eq-hero]:not([inert] *)');
+    const picture = flies.querySelector(`[class="${drawn.className}"]`)!;
+    return {
+      room: box(flies), copy: box(picture), original: box(drawn),
+      inside: box(picture.querySelector('svg, img, canvas') ?? picture),
+      within: box(drawn.querySelector('svg, img, canvas') ?? drawn),
+    };
+  });
+  const scale = Math.max(room.width / original.width, room.height / original.height);
+  for (const [flown, drawn] of [[copy, original], [inside, within]]) {
+    expect(flown.width / (drawn.width * scale)).toBeCloseTo(1, 1);
+    expect(flown.height / (drawn.height * scale)).toBeCloseTo(1, 1);
+  }
+  expect(apart(copy, room), 'the picture is in the middle of its room').toBeLessThan(2);
+});

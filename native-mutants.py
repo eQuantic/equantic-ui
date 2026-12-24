@@ -3,6 +3,7 @@ import re, subprocess, sys
 from pathlib import Path
 C="src/eQuantic.UI.Native.Components/"; K,S,D,A,B=C+"HeroClock.cs",C+"HeroShow.cs",C+"HeroDrawing.cs",C+"HeroAnswer.cs",C+"HeroBuilt.cs"
 R,H,E,T=C+"PhotonRealizer.cs",C+"PhotonHost.cs","src/eQuantic.UI.Native.Engine/DisplayList.cs","src/eQuantic.UI.Native.Components/HeroState.cs"
+FL0="src/eQuantic.UI.Primitives/Motion/HeroFlight.cs"
 COMMIT="        heroes?.Commit(builder, context, motion, timeMs);\n"
 M={
  "destination-once":(S,"_flight.BoxAt(To.Box, nowMs)","_flight.BoxAt(_flight.To.Box, nowMs)"),
@@ -27,6 +28,11 @@ M={
  "answer-hugs":(A,"            stands.Content, StretchKind.Flex);","            stands.Content);"),
  "threw-unseen":(A,"        if (built.Threw) return false;\n",""),
  "answer-stays":(S,"        _shuttle?.Dispose();\n        _placeholder?.Dispose();\n",""),
+ "path-uncaught":(FL0,"                _straight = true;\n                _pathFailed?.Invoke(error);\n","                _pathFailed?.Invoke(error);\n                throw;\n"),
+ "path-asked-again":(FL0,"                _straight = true;\n",""),
+ "path-unsaid":(K,"new HeroFlights(PathFailed)","new HeroFlights()"),
+ "answer-window-build":(A,"layout.Components, layout.WindowWidth,","layout.Components, box.Width,"),
+ "answer-window-layout":("src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs","        if (_apart) return;\n",""),
  "host-keeps":(H,"        _heroes.Clear();\n",""),
  "over-at-landing":(K,"        if (AnyActive) End(_flights.Advance(reduced, nowMs));\n",""),
  "no-frames":(R,"heroes is { AnyActive: true } || ",""),
@@ -55,7 +61,7 @@ RULES={
  "from-shuttle-first":(FL,"To.Node.Shuttle ?? From.Node.Shuttle","From.Node.Shuttle ?? To.Node.Shuttle"),
  "to-shuttle-only":(FL,"To.Node.Shuttle ?? From.Node.Shuttle","To.Node.Shuttle"),
  "raw-time":(FL,"public double ProgressAt(double nowMs) => _run.X(Seconds(_startMs, nowMs));","public double ProgressAt(double nowMs) => Math.Min(1, Seconds(_startMs, nowMs) * 1000 / To.Motion.DurationMs);"),
- "departed-path":(FL,"To.Node.Path ??","From.Node.Path ??"),
+ "departed-path":(FL,"if (To.Node.Path is { } path","if (From.Node.Path is { } path"),
  "fade-restarts":(FL,"_fadeStartMs ??= nowMs","_fadeStartMs = nowMs"),
  "arc-other-diagonal":(AR,"across * down >= 0","across * down < 0"),
  "arc-off-axis":(AR,"OnAxis = 2","OnAxis = 0"),

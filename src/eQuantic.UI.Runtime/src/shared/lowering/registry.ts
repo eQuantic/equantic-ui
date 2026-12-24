@@ -40,6 +40,11 @@ export interface LoweringContext {
    * is its child and flies nowhere, since no screen gives way to it.
    */
   apart?: boolean;
+  /**
+   * Whether the tree stands in a layer the page keeps and does not show: a closed dialog, sheet or menu with a motion, which
+   * Photon does not have at all. A Hero in it is on no screen (#1561).
+   */
+  offstage?: boolean;
 }
 
 // ---- the table: one strategy per node kind ----------------------------------------------------------

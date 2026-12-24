@@ -56,6 +56,9 @@ its departures and arrivals, by these rules, on Photon and in the browser alike:
   be drawn in place at once;
 - a tag shown by two Heroes that have a box on one side of the commit SHALL NOT fly, and SHALL be said through
   `DevelopmentNotices`; a Hero whose box is empty SHALL NOT be counted;
+- a Hero in a layer that is closed SHALL NOT be counted, though a browser keeps a closed layer's elements on the page:
+  the layer opening SHALL be the Hero's arrival and the layer closing its departure, and while a closing layer still
+  shows its Hero, that Hero SHALL be drawn transparent for as long as the flight lasts;
 - a matched Hero inside another matched Hero SHALL NOT fly on its own, and SHALL be drawn in its outer Hero's picture;
 - a Hero whose position stays through the commit SHALL NOT fly, wherever its box moves;
 - a commit that takes away the arriving Hero of a flight in progress and shows another Hero of the same tag SHALL start
@@ -76,6 +79,13 @@ its departures and arrivals, by these rules, on Photon and in the browser alike:
 - **WHEN** the browser shows a screen inside both arms of an `AdaptiveNode`, so that `Hero("photo-7", …)` is in the
   document twice and the arm that does not fit has no box, and a navigation arrives from a page holding "photo-7"
 - **THEN** the shuttle flies to the Hero of the arm that is shown, and no notice is heard
+
+#### Scenario: A Hero in a closed layer
+
+- **WHEN** a page keeps a closed `Overlay` holding `Hero("photo-7", …)`, and shows `Hero("photo-7", …)` outside it
+- **THEN** a build that moves the one outside flies it, and no notice is heard
+- **WHEN** a build opens the layer and takes the one outside away, and a later build does the opposite
+- **THEN** the picture flies into the layer, then out of it, and is drawn once in every frame
 
 #### Scenario: Nested Heroes
 
@@ -106,8 +116,11 @@ its departures and arrivals, by these rules, on Photon and in the browser alike:
 
 During a flight, the arriving Hero SHALL keep its box, its semantics and its input, and SHALL draw nothing at its
 place unless its `placeholder` stands there. The default shuttle SHALL be the arriving Hero's drawing taken when the
-flight starts, scaled uniformly to cover the in-flight box, centred and clipped to it. Every shuttle SHALL be drawn
-above the page and above every overlay layer the page shows, and SHALL take no pointer and be hidden from assistive
+flight starts, scaled uniformly to cover the in-flight box, centred and clipped to it. That drawing SHALL be the one the page shows: a transform of the Hero's child, or of
+what the Hero stands in, SHALL be applied to it once, and it SHALL keep the look its place gave it, a scrolled or
+collapsed header's included. A child that draws no box of its own SHALL be hidden and pictured by what it holds. Where a
+target cannot copy what the child runs (a frame, a video), its picture SHALL be the empty room it takes, and SHALL start
+nothing. Every shuttle SHALL be drawn above the page and above every overlay layer the page shows, and SHALL take no pointer and be hidden from assistive
 technology.
 
 #### Scenario: The arriving Hero during the flight
@@ -121,6 +134,17 @@ technology.
 
 - **WHEN** a picture drawn at 400 × 240 flies to a box of 48 × 48 and its last frame before landing is drawn
 - **THEN** the default shuttle is scaled by the same factor on both axes, covers the 48 × 48 box and is clipped to it
+
+#### Scenario: A child drawn at another scale
+
+- **WHEN** the arriving Hero's child is laid out at 400 × 240 under a scale of 0.5, its own or a parent's, and a flight
+  to it is drawn on its last frame before landing
+- **THEN** the picture is drawn at 200 × 120, as the child is once it has landed
+
+#### Scenario: A child that draws no box
+
+- **WHEN** the arriving Hero's child is an `InView` around a picture, and a flight to it is at 100 ms
+- **THEN** the picture is drawn once, in flight, and not at its place
 
 #### Scenario: A flight into an open panel
 
@@ -186,7 +210,8 @@ role through the theme bridge.
 `MaterialRectArcTween` rule: the diagonal whose direction projects most on the vector between the two boxes' centres
 is chosen, each of its two corners moves along its own arc (straight when it moves 2 points or less on either axis), and
 the box at `t` is the rectangle the two corners span, computed in double and rounded to single once per number, with
-`t = 0` and `t = 1` answering the ends exactly. Both SHALL be written once in C# and answer the same in the browser.
+`t = 0` and `t = 1` answering the ends exactly. Both SHALL be written once in C# and answer the same in the browser. A
+path that throws SHALL be reported once, and its flight SHALL go on along `FlightPath.Straight` and land.
 
 #### Scenario: The two paths at their middle
 
@@ -194,6 +219,12 @@ the box at `t` is the rectangle the two corners span, computed in double and rou
   `new Rect(200, 40, 160, 120)` at `t = 0.5`, in .NET and in the browser
 - **THEN** `Straight` answers `(108, 220, 104, 84)` and `Arc` answers `(150.07317, 273.0322, 126.425446, 57.84789)` on
   both sides
+
+#### Scenario: A path that throws
+
+- **WHEN** the arriving Hero's path throws on a frame of a 200 ms flight
+- **THEN** the failure is heard once, that frame and the ones after it draw the shuttle on the straight path, and the
+  arriving Hero is drawn in place at 200 ms, on Photon and in the browser
 
 #### Scenario: A Hero flies on the arc
 
@@ -205,7 +236,8 @@ the box at `t` is the rectangle the two corners span, computed in double and rou
 
 A Hero's `shuttle` builder SHALL be called on every frame of a flight with a `HeroShuttle` holding the eased progress,
 the in-flight box's size, and the departed and arriving children as nodes that draw their pictures, and its answer
-SHALL be laid out at the in-flight box's size, at the in-flight box. The arriving Hero's builder SHALL be used, else the
+SHALL be laid out at the in-flight box's size, at the in-flight box, in the page's own window: an `AdaptiveNode` in it
+SHALL choose the arm the window's width chooses. The arriving Hero's builder SHALL be used, else the
 departed Hero's, else `shuttle => shuttle.To`. Each frame SHALL rebuild the builder's subtree alone, on Photon at layout
 and in the browser on the frame ticker, and SHALL build no component of the page.
 
@@ -222,6 +254,11 @@ and in the browser on the frame ticker, and SHALL build no component of the page
   `To` under `BoxStyle.Opacity = Progress`
 - **THEN** the frame at 0 ms draws the departed Hero's picture alone, and the frame before the landing draws mostly the
   arriving one, both covering the in-flight box
+
+#### Scenario: An adaptive answer
+
+- **WHEN** a window 1280 wide flies a Hero through boxes narrower than 600, and its builder answers an `AdaptiveNode`
+- **THEN** every frame draws the arm of a window 1280 wide
 
 #### Scenario: The departed Hero's builder when the arriving one has none
 
@@ -240,7 +277,9 @@ A Hero's `placeholder` builder SHALL be called once when a flight to it starts, 
 Hero's size and a node that draws its child's picture, and its answer SHALL be drawn at the Hero's place, in the page's
 own paint order, laid out at the Hero's box, until the flight lands. The answer SHALL take no pointer and be hidden from
 assistive technology. With a builder or without one, the child SHALL stay mounted at its place for the whole flight,
-drawn transparent, keeping its state, its semantics and its input.
+drawn transparent, keeping its state, its semantics and its input. The size handed SHALL be the one the Hero is laid out
+at, whatever scales it. A placeholder that cannot be built or drawn SHALL be reported and left out, and the flight SHALL
+go on and land.
 
 #### Scenario: A placeholder during the flight
 
@@ -248,6 +287,12 @@ drawn transparent, keeping its state, its semantics and its input.
   Background = theme.SurfaceSubtle })`, and a flight to it is drawn at 100 and 200 ms of 200
 - **THEN** at 100 ms its place shows the subtle box of 400 × 240 and not the child, and at 200 ms the child, on Photon
   and in the browser, and the placeholder builder was called once
+
+#### Scenario: A placeholder that cannot be drawn
+
+- **WHEN** a flight starts to a Hero whose placeholder's answer throws as it is drawn
+- **THEN** the failure is reported, the shuttle flies with nothing at the Hero's place, and the arriving Hero is drawn in
+  place when it lands
 
 #### Scenario: The child keeps its state under a placeholder
 

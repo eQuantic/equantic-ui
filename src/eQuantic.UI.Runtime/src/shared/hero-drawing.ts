@@ -6,6 +6,7 @@
  * focus, and which a screen reader hears none of.
  */
 
+import { shapeAround, shapeOnScreen, sizeOf, transformOf } from '../dom/laid-out';
 import { inheritedBy, pictureOf, settle, wear } from '../dom/picture';
 import { reportComponentFailure } from './component-boundary';
 import { HeroPlaceholder } from './components/HeroPlaceholder';
@@ -27,18 +28,54 @@ export class Picture {
   /** What an app's builder is handed: a node that draws this. */
   readonly node: HeroPicture = new HeroPicture(this);
   readonly inherited: ReturnType<typeof inheritedBy>;
+  /** The size it was laid out at, which is the box's where nothing scales or turns it. */
+  readonly size: Size;
   private readonly drawn: HTMLElement;
+  /** What it is scaled and turned by on the screen, its own transform included. */
+  private readonly shape: DOMMatrixReadOnly | null;
+  private readonly moved: boolean;
 
+  /** @param box Where `element` is on the screen. */
   constructor(
     element: HTMLElement,
     readonly box: Rect,
   ) {
+    const laid = sizeOf(element);
+    this.shape = laid.width > 0 && laid.height > 0 ? shapeOnScreen(element) : null;
+    this.size = this.shape ? laid : new Size(box.width, box.height);
+    this.moved = transformOf(element) !== null;
     this.drawn = pictureOf(element);
     this.inherited = inheritedBy(element);
   }
 
+  /**
+   * A copy to stand in a room of the box's size: laid out at the size the element had, its transforms applied once and
+   * about its middle, which is the box's. An animation of its own that moves it would move it from there again.
+   */
   copy(): HTMLElement {
-    return pictureOf(this.drawn);
+    const copy = pictureOf(this.drawn);
+    const { box, size, shape } = this;
+    // Its place gave the element its size, and the copy stands in another.
+    Object.assign(copy.style, {
+      boxSizing: 'border-box',
+      width: '100%',
+      height: '100%',
+      margin: '0',
+      position: 'static',
+    });
+    if (this.moved)
+      Object.assign(copy.style, { transform: 'none', animation: 'none', transition: 'none' });
+    if (shape)
+      Object.assign(copy.style, {
+        position: 'absolute',
+        left: `${(box.width - size.width) / 2}px`,
+        top: `${(box.height - size.height) / 2}px`,
+        width: `${size.width}px`,
+        height: `${size.height}px`,
+        transform: `matrix(${shape.a}, ${shape.b}, ${shape.c}, ${shape.d}, 0, 0)`,
+        transformOrigin: '50% 50%',
+      });
+    return copy;
   }
 }
 
@@ -66,14 +103,6 @@ class Cover {
     });
     wear(this.scaled, picture.inherited);
     this.copy = picture.copy();
-    // Its place gave the element its size, and the copy stands in another.
-    Object.assign(this.copy.style, {
-      boxSizing: 'border-box',
-      width: '100%',
-      height: '100%',
-      margin: '0',
-      position: 'static',
-    });
     this.scaled.appendChild(this.copy);
     this.element.appendChild(this.scaled);
   }
@@ -107,10 +136,10 @@ function room(): HTMLElement {
   return made;
 }
 
-function putAt(made: HTMLElement, x: number, y: number, box: Rect): void {
+function putAt(made: HTMLElement, x: number, y: number, size: Size | Rect): void {
   Object.assign(made.style, {
-    width: `${box.width}px`,
-    height: `${box.height}px`,
+    width: `${size.width}px`,
+    height: `${size.height}px`,
     transform: `translate(${x}px, ${y}px)`,
   });
 }
@@ -129,7 +158,10 @@ class Answer {
   ) {
     wear(this.room, stands.inherited);
     // One cell, which what the builder answers fills as it would fill a parent that states both its sizes.
-    Object.assign(this.room.style, { display: 'grid', gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)' });
+    Object.assign(this.room.style, {
+      display: 'grid',
+      gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)',
+    });
     this.tree = new TreeApart(this.room, context, 'hero');
   }
 
@@ -199,7 +231,12 @@ class PictureShuttle implements Shuttle {
 /** What a builder answers for each frame, in the box in flight. */
 class BuiltShuttle implements Shuttle {
   private readonly answer: Answer;
-  private last: { progress: number; width: number; height: number; answered: VisualNodeValue } | null = null;
+  private last: {
+    progress: number;
+    width: number;
+    height: number;
+    answered: VisualNodeValue;
+  } | null = null;
 
   constructor(
     private readonly builder: (shuttle: HeroShuttle) => VisualNodeValue,
@@ -215,8 +252,17 @@ class BuiltShuttle implements Shuttle {
     const { width, height } = box;
     putAt(this.answer.room, box.x, box.y, box);
     // Asked once for one frame of the flight. What it answered is drawn again when a component in it asks for that.
-    if (this.last?.progress !== progress || this.last.width !== width || this.last.height !== height) {
-      const shuttle = new HeroShuttle(progress, new Size(width, height), this.from.node, this.to.node);
+    if (
+      this.last?.progress !== progress ||
+      this.last.width !== width ||
+      this.last.height !== height
+    ) {
+      const shuttle = new HeroShuttle(
+        progress,
+        new Size(width, height),
+        this.from.node,
+        this.to.node,
+      );
       this.last = { progress, width, height, answered: this.builder(shuttle) };
     } else if (!this.answer.isStale) return;
     this.answer.draw(this.last.answered);
@@ -235,7 +281,9 @@ export function shuttleOf(
   to: Picture,
   context: LoweringContext,
 ): Shuttle {
-  return builder ? new Contained(new BuiltShuttle(builder, from, to, context), to) : new PictureShuttle(to);
+  return builder
+    ? new Contained(new BuiltShuttle(builder, from, to, context), to)
+    : new PictureShuttle(to);
 }
 
 /** A builder that throws costs its own drawing, as a component that does costs its own subtree: the picture flies on. */
@@ -278,8 +326,7 @@ export class Placeholder {
 
   private constructor(node: HeroNode, picture: Picture, context: LoweringContext) {
     this.answer = new Answer([picture], picture, context);
-    const size = new Size(picture.box.width, picture.box.height);
-    this.answered = node.placeholder!(new HeroPlaceholder(size, picture.node));
+    this.answered = node.placeholder!(new HeroPlaceholder(picture.size, picture.node));
   }
 
   private readonly answered: VisualNodeValue;
@@ -296,17 +343,31 @@ export class Placeholder {
     }
   }
 
-  /** Draws it over `element`, which is at `box` in the window. */
-  draw(element: Element, box: Rect): void {
+  /**
+   * Draws it over `drawn`, which is at `box` in the window, beside `element`, the Hero's, on the page. It stands where the
+   * element was laid out, at the size it was, in the boxes that scale and turn both: a transform of the element's own is
+   * the element's.
+   */
+  draw(element: Element, drawn: Element, box: Rect): void {
     const { room: stands } = this.answer;
     if (element.nextSibling !== stands) {
       element.after(stands);
-      stands.style.zIndex = getComputedStyle(element).zIndex;
+      stands.style.zIndex = getComputedStyle(drawn).zIndex;
     }
+    const laid = sizeOf(drawn);
+    const size = shapeOnScreen(drawn) && laid.width > 0 && laid.height > 0 ? laid : box;
+    putAt(stands, this.x, this.y, size);
+    // How far its middle is from the element's, in the space both are laid out in.
     const at = stands.getBoundingClientRect();
-    this.x += box.x - at.x;
-    this.y += box.y - at.y;
-    putAt(stands, this.x, this.y, box);
+    const away = {
+      x: box.x - at.x + (box.width - at.width) / 2,
+      y: box.y - at.y + (box.height - at.height) / 2,
+    };
+    const { x, y } = shapeAround(drawn)?.inverse().transformPoint(away) ?? away;
+    const own = transformOf(drawn);
+    this.x += x - (own?.e ?? 0);
+    this.y += y - (own?.f ?? 0);
+    putAt(stands, this.x, this.y, size);
     if (!this.built || this.answer.isStale) this.answer.draw(this.answered);
     this.built = true;
     this.answer.fit();

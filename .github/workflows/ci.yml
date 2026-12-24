@@ -7,12 +7,32 @@ on:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  EQ_REQUIRE_JS: "1"
 
 jobs:
+  dotnet:
+    name: the .NET half's fixes, with and without
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Prove
+        shell: bash
+        run: |
+          set +e
+          dotnet test tests/eQuantic.UI.Conformance.Tests --nologo --filter "FullyQualifiedName~Hero" > proof.log 2>&1; a=$?
+          dotnet test tests/eQuantic.UI.Web.Tests --nologo --filter "FullyQualifiedName~NoRepeatedCode|FullyQualifiedName~Hero|FullyQualifiedName~PrimitivesRuntimeExportTests|FullyQualifiedName~OneType" >> proof.log 2>&1; b=$?
+          dotnet test tests/eQuantic.UI.Native.Engine.Tests --nologo >> proof.log 2>&1; c=$?
+          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected" | cut -c1-500 | head -40
+          python3 native-mutants.py 0 1 native path-uncaught,path-asked-again,path-unsaid,answer-window-build,answer-window-layout
+          python3 native-mutants.py 0 1 rules departed-path
+          exit $((a+b+c))
   runtime:
     name: the browser half's wrong changes
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -29,3 +49,148 @@ jobs:
           grep -E "^[a-z-]+: " proof.log | sort
           echo "--- survived"; grep -E "^[a-z-]+: Tests +[0-9]+ passed" proof.log
           exit $r
+  browsers:
+    name: three browsers, two themes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prove
+        shell: bash
+        run: |
+          set +e
+          cat > tests/e2e/tests/hero-proof.spec.ts <<'SPEC'
+          import { test, expect, type Page } from '@playwright/test';
+          import { hydration, open } from '../support/pages';
+
+          const material = process.env.THEME === 'MaterialTheme';
+          const layer = 'body > [popover="manual"][inert] > *';
+          const flying = (page: Page): Promise<number> => page.locator(layer).count();
+
+          async function until(page: Page, is: () => Promise<boolean>): Promise<void> {
+            for (let i = 0; i < 600; i++) {
+              if (await is()) return;
+              await page.clock.runFor(4);
+              await new Promise((resolve) => setTimeout(resolve, 4));
+            }
+            throw new Error('never came');
+          }
+
+          test('the theme the page holds carries its flight role', async ({ page }) => {
+            await open(page, '/gallery');
+            await hydration(page);
+            const role = await page.evaluate(async () => {
+              const runtime = await new Function('return import("@equantic/runtime")')();
+              const { flight } = runtime.getPhotonTheme().motionRoles;
+              return JSON.stringify(flight);
+            }).catch((error) => String(error));
+            const wire = await page.evaluate(() => JSON.stringify((window as any).__EQ_THEME__?.motionRoles));
+            console.log(`ROLE ${process.env.THEME}: live ${role} wire ${wire}`);
+            expect(role).toContain(material ? '500' : '300');
+          });
+
+          for (const [name, width, height] of [['wide', 1280, 800], ['narrow', 390, 800]] as const)
+            test(`a flight takes the theme's time, there and back, ${name}`, async ({ page }, info) => {
+              await page.setViewportSize({ width, height });
+              await page.clock.install();
+              await open(page, '/gallery');
+              await hydration(page);
+              await page.clock.pauseAt(new Date(Date.now() + 60_000));
+              const heard: string[] = [];
+              page.on('console', (line) => { if (/hero/i.test(line.text())) heard.push(line.text()); });
+              for (const [turn, press] of [['there', 'a[href="/gallery/2"]'], ['back', 'main a[href="/gallery"], a[href="/gallery"]:has-text("Back")']] as const) {
+                await page.locator(press).last().scrollIntoViewIfNeeded();
+                await page.locator(press).last().click();
+                await until(page, async () => (await flying(page)) > 0);
+                expect(await flying(page), `${name} ${turn}: the picture and the name, once each`).toBe(2);
+                let took = 0;
+                while ((await flying(page)) > 0 && took < 2000) {
+                  if (took === 100 || took === 200) await page.screenshot({ path: info.outputPath(`${name}-${turn}-${took}.png`) });
+                  await page.clock.runFor(20);
+                  took += 20;
+                }
+                console.log(`TOOK ${process.env.THEME} ${name} ${turn}: ${took}`);
+                expect(took).toBeGreaterThanOrEqual((material ? 500 : 300) - 40);
+                expect(took).toBeLessThanOrEqual((material ? 500 : 300) + 40);
+                await page.clock.runFor(100);
+                await page.screenshot({ path: info.outputPath(`${name}-${turn}-landed.png`) });
+              }
+              expect(heard).toEqual([]);
+            });
+
+          test('what a flight costs a frame', async ({ page, browserName }) => {
+            test.skip(browserName !== 'chromium', 'read from the browser protocol');
+            await open(page, '/gallery');
+            await hydration(page);
+            const client = await page.context().newCDPSession(page);
+            await client.send('Performance.enable');
+            const read = async (): Promise<Record<string, number>> =>
+              Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]));
+            // Once there and back first, so both pages' modules are loaded.
+            await page.locator('a[href="/gallery/2"]').click();
+            await page.waitForTimeout(1200);
+            await page.evaluate(() => history.back());
+            await page.waitForTimeout(1200);
+            for (let turn = 0; turn < 3; turn++) {
+              await page.locator('a[href="/gallery/2"]').scrollIntoViewIfNeeded();
+              await page.evaluate((selector) => {
+                const w = window as any;
+                w.__frames = [];
+                w.__seen = 0;
+                let last = 0;
+                const tick = (now: number) => {
+                  const flies = document.querySelectorAll(selector).length > 0;
+                  if (flies) { if (last) w.__frames.push(now - last); last = now; w.__seen = 1; }
+                  if (!flies && w.__seen) return;
+                  requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+              }, layer);
+              await page.locator('a[href="/gallery/2"]').click();
+              await page.waitForFunction((selector) => document.querySelectorAll(selector).length > 0, layer);
+              const before = await read();
+              await page.waitForFunction((selector) => document.querySelectorAll(selector).length === 0, layer);
+              const after = await read();
+              const frames: number[] = await page.evaluate(() => (window as any).__frames);
+              const ms = (name: string) => (((after[name] - before[name]) * 1000) / Math.max(1, frames.length)).toFixed(2);
+              console.log(`COST ${process.env.THEME} frames ${frames.length} longest ${Math.max(...frames).toFixed(1)} ms, a frame: script ${ms('ScriptDuration')} style ${ms('RecalcStyleDuration')} layout ${ms('LayoutDuration')} task ${ms('TaskDuration')} ms`);
+              await page.evaluate(() => history.back());
+              await page.waitForTimeout(1500);
+            }
+          });
+          SPEC
+          (cd tests/e2e && npm ci > /dev/null && npx playwright install --with-deps chromium firefox webkit > /dev/null)
+          cat > tests/e2e/proof.config.ts <<'CONFIG'
+          import base from './playwright.config';
+          import { defineConfig, devices } from '@playwright/test';
+          export default defineConfig({ ...base, retries: 0, projects: [
+            { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+            { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+            { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+          ] });
+          CONFIG
+          make() { dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; local r=$?; grep -E "error|Elapsed" build.log | sort -u | head -20 | cut -c1-500; return $r; }
+          drive() { (cd tests/e2e && npx playwright test -c proof.config.ts "$@" > proof.log 2>&1; r=$?; grep -vE "^\[WebServer\]" proof.log | head -${LINES_KEPT:-220} | cut -c1-300; exit $r); }
+          D=src/eQuantic.UI.Runtime/src/shared/hero-drawing.ts
+          echo "=== PhotonTheme"; export THEME=PhotonTheme; make && drive hero-proof heroes; a=$?
+          echo "=== without the shape"; cp $D keep.ts
+          sed -i 's/this.shape = laid.width > 0 \&\& laid.height > 0 ? shapeOnScreen(element) : null;/this.shape = null;/' $D; cmp -s $D keep.ts && echo "NOT APPLIED"
+          LINES_KEPT=40; make && drive heroes --project chromium -g "turned and scaled"; echo "exit $? (1 is what it should be)"; cp keep.ts $D
+          LINES_KEPT=220
+          echo "=== MaterialTheme"; export THEME=MaterialTheme
+          sed -i "s/UseTheme(PhotonTheme\.Instance/UseTheme(MaterialTheme.Instance/; 1i using eQuantic.UI.Material;" samples/DefaultUIDashboard/Program.cs
+          sed -i 's|^\( *\)<ProjectReference Include="../../src/eQuantic.UI.Lucide/.*|&\n\1<ProjectReference Include="../../src/eQuantic.UI.Material/eQuantic.UI.Material.csproj" />|' samples/DefaultUIDashboard/DefaultUIDashboard.csproj
+          grep -n "Material" samples/DefaultUIDashboard/Program.cs samples/DefaultUIDashboard/DefaultUIDashboard.csproj
+          make && drive hero-proof; c=$?
+          exit $((a+c))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heroes
+          path: |
+            tests/e2e/test-results
+            tests/e2e/proof.log

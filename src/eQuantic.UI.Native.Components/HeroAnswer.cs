@@ -20,14 +20,15 @@ internal sealed class HeroAnswer(ComponentBoundary boundary) : IDisposable
     /// <param name="built">The builder's answer. The same one, handed again, is drawn again and not asked again.</param>
     /// <param name="box">The room, in the builder's space.</param>
     /// <param name="stands">What the arriving Hero was drawn with: the answer is drawn in the look in effect there.</param>
-    /// <param name="layout">The context the answer is laid out in.</param>
+    /// <param name="layout">The context the answer is laid out in, apart from the page's and in the page's window: an arm,
+    /// a fluid size and a window's share are the ones the page would take.</param>
     /// <param name="builder">What it is drawn into.</param>
     /// <param name="pictures">The pictures the answer may show.</param>
     public bool Draw(HeroBuilt built, Rect box, EmitState stands, LayoutContext layout, DisplayListBuilder builder,
         params ReadOnlySpan<HeroDrawing?> pictures)
     {
         VisualNode root = ReferenceEquals(stands.Faces, stands.Theme) ? built : new Theme(stands.Faces, built);
-        var element = _owner.Build(root, layout.Components, box.Width, rebuildAll: false);
+        var element = _owner.Build(root, layout.Components, layout.WindowWidth, rebuildAll: false);
         if (built.Threw) return false;
 
         var laidOut = LayoutEngine.Layout(root, box.Width, box.Height, layout, StretchKind.Flex, element,
