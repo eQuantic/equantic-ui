@@ -67,8 +67,21 @@ public sealed class ManifestListsTests : IDisposable
         Joined(landscape, portrait).Should().BeEmpty();
         Joined("", mail).Should().BeEmpty();
         Joined(mail, "").Should().BeEmpty();
-        Joined("<key>UIRequiredDeviceCapabilities</key><dict><key>nfc</key><true/></dict>",
-            Key("UIRequiredDeviceCapabilities", "<string>metal</string>")).Should().BeEmpty();
+        Joined("<key>LSApplicationQueriesSchemes</key><string>mailto</string>", mail).Should().BeEmpty();
+    }
+
+    /// <summary>Apple also reads what the device must have as a dictionary, where <c>false</c> is a device that must not
+    /// have it. The declared word goes in as the app's words do.</summary>
+    [Theory]
+    [InlineData("<key>nfc</key><true/>", "<key>nfc</key><true /><key>metal</key><true />")]
+    [InlineData("<key>metal</key><false/><key>nfc</key><false/>", "<key>metal</key><true /><key>nfc</key><false />")]
+    [InlineData("<key>metal</key><true/>", null)]
+    public void WhatTheDeviceMustHave_SaidAsADictionary_HoldsTheDeclaredToo(string app, string? joined)
+    {
+        var lists = Joined($"<key>UIRequiredDeviceCapabilities</key><dict>{app}</dict>",
+            Key("UIRequiredDeviceCapabilities", "<string>metal</string>"));
+
+        lists.Select(list => list.Entries).Should().Equal(joined is null ? [] : [joined]);
     }
 
     /// <summary>

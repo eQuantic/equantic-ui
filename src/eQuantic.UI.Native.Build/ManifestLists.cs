@@ -20,13 +20,15 @@ namespace eQuantic.UI.Build;
 /// </summary>
 public static class ManifestLists
 {
-    /// <summary>The lists that are joined, each with what tells the entries the app lacks from the ones it has.</summary>
-    private static readonly Dictionary<string, Func<XElement, XElement, IEnumerable<XElement>>> Joined =
+    /// <summary>The lists that are joined, each with what makes one of the app's and the declared, or nothing where the
+    /// app's lacks none.</summary>
+    private static readonly Dictionary<string, Func<XElement, XElement, XElement?>> Joined =
         new(StringComparer.Ordinal)
         {
-            ["CFBundleURLTypes"] = TypesMissingFrom,
-            ["LSApplicationQueriesSchemes"] = WordsMissingFrom,
-            ["UIRequiredDeviceCapabilities"] = WordsMissingFrom,
+            ["CFBundleURLTypes"] = (held, declared) => Longer(held, TypesMissingFrom(held, declared)),
+            ["LSApplicationQueriesSchemes"] = (held, declared) => Longer(held, WordsMissingFrom(held, declared)),
+            ["UIRequiredDeviceCapabilities"] = (held, declared) =>
+                held.Name.LocalName == "dict" ? Required(held, declared) : Longer(held, WordsMissingFrom(held, declared)),
         };
 
     /// <summary>
@@ -40,19 +42,39 @@ public static class ManifestLists
     public static bool Write(string compiledPath, IEnumerable<string> declaredPaths, string plistPath)
     {
         var app = Entries(Read(compiledPath));
-        var lists = new List<(string Key, XElement[] Entries)>();
+        var lists = new List<(string Key, XElement Value)>();
         foreach (var (key, declared) in declaredPaths.Where(File.Exists).SelectMany(path => Entries(Read(path))))
         {
-            if (!Joined.TryGetValue(key, out var missingFrom)) continue;
-            if (app.GetValueOrDefault(key) is not { Name.LocalName: "array" } held) continue;
-            XElement[] missing = [.. missingFrom(held, declared)];
-            if (missing.Length > 0) lists.Add((key, [.. held.Elements(), .. missing]));
+            if (!Joined.TryGetValue(key, out var join) || app.GetValueOrDefault(key) is not { } held) continue;
+            if (join(held, declared) is { } both) lists.Add((key, both));
         }
 
         return PartialManifest.Save(plistPath, lists.Count == 0 ? null : PropertyListWriter.Document(plist =>
         {
-            foreach (var (key, entries) in lists) plist.Array(key, entries);
+            foreach (var (key, value) in lists) plist.Copy(key, value);
         }));
+    }
+
+    /// <summary>The app's array and what it lacks after its own entries. A value that is no array is nobody's to join.</summary>
+    private static XElement? Longer(XElement held, IEnumerable<XElement> lacking)
+    {
+        XElement[] missing = held.Name.LocalName == "array" ? [.. lacking] : [];
+        return missing.Length == 0 ? null : new XElement("array", held.Elements(), missing);
+    }
+
+    /// <summary>
+    /// What the device must have, in the other form Apple reads: a dictionary that says of each word whether the device must
+    /// have it or must not. The declared ones are the app's words with <c>true</c>, a <c>false</c> of its own included,
+    /// since nothing is drawn on a device without them.
+    /// </summary>
+    private static XElement? Required(XElement held, XElement declared)
+    {
+        var said = Entries(held);
+        string[] lacking = [.. declared.Elements().Select(word => word.Value)
+            .Where(word => said.GetValueOrDefault(word)?.Name.LocalName != "true")];
+        if (lacking.Length == 0) return null;
+        foreach (var word in lacking) said[word] = new XElement("true");
+        return new XElement("dict", said.Select(entry => new[] { new XElement("key", entry.Key), entry.Value }));
     }
 
     /// <summary>The declared URL types, each without the schemes the app's already answer, and none left empty.</summary>

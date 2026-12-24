@@ -1,6 +1,6 @@
 ## 1. The lists are joined
 
-- [ ] 1.1 `ManifestLists` joins the three lists of the compiled manifest and the declared ones. Verify: `ManifestListsTests`, which fails with the app's entries left out, with the declared ones left out, and with an entry written twice
+- [ ] 1.1 `ManifestLists` joins the three lists of the compiled manifest and the declared ones. Verify: `ManifestListsTests`, which fails with the app's entries left out, with the declared ones left out, with an entry written twice, and with a dictionary of capabilities left as it is
 - [ ] 1.2 `EqJoinManifestLists` runs between Apple's compilation and the hand-over, and the joined file is merged after the compiled manifest. Verify: `IosManifestTargetsTests` and `EveryProgramTheSdksStartTests`
 - [ ] 1.3 The SDK's own lists are in `PhotonDefaults.plist`, which overwrites nothing. Verify: `PhotonAppPlistTests` and `NativeSdkEvaluationTests`
 

@@ -77,12 +77,11 @@ public sealed class PropertyListWriter : CodeWriter
         return this;
     }
 
-    /// <summary>An array of entries read from another property list, each as that one wrote it.</summary>
-    public PropertyListWriter Array(string key, IEnumerable<XElement> entries)
+    /// <summary>A value read from another property list, as that one wrote it.</summary>
+    public PropertyListWriter Copy(string key, XElement value)
     {
         Key(key);
-        using (BeginScope("<array>", "</array>"))
-            foreach (var entry in entries) Copy(entry);
+        Copy(value);
         return this;
     }
 
