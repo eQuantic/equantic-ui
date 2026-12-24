@@ -22,27 +22,12 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
     {
         if (node is ParenthesizedLambdaExpressionSyntax parenthesized)
         {
-            // A lambda with `out`/`ref` parameters must honour the SAME callee contract methods do
-            // (see OutParameters): outs leave the signature and everything comes back in one
-            // {outs, $} object, because that is what every call site unwraps. C# 14's modifier-on-
-            // untyped-parameters (`(text, out result) => …`) made these easy to write — and the
-            // lambda used to keep its outs as plain parameters, so the unwrap read undefined.
-            var byReference = OutParameters.Of(parenthesized.ParameterList);
             // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
             // #1992): the runtime's build refuses an unused name, and an app hands a callback that passes
             // an argument a lambda that does not need it.
-            var signature = parenthesized.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
+            var signature = parenthesized.ParameterList.Parameters;
             var names = UnreadParameters.Of(signature, parenthesized.Body, context.SemanticHelper.GetSymbol,
                 context.SemanticHelper.GetDeclaredSymbol);
-            if (byReference.Count > 0)
-            {
-                var kept = string.Join(", ", signature.Select(p => Typed(names.NameOf(p), p, context)));
-                // Never async: C# refuses an `out` or a `ref` parameter on an async lambda (CS1988).
-                return JsExpr.ArrowBlock(kept,
-                    OutParameters.Body(parenthesized.Block, parenthesized.ExpressionBody, byReference, context.Converter),
-                    context.Layout, context.Depth);
-            }
-
             // The parameter TYPES come from the semantic model: a lambda handed to a config object
             // has nothing to infer from on the other side, and an untyped parameter is an error in
             // the runtime's own build rather than merely a missing type.

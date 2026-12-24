@@ -140,19 +140,18 @@ internal sealed class TwinConstructor
             var optional = constructors.Alternates.Any(alternate => alternate.Arity.Low < single.Arity.Low);
             parameters = string.Join(", ", single.Parameters.Select(parameter =>
             {
-                var byReference = OutParameters.IsByReference(parameter);
+                var byReference = VariableReference.Is(parameter);
                 var defaulted = parameter.Default is { } given
                     ? _converter.ConvertExpression(given.Value, parameter.Type?.ValueText())
                     : single.Primary && !byReference && parameter.Type is { } typed ? DefaultOf(typed)
                     : optional ? (_annotations ? "undefined!" : "undefined") : null;
                 // Its declared type where the emitter names one.
                 var type = _parameterType?.Invoke(parameter.Type) ?? "any";
-                if (byReference) type = ConstructorReference.Type(type);
                 // A primary constructor's parameter defaults to its type's zero, which for a reference
                 // TypeScript reads as never null is C#'s null all the same: said to be one, as a member
                 // that starts at it is (StartOf), where `name: string = null` was refused (#1347).
                 if (defaulted is "null" && _annotations && !Nullable(type)) defaulted += "!";
-                return _lowering.ParamWithDefault(ParameterName(parameter, single.Primary), type, defaulted,
+                return _lowering.ParamWithDefault(ParameterName(parameter, single.Primary), VariableReference.Type(parameter, type), defaulted,
                     IsRest(parameter));
             }));
             foreach (var alternate in constructors.Alternates)

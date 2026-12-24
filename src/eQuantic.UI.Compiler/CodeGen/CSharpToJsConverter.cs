@@ -160,9 +160,9 @@ public class CSharpToJsConverter
     }
 
     /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
-    /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="ConstructorReference"/>), or its value.</summary>
+    /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
-        ConstructorReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
 
     public void SetIteratorBuffer(string? buffer)
     {
@@ -558,46 +558,6 @@ public class CSharpToJsConverter
             + _context.Temporaries.Declarations(bound, typeAnnotations);
         return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
     }
-
-    /// <summary>
-    /// The TypeScript type a method's own <c>out</c> parameter is declared by in the body that assigns it, where its
-    /// type has one to say: a named type, or a list of a named item, as an <c>out var</c> is (#1865), and null for any
-    /// other, which keeps <c>any</c>. A parameter declared nullable admits its null.
-    /// </summary>
-    internal string? OutParameterType(ParameterSyntax parameter)
-    {
-        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol symbol) return null;
-        var declared = symbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-        if ((TsNamedType.For(declared, _context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, _context))
-            is not { } type || type == "any")
-            return null;
-        return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
-    }
-
-    /// <summary>
-    /// The other names a caller knows a parameter by: C# lets an override, and a method that answers for an interface's,
-    /// name its parameters as it likes, and a call takes what is handed back by the name of the method it is bound to.
-    /// </summary>
-    internal IReadOnlyList<string> NamesOfACaller(ParameterSyntax parameter)
-    {
-        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol
-            { ContainingSymbol: IMethodSymbol { ContainingType: { } type } method } declared)
-            return [];
-        var answered = new List<IMethodSymbol>();
-        for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OverriddenMethod)
-            answered.Add(overridden);
-        if (method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation && !method.IsStatic)
-            answered.AddRange(type.AllInterfaces.SelectMany(contract => contract.GetMembers()).OfType<IMethodSymbol>()
-                .Where(member => member.Parameters.Length == method.Parameters.Length
-                    && SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), method)));
-        return answered.Select(known => known.Parameters[declared.Ordinal].Name)
-            .Where(name => name != declared.Name).Distinct(StringComparer.Ordinal).Select(name => name.ToJsIdentifier()).ToList();
-    }
-
-    /// <summary>What an <c>out</c> parameter starts as in its method's body (<see cref="Strategies.ValueCopies.Unassigned"/>),
-    /// or null where nothing reads it before it is assigned whole.</summary>
-    internal JsExpr? Unassigned(ParameterSyntax parameter) =>
-        Strategies.ValueCopies.Unassigned((_context.SemanticHelper.GetDeclaredSymbol(parameter) as IParameterSymbol)?.Type, _context);
 
     /// <summary>
     /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an

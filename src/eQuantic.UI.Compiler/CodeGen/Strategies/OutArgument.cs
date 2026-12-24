@@ -7,8 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <summary>
 /// The <c>out</c> argument of a method a strategy lowers INLINE — <c>int.TryParse</c>,
 /// <c>decimal.TryParse</c>, <c>TryGetValue</c> — where the lowering writes the variable itself,
-/// because no emitted callee hands an object back (that is <see cref="OutParameters"/>' shape, for
-/// a method the transpiler writes).
+/// because no body the transpiler writes takes a reference to it (<see cref="VariableReference"/>).
 /// <para>
 /// One owner, because the copies diverged. The parse lowerings had learnt that a discard receives
 /// nothing and that a field is written through <c>this</c>; TryGetValue kept a copy that took the
@@ -39,8 +38,8 @@ internal static class OutArgument
         _ => false,
     };
 
-    /// <summary>What the argument assigns: the variable it declares (hoisted by
-    /// <see cref="OutParameters"/> under the same name), or the one it names.</summary>
+    /// <summary>What the argument assigns: the variable it declares, which the statement around the call declares
+    /// under the same name, or the one it names.</summary>
     public static string Target(ArgumentSyntax argument, ConversionContext context) => argument.Expression switch
     {
         DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax single } =>
@@ -81,6 +80,8 @@ internal static class OutArgument
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
         // Never the copy `this` leaves as where it is handed by ref: it is what the write goes to.
         if (target is ThisExpressionSyntax) return "this";
+        if (target is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax declared })
+            return declared.Identifier.ValueText.ToJsIdentifier();
 
         // An element counted from the end is computed from its receiver, so what it reads is a template
         // no value can be assigned to: the receiver and the position are one part, held once.

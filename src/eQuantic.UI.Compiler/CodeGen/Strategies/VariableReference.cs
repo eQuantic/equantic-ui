@@ -85,6 +85,13 @@ internal static class VariableReference
             : Of(argument, parameter, zero, context);
     }
 
+    /// <summary>What a call hands for <paramref name="argument"/>: the reference it is (<see cref="To"/>), or its
+    /// value.</summary>
+    public static JsExpr Argument(ExpressionSyntax argument, ConversionContext context) =>
+        To(argument, context) ?? (argument is DeclarationExpressionSyntax declaration
+            ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
+            : context.Converter.ConvertIr(argument));
+
     /// <summary>What an extension over <c>ref</c>, a classic one or an extension block's member, is called on: a reference to
     /// the variable <paramref name="receiver"/> names. Null for any other member, which takes the value.</summary>
     public static JsExpr? Receiver(ExpressionSyntax receiver, ISymbol? member, ConversionContext context) =>

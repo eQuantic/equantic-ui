@@ -109,17 +109,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 || context.SemanticHelper.GetType(made.Expression) is not { TypeKind: TypeKind.Delegate }
                 || delegateType.DelegateInvokeMethod is not { } invoke)
                 return context.Converter.ConvertIr(made.Expression);
-            // One whose parameters hand a value back has no function that can call its source and hand the
-            // values on: it was the source itself, a null one accepted and the same delegate answered
-            // (Copilot's review of #958).
-            if (invoke.Parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out))
-            {
-                context.Report(delegateCreation, ConversionSeverity.Error, "EQ2004",
-                    $"'{delegateType.ToDisplayString()}' has no JavaScript translation as a delegate built from another: "
-                    + "its parameters hand a value back through an out or a ref, and no function the browser calls can "
-                    + "call its source and hand them on. Build it from the method or the lambda itself.");
-                return Undefined;
-            }
             return OverDelegate(invoke, context.Converter.ConvertIr(made.Expression), context);
         }
 
@@ -905,7 +894,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context, JsExpr? types = null) =>
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => ConstructorReference.Argument(argument, context)) is { } bound
+            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
                 ? bound.New(TwinOf(type, context), types)
                 : types is null
                     ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))

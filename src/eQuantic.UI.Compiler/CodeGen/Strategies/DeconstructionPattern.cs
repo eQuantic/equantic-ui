@@ -12,8 +12,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// (<c>foreach (var (a, b) in ps)</c>). A tuple, and a dictionary's pair, are arrays here and
 /// destructure by position. Anything else deconstructs through the <c>Deconstruct</c> the bound
 /// tree says each level calls. A record's own, and a BCL type's, read the members its out
-/// parameters name (a record's positional properties). One the app wrote is CALLED, and its outs
-/// come back as the object every method with outs returns (<see cref="OutParameters"/>), so a
+/// parameters name (a record's positional properties). One the app wrote is CALLED, and what it
+/// assigned to its outs is read by their names (<see cref="Through"/>), so a
 /// <c>Deconstruct</c> that computes a part, or names it differently from a member, still answers as
 /// it does in .NET. A nested deconstruction nests the two kinds, each part by its own type; a nested
 /// level whose <c>Deconstruct</c> the app wrote is a <see cref="Step"/> of its own, since a pattern
@@ -103,10 +103,30 @@ internal static class DeconstructionPattern
         || part is ExpressionSyntax target && ValueCopies.IsThis(target)
         || Captures(part, context));
 
-    /// <summary>The value a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an
-    /// instance method on the value, or an extension's static with the value first.</summary>
+    /// <summary>
+    /// What a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an object that holds each part under the
+    /// name of its out. The call hands a variable for each (<see cref="VariableReference.Fresh"/>), which nothing else
+    /// reads: <c>(($d, $p0, $p1) => ($d.deconstruct($p0, $p1), { x: $p0.v, y: $p1.v }))(point, { v: undefined }, { v:
+    /// undefined })</c>.
+    /// </summary>
     internal static JsExpr Through(IMethodSymbol called, ITypeSymbol? receiver, SyntaxNode at, JsExpr value,
         ConversionContext context)
+    {
+        var outs = called.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
+        var names = outs.Select((_, part) => $"$p{part}").ToList();
+        var call = Called(called, receiver, at, JsExpr.Identifier("$d"), [.. names.Select(JsExpr.Identifier)], context);
+        var parts = string.Join(", ", outs.Select((part, index) =>
+            $"{part.Name.ToJsIdentifier()}: {JsExprWriter.Write(VariableReference.Variable(names[index]))}"));
+        return JsExpr.Call(
+            JsExpr.Arrow(string.Join(", ", names.Prepend("$d")), JsExpr.Opaque($"({JsExprWriter.Write(call)}, {{ {parts} }})")),
+            [value, .. outs.Select(part =>
+                VariableReference.Fresh(ValueCopies.Unassigned(part.Type, context), VariableReference.TypeOf(part.Type, context), context))]);
+    }
+
+    /// <summary>The call of the <c>Deconstruct</c>: an instance method on the value, or an extension's static with the
+    /// value first.</summary>
+    private static JsExpr Called(IMethodSymbol called, ITypeSymbol? receiver, SyntaxNode at, JsExpr value,
+        IReadOnlyList<JsExpr> outs, ConversionContext context)
     {
         var name = called.Name.ToCamelCase();
         if ((called.ReducedFrom ?? called) is { IsExtensionMethod: true } extension)
@@ -114,25 +134,25 @@ internal static class DeconstructionPattern
             extension.ReportIfHostOnly(at, context);
             extension.ContainingType.ReportIfKeptOut(at, context);
             // A home that crosses as functions has no class: its function takes the value (#2196).
-            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), value);
+            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), [value, .. outs]);
             extension.ContainingType.RegisterIntroduced(context);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), value);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), [value, .. outs]);
         }
         if (called.ExtensionBlockHome() is { } home)
         {
             called.ReportIfHostOnly(at, context);
             home.ReportIfKeptOut(at, context);
             home.RegisterIntroduced(context);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), value);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), [value, .. outs]);
         }
         called.ReportIfHostOnly(at, context, receiver);
         // An instance one by the name it holds on its twin, which one that hides a member has of its own (#563).
-        return JsExpr.Call(JsExpr.Member(value, TwinMethodName.Of(called)));
+        return JsExpr.Call(JsExpr.Member(value, TwinMethodName.Of(called)), outs);
     }
 
     /// <summary>
     /// The declarators after the top one: one per step, each destructuring what its
-    /// <c>Deconstruct</c> hands back (<c>, { celsius: c } = $d12_0.deconstruct()</c>), and then one per
+    /// <c>Deconstruct</c> hands back (<c>, { celsius: c } = …</c>, <see cref="Through"/>), and then one per
     /// converted part, its name from its temporary in its own type (<c>, total = BigInt($d12_0)</c>),
     /// which a declaration appends to its own <c>let</c> or <c>const</c>.
     /// </summary>

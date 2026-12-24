@@ -29,10 +29,15 @@ public class ElementAccessStrategy : IExpressionIrStrategy
             && indexer.ExtensionBlockHome() is { } extensionHome)
         {
             extensionHome.RegisterIntroduced(context);
-            var indexerArgs = string.Join(", ", elementAccess.ArgumentList.Arguments
-                .Select(a => context.Converter.ConvertExpression(a.Expression)));
-            var receiver = context.Converter.ConvertExpression(elementAccess.Expression);
-            return JsExpr.Callish($"{extensionHome.TwinReference()}.item({receiver}, {indexerArgs})");
+            return VariableReference.Returned(context, () =>
+            {
+                var receiver = VariableReference.Receiver(elementAccess.Expression, indexer, context) is { } reference
+                    ? JsExprWriter.Write(reference)
+                    : context.Converter.ConvertExpression(elementAccess.Expression);
+                var keys = string.Join(", ", elementAccess.ArgumentList.Arguments
+                    .Select(a => context.Converter.ConvertExpression(a.Expression)));
+                return JsExpr.Callish($"{extensionHome.TwinReference()}.item({receiver}, {keys})");
+            });
         }
 
         // An INSTANCE indexer a twin carries (#427) reads through its getter, `receiver.item(keys)`:

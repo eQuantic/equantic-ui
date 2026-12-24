@@ -44,7 +44,7 @@ public class LocalDeclarationStrategy : IStatementStrategy
             }
 
             // One another section of the switch names is declared by the switch, for all of its sections.
-            if (SwitchStatementStrategy.IsShared(variable, context))
+            if (SwitchBlock.IsShared(variable, context))
             {
                 if (variable.Initializer is not null)
                     statements.Add(JsStatement.Hoisted(declared, JsStatement.Expression(JsExpr.Binary(JsExpr.Identifier(name), "=", init))));
