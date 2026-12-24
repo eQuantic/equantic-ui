@@ -303,6 +303,12 @@ browser paints the frame.
 - **WHEN** a frame draws a modal overlay, and a later one draws none
 - **THEN** the focus moves into the overlay, and back to the control that had it
 
+#### Scenario: The focus a run's end asks for
+
+- **WHEN** a run's `onEnd` calls `SetState` and asks for the focus of a control that the render it asked for draws in
+  another place
+- **THEN** the control has the focus once that render is written
+
 #### Scenario: A shortcut in the builder
 
 - **WHEN** a builder draws a shortcut, and two frames are drawn

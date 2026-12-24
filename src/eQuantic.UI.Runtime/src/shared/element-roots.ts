@@ -233,7 +233,7 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // alone replaces only the bindings they declared (#1455).
   commitShortcuts(shortcutsDeclaredBy);
   // What the pass's nodes are owed once the page writes it.
-  settleAfterWrite();
+  settleAfterWrite('render');
   activePass = null;
   setPassInvalidator(null);
 }

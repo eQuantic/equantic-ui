@@ -10,14 +10,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { getRootServiceProvider } from '../core/service-provider';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
 import { settledUnder } from '../utils/test-reduced-motion';
 import { AnimatedBuilder } from './animated-builder-node';
 import { Canvas } from './canvas-node';
+import { FocusNode } from './components/FocusNode';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { WebFrameTicker } from './devices/frame-ticker';
+import { Focus } from './focus-nodes';
 import { LayoutBuilder } from './layout-builder-node';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
@@ -750,6 +753,29 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     await frame(200);
     await frame(210);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('leaves the focus an end asks for to the render the end asks for', async () => {
+    resetFocusManager();
+    installFocusManager();
+    const field = new FocusNode();
+    let opened = false;
+    const { page } = await mounted(() => {
+      const control = new Focus(new Pressable(text('field') as never, () => {}) as never, field);
+      const ends = moving(
+        (value) => text(`${value}`),
+        () => {
+          opened = true;
+          page.again();
+          field.requestFocus();
+        },
+      );
+      return opened ? column(ends, column(control)) : column(ends, control);
+    });
+    await frame(200);
+    expect(document.activeElement?.textContent).toBe('field');
+    expect(field.hasFocus).toBe(true);
+    resetFocusManager();
   });
 
   it('answers a chord with the handler of the latest frame, and binds it once', async () => {

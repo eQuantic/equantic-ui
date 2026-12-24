@@ -119,7 +119,8 @@ export class AnimatedBuilderState implements NodeState {
     this.drawn = value;
     this.settle(frameTicker(), frameTicker().now());
     // Kept only for a frame to come, and taken now: what stands around acts on it as the walk goes back up.
-    this.subtree = this.subscription === null ? null : new DrawnSubtree(wrapper.children[0] ?? null);
+    this.subtree =
+      this.subscription === null ? null : new DrawnSubtree(wrapper.children[0] ?? null);
   }
 
   /** Subscribes while there is a frame to draw, and lets go when there is none. */
@@ -175,7 +176,8 @@ export class AnimatedBuilderState implements NodeState {
    */
   private redraw(node: AnimatedBuilderValue, value: number): Redraw {
     const { position, wrapper, stand } = this;
-    if (position === null || wrapper === null || stand === null || typeof document === 'undefined') return 'nowhere';
+    if (position === null || wrapper === null || stand === null || typeof document === 'undefined')
+      return 'nowhere';
     const host = document.querySelector(`[${ANIMATED_BUILDER_MARK}="${String(position.id)}"]`);
     if (host === null) {
       // A pass writes its DOM before the frame that follows it, so a wrapper that is not on the page is on none:
@@ -202,14 +204,18 @@ export class AnimatedBuilderState implements NodeState {
     position.owner.drewOnly([position]);
     position.owner.endFrame();
     commitShortcuts(declaredBy);
-    settleAfterWrite();
+    settleAfterWrite('frame');
     getReconciler().reconcile(host, wrapper.children[0] ?? null, next.node, 0);
     wrapper.children.splice(0, wrapper.children.length, ...(next.node ? [next.node] : []));
     return 'drawn';
   }
 
   /** Whether `next`, lowered alone, is what a render of the page would draw here, with what stands around done to it. */
-  private standsAlone(next: LoweredAgain, record: LoweredRecord, declaredBy: ShortcutDeclarer): boolean {
+  private standsAlone(
+    next: LoweredAgain,
+    record: LoweredRecord,
+    declaredBy: ShortcutDeclarer,
+  ): boolean {
     return (
       next.leaves === record.leaves &&
       partialCommitIsExact(declaredBy) &&

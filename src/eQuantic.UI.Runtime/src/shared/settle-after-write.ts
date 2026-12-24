@@ -11,6 +11,7 @@
  * traps, the open panels, the pinned chrome) reads an attribute's elements and writes only what changed.
  */
 
+import { renderPending } from '../core/render-scheduler';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { commitFocus } from '../dom/focus-commit';
 import { commitFocusTraps } from '../dom/focus-trap';
@@ -27,14 +28,23 @@ import { scheduleScrolledSync } from './scrolled-pinned';
 import { scheduleAnchorOffset } from './sticky-offset';
 import { scheduleTableViewportCommit } from './table-viewports';
 
-/** Asks for what the tree about to be written owes, in the microtask after the write. */
-export function settleAfterWrite(): void {
+/**
+ * The focus after a frame's own write. A request made with a `setState` waits for the write of the render it asked for
+ * (#1897), and a frame can come first, as when a run's end asks for both: applied then, the focus went to the control
+ * that render replaces, and was lost with it. That render's own settling applies it.
+ */
+const commitFocusOfAFrame = (): void => {
+  if (!renderPending()) commitFocus();
+};
+
+/** Asks for what the tree about to be written owes, in the microtask after the write: a render's, or a frame's own. */
+export function settleAfterWrite(writer: 'render' | 'frame'): void {
   // §10: the modal focus traps are reconciled against the DOM the pass produced once it is written —
   // a layer that appeared takes focus (recording its invoker), one that vanished gives it back.
   afterWrite(commitFocusTraps);
   // The focus manager's requests are applied after the write too, beside the traps, so a control the same state change
   // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
-  afterWrite(commitFocus);
+  afterWrite(writer === 'render' ? commitFocus : commitFocusOfAFrame);
   installHoverRevealSuppression();
   // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
   // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
