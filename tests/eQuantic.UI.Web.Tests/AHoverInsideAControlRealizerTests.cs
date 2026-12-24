@@ -7,8 +7,8 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// A hover inside a control is the control's on the web (#614): the arrow inside a button nudges while
 /// the BUTTON is hovered. Its rule rides the control's hover family, behind the pointer gate, leaving
-/// out a box under a nested control nobody hovers; a box outside every control, and one inside a
-/// disabled control, keep their own <c>:hover</c>. The Photon half is <c>AHoverInsideAControlTests</c>,
+/// out a box under a nested control nobody hovers; a box outside every control keeps its own
+/// <c>:hover</c>, and one inside a disabled control shows none (#2602). The Photon half is <c>AHoverInsideAControlTests</c>,
 /// and the order against the focus and the press is in <c>PressedStateRealizerTests</c>.
 /// </summary>
 public class AHoverInsideAControlRealizerTests
@@ -47,8 +47,12 @@ public class AHoverInsideAControlRealizerTests
         HoverRule(Css(Arrow())).Should().MatchRegex(@"^\.eq-[0-9a-z]+:hover$");
 
     [Fact]
-    public void ABoxInsideADisabledControl_KeepsItsOwnHover() =>
-        HoverRule(Css(new Pressable(Arrow(), () => { }) { Disabled = true })).Should().MatchRegex(@"^\.eq-[0-9a-z]+:hover$");
+    public void ABoxInsideADisabledControl_ShowsNoHover()
+    {
+        var css = Css(new Pressable(Arrow(), () => { }) { Disabled = true });
+
+        css.Should().Contain("width:40px", "the arrow is drawn").And.NotContain("translate(2px, 0)", "a disabled control shows none of its states");
+    }
 
     /// <summary>A picture of the row pictures the row: a control nested in it keeps its real hover.</summary>
     [Fact]
@@ -61,8 +65,8 @@ public class AHoverInsideAControlRealizerTests
         HoverRule(css).Should().StartWith(":where(.eq-pressable:hover) ", "the nested control's hover was not pictured");
     }
 
-    /// <summary>An enabled control inside a disabled one: the outer boxes hover themselves, and the
-    /// inner control's take the inner control's hover.</summary>
+    /// <summary>An enabled control inside a disabled one: the inner control's boxes take the inner
+    /// control's hover.</summary>
     [Fact]
     public void AnEnabledControlInsideADisabledOne_TakesItsOwnControlsHover()
     {
