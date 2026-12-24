@@ -15,6 +15,8 @@
 #   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
 #   then with the Java class gone, and its binding gone with it;
 #   then cleaned, which leaves nothing the SDK wrote.
+# The app states no id, as the template writes it, so the first build gives it the default and says so, and the one after a
+# property changed states it (#2798).
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
 # It needs the android workload and a JDK.
 set -euo pipefail
@@ -95,13 +97,24 @@ build() {
   echo "built $what"
 }
 
+# identified <name of the build> <id>: the id the package of that build has, which a store knows the app by.
+identified() {
+  local id; id="$(sed -n 's/.* package="\([^"]*\)".*/\1/p' "$obj/android/AndroidManifest.xml" | head -1)"
+  [ "$id" = "$2" ] || said "the Android package is '$id', where $2 was expected" "$1"
+  [ -n "$(find bin -name "$2*.apk" -print | head -1)" ] || said "no Android package named $2" "$1"
+  echo "it is $2"
+}
+
 build first "from clean"
+identified first com.equantic.gate
+grep -q "states no id, so it is 'com.equantic.gate'" "$work/first.log" || said "the build chose the app's id and did not say so" first
 touch "$work/after-first"
 build second "again, with nothing changed"
 for file in $(find "$obj" \( -name '*.Designer.cs' -o -name 'Vectors.g.cs' \) -newer "$work/after-first"); do
   said "a build with nothing changed wrote $file again" second
 done
-build changed "after a property changed" -p:ApplicationVersion=7
+build changed "after a property changed" -p:ApplicationVersion=7 -p:EqBundleId=com.acme.gate
+identified changed com.acme.gate
 
 cat > Greeter.java <<'JAVA'
 package tech.equantic.bound;
