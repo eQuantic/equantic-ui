@@ -155,11 +155,18 @@ class Tray extends StatefulComponent {
   }
 }
 
-type Edge = 'a pinned header' | 'a header drawn over it' | 'a dialog' | 'its own end' | 'its own end in a page that scrolls' | 'notes';
+type Edge =
+  | 'a pinned header'
+  | 'a header drawn over it'
+  | 'a dialog'
+  | 'its own end'
+  | 'its own end in a page that scrolls'
+  | 'a header over a page that scrolls'
+  | 'notes';
 
 /** Two holders of one group, and what scrolls: the second with a header at the top of its scroller, pinned in it or drawn
  * over it, or with a dialog there, or the first, the item's own, beside a bar the page draws under it, or inside a page
- * that scrolls too. Or notes that scroll, beside the only holder there is. */
+ * that scrolls too, which has the second in it and a header over it. Or notes that scroll, beside the only holder there is. */
 class Scrolled extends StatefulComponent {
   constructor(
     private readonly holder: Holder,
@@ -181,6 +188,14 @@ class Scrolled extends StatefulComponent {
       page.add(new ScrollView(from) as never);
       return new ScrollView(page as never) as never;
     }
+    if (this.edge === 'a header over a page that scrolls') {
+      page.add(new ScrollView(from) as never);
+      page.add(holding(this.holder, new Stack(), 'tall', 'week') as never);
+      const headed = new Stack();
+      headed.add(new ScrollView(page as never) as never);
+      headed.add(filled(200, 40) as never);
+      return headed as never;
+    }
     if (this.edge === 'notes') {
       page.add(from);
       page.add(new ScrollView(filled(200, 1200) as never) as never);
@@ -193,6 +208,28 @@ class Scrolled extends StatefulComponent {
     page.add(new ScrollView(column as never) as never);
     if (this.edge === 'a header drawn over it') page.add(filled(200, 40) as never);
     if (this.edge === 'a dialog') page.add(new Overlay(filled(200, 40) as never) as never);
+    return page as never;
+  }
+}
+
+/** An app that moves the item while it is carried: where its list stood there is a box once the second holder is hovered. */
+class Emptied extends StatefulComponent {
+  private moved = false;
+
+  constructor(private readonly holder: Holder) {
+    super();
+  }
+
+  build(): never {
+    const page = new Stack();
+    page.add((this.moved ? empty(100, 48) : holding(this.holder, itemIn(this.holder), 'from', 'week')) as never);
+    const week = holding(this.holder, new Stack(), 'week', 'week') as { onHovered: (drop: unknown) => void };
+    const heardOf = week.onHovered;
+    week.onHovered = (drop) => {
+      heardOf(drop);
+      if (drop !== null && !this.moved) this.setState(() => (this.moved = true));
+    };
+    page.add(week as never);
     return page as never;
   }
 }
@@ -374,6 +411,25 @@ describe('what stands over a zone or a sortable list, while an item is carried (
       }
     });
 
+    it('takes it still, where the app has drawn something else in place of the list it came from', async () => {
+      const container = mount(new Emptied(holder));
+      const from = container.querySelector(`[${MARK[holder]}-id="from"]`)!;
+      give(from, { left: 0, top: 0, width: 100, height: 48 });
+      give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 0, width: 100, height: 48 });
+      give(container.querySelector(`[${MARK[holder]}-id="week"]`), { left: 200, top: 0, width: 200, height: 400 });
+      send(container.querySelector(`[${MARK[holder]}-item]`)!, 'pointerdown', 10, 10);
+      send(document, 'pointermove', 20, 20);
+      send(document, 'pointermove', 250, 100);
+      await new Promise((drawn) => setTimeout(drawn, 50));
+      expect(from.hasAttribute(MARK[holder]), 'the render kept the element, and took its mark').toBe(false);
+
+      send(document, 'pointermove', 250, 200);
+      expect(heard, 'it hovers the week all along').not.toContain('week left');
+      send(document, 'pointerup', 250, 200);
+
+      expect(heard).toContain('week took dentist');
+    });
+
     describe('near the edge of what scrolls', () => {
       let frame: FrameRequestCallback = () => undefined;
       let scrolled: number[] = [];
@@ -455,6 +511,23 @@ describe('what stands over a zone or a sortable list, while an item is carried (
 
         expect(near(container, 50, 210)).toEqual([1]);
         expect(page).not.toHaveBeenCalled();
+      });
+
+      it('scrolls the page under a header drawn over it, and not the list in it the item came from', () => {
+        const container = mount(new Scrolled(holder, 'a header over a page that scrolls'));
+        const own = container.querySelector(`[${MARK[holder]}-id="from"]`)!;
+        const [around, header] = Array.from(container.firstElementChild!.children).map((one) => one.className.includes('scroll') ? one : (one.querySelector('[class*="scroll"]') ?? one));
+        give(own, { left: 0, top: 0, width: 100, height: 200 });
+        give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 0, width: 100, height: 48 });
+        give(container.querySelector(`[${MARK[holder]}-id="tall"]`), { left: 150, top: -100, width: 200, height: 640 });
+        for (const one of [header, ...Array.from(header.querySelectorAll('*'))]) give(one, { left: 150, top: 0, width: 200, height: 40 });
+        fill(header);
+        scroller(around, { left: 0, top: 0, width: 400, height: 200 });
+        scroller(own.parentElement, { left: 0, top: 0, width: 100, height: 150 });
+        const tray = ((own.parentElement as HTMLElement).scrollBy = vi.fn() as never);
+
+        expect(near(container, 200, 10)).toEqual([-1]);
+        expect(tray).not.toHaveBeenCalled();
       });
 
       it('leaves notes beside it where they are, which take nothing', () => {

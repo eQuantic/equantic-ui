@@ -85,12 +85,18 @@ as carrying. Flutter puts them all away at the press.
 ### 6. The scroll view near whose edge the pointer is
 
 It was the one around the holder the item is offered to, and a header over that edge now keeps the item from the holder, so
-the view would stop scrolling back. With no holder, the view is the topmost one under the pointer in the layer the person
-sees there that scrolls a holder which may take the item: one whose header is pinned in it or drawn over it by the page is
-found, one behind a dialog is not, and one of notes beside a board is not either. Then it is the item's own, which goes on past
-its edge as before, and which a page around it does not take the place of: the page is near its own edge wherever the list's
-foot is, and at its end it would move nothing. Rejected: the view around the topmost thing seen, which finds a header pinned
-inside the view and not one drawn beside it.
+the view would stop scrolling back. So with no landing it is the one around the holder that may take the item where the pointer
+is, whatever covers it there in the layer the person sees: a week under a header the page draws over it, or a board's column
+under a round button. One behind a dialog is not asked. Where no such holder lies there, it is the topmost view under the
+pointer that scrolls one, so notes beside a board stay where they are. Then it is the item's own, which goes on past its edge
+as before, and which a page around it does not take the place of: the page is near its own edge wherever the list's foot is, and
+at its end it would move nothing. Rejected: the view around the topmost thing seen, which finds a header pinned inside the view
+and not one drawn beside it; and leaving out every view the item's own is in, which held the page still under its header for an
+item taken from a tray that scrolls in it.
+
+What may take the item is read once, as it is picked up. An app that moves the item while it is carried may draw a sentence where
+its list stood, and a browser's render keeps the element and takes the list's group off it: asked again at every move, the group
+was gone and nothing took the item.
 
 ### 7. What takes an item takes the pointer while one is carried
 

@@ -50,6 +50,7 @@ import {
   keepDimmed,
   KeyboardCarry,
   resetAnnouncer,
+  takersOf,
 } from './carry';
 import { readsRightToLeft } from './reading-direction';
 
@@ -173,12 +174,12 @@ function onPointerDown(down: PointerEvent): void {
   let asked: { list: HTMLElement; key: string; drop: SortDrop | null } | null = null;
   const ownDepth = depthOf(item);
 
+  const takers = takersOf(source, 'data-eq-sort');
   carryByPointer<SortDrop>(
     down,
     item,
     {
-      source,
-      mark: 'data-eq-sort',
+      takers,
       itemMark: 'data-eq-sort-item',
       liftedMark: 'data-eq-sort-lifted',
       marks: MARKS,
@@ -186,7 +187,7 @@ function onPointerDown(down: PointerEvent): void {
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the list's guard. */
       place: (pointer) => {
-        const list = holderUnder(pointer, 'data-eq-sort', source, item);
+        const list = holderUnder(pointer, takers, item);
         if (!list) return null;
         const vertical = list.getAttribute('data-eq-sort-axis') !== 'x';
         // The depth the pointer asks for, from its travel across since it picked the item up (#1594).

@@ -460,6 +460,60 @@ public class WhatStandsOverADropZoneTests
         host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().BeGreaterThan(0);
     }
 
+    /// <summary>A page that scrolls, 200 high, with a holder of 800 in it and beside that the item, in a tray 100 high which
+    /// scrolls too, under a header 40 high at the page's top and a bar 40 high at its foot.</summary>
+    private sealed class Framed(Holder holder) : StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            static Box Filled(float width, float height) =>
+                new(new BoxStyle { Width = width, Height = height, Background = PhotonTheme.Instance.Surface });
+            var tray = new Stack { Width = 100, Height = 900 };
+            tray.Add(new Positioned(holder == Holder.Zone ? new DragItem(Filled(100, 48), "dentist") : new SortableItem(Filled(100, 48), "dentist"),
+                top: 0, start: 0));
+            var held = new Stack { Width = 400, Height = 800 };
+            held.Add(new Positioned(new Box(new BoxStyle { Width = 100, Height = 100 }, new ScrollView(Holding(tray, "tray"))), top: 50, start: 0));
+            held.Add(new Positioned(Holding(new Stack { Width = 200, Height = 800 }, "tall"), top: 0, start: 150));
+            var page = new Stack { Width = 400, Height = 200 };
+            page.Add(new Box(new BoxStyle { Width = 400, Height = 200 }, new ScrollView(held)));
+            page.Add(new Positioned(Filled(400, 40), top: 0, start: 0));
+            page.Add(new Positioned(Filled(400, 40), top: 160, start: 0));
+            return page;
+        }
+
+        private VisualNode Holding(VisualNode child, string id) => holder == Holder.Zone
+            ? new DropZone(child, id, _ => { }) { Group = "week" }
+            : new Sortable(child, id, _ => { }) { Group = "week" };
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void ThePageAroundTheItemsOwnScrollView_ScrollsUnderABarAndAHeaderDrawnOverIt(Holder holder)
+    {
+        var host = new PhotonHost(new Framed(holder), PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        var time = 0;
+        void Frames(int count)
+        {
+            for (var frame = 0; frame < count; frame++) host.RenderFrame(new DisplayListBuilder(), time += 16);
+        }
+        float Offset(float height) => host.ScrollOffsetOf(host.LastFrame!.ScrollRegions.Single(view => view.Bounds.Height == height).Element!);
+        Frames(2);
+
+        host.PressDown(10, 60);
+        host.PointerMove(20, 70);
+        host.PointerMove(200, 190);
+        Frames(10);
+        var down = Offset(200);
+        var tray = Offset(100);
+        host.PointerMove(200, 10);
+        Frames(4);
+
+        down.Should().BeGreaterThan(0, "what takes the item lies under the bar");
+        tray.Should().Be(0, "the pointer is over the page, and not past the end of the tray");
+        Offset(200).Should().BeLessThan(down, "and under the header");
+    }
+
     public enum Beside { AroundTheItemsOwn, BehindADialogWithTheItem, NotesBesideTheHolder }
 
     /// <summary>A scroll view 220 high that is not the one to scroll: the page around the item's own, 200 high; the page behind

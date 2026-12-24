@@ -123,7 +123,7 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
 }
 
 type Scene = 'two columns' | 'a tooltip' | 'a frame' | 'a tray' | 'a tray under a veil' | 'a dialog of its own' | 'a header over it'
-  | 'a column in a page that scrolls' | 'notes beside it' | 'a day of one column';
+  | 'a column in a page that scrolls' | 'a header over a page with its tray' | 'notes beside it' | 'a day of one column' | 'a tray that empties';
 
 /**
  * A page where what is in the way opens, embeds a document or stays while the week scrolls: a week that takes the item (`week`), and the item
@@ -154,7 +154,19 @@ async function scene(page: Page, kind: Scene): Promise<void> {
     const card = () => new v.Pressable(filled(100, 48), () => undefined);
     const item = () => new v.DragItem(card(), 'dentist');
     class Page extends v.StatefulComponent {
+      moved = false;
       build() {
+        if (on === 'a tray that empties') {
+          // An app that moves the item while it is carried: the tray had only that one, and says so in the element it had.
+          const tray = this.moved ? new v.Column(8, { width: 100 }).with(new v.Text('Nothing to schedule')) : zone('tray', new v.Column(8, { width: 100 }).with(item()));
+          const week = zone('week', empty(200, 400));
+          const hovered = week.onHovered;
+          week.onHovered = (drop: unknown) => {
+            hovered(drop);
+            if (drop !== null) this.setState(() => (this.moved = true));
+          };
+          return stack(400, 400, at(tray, 0, 0), at(week, 0, 200));
+        }
         if (on === 'two columns') {
           // As a board is written: a column of cards, and an empty one, neither painted.
           const list = (id: string, child: unknown) => Object.assign(new v.Sortable(child, id, (drop: any) => void heard.push(`${id} took ${drop.item}`)), { group: 'week' });
@@ -180,6 +192,11 @@ async function scene(page: Page, kind: Scene): Promise<void> {
         if (on === 'a column in a page that scrolls') {
           const column = scrolling(160, 300, zone('tray', stack(160, 1200, at(item(), 0, 0))));
           return scrolling(400, 400, stack(400, 700, at(column, 376, 20)));
+        }
+        if (on === 'a header over a page with its tray') {
+          const tray = scrolling(100, 200, zone('tray', stack(100, 1200, at(item(), 0, 0))));
+          const held = scrolling(400, 400, stack(400, 2000, at(tray, 800, 0), at(zone('week', empty(280, 2000)), 0, 120)));
+          return stack(400, 400, at(held, 0, 0), at(filled(280, 48), 0, 120), at(filled(280, 48), 352, 120));
         }
         if (on === 'notes beside it')
           return stack(400, 400, at(zone('week', stack(100, 400, at(item(), 0, 0))), 0, 0), at(scrolling(200, 300, filled(200, 1200)), 0, 150));
@@ -304,6 +321,28 @@ test('scrolls the column it came from on, past the edge of it, where the page ar
   await expect.poll(async () => (await scrolls(page))[1]).toBeGreaterThan(300);
   expect((await scrolls(page))[0]).toBe(300);
   await page.mouse.up();
+});
+
+for (const [bar, y, way] of [['a header', 20, -1], ['a bar', 380, 1]] as const)
+  test(`scrolls the page the week lies in under ${bar} drawn over it, and not the tray the item came from`, async ({ page }) => {
+    await scene(page, 'a header over a page with its tray');
+    await page.evaluate(() => [...document.querySelectorAll('#probe *')].forEach((one) => (one.scrollTop = one.clientHeight === 400 ? 800 : 0)));
+    expect(await scrolls(page)).toEqual([800, 0]);
+
+    await lift(page, 200, y);
+    await expect.poll(async () => ((await scrolls(page))[0] - 800) * way).toBeGreaterThan(200);
+    expect((await scrolls(page))[1], 'the tray').toBe(0);
+    await page.mouse.up();
+  });
+
+test('is taken where the app has drawn something else in place of the tray it came from', async ({ page }) => {
+  await scene(page, 'a tray that empties');
+  await lift(page, 250, 100);
+  await expect(page.locator('#probe').getByText('Nothing to schedule')).toBeVisible();
+  await page.mouse.move(560, 200, { steps: 5 });
+  expect(await said(page, 'week left'), 'it hovers the week all along').toEqual([]);
+  await page.mouse.up();
+  expect(await said(page, 'week took')).toEqual(['week took dentist']);
 });
 
 test('leaves notes that scroll where they are, which take nothing', async ({ page }) => {

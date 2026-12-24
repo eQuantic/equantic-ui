@@ -294,10 +294,22 @@ export interface Landing<Drop> {
   drop: Drop;
 }
 
+/** What may take a carried item: a list's or a zone's element, found by `mark`, whose value is its group. It is one of the
+ * source's group, or with no group the source alone, and never one marked `<mark>-off`. */
+export interface Takers {
+  readonly mark: string;
+  readonly source: HTMLElement;
+  readonly group: string;
+}
+
+/** What may take an item picked up from `source`, read once, as it is picked up: an app that moves the item while it is
+ * carried may draw something else where its list stood, and in the same element. */
+export function takersOf(source: HTMLElement, mark: string): Takers {
+  return { mark, source, group: source.getAttribute(mark) ?? '' };
+}
+
 /**
- * The holder under the pointer that takes the item `carried` from `source`, or null: a list's or a zone's element, found
- * by `mark`, whose value is its group. It is one of the source's group, or with no group the source alone, and never one
- * marked `<mark>-off`.
+ * The holder under the pointer that takes the item `carried`, or null.
  *
  * What takes a drop is what a press there would reach (#2834), as Flutter finds a `DragTarget` on the path of its hit
  * test. Going down from the topmost element, the holders around it are asked, the innermost first; and once an element
@@ -310,28 +322,34 @@ export interface Landing<Drop> {
  */
 export function holderUnder(
   pointer: Pointer,
-  mark: string,
-  source: HTMLElement,
+  takers: Takers,
   carried: HTMLElement,
 ): HTMLElement | null {
   if (typeof document.elementsFromPoint !== 'function') return null;
   for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
     // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
     if (carried.contains(element)) continue;
-    const layer = element.closest(LAYERS);
-    for (let at = element.closest(`[${mark}]`); at; at = at.parentElement?.closest(`[${mark}]`) ?? null) {
-      if (layer && !layer.contains(at)) break;
-      if (takes(at, mark, source)) return at as HTMLElement;
-    }
+    const taker = takerAround(element, takers);
+    if (taker) return taker;
     if (covers(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
   }
   return null;
 }
 
-/** Whether `holder` may take an item of `source`: one of its group that is not off, or with no group the source alone. */
-function takes(holder: Element, mark: string, source: HTMLElement): boolean {
-  const group = source.getAttribute(mark) ?? '';
+/** Whether `holder` may take the item. */
+function takes(holder: Element, { mark, source, group }: Takers): boolean {
   return !holder.hasAttribute(`${mark}-off`) && (group === '' ? holder === source : holder.getAttribute(mark) === group);
+}
+
+/** The innermost holder around `element`, in the layer it is drawn in, that may take the item. */
+function takerAround(element: Element, takers: Takers): HTMLElement | null {
+  const holder = `[${takers.mark}]`;
+  const layer = element.closest(LAYERS);
+  for (let at = element.closest(holder); at; at = at.parentElement?.closest(holder) ?? null) {
+    if (layer && !layer.contains(at)) return null;
+    if (takes(at, takers)) return at as HTMLElement;
+  }
+  return null;
 }
 
 /** On the document while a pointer carries an item. A column or a box that paints nothing disclaims the pointer, so the page
@@ -342,22 +360,35 @@ const CARRYING = 'data-eq-carrying';
 /** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
 const LAYERS = '.eq-anchor-panel, .eq-anchor-scrim, .eq-overlay';
 
-/** The topmost scroller under the pointer, in the layer the person sees there, that is or holds what may take the item: one
- * under a header drawn over its edge is, one behind a dialog is not, and one of notes beside a board is not either. None
- * where the item's `own` scroller is inside the one found, since the page around a list is near its edge wherever the list
- * is. What the carried item holds is aside. */
-function scrollerUnder(
-  pointer: Pointer,
-  mark: string,
-  source: HTMLElement,
-  carried: HTMLElement,
-  own: HTMLElement | null,
-): HTMLElement | null {
+/** What lies under the pointer in the layer the person sees there, from the topmost: behind a header drawn over it included,
+ * and behind a dialog not. What the carried item holds is aside. */
+function seenUnder(pointer: Pointer, carried: HTMLElement): Element[] {
   const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter((element) => !carried.contains(element));
   const layer = under.find(covers)?.closest(LAYERS) ?? null;
+  return under.filter((element) => element.closest(LAYERS) === layer);
+}
+
+/** The holder that may take the item where `seen` lies, whatever covers it there: a header drawn over a week, or a button
+ * over a board's column. A drop does not reach it, and its scroller is the one the item is held at the edge of. */
+function takerBehind(seen: Element[], takers: Takers): HTMLElement | null {
+  for (const element of seen) {
+    const taker = takerAround(element, takers);
+    if (taker) return taker;
+  }
+  return null;
+}
+
+/** The topmost scroller of `seen` that is or holds what may take the item, where none lies at the pointer: one of notes beside
+ * a board does not. None where the item's `own` scroller is inside the one found, since the page around a list is near its
+ * edge wherever the list is. */
+function scrollerUnder(
+  seen: Element[],
+  takers: Takers,
+  own: HTMLElement | null,
+): HTMLElement | null {
   const holds = (element: Element): boolean =>
-    [element, ...Array.from(element.querySelectorAll(`[${mark}]`))].some((at) => takes(at, mark, source));
-  const found = under.find((element) => element.closest(LAYERS) === layer && scrolls(element) && holds(element));
+    [element, ...Array.from(element.querySelectorAll(`[${takers.mark}]`))].some((at) => takes(at, takers));
+  const found = seen.find((element) => scrolls(element) && holds(element));
   return found && !(own && own !== found && found.contains(own)) ? (found as HTMLElement) : null;
 }
 
@@ -377,10 +408,8 @@ function hold(copy: HTMLElement, pointerId: number): void {
 
 /** What a pointer carry asks of the module that gives it its meaning. */
 export interface PointerCarryRules<Drop> {
-  /** The element the item was picked up from: the first the edge scroll looks at. */
-  source: HTMLElement;
-  /** The mark of what may take the item, its group as the value ({@link holderUnder}). */
-  mark: string;
+  /** What may take the item, and the element it was picked up from. */
+  takers: Takers;
   /** The mark every item carries, its id as the value, and the one it carries while it is dimmed. */
   itemMark: string;
   liftedMark: string;
@@ -433,12 +462,14 @@ export function carryByPointer<Drop>(
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
     if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
-    // Where it lands nowhere, over a header drawn at the edge included, it is found under the pointer; and past the edge of
-    // the list the item came from, it is that list's.
-    const own = scrollerAround(rules.source);
-    const scrolled = landing
-      ? scrollNear(scrollerAround(landing.holder))
-      : scrollNear(scrollerUnder(pointer, rules.mark, rules.source, item, own)) || scrollNear(own);
+    // It is the one around the list or the zone the pointer is over, under a header drawn at the edge included. Past the edge
+    // of every one, it is one that holds such a list; and past the edge of the one the item came from, that list's own.
+    const seen = landing ? [] : seenUnder(pointer, item);
+    const over = landing?.holder ?? takerBehind(seen, rules.takers);
+    const own = scrollerAround(rules.takers.source);
+    const scrolled = over
+      ? scrollNear(scrollerAround(over))
+      : scrollNear(scrollerUnder(seen, rules.takers, own)) || scrollNear(own);
     if (scrolled) place();
   };
 

@@ -41,6 +41,7 @@ import {
   Instructions,
   keepDimmed,
   KeyboardCarry,
+  takersOf,
 } from './carry';
 import { readsRightToLeft } from './reading-direction';
 import { lookOf } from './sortable';
@@ -145,12 +146,12 @@ function onPointerDown(down: PointerEvent): void {
   // The guard is asked once per place, not once per move: a place is its zone and the corner it is told apart by.
   let asked: { zone: HTMLElement; at: Carried; accepted: boolean } | null = null;
 
+  const takers = takersOf(source, 'data-eq-zone');
   carryByPointer<Carried>(
     down,
     item,
     {
-      source,
-      mark: 'data-eq-zone',
+      takers,
       itemMark: 'data-eq-zone-item',
       liftedMark: LIFTED,
       marks: MARKS,
@@ -158,7 +159,7 @@ function onPointerDown(down: PointerEvent): void {
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the zone's guard. */
       place: (pointer) => {
-        const zone = holderUnder(pointer, 'data-eq-zone', source, item);
+        const zone = holderUnder(pointer, takers, item);
         if (!zone) return null;
         const at = dropIn(zone, id, from, size, pointer.x - grab.x, pointer.y - grab.y, pointer.x, pointer.y);
         if (!(asked && asked.zone === zone && same(asked.at, at)))

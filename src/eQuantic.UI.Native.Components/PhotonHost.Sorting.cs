@@ -433,14 +433,15 @@ public sealed partial class PhotonHost
 
     /// <summary>The scroll view under the pointer of a carry scrolls near its edge, by <see cref="SortPlacement.EdgeScroll"/>
     /// a frame, counted in frames of a sixtieth of a second so a faster display does not scroll faster: the one nearest the
-    /// list or the zone the item would land in (<paramref name="landing"/>). Where it lands nowhere, over a header drawn at the
-    /// edge included, the one under the pointer that scrolls such a list or zone; and past the edge of the one the item came
-    /// from, that one's, which the page around it does not take the place of.</summary>
+    /// list or the zone the item would land in (<paramref name="landing"/>), or that lies there under a header or a button
+    /// drawn over it. Past the edge of every one, the one under the pointer that scrolls such a list or zone; and past the
+    /// edge of the one the item came from, that one's, which the page around it does not take the place of.</summary>
     private bool ScrollUnder(CarryGesture carry, Element? landing, float elapsedMs)
     {
-        var near = landing is not null
-            ? NearEdge(ViewOf(landing), carry.Pointer)
-            : NearEdge(ViewUnder(carry), carry.Pointer) ?? NearEdge(ViewOf(carry.Source), carry.Pointer);
+        var layer = landing is null ? LayerSeen(carry) : null;
+        var near = (landing ?? TakerBehind(carry, layer)) is { } over
+            ? NearEdge(ViewOf(over), carry.Pointer)
+            : NearEdge(ViewUnder(carry, layer), carry.Pointer) ?? NearEdge(ViewOf(carry.Source), carry.Pointer);
         if (near is not var (region, step)) return false;
         var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
         var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
@@ -467,14 +468,10 @@ public sealed partial class PhotonHost
         return null;
     }
 
-    /// <summary>The topmost scroll view under the pointer, in the layer the person sees there, that scrolls a list or a zone
-    /// which may take the item: one under a header drawn over its edge is, one behind a dialog is not, and one of notes
-    /// beside a board is not either. None where the item's own view is inside the one found, since the page around a list
-    /// is near its edge wherever the list is; and what the carried item holds is aside (web twin:
-    /// <c>scrollerUnder</c>).</summary>
-    private ScrollRegion? ViewUnder(CarryGesture carry)
+    /// <summary>The layer the person sees under the pointer of a carry, the overlay what they see there is drawn in, or null
+    /// for the page. What the carried item holds is aside.</summary>
+    private Element? LayerSeen(CarryGesture carry)
     {
-        var holders = _lastFrame?.SortRegions ?? [];
         var targets = _lastFrame?.PointerTargets ?? [];
         Element? front = null;
         for (var i = 0; i < targets.Count; i++)
@@ -484,12 +481,35 @@ public sealed partial class PhotonHost
                 && !UnderAPanel(targets, i, carry.Pointer))
                 front = at;
         }
+        return LayerOf(front);
+    }
+
+    /// <summary>The list or the zone which may take the item under the pointer of a carry, behind what covers it there in
+    /// <paramref name="layer"/>: a header drawn over a week, or a button over a board's column. A drop does not reach it, and
+    /// its scroll view is the one the item is held at the edge of (web twin: <c>takerBehind</c>).</summary>
+    private Element? TakerBehind(CarryGesture carry, Element? layer)
+    {
+        var holders = _lastFrame?.SortRegions ?? [];
+        for (var i = holders.Count - 1; i >= 0; i--)
+            if (carry.Takes(holders[i]) && !IsUnder(holders[i].Element, carry.Item)
+                && Covers(holders, i, holders[i].Visible, carry.Pointer) && ReferenceEquals(LayerOf(holders[i].Element), layer))
+                return holders[i].Element;
+        return null;
+    }
+
+    /// <summary>The topmost scroll view under the pointer in <paramref name="layer"/> that scrolls a list or a zone which may
+    /// take the item, where none lies at the pointer: one behind a dialog is not, and one of notes beside a board is not
+    /// either. None where the item's own view is inside the one found, since the page around a list is near its edge wherever
+    /// the list is; and what the carried item holds is aside (web twin: <c>scrollerUnder</c>).</summary>
+    private ScrollRegion? ViewUnder(CarryGesture carry, Element? layer)
+    {
+        var holders = _lastFrame?.SortRegions ?? [];
         var scrolls = _lastFrame?.ScrollRegions ?? [];
         for (var i = scrolls.Count - 1; i >= 0; i--)
         {
             var view = scrolls[i].Element;
             if (scrolls[i].MaxOffset > 0 && Covers(scrolls, i, scrolls[i].Bounds, carry.Pointer)
-                && ReferenceEquals(LayerOf(view), LayerOf(front)) && !IsUnder(view, carry.Item) && ScrollsATaker(view))
+                && ReferenceEquals(LayerOf(view), layer) && !IsUnder(view, carry.Item) && ScrollsATaker(view))
                 return ViewOf(carry.Source) is { } own && IsUnder(own.Element, view) ? null : scrolls[i];
         }
         return null;

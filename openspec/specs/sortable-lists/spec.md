@@ -116,7 +116,8 @@ that travels more than 5 px and by a finger held still for 250 ms, dimmed in pla
 the pointer and leans with its speed (upright when the person asked for less motion), placed by the same
 arithmetic, with the same guard, hover reports, drop and Escape; the scroll view of the list under the
 pointer SHALL scroll near its edge, under a header pinned or drawn over it too, which takes no drop, and not behind a
-dialog; past the edge of its own list's scroll view the item SHALL go on scrolling that one, and not a page around it; no
+dialog; past the edge of its own list's scroll view the item SHALL go on scrolling that one, and not a page around it,
+unless a list which may take the item lies at the pointer, under what covers it, whose scroll view it is then; no
 scroll view that holds no list which may take the item SHALL scroll; and the place SHALL count the items scrolled out of
 sight. The keyboard
 SHALL carry an item as on the web, and the focus SHALL follow the dropped item. Each step of a keyboard's carry
