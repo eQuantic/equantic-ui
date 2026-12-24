@@ -87,7 +87,7 @@ const requiredArguments: Record<string, unknown[]> = {
   RadialOpacityGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.OpacityStop(0, 1)]],
   OpacityMask: [new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]), undefined],
   // A node that needs what it is given refuses nothing in its place (#2359).
-  Grid: [[vocabulary.GridTrack.flex()]],
+  Grid: [[vocabulary.GridTrack.flex()], 0, null],
   LayoutId: ['a', leaf],
   Theme: [{}, leaf],
   Directionality: ['leftToRight', leaf],
