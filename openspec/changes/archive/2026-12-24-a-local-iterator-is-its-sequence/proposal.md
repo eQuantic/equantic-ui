@@ -15,7 +15,9 @@ body. The operators passed `false`, and the local function called the block's co
   a local function go through it. One that yields fills a buffer and returns it, and one that never ends is refused with
   EQ2005.
 - A function inside another has a buffer of its own, and the outer one goes on filling its own after it.
-- The buffer gives way to a variable of the app's own of the same name, in the function or captured by it.
+- The buffer is named `$seq`, which no name of C#'s can be: `_seq` met a variable of that name, a parameter the body never
+  reads, which crosses with an underscore in front, and an indexer's or an extension's own.
+- A `yield` in a body no caller lowered as an iterator's fails the build with EQ1004, so the next one cannot be silent.
 
 ## Impact
 
@@ -23,4 +25,6 @@ body. The operators passed `false`, and the local function called the block's co
 - Affected code: `FunctionBody` (new), `MethodLowering`, `LocalFunctionStatementStrategy`, `TypeScriptEmitter`,
   `RecordTypeEmitter`.
 - `CSharpToJsConverter.SetIteratorBuffer` goes. It is the compiler's own surface, which no app compiles against.
+- What stays as a method's always was: the body runs when the function is called, to its end, and the sequence it answers is
+  that one array. The wiki's Supported Features says so.
 - An async iterator stays as it is, a promise of an array its loop refuses: #2889.

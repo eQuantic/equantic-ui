@@ -3,9 +3,9 @@
 ### Requirement: A body that yields answers its sequence, whatever declares it
 
 A method, an accessor, an operator or a local function whose own body yields SHALL answer the sequence its yields make,
-in order, up to its end or its `yield break`. What a lambda or a local function inside it yields or returns SHALL be that
+in order, up to its end or its `yield break`. The body SHALL run when it is called, not as its sequence is read. What a lambda or a local function inside it yields or returns SHALL be that
 function's, and the outer body SHALL go on filling its own sequence after it. A variable of the app's own, a parameter of
-the function or one it captures SHALL keep its value whatever it is named. A body whose loop never ends SHALL be refused
+the function, read or not, or one it captures SHALL keep its value whatever it is named. A body whose loop never ends SHALL be refused
 with EQ2005, whatever declares it.
 
 #### Scenario: A local function that yields
@@ -31,6 +31,11 @@ with EQ2005, whatever declares it.
 
 - **WHEN** `IEnumerable<int> Parts(int _seq) { yield return 1; yield return _seq; }` is read as `string.Join(",", Parts(7))`
 - **THEN** it answers `1,7`, as .NET does
+
+#### Scenario: A parameter the body never reads
+
+- **WHEN** `IEnumerable<int> Of(int seq) { yield return 1; yield return 2; }` is read as `string.Join(",", Of(7))`
+- **THEN** it answers `1,2`, as .NET does, where the module did not load
 
 #### Scenario: A local function that never ends
 

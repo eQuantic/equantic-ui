@@ -4,7 +4,8 @@
 
 - [x] 1.1 One place lowers a function's block, and asks the block whether it yields
 - [x] 1.2 A method, an accessor, an operator and a local function go through it
-- [x] 1.3 The buffer is put back after a nested function, and gives way to a name of the app's
+- [x] 1.3 The buffer is put back after a nested function, and has a name no variable of C#'s can take
+- [x] 1.4 A `yield` with no buffer in force fails the build
 
 ## 2. The proof
 
