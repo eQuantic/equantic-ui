@@ -55,7 +55,7 @@ export class SliverAppBar extends Sliver {
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         let background: any; 
         if (!(flexibleSpace == null) && (background = flexibleSpace.background) != null) {
-            stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background));
+            stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, clip: true }), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background)));
         }
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
         column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));

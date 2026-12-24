@@ -67,6 +67,26 @@ export const Color = {
   withOpacity(color: ColorValue, opacity: number): ColorValue {
     return { ...color, a: Math.max(0, Math.min(255, dotnetRound(color.a * opacity))) };
   },
+  /**
+   * `color` laid over `under`: source-over of straight alpha in sRGB, as C# `Color.Over` writes it, the arithmetic
+   * in the same order and the bytes rounded as .NET rounds (to the even one at .5). Over nothing it is the colour
+   * itself, and an opaque colour hides what is under it.
+   */
+  over(color: ColorValue, under: ColorValue): ColorValue {
+    if (color.a === 255 || under.a === 0) return color;
+    if (color.a === 0) return under;
+    const layer = color.a / 255;
+    const beneath = under.a / 255;
+    const alpha = layer + beneath * (1 - layer);
+    const channel = (over: number, below: number): number =>
+      Math.max(0, Math.min(255, dotnetRound((over * layer + below * beneath * (1 - layer)) / alpha)));
+    return {
+      r: channel(color.r, under.r),
+      g: channel(color.g, under.g),
+      b: channel(color.b, under.b),
+      a: Math.max(0, Math.min(255, dotnetRound(alpha * 255))),
+    };
+  },
   /** Per-channel midpoint, alpha included — byte-exact with C# `Color.MidpointWith`
    * (`(a + b + 1) >> 1`, the §10 hover derivation's primitive). */
   midpointWith(color: ColorValue, other: ColorValue): ColorValue {
@@ -221,6 +241,18 @@ export class ColorToken {
       scale(this.moreDark),
       scale(this.mediumLight),
       scale(this.mediumDark),
+    );
+  }
+
+  /** This token laid over `under`, leg by leg (C# `ColorToken.Over`): `Color.over` of each of the six legs. */
+  over(under: ColorToken): ColorToken {
+    return ColorToken.fromLegs(
+      Color.over(this.light, under.light),
+      Color.over(this.dark, under.dark),
+      Color.over(this.moreLight, under.moreLight),
+      Color.over(this.moreDark, under.moreDark),
+      Color.over(this.mediumLight, under.mediumLight),
+      Color.over(this.mediumDark, under.mediumDark),
     );
   }
 
