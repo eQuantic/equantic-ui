@@ -111,6 +111,21 @@ public class IteratorTests
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeFalse();
     }
 
+    [Theory]
+    // A local function's body is an iterator's as a method's is, and so are an operator's and a property's.
+    [InlineData("private int First() { IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; } return Naturals().First(); }")]
+    [InlineData("private IEnumerable<int> Naturals { get { var i = 0; while (true) yield return i++; } }")]
+    [InlineData("private int First() { Func<int> f = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); }; return f(); }")]
+    public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>
+        Endless(members).Should().BeTrue();
+
+    [Fact]
+    public void AnOperatorThatNeverEnds_IsAnErrorToo() =>
+        new ComponentCompiler().CompileSource(
+                Header + "public class C : StatelessComponent { public override IComponent Build(RenderContext c) => new Text(((new Naturals()) + 1).First().ToString()); } "
+                + "public class Naturals { public static IEnumerable<int> operator +(Naturals a, int from) { while (true) yield return from++; } }")
+            .SelectMany(result => result.Errors).Should().ContainSingle(error => error.Code == "EQ2005");
+
     [Fact]
     public void AnEndlessLoopThatYieldsNothing_IsNotOurBusiness()
     {
