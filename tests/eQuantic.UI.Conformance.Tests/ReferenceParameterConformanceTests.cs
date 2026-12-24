@@ -4,10 +4,9 @@ using Xunit;
 namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
-/// What a call hands by reference, on both sides. A method hands its <c>ref</c> and its <c>out</c> back with its answer, so
-/// its parameter is a variable of its own, and so is the receiver of an extension over <c>ref</c>. A constructor answers
-/// the object it made, so it is handed a reference to the caller's variable, and all it writes, a member or the whole, is
-/// in that variable at once (#2653).
+/// What a call hands by reference, on both sides: the caller's variable. All the body writes, a member or the whole, is in
+/// that variable at once, whatever body it is, a method's, a constructor's, a local function's, a lambda's or an
+/// extension's over its receiver (#2653).
 /// </summary>
 public class ReferenceParameterConformanceTests
 {
@@ -23,7 +22,7 @@ public class ReferenceParameterConformanceTests
             public void Flip() => (X, Y) = (Y, X);
             public void Inside(Turn other) { int n; ((this, n), n) = ((other, 1), 2); }
         }
-        public struct Box { public Cell In; public int Size; }
+        public struct Box { public Cell In; public int Size; public void Grow() { Refs.Raise(ref In, 3); Refs.Raise(ref this.In, 1); Refs.Mirror(ref Size, ref n); } private static int n; }
         public struct Count
         {
             public int N;
@@ -41,6 +40,12 @@ public class ReferenceParameterConformanceTests
             public static void Replace(ref Cell c, Cell next) { c = next; c.Value++; }
             public static void Seen(ref Cell c, out int n) { n = c.Value; c.Value += 5; }
             public static int Read(ref readonly Cell c) => c.Value;
+            public static int Look(in Cell c) => c.Value;
+            public static void Twice(ref Cell a, ref Cell b) { a.Value = 5; b.Value++; }
+            public static void Mirror(ref int a, ref int b) { a = 3; b += 1; }
+            public static int Raise(ref Cell c, int by) { c.Value += by; return c.Value; }
+            public static void Over(ref Box b, ref Cell c) { c.Value = 5; b.Size = b.In.Value; }
+            public static void Fail(ref Cell c) { c.Value = 5; throw new System.InvalidOperationException(); }
         }
         """;
 
@@ -79,6 +84,11 @@ public class ReferenceParameterConformanceTests
     [InlineData("var n = 3; return new Ranked(n).Seen * 10 + new Ranked(n, 1).Seen + n;")] // and the caller keeps its own
     [InlineData("var cell = new Cell { Value = 1 }; new Extended(ref cell); return cell.Value;")] // 5: the receiver of an extension
     [InlineData("var cell = new Cell { Value = 1 }; return new Seer(ref cell).Seen * 10 + new Seer(in cell).Seen;")] // 11: one that is only read
+    [InlineData("var self = new Self { X = 1 }; var old = self; self.Go(); return old.X * 10 + self.X;")] // 14: this, by ref
+    [InlineData("var self = new Self { X = 1 }; self.Again(); return self.X;")] // 4: and by out
+    [InlineData("return new Looked(new Cell { Value = 3 }).Seen;")] // 63: an extension's receiver, among the arguments of the base
+    [InlineData("return new LookedPrimary(new Cell { Value = 3 }).Seen;")] // 6: of a primary constructor's base clause
+    [InlineData("return new Rooked(new Cell { Value = 3 }).Seen;")] // 613: and of another constructor of the type
     public void AConstructorsRef_IsTheCallersValue(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -120,6 +130,14 @@ public class ReferenceParameterConformanceTests
             public class Extended { public Extended(ref Cell c) { c.More(4); } }
             public static class Mores { public static void More(this ref Cell c, int by) { c.Value += by; } }
             public class Seer { public int Seen; public Seer(ref readonly Cell c) { Seen = c.Value; } }
+            public struct Self { public int X; public void Go() { new Wrote(ref this); } public void Again() { new Began(out this); } }
+            public class Wrote { public Wrote(ref Self s) { s.X = 4; } }
+            public class Began { public Began(out Self s) { s = default; s.X = 4; } }
+            public static class Looks { extension(ref Cell c) { public int Twofold() => c.Value * 2; } }
+            public class Seen1 { public int Seen; public Seen1(int seen) { Seen = seen; } }
+            public class Looked : Seen1 { public Looked(Cell c) : base(c.Twofold()) { Seen = Seen * 10 + c.Value; } }
+            public class LookedPrimary(Cell c) : Seen1(c.Twofold()) { public int Own = 1; }
+            public class Rooked { public int Seen; public Rooked(int a, int b) { Seen = a * 10 + b; } public Rooked(Cell c) : this(c.Twofold(), 1) { Seen = Seen * 10 + c.Value; } }
             """, typeAnnotations: false, ("it", statements));
     }
 
@@ -138,6 +156,9 @@ public class ReferenceParameterConformanceTests
     [InlineData("new Reused(out var cell); return cell.Value;")] // 3: and to a method, which hands it back
     [InlineData("new Reader(\"abc\", out var length); return length;")] // 3: a number
     [InlineData("var at = 7; new Reader(\"abc\", out at); return at;")] // 3
+    [InlineData("var cell = new Cell { Value = 4 }; return new Both(out cell, ref cell).Seen * 10 + cell.Value;")] // 77: one variable, by out and by ref
+    [InlineData("var pair = (A: 0, B: 0); return new Pairs(out pair, ref pair).Seen * 10 + pair.A;")] // 77
+    [InlineData("return new Reached(out Reached.At).Seen * 10 + Reached.At.Value;")] // 77: a static the body reaches by its name too
     public void AConstructorsOut_FillsTheCallersVariable(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -149,11 +170,14 @@ public class ReferenceParameterConformanceTests
             public class Passing : Maker { public Passing(out Cell c) : base(out c) { } }
             public class Reused { public Reused(out Cell c) { Fill(out c); } static void Fill(out Cell x) { x.Value = 3; } }
             public class Reader { public Reader(string text, out int length) { length = text.Length; } }
+            public class Both { public int Seen; public Both(out Cell a, ref Cell b) { a = default; b.Value = 7; Seen = a.Value; } }
+            public class Pairs { public int Seen; public Pairs(out (int A, int B) a, ref (int A, int B) b) { a = (1, 2); b.A = 7; Seen = a.A; } }
+            public class Reached { public static Cell At; public int Seen; public Reached(out Cell c) { c = default; At.Value = 7; Seen = c.Value; } }
             """, typeAnnotations: false, ("it", statements));
     }
 
-    /// <summary>A method's <c>ref</c>, a variable of its own that its answer hands back: what it writes is no part of the
-    /// value another name holds.</summary>
+    /// <summary>A method's <c>ref</c> and <c>out</c>, and those of a local function, a lambda and a delegate: the caller's
+    /// variable, whichever name it is reached by while the body runs, and no part of the value another name holds.</summary>
     [SkippableTheory]
     [InlineData("var cell = new Cell { Value = 1 }; var old = cell; Refs.Bump(ref cell); return old.Value * 10 + cell.Value;")] // 16
     [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); Refs.Set(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15: written after a deconstruction gave it another's
@@ -169,12 +193,33 @@ public class ReferenceParameterConformanceTests
     [InlineData("var it = new Mover(); var cell = new Cell { Value = 1 }; it.Move(ref cell, out var n); return n * 10 + cell.Value;")] // 16
     [InlineData("Handed f = new Over().Move; var cell = new Cell { Value = 1 }; f(ref cell, out var n); return n * 10 + cell.Value;")] // 16: a delegate made from an override with names of its own
     [InlineData("var cell = new Cell { Value = 1 }; return Refs.Read(ref cell) * 10 + Refs.Read(in cell);")] // 11: one that is only read
-    public void AMethodsRef_IsAVariableOfItsOwn(string statements)
+    [InlineData("var cell = new Cell { Value = 1 }; Refs.Twice(ref cell, ref cell); return cell.Value;")] // 6: one variable by two names
+    [InlineData("var n = 1; Refs.Mirror(ref n, ref n); return n;")] // 4: a number
+    [InlineData("var box = new Box { In = new Cell { Value = 1 } }; Refs.Over(ref box, ref box.In); return box.Size * 10 + box.In.Value;")] // 55: a value, and a member of it
+    [InlineData("Shared.At = new Cell { Value = 1 }; Shared.Bump(ref Shared.At); return Shared.Seen * 10 + Shared.At.Value;")] // 66: a static the body reads by its own name
+    [InlineData("var kept = new Cell { Value = 4 }; int Add(ref Cell c) { c.Value++; return kept.Value; } return Add(ref kept) * 10 + kept.Value;")] // 55: a local the function captures
+    [InlineData("var cell = new Cell { Value = 1 }; Refs.Raise(ref cell, Refs.Raise(ref cell, 2)); return cell.Value;")] // 6: handed again by a later argument
+    [InlineData("var cell = new Cell { Value = 1 }; Refs.Raise(ref cell, cell.Value = 5); return cell.Value;")] // 10: and written by one
+    [InlineData("var cell = new Cell { Value = 1 }; try { Refs.Fail(ref cell); } catch (System.InvalidOperationException) { } return cell.Value;")] // 5: by a body that throws after it
+    [InlineData("var cell = new Cell { Value = 3 }; return Refs.Look(ref cell) * 10 + cell.Value;")] // 33: handed by ref to an in
+    [InlineData("Raised f = Refs.Read; var cell = new Cell { Value = 3 }; return f(ref cell) * 10 + cell.Value;")] // 33: a method that only reads it, held by a delegate over ref
+    [InlineData("Handed g = Refs.Seen; var f = new Handed(g); var cell = new Cell { Value = 1 }; f(ref cell, out var n); return n * 10 + cell.Value;")] // 16: a delegate made over another
+    [InlineData("Pairing f = (ref int _, ref int _) => { }; int a = 1, b = 2; f(ref a, ref b); return a * 10 + b;")] // 12: two discards
+    [InlineData("Reading read = int.TryParse; return (read(\"42\", out var n) ? n : 0) + (read(\"x\", out var m) ? 1 : m);")] // 42: a method of the platform's
+    [InlineData("var box = new Box { In = new Cell { Value = 1 } }; var old = box; box.Grow(); return old.In.Value * 100 + box.In.Value * 10 + box.Size;")] // 153: members of this, named with it and without
+    [InlineData("IMover it = new Inherits(); var cell = new Cell { Value = 1 }; it.Move(ref cell, out var n); return n * 10 + cell.Value;")] // 16: an interface answered by an inherited method
+    public void AMethodsRef_IsTheCallersVariable(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ModuleGraph.AssertSameAsDotNet(Types + """
 
             public delegate void Handed(ref Cell cell, out int before);
+            public delegate int Raised(ref Cell cell);
+            public delegate void Pairing(ref int a, ref int b);
+            public delegate bool Reading(string text, out int value);
+            public static class Shared { public static Cell At; public static int Seen; public static void Bump(ref Cell c) { c.Value += 5; Seen = At.Value; } }
+            public class Moves { public void Move(ref Cell x, out int y) { y = x.Value; x.Value += 5; } }
+            public class Inherits : Moves, IMover { }
             public abstract class Base { public abstract void Move(ref Cell c, out int n); }
             public class Over : Base { public override void Move(ref Cell cell, out int seen) { seen = cell.Value; cell.Value += 5; } }
             public interface IMover { void Move(ref Cell c, out int n); }
@@ -217,6 +262,12 @@ public class ReferenceParameterConformanceTests
     [InlineData("var cell = put.At; var steps = new List<int> { 1, 2 }; steps.ForEach(by => cell.Add(by)); return put.At.Value * 10 + cell.Value;")] // 14: in a lambda
     [InlineData("var cell = put.At; return cell.Bump() + cell.Bump() * 10 + cell.Value * 100;")] // 1161: twice in an expression
     [InlineData("var cell = put.At; return cell.Doubled * 10 + cell.Value;")] // 21: a property of the block that only reads
+    [InlineData("var cell = put.At; return cell.Stepped * 100 + put.At.Value * 10 + cell.Value;")] // 212: and one that writes
+    [InlineData("var cell = put.At; return cell[3] * 100 + put.At.Value * 10 + cell.Value;")] // 414: and an indexer
+    [InlineData("return Cell.One() * 10 + Cell.Made().Value + Cell.Two;")] // 48: static members of the block, which take none
+    [InlineData("var cell = put.At; cell.Merge(ref cell); return cell.Value;")] // 12: the receiver, handed as an argument too
+    [InlineData("var cell = put.At; cell.Add(cell.Bump()); return cell.Value;")] // 7: called again by an argument
+    [InlineData("var n = 1; n.Plus(n.Step()); return n;")] // 3
     public void TheReceiverOfAnExtensionOverRef_IsTheCallersVariable(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -234,8 +285,15 @@ public class ReferenceParameterConformanceTests
                     public void Given(Cell next) { c = next; }
                     public int Taken() { var before = c.Value; c.Value += 5; return before; }
                     public int Doubled => c.Value * 2;
+                    public int Stepped { get { c.Value++; return c.Value; } }
+                    public int this[int by] { get { c.Value += by; return c.Value; } }
+                    public static int One() => 4;
+                    public static Cell Made() => new Cell { Value = 6 };
+                    public static int Two => 2;
                 }
                 public static void Grown(this ref Turned t, int by) { t.X += by; }
+                public static void Merge(this ref Cell c, ref Cell d) { c.Value += 1; d.Value += 10; }
+                public static int Plus(this ref int n, int by) => n += by;
             }
             public struct Turned { public int X; public void Grow() { this.Grown(2); } }
             """, typeAnnotations: false, ("it", "var put = new Put(new Cell { Value = 1 }, 5); " + statements));
@@ -248,6 +306,10 @@ public class ReferenceParameterConformanceTests
     [InlineData("int At(int n) { switch (n) { case 1: Cell c; c.Value = 1; return c.Value; case 2: c.Value = 5; return c.Value; default: return 0; } } return At(1) * 10 + At(2);")] // 15
     [InlineData("int At(int n) { switch (n) { case 1: int c = 1; return c; case 2: c = 5; return c; default: return 0; } } return At(1) * 10 + At(2);")] // 15
     [InlineData("int At(object n) { switch (n) { case int: int c = 1; return c; case string s: c = s.Length; return c; default: return 0; } } return At(1) * 10 + At(\"abc\");")] // 13: of a switch over patterns
+    [InlineData("int At(int n) { switch (n) { case 1: var (a, b) = (3, 4); return a * 10 + b; case 2: a = 5; b = 6; return a * 10 + b; default: return 0; } } return At(1) * 100 + At(2);")] // 3456: two a deconstruction declares
+    [InlineData("int At(object n) { switch (n) { case int: var (a, b) = new Put(new Cell { Value = 3 }, 4); return a.Value * 10 + b; case string s: a = new Cell { Value = s.Length }; b = 6; return a.Value * 10 + b; default: return 0; } } return At(1) * 100 + At(\"abc\");")] // 3436: of a record
+    [InlineData("int At(int n) { switch (n) { case 1: const int c = 4; return c; case 2: return c + 1; default: return 0; } } return At(1) * 10 + At(2);")] // 45: a constant
+    [InlineData("int At(int n) { switch (n) { case 1: int by = n; return Up(); int Up() => by + 1; case 2: by = 7; return Up(); default: return 0; } } return At(1) * 10 + At(2);")] // 28: a function, and the local it names
     public void AMemberOfTheBaseAndALocalOfASwitch_AreReached(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
