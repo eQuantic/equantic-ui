@@ -970,13 +970,15 @@ describe('content the manager does not own', () => {
     const written = () => ['Skipped', 'Passed'].map((name) => named(name).getAttribute('tabindex'));
     const before = written();
 
-    for (const [from, back, between] of [['A', false, 'Skipped'], ['B', true, 'Passed']] as const) {
+    // What stands past the frame is held out too: a stylesheet may hide the frame, which the driver cannot read, and the
+    // browser's Tab then goes on past it.
+    for (const [from, back] of [['A', false], ['B', true]] as const) {
       named(from).focus();
       const event = tab(back);
 
       expect(event.defaultPrevented, `the browser's own Tab goes on from ${from}`).toBe(false);
       expect(focusedName(), 'and the driver moves nothing').toBe(from);
-      expect(held(), 'only what stands between is out of that one Tab').toEqual([between]);
+      expect(held(), 'only what the walk skips is out of that one Tab').toEqual(['Skipped', 'Passed']);
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(written(), 'and back in the page after it').toEqual(before);
     }

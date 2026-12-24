@@ -213,6 +213,12 @@ own does, whatever the walk skips before it.
 - **THEN** the frame's first control has the keyboard, after the frame's page where the browser stops at it, and the
   control between them was never reached
 
+#### Scenario: A frame a stylesheet hides
+
+- **WHEN** an app's stylesheet hides the `iframe` between a button A and a button B, a control that skips traversal
+  stands on each side of it, and Tab is pressed from A
+- **THEN** B has the keyboard, and neither control was reached on the way
+
 #### Scenario: A skipped control alone in a box that scrolls, at the page's edge
 
 - **WHEN** the page's last stop has the keyboard in Chromium, a `ScrollView` after it holds one button that skips

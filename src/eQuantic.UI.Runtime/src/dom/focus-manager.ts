@@ -419,16 +419,20 @@ function focusOn(element: HTMLElement, reveal = true): boolean {
 
 /**
  * Leaves the way from the focus to `frame` to the browser's own Tab: what it could land on between the two, which the
- * walk passes over, is held out of this one key. Answers false, holding nothing, when that Tab would not reach the
- * frame: it stands the other way (a closed loop wrapping onto it), or nothing holds the focus.
+ * walk passes over, is held out of this one key, and so is what the walk skips past the frame, where that Tab goes on
+ * when a stylesheet hides the frame. Answers false, holding nothing, when that Tab would not reach the frame: it stands
+ * the other way (a closed loop wrapping onto it), or nothing holds the focus.
  */
 function leaveTheWayTo(frame: Element, snapshot: Snapshot, forward: boolean): boolean {
   const from = focusedElement();
   if (from === null || !isAhead(frame, from, forward)) return false;
-  const between = (element: Element) =>
-    element !== frame && isAhead(element, from, forward) && isAhead(frame, element, forward);
+  const manager = theManager();
+  const passed = (element: Element) =>
+    element !== frame &&
+    isAhead(element, from, forward) &&
+    (isAhead(frame, element, forward) || (!manager.walks(element) && !element.contains(from)));
   // The browser's own stops, and the snapshot's for the scrollers among them.
-  holdOut([...browserFocusablesUnder(document), ...snapshot.elements].filter(between));
+  holdOut([...browserFocusablesUnder(document), ...snapshot.elements].filter(passed));
   return true;
 }
 

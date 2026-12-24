@@ -594,6 +594,28 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
   });
 });
 
+test('a frame a stylesheet hides is passed, and so are the controls the walk skips on both sides of it (#2823)', async ({ page, browserName }) => {
+  for (const [from, key, to] of [
+    ['Before the frame', 'Tab', 'After the frame'],
+    ['After the frame', 'Shift+Tab', 'Before the frame'],
+  ] as const) {
+    await open(page, '/focus');
+    await writeSkippingFrame(page);
+    await page.locator('iframe[title="Skipping frame"]').evaluate((frame) => {
+      (frame as HTMLElement).style.display = 'none';
+    });
+    await page.getByRole('button', { name: from, exact: true }).focus();
+    const landed: string[] = [];
+    while (landed.length < 4 && !landed.at(-1)?.endsWith(`"${to}"`)) {
+      await page.keyboard.press(key);
+      landed.push(await focusedStop(page));
+    }
+    // Firefox stops at the two boxes, which scroll. Neither stops at a control the walk skips.
+    const boxes = browserName === 'firefox' ? [expect.stringMatching(/^div "/), expect.stringMatching(/^div "/)] : [];
+    expect(landed, `${key} from "${from}"`).toEqual([...boxes, expect.stringContaining(`"${to}"`)]);
+  }
+});
+
 /** A frame between two controls the walk skips on each side, one of them alone in a box that scrolls, and a button at each end. */
 async function writeSkippingFrame(page: Page): Promise<void> {
   await page.evaluate(async () => {
