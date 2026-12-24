@@ -46,6 +46,9 @@
              same, so a record eqc lowers a read of is refused for the reason the build gave. -->
         <Compile Include="../Shared/ThemeRecordShape.cs" Link="Shared/ThemeRecordShape.cs" />
         <Compile Include="../Shared/ThemeValueCalls.cs" Link="Shared/ThemeValueCalls.cs" />
+        <!-- The start that waits for a program just written: eqc runs the bun the build unpacked a moment before (#2805).
+             One source with the SDKs' tasks' and the testing package's. -->
+        <Compile Include="../Shared/BusyProgram.cs" Link="Shared/BusyProgram.cs" />
     </ItemGroup>
 
   <ItemGroup>
